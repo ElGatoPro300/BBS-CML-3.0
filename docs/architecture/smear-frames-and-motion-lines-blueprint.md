@@ -708,7 +708,7 @@ Each phase compiles and is one commit or more. One phase per request.
 | **SF12b** ✅ | A body part follows the curve of the limb it hangs from, as the held items do | **Medium** · reasoning high |
 | **SF13** ✅ | **Entry time**: the smear of each limb comes in little by little and does not go behind where its motion started (section 33) | **Medium** · reasoning high |
 | **SF14** ✅ | *Smear by limb* as an icon in the header of the Smear, over a hook any inspector can use (section 47.1) | **Low** · reasoning low |
-| **SF15** | The Trail can measure the way of its limbs, so the copies of an arm hide when the arm is still and not when the actor is (section 47.2) | **Medium** · reasoning high. It changes the Trail, which films already use |
+| **SF15** ✅ | The Trail can measure the way of its limbs, so the copies of an arm hide when the arm is still and not when the actor is (section 47.2) | **Medium** · reasoning high. It changes the Trail, which films already use |
 | **SF16** | The guided menu *Smear with copies*: create, change, one undo step, the 22 languages (section 47.3) | **Medium** · reasoning medium |
 | **ML1** | Lines: domain and drawing in the world | **Medium** · reasoning medium |
 | **ML2** | Type registered, panel, tracks, variables, the 22 languages | **Medium** · reasoning low |
@@ -1796,7 +1796,7 @@ Found in the game by the user: a framebuffer placed 0.001 blocks in front of the
 
 ## 47. The smear with copies, and Smear by limb in the header (planned, 2026-12-25)
 
-Asked for by the author: the equivalent of the copies of BBSVFX, as a **Trail** with a **Variables** modifier that links what goes together. SF14 is built; the other two are not. Three phases, before ML1.
+Asked for by the author: the equivalent of the copies of BBSVFX, as a **Trail** with a **Variables** modifier that links what goes together. SF14 and SF15 are built; SF16 is not. Three phases, before ML1.
 
 ### 47.1 SF14 ✅: Smear by limb is an icon in the header
 
@@ -1807,14 +1807,25 @@ Asked for by the author: the equivalent of the copies of BBSVFX, as a **Trail** 
 - **What goes:** the button of the panel, and the entries *Add smear by limb* and *Change smear by limb* of the menus of the timeline and of the list. Two entries that look alike would confuse, and the icon does the same on a new Smear. The window, its rules and what films already have stay as they are; its text no longer says that it makes a Smear.
 - **To have it in other modifiers later** the window has to stop being of the Smear: `UISmearLimbsOverlayPanel` and its texts name it, while `LimbRulesEdit` does not. The Shake and the Array have values by limb already. Not part of this phase.
 
-### 47.2 SF15: a Trail that looks at the way of its limbs
+### 47.2 SF15 ✅: a Trail that looks at the way of its limbs, as it is in the code
 
-**Why it is needed.** *Hide when still* is on in a new Trail, and a copy only shows once **the form** has moved 0.02 blocks (`TrailThreshold`, `TrailPath`). An actor that stands and throws a punch goes nowhere, so its arm has no copies at all. With the option off they show, and when the arm stops they are all in the same place as the arm, one over the other.
+**Why it was needed.** *Hide when still* is on in a new Trail, and a copy only shows once **the form** has moved 0.02 blocks (`TrailThreshold`, `TrailPath`). The Limb scope chooses which bones the copies show, but did not change that. An actor that stands and throws a punch goes nowhere, so its arm had no copies at all. With the option off they show, and when the arm stops they are all in the same place as the arm, one over the other.
 
-- **A stored option of the Trail**, off by default so no film changes: the minimum travel is measured on the chosen limbs and not on the form. The whole group *Minimum travel* goes by it.
-- **The way of a limb** is what the Smear reads (`MotionPaths`): the solved pose, with the animation, the IK and the physics. The furthest point of the limb counts, so an arm that turns also moves. To see first: how the planner of the Trail, which is domain and works before the draw, can ask for it, and what it takes.
-- **With several limbs** each one has its own way, but a copy has one opacity: the one that moves the most counts. Separate opacities would need one Trail for each.
-- In the Form scope it is the form, as today.
+- **`limb_travel`** (*Measure the limbs*), stored and off by default, so no film changes. It is only in the panel with the Limb scope and *Hide when still* on, right under it.
+- **The way of a limb** (`TrailLimbTravel`) is worked out from the samples the Smear reads (`MotionSample`): the solved pose, with the animation, the IK and the physics, and the travel of the actor. *Cut distance* leaves the teleports out.
+- **It is measured half a block away from the joint**, in three directions, and not at the corners of the limb: that is known before the draw and for every kind of model. An arm that turns 30 degrees travels about a quarter of a block, which with the default *Distance fade* is where a copy gets all of its opacity.
+- **With several limbs** the one that travelled the most counts, as a copy has one opacity.
+- **The copies are planned twice** (`CopyTravels`): first as if every limb had gone far, which tells what past is needed, and then with what they really did. The past is asked for once, together with the one of the Smears.
+- `MotionBakes#window` keeps the poses also when only a Trail asks for them. Nothing is kept nor worked out for a Trail with the option off.
+
+**Limits:**
+
+- With *Hide when still* off the minimum distance goes on counting from the start of the film, by the form: that of the limbs would need every pose since then.
+- It looks at 100 ticks at most, in 16 moments: a blow shorter than the time between two of them can be missed in a very long Trail.
+- The bones of the form itself, as the scope of the Trail: not the ones of its body parts. The preview of the form editor shows all the copies, as before.
+- After dragging a film the past is worked out in each frame until it was drawn, up to 17 poses. It is the same a Smear does.
+
+**Checked outside of the game:** 12,997 checks with the planner of the Trail: a still actor that throws a punch (no copies before, all of them during it, and gone when each one reaches the end), a leg that does not move, an actor that runs, a teleport, a bigger form, what is saved and an old film.
 
 ### 47.3 SF16: the menu Smear with copies
 

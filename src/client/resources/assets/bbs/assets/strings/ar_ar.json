@@ -3385,6 +3385,8 @@
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time": "وقت النسخة",
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time_tooltip": "تُقيَّم المعدّلات التي بعد الأثر عند وقت كل نسخة بدلًا من التكة الحالية.",
     "bbs.ui.forms.editors.modifiers.trail.life_fade": "التلاشي",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel": "قياس حركة الأطراف",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel_tooltip": "النسخ تتبع ما تقطعه الأطراف المختارة، وليس مسار الشكل: الذراع التي تتحرك تترك نسخاً حتى لو بقي الشكل في مكانه، وتختفي النسخ عندما تتوقف. يُقاس ذلك على بُعد نصف كتلة من مفصل كل طرف.",
     "bbs.ui.forms.editors.modifiers.trail.limit_life": "تحديد العمر",
     "bbs.ui.forms.editors.modifiers.trail.limit_life_tooltip": "تختفي النسخة عندما يبلغ عمرها هذا العدد من الأجزاء الزمنية، وتتلاشى خلال آخر الأجزاء المحددة في التلاشي (قطع مفاجئ إن كانت 0). هذه هي الطريقة لتختفي النسخ في التباعد بالمسافة، حيث تبقى طالما الشكل ساكن.",
     "bbs.ui.forms.editors.modifiers.trail.lookback": "أقصى نظرة إلى الخلف",

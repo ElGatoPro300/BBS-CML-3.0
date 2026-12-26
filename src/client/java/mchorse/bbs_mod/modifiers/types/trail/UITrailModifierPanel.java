@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.types.trail;
 
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.trail.TrailAnchor;
 import mchorse.bbs_mod.modifiers.trail.TrailFreezeMode;
 import mchorse.bbs_mod.modifiers.trail.TrailModifier;
@@ -57,6 +58,7 @@ public class UITrailModifierPanel extends UIModifierPanel
     public final UITrackpad minDistance;
     public final UITrackpad distanceFade;
     public final UIToggle hideWhenStill;
+    public final UIToggle limbTravel;
     public final UIToggle separation;
     public final UIToggle limitLife;
     public final UITrackpad maxLife;
@@ -87,6 +89,7 @@ public class UITrailModifierPanel extends UIModifierPanel
     private UISection freezeSection;
     private UISection transitionSection;
     private UISection travelSection;
+    private UIElement[] travelRows;
 
     public UITrailModifierPanel()
     {
@@ -165,7 +168,13 @@ public class UITrailModifierPanel extends UIModifierPanel
 
         this.distanceFade = this.keyedFloat(TrailModifier.class, "distance_fade", (t, v) -> t.distanceFade.set(v));
 
-        this.hideWhenStill = this.plainToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_HIDE_WHEN_STILL, (t, v) -> t.hideWhenStill.set(v));
+        this.hideWhenStill = this.plainToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_HIDE_WHEN_STILL, (t, v) ->
+        {
+            t.hideWhenStill.set(v);
+            this.syncTravelRows();
+        });
+
+        this.limbTravel = this.plainToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LIMB_TRAVEL, (t, v) -> t.limbTravel.set(v));
 
         this.limitLife = this.plainToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LIMIT_LIFE, (t, v) ->
         {
@@ -268,6 +277,7 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.distanceFade.limit(0D);
         this.distanceFade.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_DISTANCE_FADE_TOOLTIP, Direction.BOTTOM);
         this.hideWhenStill.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_HIDE_WHEN_STILL_TOOLTIP);
+        this.limbTravel.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LIMB_TRAVEL_TOOLTIP);
         this.limitLife.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LIMIT_LIFE_TOOLTIP);
         this.maxLife.limit(0D);
         this.maxLife.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LIMIT_LIFE_TOOLTIP, Direction.BOTTOM);
@@ -343,13 +353,14 @@ public class UITrailModifierPanel extends UIModifierPanel
             this.reverseOpacity,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FADE_IN, this.fadeIn)
         );
-        this.travelSection = UIModifierSections.section(
-            "trail.travel", UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_TRAVEL, false,
+        this.travelRows = new UIElement[] {
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_MIN_DISTANCE, this.minDistance),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_DISTANCE_FADE, this.distanceFade),
             this.hideWhenStill,
+            this.limbTravel,
             this.separation
-        );
+        };
+        this.travelSection = UIModifierSections.section("trail.travel", UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_TRAVEL, false, this.travelRows);
         this.freezeSection = UIModifierSections.section("trail.freeze", UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_FREEZE, true);
         this.transitionSection = UIModifierSections.section(
             "trail.transitions", UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_TRANSITIONS, false,
@@ -390,7 +401,9 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.minDistance.setValue(this.readFloat("min_distance", this.trail.minDistance.get()));
         this.distanceFade.setValue(this.readFloat("distance_fade", this.trail.distanceFade.get()));
         this.hideWhenStill.setValue(this.trail.hideWhenStill.get());
+        this.limbTravel.setValue(this.trail.limbTravel.get());
         this.separation.setValue(this.trail.separation.get());
+        this.syncTravelRows();
         this.limitLife.setValue(this.trail.limitLife.get());
         this.maxLife.setValue(this.trail.maxLife.get());
         this.lifeFade.setValue(this.trail.lifeFade.get());
@@ -412,6 +425,24 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.lookback.setValue(this.trail.lookback.get());
         this.timeDensity.setValue(this.readFloat("time_density", this.trail.timeDensity.get()));
         this.rebuildSpacingSections();
+    }
+
+    @Override
+    protected void onScopeChanged()
+    {
+        super.onScopeChanged();
+        this.syncTravelRows();
+    }
+
+    /** The way of the limbs only counts where there are some, and to hide the copies. */
+    private void syncTravelRows()
+    {
+        boolean limbs = this.trail != null && this.trail.hideWhenStill.get() && this.trail.targetFilter.getScope() == ModifierScope.LIMB;
+
+        if (this.modeRows.layout(this.travelSection, this.travelRows, (row) -> limbs || row != this.limbTravel))
+        {
+            this.relayoutInspectorKeepingScroll();
+        }
     }
 
     private void editCurve(boolean entry)

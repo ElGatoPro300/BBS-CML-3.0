@@ -3385,6 +3385,8 @@
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time": "복사본 시간",
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time_tooltip": "트레일 뒤의 수정자는 현재 틱 대신 각 복사본의 시간에서 평가됩니다.",
     "bbs.ui.forms.editors.modifiers.trail.life_fade": "페이드 아웃",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel": "림 이동 측정",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel_tooltip": "복사본이 폼이 아니라 선택한 림이 이동한 거리를 따릅니다. 폼이 제자리에 있어도 움직이는 팔은 복사본을 남기고, 팔이 멈추면 복사본이 숨겨집니다. 각 림의 관절에서 반 블록 떨어진 곳에서 측정합니다.",
     "bbs.ui.forms.editors.modifiers.trail.limit_life": "수명 제한",
     "bbs.ui.forms.editors.modifiers.trail.limit_life_tooltip": "복사본이 이 틱 수만큼 오래되면 사라지며, 페이드 아웃에 설정한 마지막 틱 동안 서서히 흐려집니다(0이면 즉시 사라짐). 폼이 멈춰 있는 동안 복사본이 남는 거리 간격에서 복사본을 없애는 방법입니다.",
     "bbs.ui.forms.editors.modifiers.trail.lookback": "최대 되돌아보기",

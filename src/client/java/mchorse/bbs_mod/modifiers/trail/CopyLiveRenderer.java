@@ -77,7 +77,7 @@ public final class CopyLiveRenderer
         /* The position the original is drawn at is the interpolation up to tick age - 1 + partial. */
         float now = living.age - 1F + partial;
         CopyGenerator generator = trails.get(0);
-        TrailAxisProvider axes = (t, distance) -> distance ? state.pathAxis() : constantDensity(t);
+        CopyTravels axes = new CopyTravels((t, distance) -> distance ? state.pathAxis() : constantDensity(t), trails);
         CopyEnvironment environment = new CopyEnvironment(axes, CopyAdapters.formSize(form), null);
         List<CopyNesting.Level> levels = CopyAdapters.levels(
             trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, state.firstAge(), now, true, environment
@@ -102,6 +102,14 @@ public final class CopyLiveRenderer
             living.age, living.getX() + offset.translate.x, living.getY() + offset.translate.y,
             living.getZ() + offset.translate.z, breakDistance(generator)
         );
+
+        if (!axes.isEmpty())
+        {
+            float travel = (float) Math.min(TrailLimbTravel.MAX_WINDOW, window + TrailLimbTravel.MARGIN);
+
+            /* The motion is kept on the clock of the entity, one tick ahead of the one of the copies */
+            axes.measure(form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock, (bones, cut) -> MotionBakes.travel(form, MotionScene.live(clock), travel, bones, cut, now - clock));
+        }
 
         /* The first age may have moved with the record: plan with the final one. */
         levels = CopyAdapters.levels(trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, state.firstAge(), now, true, environment);

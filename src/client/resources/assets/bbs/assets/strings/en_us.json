@@ -3385,6 +3385,8 @@
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time": "Copy time",
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time_tooltip": "Modifiers after the Trail evaluate at the time of each copy instead of the current tick.",
     "bbs.ui.forms.editors.modifiers.trail.life_fade": "Fade out",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel": "Measure the limbs",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel_tooltip": "The copies go by how far the chosen limbs travel, and not the form: an arm that moves leaves copies even if the form stays in its place, and they hide when it stops. It is measured half a block away from the joint of each limb.",
     "bbs.ui.forms.editors.modifiers.trail.limit_life": "Limit life",
     "bbs.ui.forms.editors.modifiers.trail.limit_life_tooltip": "A copy disappears when it is this many ticks old, fading out over the last ticks set in Fade out (a cut when it is 0). It is the way to make copies go away in Distance spacing, where they stay while the form stands still.",
     "bbs.ui.forms.editors.modifiers.trail.lookback": "Max lookback",

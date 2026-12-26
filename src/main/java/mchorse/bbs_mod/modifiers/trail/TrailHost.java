@@ -25,4 +25,10 @@ public interface TrailHost extends CopyHost
         return null;
     }
 
+    /** What the copies that hide when nothing moves go by: the path of the form, or the way of its limbs. Only the way between two times is known. */
+    default TrailAxis travelAxis()
+    {
+        return this.pathAxis();
+    }
+
 }

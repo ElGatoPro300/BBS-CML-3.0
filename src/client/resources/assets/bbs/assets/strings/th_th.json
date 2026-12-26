@@ -3385,6 +3385,8 @@
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time": "เวลาของสำเนา",
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time_tooltip": "ตัวปรับแต่งหลังร่องรอยจะประเมินที่เวลาของแต่ละสำเนาแทนทิกปัจจุบัน",
     "bbs.ui.forms.editors.modifiers.trail.life_fade": "เฟดออก",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel": "วัดแขนขา",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel_tooltip": "สำเนาอิงตามระยะที่แขนขาที่เลือกเคลื่อนที่ ไม่ใช่ฟอร์ม: แขนที่ขยับจะทิ้งสำเนาไว้แม้ฟอร์มจะอยู่กับที่ และสำเนาจะซ่อนเมื่อแขนหยุด วัดที่ระยะครึ่งบล็อกจากข้อต่อของแขนขาแต่ละชิ้น",
     "bbs.ui.forms.editors.modifiers.trail.limit_life": "จำกัดอายุ",
     "bbs.ui.forms.editors.modifiers.trail.limit_life_tooltip": "สำเนาจะหายไปเมื่ออายุครบตามจำนวนติ๊กนี้ โดยค่อย ๆ จางตามติ๊กสุดท้ายที่ตั้งใน เฟดออก (ตัดทันทีถ้าเป็น 0) ใช้ทำให้สำเนาหายไปในการเว้นระยะตามระยะทาง ซึ่งปกติสำเนาจะค้างอยู่ขณะฟอร์มหยุดนิ่ง",
     "bbs.ui.forms.editors.modifiers.trail.lookback": "ย้อนกลับสูงสุด",

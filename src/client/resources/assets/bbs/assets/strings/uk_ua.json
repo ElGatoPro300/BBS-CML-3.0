@@ -3385,6 +3385,8 @@
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time": "Час копії",
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time_tooltip": "Модифікатори після Сліду обчислюються за часом кожної копії, а не за поточним тіком.",
     "bbs.ui.forms.editors.modifiers.trail.life_fade": "Згасання",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel": "Вимірювати кінцівки",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel_tooltip": "Копії залежать від шляху вибраних кінцівок, а не форми: рука, що рухається, залишає копії, навіть якщо форма стоїть на місці, і вони ховаються, коли рука зупиняється. Вимірюється за пів блока від суглоба кожної кінцівки.",
     "bbs.ui.forms.editors.modifiers.trail.limit_life": "Обмежити життя",
     "bbs.ui.forms.editors.modifiers.trail.limit_life_tooltip": "Копія зникає, коли їй стільки тіків, плавно розчиняючись за останні тіки, задані в Згасанні (різко, якщо 0). Так копії зникають при розстановці за відстанню, де вони лишаються, поки форма стоїть.",
     "bbs.ui.forms.editors.modifiers.trail.lookback": "Макс. зазирання назад",

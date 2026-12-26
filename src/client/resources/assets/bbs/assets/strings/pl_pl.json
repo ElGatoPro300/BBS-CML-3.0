@@ -3385,6 +3385,8 @@
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time": "Czas kopii",
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time_tooltip": "Modyfikatory po Smudze są obliczane w czasie każdej kopii zamiast w bieżącym ticku.",
     "bbs.ui.forms.editors.modifiers.trail.life_fade": "Zanikanie",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel": "Mierz ruch kończyn",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel_tooltip": "Kopie zależą od drogi wybranych kończyn, a nie formy: poruszające się ramię zostawia kopie, nawet gdy forma stoi w miejscu, a znikają one, gdy ramię się zatrzyma. Pomiar odbywa się pół bloku od stawu każdej kończyny.",
     "bbs.ui.forms.editors.modifiers.trail.limit_life": "Ogranicz życie",
     "bbs.ui.forms.editors.modifiers.trail.limit_life_tooltip": "Kopia znika, gdy ma tyle ticków, zanikając przez ostatnie ticki ustawione w Zanikaniu (cięcie, gdy 0). Dzięki temu kopie znikają przy rozstawie według odległości, gdzie zostają, dopóki forma stoi.",
     "bbs.ui.forms.editors.modifiers.trail.lookback": "Maks. cofnięcie",

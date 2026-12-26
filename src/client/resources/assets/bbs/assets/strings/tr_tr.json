@@ -3385,6 +3385,8 @@
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time": "Kopya zamanı",
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time_tooltip": "İz'den sonraki değiştiriciler, geçerli tick yerine her kopyanın zamanında değerlendirilir.",
     "bbs.ui.forms.editors.modifiers.trail.life_fade": "Sönme",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel": "Uzuvları ölç",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel_tooltip": "Kopyalar formun değil, seçilen uzuvların aldığı yola bakar: form yerinde dursa bile hareket eden bir kol kopyalar bırakır ve kol durunca kopyalar gizlenir. Her uzvun ekleminden yarım blok uzakta ölçülür.",
     "bbs.ui.forms.editors.modifiers.trail.limit_life": "Ömrü sınırla",
     "bbs.ui.forms.editors.modifiers.trail.limit_life_tooltip": "Bir kopya bu kadar tick yaşına gelince kaybolur ve Sönme’de ayarlanan son tickler boyunca sönümlenir (0 ise ani kesilir). Mesafe aralığında, form durdukça kalan kopyaların gitmesini sağlar.",
     "bbs.ui.forms.editors.modifiers.trail.lookback": "En fazla geriye bakış",

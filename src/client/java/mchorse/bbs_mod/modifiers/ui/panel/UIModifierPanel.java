@@ -270,6 +270,10 @@ public abstract class UIModifierPanel extends UIElement
         });
     }
 
+    /** The scope that is shown is another one, or it may be: a type leaves out what does nothing in it. */
+    protected void onScopeChanged()
+    {}
+
     /** A button that picks an image, with an X beside it that takes the image off. */
     protected static UIElement imageRow(UIButton pick, Runnable clear)
     {

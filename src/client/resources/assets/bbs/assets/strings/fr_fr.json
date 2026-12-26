@@ -3385,6 +3385,8 @@
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time": "Temps de la copie",
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time_tooltip": "Les modificateurs situés après la Traînée sont évalués au temps de chaque copie au lieu du tick actuel.",
     "bbs.ui.forms.editors.modifiers.trail.life_fade": "Fondu de sortie",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel": "Mesurer les membres",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel_tooltip": "Les copies suivent la distance parcourue par les membres choisis, et non par la forme : un bras qui bouge laisse des copies même si la forme reste sur place, et elles se masquent quand il s'arrête. La mesure se fait à un demi-bloc de l'articulation de chaque membre.",
     "bbs.ui.forms.editors.modifiers.trail.limit_life": "Limiter la durée de vie",
     "bbs.ui.forms.editors.modifiers.trail.limit_life_tooltip": "Une copie disparaît quand elle a ce nombre de ticks, en s'estompant sur les derniers ticks du fondu de sortie (une coupure si c'est 0). C'est ce qui fait partir les copies en espacement par distance, où elles restent tant que la forme est immobile.",
     "bbs.ui.forms.editors.modifiers.trail.lookback": "Rétrospective max",

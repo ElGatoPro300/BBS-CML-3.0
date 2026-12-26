@@ -3385,6 +3385,8 @@
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time": "Nüsxə vaxtı",
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time_tooltip": "İzdən sonrakı modifikatorlar cari tik əvəzinə hər nüsxənin vaxtında qiymətləndirilir.",
     "bbs.ui.forms.editors.modifiers.trail.life_fade": "Sönmə",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel": "Əzaların yolunu ölç",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel_tooltip": "Nüsxələr formanın yoluna deyil, seçilmiş əzaların getdiyi yola baxır: forma yerində qalsa belə, hərəkət edən qol nüsxələr buraxır və qol dayananda onlar gizlənir. Hər əzanın oynağından yarım blok məsafədə ölçülür.",
     "bbs.ui.forms.editors.modifiers.trail.limit_life": "Ömrü məhdudlaşdır",
     "bbs.ui.forms.editors.modifiers.trail.limit_life_tooltip": "Nüsxə bu qədər tik yaşına çatanda yox olur və Sönmə-də təyin olunan son tiklər boyunca solur (0 olarsa kəsilir). Məsafə aralığında, forma dayananda qalan nüsxələrin getməsini təmin edir.",
     "bbs.ui.forms.editors.modifiers.trail.lookback": "Maks. geriyə baxış",

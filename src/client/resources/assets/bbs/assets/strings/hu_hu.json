@@ -3385,6 +3385,8 @@
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time": "Másolat ideje",
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time_tooltip": "A Nyom utáni módosítók az aktuális tick helyett minden másolat idejénél értékelődnek ki.",
     "bbs.ui.forms.editors.modifiers.trail.life_fade": "Kihalványulás",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel": "Végtagok mérése",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel_tooltip": "A másolatok a kiválasztott végtagok által megtett utat követik, nem a formáét: a mozgó kar akkor is hagy másolatokat, ha a forma a helyén marad, és elrejtőznek, amikor megáll. A mérés minden végtag ízületétől fél blokknyira történik.",
     "bbs.ui.forms.editors.modifiers.trail.limit_life": "Élettartam korlátozása",
     "bbs.ui.forms.editors.modifiers.trail.limit_life_tooltip": "A másolat eltűnik, ha ennyi tick idős, és a Kihalványulásban megadott utolsó tickek alatt halványul el (0 esetén hirtelen). Így mennek el a másolatok a távolság szerinti elosztásnál, ahol egyébként maradnak, amíg a form áll.",
     "bbs.ui.forms.editors.modifiers.trail.lookback": "Max. visszatekintés",

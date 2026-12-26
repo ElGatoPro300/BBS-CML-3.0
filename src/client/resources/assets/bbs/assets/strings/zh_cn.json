@@ -3385,6 +3385,8 @@
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time": "副本时间",
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time_tooltip": "拖尾之后的修改器按每个副本的时间求值，而不是当前刻。",
     "bbs.ui.forms.editors.modifiers.trail.life_fade": "淡出",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel": "测量肢体",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel_tooltip": "副本依据所选肢体移动的距离，而不是形态的距离：即使形态停在原地，移动的手臂也会留下副本，手臂停下时副本会隐藏。测量点距每个肢体的关节半个方块。",
     "bbs.ui.forms.editors.modifiers.trail.limit_life": "限制寿命",
     "bbs.ui.forms.editors.modifiers.trail.limit_life_tooltip": "副本达到这么多刻时消失，并在“淡出”所设的最后几刻内淡出（为 0 时直接消失）。用于距离间隔下让副本消失，否则形态静止时副本会一直留着。",
     "bbs.ui.forms.editors.modifiers.trail.lookback": "最大回溯",

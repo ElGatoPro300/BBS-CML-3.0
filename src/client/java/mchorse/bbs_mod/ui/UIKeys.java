@@ -1853,6 +1853,8 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_LIMIT_LIFE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.trail.limit_life_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_LIFE_FADE = L10n.lang("bbs.ui.forms.editors.modifiers.trail.life_fade");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_MAX_LIFE = L10n.lang("bbs.ui.forms.editors.modifiers.trail.max_life");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_LIMB_TRAVEL = L10n.lang("bbs.ui.forms.editors.modifiers.trail.limb_travel");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_LIMB_TRAVEL_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.trail.limb_travel_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SEPARATION = L10n.lang("bbs.ui.forms.editors.modifiers.trail.separation");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SEPARATION_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.trail.separation_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SHADOWS = L10n.lang("bbs.ui.forms.editors.modifiers.trail.shadows");

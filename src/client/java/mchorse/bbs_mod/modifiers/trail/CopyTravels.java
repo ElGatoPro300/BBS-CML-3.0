@@ -1,0 +1,78 @@
+package mchorse.bbs_mod.modifiers.trail;
+
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * The axes of the Trails of a draw, with the way of the limbs of the ones that measure it ({@link TrailModifier#measuresLimbs()}). That way is known from the poses
+ * of the past, and which ones are needed is only known once the copies are planned: they are planned as if every limb had gone far, and again once it is known.
+ */
+public final class CopyTravels implements TrailAxisProvider
+{
+    private final TrailAxisProvider axes;
+    private final List<TrailModifier> trails = new ArrayList<>();
+    private final Map<TrailModifier, TrailAxis> travels = new HashMap<>();
+
+    /** Gives the way of some bones. */
+    @FunctionalInterface
+    public interface Source
+    {
+        /** @return {@code null} when it is not known */
+        TrailAxis of(Set<String> bones, double cutDistance);
+    }
+
+    public CopyTravels(TrailAxisProvider axes, List<CopyGenerator> generators)
+    {
+        this.axes = axes;
+
+        for (CopyGenerator generator : generators)
+        {
+            if (generator.modifier() instanceof TrailModifier trail && trail.measuresLimbs())
+            {
+                this.trails.add(trail);
+            }
+        }
+    }
+
+    /** Whether no Trail measures its limbs: there is nothing to plan twice. */
+    public boolean isEmpty()
+    {
+        return this.trails.isEmpty();
+    }
+
+    /** From now on every limb went far. */
+    public void open()
+    {
+        this.trails.forEach((trail) -> this.travels.put(trail, TrailLimbTravel.FAR));
+    }
+
+    /** From now on they went as far as they did; one that is not known goes as the form. */
+    public void measure(Form form, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick, Source source)
+    {
+        for (TrailModifier trail : this.trails)
+        {
+            Set<String> bones = CopyLimbFilter.reached(CopyLimbFilter.weights(trail, form, context, maps, tick));
+
+            this.travels.put(trail, bones == null ? null : source.of(bones, trail.breakDistance.get()));
+        }
+    }
+
+    @Override
+    public TrailAxis of(TrailModifier trail, boolean distance)
+    {
+        return this.axes.of(trail, distance);
+    }
+
+    @Override
+    public TrailAxis travel(TrailModifier trail)
+    {
+        return this.travels.get(trail);
+    }
+}

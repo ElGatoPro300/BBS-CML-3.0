@@ -3385,6 +3385,8 @@
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time": "Kopie-Zeit",
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time_tooltip": "Modifikatoren nach der Spur werden zur Zeit jeder Kopie statt zum aktuellen Tick ausgewertet.",
     "bbs.ui.forms.editors.modifiers.trail.life_fade": "Ausblenden",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel": "Weg der Gliedmaßen messen",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel_tooltip": "Die Kopien richten sich nach dem Weg der gewählten Gliedmaßen und nicht nach dem der Form: Ein Arm, der sich bewegt, hinterlässt Kopien, auch wenn die Form an ihrem Platz bleibt, und sie verschwinden, wenn er stillsteht. Gemessen wird einen halben Block vom Gelenk jeder Gliedmaße entfernt.",
     "bbs.ui.forms.editors.modifiers.trail.limit_life": "Lebensdauer begrenzen",
     "bbs.ui.forms.editors.modifiers.trail.limit_life_tooltip": "Eine Kopie verschwindet, wenn sie so viele Ticks alt ist, und blendet über die letzten bei Ausblenden eingestellten Ticks aus (ein harter Schnitt bei 0). So verschwinden Kopien bei Abstand-Abstufung, wo sie sonst bleiben, solange die Form still steht.",
     "bbs.ui.forms.editors.modifiers.trail.lookback": "Max. Rückblick",

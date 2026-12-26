@@ -12,6 +12,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.motion.ActorPlace;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 import mchorse.bbs_mod.modifiers.motion.MotionScene;
+import mchorse.bbs_mod.modifiers.trail.TrailAxis;
 import mchorse.bbs_mod.modifiers.trail.TrailFilmAxes;
 import mchorse.bbs_mod.utils.Pair;
 
@@ -44,6 +45,8 @@ final class FilmMotion
     private final float groupTick;
     private final float now;
     private final float window;
+    /** Whether what is drawn follows the motion, also in the copies; if not, it is only looked at to know how far the limbs went. */
+    private final boolean shapes;
     private final ActorPlace place;
     /** The moments of the copies that are drawn, with the past each one has. */
     private final Map<Double, MotionScene> copies = new HashMap<>();
@@ -91,6 +94,7 @@ final class FilmMotion
         this.groupTick = groupTick;
         this.now = now;
         this.window = window;
+        this.shapes = MotionBakes.geometryWindow(form) >= 0F;
         this.place = this.place(target, groupTick);
         this.scene = new MotionScene(
             now, 0D, false, true, ModifierKeyframeContext.FILM_REPLAY, context.replay.modifierKeyframes, context.replay.contextModifiers
@@ -102,7 +106,7 @@ final class FilmMotion
     {
         if (!this.found)
         {
-            this.find(List.of());
+            this.find(List.of(), 0F);
         }
 
         MotionBakes.begin(this.form, this.scene, this.place, this.window);
@@ -135,9 +139,10 @@ final class FilmMotion
      * Works out what is not known of the past of the actor and of its copies, all at once: what was worked out is kept while the film stays where it is.
      * It evaluates the film on the form, so it goes before any copy is set up.
      *
-     * @param times the moments the copies show
+     * @param times  the moments the copies show
+     * @param travel how far back {@link #travel} is going to look, in ticks
      */
-    void find(Collection<Double> times)
+    void find(Collection<Double> times, float travel)
     {
         this.found = true;
 
@@ -146,11 +151,11 @@ final class FilmMotion
         TreeSet<Double> missing = new TreeSet<>();
         MotionScene scene = this.scene;
 
-        this.scene = this.find(scene, missing);
+        this.scene = this.find(scene, missing, this.window, Math.max(this.window, travel));
 
-        for (double time : times)
+        for (double time : this.shapes ? times : List.<Double>of())
         {
-            this.copies.computeIfAbsent(time, (key) -> this.find(scene.at(key), missing));
+            this.copies.computeIfAbsent(time, (key) -> this.find(scene.at(key), missing, this.window));
         }
 
         if (missing.isEmpty())
@@ -174,9 +179,9 @@ final class FilmMotion
     }
 
     /** @return the scene with the past it has; the moments that have to be worked out for it are added to the missing ones */
-    private MotionScene find(MotionScene scene, Collection<Double> missing)
+    private MotionScene find(MotionScene scene, Collection<Double> missing, float... windows)
     {
-        Collection<Double> moments = MotionBakes.moments(this.form, scene, this.window);
+        Collection<Double> moments = MotionBakes.moments(this.form, scene, windows);
 
         if (MotionBakes.reaches(this.form, moments.iterator().next(), this.now))
         {
@@ -186,6 +191,12 @@ final class FilmMotion
         missing.addAll(moments);
 
         return scene.withPast(0D, true);
+    }
+
+    /** How far some bones went, once {@link #find} was told how far back it is asked for. */
+    TrailAxis travel(float window, Set<String> bones, double cutDistance)
+    {
+        return MotionBakes.travel(this.form, this.scene, window, bones, cutDistance, 0D);
     }
 
     private void evaluate(Collection<Double> moments)

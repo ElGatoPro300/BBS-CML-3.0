@@ -94,6 +94,8 @@ public class TrailModifier extends GeneratorModifier
     public final ValueFloat distanceFade = new ValueFloat("distance_fade", (float) TrailThreshold.DEFAULT_FADE, 0F, 100000F);
     /** Copies vanish again when the form stops; off keeps them once they have shown. */
     public final ValueBoolean hideWhenStill = new ValueBoolean("hide_when_still", true);
+    /** In the Limb scope, whether it is the chosen limbs that have to stop, and not the form. Stored. */
+    public final ValueBoolean limbTravel = new ValueBoolean("limb_travel", false);
     /** A copy disappears when it is {@link #maxLife} ticks old (off: copies age out only through the spacing, and not at all in Distance spacing while the form stands still). */
     public final ValueBoolean limitLife = new ValueBoolean("limit_life", false);
     public final ValueFloat maxLife = new ValueFloat("max_life", 100F, 0F, 100000F);
@@ -128,6 +130,7 @@ public class TrailModifier extends GeneratorModifier
         this.add(this.minDistance);
         this.add(this.distanceFade);
         this.add(this.hideWhenStill);
+        this.add(this.limbTravel);
         this.add(this.separation);
         this.add(this.limitLife);
         this.add(this.maxLife);
@@ -225,10 +228,13 @@ public class TrailModifier extends GeneratorModifier
         TrailAxis pathAxis
     )
     {
-        return this.host(firstTick, keyContext, maps, overrides, axis, pathAxis, overrides != null);
+        return this.host(firstTick, keyContext, maps, overrides, axis, pathAxis, null, overrides != null);
     }
 
-    /** @param hasRules whether the Variables modifiers of the host have rules (see {@link CopyHost#hasRules()}) */
+    /**
+     * @param travel   how far the limbs went, or {@code null} to go by the form
+     * @param hasRules whether the Variables modifiers of the host have rules (see {@link CopyHost#hasRules()})
+     */
     public TrailHost host(
         double firstTick,
         ModifierKeyframeContext keyContext,
@@ -236,6 +242,7 @@ public class TrailModifier extends GeneratorModifier
         BiFunction<InstanceContext, Double, ModifierOverrides> overrides,
         TrailAxis axis,
         TrailAxis pathAxis,
+        TrailAxis travel,
         boolean hasRules
     )
     {
@@ -257,6 +264,12 @@ public class TrailModifier extends GeneratorModifier
             public TrailAxis pathAxis()
             {
                 return pathAxis;
+            }
+
+            @Override
+            public TrailAxis travelAxis()
+            {
+                return travel == null ? pathAxis : travel;
             }
 
             @Override
@@ -285,6 +298,12 @@ public class TrailModifier extends GeneratorModifier
                 return overrides == null ? null : overrides.apply(base, tick);
             }
         };
+    }
+
+    /** Whether the copies hide by how the limbs move, and the poses of the past are needed for that. */
+    public boolean measuresLimbs()
+    {
+        return this.limbTravel.get() && this.hideWhenStill.get() && this.targetFilter.getScope() == ModifierScope.LIMB && !this.isMuted();
     }
 
     @Override
@@ -349,13 +368,13 @@ public class TrailModifier extends GeneratorModifier
             {
                 TrailAxis following = this.pathOf(form, places, firstTick, earliest, used.lookback(), maps);
 
-                return TrailPlanner.of(used, this.host(firstTick, context, maps, rules, following, following, hasRules));
+                return TrailPlanner.of(used, this.host(firstTick, context, maps, rules, following, following, null, hasRules));
             };
         }
 
         return new CopyNesting.Level(
             settings,
-            this.host(firstTick, context, maps, rules, axis == null ? TrailAxis.IDENTITY : axis, path, hasRules),
+            this.host(firstTick, context, maps, rules, axis == null ? TrailAxis.IDENTITY : axis, path, path == null ? null : axes.travel(this), hasRules),
             retarget
         );
     }

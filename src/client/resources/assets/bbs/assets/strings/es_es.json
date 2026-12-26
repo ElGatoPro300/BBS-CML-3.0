@@ -3385,6 +3385,8 @@
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time": "Tiempo de copia",
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time_tooltip": "Los modificadores posteriores a la Estela se evalúan en el tiempo de cada copia en lugar del tick actual.",
     "bbs.ui.forms.editors.modifiers.trail.life_fade": "Fundido de salida",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel": "Medir los miembros",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel_tooltip": "Las copias se guían por lo que recorren los miembros elegidos, y no la forma: un brazo que se mueve deja copias aunque la forma no se mueva del sitio, y se ocultan cuando se para. Se mide a medio bloque de la articulación de cada miembro.",
     "bbs.ui.forms.editors.modifiers.trail.limit_life": "Limitar vida",
     "bbs.ui.forms.editors.modifiers.trail.limit_life_tooltip": "Una copia desaparece al tener estos ticks de antigüedad y se desvanece durante los últimos ticks indicados en Fundido de salida (un corte si es 0). Sirve para que las copias se vayan en el espaciado por distancia, donde se quedan mientras el form está quieto.",
     "bbs.ui.forms.editors.modifiers.trail.lookback": "Retroceso máximo",

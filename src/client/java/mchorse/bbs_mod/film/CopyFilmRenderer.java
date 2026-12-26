@@ -32,9 +32,11 @@ import mchorse.bbs_mod.modifiers.trail.CopyLimbFilter;
 import mchorse.bbs_mod.modifiers.trail.CopyNesting;
 import mchorse.bbs_mod.modifiers.trail.CopyRenderer;
 import mchorse.bbs_mod.modifiers.trail.CopyTiming;
+import mchorse.bbs_mod.modifiers.trail.CopyTravels;
 import mchorse.bbs_mod.modifiers.trail.ItemTimeShift;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
 import mchorse.bbs_mod.modifiers.trail.TrailFilmAxes;
+import mchorse.bbs_mod.modifiers.trail.TrailLimbTravel;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
 
@@ -109,19 +111,27 @@ public final class CopyFilmRenderer
         CopyAdapters.disarmBake(form);
 
         CopyGenerator generator = trails.get(0);
-        List<CopyNesting.Level> levels = CopyAdapters.levels(
-            trails, ordered, ModifierKeyframeContext.FILM_REPLAY, maps, 0D, now, true,
-            new CopyEnvironment(
-                (t, distance) -> TrailFilmAxes.axis(replay, t, ModifierKeyframeContext.FILM_REPLAY, distance),
-                CopyAdapters.formSize(form),
-                FilmObjectOffsets.of(replay, entity, context.entities, context.transition),
-                TrailFilmAxes.path(replay, ModifierKeyframeContext.FILM_REPLAY)
-            )
+        CopyTravels travels = new CopyTravels((t, distance) -> TrailFilmAxes.axis(replay, t, ModifierKeyframeContext.FILM_REPLAY, distance), trails);
+        CopyEnvironment environment = new CopyEnvironment(
+            travels,
+            CopyAdapters.formSize(form),
+            FilmObjectOffsets.of(replay, entity, context.entities, context.transition),
+            TrailFilmAxes.path(replay, ModifierKeyframeContext.FILM_REPLAY)
         );
+        boolean measured = motion != null && !travels.isEmpty();
+
+        if (measured)
+        {
+            travels.open();
+        }
+
+        List<CopyNesting.Level> levels = CopyAdapters.levels(trails, ordered, ModifierKeyframeContext.FILM_REPLAY, maps, 0D, now, true, environment);
         /* With a Step Interpolation the copies are generated at the stepped time of the body: they all change when it steps */
         ModifierTimeline timeline = ModifierTimeline.of(ordered, ModifierKeyframeContext.FILM_REPLAY, maps);
         float lead = timeline.timeOf(TimeTarget.ANY, now, generator.modifier());
         List<CopyInstance> plan = CopyNesting.plan(levels, lead);
+        /* The copies start from the stepped time, which can be behind now by a step: the past has to reach back that much more */
+        double reach = CopyNesting.window(levels) + timeline.lagOf(TimeTarget.ANY, now, generator.modifier());
         /* Where the copies are follows the movement: when it is not held (Movement off) it is read at the real time, only the rest steps */
         ReplayKeyframes.ChannelTime movement = FilmModifierPlayback.movementTime(replay, form);
         boolean held = false;
@@ -142,7 +152,15 @@ public final class CopyFilmRenderer
 
         if (motion != null)
         {
-            motion.find(plan.stream().skip(1).filter(CopyFilmRenderer::isDrawn).map((instance) -> instance.poseTime(lead)).toList());
+            float travel = measured ? (float) Math.min(TrailLimbTravel.MAX_WINDOW, reach + TrailLimbTravel.MARGIN) : 0F;
+
+            motion.find(plan.stream().skip(1).filter(CopyFilmRenderer::isDrawn).map((instance) -> instance.poseTime(lead)).toList(), travel);
+
+            if (measured)
+            {
+                travels.measure(form, ModifierKeyframeContext.FILM_REPLAY, maps, now, (bones, cut) -> motion.travel(travel, bones, cut));
+                plan = CopyNesting.plan(CopyAdapters.levels(trails, ordered, ModifierKeyframeContext.FILM_REPLAY, maps, 0D, now, true, environment), lead);
+            }
         }
 
         /* The copies write their own angle offsets on the frame; the original's is put back afterwards, for its bake */
@@ -168,9 +186,6 @@ public final class CopyFilmRenderer
             FilmModifierPlayback.applyProperties(replay, form, now);
             FilmModifierPlayback.apply(form, replay, now);
             form.modifierPlayback.setReplayAngleOffsets(originalOffsets);
-            /* The copies start from the stepped time, which can be behind now by a step: the bake has to reach back that much more */
-            double reach = CopyNesting.window(levels) + timeline.lagOf(TimeTarget.ANY, now, generator.modifier());
-
             CopyAdapters.armBake(form, now, reach);
             MotionBakes.reach(form, reach);
             CopyAdapters.armPoseResultSide(form, generator, ordered);

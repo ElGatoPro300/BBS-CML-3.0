@@ -3385,6 +3385,8 @@
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time": "زمان نسخه",
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time_tooltip": "اصلاح‌گرهای بعد از رد در زمان هر نسخه ارزیابی می‌شوند، نه در تیک فعلی.",
     "bbs.ui.forms.editors.modifiers.trail.life_fade": "محو شدن",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel": "اندازه‌گیری اندام‌ها",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel_tooltip": "نسخه‌ها از مسیر اندام‌های انتخاب‌شده پیروی می‌کنند، نه از مسیر فرم: بازویی که حرکت می‌کند نسخه به جا می‌گذارد حتی اگر فرم سر جای خود بماند، و با ایستادن آن پنهان می‌شوند. در فاصلهٔ نیم بلوک از مفصل هر اندام اندازه‌گیری می‌شود.",
     "bbs.ui.forms.editors.modifiers.trail.limit_life": "محدود کردن عمر",
     "bbs.ui.forms.editors.modifiers.trail.limit_life_tooltip": "نسخه وقتی به این تعداد تیک عمر برسد ناپدید می‌شود و در آخرین تیک‌های تعیین‌شده در محو شدن محو می‌شود (اگر 0 باشد یکباره). با این کار نسخه‌ها در فاصله‌گذاری بر اساس مسافت که تا ایستادن فرم می‌مانند، از بین می‌روند.",
     "bbs.ui.forms.editors.modifiers.trail.lookback": "بیشینهٔ نگاه به عقب",

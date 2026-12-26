@@ -3385,6 +3385,8 @@
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time": "Thời gian bản sao",
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time_tooltip": "Các bộ điều chỉnh sau Vệt được đánh giá tại thời điểm của mỗi bản sao thay vì tick hiện tại.",
     "bbs.ui.forms.editors.modifiers.trail.life_fade": "Mờ dần ra",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel": "Đo theo chi",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel_tooltip": "Các bản sao dựa vào quãng đường các chi đã chọn di chuyển, không phải form: cánh tay chuyển động để lại bản sao ngay cả khi form đứng yên tại chỗ, và chúng ẩn đi khi cánh tay dừng lại. Được đo cách khớp của mỗi chi nửa khối.",
     "bbs.ui.forms.editors.modifiers.trail.limit_life": "Giới hạn thời gian sống",
     "bbs.ui.forms.editors.modifiers.trail.limit_life_tooltip": "Bản sao biến mất khi đủ số tick này, mờ dần trong những tick cuối được đặt ở Mờ dần ra (cắt đột ngột nếu là 0). Đây là cách cho bản sao đi mất ở cách đặt theo khoảng cách, nơi chúng ở lại khi form đứng yên.",
     "bbs.ui.forms.editors.modifiers.trail.lookback": "Nhìn lại tối đa",

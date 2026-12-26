@@ -3385,6 +3385,8 @@
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time": "Waktu salinan",
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time_tooltip": "Pengubah setelah Jejak dievaluasi pada waktu tiap salinan, bukan pada tick saat ini.",
     "bbs.ui.forms.editors.modifiers.trail.life_fade": "Memudar keluar",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel": "Ukur anggota",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel_tooltip": "Salinan mengikuti jarak yang ditempuh anggota terpilih, bukan form: lengan yang bergerak meninggalkan salinan meski form tetap di tempatnya, dan salinan disembunyikan saat lengan berhenti. Diukur setengah blok dari sendi setiap anggota.",
     "bbs.ui.forms.editors.modifiers.trail.limit_life": "Batasi umur",
     "bbs.ui.forms.editors.modifiers.trail.limit_life_tooltip": "Salinan menghilang saat berumur sekian tick dan memudar selama tick terakhir yang diatur di Memudar keluar (terpotong jika 0). Ini cara membuat salinan pergi pada jarak antar salinan berdasarkan jarak, di mana salinan bertahan saat form diam.",
     "bbs.ui.forms.editors.modifiers.trail.lookback": "Tinjauan mundur maks.",

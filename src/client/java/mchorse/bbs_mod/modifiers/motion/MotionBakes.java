@@ -10,6 +10,9 @@ import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.geometry.GeometryTable;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.trail.TrailAxis;
+import mchorse.bbs_mod.modifiers.trail.TrailLimbTravel;
+import mchorse.bbs_mod.modifiers.trail.TrailModifier;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Matrix4f;
@@ -34,11 +37,25 @@ public final class MotionBakes
     private MotionBakes()
     {}
 
+    /** The one of {@link #geometryWindow}, and 0 at least when a Trail asks how far the limbs went: how far back that is, its copies say. */
+    public static float window(Form root)
+    {
+        float window = geometryWindow(root);
+
+        return window < 0F && ModifiersFeatures.isEnabled() && (measures(root.modifiers) || measures(root.modifierPlayback.getContextModifiers())) ? 0F : window;
+    }
+
+    /** Only the Trails of the form of the actor draw copies of it. */
+    private static boolean measures(ModifierStack stack)
+    {
+        return stack != null && stack.getAllTyped().stream().anyMatch((modifier) -> modifier instanceof TrailModifier trail && trail.measuresLimbs());
+    }
+
     /**
      * How far back the motion of an actor is needed, in ticks: the longest window of its tree, as a body part goes along with what it hangs from and its own
      * table does not say so. 0 when only where it is now matters, under 0 when nothing asks. Its frames have to be armed.
      */
-    public static float window(Form root)
+    public static float geometryWindow(Form root)
     {
         if (!ModifiersFeatures.isEnabled() || !follows(root) && !follows(root.modifierPlayback.getContextModifiers()))
         {
@@ -131,16 +148,20 @@ public final class MotionBakes
     }
 
     /**
-     * The moments that have to be known for a window, from the oldest to the present.
+     * The moments that have to be known for some windows, from the oldest to the present.
      *
      * @param scene with the moment the past can start at
      */
-    public static Collection<Double> moments(Form root, MotionScene scene, float window)
+    public static Collection<Double> moments(Form root, MotionScene scene, float... asked)
     {
         TreeSet<Double> moments = new TreeSet<>();
         Set<Float> windows = details(root);
 
-        windows.add(window);
+        for (float window : asked)
+        {
+            windows.add(window);
+        }
+
         walk(root, (form, bake) ->
         {
             FormMotion motion = motion(form, scene);
@@ -263,10 +284,43 @@ public final class MotionBakes
 
         if (bake != null)
         {
-            MotionScene at = scene.evaluated() ? scene : scene.at(bake.actor.drawnTime(scene.now()));
-
-            bake.scene = at.evaluated() ? at : at.withPast(Math.max(at.first(), bake.actor.firstDrawn(at.now())), false);
+            bake.scene = known(bake, scene);
         }
+    }
+
+    /** The scene with the past there is of it. When that is what was drawn, its present is the last frame if this one was not drawn yet. */
+    private static MotionScene known(MotionBake bake, MotionScene scene)
+    {
+        if (scene.evaluated())
+        {
+            return scene;
+        }
+
+        MotionScene at = scene.at(bake.actor.drawnTime(scene.now()));
+
+        return at.withPast(Math.max(at.first(), bake.actor.firstDrawn(at.now())), false);
+    }
+
+    /**
+     * How far some bones of the form of an actor went, before it is drawn.
+     *
+     * @param window      how far back to look, in ticks
+     * @param cutDistance see {@link TrailLimbTravel#of}
+     * @param clock       how much later the clock of its copies is than the one of the scene
+     * @return {@code null} when it is not known
+     */
+    public static TrailAxis travel(Form root, MotionScene scene, float window, Collection<String> bones, double cutDistance, double clock)
+    {
+        MotionBake bake = bake(root);
+
+        if (bake == null)
+        {
+            return null;
+        }
+
+        MotionScene known = known(bake, scene);
+
+        return TrailLimbTravel.of(motion(root, known).samples(window), bones, known.now() + clock, cutDistance);
     }
 
     /** The copies of the actor look this far back, in ticks, besides their window: its next draw keeps that much. */

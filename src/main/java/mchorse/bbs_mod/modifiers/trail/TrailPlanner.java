@@ -176,7 +176,7 @@ public final class TrailPlanner
                     : 1D;
                 double travel = plainThreshold.separation() && plainThreshold.isOn()
                     ? 1D
-                    : plainThreshold.factor(host.pathAxis(), first, tick, plainTime, frozen ? 0D : 1D, settings.entryCurve(), settings.exitCurve());
+                    : plainThreshold.factor(pathOf(plainThreshold, host), first, tick, plainTime, frozen ? 0D : 1D, settings.entryCurve(), settings.exitCurve());
 
                 plain = clamp(opacity(settings, u)) * ramp * fadeOut * settings.master() * travel * lifeFactor(settings, offset);
             }
@@ -224,9 +224,9 @@ public final class TrailPlanner
         );
         /* A Trail that counts the separation leaves this factor to the nesting, which knows the offsets the other generators give the copy */
         CopyFade fade = threshold.separation() && threshold.isOn()
-            ? new CopyFade(threshold, host.pathAxis(), first, tick, time, frozen ? 0D : 1D, settings.entryCurve(), settings.exitCurve())
+            ? new CopyFade(threshold, pathOf(threshold, host), first, tick, time, frozen ? 0D : 1D, settings.entryCurve(), settings.exitCurve())
             : null;
-        double travel = fade != null ? 1D : threshold.factor(host.pathAxis(), first, tick, time, frozen ? 0D : 1D, settings.entryCurve(), settings.exitCurve());
+        double travel = fade != null ? 1D : threshold.factor(pathOf(threshold, host), first, tick, time, frozen ? 0D : 1D, settings.entryCurve(), settings.exitCurve());
         double lived = lifeFactor(settings, finalDelay);
         double finalAlpha = visible ? opacity * ramp * transition * settings.master() * travel * lived : 0D;
         boolean shadow = value(base, overrides, generator, TrailVariables.SHADOW) != 0D;
@@ -305,6 +305,11 @@ public final class TrailPlanner
         double fade = Math.min(max, settings.lifeFade());
 
         return fade > 0D ? clamp((max - age) / fade) : (age < max ? 1D : 0D);
+    }
+
+    private static TrailAxis pathOf(TrailThreshold threshold, TrailHost host)
+    {
+        return threshold.hideWhenStill() ? host.travelAxis() : host.pathAxis();
     }
 
     private static double value(InstanceContext base, ModifierOverrides overrides, String generator, ExposedVariable variable)

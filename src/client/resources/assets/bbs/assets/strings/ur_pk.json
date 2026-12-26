@@ -3385,6 +3385,8 @@
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time": "نقل کا وقت",
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time_tooltip": "ٹریل کے بعد کے موڈیفائرز موجودہ ٹک کے بجائے ہر نقل کے وقت پر جانچے جاتے ہیں۔",
     "bbs.ui.forms.editors.modifiers.trail.life_fade": "مدھم ہونا",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel": "اعضا کی حرکت ناپیں",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel_tooltip": "نقلیں فارم کے بجائے چنے ہوئے اعضا کے طے کردہ فاصلے پر چلتی ہیں: حرکت کرتا بازو نقلیں چھوڑتا ہے چاہے فارم اپنی جگہ پر رہے، اور بازو کے رکنے پر وہ چھپ جاتی ہیں۔ پیمائش ہر عضو کے جوڑ سے آدھے بلاک کے فاصلے پر ہوتی ہے۔",
     "bbs.ui.forms.editors.modifiers.trail.limit_life": "عمر محدود کریں",
     "bbs.ui.forms.editors.modifiers.trail.limit_life_tooltip": "نقل اتنے ٹک کی ہو جائے تو غائب ہو جاتی ہے اور مدھم ہونا میں مقرر آخری ٹکس کے دوران مدھم پڑتی ہے (0 ہو تو اچانک)۔ اس سے فاصلے کی ترتیب میں نقلیں جاتی ہیں، جہاں وہ فارم کے رکنے تک رہتی ہیں۔",
     "bbs.ui.forms.editors.modifiers.trail.lookback": "زیادہ سے زیادہ پیچھے دیکھنا",

@@ -3385,6 +3385,8 @@
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time": "Tempo da cópia",
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time_tooltip": "Os modificadores depois do Rastro são avaliados no tempo de cada cópia em vez do tick atual.",
     "bbs.ui.forms.editors.modifiers.trail.life_fade": "Fade out",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel": "Medir os membros",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel_tooltip": "As cópias seguem o que os membros escolhidos percorrem, e não a forma: um braço que se move deixa cópias mesmo que a forma fique no lugar, e estas ocultam-se quando ele para. A medição é feita a meio bloco da articulação de cada membro.",
     "bbs.ui.forms.editors.modifiers.trail.limit_life": "Limitar a vida",
     "bbs.ui.forms.editors.modifiers.trail.limit_life_tooltip": "Uma cópia desaparece quando tem estes ticks de idade, esbatendo-se durante os últimos ticks definidos em Fade out (um corte se for 0). É a forma de as cópias saírem no espaçamento por distância, onde ficam enquanto a forma está parada.",
     "bbs.ui.forms.editors.modifiers.trail.lookback": "Retrospecto máx.",

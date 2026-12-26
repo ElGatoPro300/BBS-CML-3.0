@@ -3385,6 +3385,8 @@
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time": "Время копии",
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time_tooltip": "Модификаторы после Следа вычисляются во время каждой копии, а не в текущий тик.",
     "bbs.ui.forms.editors.modifiers.trail.life_fade": "Затухание",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel": "Измерять конечности",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel_tooltip": "Копии зависят от пути выбранных конечностей, а не формы: движущаяся рука оставляет копии, даже если форма стоит на месте, и они скрываются, когда рука останавливается. Измеряется в половине блока от сустава каждой конечности.",
     "bbs.ui.forms.editors.modifiers.trail.limit_life": "Ограничить жизнь",
     "bbs.ui.forms.editors.modifiers.trail.limit_life_tooltip": "Копия исчезает, когда ей столько тиков, плавно растворяясь за последние тики, заданные в Затухании (резко, если 0). Так копии уходят при расстановке по расстоянию, где они остаются, пока форма стоит.",
     "bbs.ui.forms.editors.modifiers.trail.lookback": "Макс. заглядывание назад",

@@ -3385,6 +3385,8 @@
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time": "זמן העותק",
     "bbs.ui.forms.editors.modifiers.trail.later_copy_time_tooltip": "משנים שאחרי השובל מחושבים בזמן של כל עותק במקום הטיק הנוכחי.",
     "bbs.ui.forms.editors.modifiers.trail.life_fade": "דהייה",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel": "מדידת הגפיים",
+    "bbs.ui.forms.editors.modifiers.trail.limb_travel_tooltip": "העותקים נקבעים לפי המרחק שהגפיים שנבחרו עוברות, ולא לפי הצורה: זרוע שזזה משאירה עותקים גם אם הצורה נשארת במקומה, והם מוסתרים כשהיא נעצרת. המדידה היא במרחק חצי בלוק מהמפרק של כל גפה.",
     "bbs.ui.forms.editors.modifiers.trail.limit_life": "הגבלת חיים",
     "bbs.ui.forms.editors.modifiers.trail.limit_life_tooltip": "עותק נעלם כשהוא בן כמות הטיקים הזו, ונעלם בהדרגה לאורך הטיקים האחרונים שהוגדרו ב-דהייה (חיתוך אם 0). כך העותקים נעלמים בריווח לפי מרחק, שבו הם נשארים כל עוד הצורה עומדת.",
     "bbs.ui.forms.editors.modifiers.trail.lookback": "מבט לאחור מרבי",
