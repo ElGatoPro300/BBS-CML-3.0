@@ -7,6 +7,7 @@ import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.converter.domain.Film2To3Converter;
 import mchorse.bbs_mod.film.converter.domain.FilmDetector;
+import mchorse.bbs_mod.film.converter.domain.bbs2.Bbs2FilmConverter;
 import mchorse.bbs_mod.film.converter.domain.fs.FsFilmConverter;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationIssue;
@@ -31,7 +32,8 @@ public final class FilmConversionIO
 {
     public static final String BACKUP_FOLDER_NAME = "_cml2_backups";
     public static final String FS_BACKUP_FOLDER_NAME = "_fs_backups";
-    public static final int REVISION = 7;
+    public static final String BBS2_BACKUP_FOLDER_NAME = "_bbs2_backups";
+    public static final int REVISION = 8;
     public static final long MAX_FILE_BYTES = 67108864L;
 
     public enum Status
@@ -49,7 +51,17 @@ public final class FilmConversionIO
     /** Each source keeps its originals apart, so a film of one never takes the place of the backup of the other. */
     public static String backupFolder(FilmDetector.Kind kind)
     {
-        return kind == FilmDetector.Kind.FS ? FS_BACKUP_FOLDER_NAME : BACKUP_FOLDER_NAME;
+        if (kind == FilmDetector.Kind.FS)
+        {
+            return FS_BACKUP_FOLDER_NAME;
+        }
+
+        if (kind == FilmDetector.Kind.BBS2)
+        {
+            return BBS2_BACKUP_FOLDER_NAME;
+        }
+
+        return BACKUP_FOLDER_NAME;
     }
 
     public static MapType readFilm(Path source) throws IOException
@@ -97,7 +109,7 @@ public final class FilmConversionIO
         MapType legacy = readFilm(source);
         FilmDetector.Kind kind = FilmDetector.detect(legacy);
 
-        if (kind == FilmDetector.Kind.MODERN || kind == FilmDetector.Kind.INVALID || kind == FilmDetector.Kind.BBS2)
+        if (kind == FilmDetector.Kind.MODERN || kind == FilmDetector.Kind.INVALID)
         {
             return new ConversionOutcome(Status.SKIPPED, 0);
         }
@@ -108,9 +120,20 @@ public final class FilmConversionIO
         }
 
         MigrationContext context = new MigrationContext(unifyRotations);
-        MapType converted = kind == FilmDetector.Kind.FS
-            ? new FsFilmConverter(new AssetImageSizes()).convert(legacy, context)
-            : new Film2To3Converter().convert(legacy, context);
+        MapType converted;
+
+        if (kind == FilmDetector.Kind.FS)
+        {
+            converted = new FsFilmConverter(new AssetImageSizes()).convert(legacy, context);
+        }
+        else if (kind == FilmDetector.Kind.BBS2)
+        {
+            converted = new Bbs2FilmConverter().convert(legacy, context);
+        }
+        else
+        {
+            converted = new Film2To3Converter().convert(legacy, context);
+        }
 
         byte[] originalBytes = Files.readAllBytes(source);
         Path backupRoot = entry.backupRoot().toAbsolutePath().normalize();

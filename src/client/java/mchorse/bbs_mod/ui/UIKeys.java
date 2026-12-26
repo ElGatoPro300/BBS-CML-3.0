@@ -3347,6 +3347,8 @@ public class UIKeys
     public static final IKey CML2_MIGRATION_FAILED = L10n.lang("bbs.ui.cml2_migration.failed");
     public static final IKey CML2_MIGRATION_FILMS_IN = L10n.lang("bbs.ui.cml2_migration.films_in");
     public static final IKey CML2_MIGRATION_FOUND = L10n.lang("bbs.ui.cml2_migration.found");
+    public static final IKey CML2_MIGRATION_BBS2 = L10n.lang("bbs.ui.cml2_migration.bbs2");
+    public static final IKey CML2_MIGRATION_BBS2_NEWER = L10n.lang("bbs.ui.cml2_migration.bbs2_newer");
     public static final IKey CML2_MIGRATION_FS = L10n.lang("bbs.ui.cml2_migration.fs");
     public static final IKey CML2_MIGRATION_FS_NEWER = L10n.lang("bbs.ui.cml2_migration.fs_newer");
     public static final IKey CML2_MIGRATION_NONE_FOUND = L10n.lang("bbs.ui.cml2_migration.none_found");

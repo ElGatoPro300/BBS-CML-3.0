@@ -29,7 +29,14 @@ public class UICml2ConversionList extends UIElement
 
     private static IKey label(WorldFilmScanner.FilmEntry film)
     {
-        return film.newerVersion() ? UIKeys.CML2_MIGRATION_FS_NEWER.format(film.filmId()) : label(film.filmId(), film.kind());
+        if (film.newerVersion())
+        {
+            IKey newer = film.kind() == FilmDetector.Kind.BBS2 ? UIKeys.CML2_MIGRATION_BBS2_NEWER : UIKeys.CML2_MIGRATION_FS_NEWER;
+
+            return newer.format(film.filmId());
+        }
+
+        return label(film.filmId(), film.kind());
     }
 
     private static IKey label(String name, FilmDetector.Kind kind)
@@ -37,6 +44,11 @@ public class UICml2ConversionList extends UIElement
         if (kind == FilmDetector.Kind.FS)
         {
             return UIKeys.CML2_MIGRATION_FS.format(name);
+        }
+
+        if (kind == FilmDetector.Kind.BBS2)
+        {
+            return UIKeys.CML2_MIGRATION_BBS2.format(name);
         }
 
         return kind == FilmDetector.Kind.AMBIGUOUS ? UIKeys.CML2_MIGRATION_UNVERSIONED.format(name) : IKey.constant(name);
@@ -58,6 +70,7 @@ public class UICml2ConversionList extends UIElement
 
         entries.addAll(scan.ambiguousFilms());
         entries.addAll(scan.fsFilms());
+        entries.addAll(scan.bbs2Films());
 
         Map<String, List<WorldFilmScanner.FilmEntry>> worlds = new LinkedHashMap<>();
 
