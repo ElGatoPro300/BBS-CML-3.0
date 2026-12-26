@@ -235,6 +235,18 @@ public abstract class UIMotionModifierPanel extends UIModifierPanel
         return this.animatableSink != null ? this.animatableSink.readFloat(param, stored.get()) : stored.get();
     }
 
+    protected final void write(String param, ValueFloat stored, float value)
+    {
+        if (this.animatableSink != null)
+        {
+            this.animatableSink.writeFloat(param, value);
+        }
+        else
+        {
+            stored.set(value);
+        }
+    }
+
     /** It only means something for the limbs that are chosen, so it goes with their tree. */
     @Override
     protected void onLimbTreeMounted()

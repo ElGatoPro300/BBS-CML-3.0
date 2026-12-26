@@ -20,6 +20,8 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
+import mchorse.bbs_mod.modifiers.motionlines.MotionLinesModifier;
+import mchorse.bbs_mod.modifiers.motionlines.MotionLinesTable;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsModifier;
 import mchorse.bbs_mod.modifiers.pbr.PbrValues;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
@@ -95,7 +97,7 @@ public class ModifierTypeContractCheck
         replace.formula.set("2");
         material.smoothness.set(0.8F);
 
-        for (Modifier modifier : List.of(shake, math, replace, material, new LeashModifier(), new SmearModifier()))
+        for (Modifier modifier : List.of(shake, math, replace, material, new LeashModifier(), new SmearModifier(), new MotionLinesModifier()))
         {
             String name = modifier.getType().path;
             String full = drawn(modifier, true, 1F);
@@ -130,8 +132,10 @@ public class ModifierTypeContractCheck
 
         GeometryTable geometry = tables.get(GeometryTable.CAPABILITY);
         String shapes = geometry == null ? "" : geometry.entries().stream().map((entry) -> entry.effect().toString()).toList().toString();
+        MotionLinesTable motionLines = tables.get(MotionLinesTable.CAPABILITY);
+        String lines = motionLines == null ? "" : motionLines.entries().stream().map((entry) -> entry.settings().toString()).toList().toString();
 
-        return transform.translate + " " + transform.scale + " " + transform.rotate + " " + values + " " + ropes + " " + shapes;
+        return transform.translate + " " + transform.scale + " " + transform.rotate + " " + values + " " + ropes + " " + shapes + " " + lines;
     }
 
     /** The role of a type and the storage of the render layers: default omitted from the data, round trip, not animatable. */
@@ -140,9 +144,11 @@ public class ModifierTypeContractCheck
         Modifier modifier = type.create();
 
         check(type.getRenderLayerRole() != null, name + ": the render layer role is declared");
-        /* The ropes and the particles start in layer 1, so what is made for their holder does not reach them */
+        /* The ropes, the motion lines and the particles start in layer 1, so what is made for their holder does not reach them */
         boolean standard = modifier instanceof RopeModifier
             ? modifier.renderLayers.included.get().equals(RopeModifier.DEFAULT_LAYERS)
+            : modifier instanceof MotionLinesModifier
+            ? modifier.renderLayers.included.get().equals(MotionLinesModifier.DEFAULT_LAYERS)
             : modifier instanceof ParticleEffectsModifier
             ? modifier.renderLayers.included.get().equals(ParticleEffectsModifier.DEFAULT_LAYERS)
             : modifier.renderLayers.reach().isDefault();

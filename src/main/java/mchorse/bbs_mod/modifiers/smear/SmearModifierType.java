@@ -3,15 +3,11 @@ package mchorse.bbs_mod.modifiers.smear;
 import mchorse.bbs_mod.modifiers.geometry.GeometryTable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
-import mchorse.bbs_mod.modifiers.model.FormCapabilities;
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.model.ModifierCompatibility;
-import mchorse.bbs_mod.modifiers.model.ModifierCompatibilityReason;
-import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
+import mchorse.bbs_mod.modifiers.motion.MotionModifierType;
 import mchorse.bbs_mod.modifiers.motion.MotionTracks;
 import mchorse.bbs_mod.modifiers.registry.DopeParamGroup;
-import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.resources.Link;
 
 import java.util.ArrayList;
@@ -19,7 +15,7 @@ import java.util.List;
 import java.util.Objects;
 
 /** Type of {@link SmearModifier}. */
-public class SmearModifierType implements IModifierType
+public class SmearModifierType extends MotionModifierType
 {
     /** Every keyed row but the package one. */
     private static final List<String> DOPE_PARAMS = List.of(
@@ -72,16 +68,6 @@ public class SmearModifierType implements IModifierType
     }
 
     @Override
-    public List<String> getAnimatableParams()
-    {
-        List<String> params = new ArrayList<>(DOPE_PARAMS);
-
-        params.add("enabled");
-
-        return params;
-    }
-
-    @Override
     public List<String> getDopeTrackParams()
     {
         return DOPE_PARAMS;
@@ -96,26 +82,13 @@ public class SmearModifierType implements IModifierType
     @Override
     public boolean showsDopeParam(Modifier modifier, String paramId)
     {
-        return CURVED.contains(paramId) ? isCurved(modifier) : MotionTracks.isUsed(modifier, paramId);
+        return CURVED.contains(paramId) ? isCurved(modifier) : super.showsDopeParam(modifier, paramId);
     }
 
     @Override
     public String dopeLayoutKey(Modifier modifier)
     {
-        return isCurved(modifier) + "/" + MotionTracks.layoutKey(modifier);
-    }
-
-    @Override
-    public boolean supportsEnvelope()
-    {
-        return true;
-    }
-
-    /** The form and the limbs each have a weight of their own, so the scope can change over the film. */
-    @Override
-    public boolean supportsKeyedScopeWeights()
-    {
-        return true;
+        return isCurved(modifier) + "/" + super.dopeLayoutKey(modifier);
     }
 
     @Override
@@ -128,26 +101,5 @@ public class SmearModifierType implements IModifierType
     public List<ExposedVariableFamily> getVariableFamilies()
     {
         return List.of(SmearVariables.LIMB);
-    }
-
-    @Override
-    public List<ModifierScope> getSupportedScopes()
-    {
-        return List.of(ModifierScope.FORM, ModifierScope.LIMB);
-    }
-
-    @Override
-    public boolean supportsIncludeBodyParts()
-    {
-        return true;
-    }
-
-    /** A form with no body has nothing to stretch, but in its body parts. */
-    @Override
-    public ModifierCompatibility evaluateFormSupport(FormCapabilities form)
-    {
-        return form == null || form.hasBody() || form.hasBodyParts
-            ? ModifierCompatibility.OK
-            : new ModifierCompatibility(ModifierCompatibilityReason.INCOMPATIBLE_FORM_TYPE, form.formTypeId);
     }
 }

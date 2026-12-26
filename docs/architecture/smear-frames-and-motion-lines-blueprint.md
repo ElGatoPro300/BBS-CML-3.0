@@ -1,7 +1,7 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
-> **Status:** Smear Frames is done whole (SF0 to SF16, 2026-12-26), with its checks in the game still open (section 13.1). Of Motion Lines, **ML1 is done** (section 50) and ML2 is next: until then the type is not registered, so nothing of it
-> is seen in the game. The table of section 12 says what each phase has. Decisions signed off in conversation (2026-12-22), none left open. Follows [how-to-modifier.md](how-to-modifier.md).
+> **Status:** Smear Frames is done whole (SF0 to SF16, 2026-12-26), with its checks in the game still open (section 13.1). Of Motion Lines, **ML1 and ML2 are done** (sections 50 and 51), so it can be tried in the game; ML3 is next.
+> The table of section 12 says what each phase has. Decisions signed off in conversation (2026-12-22), none left open. Follows [how-to-modifier.md](how-to-modifier.md).
 > Work happens on `master`, for 3.0.1, since `master-for-smart` was merged into it (2026-12-26).
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
 > `Modifier#strengthAt(env)` for the envelope, which already has the fade of the animation states.
@@ -648,6 +648,7 @@ variables and one set of texts.
 | `modifiers/motion/`: `MotionSource`, `MotionSample`, `MotionPath`, `MotionPaths`, `MotionFrame`, `MotionSettings`, `MotionTolerance`, `PieceMotion`, `MotionModifier` | Domain, new (SF1b) | What the draws give, the path of each point, which motion counts, the direction, length and speed of a piece, shared parameters |
 | `modifiers/smear/`: `SmearModifier`, `SmearEffect`, `SmearDeform` (SF1b), `SmearModifierType`, `SmearVariables` (SF4), `SmearMode` (SF7) | Domain, new | The modifier and its maths |
 | `modifiers/motionlines/`: `MotionLinesModifier`, `MotionLinesSettings`, `MotionLinesTable`, `MotionLinesAbove`, `MotionLines`, `MotionLineTracer`, `MotionLineSpeed`, `MotionLineWay`, `MotionLineExit`, `MotionLine` (ML1); `MotionLinesModifierType`, `MotionLinesVariables` (ML2) | Domain, new | The same for the lines (section 50) |
+| `modifiers/motion/MotionModifierType`; `modifiers/ui/panel/ModifierColorChannels` (client) | Domain and UI, new (ML2) | What the types of the Smear and of the lines share, and a colour made of four keyed channels, which the ropes use too |
 | `modifiers/runtime/PieceHandOver`, `modifiers/motion/MotionHash` | Domain, new (ML1) | What a form says to its body parts about the modifiers that act on pieces, and the numbers of a pattern; the Smear uses both too |
 | `ModifierCapability` | Domain, used | Registers the two tables; the collector does not change (SC4) |
 | `modifiers/motion/`: `FormMotion`, `MotionTrack`, `MotionHolds`, `MotionRecord`, `MotionPast`, `MotionBlend`, `ActorPlace`, `FormPlace` | Domain, new (SF2) | The motion of a form out of what is known of everything it hangs from, and how a Step reaches back |
@@ -714,7 +715,7 @@ Each phase compiles and is one commit or more. One phase per request.
 | **SF15** ✅ | The Trail can measure the way of its limbs, so the copies of an arm hide when the arm is still and not when the actor is (section 47.2) | **Medium** · reasoning high. It changes the Trail, which films already use |
 | **SF16** ✅ | The guided menu *Smear with copies*: create, change, one undo step, the 22 languages (section 47.3) | **Medium** · reasoning medium |
 | **ML1** ✅ | Lines: domain and drawing in the world (section 50) | **Medium** · reasoning medium |
-| **ML2** | Type registered, panel, tracks, variables, the 22 languages | **Medium** · reasoning low |
+| **ML2** ✅ | Type registered, panel, tracks, variables, the 22 languages (section 51). **First phase of the lines that can be tried in the game** | **Medium** · reasoning low |
 | **ML3** | Render layers, soft queue, shadow pass, copies, shader packs | **Medium** · reasoning medium |
 | **ML4** | Review of the limits, how-to page, in-game checklist | **Low** · reasoning low |
 
@@ -1964,3 +1965,27 @@ Sending the vertices is not in it, and neither is making the strips.
 **Left for ML3,** as they are of what it is about: the render layers do nothing yet, the lines are not sorted with other half transparent things nor cast a shadow, and a copy in the Limb scope would also draw the lines of the bones it does not show (`FormRenderingContext#partBones` has the ones it does).
 
 **To see in the game, from ML2 on:** whether the short lines near the shoulder look poor, and whether 9 lines, 4 ticks and a width of 0.03 are right.
+
+## 51. ML2 ✅: the type, the panel and the texts, as they are in the code (2026-12-26)
+
+- **`MotionLinesModifierType`**, in the category Generate, with the scopes Form and Limb. What it has in common with the Smear (scopes, envelope, body parts, forms with no body, tracks that come and go) is in `MotionModifierType`, which both extend. It names `MotionLinesTable.CAPABILITY` in its constructor, so the first walk collects the lines.
+- **Panel** (`UIMotionLinesModifierPanel` over `UIMotionModifierPanel`): *Lines* (count, length, maximum length, length variation, seed), *Shape* (width, taper, spread, gap), *Colors* (start, end, source, luminous), and then the shared *Motion*, *Tolerance*, *Direction* and *Separate bones*.
+- **A colour is one control and four tracks**, and one undo step. With *Average of the texture* on a form that has none (a video, a framebuffer, an image without a texture) a notice says that the lines keep their own colours.
+- **Tracks:** in the order of the panel, with the shape and each colour in groups of their own. The ones that a direction by hand or the tolerance leave without use are left out, as in the Smear.
+- **Variables:** every keyed parameter. None by limb: the Smear got them in a phase of its own (SF8b), and `LimbRulesEdit` can do the same here if they are missed.
+- **Texts:** 36 new ones in the 22 languages; the rest are the ones that were there.
+- **The section of the render layers is not shown yet:** the role of the type is `NONE` until ML3 makes it do something. The layer 1 by default is stored as such already, so what is made now does not change then.
+
+**Checked outside of the game:** the contract of the types (it covers the new one: tracks, variables, names, fade of a state, presets), the capabilities, the presets, the render layers, the variables, the folders, the ropes, and the parity of the languages.
+
+**To see in the game** (what ML3 does is not there yet: a copy in the Limb scope has lines of all the bones, and half transparent things can be drawn over them)
+
+- [ ] With the values by default: a sprint with no lines, a dash and a fast punch with them. In the Limb scope, only the arm.
+- [ ] Whether the short ones near the shoulder look poor, and whether 9 lines, 4 ticks and a width of 0.03 are right.
+- [ ] A swing and a spin: they are arcs. A bounce, a teleport and the first tick.
+- [ ] Something big that falls (a structure, a giant) with a long window: long lines, and the frame rate.
+- [ ] The same frame by playing, by dragging and in an exported video; a Step Interpolation.
+- [ ] Next to a Smear Frames, with *Gap*. A body part that a limb carries, a mob, an item, an image that faces the camera.
+- [ ] Each option of the panel, `Ctrl+Z` on a colour, the tracks that come and go, *Average of the texture* and *Luminous* at night.
+- [ ] *Manual direction* in the form editor and in a model block.
+- [ ] The Leash and the Fishing line look as they did (their strips moved to a shared class in ML1), and their colours still change in one undo step.

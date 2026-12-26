@@ -27,6 +27,7 @@ import mchorse.bbs_mod.modifiers.types.color.UIColorTintModifierPanel;
 import mchorse.bbs_mod.modifiers.types.formula.FormulaModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.glint.GlintModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.material.MaterialModifierClientDescriptor;
+import mchorse.bbs_mod.modifiers.types.motionlines.MotionLinesModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.outline.OutlineModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.outlinegeometry.OutlineGeometryModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.overlay.OverlayActionsModifierClientDescriptor;
@@ -65,6 +66,7 @@ public final class ModifierClientDescriptors
         INSTANCE.register(new RopeModifierClientDescriptor(FishingLineModifier.ID, Icons.CURVES, 0x4a7f95));
         INSTANCE.register(new ParticleEffectsModifierClientDescriptor());
         INSTANCE.register(new SmearModifierClientDescriptor());
+        INSTANCE.register(new MotionLinesModifierClientDescriptor());
         INSTANCE.register(new FormulaModifierClientDescriptor(MathModifierType.ID, Icons.GRAPH, 0x6820ad));
         INSTANCE.register(new FormulaModifierClientDescriptor(ReplaceModifierType.ID, Icons.REFRESH, 0xc13f9b));
         INSTANCE.register(new VariablesModifierClientDescriptor());
