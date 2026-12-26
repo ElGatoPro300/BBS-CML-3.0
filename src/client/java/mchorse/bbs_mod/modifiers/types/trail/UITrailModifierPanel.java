@@ -2,7 +2,6 @@ package mchorse.bbs_mod.modifiers.types.trail;
 
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.trail.TrailAnchor;
 import mchorse.bbs_mod.modifiers.trail.TrailFreezeMode;
 import mchorse.bbs_mod.modifiers.trail.TrailModifier;
@@ -427,17 +426,10 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.rebuildSpacingSections();
     }
 
-    @Override
-    protected void onScopeChanged()
-    {
-        super.onScopeChanged();
-        this.syncTravelRows();
-    }
-
-    /** The way of the limbs only counts where there are some, and to hide the copies. */
+    /** The way of the limbs only counts to hide the copies. */
     private void syncTravelRows()
     {
-        boolean limbs = this.trail != null && this.trail.hideWhenStill.get() && this.trail.targetFilter.getScope() == ModifierScope.LIMB;
+        boolean limbs = this.trail != null && this.trail.hideWhenStill.get();
 
         if (this.modeRows.layout(this.travelSection, this.travelRows, (row) -> limbs || row != this.limbTravel))
         {

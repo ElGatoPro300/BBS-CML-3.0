@@ -3,7 +3,6 @@ package mchorse.bbs_mod.modifiers.types.variables;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.overrides.ModifierTargetOverrides;
-import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,9 +17,6 @@ import java.util.List;
  */
 public record LimbRule(VariablesModifier owner, VariableRule rule, DeclaredVariable variable, String limb, String param)
 {
-    private static final String ALWAYS = "1";
-    private static final String NAME = "var.";
-
     /** @return the ones of a modifier, in the order they run */
     public static List<LimbRule> of(Modifier target, List<Modifier> host)
     {
@@ -69,31 +65,20 @@ public record LimbRule(VariablesModifier owner, VariableRule rule, DeclaredVaria
 
     private static LimbRule read(Modifier target, VariablesModifier owner, VariableRule rule)
     {
-        if (!rule.targetModifier.get().equals(target.instanceId.get()) || rule.getMode() != RuleMode.EXPRESSION || rule.getOp() != OverrideOp.SET
-            || rule.stop.get() || !rule.condition.get().trim().equals(ALWAYS))
-        {
-            return null;
-        }
-
-        String expression = rule.expression.get().trim();
-        DeclaredVariable variable = expression.startsWith(NAME) ? owner.variables.findByName(expression.substring(NAME.length())) : null;
-        ModifierRuleTargets.LimbMatch match = variable == null ? null : ModifierRuleTargets.matchLimb(target, rule.targetParam.get());
+        RuleLink link = rule.targetModifier.get().equals(target.instanceId.get()) ? RuleLink.read(owner, rule, RuleShape.VALUE) : null;
+        ModifierRuleTargets.LimbMatch match = link == null ? null : ModifierRuleTargets.matchLimb(target, rule.targetParam.get());
         LimbTarget limb = match == null ? null : match.id().toTarget();
 
-        return limb == null ? null : new LimbRule(owner, rule, variable, limb.format(), match.id().param());
+        return limb == null ? null : new LimbRule(owner, rule, link.variable(), limb.format(), match.id().param());
     }
 
     static VariableRule create(Modifier target, String limb, String param, DeclaredVariable variable)
     {
-        VariableRule rule = new VariableRule();
+        return RuleLink.create(target.instanceId.get(), ModifierTargetOverrides.limbId(limb, param), RuleShape.VALUE, variable);
+    }
 
-        rule.mode.set(RuleMode.EXPRESSION.id);
-        rule.targetModifier.set(target.instanceId.get());
-        rule.targetParam.set(ModifierTargetOverrides.limbId(limb, param));
-        rule.setOp(OverrideOp.SET);
-        rule.condition.set(ALWAYS);
-        rule.expression.set(NAME + variable.name.get());
-
-        return rule;
+    RuleLink link()
+    {
+        return new RuleLink(this.owner, this.rule, this.variable);
     }
 }

@@ -15,6 +15,8 @@ It is in the **Deform** category, for films, animation states and the form edito
 
 For several limbs with values of their own, add a Smear Frames and use the limb icon in the header of its panel (**Change smear by limb...**): mark the bones, and it makes a Variables modifier and a track for each limb. The icon is lit while some limb has values made there.
 
+For **copies of earlier moments**, use **Add copies...** at the top of the panel, or **Add smear with copies...** in the menu of the timeline or of the list of modifiers. It puts a Trail right above the Smear and a Variables modifier under it, with one variable for each thing you choose to animate: the *strength* of both, the *separation* (the smear of each copy reaches the next one), and the opacity and the size of the last copy. Open it again to change them; to take the copies out, remove the Trail.
+
 ## The two modes
 
 | Mode | What it does | Use it for |

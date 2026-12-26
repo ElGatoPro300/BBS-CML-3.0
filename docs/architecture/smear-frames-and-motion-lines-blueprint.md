@@ -25,7 +25,7 @@ Smear Frames has two modes with the same parameters:
 
 Both can **dissolve** the trailing side into pixels, by limb and by themselves, with no other modifier (section 6.4).
 
-The *multiples* of traditional smear frames (repeated copies) are not drawn by the Smear: the Trail already does (section 2.1 has the whole list). A guided menu that puts both together is planned (section 47).
+The *multiples* of traditional smear frames (repeated copies) are not drawn by the Smear: the Trail already does (section 2.1 has the whole list). A guided menu puts both together (section 47).
 
 It also leaves the **base for geometry modifiers** (section 7): one place where a modifier changes the shape of a limb, read by
 every pass that draws it.
@@ -61,7 +61,7 @@ What BBSVFX does that is **not** followed:
 | Copies of earlier moments, by bone | **Trail** with the Limb scope, with the IK and the physics in them |
 | Copies in a fixed direction | **Array** |
 | A scale for each copy | Rules of a **Variables** modifier over the Trail |
-| All of it in one place | The menu *Smear with copies* (section 47, planned) |
+| All of it in one place | The menu *Smear with copies* (section 47) |
 | Dissolve | The one of the Smear (section 6.4), or a **Texture Transition** |
 | Stretch along the motion | Smear Frames |
 | Motion lines | Motion Lines |
@@ -709,7 +709,7 @@ Each phase compiles and is one commit or more. One phase per request.
 | **SF13** ✅ | **Entry time**: the smear of each limb comes in little by little and does not go behind where its motion started (section 33) | **Medium** · reasoning high |
 | **SF14** ✅ | *Smear by limb* as an icon in the header of the Smear, over a hook any inspector can use (section 47.1) | **Low** · reasoning low |
 | **SF15** ✅ | The Trail can measure the way of its limbs, so the copies of an arm hide when the arm is still and not when the actor is (section 47.2) | **Medium** · reasoning high. It changes the Trail, which films already use |
-| **SF16** | The guided menu *Smear with copies*: create, change, one undo step, the 22 languages (section 47.3) | **Medium** · reasoning medium |
+| **SF16** ✅ | The guided menu *Smear with copies*: create, change, one undo step, the 22 languages (section 47.3) | **Medium** · reasoning medium |
 | **ML1** | Lines: domain and drawing in the world | **Medium** · reasoning medium |
 | **ML2** | Type registered, panel, tracks, variables, the 22 languages | **Medium** · reasoning low |
 | **ML3** | Render layers, soft queue, shadow pass, copies, shader packs | **Medium** · reasoning medium |
@@ -1794,9 +1794,9 @@ Found in the game by the user: a framebuffer placed 0.001 blocks in front of the
 
 **Checked outside of the game:** 49 checks of what is stuck and what is not, the scene of the film on both players with images of 1 and 2 blocks, and all the probes of the engine.
 
-## 47. The smear with copies, and Smear by limb in the header (planned, 2026-12-25)
+## 47. The smear with copies, and Smear by limb in the header (2026-12-25)
 
-Asked for by the author: the equivalent of the copies of BBSVFX, as a **Trail** with a **Variables** modifier that links what goes together. SF14 and SF15 are built; SF16 is not. Three phases, before ML1.
+Asked for by the author: the equivalent of the copies of BBSVFX, as a **Trail** with a **Variables** modifier that links what goes together. Built in three phases, before ML1.
 
 ### 47.1 SF14 ✅: Smear by limb is an icon in the header
 
@@ -1811,7 +1811,7 @@ Asked for by the author: the equivalent of the copies of BBSVFX, as a **Trail** 
 
 **Why it was needed.** *Hide when still* is on in a new Trail, and a copy only shows once **the form** has moved 0.02 blocks (`TrailThreshold`, `TrailPath`). The Limb scope chooses which bones the copies show, but did not change that. An actor that stands and throws a punch goes nowhere, so its arm had no copies at all. With the option off they show, and when the arm stops they are all in the same place as the arm, one over the other.
 
-- **`limb_travel`** (*Measure the limbs*), stored and off by default, so no film changes. It is only in the panel with the Limb scope and *Hide when still* on, right under it.
+- **`limb_travel`** (*Measure the limbs*), stored and off by default, so no film changes. It is only in the panel with *Hide when still* on, right under it. Since SF16 it also works in the Form scope, with all the bones.
 - **The way of a limb** (`TrailLimbTravel`) is worked out from the samples the Smear reads (`MotionSample`): the solved pose, with the animation, the IK and the physics, and the travel of the actor. *Cut distance* leaves the teleports out.
 - **It is measured half a block away from the joint**, in three directions, and not at the corners of the limb: that is known before the draw and for every kind of model. An arm that turns 30 degrees travels about a quarter of a block, which with the default *Distance fade* is where a copy gets all of its opacity.
 - **With several limbs** the one that travelled the most counts, as a copy has one opacity.
@@ -1822,51 +1822,60 @@ Asked for by the author: the equivalent of the copies of BBSVFX, as a **Trail** 
 
 - With *Hide when still* off the minimum distance goes on counting from the start of the film, by the form: that of the limbs would need every pose since then.
 - It looks at 100 ticks at most, in 16 moments: a blow shorter than the time between two of them can be missed in a very long Trail.
-- The bones of the form itself, as the scope of the Trail: not the ones of its body parts. The preview of the form editor shows all the copies, as before.
+- The bones of the form itself, as the Trail: not the ones of its body parts. The preview of the form editor shows all the copies, as before.
 - After dragging a film the past is worked out in each frame until it was drawn, up to 17 poses. It is the same a Smear does.
 
 **Checked outside of the game:** 12,997 checks with the planner of the Trail: a still actor that throws a punch (no copies before, all of them during it, and gone when each one reaches the end), a leg that does not move, an actor that runs, a teleport, a bigger form, what is saved and an old film.
 
-### 47.3 SF16: the menu Smear with copies
+### 47.3 SF16 ✅: the menu Smear with copies, as it is in the code
 
-**Where.** In the panel of a Smear, where the button of *Smear by limb* was: **Add copies...**, or **Change copies...** when it has them. In the menus of the timeline and of the list, in place of the ones that go: **Add smear with copies...**, which makes the Smear too. `Icons.ONION_SKIN`, which fits it better.
+**Where.** In the panel of a Smear, where the button of *Smear by limb* was: **Add copies...**, or **Change copies...** when it has them. In the menus of the timeline and of the list, **Add smear with copies...**, which makes the Smear too; in the list, a Smear under the cursor also has the first one.
 
-**What it asks for:**
+**What it asks for** (`UISmearCopiesOverlayPanel`):
 
-1. **What it is on:** the bones, in the same tree, or the whole form when none is marked. On a Smear that is there it starts with its scope.
-2. **Copies** (3) and **separation** in ticks (1). Few, as each one draws those limbs again. BBSVFX makes 20, as its copies are not stretched along the way.
-3. **What to animate:** *Strength* is marked; the separation, the opacity and the size of the last copy are there to add.
+1. **What it is on:** the bones, in the same tree as *Smear by limb* (`SmearLimbChooser`), or the whole form when none is marked. On a Smear that is there it starts with its scope. A notice says that what is marked of the body parts, or the base transform, is smeared and not copied.
+2. **Copies** (3) and **separation** in ticks (1). Few, as each one draws those limbs again. BBSVFX makes 20, as its copies are not stretched along the way. On a Smear that is there the separation starts as its `window`, so it goes on looking the same.
+3. **What to animate:** *Strength* is marked; the separation, and the opacity and the size of the last copy, are there to add.
 
-**What it makes,** in one undo step, all of it ordinary modifiers:
+**What it makes** (`SmearCopies`, domain), in one undo step, all of it ordinary modifiers:
 
 | Piece | Content |
 |---|---|
-| A **Trail** | The same scope and limbs, the copies and the separation, with the option of 47.2 |
+| A **Trail** | The same scope and limbs, the copies and the separation, with *Measure the limbs* on |
 | The **Smear Frames**, right **under** it | The one that is there, or a new one in Simple |
-| A **Variables**, under both | The variables and the rules of the table below |
+| A **Variables**, under both | The variables and the rules of the table below. The one of *Smear by limb* is used when there is one |
 
-**The Trail goes above the Smear.** Then the Smear runs once for each copy, each one with its own motion, and a rule can give each copy another value. The other way round each copy would keep the smear of its moment, and one change of the strength would reach them late, one by one. If the Smear is above other modifiers that are to be copied, the menu does not move them: only the Trail is put in, next to the Smear.
+**The Trail goes above the Smear.** Then the Smear runs once for each copy, each one with its own motion, and one change of the strength reaches all of them at once. The other way round each copy would keep the smear of its moment. If the Smear is above other modifiers that are to be copied, the menu does not move them: only the Trail is put in, next to the Smear, in its folder.
 
 | Variable | What it moves |
 |---|---|
-| `smear_strength` (1) | The envelope of the Smear and the one of the Trail: at 0 there is neither smear nor copies. One track to switch the effect on for a blow |
-| `copy_separation` (1) | The `delay` of the Trail and the `window` of the Smear, so the smear of each copy reaches the next one at any separation |
-| `last_copy_opacity` (0.1) | `min_opacity` of the Trail |
-| `last_copy_scale` (1) | The size along the copies, from 1 to this one |
+| `smear_strength` | The envelope of the Smear and the one of the Trail: at 0 there is neither smear nor copies. One track to switch the effect on for a blow |
+| `copy_separation` | The `delay` of the Trail and the `window` of the Smear, so the smear of each copy reaches the next one at any separation |
+| `last_copy_opacity` | `min_opacity` of the Trail |
+| `last_copy_scale` | The size along the copies, from 1 to this one: `1 + (var.last_copy_scale - 1) * var.t` |
 
-- **`delay` in a rule is the lag of each copy**, not the separation (both have the same id in `TrailVariables`): the rule is `var.index * var.copy_separation`.
-- **The size goes by limb** (`limb.<bone>.transform.scale_*`), around its joint. The size of the whole copy is around the origin of the form, and an arm that gets smaller would come off its shoulder. Only the outermost of the marked limbs get it, or a forearm would shrink twice. On the whole form it is the size of the copy.
-- **The same values are also written in the modifiers**, as rules do not run in the preview of the form editor nor on live entities.
-- **With the separation linked, `window` is not the one the author had.** The menu says so before it changes a Smear that is there, and starts the variable with that value when it is the only thing that differs.
-- **To change one that is there** it reads the group back by its rules, as `LimbRule` does. What the author wrote or changed is left alone, and it asks before it takes out a variable with keys.
-- `LimbRulesEdit` keeps its work. What both need (making a variable with a readable name, adding a rule, one undo step, taking out what nothing reads) moves to a shared class and is not written twice.
+- **Each one starts as things are, with their keys**, so nothing jumps: the strength takes the ones of the envelope of the Smear and the separation the ones of its `window`.
+- **`delay` in a rule is the lag of each copy**, and also the parameter of the Trail, which says how much of the past has to be kept: it is asked for with the original, whose index is 0. So the rule is `max(var.index, 1) * var.copy_separation`; with only the index the Trail would keep nothing.
+- **The size goes by limb** (`limb.<bone>.transform.scale_*`), around its joint. The size of the whole copy is around the origin of the form, and an arm that gets smaller would come off its shoulder. Only the outermost of the marked limbs get it (`ModifierLimbTreeFiller#outermost`), or a forearm would shrink twice. On the whole form it is the size of the copy.
+- **The copies and the separation are also written in the modifiers**, as rules do not run in the preview of the form editor nor on live entities.
+- **To change one that is there** it finds its Trail by a variable they share, or by its place right above. It reads the values back from the rules with the shape it makes. A rule the author wrote or changed is left alone, a variable that another rule reads stays, and it asks before it takes out one with keys.
+- **To take the copies out,** remove the Trail. Added again, it takes the variable that is still there.
+- **A separation with keys** is changed in the timeline: its number in the menu is off.
+
+**Measure the limbs works in the Form scope too** since this phase, with all the bones: the whole form on an actor that stands and throws a punch would have had no copies.
+
+**Shared with *Smear by limb*** and not written twice: `RuleVariables` (names, keys, what nothing reads any more), `RuleLink` and `RuleShape` (a rule that only reads one variable), `ModifierLimbChoice` (the limbs of a modifier with their keys) and `SmearLimbChooser` (the tree of bones of the window).
 
 **What it is and is not next to BBSVFX.** The idea is the same: earlier moments that overlap. Ours also have the walk, the turn of the body, the IK and the physics, and are stretched along their way. Its 4 solid copies are not in the menu: a rule on `opacity` for the first ones does it, and can be added if it is missed.
 
-**To try before the menu is written,** as the whole of it stands on them and they have not been seen in the game: a Trail over a Smear on one arm, made by hand; how it looks with translucent copies that cross each other; the body parts of the limb in the copies; and how much each copy takes in Curved with thin strands.
+**Checked outside of the game:** 134 checks with the real rules: what each copy gets of every value at three moments, made on a new Smear and on one with keys, a folder, values by limb and a rule by hand; opened again, changed, taken out, saved and loaded. The 31 checks of *Smear by limb* give the same as before.
 
-**Limits known now:**
+**To see in the game:** the window and its rows; how translucent copies that cross each other look; the body parts of the limb in the copies; and how much each copy takes in Curved with thin strands.
 
-- A Trail in the Limb scope shows only the marked bones, so with one arm the copies are of that arm.
+**Limits:**
+
+- A Trail in the Limb scope shows only the marked bones of the form, so with one arm the copies are of that arm, and never of the bones of a body part.
+- The size of the last copy works on models with bones. On the limbs of a mob it does nothing; on the whole mob it does.
 - The copies are translucent, so shader packs draw them as they do the ones of any Trail.
 - Between two copies the smear covers the way at an even speed. In a sudden start or stop a gap can be seen.
+- In the form editor there are no keys at hand, so it does not ask about the ones a film has for a variable that is taken out. Undo brings them back.

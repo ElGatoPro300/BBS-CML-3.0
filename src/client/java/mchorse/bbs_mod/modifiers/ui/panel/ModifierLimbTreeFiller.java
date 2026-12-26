@@ -24,6 +24,7 @@ import mchorse.bbs_mod.ui.utils.bones.UIBoneTreeList;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -269,6 +270,39 @@ public final class ModifierLimbTreeFiller
     public static boolean isNested(Form owner, Set<String> targets)
     {
         return owner != null && isNested(owner, "", targets);
+    }
+
+    /** @return the chosen bones of a form, without the ones of its body parts, that hang from no other chosen one */
+    public static Set<String> outermost(Form form, Set<String> targets)
+    {
+        Set<String> outermost = new LinkedHashSet<>();
+        ModelInstance instance = modelOf(form);
+
+        if (instance == null)
+        {
+            mobBonesOf(form).stream().map(LimbTarget::boneId).filter(targets::contains).forEach(outermost::add);
+        }
+        else
+        {
+            collectOutermost(instance.model, instance.model.getRootGroupKeys(), targets, outermost);
+        }
+
+        return outermost;
+    }
+
+    private static void collectOutermost(IModel model, Collection<String> bones, Set<String> targets, Set<String> out)
+    {
+        for (String bone : bones == null ? List.<String>of() : bones)
+        {
+            if (targets.contains(LimbTarget.boneId(bone)))
+            {
+                out.add(LimbTarget.boneId(bone));
+            }
+            else
+            {
+                collectOutermost(model, model.getDirectChildrenKeys(bone), targets, out);
+            }
+        }
     }
 
     private static boolean isNested(Form form, String prefix, Set<String> targets)

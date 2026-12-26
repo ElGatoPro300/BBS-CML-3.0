@@ -8,6 +8,9 @@ import mchorse.bbs_mod.modifiers.folders.ModifierFolderEditor;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPreviewClock;
+import mchorse.bbs_mod.modifiers.smear.SmearCopies;
+import mchorse.bbs_mod.modifiers.smear.SmearModifier;
+import mchorse.bbs_mod.modifiers.types.smear.SmearCopiesMenu;
 import mchorse.bbs_mod.modifiers.ui.ModifierKeyframeUiCleanup;
 import mchorse.bbs_mod.modifiers.ui.ModifierOwnershipUi;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
@@ -28,6 +31,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.UIDraggable;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -233,6 +237,16 @@ public class UIModifierStackPanel extends UIElement
 
         ModifierFolderEditor editor = this.folderEditor();
         ModifierListRow row = this.list.rowAtCursor(this.getContext());
+        List<Modifier> host = this.form.modifiers.getAllTyped();
+
+        if (row != null && row.modifier() instanceof SmearModifier smear)
+        {
+            boolean copies = SmearCopies.trailOf(smear, host) != null;
+
+            menu.action(Icons.ONION_SKIN, SmearCopiesMenu.label(copies), () -> SmearCopiesMenu.change(this.getContext(), this.form, smear, host, null, this.stackEditor));
+        }
+
+        menu.action(Icons.ONION_SKIN, SmearCopiesMenu.createLabel(), () -> SmearCopiesMenu.create(this.getContext(), this.form, this.form.modifiers, host, null, this.stackEditor));
 
         if (row != null && row.header())
         {

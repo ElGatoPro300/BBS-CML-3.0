@@ -1,11 +1,13 @@
 package mchorse.bbs_mod.modifiers.trail;
 
+import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -58,9 +60,9 @@ public final class CopyTravels implements TrailAxisProvider
     {
         for (TrailModifier trail : this.trails)
         {
-            Set<String> bones = CopyLimbFilter.reached(CopyLimbFilter.weights(trail, form, context, maps, tick));
+            Set<String> chosen = CopyLimbFilter.reached(CopyLimbFilter.weights(trail, form, context, maps, tick));
 
-            this.travels.put(trail, bones == null ? null : source.of(bones, trail.breakDistance.get()));
+            this.travels.put(trail, source.of(chosen == null ? new HashSet<>(FormUtilsClient.getBones(form)) : chosen, trail.breakDistance.get()));
         }
     }
 

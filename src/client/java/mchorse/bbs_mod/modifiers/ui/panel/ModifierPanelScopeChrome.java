@@ -405,7 +405,6 @@ final class ModifierPanelScopeChrome
 
         this.syncFormNotice();
         this.panel.relayoutInspector();
-        this.panel.onScopeChanged();
     }
 
     private IKey formNoticeKey()

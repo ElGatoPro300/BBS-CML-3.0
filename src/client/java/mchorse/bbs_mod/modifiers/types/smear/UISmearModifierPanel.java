@@ -11,6 +11,7 @@ import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.smear.SmearCopies;
 import mchorse.bbs_mod.modifiers.smear.SmearMode;
 import mchorse.bbs_mod.modifiers.smear.SmearModifier;
 import mchorse.bbs_mod.modifiers.types.motion.UIMotionModifierPanel;
@@ -24,6 +25,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
@@ -46,6 +48,7 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
 
     private final UIModifierChoiceStrip mode;
     private final UIText onlySimple = new UIText().text(SmearLabels.own("only_simple")).color(Colors.ORANGE, true);
+    private final UIButton copies = new UIButton(SmearCopiesMenu.label(false), (b) -> this.openCopies());
     private final UITrackpad amount;
     private final UITrackpad maxLength;
     private final UITrackpad lead;
@@ -107,6 +110,7 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         this.mode.option(Icons.LINE, SmearLabels.own("mode_simple"));
         this.mode.option(Icons.ARC, SmearLabels.own("mode_curved"));
         this.mode.tooltip(SmearLabels.tip("mode"));
+        this.copies.tooltip(SmearLabels.own("copies_intro"));
         this.amount = this.number("amount", (smear) -> smear.amount).limit(0D);
         this.maxLength = this.number("max_length", (smear) -> smear.maxLength).limit(0D);
         this.lead = this.number("lead", (smear) -> smear.lead).limit(0D, 1D);
@@ -171,6 +175,7 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         };
         this.raggedSection = UIModifierSections.section("smear.ragged", SmearLabels.own("ragged"), false, this.raggedRows);
 
+        this.addTypeControl(this.copies);
         this.addTypeControl(this.shapeSection);
         super.addTypeControls();
         this.addTypeControl(this.raggedSection);
@@ -185,14 +190,32 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         ));
     }
 
+    /** Without a stack to change there is no other modifier to make. */
+    @Override
+    protected boolean showsTypeControl(UIElement element)
+    {
+        return element == this.copies ? this.stackEditor != null : super.showsTypeControl(element);
+    }
+
     private void openLimbs(UIContext context)
     {
         if (this.smear != null)
         {
-            ModifierKeyframeMaps maps = this.animatableSink == null ? null : this.animatableSink.getMaps();
-
-            SmearLimbsMenu.open(context, this.form, this.smear, this.hostModifiers(), maps, this.stackEditor);
+            SmearLimbsMenu.open(context, this.form, this.smear, this.hostModifiers(), this.hostKeys(), this.stackEditor);
         }
+    }
+
+    private void openCopies()
+    {
+        if (this.smear != null && this.stackEditor != null)
+        {
+            SmearCopiesMenu.change(this.getContext(), this.form, this.smear, this.hostModifiers(), this.hostKeys(), this.stackEditor);
+        }
+    }
+
+    private ModifierKeyframeMaps hostKeys()
+    {
+        return this.animatableSink == null ? null : this.animatableSink.getMaps();
     }
 
     private boolean isCurved()
@@ -234,6 +257,7 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
             return;
         }
 
+        this.copies.label = SmearCopiesMenu.label(SmearCopies.trailOf(this.smear, this.hostModifiers()) != null);
         this.mode.setValue(SmearMode.fromId(this.smear.mode.get()).ordinal());
         this.amount.setValue(this.read("amount", this.smear.amount));
         this.maxLength.setValue(this.read("max_length", this.smear.maxLength));

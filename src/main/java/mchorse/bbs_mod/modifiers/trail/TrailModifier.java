@@ -94,7 +94,7 @@ public class TrailModifier extends GeneratorModifier
     public final ValueFloat distanceFade = new ValueFloat("distance_fade", (float) TrailThreshold.DEFAULT_FADE, 0F, 100000F);
     /** Copies vanish again when the form stops; off keeps them once they have shown. */
     public final ValueBoolean hideWhenStill = new ValueBoolean("hide_when_still", true);
-    /** In the Limb scope, whether it is the chosen limbs that have to stop, and not the form. Stored. */
+    /** Whether it is the limbs that have to stop, the chosen ones or all of them, and not the form. Stored. */
     public final ValueBoolean limbTravel = new ValueBoolean("limb_travel", false);
     /** A copy disappears when it is {@link #maxLife} ticks old (off: copies age out only through the spacing, and not at all in Distance spacing while the form stands still). */
     public final ValueBoolean limitLife = new ValueBoolean("limit_life", false);
@@ -303,7 +303,7 @@ public class TrailModifier extends GeneratorModifier
     /** Whether the copies hide by how the limbs move, and the poses of the past are needed for that. */
     public boolean measuresLimbs()
     {
-        return this.limbTravel.get() && this.hideWhenStill.get() && this.targetFilter.getScope() == ModifierScope.LIMB && !this.isMuted();
+        return this.limbTravel.get() && this.hideWhenStill.get() && !this.isMuted();
     }
 
     @Override
