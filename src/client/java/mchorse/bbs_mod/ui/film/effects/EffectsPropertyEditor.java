@@ -9,6 +9,7 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
+import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.clips.EffectsClipTrackCatalog;
 import mchorse.bbs_mod.ui.film.clips.UIEffectsClip;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -18,6 +19,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIAnchorKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.utils.KeyframeTrackCatalog;
 import mchorse.bbs_mod.ui.utils.UI;
@@ -128,6 +130,10 @@ public final class EffectsPropertyEditor
                     this.addChannelField(section, id);
                 }
             }
+            if (group.channels == EffectsClip.GROUP_FOCUS)
+            {
+                this.addFocusTarget(section);
+            }
             section.addFields(new UIButton(UIKeys.EFFECT_PROPERTIES.get("reset"), button ->
             {
                 this.edit(target ->
@@ -149,6 +155,27 @@ public final class EffectsPropertyEditor
             this.sections.add(section);
             this.effectSections.add(new EffectSectionEntry(group, category, EffectsClip.getCategoryFamily(category), section));
         }
+    }
+
+    /** An actor, or a bone of it, that stays in focus wherever it goes. */
+    private void addFocusTarget(UISection section)
+    {
+        UIButton actor = new UIButton(UIKeys.CAMERA_PANELS_EFFECTS_FOCUS_ACTOR, button ->
+        {
+            UIFilmPanel panel = button.getParent(UIFilmPanel.class);
+
+            if (panel != null)
+            {
+                UIAnchorKeyframeFactory.displayActors(button.getContext(), panel.getController().getEntities(), this.clip.focusActor.get(),
+                    index -> this.editor.editMultiple(this.clip.focusActor, target -> target.set(index)));
+            }
+        });
+        UIButton bone = new UIButton(UIKeys.GENERIC_KEYFRAMES_ANCHOR_PICK_ATTACHMENT, button ->
+            UIAnchorKeyframeFactory.displayAttachments(button.getParent(UIFilmPanel.class), this.clip.focusActor.get(), this.clip.focusBone.get(),
+                attachment -> this.editor.editMultiple(this.clip.focusBone, target -> target.set(attachment))));
+
+        actor.tooltip(UIKeys.CAMERA_PANELS_EFFECTS_FOCUS_ACTOR_TOOLTIP);
+        section.addFields(actor, bone);
     }
 
     private void addChannelField(UISection section, String id)

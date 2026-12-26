@@ -75,7 +75,13 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
         MaterialCulling culling = this.materials.table() == null ? MaterialCulling.MODEL : this.materials.table().resolveCulling(materialName, group.id);
         boolean previousCulling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
-        /* The face culling of the Material modifier holds only for the draw of this group */
+        /* What the file of the model says about the group, when the Material modifier says nothing */
+        if (culling == MaterialCulling.MODEL && group.doubleSided)
+        {
+            culling = MaterialCulling.OFF;
+        }
+
+        /* The face culling holds only for the draw of this group */
         if (culling != MaterialCulling.MODEL)
         {
             this.setCulling(culling.resolve(previousCulling));

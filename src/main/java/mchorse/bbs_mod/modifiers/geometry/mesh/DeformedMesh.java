@@ -78,6 +78,16 @@ public record DeformedMesh(float[] positions, float[] rest, float[] normals, flo
 
         DeformedMesh finish()
         {
+            for (int i = 0, at = 0; i < this.first.length; i++)
+            {
+                if (this.count[i] == 0)
+                {
+                    this.first[i] = at;
+                }
+
+                at = this.first[i] + this.count[i];
+            }
+
             return new DeformedMesh(
                 Arrays.copyOf(this.positions, this.corners * 3), Arrays.copyOf(this.rest, this.corners * 3), Arrays.copyOf(this.normals, this.corners * 3),
                 Arrays.copyOf(this.uvs, this.corners * 2), Arrays.copyOf(this.middles, this.corners * 2), Arrays.copyOf(this.sources, this.corners / 3), this.first, this.count, null, null

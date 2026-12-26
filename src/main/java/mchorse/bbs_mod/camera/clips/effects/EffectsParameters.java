@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.camera.clips.effects;
 
+import mchorse.bbs_mod.camera.CameraLens;
+
 /** Shared neutral values and editing limits for scene effects. */
 public final class EffectsParameters
 {
@@ -12,6 +14,9 @@ public final class EffectsParameters
                 EffectsClip.GRAIN_SIZE, EffectsClip.HEAT_SPEED, EffectsClip.EYE_WIDTH,
                 EffectsClip.EYE_ZOOM, EffectsClip.LETTERBOX_ZOOM,
                 EffectsClip.GRADE_LEVELS_WHITE, EffectsClip.GRADE_LEVELS_GAMMA -> 1D;
+            case EffectsClip.FOCUS_DISTANCE -> 5D;
+            case EffectsClip.FOCUS_FSTOP -> 0.2D;
+            case EffectsClip.FOCUS_SENSOR -> CameraLens.DEFAULT_SENSOR;
             case EffectsClip.VIGNETTE_SMOOTHNESS, EffectsClip.EYE_SMOOTHNESS,
                 EffectsClip.IMPACT_THRESHOLD, EffectsClip.IMPACT_CENTER_X,
                 EffectsClip.IMPACT_CENTER_Y, EffectsClip.UNDERWATER_DISTORTION,
@@ -88,6 +93,9 @@ public final class EffectsParameters
             case EffectsClip.IMPACT_SLASH_WIDTH, EffectsClip.DOF_FOCUS_DISTANCE,
                 EffectsClip.DOF_FOCUS_RANGE, EffectsClip.HALFTONE_FOCUS_DISTANCE,
                 EffectsClip.HALFTONE_FOCUS_RANGE -> 0.005D;
+            case EffectsClip.FOCUS_DISTANCE -> 0.1D;
+            case EffectsClip.FOCUS_FSTOP -> 0.01D;
+            case EffectsClip.FOCUS_SENSOR -> 1D;
             case EffectsClip.GRADE_LEVELS_GAMMA -> 0.05D;
             case EffectsClip.IMPACT_DEPTH_CUTOFF -> 0.01D;
             case EffectsClip.IMPACT_EDGE_THICKNESS -> 0.2D;
@@ -137,6 +145,9 @@ public final class EffectsParameters
             case EffectsClip.IMPACT_SLASH_ANGLE, EffectsClip.HALFTONE_ANGLE -> 180D;
             case EffectsClip.LETTERBOX_OFFSET_X, EffectsClip.LETTERBOX_OFFSET_Y,
                 EffectsClip.EYE_OFFSET_X, EffectsClip.EYE_OFFSET_Y -> 4096D;
+            case EffectsClip.FOCUS_DISTANCE -> 1000D;
+            case EffectsClip.FOCUS_FSTOP -> 128D;
+            case EffectsClip.FOCUS_SENSOR -> 100D;
             case EffectsClip.HALFTONE_SCALE -> 250D;
             case EffectsClip.IMPACT_RAYS_DENSITY, EffectsClip.SPEEDLINES_DENSITY -> 150D;
             case EffectsClip.GRAIN_SIZE, EffectsClip.HEAT_SCALE -> 100D;

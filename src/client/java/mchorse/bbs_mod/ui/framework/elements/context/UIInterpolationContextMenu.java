@@ -119,6 +119,8 @@ public class UIInterpolationContextMenu extends UIContextMenu
         INTERP_ICON_MAP.put(Interpolations.NURBS, Icons.INTERP_NURBS);
         INTERP_ICON_MAP.put(Interpolations.MAKIMA, Icons.INTERP_MAKIMA);
         INTERP_ICON_MAP.put(Interpolations.MONOTONE, Icons.INTERP_MONOTONE);
+        INTERP_ICON_MAP.put(Interpolations.AUTO, Icons.INTERP_AUTO);
+        INTERP_ICON_MAP.put(Interpolations.AUTO_CLAMPED, Icons.INTERP_AUTO_CLAMPED);
     }
 
     public UIInterpolationContextMenu(Interpolation interpolation)

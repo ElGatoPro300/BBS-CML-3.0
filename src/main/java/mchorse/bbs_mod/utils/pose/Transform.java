@@ -4,7 +4,6 @@ import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.IMapSerializable;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.utils.MathUtils;
-import mchorse.bbs_mod.utils.interps.AutoBezier;
 import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.joml.Matrices;
 
@@ -90,37 +89,11 @@ public class Transform implements IMapSerializable
         target.z = (float) interp.interpolate(IInterp.context.set(preA.z, a.z, b.z, postB.z, x));
     }
 
-    public void autoLerp(Transform preA, Transform a, Transform b, Transform postB, float pt, float at, float bt, float qt, boolean clamped, float x)
-    {
-        this.autoLerp(this.translate, preA.translate, a.translate, b.translate, postB.translate, pt, at, bt, qt, clamped, x);
-        this.autoLerp(this.scale, preA.scale, a.scale, b.scale, postB.scale, pt, at, bt, qt, clamped, x);
-        this.autoLerp(this.pivot, preA.pivot, a.pivot, b.pivot, postB.pivot, pt, at, bt, qt, clamped, x);
-        this.autoLerp(this.rotate2, preA.rotate2, a.rotate2, b.rotate2, postB.rotate2, pt, at, bt, qt, clamped, x);
-
-        if (a.rotationMode == RotationMode.QUATERNION || b.rotationMode == RotationMode.QUATERNION)
-        {
-            this.interpolateQuat(preA, a, b, postB,
-                (pre, av, bv, post) -> AutoBezier.get(pre, av, bv, post, pt, at, bt, qt, clamped, x));
-        }
-        else
-        {
-            this.autoLerp(this.rotate, eulerControl(preA, a.rotate), a.rotate, b.rotate, eulerControl(postB, b.rotate), pt, at, bt, qt, clamped, x);
-            this.rotationMode = RotationMode.EULER;
-        }
-    }
-
     private static Vector3f eulerControl(Transform t, Vector3f ref)
     {
         return t.rotationMode == RotationMode.QUATERNION
             ? Matrices.toCompatibleEulerZYXRadians(t.quat, ref, new Vector3f())
             : t.rotate;
-    }
-
-    protected void autoLerp(Vector3f target, Vector3f preA, Vector3f a, Vector3f b, Vector3f postB, float pt, float at, float bt, float qt, boolean clamped, float x)
-    {
-        target.x = (float) AutoBezier.get(preA.x, a.x, b.x, postB.x, pt, at, bt, qt, clamped, x);
-        target.y = (float) AutoBezier.get(preA.y, a.y, b.y, postB.y, pt, at, bt, qt, clamped, x);
-        target.z = (float) AutoBezier.get(preA.z, a.z, b.z, postB.z, pt, at, bt, qt, clamped, x);
     }
 
     private void interpolateQuat(Transform preA, Transform a, Transform b, Transform postB, QuatComponent kernel)

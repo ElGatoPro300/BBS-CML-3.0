@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.camera.clips.modifiers;
 
+import mchorse.bbs_mod.camera.clips.ActorPose;
 import mchorse.bbs_mod.camera.data.Angle;
 import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.camera.data.Position;
@@ -13,8 +14,6 @@ import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.joml.Matrices;
 
 import org.joml.Vector3f;
-
-import java.util.List;
 
 /**
  * Orbit modifier
@@ -63,9 +62,9 @@ public class OrbitClip extends EntityClip
     @Override
     public void applyClip(ClipContext context, Position position)
     {
-        List<IEntity> entities = this.getEntities(context);
+        ActorPose actor = this.getActor(context);
 
-        if (entities.isEmpty())
+        if (actor == null)
         {
             return;
         }
@@ -86,21 +85,22 @@ public class OrbitClip extends EntityClip
             distance = (float) position.point.z;
         }
 
-        IEntity entity = entities.get(0);
+        IEntity entity = actor.entity();
+        float transition = actor.transition();
         Vector3f vector = Matrices.rotation(MathUtils.toRad(pitch), MathUtils.toRad(-yaw));
 
         if (this.copy.get())
         {
-            float entityYaw = Lerps.lerp(entity.getPrevHeadYaw(), entity.getHeadYaw(), context.transition);
-            float entityPitch = -Lerps.lerp(entity.getPrevPitch(), entity.getPitch(), context.transition);
+            float entityYaw = Lerps.lerp(entity.getPrevHeadYaw(), entity.getHeadYaw(), transition);
+            float entityPitch = -Lerps.lerp(entity.getPrevPitch(), entity.getPitch(), transition);
 
             Matrices.rotate(vector, MathUtils.toRad(-entityPitch), MathUtils.toRad(-entityYaw));
         }
 
         Point offset = this.offset.get();
-        double x = Lerps.lerp(entity.getPrevX(), entity.getX(), context.transition) + offset.x;
-        double y = Lerps.lerp(entity.getPrevY(), entity.getY(), context.transition) + offset.y;
-        double z = Lerps.lerp(entity.getPrevZ(), entity.getZ(), context.transition) + offset.z;
+        double x = Lerps.lerp(entity.getPrevX(), entity.getX(), transition) + offset.x;
+        double y = Lerps.lerp(entity.getPrevY(), entity.getY(), transition) + offset.y;
+        double z = Lerps.lerp(entity.getPrevZ(), entity.getZ(), transition) + offset.z;
 
         vector.mul(distance);
 

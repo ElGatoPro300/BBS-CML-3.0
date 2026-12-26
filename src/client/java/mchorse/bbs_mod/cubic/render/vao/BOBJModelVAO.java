@@ -7,6 +7,7 @@ import mchorse.bbs_mod.bobj.BOBJLoader;
 import mchorse.bbs_mod.bobj.BOBJSkinning;
 import mchorse.bbs_mod.bobj.BOBJVertexAlpha;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.cubic.render.OuterLayerPasses;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
@@ -95,6 +96,9 @@ public class BOBJModelVAO
     /* The bones a draw is restricted to (the back faces a camera inside them sees), and the rest-pose box of every bone */
     private boolean[] boneFilter;
     private float[] boneBoxes;
+    /* The vertices the pass that is running draws */
+    private int passFirst;
+    private int passEnd;
 
     public BOBJModelVAO(BOBJLoader.CompiledData data)
     {
@@ -355,7 +359,7 @@ public class BOBJModelVAO
      */
     public float updateVertexAlpha()
     {
-        this.boneAlphas = BOBJVertexAlpha.boneAlphas(this.armature, this.boneAlphas);
+        this.boneAlphas = this.readBoneAlphas(this.boneAlphas);
 
         if (BOBJVertexAlpha.isNeutral(this.boneAlphas))
         {
@@ -382,6 +386,12 @@ public class BOBJModelVAO
         this.vertexAlphaActive = true;
 
         return BOBJVertexAlpha.gateAlpha(this.lowestAlpha, this.lowestVisibleAlpha);
+    }
+
+    /** @return the alpha of every bone for this mesh, by bone index; {@code into} is an array to reuse, or {@code null} */
+    protected float[] readBoneAlphas(float[] into)
+    {
+        return BOBJVertexAlpha.boneAlphas(this.armature, into);
     }
 
     /** @return whether every vertex of the mesh has no opacity by the alphas of the bones, as of the last {@link #updateVertexAlpha} */
@@ -658,7 +668,9 @@ public class BOBJModelVAO
         if (hasShaders) GL30.glEnableVertexAttribArray(IrisVertexAttributes.TANGENTS);
         if (hasShaders) GL30.glEnableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
 
-        this.drawTextures(shader, stack, textures, materials);
+        boolean layered = stencilMap == null && !GlintModelPass.isDrawingLayer() && !GlintModelPass.isDrawing(() -> shader) && !OutlineCubeMarking.active();
+
+        this.drawLayers(shader, stack, textures, materials, layered);
 
         GL30.glDisableVertexAttribArray(Attributes.POSITION);
         GL30.glDisableVertexAttribArray(Attributes.TEXTURE_UV);
@@ -683,6 +695,29 @@ public class BOBJModelVAO
         GL30.glBindBuffer(GL30.GL_ELEMENT_ARRAY_BUFFER, currentElementArrayBuffer);
     }
 
+    /** Draws the outer layer of a player skin after the rest when it can be translucent, see {@link OuterLayerPasses}. */
+    private void drawLayers(ShaderProgram shader, MatrixStack stack, Map<String, Link> textures, MaterialDrawSettings materials, boolean layered)
+    {
+        int total = this.drawn.count();
+        int outer = this.data.outerLayer < 0 ? -1 : this.cut == null ? this.data.outerLayer : this.cut.first(this.data.outerLayer / 3) * 3;
+
+        if (!layered || outer < 0 || !OuterLayerPasses.needed(materials, true))
+        {
+            this.drawPass(shader, stack, textures, materials, 0, total);
+
+            return;
+        }
+
+        OuterLayerPasses.run(stack, () -> this.drawPass(shader, stack, textures, materials, 0, outer), () -> this.drawPass(shader, stack, textures, materials, outer, total));
+    }
+
+    private void drawPass(ShaderProgram shader, MatrixStack stack, Map<String, Link> textures, MaterialDrawSettings materials, int first, int end)
+    {
+        this.passFirst = first;
+        this.passEnd = end;
+        this.drawTextures(shader, stack, textures, materials);
+    }
+
     private void drawTextures(ShaderProgram shader, MatrixStack stack, Map<String, Link> textures, MaterialDrawSettings materials)
     {
         MaterialTable table = materials == null ? null : materials.table();
@@ -698,7 +733,7 @@ public class BOBJModelVAO
         if (textures.isEmpty() && this.boneFilter == null && !perBonePbr && !perBoneCulling && !fading && !marking)
         {
             int[] glintBlend = GlintModelPass.beforeDraw();
-            GL30.glDrawArrays(GL30.GL_TRIANGLES, 0, this.drawn.count());
+            GL30.glDrawArrays(GL30.GL_TRIANGLES, this.passFirst, this.passEnd - this.passFirst);
             GlintModelPass.afterDraw(glintBlend);
             return;
         }
@@ -715,6 +750,14 @@ public class BOBJModelVAO
             int count = 0;
             for (BoneTextureRanges.Range range : this.ranges())
             {
+                int rangeFirst = Math.max(range.first(), this.passFirst);
+                int rangeCount = Math.min(range.first() + range.count(), this.passEnd) - rangeFirst;
+
+                if (rangeCount <= 0)
+                {
+                    continue;
+                }
+
                 /* A range of a bone the draw is not restricted to ends the run in progress */
                 if (!this.drawsBone(range.bone()))
                 {
@@ -735,13 +778,13 @@ public class BOBJModelVAO
                     this.drawRange(shader, stack, active, activePbr, activeCulling, activeBone, materials, original, first, count, activeAlpha);
                     count = 0;
                 }
-                if (count == 0) first = range.first();
+                if (count == 0) first = rangeFirst;
                 active = texture;
                 activePbr = bonePbr;
                 activeCulling = boneCulling;
                 activeBone = boneName;
                 activeAlpha = boneAlpha;
-                count += range.count();
+                count += rangeCount;
             }
             if (count > 0) this.drawRange(shader, stack, active, activePbr, activeCulling, activeBone, materials, original, first, count, activeAlpha);
         }

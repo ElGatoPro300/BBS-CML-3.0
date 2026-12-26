@@ -1,10 +1,12 @@
 package mchorse.bbs_mod.film.replays.runtime;
 
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
+import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.joml.Matrices;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import java.util.HashSet;
@@ -28,14 +30,47 @@ public final class AnchorResolver
         Node node(int replay);
         Matrix4f attachment(int replay, String path);
 
-        default Matrix4f worldToRender(Matrix4f world)
+        /** What the groups of a replay put on it after its own anchor, or null for nothing. */
+        default Matrix4f groupTransform(int replay)
         {
-            return new Matrix4f(world);
+            return null;
+        }
+
+        /** The point of the world the matrices of this source are relative to. */
+        default Vector3d origin()
+        {
+            return new Vector3d();
+        }
+
+        /** The matrix of something that stands at a position of the world; only the rotation and the scale of the basis are used. */
+        default Matrix4f worldToRender(Matrix4f basis, Vector3d position)
+        {
+            return new Matrix4f(basis).setTranslation(new Vector3d(position).sub(this.origin()).get(new Vector3f()));
         }
     }
 
     private AnchorResolver()
     {}
+
+    public static boolean isActive(Anchor anchor)
+    {
+        return anchor != null && (anchor.world || anchor.replay != Anchor.NO_ATTACHMENT
+            || (anchor.previous != null && (anchor.previous.world || anchor.previous.replay != Anchor.NO_ATTACHMENT)));
+    }
+
+    /**
+     * The only endpoint a keyframe value stands at, or null when it is between two. An easing that goes under 0 or over 1 is still
+     * between them: it is blended past the endpoint.
+     */
+    public static Anchor settled(Anchor anchor)
+    {
+        if (anchor.previous == null || anchor.equals(anchor.previous) || anchor.x == 1F)
+        {
+            return anchor;
+        }
+
+        return anchor.x == 0F ? anchor.previous : null;
+    }
 
     public static Result resolve(Source source, Anchor anchor, Matrix4f fallback)
     {
@@ -65,13 +100,10 @@ public final class AnchorResolver
 
     private static Result resolve(Source source, Anchor anchor, Matrix4f fallback, Set<Integer> path)
     {
-        if (anchor.previous == null || anchor.equals(anchor.previous) || anchor.x >= 1F)
+        Anchor settled = settled(anchor);
+        if (settled != null)
         {
-            return endpoint(source, anchor, fallback, path);
-        }
-        if (anchor.x <= 0F)
-        {
-            return endpoint(source, anchor.previous, fallback, path);
+            return endpoint(source, settled, fallback, path);
         }
         Result from = endpoint(source, anchor.previous, fallback, path);
         Result to = endpoint(source, anchor, fallback, path);
@@ -80,8 +112,9 @@ public final class AnchorResolver
             return failure(fallback, !from.valid() ? from.status : to.status);
         }
         Matrix4f matrix = Matrices.lerp(from.matrix, to.matrix, anchor.x);
+        float shadow = MathUtils.clamp(from.shadow + (to.shadow - from.shadow) * anchor.x, 0F, 1F);
         return matrix.isFinite()
-            ? new Result(matrix, from.shadow + (to.shadow - from.shadow) * anchor.x, to.status)
+            ? new Result(matrix, shadow, to.status)
             : failure(fallback, Status.SINGULAR);
     }
 
@@ -89,7 +122,7 @@ public final class AnchorResolver
     {
         if (anchor.world)
         {
-            Matrix4f matrix = source.worldToRender(anchor.offset);
+            Matrix4f matrix = source.worldToRender(anchor.offset, anchor.position);
             return matrix.isFinite() ? new Result(matrix, 1F, Status.UNATTACHED) : failure(fallback, Status.SINGULAR);
         }
         if (anchor.replay == Anchor.NO_ATTACHMENT)
@@ -119,6 +152,11 @@ public final class AnchorResolver
                 return failure(fallback, Status.MISSING_ATTACHMENT);
             }
             Matrix4f matrix = new Matrix4f(parent.matrix);
+            Matrix4f group = source.groupTransform(anchor.replay);
+            if (group != null)
+            {
+                matrix.mul(group);
+            }
             if (attachment != null)
             {
                 matrix.mul(attachment);

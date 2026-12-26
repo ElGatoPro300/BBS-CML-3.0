@@ -16,7 +16,7 @@ import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 /**
- * Welcome slide asking if the user wants to convert all CML 2.0 films
+ * Welcome slide asking if the user wants to convert all CML 2.0 and BBS FS films
  * across their worlds gradually to CML 3.0, or skip and resume later in Settings.
  */
 public class UIWelcomeMigrationSlide extends UIElement

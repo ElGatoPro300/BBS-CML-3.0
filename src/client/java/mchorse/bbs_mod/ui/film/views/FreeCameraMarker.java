@@ -19,15 +19,26 @@ import org.joml.Vector3f;
 /**
  * Editor-only camera body and a short field-of-view pyramid.
  */
-final class FreeCameraMarker
+public final class FreeCameraMarker
 {
+    /** Closer than this the marker would be drawn over the whole view. */
+    private static final double NEAREST = 0.5D;
+
+    private FreeCameraMarker()
+    {}
+
     static void render(SceneContext context, Position pose, float aspect)
     {
         render(context, pose, aspect, 0xff66e6ff);
     }
 
-    static void render(SceneContext context, Position pose, float aspect, int color)
+    public static void render(SceneContext context, Position pose, float aspect, int color)
     {
+        if (SceneRenderBackend.cameraPosition(context.camera()).squaredDistanceTo(pose.point.x, pose.point.y, pose.point.z) < NEAREST * NEAREST)
+        {
+            return;
+        }
+
         float red = (color >> 16 & 255) / 255F;
         float green = (color >> 8 & 255) / 255F;
         float blue = (color & 255) / 255F;
@@ -64,6 +75,45 @@ final class FreeCameraMarker
                 }
             }
 
+            segment(builder, stack, -w, -h, -distance, w, -h, -distance, color);
+            segment(builder, stack, -w, h, -distance, w, h, -distance, color);
+            segment(builder, stack, -w, -h, -distance, -w, h, -distance, color);
+            segment(builder, stack, w, -h, -distance, w, h, -distance, color);
+            RenderBackend.drawColorBuffer(builder, MeshMode.TRIANGLES);
+        }
+        finally
+        {
+            stack.pop();
+        }
+    }
+
+    /** Draws what is in focus: a cross and the frame of the picture at that distance. */
+    public static void renderFocus(SceneContext context, Position pose, float aspect, float distance, int color)
+    {
+        MatrixStack stack = context.matrixStack();
+        SceneViewCamera camera = new SceneViewCamera();
+
+        camera.configure(pose);
+        stack.push();
+
+        try (RenderPassState state = new RenderPassState())
+        {
+            stack.translate(pose.point.x - SceneRenderBackend.cameraPosition(context.camera()).x,
+                pose.point.y - SceneRenderBackend.cameraPosition(context.camera()).y,
+                pose.point.z - SceneRenderBackend.cameraPosition(context.camera()).z);
+            stack.multiply(camera.getRotation());
+            stack.multiply(RotationAxis.NEGATIVE_Z.rotationDegrees(pose.angle.roll));
+            RenderBackend.enableDepthTest();
+            RenderBackend.colorShader();
+
+            BufferBuilder builder = RenderBackend.begin(MeshMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+            float h = (float) Math.tan(Math.toRadians(pose.angle.fov) / 2D) * distance;
+            float w = h * aspect;
+            float cross = Math.min(h, w) * 0.15F;
+
+            segment(builder, stack, 0F, 0F, 0F, 0F, 0F, -distance, color);
+            segment(builder, stack, -cross, 0F, -distance, cross, 0F, -distance, color);
+            segment(builder, stack, 0F, -cross, -distance, 0F, cross, -distance, color);
             segment(builder, stack, -w, -h, -distance, w, -h, -distance, color);
             segment(builder, stack, -w, h, -distance, w, h, -distance, color);
             segment(builder, stack, -w, -h, -distance, -w, h, -distance, color);

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dock.FilmDockLayout;
+import mchorse.bbs_mod.ui.film.views.ViewKeybinds;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 
@@ -67,6 +68,11 @@ public final class FilmKeybindRegistrar
         panel.keys().register(Keys.UNDO, host::undo).category(editor);
         panel.keys().register(Keys.REDO, host::redo).category(editor);
         panel.keys().register(Keys.FLIGHT, host::toggleFlight).active(host::hasData).category(modes);
+        panel.keys().register(Keys.CAMERA_ALIGN, () -> panel.getCameraRig().alignToView()).active(host::hasData).category(modes);
+        panel.keys().register(Keys.VIEW_CAMERA, () -> panel.getViewNavigation().toggleCamera()).strict()
+            .active(() -> host.hasData() && !panel.recorder.isRecording() && !panel.getController().isControlling()).category(modes);
+        ViewKeybinds.register(panel.keys(), modes, false, () -> panel.getViewNavigation().isAvailable(),
+            (side) -> panel.getViewNavigation().look(side), () -> panel.getViewNavigation().frameSelected());
         panel.keys().register(Keys.LOOPING, () ->
         {
             BBSSettings.editorLoop.set(!BBSSettings.editorLoop.get());

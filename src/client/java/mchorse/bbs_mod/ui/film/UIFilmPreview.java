@@ -21,6 +21,7 @@ import mchorse.bbs_mod.ui.film.controller.UIOnionSkinContextMenu;
 import mchorse.bbs_mod.ui.film.gizmo.UIPlacementGizmo2D;
 import mchorse.bbs_mod.ui.film.toolbar.modes.TimelineInteractionController;
 import mchorse.bbs_mod.ui.film.utils.UICameraUtils;
+import mchorse.bbs_mod.ui.film.views.Passepartout;
 import mchorse.bbs_mod.ui.film.views.SceneInteractionScope;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
@@ -78,6 +79,7 @@ public class UIFilmPreview extends UIElement
     public UIIcon flight;
     public UIIcon control;
     public UIIcon perspective;
+    public UIIcon alignCamera;
     public UIIcon recordReplay;
     public UIIcon recordVideo;
     public UIIcon renderQueue;
@@ -163,6 +165,8 @@ public class UIFilmPreview extends UIElement
         this.control.tooltip(UIKeys.FILM_CONTROLLER_KEYS_TOGGLE_CONTROL);
         this.perspective = new UIIcon(this.panel.getController()::getOrbitModeIcon, (b) -> this.panel.getController().toggleOrbitMode());
         this.perspective.tooltip(UIKeys.FILM_CONTROLLER_KEYS_CHANGE_CAMERA_MODE);
+        this.alignCamera = new UIIcon(Icons.FRUSTUM, (b) -> this.panel.getCameraRig().alignToView());
+        this.alignCamera.tooltip(UIKeys.FILM_CAMERA_ALIGN);
         this.recordReplay = new UIIcon(Icons.SPHERE, (b) -> this.panel.getController().pickRecording());
         this.recordReplay.tooltip(UIKeys.FILM_REPLAY_RECORD);
         this.recordReplay.context((menu) ->
@@ -492,7 +496,7 @@ public class UIFilmPreview extends UIElement
                 return true;
             }
 
-            return this.panel.replayEditor.clickViewport(context, area);
+            return this.panel.getViewNavigation().mouseClicked(context) || this.panel.replayEditor.clickViewport(context, area);
         }
 
         return super.subMouseClicked(context);
@@ -508,6 +512,7 @@ public class UIFilmPreview extends UIElement
         Area area = this.getViewport();
         Camera camera = this.panel.getCamera();
 
+        this.panel.getViewNavigation().update(context, area);
         this.panel.copyViewportCamera(camera);
         context.batcher.flush();
 
@@ -529,9 +534,15 @@ public class UIFilmPreview extends UIElement
         boolean needGuides = BBSSettings.editorRuleOfThirds.get()
             || BBSSettings.editorCenterLines.get()
             || BBSSettings.editorCrosshair.get()
-            || BBSSettings.editorSafeMargins.get();
+            || BBSSettings.editorSafeMargins.get()
+            || BBSSettings.editorFrameMask.get() > 0F;
         if (needGuides && showGuides)
         {
+            if (BBSSettings.editorFrameMask.get() > 0F)
+            {
+                Passepartout.renderAspect(context.batcher, area, BBSSettings.editorFrameMask.get());
+            }
+
             if (BBSSettings.editorRuleOfThirds.get())
             {
                 int guidesColor = BBSSettings.editorGuidesColor.get();
@@ -691,8 +702,16 @@ public class UIFilmPreview extends UIElement
     }
 
     @Override
+    protected boolean subMouseScrolled(UIContext context)
+    {
+        return this.getViewport().isInside(context) && this.panel.getViewNavigation().mouseScrolled(context) || super.subMouseScrolled(context);
+    }
+
+    @Override
     protected boolean subMouseReleased(UIContext context)
     {
+        this.panel.getViewNavigation().mouseReleased(context);
+
         if (this.placementGizmo.mouseReleased(context))
         {
             return true;

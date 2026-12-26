@@ -1,23 +1,28 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs;
 
 import mchorse.bbs_mod.graphics.window.Window;
-import mchorse.bbs_mod.l10n.keys.IKey;
-import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.utils.Pair;
+import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 import mchorse.bbs_mod.utils.keyframes.curves.KeyframeTimingCurve;
+import mchorse.bbs_mod.utils.keyframes.curves.TransformChannelSampler;
+import mchorse.bbs_mod.utils.keyframes.curves.TransformCurveComponent;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import java.util.List;
 
-/** Displays grouped transition progress without projecting or editing transform values. */
+/** Shows how the whole transform, or a quaternion, goes from each keyframe to the next one, without its values. */
 public class UITransformKeyframeGraph extends UIKeyframeGraph
 {
+    private final String bone;
+    /** What turns as a whole and has a curve of its own, or {@code null} for the curve of the whole keyframe. */
+    private final TransformCurveComponent component;
+
     public static boolean supports(UIKeyframeSheet sheet)
     {
         return sheet.channel.getFactory() == KeyframeFactories.TRANSFORM
@@ -25,9 +30,32 @@ public class UITransformKeyframeGraph extends UIKeyframeGraph
             || sheet.channel.getFactory() == KeyframeFactories.POSE;
     }
 
-    public UITransformKeyframeGraph(UIKeyframes keyframes, UIKeyframeSheet sheet)
+    public UITransformKeyframeGraph(UIKeyframes keyframes, UIKeyframeSheet sheet, String bone, TransformCurveComponent component)
     {
         super(keyframes, sheet);
+
+        this.bone = bone;
+        this.component = component;
+    }
+
+    /** The curve that is in use, or {@code null}. */
+    private KeyframeTimingCurve curve(Keyframe frame)
+    {
+        if (this.component != null)
+        {
+            KeyframeTimingCurve curve = frame.curves.find(this.bone, this.component);
+
+            if (curve != null && curve.enabled.get()) return curve;
+            if (curve != null && curve.override.get()) return null;
+        }
+
+        return frame.curves.hasTiming() ? frame.curves.findTiming() : null;
+    }
+
+    @Override
+    protected IInterp interpolationOf(Keyframe frame)
+    {
+        return this.component == null ? super.interpolationOf(frame) : TransformChannelSampler.interpolation(frame, this.bone, this.component).getInterp();
     }
 
     @Override
@@ -44,7 +72,8 @@ public class UITransformKeyframeGraph extends UIKeyframeGraph
     {
         double start = this.pointY(segment.a);
         double end = this.pointY(segment.b);
-        double progress = segment.a.curves.sampleTiming(segment.a.getInterpolation(), segment.x);
+        KeyframeTimingCurve curve = this.curve(segment.a);
+        double progress = curve != null ? curve.sample(segment.x) : this.interpolationOf(segment.a).interpolate(0D, 1D, segment.x);
 
         return start + (end - start) * progress;
     }
@@ -59,7 +88,7 @@ public class UITransformKeyframeGraph extends UIKeyframeGraph
     @Override
     protected boolean hasCustomCurve(Keyframe frame)
     {
-        return frame.curves.hasTiming();
+        return this.curve(frame) != null;
     }
 
     @Override
@@ -69,7 +98,7 @@ public class UITransformKeyframeGraph extends UIKeyframeGraph
         Keyframe end = left ? frame : this.next(frame);
 
         return owner != null && end != null && end.getTick() > owner.getTick()
-            && (owner.curves.hasTiming() || owner.getInterpolation().getInterp() == Interpolations.BEZIER);
+            && (this.hasCustomCurve(owner) || this.interpolationOf(owner) == Interpolations.BEZIER);
     }
 
     private double duration(Keyframe start, Keyframe end)
@@ -85,8 +114,8 @@ public class UITransformKeyframeGraph extends UIKeyframeGraph
 
         if (start == null || end == null) return frame.getTick();
 
-        KeyframeTimingCurve curve = start.curves.findTiming();
-        double x = start.curves.hasTiming() ? (left ? curve.x2.get() : curve.x1.get()) : (left ? 2D / 3D : 1D / 3D);
+        KeyframeTimingCurve curve = this.curve(start);
+        double x = curve != null ? (left ? curve.x2.get() : curve.x1.get()) : (left ? 2D / 3D : 1D / 3D);
 
         return start.getTick() + this.duration(start, end) * x;
     }
@@ -99,8 +128,8 @@ public class UITransformKeyframeGraph extends UIKeyframeGraph
 
         if (start == null || end == null) return this.pointY(frame);
 
-        KeyframeTimingCurve curve = start.curves.findTiming();
-        double progress = start.curves.hasTiming() ? (left ? curve.y2.get() : curve.y1.get()) : (left ? 5D / 6D : 1D / 6D);
+        KeyframeTimingCurve curve = this.curve(start);
+        double progress = curve != null ? (left ? curve.y2.get() : curve.y1.get()) : (left ? 5D / 6D : 1D / 6D);
         double first = this.pointY(start);
 
         return first + (this.pointY(end) - first) * progress;
@@ -125,7 +154,7 @@ public class UITransformKeyframeGraph extends UIKeyframeGraph
             }
         }
 
-        this.yAxis.viewOffset(min, max, this.keyframes.area.h, 40);
+        this.yAxis.viewOffset(min, max, this.keyframes.contentArea.h, 40);
     }
 
     @Override
@@ -179,25 +208,17 @@ public class UITransformKeyframeGraph extends UIKeyframeGraph
     {
         Keyframe start = left ? this.previous(frame) : frame;
         Keyframe end = left ? frame : this.next(frame);
-        KeyframeTimingCurve curve = start.curves.getOrCreateTiming();
+        KeyframeTimingCurve used = this.curve(start);
+        KeyframeTimingCurve curve = this.component == null ? start.curves.getOrCreateTiming() : start.curves.getOrCreate(this.bone, this.component);
 
-        if (!curve.enabled.get()) curve.preset(1F / 3F, 1F / 6F, 2F / 3F, 5F / 6F);
+        if (used == null) curve.preset(1F / 3F, 1F / 6F, 2F / 3F, 5F / 6F);
+        else if (used != curve) curve.preset(used.x1.get(), used.y1.get(), used.x2.get(), used.y2.get());
 
         curve.absolute.set(false);
+        curve.offset.set(false);
         curve.linked.set(false);
         curve.setHandle(left ? 1 : 0,
             (float) ((x - start.getTick()) / this.duration(start, end)),
             (float) Math.max(-2D, Math.min(3D, (y - this.pointY(start)) / (this.pointY(end) - this.pointY(start)))));
-    }
-
-    @Override
-    public void postRender(UIContext context)
-    {
-        IKey label = IKey.comp(List.of(UIKeys.CAMERA_PANELS_INTERPOLATION, IKey.raw(" (%)")));
-
-        String text = label.get();
-        int x = this.keyframes.contentArea.ex() - context.batcher.getFont().getWidth(text) - 4;
-
-        context.batcher.text(text, x, this.keyframes.contentArea.ey() - 12);
     }
 }

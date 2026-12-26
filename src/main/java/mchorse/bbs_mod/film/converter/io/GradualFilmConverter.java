@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Low-priority background worker that scans and converts CML 2.0 films gradually
+ * Low-priority background worker that scans and converts the films of CML 2.0 and BBS FS gradually
  * across all worlds so the client stays responsive without lag spikes.
  */
 public final class GradualFilmConverter

@@ -7,6 +7,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.IUIKeyframeG
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
+import mchorse.bbs_mod.utils.keyframes.curves.TransformKeys;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
@@ -138,7 +139,7 @@ final class KeyframesClipboard
 
             for (Keyframe keyframe : selected)
             {
-                list.add(keyframe.toData());
+                list.add(this.keyframes.getGraph().toCopy(keyframe).toData());
             }
 
             if (!list.isEmpty())
@@ -277,12 +278,7 @@ final class KeyframesClipboard
             float destTick = sourceTick - firstX + offset;
 
             keyframe.setTick(destTick);
-
-            int index = sheet.channel.insert(keyframe.getTick(), keyframe.getValue(), false);
-            Keyframe inserted = sheet.channel.get(index);
-
-            inserted.copy(keyframe);
-            toSelect.add(inserted);
+            toSelect.add(TransformKeys.insertCopy(sheet.channel, keyframe, destTick));
 
             if (pasteTickListener != null)
             {

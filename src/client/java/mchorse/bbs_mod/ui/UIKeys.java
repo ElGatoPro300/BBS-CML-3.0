@@ -357,6 +357,7 @@ public class UIKeys
     public static final IKey CAMERA_PANELS_EFFECTS_GROUP_VHS = L10n.lang("bbs.ui.camera.panels.effects.group.vhs");
     public static final IKey CAMERA_PANELS_EFFECTS_GROUP_VINTAGE = L10n.lang("bbs.ui.camera.panels.effects.group.vintage");
     public static final IKey CAMERA_PANELS_EFFECTS_GROUP_BLUR = L10n.lang("bbs.ui.camera.panels.effects.group.blur");
+    public static final IKey CAMERA_PANELS_EFFECTS_GROUP_FOCUS = L10n.lang("bbs.ui.camera.panels.effects.group.focus");
     public static final IKey CAMERA_PANELS_EFFECTS_GROUP_DOF = L10n.lang("bbs.ui.camera.panels.effects.group.dof");
     public static final IKey CAMERA_PANELS_EFFECTS_GROUP_UNDERWATER = L10n.lang("bbs.ui.camera.panels.effects.group.underwater");
     public static final IKey CAMERA_PANELS_EFFECTS_GROUP_RAIN = L10n.lang("bbs.ui.camera.panels.effects.group.rain");
@@ -416,6 +417,13 @@ public class UIKeys
     public static final IKey CAMERA_PANELS_EFFECTS_VINTAGE_DUST = L10n.lang("bbs.ui.camera.panels.effects.vintage.dust");
     public static final IKey CAMERA_PANELS_EFFECTS_BLUR_STRENGTH = L10n.lang("bbs.ui.camera.panels.effects.blur.strength");
     public static final IKey CAMERA_PANELS_EFFECTS_BLUR_RADIAL = L10n.lang("bbs.ui.camera.panels.effects.blur.radial");
+    public static final IKey CAMERA_PANELS_EFFECTS_FOCUS_STRENGTH = L10n.lang("bbs.ui.camera.panels.effects.focus.strength");
+    public static final IKey CAMERA_PANELS_EFFECTS_FOCUS_DISTANCE = L10n.lang("bbs.ui.camera.panels.effects.focus.distance");
+    public static final IKey CAMERA_PANELS_EFFECTS_FOCUS_FSTOP = L10n.lang("bbs.ui.camera.panels.effects.focus.fstop");
+    public static final IKey CAMERA_PANELS_EFFECTS_FOCUS_SENSOR = L10n.lang("bbs.ui.camera.panels.effects.focus.sensor");
+    public static final IKey CAMERA_PANELS_EFFECTS_FOCUS_AUTOFOCUS = L10n.lang("bbs.ui.camera.panels.effects.focus.autofocus");
+    public static final IKey CAMERA_PANELS_EFFECTS_FOCUS_ACTOR = L10n.lang("bbs.ui.camera.panels.effects.focus.actor");
+    public static final IKey CAMERA_PANELS_EFFECTS_FOCUS_ACTOR_TOOLTIP = L10n.lang("bbs.ui.camera.panels.effects.focus.actor_tooltip");
     public static final IKey CAMERA_PANELS_EFFECTS_DOF_STRENGTH = L10n.lang("bbs.ui.camera.panels.effects.dof.strength");
     public static final IKey CAMERA_PANELS_EFFECTS_DOF_FOCUS_DISTANCE = L10n.lang("bbs.ui.camera.panels.effects.dof.focus_distance");
     public static final IKey CAMERA_PANELS_EFFECTS_DOF_FOCUS_RANGE = L10n.lang("bbs.ui.camera.panels.effects.dof.focus_range");
@@ -517,6 +525,9 @@ public class UIKeys
     public static final IKey CAMERA_PANELS_FOCUS_DISTANCE = L10n.lang("bbs.ui.camera.panels.focus_distance");
     public static final IKey CAMERA_PANELS_FORWARD = L10n.lang("bbs.ui.camera.panels.forward");
     public static final IKey CAMERA_PANELS_FORWARD_TOOLTIP = L10n.lang("bbs.ui.camera.panels.forward_tooltip");
+    public static final IKey CAMERA_PANELS_LENS = L10n.lang("bbs.ui.camera.panels.lens");
+    public static final IKey CAMERA_PANELS_LENS_TOOLTIP = L10n.lang("bbs.ui.camera.panels.lens_tooltip");
+    public static final IKey CAMERA_PANELS_LENS_PRESETS = L10n.lang("bbs.ui.camera.panels.lens_presets");
     public static final IKey CAMERA_PANELS_FOV = L10n.lang("bbs.ui.camera.panels.fov");
     public static final IKey CAMERA_PANELS_IMAGE_ANCHOR = L10n.lang("bbs.ui.camera.panels.image.anchor");
     public static final IKey CAMERA_PANELS_IMAGE_ANCHOR_X = L10n.lang("bbs.ui.camera.panels.image.anchor_x");
@@ -580,6 +591,8 @@ public class UIKeys
     public static final IKey CAMERA_PANELS_ROLL = L10n.lang("bbs.ui.camera.panels.roll");
     public static final IKey CAMERA_PANELS_SHAKE = L10n.lang("bbs.ui.camera.panels.shake");
     public static final IKey CAMERA_PANELS_SHAKE_AMOUNT = L10n.lang("bbs.ui.camera.panels.shake_amount");
+    public static final IKey CAMERA_PANELS_SHORTEST_TURN = L10n.lang("bbs.ui.camera.panels.shortest_turn");
+    public static final IKey CAMERA_PANELS_SHORTEST_TURN_TOOLTIP = L10n.lang("bbs.ui.camera.panels.shortest_turn_tooltip");
     public static final IKey CAMERA_PANELS_SUBTITLE_ANCHOR = L10n.lang("bbs.ui.camera.panels.subtitle.anchor");
     public static final IKey CAMERA_PANELS_SUBTITLE_BACKGROUND = L10n.lang("bbs.ui.camera.panels.subtitle.background");
     public static final IKey CAMERA_PANELS_SUBTITLE_CONSTRAINT = L10n.lang("bbs.ui.camera.panels.subtitle.constraints");
@@ -864,6 +877,7 @@ public class UIKeys
     public static final IKey FILM_GUIDES_RULE_OF_THIRDS = L10n.lang("bbs.config.editor.rule_of_thirds");
     public static final IKey FILM_GUIDES_CENTER_LINES = L10n.lang("bbs.config.editor.center_lines");
     public static final IKey FILM_GUIDES_CROSSHAIR = L10n.lang("bbs.config.editor.crosshair");
+    public static final IKey FILM_GUIDES_FRAME_MASK = L10n.lang("bbs.ui.film.guides.frame_mask");
     public static final IKey FILM_GUIDES_SAFE_MARGINS = L10n.lang("bbs.config.editor.safe_margins");
     public static final IKey FILM_HIDE_ALL = L10n.lang("bbs.ui.film.preview.hide_all");
     public static final IKey FILM_HIDE_CAMERA_PREVIEW = L10n.lang("bbs.ui.film.preview.hide_camera_preview");
@@ -2230,6 +2244,9 @@ public class UIKeys
     public static final IKey ANCHOR_POSITION_ONLY = L10n.lang("bbs.ui.generic_keyframes.anchor.position_only");
     public static final IKey ANCHOR_IGNORE_SCALE = L10n.lang("bbs.ui.generic_keyframes.anchor.ignore_scale");
     public static final IKey ANCHOR_INVALID = L10n.lang("bbs.ui.generic_keyframes.anchor.invalid");
+    public static final IKey ANCHOR_MISSING_ATTACHMENT = L10n.lang("bbs.ui.generic_keyframes.anchor.missing_attachment");
+    public static final IKey ANCHOR_CYCLE = L10n.lang("bbs.ui.generic_keyframes.anchor.cycle");
+    public static final IKey ANCHOR_SINGULAR = L10n.lang("bbs.ui.generic_keyframes.anchor.singular");
     public static final IKey ANCHOR_ROOT = L10n.lang("bbs.ui.generic_keyframes.anchor.root");
     public static final IKey ANCHOR_SNAP = L10n.lang("bbs.ui.generic_keyframes.anchor.snap");
     public static final IKey ANCHOR_GRAB = L10n.lang("bbs.ui.generic_keyframes.anchor.grab");
@@ -2338,6 +2355,7 @@ public class UIKeys
     public static final IKey KEYFRAMES_CONTEXT_REMOVE = L10n.lang("bbs.ui.keyframes.context.remove");
     public static final IKey KEYFRAMES_CONTEXT_ROUND = L10n.lang("bbs.ui.keyframes.context.round");
     public static final IKey KEYFRAMES_CONTEXT_SELECT_ALL = L10n.lang("bbs.ui.keyframes.context.select_all");
+    public static final IKey KEYFRAMES_CONTEXT_SHORTEN_ROTATIONS = L10n.lang("bbs.ui.keyframes.context.shorten_rotations");
     public static final IKey KEYFRAMES_CONTEXT_SIMPLIFY = L10n.lang("bbs.ui.keyframes.context.simplify");
     public static final IKey KEYFRAMES_CONTEXT_SPREAD = L10n.lang("bbs.ui.keyframes.context.spread");
     public static final IKey KEYFRAMES_FORCED_DURATION = L10n.lang("bbs.ui.keyframes.forced_duration");
@@ -3331,6 +3349,10 @@ public class UIKeys
     public static final IKey CML2_MIGRATION_FAILED = L10n.lang("bbs.ui.cml2_migration.failed");
     public static final IKey CML2_MIGRATION_FILMS_IN = L10n.lang("bbs.ui.cml2_migration.films_in");
     public static final IKey CML2_MIGRATION_FOUND = L10n.lang("bbs.ui.cml2_migration.found");
+    public static final IKey CML2_MIGRATION_BBS2 = L10n.lang("bbs.ui.cml2_migration.bbs2");
+    public static final IKey CML2_MIGRATION_BBS2_NEWER = L10n.lang("bbs.ui.cml2_migration.bbs2_newer");
+    public static final IKey CML2_MIGRATION_FS = L10n.lang("bbs.ui.cml2_migration.fs");
+    public static final IKey CML2_MIGRATION_FS_NEWER = L10n.lang("bbs.ui.cml2_migration.fs_newer");
     public static final IKey CML2_MIGRATION_NONE_FOUND = L10n.lang("bbs.ui.cml2_migration.none_found");
     public static final IKey CML2_MIGRATION_OPEN = L10n.lang("bbs.ui.cml2_migration.open");
     public static final IKey CML2_MIGRATION_PROCEED = L10n.lang("bbs.ui.cml2_migration.proceed");
@@ -3563,7 +3585,24 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_FLUID_COLOR = L10n.lang("bbs.ui.forms.editors.fluid.color");
     public static final IKey FORMS_EDITORS_FLUID_TEXTURE = L10n.lang("bbs.ui.forms.editors.fluid.texture");
 
+    public static final IKey FILM_CAMERA_ALIGN = L10n.lang("bbs.ui.film.camera.align");
+    public static final IKey FILM_VIEW_CAMERA = L10n.lang("bbs.ui.film.view.camera");
+    public static final IKey FILM_VIEW_FRAME = L10n.lang("bbs.ui.film.view.frame");
+    public static final IKey FILM_VIEW_ORTHOGRAPHIC = L10n.lang("bbs.ui.film.view.orthographic");
+    public static final IKey FILM_VIEW_SAVED = L10n.lang("bbs.ui.film.view.saved");
+    public static final IKey FILM_VIEW_SAVE = L10n.lang("bbs.ui.film.view.save");
+    public static final IKey FILM_VIEW_SAVE_NAME = L10n.lang("bbs.ui.film.view.save_name");
+    public static final IKey FILM_VIEW_FRONT = L10n.lang("bbs.ui.film.view.front");
+    public static final IKey FILM_VIEW_BACK = L10n.lang("bbs.ui.film.view.back");
+    public static final IKey FILM_VIEW_RIGHT = L10n.lang("bbs.ui.film.view.right");
+    public static final IKey FILM_VIEW_LEFT = L10n.lang("bbs.ui.film.view.left");
+    public static final IKey FILM_VIEW_TOP = L10n.lang("bbs.ui.film.view.top");
+    public static final IKey FILM_VIEW_BOTTOM = L10n.lang("bbs.ui.film.view.bottom");
+    public static final IKey FILM_CAMERA_LOCK = L10n.lang("bbs.ui.film.camera.lock");
+    public static final IKey FILM_CAMERA_NO_CLIP = L10n.lang("bbs.ui.film.camera.no_clip");
+    public static final IKey FILM_CAMERA_ALIGN_ERROR = L10n.lang("bbs.ui.film.camera.align_error");
     public static final IKey FILM_FREE_VIEW_TITLE = L10n.lang("bbs.ui.film.free_view.title");
+    public static final IKey FILM_FREE_VIEW_TITLE_NUMBER = L10n.lang("bbs.ui.film.free_view.title_number");
     public static final IKey FILM_FREE_VIEW_ENABLE = L10n.lang("bbs.ui.film.free_view.enable");
     public static final IKey FILM_FREE_VIEW_HELP = L10n.lang("bbs.ui.film.free_view.help");
     public static final IKey FILM_FREE_VIEW_RESET = L10n.lang("bbs.ui.film.free_view.reset");
@@ -3574,6 +3613,10 @@ public class UIKeys
     public static final IKey FILM_FREE_VIEW_FAILED = L10n.lang("bbs.ui.film.free_view.failed");
     public static final IKey FILM_FREE_VIEW_QUALITY_LOW = L10n.lang("bbs.ui.film.free_view.quality_low");
     public static final IKey FILM_FREE_VIEW_QUALITY_HIGH = L10n.lang("bbs.ui.film.free_view.quality_high");
+    public static final IKey FILM_FREE_VIEW_SIZE_PANEL = L10n.lang("bbs.ui.film.free_view.size_panel");
+    public static final IKey FILM_FREE_VIEW_SIZE_VIDEO = L10n.lang("bbs.ui.film.free_view.size_video");
+    public static final IKey FILM_FREE_VIEW_SIZE_CUSTOM = L10n.lang("bbs.ui.film.free_view.size_custom");
+    public static final IKey FILM_FREE_VIEW_SIZE_MESSAGE = L10n.lang("bbs.ui.film.free_view.size_message");
     public static final IKey FILM_FREE_VIEW_REFRESH_LOW = L10n.lang("bbs.ui.film.free_view.refresh_low");
     public static final IKey FILM_FREE_VIEW_REFRESH_HIGH = L10n.lang("bbs.ui.film.free_view.refresh_high");
     public static final IKey FILM_FREE_VIEW_REFRESH_60 = L10n.lang("bbs.ui.film.free_view.refresh_60");

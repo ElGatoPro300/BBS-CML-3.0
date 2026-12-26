@@ -25,6 +25,7 @@ public final class ViewportToolbarButtons
             case ValueViewportToolbar.FLIGHT -> Icons.PLANE;
             case ValueViewportToolbar.CONTROL -> Icons.POSE;
             case ValueViewportToolbar.PERSPECTIVE -> Icons.CAMERA;
+            case ValueViewportToolbar.ALIGN_CAMERA -> Icons.FRUSTUM;
             case ValueViewportToolbar.RECORD_REPLAY -> Icons.SPHERE;
             case ValueViewportToolbar.RECORD_VIDEO -> Icons.VIDEO_CAMERA;
             case ValueViewportToolbar.RENDER_QUEUE -> Icons.FILM;
@@ -45,6 +46,7 @@ public final class ViewportToolbarButtons
             case ValueViewportToolbar.FLIGHT -> UIKeys.CAMERA_EDITOR_KEYS_MODES_FLIGHT;
             case ValueViewportToolbar.CONTROL -> UIKeys.FILM_CONTROLLER_KEYS_TOGGLE_CONTROL;
             case ValueViewportToolbar.PERSPECTIVE -> UIKeys.FILM_CONTROLLER_KEYS_CHANGE_CAMERA_MODE;
+            case ValueViewportToolbar.ALIGN_CAMERA -> UIKeys.FILM_CAMERA_ALIGN;
             case ValueViewportToolbar.RECORD_REPLAY -> UIKeys.FILM_REPLAY_RECORD;
             case ValueViewportToolbar.RECORD_VIDEO -> UIKeys.CAMERA_TOOLTIPS_RECORD;
             case ValueViewportToolbar.RENDER_QUEUE -> UIKeys.FILM_OPEN_RENDER_QUEUE;

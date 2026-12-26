@@ -9,6 +9,8 @@ import mchorse.bbs_mod.cubic.data.animation.Animations;
 import mchorse.bbs_mod.cubic.data.model.LimbSkin;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.cubic.data.model.ModelOuterLayers;
+import mchorse.bbs_mod.cubic.data.model.ModelRenderOrder;
 import mchorse.bbs_mod.cubic.model.ArmorSlot;
 import mchorse.bbs_mod.cubic.model.ArmorType;
 import mchorse.bbs_mod.cubic.model.View;
@@ -24,6 +26,7 @@ import mchorse.bbs_mod.cubic.render.CubicVAORenderer;
 import mchorse.bbs_mod.cubic.render.LimbBoxes;
 import mchorse.bbs_mod.cubic.render.LimbMesh;
 import mchorse.bbs_mod.cubic.render.LimbMeshes;
+import mchorse.bbs_mod.cubic.render.OuterLayerPasses;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.data.DataStorageUtils;
@@ -114,6 +117,8 @@ public class ModelInstance implements IModelInstance
     public ArmorSlot fpOffhand;
 
     private Map<ModelGroup, ModelVAO> vaos = new HashMap<>();
+    /** The outer layers of a cubic model, looked for on the first draw. */
+    private ModelOuterLayers outerLayers;
     private BoneBends bends = new BoneBends();
     private LimbMeshes limbMeshes = new LimbMeshes(this::limbOf);
     /** The shells of the Outline (Geometry): made when a form of this model is drawn with one, deleted with the model. */
@@ -528,6 +533,7 @@ public class ModelInstance implements IModelInstance
         }
 
         this.vaos.clear();
+        this.outerLayers = null;
         this.limbMeshes.delete();
         this.outlineShells.delete();
         this.limbBoxes.clear();
@@ -682,21 +688,26 @@ public class ModelInstance implements IModelInstance
 
             renderProcessor.setColor(color.r, color.g, color.b, color.a);
 
+            /* The marks of a pick or of an outline and the glint do not blend a layer over its base */
+            boolean layered = isVao && stencilMap == null && !GlintModelPass.isDrawingLayer() && !GlintModelPass.isDrawing(program) && !OutlineCubeMarking.active();
+
             Map<String, Link> resolvedTextures = new HashMap<>(textures);
             for (Map.Entry<String, String> entry : this.materialNames.entrySet())
             {
                 Link texture = materials.get(entry.getValue()).texture();
                 if (texture != null) resolvedTextures.putIfAbsent(entry.getKey(), texture);
             }
-            boolean perGroupMaterial = materials.table() != null && materials.table().needsPerGroup();
+            boolean perGroupMaterial = materials.table() != null && materials.table().needsPerGroup() || this.culling && model.hasDoubleSidedGroups();
             if (!resolvedTextures.isEmpty() || !this.materialNames.isEmpty() || originalMaterials && !this.materialTextures.isEmpty() || perGroupMaterial)
             {
                 RenderSystem.setShader(program);
-                CubicRenderer.processRenderModel(new CubicTextureRenderer(renderProcessor, resolvedTextures, originalMaterials ? this.materialTextures : Map.of(), isVao, program, materials, this.materialNames), null, stack, model);
+                CubicTextureRenderer textured = new CubicTextureRenderer(renderProcessor, resolvedTextures, originalMaterials ? this.materialTextures : Map.of(), isVao, program, materials, this.materialNames);
+
+                this.renderLimbs(model, renderProcessor, textured, stack, layered && OuterLayerPasses.needed(materials, true));
             }
             else if (isVao)
             {
-                CubicRenderer.processRenderModel(renderProcessor, null, stack, model);
+                this.renderLimbs(model, renderProcessor, renderProcessor, stack, layered && OuterLayerPasses.needed(materials, color.a < 1F));
             }
             else
             {
@@ -737,5 +748,38 @@ public class ModelInstance implements IModelInstance
                 stack.pop();
             }
         }
+    }
+
+    /** Draws the limbs, with the outer layers of a skin after the rest when they can be translucent (see {@link OuterLayerPasses}). */
+    private void renderLimbs(Model model, CubicCubeRenderer limbs, CubicCubeRenderer renderer, MatrixStack stack, boolean layered)
+    {
+        Runnable draw = () -> CubicRenderer.processRenderModel(renderer, null, stack, model);
+
+        /* A model with an order of its own keeps it, and a group with both sides of its faces would undo the culling of the passes */
+        if (!layered || !(limbs instanceof CubicVAORenderer buffers) || model instanceof ModelRenderOrder || model.hasDoubleSidedGroups())
+        {
+            draw.run();
+
+            return;
+        }
+
+        if (this.outerLayers == null)
+        {
+            this.outerLayers = new ModelOuterLayers(model);
+        }
+
+        if (this.outerLayers.isEmpty())
+        {
+            draw.run();
+
+            return;
+        }
+
+        buffers.setPass(this.outerLayers, false);
+        OuterLayerPasses.run(stack, () ->
+        {
+            draw.run();
+            buffers.setPass(this.outerLayers, true);
+        }, draw);
     }
 }

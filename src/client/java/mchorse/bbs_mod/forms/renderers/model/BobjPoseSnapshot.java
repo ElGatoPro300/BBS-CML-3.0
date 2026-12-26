@@ -39,7 +39,7 @@ public final class BobjPoseSnapshot
     }
 
     /** Runs {@code draw} with this pose on the bones, then restores the pose they had before. */
-    void during(Runnable draw)
+    public void during(Runnable draw)
     {
         BobjPoseSnapshot previous = capture(this.armature);
 

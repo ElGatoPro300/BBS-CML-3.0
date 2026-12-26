@@ -585,6 +585,7 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
             if (frame.getTick() == tick)
             {
                 frame.setValue(value);
+                frame.keys.setAll();
 
                 if (notify)
                 {
@@ -619,7 +620,7 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
 
     public void sort()
     {
-        this.list.sort((a, b) -> (int) (a.getTick() - b.getTick()));
+        this.list.sort((a, b) -> Float.compare(a.getTick(), b.getTick()));
 
         this.sync();
     }
@@ -639,7 +640,7 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
             Keyframe<T> current = this.list.get(i);
             Keyframe<T> next = this.list.get(i + 1);
 
-            if (this.factory.compare(current.getValue(), prev.getValue()) && this.factory.compare(current.getValue(), next.getValue()))
+            if (this.isRepeated(current, prev) && this.isRepeated(current, next))
             {
                 this.list.remove(i);
 
@@ -649,13 +650,19 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
 
         int size = this.list.size();
 
-        if (this.factory.compare(this.list.get(size - 1).getValue(), this.list.get(size - 2).getValue()))
+        if (this.isRepeated(this.list.get(size - 1), this.list.get(size - 2)))
         {
             this.list.remove(size - 1);
         }
 
         this.sync();
         this.postNotify();
+    }
+
+    /** A keyframe that holds only some components is never taken for a repeated one: the rest of its value means nothing. */
+    private boolean isRepeated(Keyframe<T> a, Keyframe<T> b)
+    {
+        return a.keys.isAll() && b.keys.isAll() && this.factory.compare(a.getValue(), b.getValue());
     }
 
     public void moveX(float offset)

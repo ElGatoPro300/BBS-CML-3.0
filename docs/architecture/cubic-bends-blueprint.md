@@ -280,6 +280,7 @@ Everything below was only checked with fixtures outside the game, or by compilin
 - [ ] A keyframe of the pose and one of a single bone: the bend interpolates, is saved and loads again. A film from before the series looks the same.
 - [ ] Hand, held item, body part, rope and a camera tracker follow the forearm. The gizmo stays on the bone. A bone in `bend_follow` stays.
 - [ ] The Bends section: mark a bone, "Test angle", save and reload. Switch the language and look for texts that do not fit.
+- [ ] A `.mimodel` whose joints have a `size` or several axes: they are curves now (section 19), also in scenes that exist.
 - [ ] A `.mimodel` with rest angles next to its old look. In scenes that exist, poses on children of a part bent at rest turn around the bent axes (section 15).
 - [ ] Outline (Geometry) of a bent limb: cubes, a flat bone with walls (seen from both sides) and an OBJ part. Gradient, colors by side and glint over it.
 - [ ] Glint, soft opacity and picking on a bent limb.
@@ -291,8 +292,12 @@ Known limits: the IK does not count a bend inside its chain (section 13); a text
 
 ## 19. Sharp corner, as the blocky style of Mine-imator
 
-- `BoneBend.smooth` picks the style of a joint and is off by default, also for the imported `.mimodel`. The curve of the sections
-  before is the smooth style.
+- `BoneBend.smooth` picks the style of a joint and is off by default. The curve of the sections before is the smooth style.
+- An imported `.mimodel` follows the blocky style of Mine-imator (changed on request, 2026-12-24): a corner only for a joint of one
+  axis without `size`; with a `size` or more axes it is a curve, 1 pixel long when the file gives no size. What a `config.json`
+  already says about a bone still wins.
+- On a curve the normals of the faces turn with their rings. Taken from the bent triangles, as a corner does, a twist gave the two
+  triangles of each slice different light, which showed as stripes.
 - `BendCorner`: both halves stay straight and are cut along the plane between them, as the corner of a frame. Points slide along
   the limb to that plane, so the faces stay flat and the base and the outer layer of a skin do not cross at the inner side.
 - The texture only changes at the corner: cut on the inner side, stretched over a quarter of `size` on the outer one.

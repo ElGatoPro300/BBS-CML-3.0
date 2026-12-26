@@ -84,6 +84,7 @@ public final class FilmViewportStrip
         this.buttons.put(ValueViewportToolbar.FLIGHT, preview.flight);
         this.buttons.put(ValueViewportToolbar.CONTROL, preview.control);
         this.buttons.put(ValueViewportToolbar.PERSPECTIVE, preview.perspective);
+        this.buttons.put(ValueViewportToolbar.ALIGN_CAMERA, preview.alignCamera);
         this.buttons.put(ValueViewportToolbar.RECORD_REPLAY, preview.recordReplay);
         this.buttons.put(ValueViewportToolbar.RECORD_VIDEO, preview.recordVideo);
         this.buttons.put(ValueViewportToolbar.RENDER_QUEUE, preview.renderQueue);
@@ -131,15 +132,33 @@ public final class FilmViewportStrip
 
         if (next)
         {
-            if (!BBSSettings.editorFilmOverlayVisible.get())
-            {
-                BBSSettings.editorFilmOverlayVisible.set(true);
-            }
+            showGuides();
+        }
+    }
 
-            if (!BBSSettings.editorGuidesVisible.get())
-            {
-                BBSSettings.editorGuidesVisible.set(true);
-            }
+    /** Shows the part of the picture that another shape would keep, or all of it when it already does. */
+    public static void toggleFrameMask(float aspect)
+    {
+        boolean next = BBSSettings.editorFrameMask.get() != aspect;
+
+        BBSSettings.editorFrameMask.set(next ? aspect : 0F);
+
+        if (next)
+        {
+            showGuides();
+        }
+    }
+
+    private static void showGuides()
+    {
+        if (!BBSSettings.editorFilmOverlayVisible.get())
+        {
+            BBSSettings.editorFilmOverlayVisible.set(true);
+        }
+
+        if (!BBSSettings.editorGuidesVisible.get())
+        {
+            BBSSettings.editorGuidesVisible.set(true);
         }
     }
 

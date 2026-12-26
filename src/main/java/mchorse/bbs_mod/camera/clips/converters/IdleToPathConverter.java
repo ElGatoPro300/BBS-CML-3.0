@@ -11,6 +11,7 @@ public class IdleToPathConverter implements IClipConverter<IdleClip, PathClip>
         PathClip pathClip = new PathClip();
 
         pathClip.copy(clip);
+        pathClip.shortestTurn.set(true);
         pathClip.points.reset();
         pathClip.points.add(clip.position.get().copy());
 

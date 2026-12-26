@@ -10,6 +10,8 @@ import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Texture class
@@ -18,6 +20,11 @@ import java.nio.ByteBuffer;
  */
 public class Texture
 {
+    /** The largest image whose pixels are looked at for translucent ones, so an upload stays quick. */
+    private static final int MAX_LOOKED_AT = 4096 * 4096;
+    /** The textures known to have no translucent pixel, by id. Render thread only. */
+    private static final Set<Integer> WITHOUT_TRANSLUCENCY = new HashSet<>();
+
     public int id;
     public int target;
 
@@ -30,6 +37,12 @@ public class Texture
     private AnimatedTexture parent;
     private TextureFormat format = TextureFormat.RGBA_U8;
     private int filter;
+
+    /** @return whether no pixel of a texture is translucent; false for one that is not known */
+    public static boolean isWithoutTranslucency(int id)
+    {
+        return WITHOUT_TRANSLUCENCY.contains(id);
+    }
 
     public static Pixels pixelsFromTexture(Texture texture)
     {
@@ -185,6 +198,7 @@ public class Texture
     {
         if (this.id >= 0)
         {
+            WITHOUT_TRANSLUCENCY.remove(this.id);
             TextureUtil.releaseTextureId(this.id);
             this.id = -1;
         }
@@ -194,6 +208,7 @@ public class Texture
     {
         this.width = width;
         this.height = height;
+        WITHOUT_TRANSLUCENCY.remove(this.id);
 
         GL11.glTexImage2D(this.target, 0, this.format.internal, width, height, 0, this.format.format, this.format.type, 0);
     }
@@ -230,6 +245,11 @@ public class Texture
         this.setFormat(pixels.bits == 4 ? TextureFormat.RGBA_U8 : TextureFormat.RGB_U8);
         this.uploadTexture(target, level, pixels.width, pixels.height, pixels.getBuffer());
 
+        if (level == 0 && pixels.width * pixels.height <= MAX_LOOKED_AT && !pixels.hasTranslucency())
+        {
+            WITHOUT_TRANSLUCENCY.add(this.id);
+        }
+
         pixels.delete();
     }
 
@@ -245,6 +265,7 @@ public class Texture
         {
             this.width = w;
             this.height = h;
+            WITHOUT_TRANSLUCENCY.remove(this.id);
         }
     }
 

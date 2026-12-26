@@ -25,6 +25,7 @@ public class ValueViewportToolbar extends BaseValue implements IIconToolbarValue
     public static final String FLIGHT = "flight";
     public static final String CONTROL = "control";
     public static final String PERSPECTIVE = "perspective";
+    public static final String ALIGN_CAMERA = "align_camera";
     public static final String RECORD_REPLAY = "record_replay";
     public static final String RECORD_VIDEO = "record_video";
     public static final String RENDER_QUEUE = "render_queue";
@@ -39,6 +40,7 @@ public class ValueViewportToolbar extends BaseValue implements IIconToolbarValue
         FLIGHT,
         CONTROL,
         PERSPECTIVE,
+        ALIGN_CAMERA,
         RECORD_REPLAY,
         RECORD_VIDEO,
         RENDER_QUEUE

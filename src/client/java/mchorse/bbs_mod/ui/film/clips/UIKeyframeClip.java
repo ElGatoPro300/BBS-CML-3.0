@@ -6,6 +6,7 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
+import mchorse.bbs_mod.ui.film.clips.modules.UILensModule;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
@@ -22,6 +23,8 @@ import org.joml.Vector3f;
 
 public class UIKeyframeClip extends UIClip<KeyframeClip>
 {
+    private static final float DEFAULT_FOV = 70F;
+
     public UIButton edit;
     public UIKeyframeEditor keyframes;
     public UIToggle additive;
@@ -79,8 +82,19 @@ public class UIKeyframeClip extends UIClip<KeyframeClip>
     {
         super.registerPanels();
 
-        this.keyframeSection = new UISection(UIKeys.CAMERA_PANELS_KEYFRAMES, this.edit);
+        this.keyframeSection = new UISection(UIKeys.CAMERA_PANELS_KEYFRAMES, this.edit, new UILensModule(this::getFov, this::setFov));
         this.panels.add(this.keyframeSection);
+    }
+
+    private float getFov()
+    {
+        return this.clip.fov.isEmpty() ? DEFAULT_FOV : this.clip.fov.interpolate(this.editor.getCursor() - this.clip.tick.get()).floatValue();
+    }
+
+    /** Changes the lens at the cursor, as moving the camera does. */
+    private void setFov(float fov)
+    {
+        this.insertKeyframe(this.editor.getCursor() - this.clip.tick.get(), this.clip.fov, fov);
     }
 
     @Override

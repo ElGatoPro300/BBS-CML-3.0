@@ -56,6 +56,11 @@ import java.util.function.Supplier;
  */
 public class UIMenuBar extends UIElement
 {
+    private static final FrameMask[] FRAME_MASKS = {
+        new FrameMask("2.39:1", 2.39F), new FrameMask("1.85:1", 1.85F), new FrameMask("16:9", 16F / 9F),
+        new FrameMask("4:3", 4F / 3F), new FrameMask("1:1", 1F), new FrameMask("4:5", 0.8F), new FrameMask("9:16", 9F / 16F)
+    };
+
     public static final int HEIGHT = 18;
 
     /** Space either side of a label, and the inset of the first one. */
@@ -482,6 +487,14 @@ public class UIMenuBar extends UIElement
 
         this.submenu(menu, Icons.WRENCH, UIKeys.MENU_TOOLS_EDITOR, this::editorToolsMenu);
         this.submenu(menu, Icons.LAYOUT, UIKeys.MENU_TOOLS_GUIDES, this::guidesToolsMenu);
+        this.submenu(menu, Icons.FRUSTUM, UIKeys.FILM_GUIDES_FRAME_MASK, this::frameMaskMenu);
+        this.film((film) ->
+        {
+            if (film.getData() != null)
+            {
+                this.submenu(menu, Icons.BOOKMARK, UIKeys.FILM_VIEW_SAVED, film.getViewNavigation()::fillSavedViews);
+            }
+        });
         this.submenu(menu, Icons.TIME, UIKeys.MENU_TOOLS_HISTORY, this::historyToolsMenu);
         this.submenu(menu, Icons.GLOBE, UIKeys.MENU_TOOLS_COLLABORATION, this::collabToolsMenu);
     }
@@ -497,6 +510,18 @@ public class UIMenuBar extends UIElement
         this.checkRow(menu, BBSSettings.editorSafeMargins::get, UIKeys.FILM_GUIDES_SAFE_MARGINS,
             () -> FilmViewportStrip.toggleGuide(BBSSettings.editorSafeMargins));
     }
+
+    private void frameMaskMenu(ContextMenuManager menu)
+    {
+        for (FrameMask mask : FRAME_MASKS)
+        {
+            this.checkRow(menu, () -> BBSSettings.editorFrameMask.get() == mask.aspect(), IKey.constant(mask.name()),
+                () -> FilmViewportStrip.toggleFrameMask(mask.aspect()));
+        }
+    }
+
+    private record FrameMask(String name, float aspect)
+    {}
 
     private void editorToolsMenu(ContextMenuManager menu)
     {

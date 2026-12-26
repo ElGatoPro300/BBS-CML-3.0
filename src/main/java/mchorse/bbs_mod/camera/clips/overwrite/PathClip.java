@@ -8,12 +8,14 @@ import mchorse.bbs_mod.camera.data.Angle;
 import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.camera.values.ValuePositions;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Interpolation;
 import mchorse.bbs_mod.utils.interps.Interpolations;
+import mchorse.bbs_mod.utils.interps.Lerps;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -34,6 +36,9 @@ public class PathClip extends CameraClip
     public final Interpolation interpolationPoint = new Interpolation("interpPoint", Interpolations.MAP, BBSSettings.getDefaultPathInterpolation());
     public final Interpolation interpolationAngle = new Interpolation("interpAngle", Interpolations.MAP, BBSSettings.getDefaultPathInterpolation());
 
+    /** Whether yaw and roll turn the short way between the points. Off for the films saved before it existed. */
+    public final ValueBoolean shortestTurn = new ValueBoolean("shortestTurn", false);
+
     public PathClip()
     {
         super();
@@ -41,6 +46,7 @@ public class PathClip extends CameraClip
         this.add(this.points);
         this.add(this.interpolationPoint);
         this.add(this.interpolationAngle);
+        this.add(this.shortestTurn);
     }
 
     public Position getPoint(int index)
@@ -65,6 +71,35 @@ public class PathClip extends CameraClip
         return this.points.get(index);
     }
 
+    /**
+     * Angle of the point at the index. With {@link #shortestTurn}, yaw and roll are carried from the first
+     * point on, so that they never jump a full turn from one pair of points to the next.
+     */
+    public Angle getPointAngle(int index)
+    {
+        Angle angle = this.getPoint(index).angle.copy();
+
+        if (!this.shortestTurn.get() || this.size() == 0)
+        {
+            return angle;
+        }
+
+        Angle first = this.getPoint(0).angle;
+
+        angle.yaw = first.yaw;
+        angle.roll = first.roll;
+
+        for (int i = 1, c = Math.min(index, this.size() - 1); i <= c; i++)
+        {
+            Angle next = this.getPoint(i).angle;
+
+            angle.yaw = Lerps.normalizeYaw(angle.yaw, next.yaw);
+            angle.roll = Lerps.normalizeYaw(angle.roll, next.roll);
+        }
+
+        return angle;
+    }
+
     public int size()
     {
         return this.points.size();
@@ -82,6 +117,7 @@ public class PathClip extends CameraClip
     public void fromCamera(Camera camera)
     {
         this.points.add(new Position(camera));
+        this.shortestTurn.set(true);
     }
 
     @Override
@@ -129,16 +165,16 @@ public class PathClip extends CameraClip
      */
     private void applyAngle(Angle angle, int index, float progress)
     {
-        Position p0 = this.getPoint(index - 1);
-        Position p1 = this.getPoint(index);
-        Position p2 = this.getPoint(index + 1);
-        Position p3 = this.getPoint(index + 2);
+        Angle p0 = this.getPointAngle(index - 1);
+        Angle p1 = this.getPointAngle(index);
+        Angle p2 = this.getPointAngle(index + 1);
+        Angle p3 = this.getPointAngle(index + 2);
 
         /* Interpolating the angle */
-        float yaw   = (float) this.interpolationAngle.interpolate(IInterp.context.set(p0.angle.yaw, p1.angle.yaw, p2.angle.yaw, p3.angle.yaw, progress));
-        float pitch = (float) this.interpolationAngle.interpolate(IInterp.context.set(p0.angle.pitch, p1.angle.pitch, p2.angle.pitch, p3.angle.pitch, progress));
-        float roll  = (float) this.interpolationAngle.interpolate(IInterp.context.set(p0.angle.roll, p1.angle.roll, p2.angle.roll, p3.angle.roll, progress));
-        float fov   = (float) this.interpolationAngle.interpolate(IInterp.context.set(p0.angle.fov, p1.angle.fov, p2.angle.fov, p3.angle.fov, progress));
+        float yaw   = (float) this.interpolationAngle.interpolate(IInterp.context.set(p0.yaw, p1.yaw, p2.yaw, p3.yaw, progress));
+        float pitch = (float) this.interpolationAngle.interpolate(IInterp.context.set(p0.pitch, p1.pitch, p2.pitch, p3.pitch, progress));
+        float roll  = (float) this.interpolationAngle.interpolate(IInterp.context.set(p0.roll, p1.roll, p2.roll, p3.roll, progress));
+        float fov   = (float) this.interpolationAngle.interpolate(IInterp.context.set(p0.fov, p1.fov, p2.fov, p3.fov, progress));
 
         angle.set(yaw, pitch, roll, fov);
     }

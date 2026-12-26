@@ -29,6 +29,9 @@ public class OrbitCamera
     /** The flight keys move 5 steps per tick, so a gamepad with the stick all the way does too. */
     private static final float FLIGHT_STEPS_PER_SECOND = 100F;
 
+    /** The turning keys turn one step per frame at 60 FPS, which are 3 frames per tick. */
+    private static final float TURN_STEPS_PER_TICK = 3F;
+
     public Vector3d position = new Vector3d();
     public Vector3f rotation = new Vector3f();
     public final Factor speed = new Factor(20, 1, 40, (x) ->
@@ -40,6 +43,8 @@ public class OrbitCamera
         return (x - 30) * 10D;
     });
     public float fov;
+
+    private final CameraHead head = new CameraHead();
 
     protected int dragging = -1;
     protected int lastX;
@@ -154,6 +159,12 @@ public class OrbitCamera
         this.dragging = -1;
     }
 
+    /** Whether the mouse or the keys are moving the camera. */
+    public boolean isMoving()
+    {
+        return this.isDragging() || this.velocityPosition.lengthSquared() > 0 || this.velocityAngle.lengthSquared() > 0;
+    }
+
     public boolean isDragging()
     {
         return this.dragging >= 0;
@@ -207,6 +218,26 @@ public class OrbitCamera
     }
 
     /**
+     * Turns the camera by an amount measured on the screen, see {@link CameraHead}.
+     *
+     * @param right radians to turn towards the right side of the screen
+     * @param down radians to turn towards the bottom of the screen
+     */
+    public void turn(float right, float down)
+    {
+        this.head.turn(this.rotation, right, down);
+    }
+
+    /** The movement for the given directions of the screen: left and up are tilted with the camera. */
+    protected Vector3f getMovement(float left, float up, float forward)
+    {
+        float sin = (float) Math.sin(this.rotation.z);
+        float cos = (float) Math.cos(this.rotation.z);
+
+        return this.rotateVector(left * cos - up * sin, 0F, forward).add(0F, left * sin + up * cos, 0F);
+    }
+
+    /**
      * Drag the mouse Should be called in rendering.
      */
     public boolean drag(int mouseX, int mouseY)
@@ -220,8 +251,7 @@ public class OrbitCamera
 
             if (x != 0 || y != 0)
             {
-                this.rotation.x += y * angleFactor;
-                this.rotation.y += x * angleFactor;
+                this.turn(x * angleFactor, y * angleFactor);
 
                 this.lastX = mouseX;
                 this.lastY = mouseY;
@@ -336,9 +366,8 @@ public class OrbitCamera
      */
     public void fly(float left, float up, float forward, float yaw, float pitch, float delta)
     {
-        this.position.add(this.rotateVector(left, 0F, forward).add(0F, up, 0F).mul(this.getSpeed() * delta * FLIGHT_STEPS_PER_SECOND));
-        this.rotation.x += pitch;
-        this.rotation.y += yaw;
+        this.position.add(this.getMovement(left, up, forward).mul(this.getSpeed() * delta * FLIGHT_STEPS_PER_SECOND));
+        this.turn(yaw, pitch);
     }
 
     public boolean update(UIContext context)
@@ -349,24 +378,21 @@ public class OrbitCamera
         }
 
         boolean changed = false;
+        float lastFrameDuration = MinecraftClient.getInstance().getRenderTickCounter().getLastFrameDuration();
 
         if (this.velocityPosition.lengthSquared() > 0)
         {
-            float lastFrameDuration = MinecraftClient.getInstance().getRenderTickCounter().getLastFrameDuration() * 5F;
-
-            this.position.add(this.rotateVector(this.velocityPosition.x, 0, this.velocityPosition.z)
-                .add(0, this.velocityPosition.y, 0)
-                .mul(this.getSpeed() * lastFrameDuration));
+            this.position.add(this.getMovement(this.velocityPosition.x, this.velocityPosition.y, this.velocityPosition.z)
+                .mul(this.getSpeed() * lastFrameDuration * 5F));
 
             changed = true;
         }
 
         if (this.velocityAngle.lengthSquared() > 0)
         {
-            float angleSpeed = -this.getAngleSpeed() * (this.getSpeed() * (1F / this.normal));
+            float angleSpeed = -this.getAngleSpeed() * (this.getSpeed() * (1F / this.normal)) * lastFrameDuration * TURN_STEPS_PER_TICK;
 
-            this.rotation.x += this.velocityAngle.x * angleSpeed;
-            this.rotation.y += this.velocityAngle.y * angleSpeed;
+            this.turn(this.velocityAngle.y * angleSpeed, this.velocityAngle.x * angleSpeed);
 
             changed = true;
         }

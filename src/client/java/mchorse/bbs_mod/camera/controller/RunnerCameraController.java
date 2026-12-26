@@ -77,12 +77,26 @@ public class RunnerCameraController extends CameraWorkCameraController
         }
     }
 
+    /** Updates the position of the film at the cursor without moving the view. */
+    public void evaluate()
+    {
+        if (this.context.clips != null)
+        {
+            this.apply(null, this.ticks, 0F);
+        }
+    }
+
     @Override
     public void setup(Camera camera, float transition)
     {
         if (this.manual != null)
         {
             this.manual.apply(camera);
+
+            if (this.panel.getController().getPovMode() == UIFilmController.CAMERA_MODE_FREE)
+            {
+                this.evaluate();
+            }
         }
         else if (this.context.clips != null)
         {

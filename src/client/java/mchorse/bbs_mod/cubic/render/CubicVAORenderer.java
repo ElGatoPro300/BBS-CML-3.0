@@ -3,6 +3,7 @@ package mchorse.bbs_mod.cubic.render;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.cubic.data.model.ModelOuterLayers;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
@@ -21,6 +22,9 @@ public class CubicVAORenderer extends CubicCubeRenderer
 {
     private ShaderProgram program;
     private ModelInstance model;
+    /* Which pieces are drawn: the outer layers, everything else, or all of them when there are no layers */
+    private ModelOuterLayers layers;
+    private boolean outer;
 
     public CubicVAORenderer(ShaderProgram program, ModelInstance model, int light, int overlay, StencilMap stencilMap, ShapeKeys shapeKeys)
     {
@@ -28,6 +32,13 @@ public class CubicVAORenderer extends CubicCubeRenderer
 
         this.program = program;
         this.model = model;
+    }
+
+    /** Restricts the next draws to the outer layers of the model, or to what is not one. */
+    public void setPass(ModelOuterLayers layers, boolean outer)
+    {
+        this.layers = layers;
+        this.outer = outer;
     }
 
     @Override
@@ -63,9 +74,47 @@ public class CubicVAORenderer extends CubicCubeRenderer
                 return false;
             }
 
+            boolean[] pieces = this.layers == null ? null : this.layers.of(group);
+
+            if (pieces != null && pieces.length == modelVAO.getPieceCount() && group.piece < 0)
+            {
+                GlintModelPass.fadedByLimb(group.color.a, () -> this.renderPieces(modelVAO, pieces, stack, r, g, b, a, lit));
+
+                return false;
+            }
+
+            /* A limb with no layer of its own goes with the base */
+            if (this.layers != null && this.outer)
+            {
+                return false;
+            }
+
             GlintModelPass.fadedByLimb(group.color.a, () -> ModelVAORenderer.render(this.program, modelVAO, stack, r, g, b, a, lit, this.overlay, group.piece));
         }
 
         return false;
+    }
+
+    /** Draws the pieces of the pass that is running, the ones that follow each other in one draw. */
+    private void renderPieces(ModelVAO limb, boolean[] pieces, MatrixStack stack, float r, float g, float b, float a, int light)
+    {
+        int first = 0;
+
+        for (int i = 0; i < pieces.length; i++)
+        {
+            if (i + 1 < pieces.length && pieces[i + 1] == pieces[i])
+            {
+                continue;
+            }
+
+            int end = limb.getPieceEnd(i);
+
+            if (pieces[i] == this.outer && end > first)
+            {
+                ModelVAORenderer.renderRange(this.program, limb, stack, r, g, b, a, light, this.overlay, first, end - first);
+            }
+
+            first = end;
+        }
     }
 }

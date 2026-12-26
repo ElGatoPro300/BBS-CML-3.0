@@ -190,8 +190,7 @@ public class FilmFlightLook
         {
             float speed = this.panel.dashboard.orbit.getAngleSpeed();
 
-            this.panel.dashboard.orbit.rotation.x += y * speed;
-            this.panel.dashboard.orbit.rotation.y += x * speed;
+            this.panel.dashboard.orbit.turn(x * speed, y * speed);
         }
     }
 

@@ -14,7 +14,9 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.bones.UIBonePickerContextMenu;
+import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
 import org.joml.Matrix4f;
@@ -32,7 +34,11 @@ import java.util.function.Supplier;
 /** Anchor inspector using the shared searchable picker and transactional destination edits. */
 public class UIAnchorKeyframeFactory extends UIKeyframeFactory<Anchor>
 {
+    /** How often the target is checked again while nothing is edited, as its form can change, in UI ticks. */
+    private static final int CHECK_INTERVAL = 10;
+
     private final UILabel actor;
+    private final UIText problem;
     private final UIButton attachment;
     private final UIToggle translate;
     private final UIToggle scale;
@@ -42,6 +48,8 @@ public class UIAnchorKeyframeFactory extends UIKeyframeFactory<Anchor>
     private final UIButton release;
     private final UIButton follow;
     private final Supplier<AnchorKeyframeEdit.Context> target;
+    private Anchor checked;
+    private long checkedTick;
 
     public static void displayActors(UIContext context, IntObjectMap<IEntity> entities, int value, Consumer<Integer> callback)
     {
@@ -121,6 +129,8 @@ public class UIAnchorKeyframeFactory extends UIKeyframeFactory<Anchor>
         this.target = target == null ? () -> AnchorKeyframeEdit.context(this.keyframe, this.getPanel()) : target;
         this.actor = new UILabel(IKey.EMPTY);
         this.actor.h(20);
+        this.problem = new UIText().color(Colors.NEGATIVE, true);
+        this.problem.setVisible(false);
         this.attachment = new UIButton(IKey.EMPTY, button -> this.displayAttachments());
         this.attachment.tooltip(UIKeys.GENERIC_KEYFRAMES_ANCHOR_PICK_ATTACHMENT);
         this.translate = new UIToggle(UIKeys.ANCHOR_POSITION_ONLY, button ->
@@ -173,7 +183,7 @@ public class UIAnchorKeyframeFactory extends UIKeyframeFactory<Anchor>
                 this.getContext().notifyError(UIKeys.ANCHOR_INVALID);
             }
         });
-        this.scroll.add(this.actor, this.attachment, grab, transfer, this.release, this.follow, this.keepWorld,
+        this.scroll.add(this.actor, this.problem, this.attachment, grab, transfer, this.release, this.follow, this.keepWorld,
             this.instant, this.translate, this.scale, this.snap);
     }
 
@@ -229,6 +239,35 @@ public class UIAnchorKeyframeFactory extends UIKeyframeFactory<Anchor>
         }
     }
 
+    private void checkTarget(UIContext context, AnchorKeyframeEdit.Context target, Anchor value)
+    {
+        long tick = context.getTick();
+
+        if (value.equals(this.checked) && Math.abs(tick - this.checkedTick) < CHECK_INTERVAL)
+        {
+            return;
+        }
+
+        this.checked = value.copy();
+        this.checkedTick = tick;
+
+        IKey problem = target == null || value.world || value.replay == Anchor.NO_ATTACHMENT ? null
+            : AnchorTargetCheck.problem(target, value, this.keyframe.getTick());
+
+        if (problem == null ? !this.problem.isVisible() : this.problem.isVisible() && this.problem.getText() == problem)
+        {
+            return;
+        }
+
+        if (problem != null)
+        {
+            this.problem.text(problem);
+        }
+
+        this.problem.setVisible(problem != null);
+        this.scroll.resize();
+    }
+
     private UIFilmPanel getPanel()
     {
         for (UIElement element = this; element != null; element = element.getParent())
@@ -251,6 +290,7 @@ public class UIAnchorKeyframeFactory extends UIKeyframeFactory<Anchor>
         this.actor.label = value.world ? UIKeys.ANCHOR_WORLD_FIXED : value.replay == Anchor.NO_ATTACHMENT ? UIKeys.GENERAL_NONE
             : value.replay >= 0 && value.replay < replays.size()
                 ? IKey.constant(value.replay + " - " + replays.get(value.replay).getName()) : UIKeys.ANCHOR_INVALID;
+        this.checkTarget(context, target, value);
         this.attachment.label = value.attachment.isEmpty() ? UIKeys.ANCHOR_ROOT : IKey.constant(value.attachment);
         this.attachment.setEnabled(attached && target != null);
         this.translate.setValue(value.translate);

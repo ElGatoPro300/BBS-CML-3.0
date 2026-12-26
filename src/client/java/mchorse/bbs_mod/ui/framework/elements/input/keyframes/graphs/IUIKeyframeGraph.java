@@ -73,6 +73,26 @@ public interface IUIKeyframeGraph
 
     public void selectInArea(Area area);
 
+    /** Whether the keyframe is on the graph: one of a single number leaves out the keyframes without a key of it. */
+    public default boolean isShown(Keyframe keyframe)
+    {
+        return true;
+    }
+
+    /** What is copied of the keyframe: only what the graph shows of it. */
+    public default Keyframe toCopy(Keyframe keyframe)
+    {
+        return keyframe;
+    }
+
+    /** Before the selected keyframes change their ticks, inside the cache of the change. */
+    public default void beginMove()
+    {}
+
+    /** After the selected keyframes changed their ticks, before the change is submitted. */
+    public default void finishMove()
+    {}
+
     public default Keyframe getSelected()
     {
         for (UIKeyframeSheet sheet : this.getSheets())
@@ -376,6 +396,7 @@ public interface IUIKeyframeGraph
         if (batch)
         {
             view.cacheKeyframes();
+            this.beginMove();
         }
 
         this.notifySelectedTickMoves(diff);
@@ -390,6 +411,7 @@ public interface IUIKeyframeGraph
 
         if (batch)
         {
+            this.finishMove();
             view.submitKeyframes();
         }
     }

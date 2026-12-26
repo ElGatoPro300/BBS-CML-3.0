@@ -12,10 +12,14 @@ import org.lwjgl.system.MemoryUtil;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.IntBuffer;
 
 public class Pixels
 {
+    /** The alpha of two opaque RGBA pixels read as one little endian number. */
+    private static final long OPAQUE_PAIR = 0xFF000000FF000000L;
+
     private ByteBuffer buffer;
     public final int width;
     public final int height;
@@ -131,6 +135,38 @@ public class Pixels
         }
 
         return new Pixels(buffer, w, h);
+    }
+
+    /** @return whether some pixel is neither opaque nor cut out by the model program (an alpha below 0.1) */
+    public boolean hasTranslucency()
+    {
+        if (this.bits != 4)
+        {
+            return false;
+        }
+
+        ByteBuffer pixels = this.buffer.duplicate().order(ByteOrder.LITTLE_ENDIAN);
+        int start = pixels.position();
+
+        for (int i = 0, c = this.width * this.height; i < c; i++)
+        {
+            /* Two opaque pixels at once: most of a large image is */
+            if (i + 1 < c && (pixels.getLong(start + i * 4) & OPAQUE_PAIR) == OPAQUE_PAIR)
+            {
+                i += 1;
+
+                continue;
+            }
+
+            int alpha = pixels.get(start + i * 4 + 3) & 0xFF;
+
+            if (alpha > 25 && alpha < 255)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public Pixels(ByteBuffer buffer, int w, int h)

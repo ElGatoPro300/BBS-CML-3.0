@@ -37,6 +37,7 @@ public final class MineimatorModelReader
     private final Function<String, BufferedImage> images;
     private final Map<String, JsonObject> states;
     private final Set<String> names = new HashSet<>();
+    private final boolean wholeUV;
 
     public static Result read(byte[] source, MolangParser parser, BufferedImage image)
     {
@@ -56,7 +57,7 @@ public final class MineimatorModelReader
         model.textureWidth = size.size() >= 2 ? size.get(0).getAsInt() : image == null ? 64 : image.getWidth();
         model.textureHeight = size.size() >= 2 ? size.get(1).getAsInt() : image == null ? 64 : image.getHeight();
         if (model.textureWidth <= 0 || model.textureHeight <= 0) throw new IllegalArgumentException("Invalid Mine-imator texture dimensions");
-        MineimatorModelReader reader = new MineimatorModelReader(states, images);
+        MineimatorModelReader reader = new MineimatorModelReader(states, images, MineimatorValues.flag(document, "floor_box_uvs", false));
         String rootName = document.has("texture") ? document.get("texture").getAsString().replace('\\', '/') : "";
         MineimatorTexture material = new MineimatorTexture(rootName, model.textureWidth, model.textureHeight, image);
         Vector3f scale = MineimatorValues.vector(document, "scale", 1F);
@@ -70,10 +71,11 @@ public final class MineimatorModelReader
         return new Result(model, rootName, Map.copyOf(reader.textures), Map.copyOf(reader.textureOwners));
     }
 
-    private MineimatorModelReader(Map<String, JsonObject> states, Function<String, BufferedImage> images)
+    private MineimatorModelReader(Map<String, JsonObject> states, Function<String, BufferedImage> images, boolean wholeUV)
     {
         this.states = states;
         this.images = images;
+        this.wholeUV = wholeUV;
     }
 
     private ModelGroup group(JsonObject part, Vector3f parentScale, Frame parent, Color parentColor, boolean parentVisible, MineimatorTexture inherited)
@@ -93,6 +95,7 @@ public final class MineimatorModelReader
         ModelGroup group = new ImportedGroup(this.unique(originalName), color, visible, depth, drawOrder);
         Vector3f pivot = frame.apply(new Vector3f()).mul(-1F,1F,-1F);
         this.textures.put(group.id, material.name());
+        group.doubleSided = MineimatorValues.flag(part, "backfaces", false);
         group.initial.translate.set(pivot);
         group.initial.pivot.set(pivot);
 
@@ -115,11 +118,12 @@ public final class MineimatorModelReader
                 target.initial.translate.set(pivot);
                 target.initial.pivot.set(pivot);
                 target.limbPart = true;
+                target.doubleSided = group.doubleSided;
                 group.children.add(target);
                 this.textures.put(target.id, shapeMaterial.name());
                 this.textureOwners.put(target.id, group.id);
             }
-            MineimatorGeometry geometry = this.geometries.computeIfAbsent(shapeMaterial, value -> new MineimatorGeometry(value.width(), value.height(), value.image()));
+            MineimatorGeometry geometry = this.geometries.computeIfAbsent(shapeMaterial, value -> new MineimatorGeometry(value.width(), value.height(), value.image(), this.wholeUV));
             ModelCube cube = geometry.compile(shape,scale,frame::apply);
             cube.rigid = !MineimatorValues.flag(shape,"bend",true);
             target.cubes.add(cube);

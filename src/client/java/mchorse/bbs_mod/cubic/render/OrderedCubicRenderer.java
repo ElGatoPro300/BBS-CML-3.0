@@ -16,7 +16,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 final class OrderedCubicRenderer
 {
     private static final float MIN_VISIBLE_ALPHA = 0.001F;
-    private static final float DEPTH_MASK_MAX_ALPHA = 0.05F;
 
     private final Matrix4f[] positions;
     private final Matrix3f[] normals;
@@ -59,7 +58,7 @@ final class OrderedCubicRenderer
                 /* Mine-imator depth-mask cutout bones (e.g. color_alpha = 0.01 at depth < 0) punch eye/mouth sockets
                  * into the depth buffer without tinting color; boost alpha under colorMask(false) so vanilla/Iris
                  * alpha-test shaders (>= 0.1) do not discard the depth mask. */
-                if (!picking && builder == null && group.color.a <= DEPTH_MASK_MAX_ALPHA)
+                if (!picking && builder == null && group.color.a <= ModelRenderOrder.DEPTH_MASK_MAX_ALPHA)
                 {
                     float savedAlpha = group.color.a;
 
