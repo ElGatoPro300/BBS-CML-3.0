@@ -10,12 +10,11 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /** A property of a form that jumps from one value to another: a texture, a text... */
-final class MineimatorChoice<T>
+final class MineimatorChoice<T> implements MineimatorTrack<T>
 {
-    final BaseValueBasic<T> property;
+    private final BaseValueBasic<T> property;
     /** The place in the list of texts of the one of each frame. */
-    final MineimatorRecording recording;
-
+    private final MineimatorRecording recording;
     private final Supplier<String> source;
     private final Function<String, T> values;
     private final List<String> texts = new ArrayList<>();
@@ -32,7 +31,20 @@ final class MineimatorChoice<T>
         this.values = values;
     }
 
-    void record()
+    @Override
+    public BaseValueBasic<T> getProperty()
+    {
+        return this.property;
+    }
+
+    @Override
+    public MineimatorRecording getRecording()
+    {
+        return this.recording;
+    }
+
+    @Override
+    public void record()
     {
         String text = this.source.get();
 
@@ -44,7 +56,8 @@ final class MineimatorChoice<T>
         this.recording.add(this.texts.indexOf(text));
     }
 
-    T create(double[] value)
+    @Override
+    public T create(double[] value)
     {
         return this.values.apply(this.texts.get((int) value[0]));
     }

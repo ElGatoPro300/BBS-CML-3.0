@@ -136,7 +136,7 @@ public final class MineimatorNode
         return this.get(value) > 0D;
     }
 
-    int color(MineimatorValue value)
+    public int color(MineimatorValue value)
     {
         return (int) this.get(value);
     }
@@ -301,15 +301,6 @@ public final class MineimatorNode
     public double getEmission()
     {
         return Math.max(0D, this.emissive);
-    }
-
-    /** How bright the light of a lamp is: 1 is the usual one. */
-    public double getLight()
-    {
-        int color = this.color(MineimatorValue.LIGHT_COLOR);
-        int brightest = Math.max(MineimatorMath.channel(color, 16), Math.max(MineimatorMath.channel(color, 8), MineimatorMath.channel(color, 0)));
-
-        return this.get(MineimatorValue.LIGHT_STRENGTH) * brightest / 255D;
     }
 
     private static double[] withAmount(int color, double amount)

@@ -48,8 +48,8 @@ Two of those lights reach 81 and 64.3 blocks. The radius of a point light of IRL
 |---|---|---|
 | `api/film/ImportedLight` | common, pure Java | What a light of another program is at a moment: kind, color, strength, range, fade, angle and softness of the cone, size, shadows, volume, gobo |
 | `api/film/ImportedLightForm` | common | A form made for a light, and its tracks: a property and how to get its value from an `ImportedLight`. Numbers and colors go from one keyframe to the next; the rest jumps |
-| `api/film/ImportedLights` | common | `register(Function<ImportedLight, ImportedLightForm>)`. The last one that answers wins; with none, the `LightForm` of today |
-| `api/client/render/ModelBlockApi` | client | `getTransform(block, tickDelta)`: as it is drawn, also when it looks at the camera |
+| `api/film/ImportedLights` | common | `register(Provider)`. The last one registered that answers wins; with none, the `LightForm` of today |
+| `api/client/render/ModelBlockApi` | client | `getDrawnTransform(block, tickDelta)`: as it is drawn, also when it looks at the camera |
 | `api/client/render/FormBoundsApi` | client | `getStructure(form)`: its box, or `null` while it is not loaded |
 | `api/client/events/ImmediateDrawEvents` | client, 26.2 and later | `DEPTH`: after BBS sets the depth of a draw |
 
@@ -70,7 +70,7 @@ With IRL CAL a light is **only** the one of IRL CAL. Two would light twice.
 - They travel in `area.y` and `area.z` of the light, which are 0 in the ones that are not an area light. The size of the struct does not change.
 - The radius of a point light goes up to 128.
 - The formula changes in the surface, the outline and the volume, in the 8 patches. **Packs that are already patched have to be patched again**; until then they show the old curve.
-- `BbsImportedLights` registers the two forms. The three mixins and their entries go away.
+- `ImportedLightForms` makes the two forms. The two accessor mixins go away; `ClassicShadowDepthMixin` goes with L5.
 
 | Mine-imator | IRL CAL |
 |---|---|
@@ -78,7 +78,7 @@ With IRL CAL a light is **only** the one of IRL CAL. Two would light twice.
 | Fade | `fade` |
 | `LIGHT_SPOT_RADIUS` (whole angle) | `radius` of the spotlight, the same |
 | Sharpness `s` | `inner_radius` = 2·atan(s·tan(angle / 2)) |
-| Strength | `intensity` × one constant, to be found by comparing with a render |
+| Strength | `intensity` × 0.2, as IRL CAL lights a surface with 5 times it. To be compared with a render |
 | `LIGHT_SIZE` / 16 | `bulb_size` |
 | `LIGHT_VOLUME_STRENGTH` | `beam_strength`; 0 when the project has no light volumes |
 | Gobo of a spotlight | `cookie` |
@@ -92,12 +92,20 @@ One commit each. IRL CAL goes on a branch of its own until all its versions comp
 | Phase | Repository | Done when |
 |---|---|---|
 | ✅ **L1** | BBS | The API, in `docs/ADDONS.md`. It compiles |
-| **L2** | IRL CAL | No mixin into BBS. It compiles for 1.21.1 against the new BBS |
-| **L3** | IRL CAL | Fade and cone in the forms, the editor, the 8 patches and all the languages. Its checks pass |
-| **L4** | BBS and IRL CAL | The lights of the 6 real projects are the ones of IRL CAL, with keyframes; without the addon nothing changes |
+| ✅ **L2** | IRL CAL | No mixin into BBS. It compiles for 1.21.1 against the new BBS |
+| ✅ **L3** | IRL CAL | Fade and cone in the forms, the editor, the 8 patches and all the languages. Its checks pass |
+| ✅ **L4** | BBS and IRL CAL | The lights of the 6 real projects are the ones of IRL CAL, with keyframes; without the addon nothing changes |
 | **L5** | Both | The API in the branches of the other versions, with the depth event from 26.2 on, and IRL CAL compiles for the 9 |
 
 The curves are checked with numbers, both formulas side by side. The brightness needs the game, with shaders, next to a render of Mine-imator.
+
+Checked without the game, on 1.21.1:
+
+- The fade and the cone, run on the GPU from the text of the 8 patches, against the formulas of Mine-imator: 0.0003 apart at worst. The usual curve is the same as before (0.0001).
+- The library of lights of the 8 patches compiles on the GPU with no error that it did not have before. The whole packs were not compiled.
+- The lights of the 6 real projects (8 points in `bobicraft end`, a spotlight in `Genesis`) and of a made one with everything animated: the numbers at every frame are the ones of the project within the tolerance of the keyframes, and the spotlight points at the same place within 0.5 degrees. Without IRL CAL they are the same `LightForm` as before.
+
+Not checked: anything in game, so neither the brightness, the beams nor which way up a gobo is.
 
 ## 5. Risks
 

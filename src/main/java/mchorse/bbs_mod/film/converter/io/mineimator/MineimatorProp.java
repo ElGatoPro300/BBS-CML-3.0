@@ -10,7 +10,7 @@ import java.util.List;
  * How an object of a project that is not a model with parts looks here.
  *
  * @param offset from where its geometry starts in the project to the origin of the form, in the axes of a model file and in units
- * @param choices what it changes to
+ * @param tracks what changes in it
  */
-record MineimatorProp(Form form, Vector3d offset, List<MineimatorChoice<?>> choices)
+record MineimatorProp(Form form, Vector3d offset, List<MineimatorTrack<?>> tracks)
 {}

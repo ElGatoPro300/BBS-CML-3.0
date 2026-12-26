@@ -2,7 +2,6 @@ package mchorse.bbs_mod.film.converter.io.mineimator;
 
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorNode;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPivots;
-import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPlacement;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProject;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProjectReader;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorShapes;
@@ -11,10 +10,8 @@ import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.BlockForm;
 import mchorse.bbs_mod.forms.forms.ExtrudedForm;
 import mchorse.bbs_mod.forms.forms.LabelForm;
-import mchorse.bbs_mod.forms.forms.LightForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.StructureForm;
-import mchorse.bbs_mod.lighting.DynamicLightSource;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
 
@@ -28,7 +25,6 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Supplier;
 
 /** Makes the forms of the objects of a project that are not models: shapes, blocks, items, texts and sceneries. */
@@ -39,15 +35,13 @@ final class MineimatorProps
     private static final String NONE = "none";
     private static final String FONTS = "fonts/";
     private static final int MAX_REPEAT = 64;
-    private static final Set<String> LIGHTS = Set.of("pointlight", "spotlight", "lightsource");
-    /** How many different radii a light has in each block. */
-    private static final double RADIUS_STEPS = 4D;
     /** Wide enough to break the lines of a text only where the project does. */
     private static final int MAX_WIDTH = 100000;
 
     private final MineimatorProject project;
     private final MineimatorAssets assets;
     private final MineimatorReport report;
+    private final MineimatorLights lights;
     /** The name of the font of each resource, {@code ""} for the one of the game. */
     private final Map<String, String> fonts = new HashMap<>();
 
@@ -56,6 +50,7 @@ final class MineimatorProps
         this.project = project;
         this.assets = assets;
         this.report = report;
+        this.lights = new MineimatorLights(project, assets);
     }
 
     /** Whether an object shows nothing in the project either. */
@@ -74,9 +69,9 @@ final class MineimatorProps
     /** @return {@code null} when there is nothing like it in this mod */
     MineimatorProp create(MineimatorNode node)
     {
-        if (LIGHTS.contains(node.timeline.type()))
+        if (MineimatorLights.isLight(node))
         {
-            return createLight(node);
+            return this.lights.create(node);
         }
 
         JsonObject template = this.getTemplate(node);
@@ -96,33 +91,6 @@ final class MineimatorProps
             case "text" -> this.createText(node, MineimatorProjectReader.object(template, "text"));
             default -> MineimatorShapes.isShape(type) ? this.createShape(node, type, MineimatorProjectReader.object(template, "shape")) : null;
         };
-    }
-
-    /** A light here is a level and a radius: it has no color and goes everywhere. */
-    private static MineimatorProp createLight(MineimatorNode node)
-    {
-        LightForm form = new LightForm();
-
-        return new MineimatorProp(form, new Vector3d(), List.of(
-            new MineimatorChoice<>(node, form.level, () -> String.valueOf(getLevel(node.getLight())), Integer::valueOf),
-            new MineimatorChoice<>(node, form.radius, () -> String.valueOf(getRadius(node)), Float::valueOf)
-        ));
-    }
-
-    /** The level that is as bright as a light: the levels of the game are darker than a line, except the last one. */
-    private static int getLevel(double brightness)
-    {
-        double light = Math.max(0D, Math.min(1D, brightness));
-
-        return (int) Math.round(DynamicLightSource.MAX_LUMINANCE * 4D * light / (1D + 3D * light));
-    }
-
-    /** There only the end of the range fades and here all of it does: at half of the light they are the same. */
-    private static float getRadius(MineimatorNode node)
-    {
-        double range = node.get(MineimatorValue.LIGHT_RANGE) / MineimatorPlacement.BLOCK * (2D - Math.min(1D, node.get(MineimatorValue.LIGHT_FADE_SIZE)));
-
-        return (float) (Math.round(Math.max(1D, Math.min(DynamicLightSource.MAX_RADIUS, range)) * RADIUS_STEPS) / RADIUS_STEPS);
     }
 
     private MineimatorProp createShape(MineimatorNode node, String type, JsonObject shape)
@@ -276,14 +244,14 @@ final class MineimatorProps
         form.max.set(MAX_WIDTH);
         form.anchorLines.set(true);
 
-        List<MineimatorChoice<?>> choices = List.of(
+        List<MineimatorTrack<?>> tracks = List.of(
             new MineimatorChoice<>(node, form.text, () -> node.text(MineimatorValue.TEXT), (value) -> value),
             new MineimatorChoice<>(node, form.font, () -> node.text(MineimatorValue.TEXT_FONT), (value) -> this.getFont(value.isEmpty() ? font : value)),
             new MineimatorChoice<>(node, form.anchorX, () -> node.text(MineimatorValue.TEXT_HALIGN), (value) -> getAnchor(value, "left", "right")),
             new MineimatorChoice<>(node, form.anchorY, () -> node.text(MineimatorValue.TEXT_VALIGN), (value) -> getAnchor(value, "top", "bottom"))
         );
 
-        return new MineimatorProp(form, new Vector3d(0D, 0D, MineimatorProjectReader.flag(text, "3d", false) ? 0.5D : 0D), choices);
+        return new MineimatorProp(form, new Vector3d(0D, 0D, MineimatorProjectReader.flag(text, "3d", false) ? 0.5D : 0D), tracks);
     }
 
     private static float getAnchor(String align, String start, String end)

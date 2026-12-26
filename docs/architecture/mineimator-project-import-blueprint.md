@@ -291,7 +291,7 @@ Checked against MICB with 60 random projects of each kind (IK, paths, copies, sh
 
 - `MineimatorEffects` turns the effects of a camera into the amounts of an `EffectsClip`, over the clip of each stretch. The formulas come from the shaders of MICB. Only the effects that are on in the stretch are written. The zoom of a lens distortion goes to the FOV.
 - `MineimatorColors`: added color, hue, saturation and brightness, mixed color, emission and glow, as color modifiers of the form, with keyframes when they change. They do not reach the body parts, which already take the colors of their parents from the scene.
-- Lights are a `LightForm`, with a level and a radius that change in steps.
+- Lights are a `LightForm`, with a level and a radius that change in steps, or the ones of an addon that registers in `ImportedLights` ([IRL CAL](mineimator-irl-lights-blueprint.md)).
 - The clips of sound and effects are created by the factory: the client has classes of its own for them, and the ones of the server cannot be saved there. **Until now a project with sounds could not be imported in the game.**
 
 What is not the same:
@@ -306,7 +306,7 @@ What is not the same:
 | Depth of field | The fade gets wider with the range |
 | VHS | One strength, the highest of its four |
 | Glow | A second glow (falloff) becomes one between the two |
-| Lights | No color, cone or shadows; 24 blocks at most |
+| Lights | Without IRL CAL: no color, cone or shadows; 24 blocks at most |
 
 Left out: exposure, gamma and tone mapping, which balance the lights of Mine-imator; color that is only taken away (`RGB_SUB`); and these colors on a single part of a model.
 

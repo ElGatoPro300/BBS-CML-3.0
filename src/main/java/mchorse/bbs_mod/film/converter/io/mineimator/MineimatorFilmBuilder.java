@@ -79,6 +79,8 @@ public final class MineimatorFilmBuilder
 
         MineimatorCameras cameras = new MineimatorCameras(this.scene);
 
+        /* A form may be chosen for what an object is at the start */
+        this.scene.update(0);
         this.createHosts();
 
         for (int frame = 0; frame <= last; frame++)
@@ -290,11 +292,13 @@ public final class MineimatorFilmBuilder
     private void writeForm(Replay replay, MineimatorHost host)
     {
         Form form = host.form;
+        /* What it lights has its color, but it takes none from the others */
+        boolean light = MineimatorLights.isLight(host.node);
 
         this.write(replay, form.transform, host.place, MineimatorTracks::createTransform);
         this.write(replay, form.visible, host.visible, (value) -> value[0] > 0D);
 
-        if (form.get("color") instanceof ValueColor color)
+        if (!light && form.get("color") instanceof ValueColor color)
         {
             this.write(replay, color, host.tint, (value) -> MineimatorTracks.createColor(value, 0));
         }
@@ -306,8 +310,12 @@ public final class MineimatorFilmBuilder
             this.writePose(replay, model, host.skeleton, (value) -> this.getTexture(host.skeleton.getTexture(value), rigged));
         }
 
-        host.choices.forEach((choice) -> this.writeChoice(replay, choice));
-        host.colors.write(replay, form, this.project);
+        host.tracks.forEach((track) -> this.writeTrack(replay, track));
+
+        if (!light)
+        {
+            host.colors.write(replay, form, this.project);
+        }
 
         if (!host.straight || host.skeleton != null && !host.skeleton.isStraight())
         {
@@ -315,9 +323,9 @@ public final class MineimatorFilmBuilder
         }
     }
 
-    private <T> void writeChoice(Replay replay, MineimatorChoice<T> choice)
+    private <T> void writeTrack(Replay replay, MineimatorTrack<T> track)
     {
-        this.write(replay, choice.property, choice.recording, choice::create);
+        this.write(replay, track.getProperty(), track.getRecording(), track::create);
     }
 
     /** A value that does not change is of the form, and one that does is a track. */

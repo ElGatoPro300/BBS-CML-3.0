@@ -26,7 +26,7 @@ final class MineimatorHost
     final MineimatorRecording place;
     final MineimatorRecording visible;
     final MineimatorRecording tint;
-    final List<MineimatorChoice<?>> choices;
+    final List<MineimatorTrack<?>> tracks;
     final MineimatorColors colors;
 
     /** Where its replay is, in blocks. */
@@ -39,7 +39,7 @@ final class MineimatorHost
         this.node = node;
         this.form = prop.form();
         this.offset = prop.offset();
-        this.choices = prop.choices();
+        this.tracks = prop.tracks();
         this.skeleton = skeleton;
         this.holder = holder;
         this.bone = bone;
@@ -83,7 +83,7 @@ final class MineimatorHost
         /* The parts of a model are hidden one by one, and what is not a model has only itself to hide */
         this.visible.add((this.skeleton == null ? this.node.isShown() : this.skeleton.isVisible()) ? 1D : 0D);
         this.tint.add(this.skeleton == null ? this.node.getTint() : this.skeleton.getTint());
-        this.choices.forEach(MineimatorChoice::record);
+        this.tracks.forEach(MineimatorTrack::record);
         this.colors.record();
 
         if (this.skeleton != null)

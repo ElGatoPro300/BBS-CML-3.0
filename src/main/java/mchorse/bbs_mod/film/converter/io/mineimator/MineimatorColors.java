@@ -6,7 +6,6 @@ import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProjectReader;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorRecording;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.forms.forms.LightForm;
 import mchorse.bbs_mod.modifiers.color.ColorGlowModifier;
 import mchorse.bbs_mod.modifiers.color.ColorGradeModifier;
 import mchorse.bbs_mod.modifiers.color.ColorPaintModifier;
@@ -90,11 +89,6 @@ final class MineimatorColors
     /** Gives the form the ones that do something at some frame. */
     void write(Replay replay, Form form, MineimatorProject project)
     {
-        if (form instanceof LightForm)
-        {
-            return;
-        }
-
         for (Effect effect : this.effects)
         {
             if (effect.used)
