@@ -5758,6 +5758,8 @@
     "bbs.ui.world.weather.rain": "雨",
     "bbs.ui.world.weather.thunder": "雷霆",
     "interpolations.akima": "Akima",
+    "interpolations.auto": "自動",
+    "interpolations.auto_clamped": "自動鉗制",
     "interpolations.back_in": "回退 In",
     "interpolations.back_inout": "回退 In/Out",
     "interpolations.back_out": "回退 Out",

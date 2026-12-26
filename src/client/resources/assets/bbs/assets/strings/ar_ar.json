@@ -5758,6 +5758,8 @@
     "bbs.ui.world.weather.rain": "المطر",
     "bbs.ui.world.weather.thunder": "الرعد",
     "interpolations.akima": "Akima",
+    "interpolations.auto": "تلقائي",
+    "interpolations.auto_clamped": "تلقائي مقيّد",
     "interpolations.back_in": "تراجع In",
     "interpolations.back_inout": "تراجع In/Out",
     "interpolations.back_out": "تراجع Out",

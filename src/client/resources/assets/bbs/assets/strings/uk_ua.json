@@ -5758,6 +5758,8 @@
     "bbs.ui.world.weather.rain": "Дощ",
     "bbs.ui.world.weather.thunder": "Грім",
     "interpolations.akima": "Akima",
+    "interpolations.auto": "Автоматична",
+    "interpolations.auto_clamped": "Автоматична з обмеженням",
     "interpolations.back_in": "Назад In",
     "interpolations.back_inout": "Назад In/Out",
     "interpolations.back_out": "Назад Out",

@@ -5758,6 +5758,8 @@
     "bbs.ui.world.weather.rain": "ฝน",
     "bbs.ui.world.weather.thunder": "ฟ้าร้อง",
     "interpolations.akima": "Akima",
+    "interpolations.auto": "อัตโนมัติ",
+    "interpolations.auto_clamped": "อัตโนมัติแบบจำกัด",
     "interpolations.back_in": "ย้อนกลับ In",
     "interpolations.back_inout": "ย้อนกลับ In/Out",
     "interpolations.back_out": "ย้อนกลับ Out",

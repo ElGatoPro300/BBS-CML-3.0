@@ -5758,6 +5758,8 @@
     "bbs.ui.world.weather.rain": "Pluie",
     "bbs.ui.world.weather.thunder": "Tonnerre",
     "interpolations.akima": "Akima",
+    "interpolations.auto": "Automatique",
+    "interpolations.auto_clamped": "Automatique limitée",
     "interpolations.back_in": "Retour In",
     "interpolations.back_inout": "Retour In/Out",
     "interpolations.back_out": "Retour Out",

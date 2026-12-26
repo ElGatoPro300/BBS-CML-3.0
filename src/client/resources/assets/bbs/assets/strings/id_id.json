@@ -5758,6 +5758,8 @@
     "bbs.ui.world.weather.rain": "Hujan",
     "bbs.ui.world.weather.thunder": "Guntur",
     "interpolations.akima": "Akima",
+    "interpolations.auto": "Otomatis",
+    "interpolations.auto_clamped": "Otomatis terbatas",
     "interpolations.back_in": "Mundur In",
     "interpolations.back_inout": "Mundur In/Out",
     "interpolations.back_out": "Mundur Out",

@@ -5758,6 +5758,8 @@
     "bbs.ui.world.weather.rain": "Rain",
     "bbs.ui.world.weather.thunder": "Thunder",
     "interpolations.akima": "Akima",
+    "interpolations.auto": "אוטומטי",
+    "interpolations.auto_clamped": "אוטומטי מוגבל",
     "interpolations.back_in": "חזרה פנימה",
     "interpolations.back_inout": "חזרה פנימה/יציאה",
     "interpolations.back_out": "חזרה החוצה",

@@ -5758,6 +5758,8 @@
     "bbs.ui.world.weather.rain": "Eső",
     "bbs.ui.world.weather.thunder": "Mennydörgés",
     "interpolations.akima": "Akima",
+    "interpolations.auto": "Automatikus",
+    "interpolations.auto_clamped": "Automatikus, korlátozott",
     "interpolations.back_in": "Visszahúzás In",
     "interpolations.back_inout": "Visszahúzás In/Out",
     "interpolations.back_out": "Visszahúzás Out",

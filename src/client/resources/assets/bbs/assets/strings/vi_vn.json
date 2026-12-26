@@ -5758,6 +5758,8 @@
     "bbs.ui.world.weather.rain": "Mưa",
     "bbs.ui.world.weather.thunder": "Sấm sét",
     "interpolations.akima": "Akima",
+    "interpolations.auto": "Tự động",
+    "interpolations.auto_clamped": "Tự động có giới hạn",
     "interpolations.back_in": "Lùi In",
     "interpolations.back_inout": "Lùi In/Out",
     "interpolations.back_out": "Lùi Out",

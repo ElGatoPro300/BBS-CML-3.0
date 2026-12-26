@@ -265,6 +265,8 @@ public class Icons
     public static final Icon INTERP_BOUNCE_IN = register(new Icon(ATLAS, "interp_bounce_in", 160, 240));
     public static final Icon INTERP_SINE_IN = register(new Icon(ATLAS, "interp_sine_in", 176, 240));
     public static final Icon INTERP_CIRCLE_IN = register(new Icon(ATLAS, "interp_circle_in", 192, 240));
+    public static final Icon INTERP_AUTO = register(new Icon(ATLAS, "interp_auto", 208, 240));
+    public static final Icon INTERP_AUTO_CLAMPED = register(new Icon(ATLAS, "interp_auto_clamped", 224, 240));
 
     public static final Icon CHECKBOARD = register(new Icon(ATLAS_EXTRA, "checkboard", 0, 0, 16, 16, 64, 64));
     public static final Icon DISABLED = register(new Icon(ATLAS_EXTRA, "disabled", 16, 0, 16, 16, 64, 64));

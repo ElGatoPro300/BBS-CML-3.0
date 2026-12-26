@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.utils.keyframes;
 
 import mchorse.bbs_mod.utils.MathUtils;
+import mchorse.bbs_mod.utils.interps.IInterp;
+import mchorse.bbs_mod.utils.interps.types.AutoInterp;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 
 /**
@@ -76,7 +78,14 @@ public class KeyframeSegment <T>
             return factory.copy(this.a.getValue());
         }
 
-        return factory.copy(factory.interpolate(this.preA, this.a, this.b, this.postB, this.a.getInterpolation(), this.x));
+        IInterp interp = this.a.getInterpolation();
+
+        if (this.a.getInterpolation().getInterp() instanceof AutoInterp auto)
+        {
+            interp = auto.at(this.preA.getTick(), this.a.getTick(), this.b.getTick(), this.postB.getTick());
+        }
+
+        return factory.copy(factory.interpolate(this.preA, this.a, this.b, this.postB, interp, this.x));
     }
 
     public boolean isSame()

@@ -5758,6 +5758,8 @@
     "bbs.ui.world.weather.rain": "Chuva",
     "bbs.ui.world.weather.thunder": "Trovão",
     "interpolations.akima": "Akima",
+    "interpolations.auto": "Automática",
+    "interpolations.auto_clamped": "Automática limitada",
     "interpolations.back_in": "Recuo In",
     "interpolations.back_inout": "Recuo In/Out",
     "interpolations.back_out": "Recuo Out",

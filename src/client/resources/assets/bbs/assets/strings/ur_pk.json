@@ -5758,6 +5758,8 @@
     "bbs.ui.world.weather.rain": "بارش",
     "bbs.ui.world.weather.thunder": "گرج",
     "interpolations.akima": "Akima",
+    "interpolations.auto": "خودکار",
+    "interpolations.auto_clamped": "خودکار محدود",
     "interpolations.back_in": "پیچھے In",
     "interpolations.back_inout": "پیچھے In/Out",
     "interpolations.back_out": "پیچھے Out",
