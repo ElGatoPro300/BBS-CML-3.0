@@ -2482,3 +2482,19 @@ It can be done in all of them, with the same holes as before. What was found and
 - [ ] A see-through structure with *No shading* and a pack.
 - [ ] An actor at half the opacity that walks through a see-through structure.
 - [ ] The frame rate with 16 copies is about the same as before.
+
+### 57.15 A structure that lost blocks when it had copies ✅ (2026-12-27)
+
+**Reported:** an actor holds a tree and has a Trail. When its position was moved, blocks of the tree itself, and not of its copies, looked see-through or were gone. No shader pack.
+
+**Cause:** `StructureGpuBuffer` keeps the blocks that are not translucent (`solid`) and all of them in the order of the see-through draws (`whole`). In a structure with no glass nor water both were the same buffer. A see-through draw writes the list of its faces into its buffer, and since 57.14 a slice only writes its own, so the next draw of the structure itself only had the faces of the last slice. Where the actor is changes the slices, and with nothing between them they are one and nothing is lost.
+
+**Fix** (seen working in the game by the user, with the Trail)**:** `whole` is always a buffer of its own. A structure with no translucent blocks that has see-through copies takes twice the memory of the graphics card, as one with glass did already.
+
+**Checked outside the game:** the mechanism in a hidden window: 400 faces, and after the list of a slice of 120 only 120 are drawn. The list is only written in `StructureGpuBuffer#order`, which now only gets `whole`. The fix was only compiled.
+
+**To see in the game,** with no shader pack:
+
+- [x] The actor with the tree and a Trail: moving `x`, playing the film and turning the camera, the tree is always whole.
+- [ ] The same with the copies of a Smear Frames and of an Array.
+- [ ] A structure with glass or water and copies: as before.

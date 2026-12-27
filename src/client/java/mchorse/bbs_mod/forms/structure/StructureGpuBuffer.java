@@ -65,7 +65,10 @@ public class StructureGpuBuffer
         private final long first;
         private long used;
         private boolean uploaded;
-        /** The blocks that are not translucent, the ones that are, and all of them (the first ones, when there are no others). Those that have nothing are {@code null}. */
+        /**
+         * The blocks that are not translucent, the ones that are, and all of them. Those that have nothing are {@code null}. The last one is never one of the others, even with the same blocks:
+         * the see-through copies leave it with the order and the faces of their last slice, and the structure itself is drawn from the others.
+         */
         private VertexBuffer solid;
         private VertexBuffer translucent;
         private VertexBuffer whole;
@@ -88,7 +91,7 @@ public class StructureGpuBuffer
         {
             if (this.whole == null)
             {
-                this.whole = this.translucent == null ? this.solid : StructureGpuBuffer.upload(baked, holed, (layer) -> true, this.light);
+                this.whole = StructureGpuBuffer.upload(baked, holed, (layer) -> true, this.light);
             }
 
             return this.whole;
