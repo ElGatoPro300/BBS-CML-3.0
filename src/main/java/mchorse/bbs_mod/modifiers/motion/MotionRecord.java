@@ -3,6 +3,9 @@ package mchorse.bbs_mod.modifiers.motion;
 import mchorse.bbs_mod.modifiers.trail.IStateBlend;
 import mchorse.bbs_mod.modifiers.trail.TimedHistory;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.ToDoubleBiFunction;
 
 /**
@@ -19,23 +22,37 @@ public final class MotionRecord<S>
      */
     private static final double CLOSE = 0.99D;
     private static final int MAX_SAMPLES = 1024;
+    /** Ticks: what was worked out this close, on both sides of a moment, tells that moment too. It is how far apart they are looked at ({@link MotionTrack}). */
+    private static final double NEAR = 0.25D;
+    /** Blocks: with more than this from one to the other it could have been a jump, and what is in between is not known. */
+    private static final double JUMP = 1D;
+    private static final double EPSILON = 1.0E-6D;
+    /** How many answers are kept: the forms of an actor ask for the same moments. */
+    private static final int MAX_KNOWN = 256;
+
+    private record Question(double time, boolean held, boolean evaluated)
+    {}
     /** Radians: with more of a turn between two frames it is not known how it went from one to the other, as after more than half a turn it seems to go backwards. */
     private static final double TELLS = Math.PI / 3D;
 
     private final TimedHistory<S> drawn = new TimedHistory<>(0D, MAX_GAP, MAX_SAMPLES);
-    private final TimedHistory<S> evaluated = new TimedHistory<>(Double.MAX_VALUE, Double.MAX_VALUE, MAX_SAMPLES);
+    private final TreeMap<Double, S> evaluated = new TreeMap<>();
+    private final Map<Question, S> known = new HashMap<>();
     private final IStateBlend<S> blend;
     /** How much something turned from one state to another, in radians. */
     private final ToDoubleBiFunction<S, S> turned;
+    /** How far something went from one state to another, in blocks. */
+    private final ToDoubleBiFunction<S, S> moved;
     private S before;
     private S last;
     /** The last moment that was drawn after too much of a turn. */
     private double lost = Double.NEGATIVE_INFINITY;
 
-    public MotionRecord(IStateBlend<S> blend, ToDoubleBiFunction<S, S> turned)
+    public MotionRecord(IStateBlend<S> blend, ToDoubleBiFunction<S, S> turned, ToDoubleBiFunction<S, S> moved)
     {
         this.blend = blend;
         this.turned = turned;
+        this.moved = moved;
     }
 
     /** @param window how far back what was drawn has to be kept, in ticks */
@@ -58,12 +75,44 @@ public final class MotionRecord<S>
         this.last = state;
         this.drawn.ensureWindow(window);
         this.drawn.record(time, state);
+        this.known.clear();
     }
 
-    /** Adds a moment that was worked out; they come from the oldest to the newest. */
+    /** Adds a moment that was worked out, in any order. */
     public void evaluate(double time, S state)
     {
-        this.evaluated.record(time, state);
+        this.evaluated.put(time, state);
+        this.known.clear();
+    }
+
+    /** Whether what was worked out for other moments tells this one. */
+    public boolean isEvaluated(double time)
+    {
+        Map.Entry<Double, S> before = this.evaluated.floorEntry(time + EPSILON);
+
+        if (before == null)
+        {
+            return false;
+        }
+
+        Map.Entry<Double, S> after = this.evaluated.higherEntry(before.getKey());
+
+        return time - before.getKey() <= EPSILON
+            || after != null && after.getKey() - before.getKey() <= NEAR + EPSILON && this.moved.applyAsDouble(before.getValue(), after.getValue()) <= JUMP;
+    }
+
+    /** Forgets what was worked out for the moments that are not needed to tell the ones from a start to an end. */
+    public void keepEvaluated(double start, double end)
+    {
+        Double first = this.evaluated.floorKey(start);
+
+        if (first != null)
+        {
+            this.evaluated.headMap(first, false).clear();
+        }
+
+        this.evaluated.tailMap(end + EPSILON, false).clear();
+        this.known.clear();
     }
 
     /** Whether what was drawn will reach back to a moment once the present is drawn too, with frames that are close to each other and tell how it turned. */
@@ -101,20 +150,60 @@ public final class MotionRecord<S>
     /** @param held see {@link MotionPast#at} */
     public S at(double time, boolean held, boolean evaluated)
     {
-        return (evaluated ? this.evaluated : this.drawn).sample(time, held ? (a, b, t) -> t < 0.5D ? a : b : this.blend);
+        Question question = new Question(time, held, evaluated);
+        S known = this.known.get(question);
+
+        if (known != null)
+        {
+            return known;
+        }
+
+        IStateBlend<S> blend = held ? (a, b, t) -> t < 0.5D ? a : b : this.blend;
+        S state = evaluated ? this.evaluated(time, blend) : this.drawn.sample(time, blend);
+
+        if (state != null)
+        {
+            if (this.known.size() >= MAX_KNOWN)
+            {
+                this.known.clear();
+            }
+
+            this.known.put(question, state);
+        }
+
+        return state;
+    }
+
+    private S evaluated(double time, IStateBlend<S> blend)
+    {
+        Map.Entry<Double, S> before = this.evaluated.floorEntry(time + EPSILON);
+        Map.Entry<Double, S> after = this.evaluated.ceilingEntry(time - EPSILON);
+
+        if (before == null || after == null)
+        {
+            return null;
+        }
+
+        double gap = after.getKey() - before.getKey();
+
+        return gap <= EPSILON ? before.getValue() : blend.blend(before.getValue(), after.getValue(), (time - before.getKey()) / gap);
     }
 
     /** The present, or the last moment that is known before it while it was not drawn yet; {@code null} for none. */
     public S latest(double now, boolean evaluated)
     {
-        TimedHistory<S> known = evaluated ? this.evaluated : this.drawn;
+        if (evaluated)
+        {
+            return this.evaluated.isEmpty() ? null : this.at(Math.min(now, this.evaluated.lastKey()), true, true);
+        }
 
-        return known.isEmpty() ? null : known.sample(Math.min(now, known.lastTime()), (a, b, t) -> t < 0.5D ? a : b);
+        return this.drawn.isEmpty() ? null : this.at(Math.min(now, this.drawn.lastTime()), true, false);
     }
 
     public void clearDrawn()
     {
         this.drawn.clear();
+        this.known.clear();
         this.before = null;
         this.last = null;
         this.lost = Double.NEGATIVE_INFINITY;
@@ -123,6 +212,7 @@ public final class MotionRecord<S>
     public void clearEvaluated()
     {
         this.evaluated.clear();
+        this.known.clear();
     }
 
     public boolean isEmpty()

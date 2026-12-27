@@ -2235,3 +2235,26 @@ Two reports of the user. **Lines out of the air of a structure:** it was measure
 - [ ] `steve_bends_3d` with a Smear of 4 copies, in Simple and Curved, and with a Trail. With a shader pack.
 - [ ] A see-through model of many cubes: nothing of the inside shows in a wrong order.
 - [ ] The actor with a framebuffer on the face and motion lines: none of them white.
+
+### 57.6 A crash of the trackpad, the lines of the models, and the past that was worked out again ✅ (2026-12-27)
+
+**The crash.** A trackpad that is dragged told its value while the elements were being drawn. The number of copies of the Smear adds and removes rows, so the list that was being drawn changed. Now every trackpad and slider tells it once the frame is drawn (`UITrackpad#dragTo`), so no other panel can do the same.
+
+**No line came out of a model.** `ModelFormRenderer#renderBodyParts` forgets the geometry of the model when it ends, and the lines were asked for after it. Every model was like that (cubic and BOBJ), since ML1; the lines that were seen were the ones of its body parts. They are taken before the body parts now.
+
+**The copies of something that turns fast.** With more than 60 degrees between two frames what was drawn is not enough (`MotionRecord#tells`), and the film is worked out for the moments that are needed. It was done for all of them in every frame, and thrown away in the next one.
+
+- What was worked out is kept, and only what is missing is worked out: a moment is known with two others around it a quarter of a tick apart (`MotionBakes#missing`, `MotionRecord#isEvaluated`). It is forgotten with an edit, as before, and when the actor is anchored to another one, that is read where it is now.
+- Between two of them with more than a block in the middle it is worked out as before: it could be a jump.
+- Measured out of the game, 4 copies of a form that turns as the one of the user (8 turns in 23 ticks): 33 evaluations in each frame before, 2.7 now (60 frames in a second), 0.004 blocks from where it would be.
+- **Curved:** the tangents of each limb were worked out with no shader pack on, which is the only one that reads them. 1.3 ms for each copy of `steve_bends_3d`, as much as the shape itself.
+
+**Limits:** the first frame after a jump of the playhead or an edit still works all of them out. A Step of less than half a tick can show the hold next to its own in the smear of a fast turn.
+
+**To see in the game**
+
+- [ ] Drag the copies of a Smear from 0 up and back to 0, many times. The same in other panels with a trackpad and with a slider: the value is followed as before, also with an expression.
+- [ ] Motion lines of `steve_bends_3d` alone and with body parts, with their colors. A BOBJ model.
+- [ ] The actor that spins with 4 copies, Simple and Curved, playing: how it goes. Pause, go back, edit a key: the smear and the copies are right.
+- [ ] An actor anchored to another one that moves, with a smear. A teleport: no smear from one place to the other.
+- [ ] Curved with a shader pack turned on and off while it is there.

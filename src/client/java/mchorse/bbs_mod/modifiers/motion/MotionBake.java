@@ -14,16 +14,17 @@ import java.util.Map;
  */
 public final class MotionBake
 {
-    final MotionRecord<FormPlace> places = new MotionRecord<>(FormPlace::blend, FormPlace::turned);
+    final MotionRecord<FormPlace> places = new MotionRecord<>(FormPlace::blend, FormPlace::turned, (a, b) -> 0D);
     /** Only of the form of an actor: where the actor was. */
-    final MotionRecord<ActorPlace> actor = new MotionRecord<>(ActorPlace::blend, ActorPlace::turned);
+    final MotionRecord<ActorPlace> actor = new MotionRecord<>(ActorPlace::blend, ActorPlace::turned, ActorPlace::moved);
     /** Only of the form of an actor, while it is drawn. */
     MotionScene scene;
     /** Only of the form of an actor: how far back its copies look, until it is drawn. */
     double copies;
     /** Only of the form of an actor in a film: what the past was drawn and worked out from. */
     Object edition;
-    Object evaluation;
+    /** The same: the present of the last film that was worked out. */
+    double evaluatedAt = Double.NaN;
 
     private double time = Double.NaN;
     private double window;
@@ -129,11 +130,17 @@ public final class MotionBake
         this.actor.clearDrawn();
     }
 
+    void keepEvaluated(double start, double end)
+    {
+        this.places.keepEvaluated(start, end);
+        this.actor.keepEvaluated(start, end);
+    }
+
     void clearEvaluated()
     {
         this.places.clearEvaluated();
         this.actor.clearEvaluated();
-        this.evaluation = null;
+        this.evaluatedAt = Double.NaN;
     }
 
     boolean isEmpty()

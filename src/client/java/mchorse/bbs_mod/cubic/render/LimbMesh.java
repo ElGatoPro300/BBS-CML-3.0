@@ -20,6 +20,8 @@ public abstract class LimbMesh
     /** Whether the buffer still has a former shape, and whether it has other UVs too. */
     private boolean stale;
     private boolean staleUvs;
+    /** Whether the buffer has the tangents of the shape: only a shader pack reads them, and they take as long as the shape itself. */
+    private boolean tangents;
 
     /** Two for each corner: the middle on the texture of the whole face it is of. */
     protected abstract float[] getMiddles();
@@ -88,9 +90,11 @@ public abstract class LimbMesh
     /** Render thread only. */
     public final ModelVAO getVao()
     {
-        if (this.vao == null || this.stale)
+        boolean packed = BBSRendering.isIrisShadersEnabled();
+
+        if (this.vao == null || this.stale || packed && !this.tangents)
         {
-            float[] tangents = BBSRendering.calculateTangents(this.positions, this.normals, this.uvs);
+            float[] tangents = packed ? BBSRendering.calculateTangents(this.positions, this.normals, this.uvs) : new float[this.getVertexCount() * 4];
 
             if (this.vao == null)
             {
@@ -114,6 +118,7 @@ public abstract class LimbMesh
 
             CubicVAOBuilderRenderer.setPieces(this.vao, this.getPieces(), this.positions);
 
+            this.tangents = packed;
             this.stale = false;
             this.staleUvs = false;
         }

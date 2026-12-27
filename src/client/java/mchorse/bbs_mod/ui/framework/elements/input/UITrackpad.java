@@ -380,6 +380,12 @@ public class UITrackpad extends UIBaseTextbox
         this.value = value;
     }
 
+    /** A drag is followed while the elements are drawn, and who is told of the value can add or remove some of them: it is told once they are. */
+    void dragTo(UIContext context, double value)
+    {
+        context.render.postRunnable(() -> this.setValueAndNotify(value));
+    }
+
     public void setValueAndNotify(double value)
     {
         if (this.expressionSupport.isActive() && !this.expressionSupport.isBypassed())

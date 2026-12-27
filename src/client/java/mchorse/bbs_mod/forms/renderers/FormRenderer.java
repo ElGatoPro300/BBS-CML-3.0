@@ -31,6 +31,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.motion.MotionBake;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
+import mchorse.bbs_mod.modifiers.motionlines.MotionLines;
 import mchorse.bbs_mod.modifiers.motionlines.MotionLinesAbove;
 import mchorse.bbs_mod.modifiers.overlay.OverlayMath;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
@@ -262,6 +263,7 @@ public abstract class FormRenderer <T extends Form>
         }
 
         boolean groupShells = !isPicking && !shadowCaster && !this.form.parts.getAllTyped().isEmpty();
+        MotionLines lines;
 
         try
         {
@@ -288,6 +290,8 @@ public abstract class FormRenderer <T extends Form>
                     this.updateStencilMap(context);
                 }
 
+                /* A model forgets its geometry with its body parts, and the lines are drawn after them */
+                lines = this.partsGeometry().getLines();
                 this.renderBodyParts(context);
             }
 
@@ -299,7 +303,7 @@ public abstract class FormRenderer <T extends Form>
 
             if (!isPicking)
             {
-                MotionLinesRenderer.render(this, context, this.partsGeometry().takeLines(), new Matrix4f(formSpace).mul(this.motionRest().invert()));
+                MotionLinesRenderer.render(this, context, lines, new Matrix4f(formSpace).mul(this.motionRest().invert()));
             }
 
             if (context.modelRenderer && !isPicking && !shadowCaster && !hidden)

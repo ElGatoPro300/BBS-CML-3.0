@@ -6,6 +6,7 @@ import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.modifiers.ModifierProfiler;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -170,9 +171,13 @@ final class FilmMotion
         /* The present tells whether they can be trusted */
         missing.add((double) this.now);
 
-        if (MotionBakes.needsEvaluation(this.form, List.of(this.now, List.copyOf(missing))))
+        /* The other actor is read where it is now, so what was worked out with it is not good for the next frame */
+        boolean anchored = this.form.anchor.get().replay != Anchor.NO_ATTACHMENT || this.form.anchor.get().previous != null;
+        Collection<Double> unknown = MotionBakes.missing(this.form, missing, this.now, anchored);
+
+        if (!unknown.isEmpty())
         {
-            this.evaluate(missing);
+            this.evaluate(unknown);
         }
 
         if (!MotionBakes.agrees(this.form, this.now, this.place))

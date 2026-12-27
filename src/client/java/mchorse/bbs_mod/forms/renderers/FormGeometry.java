@@ -373,14 +373,10 @@ public class FormGeometry
         return this.lines == null ? above.further() : this.lines.above(this.limbOf(bone));
     }
 
-    /** @return the lines of the draw in course, only once, or {@code null} when there are none */
-    public final MotionLines takeLines()
+    /** @return the lines of the draw in course, or {@code null} when there are none */
+    public final MotionLines getLines()
     {
-        MotionLines lines = this.lines;
-
-        this.lines = null;
-
-        return lines;
+        return this.lines;
     }
 
     private static Matrix4f matrixOf(GeometryChain chain)

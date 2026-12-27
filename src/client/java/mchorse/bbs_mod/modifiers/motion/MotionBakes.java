@@ -232,24 +232,47 @@ public final class MotionBakes
     }
 
     /**
-     * Makes room for a new evaluation.
+     * Makes room for the moments that are going to be worked out, and keeps the ones there are: when the film goes on most of them were asked for a frame ago.
      *
-     * @param evaluation what it is of
-     * @return whether it has to be done: not when the one that is there is of the same
+     * @param moments the ones that are needed
+     * @param now     the present, always needed as it is
+     * @param passing whether what is worked out is only good for the present (the actor goes with something that has no past)
+     * @return the ones that are missing, from the oldest to the newest
      */
-    public static boolean needsEvaluation(Form root, Object evaluation)
+    public static Collection<Double> missing(Form root, TreeSet<Double> moments, double now, boolean passing)
     {
-        MotionBake root0 = bake(root);
+        MotionBake bake = bake(root);
 
-        if (root0 == null || evaluation.equals(root0.evaluation))
+        if (bake == null)
         {
-            return false;
+            return List.of();
         }
 
-        walk(root, (form, bake) -> bake.clearEvaluated());
-        root0.evaluation = evaluation;
+        if (passing && bake.evaluatedAt != now)
+        {
+            walk(root, (form, each) -> each.clearEvaluated());
+        }
 
-        return true;
+        boolean present = bake.evaluatedAt == now;
+
+        walk(root, (form, each) -> each.keepEvaluated(moments.first(), moments.last()));
+        bake.evaluatedAt = now;
+
+        TreeSet<Double> missing = new TreeSet<>();
+
+        for (double moment : moments)
+        {
+            boolean[] known = {moment != now || present};
+
+            walk(root, (form, each) -> known[0] = known[0] && each.places.isEvaluated(moment));
+
+            if (!known[0] || !bake.actor.isEvaluated(moment))
+            {
+                missing.add(moment);
+            }
+        }
+
+        return missing;
     }
 
     /** Whether the present that was worked out is where the actor is drawn: it is not when something else moves it (a player that controls it). */
