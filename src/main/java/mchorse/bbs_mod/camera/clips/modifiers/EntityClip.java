@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.camera.clips.modifiers;
 
+import mchorse.bbs_mod.camera.clips.ActorPose;
 import mchorse.bbs_mod.camera.clips.CameraClip;
 import mchorse.bbs_mod.camera.clips.CameraClipContext;
 import mchorse.bbs_mod.camera.data.Point;
@@ -36,6 +37,12 @@ public abstract class EntityClip extends CameraClip
 
         this.add(this.selector);
         this.add(this.offset);
+    }
+
+    /** Where the picked actor has to be followed, {@code null} when there isn't one. */
+    public ActorPose getActor(ClipContext context)
+    {
+        return context instanceof CameraClipContext cameraClipContext ? cameraClipContext.getActor(this.selector.get()) : null;
     }
 
     public List<IEntity> getEntities(ClipContext context)

@@ -226,7 +226,8 @@ public class ServerNetwork
         {
             byte[] bytes = new byte[buf.readableBytes()];
 
-            buf.readBytes(bytes);
+            /* The buffer is copied and not consumed, as the same one is sent to several players */
+            buf.getBytes(buf.readerIndex(), bytes);
 
             return new BufPayload(bytes, id);
         }

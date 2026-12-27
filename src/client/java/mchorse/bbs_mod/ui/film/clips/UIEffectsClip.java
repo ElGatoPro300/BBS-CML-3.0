@@ -64,6 +64,7 @@ public class UIEffectsClip extends UIClip<EffectsClip>
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_VINTAGE, Icons.FILM, 0xFFCD853F, EffectsClip.GROUP_VINTAGE),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_BLUR, Icons.REFRESH, 0xFF4682B4, EffectsClip.GROUP_BLUR),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_DOF, Icons.CAMERA, 0xFF5F9EA0, EffectsClip.GROUP_DOF),
+        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_FOCUS, Icons.FRUSTUM, 0xFF7AB8F5, EffectsClip.GROUP_FOCUS),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_UNDERWATER, Icons.DROP, 0xFF0E7C9C, EffectsClip.GROUP_UNDERWATER),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_RAIN, Icons.DROP, 0xFF00CED1, EffectsClip.GROUP_RAIN),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_HEAT, Icons.SUN, 0xFFFF4500, EffectsClip.GROUP_HEAT),

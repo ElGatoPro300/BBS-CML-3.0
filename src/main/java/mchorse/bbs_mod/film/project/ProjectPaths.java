@@ -67,6 +67,8 @@ public final class ProjectPaths
         validate(name);
         validate(namespace);
         int slash = name.indexOf('/');
+        /* Fonts are only read from the folder itself, so theirs is a name and not a subfolder */
+        if (name.startsWith("fonts/") && name.indexOf('/', slash + 1) < 0) return "fonts/" + namespace + "_" + name.substring(slash + 1);
         return slash < 0 ? "imported_projects/" + namespace + "/" + name
             : name.substring(0, slash) + "/imported_projects/" + namespace + "/" + name.substring(slash + 1);
     }

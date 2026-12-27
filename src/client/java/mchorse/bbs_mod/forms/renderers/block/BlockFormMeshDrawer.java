@@ -67,6 +67,8 @@ public class BlockFormMeshDrawer
 {
     private static final Direction[] DIRECTIONS = Direction.values();
     private static final int MAX_REPEATED_BLOCK_ENTITIES = 128;
+    /** Enough for one with a complicated model. */
+    private static final int BLOCK_FACES = 64;
 
     private final SingleBlockRenderView view = new SingleBlockRenderView();
     private final BakedBlockGrid bakedGrid = new BakedBlockGrid();
@@ -151,6 +153,14 @@ public class BlockFormMeshDrawer
         {
             this.renderDamage(form, state, manager, matrices, consumers);
         }
+    }
+
+    /** @return how many faces the form is drawn with, more or less */
+    public int faceCount(BlockForm form)
+    {
+        BlockGridLayout layout = BlockGridLayout.from(form);
+
+        return layout.isRepeated() ? Math.max(BLOCK_FACES, this.bakedGrid.faceCount(form.blockState.get(), form.biome.get(), form.renderFluid.get(), layout)) : BLOCK_FACES;
     }
 
     private void drawRepeated(

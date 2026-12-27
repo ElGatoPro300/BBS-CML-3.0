@@ -75,12 +75,13 @@ public final class ColorTable
     /** A glow with the mix of its color: 0 multiplies the colors of the form, 1 draws the color flat. */
     public void addGlow(String instanceId, float red, float green, float blue, float intensity, float radius, float flatMix, List<String> limbs)
     {
-        this.addGlow(instanceId, red, green, blue, intensity, radius, flatMix, limbs, RenderLayerReach.DEFAULT);
+        this.addGlow(instanceId, red, green, blue, intensity, radius, flatMix, false, limbs, RenderLayerReach.DEFAULT);
     }
 
-    public void addGlow(String instanceId, float red, float green, float blue, float intensity, float radius, float flatMix, List<String> limbs, RenderLayerReach reach)
+    /** @param haloOnly whether the halo is drawn instead of the form */
+    public void addGlow(String instanceId, float red, float green, float blue, float intensity, float radius, float flatMix, boolean haloOnly, List<String> limbs, RenderLayerReach reach)
     {
-        this.effects.add(new Effect(instanceId, ColorPassPlan.Kind.GLOW, red, green, blue, intensity, radius, ColorPassPlan.TintMode.MULTIPLY, limbs, flatMix, reach));
+        this.effects.add(new Effect(instanceId, ColorPassPlan.Kind.GLOW, red, green, blue, intensity, radius, haloOnly ? ColorPassPlan.TintMode.REPLACE : ColorPassPlan.TintMode.MULTIPLY, limbs, flatMix, reach));
     }
 
     public void addTint(String instanceId, float red, float green, float blue, float strength, ColorPassPlan.TintMode mode, List<String> limbs)
@@ -199,7 +200,8 @@ public final class ColorTable
 
         if (effect.kind() != ColorPassPlan.Kind.TINT)
         {
-            return effect.d() == 0F;
+            /* A glow that is only its halo hides the form also when it does not shine */
+            return effect.d() == 0F && !(effect.kind() == ColorPassPlan.Kind.GLOW && effect.mode() == ColorPassPlan.TintMode.REPLACE);
         }
 
         return effect.d() == 0F || (effect.mode() == ColorPassPlan.TintMode.MULTIPLY && effect.a() == 1F && effect.b() == 1F && effect.c() == 1F)

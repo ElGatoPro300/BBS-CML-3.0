@@ -41,14 +41,14 @@ public class TrailModifierType implements IModifierType
     @Override
     public List<String> getAnimatableParams()
     {
-        return List.of("delay", "min_opacity", "freeze", "freeze_interval", "fade_in", "reverse_opacity", "distance", "time_density", "min_distance", "distance_fade", "transition", "enabled_transition", "envelope", "enabled");
+        return List.of("delay", "min_opacity", "freeze", "freeze_interval", "fade_in", "reverse_opacity", "max_separation", "distance", "time_density", "min_distance", "distance_fade", "transition", "enabled_transition", "envelope", "enabled");
     }
 
     @Override
     public List<String> getDopeTrackParams()
     {
         /* "enabled" is the package row; listing it as a child too would show and sync the same channel twice */
-        return List.of("delay", "min_opacity", "freeze", "freeze_interval", "fade_in", "reverse_opacity", "distance", "time_density", "min_distance", "distance_fade", "transition", "enabled_transition", "envelope");
+        return List.of("delay", "min_opacity", "freeze", "freeze_interval", "fade_in", "reverse_opacity", "max_separation", "distance", "time_density", "min_distance", "distance_fade", "transition", "enabled_transition", "envelope");
     }
 
     @Override

@@ -5,7 +5,6 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.collab.commits.CommitUi;
 import mchorse.bbs_mod.collab.film.CollabEditSyncQueue;
 import mchorse.bbs_mod.collab.film.CollabFilmCache;
-import mchorse.bbs_mod.collab.film.CollabFilmSyncClient;
 import mchorse.bbs_mod.collab.film.CollabRecordingSync;
 import mchorse.bbs_mod.collab.network.CollabCoopClientNetwork;
 import mchorse.bbs_mod.data.types.MapType;
@@ -125,8 +124,17 @@ public final class CoopSessionClient
     {
         Room current = room;
 
-        if (current == null || !current.isRecording() || recorder == null || recorder.hasNotStarted())
+        if (current == null || !current.isRecording())
         {
+            return;
+        }
+
+        /* The server waits for the take of every member: the one that has none leaves, so the others can finish */
+        if (recorder == null || recorder.hasNotStarted())
+        {
+            CollabRecordingSync.cancelSession();
+            CollabCoopClientNetwork.sendLeave(current.id);
+
             return;
         }
 
@@ -150,6 +158,7 @@ public final class CoopSessionClient
         if (data.isEmpty())
         {
             CollabRecordingSync.cancelSession();
+            CollabCoopClientNetwork.sendLeave(current.id);
 
             return;
         }
@@ -243,14 +252,15 @@ public final class CoopSessionClient
 
         Film film = resolveSessionFilm(filmId);
 
-        if (film == null || replayIndex < 0 || replayIndex >= film.replays.getList().size())
+        if (film == null || replayIndex < 0 || replayIndex >= film.replays.getList().size()
+            || !BBSModClient.getFilms().startRecording(film, replayIndex, 0, null))
         {
+            CollabCoopClientNetwork.sendLeave(id);
             showChat("bbs.collab.coop.notify.begin_failed");
 
             return;
         }
 
-        BBSModClient.getFilms().startRecording(film, replayIndex, 0);
         closeRoomScreen();
         showChat("bbs.collab.coop.notify.recording_started");
     }
@@ -275,7 +285,6 @@ public final class CoopSessionClient
 
                 film.setId(filmId);
                 film.fromData(received);
-                CollabFilmSyncClient.saveReceivedFilm(filmId, received.copy().asMap());
 
                 return film;
             }
@@ -285,7 +294,8 @@ public final class CoopSessionClient
             }
         }
 
-        return BBSMod.getFilms().load(filmId);
+        /* Only the host has the films of this world on its disk */
+        return MinecraftClient.getInstance().isIntegratedServerRunning() ? BBSMod.getFilms().load(filmId) : null;
     }
 
     public static void openRoomScreen()

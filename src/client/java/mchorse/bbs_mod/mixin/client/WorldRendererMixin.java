@@ -30,6 +30,7 @@ import net.minecraft.world.BlockRenderView;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
@@ -141,12 +142,17 @@ public class WorldRendererMixin
 
             info.cancel();
         }
+        else if (this.bbs$isFlatView())
+        {
+            /* The sky is a small dome around the camera, a parallel view would show a piece of it as a wall */
+            info.cancel();
+        }
     }
 
     @Inject(method = "renderClouds(Lnet/minecraft/client/render/FrameGraphBuilder;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lnet/minecraft/client/option/CloudRenderMode;Lnet/minecraft/util/math/Vec3d;FIF)V", at = @At("HEAD"), cancellable = true)
     private void bbs$chromaClouds(FrameGraphBuilder frameGraphBuilder, Matrix4f positionMatrix, Matrix4f projectionMatrix, CloudRenderMode renderMode, Vec3d cameraPos, float ticks, int color, float cloudHeight, CallbackInfo info)
     {
-        if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyClouds())
+        if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyClouds() || this.bbs$isFlatView())
         {
             if (this.framebufferSet.cloudsFramebuffer != null)
             {
@@ -163,6 +169,13 @@ public class WorldRendererMixin
 
             info.cancel();
         }
+    }
+
+    /** Shader packs draw their own sky. */
+    @Unique
+    private boolean bbs$isFlatView()
+    {
+        return SecondarySceneRenderer.get().isFlat() && !BBSRendering.isIrisShadersEnabled();
     }
 
     @Inject(method = "renderLayer", at = @At("HEAD"), cancellable = true)

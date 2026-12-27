@@ -5,7 +5,9 @@ import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolderMute;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
+import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.renderlayers.ValueRenderLayers;
 import mchorse.bbs_mod.resources.Link;
@@ -14,6 +16,7 @@ import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
 
 import java.util.List;
 import java.util.UUID;
@@ -150,6 +153,31 @@ public abstract class Modifier extends ValueGroup
         return ModifierParamResolver.resolveBooleanHost(context, maps, this.instanceId.get(), param, tick, stored);
     }
 
+    /** Whether a parameter that does nothing at 0 may do something at some moment: by its stored value, its keys or a rule. */
+    protected boolean mayAct(ModifierKeyframeMaps maps, String param, ValueFloat stored)
+    {
+        ModifierOverrides overrides = maps == null ? null : maps.getEvaluationOverrides();
+
+        return stored.get() > 0F || maps != null && maps.decides(ModifierKeyframePaths.path(this.instanceId.get(), param)) || overrides != null && overrides.has(this.instanceId.get(), param);
+    }
+
+    /** The envelope at a tick (keyed, driven by a rule, or the stored value), between 0 and 1. */
+    public float envelopeAt(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        float value = this.keyedFloat(context, maps, "envelope", tick, this.envelope.get());
+
+        return Float.isNaN(value) ? 1F : Math.max(0F, Math.min(1F, value));
+    }
+
+    /**
+     * How strong the modifier is in an evaluation, 0 to 1: its envelope times the fade of the animation state it belongs to. Every type with an
+     * envelope reads it here.
+     */
+    public float strengthAt(ModifierEnv env)
+    {
+        return this.envelopeAt(env.keyContext(), env.maps(), env.tick()) * env.fade();
+    }
+
     /** {@link #keyedFloat(ModifierKeyframeContext, ModifierKeyframeMaps, String, float, float)} at the tick of an evaluation. */
     protected float keyedFloat(ModifierEnv env, String param, float stored)
     {
@@ -200,6 +228,12 @@ public abstract class Modifier extends ValueGroup
      */
     public void configureForForm(Form form)
     {}
+
+    /** The target ids it keeps besides the ones of its filter, so they go along when it changes the form it is in. Default: none. */
+    public List<ValueStringKeys> otherLimbs()
+    {
+        return List.of();
+    }
 
     /**
      * Writes what, besides its parameters, gives this modifier tracks on the timeline (the variables a Variables modifier declares),

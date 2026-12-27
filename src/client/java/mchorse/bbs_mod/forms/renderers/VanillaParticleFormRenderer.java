@@ -76,7 +76,7 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
         Matrix4f matrix = new Matrix4f(InverseView.get());
 
         matrix.mul(RenderSystem.getModelViewMatrix());
-        matrix.mul(context.stack.peek().getPositionMatrix());
+        matrix.mul(context.posedMatrix());
 
         Vector3d translation = new Vector3d(matrix.getTranslation(Vectors.TEMP_3F));
 

@@ -82,7 +82,7 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
         }
         else
         {
-            this.yAxis.viewOffset(minY, maxY, this.keyframes.area.h, 30);
+            this.yAxis.viewOffset(minY, maxY, this.keyframes.contentArea.h, 30);
         }
     }
 
@@ -184,7 +184,7 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
                 float a = j / steps;
 
                 segment.setup(prev, frame, prev.getTick() + a * (frame.getTick() - prev.getTick()));
-                float interpolate = this.toGraphY(this.getValue(segment.createInterpolated(), axis));
+                float interpolate = this.toCurveY(this.getValue(segment.createInterpolated(), axis));
 
                 lineBuilder.add(Lerps.lerp(px, x, a), interpolate);
             }

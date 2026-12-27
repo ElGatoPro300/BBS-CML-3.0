@@ -105,7 +105,7 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
 
         if (!this.form.paused.get())
         {
-            trails.addLast(this.sampleTrail(stack, camInverse, baseX, baseY, baseZ, current));
+            trails.addLast(this.sampleTrail(context.posedMatrix(), camInverse, baseX, baseY, baseZ, current));
         }
 
         float length = this.form.length.get();
@@ -196,9 +196,9 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
         RenderSystem.enableDepthTest();
     }
 
-    private Trail sampleTrail(MatrixStack stack, Matrix4f camInverse, double baseX, double baseY, double baseZ, float current)
+    private Trail sampleTrail(Matrix4f matrix, Matrix4f camInverse, double baseX, double baseY, double baseZ, float current)
     {
-        Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.peek().getPositionMatrix());
+        Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(matrix);
         Vector4f top = new Vector4f(0F, 1F, 0F, 1F);
         Vector4f bottom = new Vector4f(0F, -1F, 0F, 1F);
 

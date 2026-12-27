@@ -4,6 +4,7 @@ import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
@@ -80,7 +81,7 @@ final class OutlineFlatWalls
      * @param grow   the width, in the units of the rectangle
      * @param color  the color of the layer
      */
-    static void draw(ShaderProgram program, boolean pack, Matrix4f matrix, Matrix4f normals, float[] quadXY, float[] uvXY, OutlineFlatImage image, int light, OutlineGeometryStyle style, float opacity, float grow, float[] color)
+    static void draw(ShaderProgram program, boolean pack, Matrix4f matrix, Matrix4f normals, FlatMesh surface, OutlineFlatImage image, int light, OutlineGeometryStyle style, float opacity, float grow, float[] color)
     {
         /* The outline is in the plane of the image, so it is only the ring around it: nothing of it under the image, where it would fight with it for the depth */
         boolean hollow = true;
@@ -107,7 +108,7 @@ final class OutlineFlatWalls
             boolean textured = style.textureMode() != OutlineTextureMode.REPLACE;
             int bound = RenderSystem.getShaderTexture(0);
             Matrix4f toForm = new Matrix4f(matrix).invert();
-            Matrix4f walled = walls(matrix, grow);
+            FlatMesh.Placed behind = behind(matrix, surface);
 
             /* Under a pack the program reads the color of the vertices only: a gradient or a rainbow goes in as the texture of the gradient and the coordinate along it on each vertex */
             OutlineGradient spread = pack ? style.asGradient(OutlineGeometryPaint.clock(style)) : null;
@@ -115,14 +116,14 @@ final class OutlineFlatWalls
 
             try (PackEmission boost = boosted ? new PackEmission(program, emission) : null)
             {
-                OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, quadXY, uvXY, grow, hollow);
+                OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, surface, grow, hollow);
 
                 float[] sheetColor = tinted;
                 OutlineMobWalls.Uv along = null;
 
                 if (gradient)
                 {
-                    Vector4f row = OutlineGradientPaint.row(spread, OutlineFlatPass.gradientBounds(quadXY, grow), new Matrix4f());
+                    Vector4f row = OutlineGradientPaint.row(spread, OutlineFlatPass.gradientBounds(surface.quadXY(), grow), new Matrix4f());
 
                     along = OutlineMobWalls.along(row);
                     sheetColor = new float[] {1F, 1F, 1F, color[3]};
@@ -130,8 +131,8 @@ final class OutlineFlatWalls
                 }
 
                 /* A layer with a texture mode: the sheet carries the coordinates of the image grown by the width, which the program combines with the color */
-                OutlineFlatField.Result field = textured ? OutlineFlatPass.silhouetteOf(image, quadXY, uvXY, grow, true, true, hollow) : null;
-                OutlineMobWalls.Uv uv = field == null ? null : OutlineMobWalls.uvOf(quadXY, uvXY, field);
+                OutlineFlatField.Result field = textured ? OutlineFlatPass.silhouetteOf(image, surface, grow, true, true, hollow) : null;
+                OutlineMobWalls.Uv uv = field == null ? null : OutlineMobWalls.uvOf(surface.quadXY(), surface.uvXY(), field);
 
                 if (uv != null)
                 {
@@ -155,7 +156,7 @@ final class OutlineFlatWalls
                     }
                 }
 
-                OutlineMobWalls.drawSheet(program, behind(matrix), toForm, shape.rects(), SHEET, sheetColor, light, luminous, faces, sideColors, uv != null ? uv : along, normals);
+                OutlineMobWalls.drawSheet(program, behind.matrix(), toForm, behind.sheet(), shape.rects(), SHEET, sheetColor, light, luminous, faces, sideColors, uv != null ? uv : along, normals);
 
                 if (uv != null)
                 {
@@ -169,7 +170,7 @@ final class OutlineFlatWalls
 
                 if (style.walls())
                 {
-                    OutlineMobWalls.draw(program, walled, toForm, shape.segments(), grow / 2F, gradient ? sheetColor : tinted, light, luminous, faces, sideColors, along, normals);
+                    OutlineMobWalls.draw(program, matrix, toForm, surface.sheet(), shape.segments(), surface.growZ(grow) / 2F, gradient ? sheetColor : tinted, light, luminous, faces, sideColors, along, normals);
                 }
 
                 if (along != null)
@@ -191,11 +192,11 @@ final class OutlineFlatWalls
      * The sheet and the walls of a layer for a glow or a redraw, in the color of a pass at full light and pulled a little toward the viewer: they share the plane of the layer, which they
      * would fight with otherwise.
      */
-    static void redraw(ShaderProgram program, Matrix4f matrix, float[] quadXY, float[] uvXY, OutlineFlatImage image, float opacity, float grow, float[] color)
+    static void redraw(ShaderProgram program, Matrix4f matrix, FlatMesh surface, OutlineFlatImage image, float opacity, float grow, float[] color)
     {
-        OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, quadXY, uvXY, grow, true);
+        OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, surface, grow, true);
         Matrix4f toForm = new Matrix4f(matrix).invert();
-        Matrix4f walled = walls(matrix, grow);
+        FlatMesh.Placed behind = behind(matrix, surface);
         int bound = RenderSystem.getShaderTexture(0);
 
         RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
@@ -204,8 +205,8 @@ final class OutlineFlatWalls
 
         try
         {
-            OutlineMobWalls.drawSheet(program, behind(matrix), toForm, shape.rects(), SHEET, color, LightmapTextureManager.MAX_LIGHT_COORDINATE, true, false, null);
-            OutlineMobWalls.draw(program, walled, toForm, shape.segments(), grow / 2F, color, LightmapTextureManager.MAX_LIGHT_COORDINATE, true, false, null);
+            OutlineMobWalls.drawSheet(program, behind.matrix(), toForm, behind.sheet(), shape.rects(), SHEET, color, LightmapTextureManager.MAX_LIGHT_COORDINATE, true, false, null);
+            OutlineMobWalls.draw(program, matrix, toForm, surface.sheet(), shape.segments(), surface.growZ(grow) / 2F, color, LightmapTextureManager.MAX_LIGHT_COORDINATE, true, false, null);
         }
         finally
         {
@@ -219,14 +220,14 @@ final class OutlineFlatWalls
      * The glint over the layers: their meshes again with the program the glint hands out (its own, or the one of the game under a pack), the coverage of the slot 1 being white for the
      * exact shape (which is all of it) and the silhouette of the shell for the others. It tests less or equal, pulled toward the viewer, as the one of a label.
      */
-    static void glint(GlintTable table, List<OutlineGeometryLayer> layers, MatrixStack drawStack, float[] quadXY, float[] uvXY, OutlineFlatImage image, boolean still, float opacity, int light, FlatGlintSpace space)
+    static void glint(GlintTable table, List<OutlineGeometryLayer> layers, MatrixStack drawStack, FlatMesh surface, OutlineFlatImage image, boolean still, float opacity, int light, FlatGlintSpace space)
     {
         Matrix4f matrix = new Matrix4f(drawStack.peek().getPositionMatrix());
         /* A form that faces the camera measures the pattern in the space it had before: the program is given that space and the normals that go with it */
         Matrix3f toStack = space != null ? space.fromPosition() : normalsToStack(matrix, drawStack.peek().getNormalMatrix());
         Matrix4f toForm = space != null ? space.toForm() : new Matrix4f(matrix).invert();
         Runnable draw = () -> GlintModelPass.withDerivedNormals(() -> GlintModelPass.supportingFormUv(() -> GlintModelPass.mirroringFormUv(() -> GlintModelPass.render(table, opacity, GlintFamily.ENTITY, null, drawStack, 0, light, (selected, tint, illumination) ->
-            glintLayers(selected.get(), layers, matrix, toForm, toStack, quadXY, uvXY, image, still, tint.r, tint.g, tint.b, illumination, opacity)))));
+            glintLayers(selected.get(), layers, matrix, toForm, toStack, surface, image, still, tint.r, tint.g, tint.b, illumination, opacity)))));
 
         OutlineGeometryPaint.prepareGroup(layers);
 
@@ -285,7 +286,7 @@ final class OutlineFlatWalls
         }
     }
 
-    private static void glintLayers(ShaderProgram program, List<OutlineGeometryLayer> layers, Matrix4f matrix, Matrix4f toForm, Matrix3f toStack, float[] quadXY, float[] uvXY, OutlineFlatImage image, boolean still, float r, float g, float b, int light, float opacity)
+    private static void glintLayers(ShaderProgram program, List<OutlineGeometryLayer> layers, Matrix4f matrix, Matrix4f toForm, Matrix3f toStack, FlatMesh surface, OutlineFlatImage image, boolean still, float r, float g, float b, int light, float opacity)
     {
         if (program == null)
         {
@@ -319,11 +320,11 @@ final class OutlineFlatWalls
                     if (eligible(layer.style(), image, still))
                     {
                         OutlineGeometryStyle style = layer.style();
-                        OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, quadXY, uvXY, grow, true);
+                        OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, surface, grow, true);
                         /* Both layers of the sheet are made, wound as the ones of the color are, and drawn with the culling on: only the one that faces the viewer is seen, which is the one the color shows (the
                          * other one is not, and the glint over it is what fought). Choosing the layer by where the plane looks left the sheet of an item without glint */
-                        Matrix4f walled = walls(matrix, grow);
-                        float[][] sheet = OutlineMobWalls.sheetMesh(behind(matrix), shape.rects(), SHEET, 1F);
+                        FlatMesh.Placed behind = behind(matrix, surface);
+                        float[][] sheet = OutlineMobWalls.sheetMesh(behind.matrix(), behind.sheet(), shape.rects(), SHEET, 1F);
 
                         toStack(sheet[1], toStack);
                         RenderSystem.setShaderTexture(1, white);
@@ -334,7 +335,7 @@ final class OutlineFlatWalls
                         /* The walls are the ones of the option "Walls in flat parts": with it off the exact shape is made for the sheet alone (the sprites of the items) and there is no glint over them */
                         if (style.walls())
                         {
-                            float[][] walls = OutlineMobWalls.wallMesh(walled, shape.segments(), grow / 2F, 1F, true);
+                            float[][] walls = OutlineMobWalls.wallMesh(matrix, surface.sheet(), shape.segments(), surface.growZ(grow) / 2F, 1F, true);
 
                             toStack(walls[1], toStack);
                             mesh(program, walls, r, g, b, flat[3], light);
@@ -342,7 +343,7 @@ final class OutlineFlatWalls
                     }
                     else if (image != null)
                     {
-                        OutlineFlatPass.Sheet sheet = OutlineFlatPass.sheet(matrix, quadXY, uvXY, image, still, grow, true, false);
+                        OutlineFlatPass.Sheet sheet = OutlineFlatPass.sheet(matrix, surface, image, still, grow, true, false);
 
                         toStack(sheet.normals(), toStack);
                         RenderSystem.setShaderTexture(1, sheet.texture());
@@ -392,14 +393,8 @@ final class OutlineFlatWalls
      * The matrix of the sheet of a layer: its near layer in the plane of the form and its far one a slab behind (away from the viewer), so the outline starts where the image does. An opaque
      * image hides it (it runs under the image, and no gap is left at its edge); a translucent one is cut to the ring.
      */
-    private static Matrix4f behind(Matrix4f matrix)
+    private static FlatMesh.Placed behind(Matrix4f matrix, FlatMesh surface)
     {
-        return new Matrix4f(matrix).translate(0F, 0F, (frontOf(matrix) ? -1F : 1F) * SHEET);
-    }
-
-    /** The matrix of the walls of a layer: the plane of the form, which is the middle of the walls (they reach half the width to each side). */
-    private static Matrix4f walls(Matrix4f matrix, float grow)
-    {
-        return matrix;
+        return surface.at(matrix, (frontOf(matrix) ? -1F : 1F) * SHEET);
     }
 }

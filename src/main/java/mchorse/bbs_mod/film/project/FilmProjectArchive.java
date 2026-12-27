@@ -22,6 +22,7 @@ import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.Enumeration;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -39,20 +40,24 @@ public final class FilmProjectArchive
     private FilmProjectArchive()
     {}
 
-    public static void write(Path destination, MapType film, Path assets, String name) throws IOException
+    public static List<String> write(Path destination, MapType film, Path assets, String name) throws IOException
     {
-        write(destination, film, ProjectAssetSource.directory(assets), name);
+        return write(destination, film, ProjectAssetSource.directory(assets), name);
     }
 
-    public static void write(Path destination, MapType film, ProjectAssetSource assets, String name) throws IOException
+    public static List<String> write(Path destination, MapType film, ProjectAssetSource assets, String name) throws IOException
     {
-        write(destination, film, assets, name, null);
+        return write(destination, film, assets, name, null);
     }
 
-    /** @param world the baked world to add (its schematic is declared as an asset, its section goes in the manifest), or null */
-    public static void write(Path destination, MapType film, ProjectAssetSource assets, String name, WorldBundle world) throws IOException
+    /**
+     * @param world the baked world to add (its schematic is declared as an asset, its section goes in the manifest), or null
+     * @return the files the film needs that were not found, empty when the project is complete
+     */
+    public static List<String> write(Path destination, MapType film, ProjectAssetSource assets, String name, WorldBundle world) throws IOException
     {
-        Set<String> files = new HashSet<>(new ProjectDependencies(assets).collect(film));
+        ProjectDependencies dependencies = new ProjectDependencies(assets);
+        Set<String> files = new HashSet<>(dependencies.collect(film));
 
         if (world != null && !files.add(world.path()))
         {
@@ -106,6 +111,8 @@ public final class FilmProjectArchive
         {
             Files.deleteIfExists(temporary);
         }
+
+        return dependencies.getMissing();
     }
 
     private static void put(ZipOutputStream zip, String name, byte[] bytes) throws IOException

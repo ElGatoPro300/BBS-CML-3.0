@@ -34,11 +34,14 @@ public class UIRenderingContext
 
     public void executeRunnables()
     {
-        for (Runnable runnable : this.runnables)
+        /* One of them can ask for another, which goes after the next frame */
+        List<Runnable> runnables = this.runnables;
+
+        this.runnables = new ArrayList<>();
+
+        for (Runnable runnable : runnables)
         {
             runnable.run();
         }
-
-        this.runnables.clear();
     }
 }

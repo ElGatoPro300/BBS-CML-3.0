@@ -1,14 +1,18 @@
 package mchorse.bbs_mod.modifiers.array;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
+import mchorse.bbs_mod.modifiers.runtime.ModifierGate;
+import mchorse.bbs_mod.modifiers.runtime.ModifierTimeline;
 import mchorse.bbs_mod.modifiers.trail.CopyEnvironment;
 import mchorse.bbs_mod.modifiers.trail.CopyNesting;
 import mchorse.bbs_mod.modifiers.trail.CopyVariables;
@@ -34,6 +38,11 @@ import java.util.function.DoubleFunction;
  */
 public class ArrayModifier extends GeneratorModifier
 {
+    /** The parameters that place the copies: with keys on them the past of a copy changes with the present. */
+    private static final List<String> PLACE_PARAMS = List.of(
+        "relative_x", "relative_y", "relative_z", "constant_x", "constant_y", "constant_z", "offset_space", "object_replay", "object_mode", "object_member"
+    );
+
     private static final float LIMIT = 1000000F;
 
     /** {@link ArrayFitType} index. A float so a key can hold it (the keyed values are read as floats). */
@@ -152,14 +161,12 @@ public class ArrayModifier extends GeneratorModifier
      */
     public double master(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
-        if (this.isMuted() || !this.keyedFlag(context, maps, "enabled", tick, this.enabled.get()))
+        if (!ModifierGate.open(this, context, maps, tick))
         {
             return 0D;
         }
 
-        double envelope = this.keyedFloat(context, maps, "envelope", tick, this.envelope.get());
-
-        return Double.isNaN(envelope) ? 1D : Math.max(0D, Math.min(1D, envelope));
+        return this.envelopeAt(context, maps, tick);
     }
 
     /**
@@ -224,26 +231,16 @@ public class ArrayModifier extends GeneratorModifier
     @Override
     public ModifierScope scope(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
-        ModifierScope stored = this.targetFilter.getScope();
-
-        if (maps == null || context == ModifierKeyframeContext.FORM_DEFAULTS || (stored != ModifierScope.FORM && stored != ModifierScope.LIMB))
-        {
-            return stored;
-        }
-
-        String id = this.instanceId.get();
-        float epsilon = ModifierScopeWeights.applyEpsilon();
-        boolean form = ModifierScopeWeights.resolveForm(context, maps, id, tick, this.targetFilter) > epsilon;
-        boolean limb = ModifierScopeWeights.resolveLimb(context, maps, id, tick, this.targetFilter) > epsilon;
-
-        return form != limb ? (limb ? ModifierScope.LIMB : ModifierScope.FORM) : stored;
+        return ModifierScopeWeights.scope(context, maps, this.instanceId.get(), tick, this.targetFilter);
     }
 
     @Override
     public boolean drawsCopies(List<Modifier> ordered, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
-        return this.master(context, maps, tick) > 0D
-            && (this.settings(context, maps, tick).fitType() == ArrayFitType.FIT_LENGTH || this.settings(context, maps, tick).count() > 1);
+        float own = ModifierTimeline.of(ordered, context, maps).timeOf(TimeTarget.ANY, tick, this);
+
+        return this.master(context, maps, own) > 0D
+            && (this.settings(context, maps, own).fitType() == ArrayFitType.FIT_LENGTH || this.settings(context, maps, own).count() > 1);
     }
 
     /** The size of the form and the offset object come from the adapter; without them the level uses 1 block and no object. */
@@ -258,20 +255,23 @@ public class ArrayModifier extends GeneratorModifier
         CopyEnvironment environment
     )
     {
-        ArraySettings settings = withMaster(this.settings(context, maps, tick), this.master(context, maps, tick));
+        /* The keyed parameters of an Array read the time of the Steps above it, as the ones of a Trail do */
+        float own = ModifierTimeline.of(ordered, context, maps).timeOf(TimeTarget.ANY, tick, this);
+        ArraySettings settings = withMaster(this.settings(context, maps, own), this.master(context, maps, own));
         ArrayHost host = this.host(
             firstTick,
             environment == null ? null : environment.formSize(),
-            environment == null || environment.objects() == null ? null : environment.objects().of(this, context, maps, tick),
+            environment == null || environment.objects() == null ? null : environment.objects().of(this, context, maps, own),
             (instance, at) -> ModifierRuleEvaluator.evaluate(ordered, instance, context, maps, at.floatValue())
         );
         /* The poses of the copies run behind the present by their lag: the history has to reach back that far */
-        double window = (ArrayPlanner.count(settings, host, tick) - 1) * settings.delay();
+        double window = (ArrayPlanner.count(settings, host, own) - 1) * settings.delay();
 
         /* Where the copy k is relative to the form at a time: the step (which an object offset moves) applied k times, in the world axes */
         double[] size = host.formSize();
-        int count = ArrayPlanner.count(settings, host, tick);
+        int count = ArrayPlanner.count(settings, host, own);
         boolean world = settings.space() != ArraySpace.LOCAL;
+        Object steady = this.placeKey(ordered, maps, settings, size);
         CopyNesting.Motion motion = new CopyNesting.Motion()
         {
             @Override
@@ -292,9 +292,45 @@ public class ArrayModifier extends GeneratorModifier
             {
                 return !world;
             }
+
+            @Override
+            public Object key(int copy)
+            {
+                return steady == null || copy >= count ? null : List.of(steady, copy);
+            }
         };
 
-        return new CopyNesting.Level(ArrayPlanner.of(settings, host), window, host.objectOffset(tick) == null ? null : motion, null);
+        return new CopyNesting.Level(ArrayPlanner.of(settings, host), window, host.objectOffset(own) == null ? null : motion, null);
+    }
+
+    /**
+     * What the places of the copies depend on besides the time, or {@code null} when they are not the same function of it from one frame to the next:
+     * something that places them has keys or a rule, or the object is a limb, which is read as it is drawn now.
+     */
+    private Object placeKey(List<Modifier> ordered, ModifierKeyframeMaps maps, ArraySettings settings, double[] size)
+    {
+        String id = this.instanceId.get();
+
+        for (String param : PLACE_PARAMS)
+        {
+            if (maps != null && maps.varies(ModifierKeyframePaths.path(id, param)))
+            {
+                return null;
+            }
+        }
+
+        boolean members = ArrayObjectMode.fromIndex(Math.round(this.objectMode.get())) == ArrayObjectMode.MEMBERS || maps != null && maps.decides(ModifierKeyframePaths.path(id, "object_mode"));
+        boolean limb = members && (!this.objectMember.get().isEmpty() || maps != null && maps.decides(ModifierKeyframePaths.path(id, "object_member")));
+
+        if (limb || ModifierRuleEvaluator.targets(ordered, id))
+        {
+            return null;
+        }
+
+        return List.of(
+            id, this.objectReplay.get(), settings.space(), size[0], size[1], size[2], settings.relativeX(), settings.relativeY(), settings.relativeZ(),
+            settings.constantX(), settings.constantY(), settings.constantZ()
+        );
     }
 
     @Override

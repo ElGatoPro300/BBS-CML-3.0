@@ -60,6 +60,7 @@
         { "name": "GradientPos0", "type": "float", "count": 4, "values": [ 0.0, 0.5, 0.25, 0.75 ] },
         { "name": "GradientPos1", "type": "float", "count": 4, "values": [ 0.125, 0.625, 0.375, 0.875 ] },
         { "name": "GradientCount", "type": "int", "count": 1, "values": [ 2 ] },
-        { "name": "GradientRow", "type": "float", "count": 4, "values": [ 0.0, 1.0, 0.0, 0.0 ] }
+        { "name": "GradientRow", "type": "float", "count": 4, "values": [ 0.0, 1.0, 0.0, 0.0 ] },
+        { "name": "PlainUv", "type": "int", "count": 1, "values": [ 0 ] }
     ]
 }

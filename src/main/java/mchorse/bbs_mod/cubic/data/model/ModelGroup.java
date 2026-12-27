@@ -9,6 +9,8 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.pose.Pose;
+import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Matrix4f;
@@ -34,6 +36,8 @@ public class ModelGroup implements IMapSerializable, RigBone
     public boolean armorOpacity;
     /** Draws only this piece of the limb (a cube; the meshes together are the last one); -1 draws all of it. Used by the soft queue. */
     public int piece = -1;
+    /** The pieces of the limb in the order they are drawn when they are see-through, all of them at once; {@code null} for the one they have. Used by the soft queue. */
+    public int[] order;
     public Color color = new Color().set(1F, 1F, 1F);
     public Transform initial = new Transform();
     public Transform current = new Transform();
@@ -42,13 +46,19 @@ public class ModelGroup implements IMapSerializable, RigBone
     public Vector3f offset;
     /** The angle the pose adds to the joint inside the limb, in degrees. */
     public final Vector3f bend = new Vector3f();
+    /** What the geometry modifiers do to the limb in the draw in course, or {@code null}. Only the draws that show its faces take it. */
+    public GroupShape shape;
     /** How the limb bends, or {@code null} when it does not. */
     public BoneBend joint;
     /** Whether an importer split this group from its parent (by material): it is a part of that limb and bends as it does. */
     public boolean limbPart;
+    /** Whether both sides of its faces are drawn, in a model that hides the back ones. */
+    public boolean doubleSided;
     /** Whether this bone goes with the half of its parent that moves when the parent bends. */
     public boolean followsBend = true;
-    /** What the file of the model says about the two above, for a bone the config says nothing about. */
+    /** The bone above this one whose joint bends the geometry of this one, which has no joint of its own, or {@code null}. */
+    public ModelGroup bendLimb;
+    /** What the file of the model says about the joint and what follows it, for a bone the config says nothing about. */
     public BoneBend importedJoint;
     public boolean importedFollow = true;
 
@@ -57,9 +67,14 @@ public class ModelGroup implements IMapSerializable, RigBone
         this.id = id;
     }
 
-    /** The group whose joint and pivot shape this one: itself, or the limb it is a part of. */
+    /** The group whose joint and pivot shape this one: itself, the limb it is a part of or the one that bends its geometry. */
     public ModelGroup getLimb()
     {
+        if (this.isBentFromAbove())
+        {
+            return this.bendLimb;
+        }
+
         return this.limbPart && this.parent != null ? this.parent.getLimb() : this;
     }
 
@@ -136,6 +151,69 @@ public class ModelGroup implements IMapSerializable, RigBone
             .scale(16F);
     }
 
+    private boolean isBentFromAbove()
+    {
+        return this.bendLimb != null && this.joint == null && !this.limbPart;
+    }
+
+    /** Whether every bone between the limb and this one goes with the half that moves. */
+    private boolean wentWithLimb()
+    {
+        for (ModelGroup group = this.parent; group != null && group != this.bendLimb; group = group.parent)
+        {
+            if (!group.followsBend)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** What the bone does by itself, in the space of the vertices of the model (blocks). */
+    private Matrix4f createLocalMatrix(boolean posed)
+    {
+        Transform transform = posed ? this.current : this.initial;
+        Vector3f pivot = transform.pivot;
+        Matrix4f matrix = new Matrix4f();
+
+        if (posed && this.offset != null)
+        {
+            matrix.translate(this.offset);
+        }
+
+        return matrix
+            .translate(-(transform.translate.x - pivot.x) / 16F, (transform.translate.y - pivot.y) / 16F, (transform.translate.z - pivot.z) / 16F)
+            .translate(pivot.x / 16F, pivot.y / 16F, pivot.z / 16F)
+            .rotate(posed ? this.evaluatedRotation() : transform.createRotationDegrees())
+            .scale(transform.scale)
+            .translate(-pivot.x / 16F, -pivot.y / 16F, -pivot.z / 16F);
+    }
+
+    /**
+     * The bones between this one and the limb went whole with the half that moves. That turn is taken back from the geometry,
+     * which the joint bends point by point; it is done before the pose of this bone, so it goes through it.
+     */
+    private Matrix4f createStraightMatrix(boolean posed)
+    {
+        Matrix4f bend = this.wentWithLimb() ? this.createBendMatrix(this.createDeformer(posed)) : null;
+
+        if (bend == null)
+        {
+            return null;
+        }
+
+        Matrix4f local = this.createLocalMatrix(posed);
+
+        /* A bone scaled to nothing */
+        if (Math.abs(local.determinant()) < 0.000001F)
+        {
+            return null;
+        }
+
+        return new Matrix4f(local).mul(bend.invert()).mul(local.invert());
+    }
+
     /** The turn the bend of the parent gives to this bone, or {@code null}. A part of a limb is deformed with it instead. */
     public Matrix4f createParentBendMatrix()
     {
@@ -145,6 +223,11 @@ public class ModelGroup implements IMapSerializable, RigBone
     /** @param posed {@code false} for the bend the parent has at rest */
     public Matrix4f createParentBendMatrix(boolean posed)
     {
+        if (this.isBentFromAbove())
+        {
+            return this.createStraightMatrix(posed);
+        }
+
         return this.parent == null || this.limbPart || !this.followsBend ? null : this.parent.createBendMatrix(this.parent.createDeformer(posed));
     }
 
@@ -225,17 +308,42 @@ public class ModelGroup implements IMapSerializable, RigBone
         this.offset = offset;
     }
 
+    /**
+     * What a pose does to how the bone looks. The groups that an importer made of the same limb take it too, unless the pose
+     * names them.
+     */
+    public void applyLook(PoseTransform transform, Pose pose)
+    {
+        this.visible &= transform.visible;
+        this.lighting = transform.lighting;
+        this.noshadingOpacity = transform.noshadingOpacity;
+        this.armorOpacity = transform.armorOpacity;
+        this.color.copy(transform.color);
+
+        for (ModelGroup child : this.children)
+        {
+            if (child.limbPart && !pose.transforms.containsKey(child.id))
+            {
+                child.applyLook(transform, pose);
+            }
+        }
+    }
+
     public void reset()
     {
+        /* The copies of a Trail hide some, and every form that is drawn with the model shares it */
+        this.visible = true;
         this.lighting = 0F;
         this.noshadingOpacity = false;
         this.armorOpacity = false;
         this.piece = -1;
+        this.order = null;
         this.color.set(1F, 1F, 1F);
         this.current.copy(this.initial);
         this.orient = null;
         this.offset = null;
         this.bend.zero();
+        this.shape = null;
     }
 
     @Override

@@ -166,7 +166,8 @@ public final class PostProcessShaderHelper
             tempTex.setWrap(GL12.GL_CLAMP_TO_EDGE);
         }
 
-        fb.beginRead();
+        /* beginRead() only binds the texture of the framebuffer, and the copy reads whatever framebuffer was bound last */
+        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, fb.fbo);
         tempTex.bind();
 
         if (tempTex.width != fbW || tempTex.height != fbH)

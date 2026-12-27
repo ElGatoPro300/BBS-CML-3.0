@@ -87,7 +87,7 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
     {
         LimbReach reach = this.reach(target, env);
         /* In the Limb scope a mask that names no limb here covers nothing: it weighs 0 instead of dropping out, which would leave its effects on the whole form */
-        boolean nowhere = reach.isNone() && this.active(env) && this.targetFilter.getScope() == ModifierScope.LIMB;
+        boolean nowhere = reach.isNone() && this.targetFilter.getScope() == ModifierScope.LIMB;
 
         if ((reach.isNone() && !nowhere) || this.colorTargets.get().isEmpty())
         {

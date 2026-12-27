@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline;
 
+import mchorse.bbs_mod.modifiers.geometry.CutQuads;
 import mchorse.bbs_mod.modifiers.outlinepercube.CubeBoxes;
 import mchorse.bbs_mod.modifiers.outlinepercube.QuadCubes;
 
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 
 /**
  * The marks of the cubes of a layer the game draws, for an outline that goes around every cube: a mob, a block, an item or an armor comes to the mask as the
@@ -67,8 +69,11 @@ final class OutlineLayerCubes
         this.index += 1;
     }
 
-    /** @return the marks of a buffer, or {@code null} when it has no cubes: a text, or something that is not made of quads */
-    Marks of(OutlineCaptureGroup.Entry entry, BuiltBuffer buffer)
+    /**
+     * @param cuts the quads that were cut to make the ones of the buffer, or {@code null}
+     * @return the marks of a buffer, or {@code null} when it has no cubes: a text, or something that is not made of quads
+     */
+    Marks of(OutlineCaptureGroup.Entry entry, BuiltBuffer buffer, CutQuads cuts)
     {
         BuiltBuffer.DrawParameters parameters = buffer.getDrawParameters();
         VertexFormat format = parameters.format();
@@ -80,11 +85,23 @@ final class OutlineLayerCubes
             return null;
         }
 
+        if (cuts != null && cuts.total() == quads)
+        {
+            Marks whole = this.of(entry, cuts::corners, cuts.count());
+
+            return new Marks(cuts.spread(whole.quads()), whole.base());
+        }
+
+        return this.of(entry, () -> cornersOf(buffer, format, quads), quads);
+    }
+
+    private Marks of(OutlineCaptureGroup.Entry entry, Supplier<float[]> corners, int quads)
+    {
         boolean layers = entry.cubes.layers();
 
         if (this.mesh == null)
         {
-            QuadCubes cubes = new QuadCubes(cornersOf(buffer, format, quads), quads, this.facing);
+            QuadCubes cubes = new QuadCubes(corners.get(), quads, this.facing);
 
             return new Marks(number(cubes, entry.boxes, layers, () -> entry.view.reserveCubes(1) + 1), 0);
         }
@@ -96,7 +113,7 @@ final class OutlineLayerCubes
         if (kept == null || kept.quads().length != quads)
         {
             int[] count = {0};
-            int[] marks = number(new QuadCubes(cornersOf(buffer, format, quads), quads, this.facing), new CubeBoxes(), layers, () -> ++count[0]);
+            int[] marks = number(new QuadCubes(corners.get(), quads, this.facing), new CubeBoxes(), layers, () -> ++count[0]);
 
             kept = new Kept(marks, count[0]);
             buffers.put(key, kept);

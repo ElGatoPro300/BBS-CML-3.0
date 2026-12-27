@@ -14,6 +14,8 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.util.math.MatrixStack;
 
+import org.joml.Matrix4f;
+
 import java.util.List;
 import java.util.function.Function;
 
@@ -79,6 +81,21 @@ public final class GroupApplication
                 }
             }
         }
+    }
+
+    /** The transforms of the groups as one matrix, or {@code null} for a replay at the root. */
+    public static Matrix4f transform(Replay replay, float tick)
+    {
+        if (ancestors(replay).isEmpty())
+        {
+            return null;
+        }
+
+        MatrixStack stack = new MatrixStack();
+
+        applyTransforms(stack, replay, tick);
+
+        return stack.peek().getPositionMatrix();
     }
 
     /** Combines ancestor group {@code shadow_size} keyframes onto a member's shadow radius along X. */

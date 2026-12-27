@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.runtime;
 
+import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
@@ -205,16 +206,14 @@ public final class ModifierChannelOverlay
     }
 
     /**
-     * Resolve enabled / envelope / amount / scope mul / wave sample for a Shake
+     * Resolve envelope / amount / scope mul / wave sample for a Shake
      * instance under a channel-overlay scope. Shared by Replay and Clip walkers.
      *
-     * @return {@code null} when disabled or strength ~0
+     * @return {@code null} when the strength is ~0
      */
     public static ModifierReplayShakeSample resolveShakeSample(
         ShakeModifier shake,
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        float tick
+        ModifierEnv env
     )
     {
         if (shake == null)
@@ -222,28 +221,15 @@ public final class ModifierChannelOverlay
             return null;
         }
 
+        ModifierKeyframeContext context = env.keyContext();
+        ModifierKeyframeMaps maps = env.maps();
+        float tick = env.tick();
         String instanceId = shake.instanceId.get();
-        boolean enabled = !shake.isMuted() && ModifierParamResolver.resolveBooleanHost(
-            context, maps, instanceId, "enabled", tick, shake.enabled.get()
-        );
-
-        if (!enabled)
-        {
-            return null;
-        }
-
-        float envelope = ModifierParamResolver.resolveFloatHost(
-            context, maps, instanceId, "envelope", tick, shake.envelope.get()
-        );
+        float envelope = shake.strengthAt(env);
 
         if (envelope <= 0F)
         {
             return null;
-        }
-
-        if (envelope > 1F)
-        {
-            envelope = 1F;
         }
 
         float amount = ModifierParamResolver.resolveFloatHost(

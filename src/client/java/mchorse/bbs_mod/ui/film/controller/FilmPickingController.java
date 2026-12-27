@@ -97,6 +97,7 @@ public class FilmPickingController implements GizmoViewport
     private final GizmoInteraction gizmo = new GizmoInteraction(this);
     private WorldRenderContext worldRenderContext;
     private ReplayGizmoTransform replayTransform;
+    private CameraGizmoTransform cameraTransform;
     private final Map<IEntity, Integer> altPickingColors = new IdentityHashMap<>();
     /** Armed by a widget that wants a replay: the view then highlights replays as with Alt, and a click gives the one under the mouse. */
     private Consumer<Replay> pickRequest;
@@ -141,6 +142,16 @@ public class FilmPickingController implements GizmoViewport
     private FilmPovHandEditor hands()
     {
         return this.host.panel().getController().handEditor;
+    }
+
+    private FilmCameraRig rig()
+    {
+        return this.host.panel().getCameraRig();
+    }
+
+    private boolean isMainView()
+    {
+        return !(this instanceof ViewPickingController);
     }
 
     protected PovHandEditScene handScene()
@@ -200,6 +211,11 @@ public class FilmPickingController implements GizmoViewport
 
         if (this.canUseGizmo() && (this.gizmo.mouseClickedHandle(context)
             || (!Window.isCtrlPressed() && !Window.isShiftPressed() && this.gizmo.mouseClickedSphere(context))))
+        {
+            return true;
+        }
+
+        if (this.rig().click(context, this.getGizmoArea(), this.isMainView()))
         {
             return true;
         }
@@ -265,6 +281,11 @@ public class FilmPickingController implements GizmoViewport
             return this.hands().startGizmo(this.handScene(), this.handCamera(), this.getGizmoArea(), context, stencilIndex);
         }
 
+        if (this.rig().hasGizmo(this.isMainView()))
+        {
+            return this.startCameraGizmo(context, stencilIndex);
+        }
+
         if (this.host.panel().getController().isReplayGizmoActive())
         {
             if (this.host.panel().isRunning())
@@ -296,10 +317,35 @@ public class FilmPickingController implements GizmoViewport
         return drag != null && Gizmo.INSTANCE.start(stencilIndex, context.mouseX, context.mouseY, transform, drag);
     }
 
+    private boolean startCameraGizmo(UIContext context, int stencilIndex)
+    {
+        if (this.host.panel().isRunning())
+        {
+            this.host.panel().togglePlayback();
+        }
+
+        this.clearReplayTransform();
+        this.cameraTransform = new CameraGizmoTransform(this.host, this.rig(), this.rig().findClip());
+        /* Invisible for the same reason as the transform of the replay */
+        this.cameraTransform.setVisible(false);
+
+        GizmoDrag drag = new FilmGizmoDrag(this.host, this.worldRenderContext).buildCamera(this.cameraTransform.getStart().angle);
+
+        if (drag != null && Gizmo.INSTANCE.start(stencilIndex, context.mouseX, context.mouseY, this.cameraTransform, drag))
+        {
+            return true;
+        }
+
+        this.clearReplayTransform();
+
+        return false;
+    }
+
     private void clearReplayTransform()
     {
         /* Adapter is never panel-mounted; nulling is enough. */
         this.replayTransform = null;
+        this.cameraTransform = null;
     }
 
     private boolean canUseGizmo()
@@ -308,6 +354,12 @@ public class FilmPickingController implements GizmoViewport
         {
             return UIBaseMenu.shouldRenderAxes() && !Window.isAltPressed()
                 && this.hands().currentTarget(this.handScene(), this.handCamera()) != null;
+        }
+
+        if (this.rig().hasGizmo(this.isMainView()))
+        {
+            return UIBaseMenu.shouldRenderAxes() && !Window.isAltPressed() && this.pickRequest == null
+                && !this.host.panel().isFlying() && !this.host.actorControl().isControlling();
         }
 
         return UIBaseMenu.shouldRenderAxes() && !Window.isAltPressed() && this.pickRequest == null
@@ -642,7 +694,10 @@ public class FilmPickingController implements GizmoViewport
 
         IEntity entity = this.host.currentEntity();
 
-        if ((entity == null || (this.host.getPovMode() == UIFilmController.CAMERA_MODE_FIRST_PERSON && entity == this.host.currentEntity())) && !altPressed)
+        boolean actor = entity != null && this.host.getPovMode() != UIFilmController.CAMERA_MODE_FIRST_PERSON;
+        boolean camera = !altPressed && UIBaseMenu.shouldRenderAxes() && this.rig().hasGizmo(this.isMainView());
+
+        if (!actor && !altPressed && !camera)
         {
             this.stencil.clearPicking();
             return;
@@ -678,7 +733,7 @@ public class FilmPickingController implements GizmoViewport
                         .relative(replay.isCameraRelative()));
                 }
             }
-            else
+            else if (actor)
             {
                 Replay replay = this.host.panel().replayEditor.getReplay();
                 Pair<String, TransformSpace> bone = this.host.getBone();
@@ -693,6 +748,11 @@ public class FilmPickingController implements GizmoViewport
                     .bone(bone == null || !UIBaseMenu.shouldRenderAxes() ? null : bone.a, bone != null && bone.b.placesOnOwnFrame())
                     .space(bone == null ? TransformSpace.LOCAL : bone.b)
                     .view(this.host.panel().lastView));
+            }
+
+            if (camera)
+            {
+                this.rig().renderGizmo(renderContext, this.stencilMap);
             }
 
             int x = (int) ((context.mouseX - viewport.x) / (float) viewport.w * mainTexture.width);

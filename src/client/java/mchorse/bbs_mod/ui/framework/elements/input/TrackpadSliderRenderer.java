@@ -102,7 +102,7 @@ final class TrackpadSliderRenderer
             }
             else
             {
-                this.trackpad.setValueAndNotify(newValue);
+                this.trackpad.dragTo(context, newValue);
             }
         }
     }

@@ -10,7 +10,6 @@ import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -26,8 +25,6 @@ import java.util.Map;
  */
 public final class OutlineTextContour
 {
-    private static final int[] ORDER = {0, 1, 2, 0, 2, 3};
-
     private OutlineTextContour()
     {}
 
@@ -60,21 +57,16 @@ public final class OutlineTextContour
     private static BuiltBuffer buffer(List<Quad> quads, Matrix4f matrix)
     {
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
-        Vector3f position = new Vector3f();
+        OutlineTextMesh mesh = OutlineTextMesh.of(quads, matrix);
 
-        for (Quad quad : quads)
+        for (int i = 0; i < mesh.count; i++)
         {
-            for (int corner : ORDER)
-            {
-                matrix.transformPosition(position.set(quad.x()[corner], quad.y()[corner], 0F));
-
-                builder.vertex(position.x, position.y, position.z)
-                    .color(255, 255, 255, 255)
-                    .texture(quad.u()[corner], quad.v()[corner])
-                    .overlay(OutlineImmediateLayers.OVERLAY)
-                    .light(0)
-                    .normal(0F, 0F, 1F);
-            }
+            builder.vertex(mesh.positions[i * 3], mesh.positions[i * 3 + 1], mesh.positions[i * 3 + 2])
+                .color(255, 255, 255, 255)
+                .texture(mesh.uvs[i * 2], mesh.uvs[i * 2 + 1])
+                .overlay(OutlineImmediateLayers.OVERLAY)
+                .light(0)
+                .normal(0F, 0F, 1F);
         }
 
         return builder.endNullable();

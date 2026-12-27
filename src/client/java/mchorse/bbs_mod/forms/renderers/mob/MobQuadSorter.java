@@ -64,6 +64,11 @@ public final class MobQuadSorter implements AutoCloseable
         return sorter == null ? real : sorter.recorderFor(real);
     }
 
+    public static boolean isActive()
+    {
+        return ACTIVE.get() != null;
+    }
+
     /** Writes what the active sorter has recorded, if there is one. */
     public static void flushActive()
     {

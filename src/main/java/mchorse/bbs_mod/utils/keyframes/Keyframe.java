@@ -8,6 +8,7 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.interps.Interpolation;
 import mchorse.bbs_mod.utils.interps.Interpolations;
+import mchorse.bbs_mod.utils.keyframes.curves.KeyedComponents;
 import mchorse.bbs_mod.utils.keyframes.curves.KeyframeCurves;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 
@@ -42,6 +43,8 @@ public class Keyframe <T> extends BaseValue
     private boolean detached;
     private final Interpolation interp = new Interpolation("interp", Interpolations.MAP);
     public final KeyframeCurves curves = new KeyframeCurves();
+    /** The components of a transform or a pose this keyframe holds; keyframes of anything else hold their value. */
+    public final KeyedComponents keys = new KeyedComponents();
 
     private final IKeyframeFactory<T> factory;
 
@@ -298,6 +301,7 @@ public class Keyframe <T> extends BaseValue
         this.value = this.factory.copy(keyframe.value);
         this.interp.copy(keyframe.interp);
         this.curves.copy(keyframe.curves);
+        this.keys.copy(keyframe.keys);
         this.shape = keyframe.shape;
         this.color = keyframe.color;
         this.noshadingOpacity = keyframe.noshadingOpacity;
@@ -335,7 +339,8 @@ public class Keyframe <T> extends BaseValue
                 && Objects.equals(this.ry_m, kf.ry_m)
                 && this.duration == kf.duration
                 && Objects.equals(this.interp, kf.interp)
-                && Objects.equals(this.curves, kf.curves);
+                && Objects.equals(this.curves, kf.curves)
+                && this.keys.equals(kf.keys);
         }
 
         return false;
@@ -350,6 +355,7 @@ public class Keyframe <T> extends BaseValue
         data.put("value", this.factory.toData(this.value));
 
         if (!this.curves.isEmpty()) data.put("curves", this.curves.toData());
+        if (!this.keys.isAll()) data.put("keys", this.keys.toData());
 
         if (this.duration != 0F) data.putFloat("duration", this.duration);
         if (this.interp.getInterp() != Interpolations.LINEAR) data.put("interp", this.interp.toData());
@@ -396,6 +402,7 @@ public class Keyframe <T> extends BaseValue
         this.color = null;
         this.noshadingOpacity = false;
         this.curves.removeAll();
+        this.keys.fromData(map.get("keys"));
 
         if (map.has("curves")) this.curves.fromData(map.get("curves"));
 

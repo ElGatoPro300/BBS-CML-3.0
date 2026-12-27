@@ -12,6 +12,7 @@ import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import io.netty.util.collection.IntObjectMap;
 
@@ -23,7 +24,7 @@ public final class AnchorKeyframeEdit
         public AnchorResolver.Source sample(float tick)
         {
             IEntity entity = this.entities.get(this.owner);
-            return new FilmAnchorSampler(this.film, tick, entity == null ? null : entity.getWorld());
+            return new FilmAnchorSampler(this.film, tick, entity == null ? null : entity.getWorld(), this.owner);
         }
     }
 
@@ -137,9 +138,8 @@ public final class AnchorKeyframeEdit
             return false;
         }
         Anchor next = new Anchor();
-        next.world = true;
         next.instant = true;
-        next.offset.set(result.matrix());
+        next.fix(result.matrix(), source.origin().add(result.matrix().getTranslation(new Vector3f())));
         keyframe.setValue(next, true);
         return true;
     }

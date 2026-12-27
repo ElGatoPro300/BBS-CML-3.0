@@ -10,6 +10,8 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.modifiers.motion.LiveMotion;
+import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.Dilation;
@@ -25,6 +27,8 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
+
+import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -115,16 +119,29 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
 
         matrices.push();
 
+        Matrix4f place = new Matrix4f(matrices.peek().getPositionMatrix());
+
         this.setupTransforms(state, matrices);
 
         RenderSystem.enableBlend();
-        RenderSystem.enableDepthTest();
 
         if (state.form != null)
         {
-            FormUtilsClient.render(state.form, new FormRenderingContext()
-                .set(FormRenderType.ENTITY, state.entity, matrices, light, state.overlay, state.tickDelta)
-                .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
+            if (state.actor != null)
+            {
+                LiveMotion.begin(state.form, state.actor, state.tickDelta, matrices, place);
+            }
+
+            try
+            {
+                FormUtilsClient.render(state.form, new FormRenderingContext()
+                    .set(FormRenderType.ENTITY, state.entity, matrices, light, state.overlay, state.tickDelta)
+                    .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
+            }
+            finally
+            {
+                MotionBakes.end(state.form);
+            }
         }
 
         RenderSystem.disableBlend();

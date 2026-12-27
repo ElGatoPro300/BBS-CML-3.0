@@ -3,7 +3,6 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
-import mchorse.bbs_mod.cubic.render.vao.BentVaos;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
@@ -16,6 +15,8 @@ import net.minecraft.client.util.math.MatrixStack;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
+
+import java.util.function.UnaryOperator;
 
 /**
  * The draw of the hull of the meshes of a group (the OBJ parts of a cubic model, see {@link OutlineMeshHull}) for one layer, as the walk of the shells of a cubic model draws the shell of its
@@ -86,11 +87,13 @@ final class OutlineMeshShellDraw
     /**
      * Draws the hull at a width with what the paint of the layer asks for (see {@link OutlineLayerPaint.ShellDraw}): the colors of the sides, the gradient by UV or by the colors of the vertices.
      * The hull keeps the winding of the mesh, so its front faces are culled and the inner ones show, as for the hull of a BOBJ mesh.
+     *
+     * @param follow gives the hull as the limb is now
      */
-    static void draw(OutlineMeshHull hull, ModelGroup group, float width, boolean walls, OutlineGradientPaint.Vertices painter, ShaderProgram program, MatrixStack stack, float r, float g, float b, float a, int light, int overlay, float[] faces)
+    static void draw(OutlineMeshHull hull, UnaryOperator<ModelVAO> follow, float width, boolean walls, OutlineGradientPaint.Vertices painter, ShaderProgram program, MatrixStack stack, float r, float g, float b, float a, int light, int overlay, float[] faces)
     {
         OutlineMeshHull.Shell shell = hull.shell(width);
-        ModelVAO vao = BentVaos.of(shell.vao(), group);
+        ModelVAO vao = follow.apply(shell.vao());
         OutlineGradientPaint.Vertices painted = faces == null ? painter : null;
         boolean byUv = painted != null && painted.byTexture();
         int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);

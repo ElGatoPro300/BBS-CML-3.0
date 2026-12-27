@@ -29,6 +29,7 @@ public class UIBodyPartEditor extends UIScrollView
 {
     public UIButton pick;
     public UIToggle useTarget;
+    public UIToggle hole;
     public UIBoneTreeList bone;
     public UISearchList<String> boneSearch;
     public UIIcon hiddenToggle;
@@ -79,6 +80,15 @@ public class UIBodyPartEditor extends UIScrollView
             }
         });
 
+        this.hole = new UIToggle(UIKeys.FORMS_EDITOR_HOLE, (b) ->
+        {
+            if (this.part != null)
+            {
+                this.part.hole.set(b.getValue());
+            }
+        });
+        this.hole.tooltip(UIKeys.FORMS_EDITOR_HOLE_TOOLTIP);
+
         this.bone = new UIBoneTreeList((l) ->
         {
             if (!l.isEmpty())
@@ -116,6 +126,7 @@ public class UIBodyPartEditor extends UIScrollView
         this.removeAll();
 
         this.useTarget.setValue(part.useTarget.get());
+        this.hole.setValue(part.hole.get());
         this.model = form instanceof ModelForm modelForm ? ModelFormRenderer.getModel(modelForm) : null;
 
         boolean hidesBones = this.model != null && !this.model.getEffectiveDisabledBones().isEmpty();
@@ -128,7 +139,7 @@ public class UIBodyPartEditor extends UIScrollView
         this.fillBones(form);
         this.bone.setCurrentScroll(part.bone.get());
 
-        UISection formSection = new UISection(UIKeys.FORMS_EDITOR_FORM, this.pick, this.useTarget);
+        UISection formSection = new UISection(UIKeys.FORMS_EDITOR_FORM, this.pick, this.useTarget, this.hole);
         this.add(formSection);
 
         if (!this.bone.getList().isEmpty())

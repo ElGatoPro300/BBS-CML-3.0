@@ -2,6 +2,8 @@ package mchorse.bbs_mod.film.converter.io;
 
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.converter.domain.FilmDetector;
+import mchorse.bbs_mod.film.converter.domain.bbs2.Bbs2FilmConverter;
+import mchorse.bbs_mod.film.converter.domain.fs.FsFilmConverter;
 import mchorse.bbs_mod.film.converter.domain.math.SecondaryRotationMigration;
 
 import java.io.IOException;
@@ -18,7 +20,7 @@ import java.util.Locale;
 import java.util.stream.Stream;
 
 /**
- * Scans all Minecraft worlds and the local BBS data folder for CML 2.0 films.
+ * Scans all Minecraft worlds and the local BBS data folder for the films of CML 2.0 and BBS FS.
  *
  * <p>Skips hidden/internal directories starting with {@code _} (such as backups).</p>
  */
@@ -32,13 +34,16 @@ public final class WorldFilmScanner
         String relativePath,
         String filmId,
         FilmDetector.Kind kind,
-        boolean hasSecondaryRotation
+        boolean hasSecondaryRotation,
+        boolean newerVersion
     )
     {}
 
     public record ScanResult(
         List<FilmEntry> legacyFilms,
         List<FilmEntry> ambiguousFilms,
+        List<FilmEntry> fsFilms,
+        List<FilmEntry> bbs2Films,
         int modernCount,
         int invalidCount,
         int worldsScanned
@@ -46,7 +51,8 @@ public final class WorldFilmScanner
     {
         public int totalConvertible(boolean includeAmbiguous)
         {
-            return this.legacyFilms.size() + (includeAmbiguous ? this.ambiguousFilms.size() : 0);
+            return this.legacyFilms.size() + this.fsFilms.size() + this.bbs2Films.size()
+                + (includeAmbiguous ? this.ambiguousFilms.size() : 0);
         }
 
         public boolean hasSecondaryRotation(boolean includeAmbiguous)
@@ -81,6 +87,8 @@ public final class WorldFilmScanner
     {
         List<FilmEntry> legacy = new ArrayList<>();
         List<FilmEntry> ambiguous = new ArrayList<>();
+        List<FilmEntry> fs = new ArrayList<>();
+        List<FilmEntry> bbs2 = new ArrayList<>();
         int[] counters = new int[3]; /* [0] modern, [1] invalid, [2] worldsScanned */
 
         if (gameFolder != null)
@@ -103,10 +111,9 @@ public final class WorldFilmScanner
                         if (Files.isDirectory(filmsRoot))
                         {
                             counters[2]++;
-                            Path backupRoot = worldDir.resolve("bbs").resolve(FilmConversionIO.BACKUP_FOLDER_NAME);
                             String worldName = worldDir.getFileName().toString();
 
-                            scanRoot(worldName, filmsRoot, backupRoot, legacy, ambiguous, counters);
+                            scanRoot(worldName, filmsRoot, legacy, ambiguous, fs, bbs2, counters);
                         }
                     }
                 }
@@ -122,15 +129,15 @@ public final class WorldFilmScanner
 
             if (Files.isDirectory(localFilms))
             {
-                Path backupRoot = dataDir.resolve(FilmConversionIO.BACKUP_FOLDER_NAME);
-
-                scanRoot("local", localFilms, backupRoot, legacy, ambiguous, counters);
+                scanRoot("local", localFilms, legacy, ambiguous, fs, bbs2, counters);
             }
         }
 
         return new ScanResult(
             Collections.unmodifiableList(legacy),
             Collections.unmodifiableList(ambiguous),
+            Collections.unmodifiableList(fs),
+            Collections.unmodifiableList(bbs2),
             counters[0],
             counters[1],
             counters[2]
@@ -140,9 +147,10 @@ public final class WorldFilmScanner
     private static void scanRoot(
         String scopeName,
         Path filmsRoot,
-        Path backupRoot,
         List<FilmEntry> legacy,
         List<FilmEntry> ambiguous,
+        List<FilmEntry> fs,
+        List<FilmEntry> bbs2,
         int[] counters
     )
     {
@@ -178,7 +186,7 @@ public final class WorldFilmScanner
                         return FileVisitResult.CONTINUE;
                     }
 
-                    classifyFile(scopeName, normalizedRoot, backupRoot, file, legacy, ambiguous, counters);
+                    classifyFile(scopeName, normalizedRoot, file, legacy, ambiguous, fs, bbs2, counters);
 
                     return FileVisitResult.CONTINUE;
                 }
@@ -191,10 +199,11 @@ public final class WorldFilmScanner
     private static void classifyFile(
         String scopeName,
         Path filmsRoot,
-        Path backupRoot,
         Path file,
         List<FilmEntry> legacy,
         List<FilmEntry> ambiguous,
+        List<FilmEntry> fs,
+        List<FilmEntry> bbs2,
         int[] counters
     )
     {
@@ -220,7 +229,10 @@ public final class WorldFilmScanner
             String rel = filmsRoot.relativize(file.toAbsolutePath().normalize()).toString().replace('\\', '/');
             String id = rel.replaceFirst("(?i)\\.(dat|json)$", "");
             boolean hasSecondary = SecondaryRotationMigration.hasSecondary(data);
-            FilmEntry entry = new FilmEntry(scopeName, filmsRoot, backupRoot, file, rel, id, kind, hasSecondary);
+            boolean newer = (kind == FilmDetector.Kind.FS && FsFilmConverter.version(data) > FsFilmConverter.KNOWN_VERSION)
+                || (kind == FilmDetector.Kind.BBS2 && Bbs2FilmConverter.version(data) > Bbs2FilmConverter.KNOWN_VERSION);
+            Path backupRoot = filmsRoot.resolveSibling(FilmConversionIO.backupFolder(kind));
+            FilmEntry entry = new FilmEntry(scopeName, filmsRoot, backupRoot, file, rel, id, kind, hasSecondary, newer);
 
             if (kind == FilmDetector.Kind.LEGACY)
             {
@@ -229,6 +241,14 @@ public final class WorldFilmScanner
             else if (kind == FilmDetector.Kind.AMBIGUOUS)
             {
                 ambiguous.add(entry);
+            }
+            else if (kind == FilmDetector.Kind.FS)
+            {
+                fs.add(entry);
+            }
+            else if (kind == FilmDetector.Kind.BBS2)
+            {
+                bbs2.add(entry);
             }
         }
         catch (Exception ignored)

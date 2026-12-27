@@ -9,9 +9,11 @@ import mchorse.bbs_mod.forms.renderers.mob.MobMotion;
 import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
+import mchorse.bbs_mod.modifiers.runtime.ModifierTimeline;
+import mchorse.bbs_mod.modifiers.runtime.ProceduralSplit;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.LivingEntity;
@@ -177,14 +179,15 @@ public final class StepLiveHold
         State state = renderer.stepLive;
         MinecraftClient client = MinecraftClient.getInstance();
 
-        if (!StepTimeline.hasStep(form.modifiers.getAllTyped()) || (living == client.player && client.options.getPerspective().isFirstPerson()))
+        ModifierTimeline timeline = ModifierTimeline.of(form.modifiers, null, ModifierKeyframeContext.FORM_DEFAULTS, null);
+
+        if (timeline.isEmpty() || (living == client.player && client.options.getPerspective().isFirstPerson()))
         {
             state.reset();
 
             return null;
         }
 
-        List<Modifier> stack = ModifierEvaluationOrder.merge(form.modifiers, null);
         float clock = living.age + partial;
         double[] drawn = drawn(living, partial);
         double[] offset = new double[3];
@@ -194,7 +197,9 @@ public final class StepLiveHold
 
         for (int i = 0; i < CHANNELS.length; i++)
         {
-            covered[i] = StepTimeline.channelCovered(stack, ModifierKeyframeContext.FORM_DEFAULTS, null, CHANNELS[i], clock);
+            TimeTarget channel = TimeTarget.channel(CHANNELS[i]);
+
+            covered[i] = timeline.covers(channel, clock);
 
             if (!covered[i])
             {
@@ -203,7 +208,7 @@ public final class StepLiveHold
                 continue;
             }
 
-            float stepped = StepTimeline.channelTime(stack, null, ModifierKeyframeContext.FORM_DEFAULTS, null, CHANNELS[i], clock);
+            float stepped = timeline.timeOf(channel, clock);
 
             if (!state.valid[i] || state.time[i] != stepped)
             {
@@ -227,8 +232,8 @@ public final class StepLiveHold
 
         /* The procedural animation of the form (the age, the limb swing and the partial tick the animators read) belongs to the Pose
          * group: it is held at the stepped time of the pose, apart from the position and the angles of the Movement group */
-        boolean motion = StepTimeline.proceduralCovered(stack, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
-        float poseTime = motion ? StepTimeline.proceduralTime(stack, null, ModifierKeyframeContext.FORM_DEFAULTS, null, "", null, clock) : clock;
+        boolean motion = timeline.covers(TimeTarget.PROCEDURAL, clock);
+        float poseTime = timeline.timeOf(TimeTarget.PROCEDURAL, clock);
         float partialHeld = partial;
 
         state.realPartial = partial;
@@ -271,11 +276,9 @@ public final class StepLiveHold
         }
 
         /* The frame of the animated textures follows the stepped time: the clock of the textures is shifted by the lag */
-        int textureShift = StepTimeline.texturesCovered(stack, ModifierKeyframeContext.FORM_DEFAULTS, null, clock)
-            ? (int) (Math.floor(StepTimeline.textureTime(stack, ModifierKeyframeContext.FORM_DEFAULTS, null, clock)) - Math.floor(clock))
-            : 0;
+        int textureShift = (int) (Math.floor(timeline.timeOf(TimeTarget.TEXTURES, clock)) - Math.floor(clock));
 
-        return new Plan(living, state, stack, covered, held, offset, angles, motion, motion ? poseTime : 0F, partialHeld, timeChannel, textureShift, groupsOf(form, stack, state, living, clock));
+        return new Plan(living, state, timeline, covered, held, offset, angles, motion, motion ? poseTime : 0F, partialHeld, timeChannel, textureShift, groupsOf(form, timeline, state, living, clock));
     }
 
     /**
@@ -283,7 +286,7 @@ public final class StepLiveHold
      * read here, before the entity is held at the time of the rest of the mob: the age is the floor of the time, the swing the one the entity had
      * when that step began (kept until the time changes), or the live one when the group is not stepped now.
      */
-    private static List<MobStepGroup> groupsOf(Form form, List<Modifier> stack, State state, LivingEntity living, float clock)
+    private static List<MobStepGroup> groupsOf(Form form, ModifierTimeline timeline, State state, LivingEntity living, float clock)
     {
         if (!(form instanceof MobForm))
         {
@@ -292,7 +295,7 @@ public final class StepLiveHold
             return List.of();
         }
 
-        StepTimeline.ProceduralSplit split = StepTimeline.proceduralSplit(stack, ModifierKeyframeContext.FORM_DEFAULTS, null, FormUtilsClient.getBones(form), clock);
+        ProceduralSplit split = ProceduralSplit.of(timeline, FormUtilsClient.getBones(form), clock);
 
         if (split.isUniform())
         {
@@ -328,7 +331,7 @@ public final class StepLiveHold
     {
         private final LivingEntity living;
         private final State state;
-        private final List<Modifier> stack;
+        private final ModifierTimeline timeline;
         private final boolean[] covered;
         private final double[] held;
         private final double[] offset;
@@ -340,12 +343,12 @@ public final class StepLiveHold
         private final int textureShift;
         private final List<MobStepGroup> groups;
 
-        private Plan(LivingEntity living, State state, List<Modifier> stack, boolean[] covered, double[] held, double[] offset, boolean angles, boolean motion, float leadTime, float partial, String timeChannel, int textureShift, List<MobStepGroup> groups)
+        private Plan(LivingEntity living, State state, ModifierTimeline timeline, boolean[] covered, double[] held, double[] offset, boolean angles, boolean motion, float leadTime, float partial, String timeChannel, int textureShift, List<MobStepGroup> groups)
         {
             this.groups = groups;
             this.living = living;
             this.state = state;
-            this.stack = stack;
+            this.timeline = timeline;
             this.covered = covered;
             this.held = held;
             this.offset = offset;
@@ -364,9 +367,9 @@ public final class StepLiveHold
         }
 
         /** The procedural time of the whole form and the bones that show another one, for the copies of a Trail (read at the time the Trail asks for the pose). */
-        public StepTimeline.ProceduralSplit split(Collection<String> bones, float time)
+        public ProceduralSplit split(Collection<String> bones, float time)
         {
-            return StepTimeline.proceduralSplit(this.stack, ModifierKeyframeContext.FORM_DEFAULTS, null, bones, time);
+            return ProceduralSplit.of(this.timeline, bones, time);
         }
 
         /** The position of the form on an axis: the held one when a Step holds it, the given drawn one otherwise. */
@@ -405,11 +408,11 @@ public final class StepLiveHold
             {
                 /* No movement held: the body shows a stepped pose (its procedural animation), if any */
                 return this.motion
-                    ? StepTimeline.proceduralTime(this.stack, trail, ModifierKeyframeContext.FORM_DEFAULTS, null, "", null, trailTime + 1F) - 1F
+                    ? this.timeline.timeOf(TimeTarget.PROCEDURAL, trailTime + 1F, trail) - 1F
                     : trailTime;
             }
 
-            return StepTimeline.channelTime(this.stack, trail, ModifierKeyframeContext.FORM_DEFAULTS, null, this.timeChannel, trailTime + 1F) - 1F;
+            return this.timeline.timeOf(TimeTarget.channel(this.timeChannel), trailTime + 1F, trail) - 1F;
         }
 
         /**
@@ -429,7 +432,7 @@ public final class StepLiveHold
         {
             /* All the Steps of the stack (also the ones after the Trail, which step what it draws), as the film reads the pose of the copies */
             float pose = this.motion
-                ? StepTimeline.proceduralTime(this.stack, null, ModifierKeyframeContext.FORM_DEFAULTS, null, "", null, trailTime + 1F) - 1F
+                ? this.timeline.timeOf(TimeTarget.PROCEDURAL, trailTime + 1F) - 1F
                 : trailTime;
 
             return pose - this.time(trailTime, trail);
@@ -438,7 +441,7 @@ public final class StepLiveHold
         /** How far behind the clock the stepped time can be (what a history of the past has to cover in addition). */
         public float lag(float clock, Modifier trail)
         {
-            return StepTimeline.leadLag(this.stack, trail, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
+            return this.timeline.lagOf(TimeTarget.ANY, clock, trail);
         }
 
         /** Puts the held values on the entity for the draw; call {@link Frame#restore()} in a {@code finally}. */

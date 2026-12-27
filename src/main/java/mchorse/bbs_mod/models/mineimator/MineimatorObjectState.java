@@ -65,6 +65,7 @@ public final class MineimatorObjectState
         return states;
     }
 
+    /** The values of a timeline at its first frame, in the axes of a model file. */
     private static JsonObject state(JsonObject timeline)
     {
         JsonObject state = timeline.has("default_values") ? timeline.getAsJsonObject("default_values").deepCopy() : new JsonObject();
@@ -76,6 +77,8 @@ public final class MineimatorObjectState
         {
             timeline.getAsJsonObject("keyframes").getAsJsonObject("0").entrySet().forEach(entry -> state.add(entry.getKey(), entry.getValue().deepCopy()));
         }
+
+        MineimatorAxes.toModel(state);
 
         return state;
     }

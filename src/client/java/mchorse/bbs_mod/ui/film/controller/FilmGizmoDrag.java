@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.ui.film.controller;
 
 import mchorse.bbs_mod.camera.Camera;
+import mchorse.bbs_mod.camera.CameraOrientation;
+import mchorse.bbs_mod.camera.data.Angle;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
@@ -152,6 +154,21 @@ final class FilmGizmoDrag
             this.entity.setPrevY(py);
             this.entity.setPrevZ(pz);
         }
+    }
+
+    /** The transform of the camera is in the axes of the world, only the handles follow the camera. */
+    public GizmoDrag buildCamera(Angle angle)
+    {
+        GizmoDrag drag = this.createViewportDrag();
+
+        if (drag != null)
+        {
+            drag.setJacobian(new Matrix3f());
+            drag.setRotateAxes(new Matrix3f());
+            drag.setFrameAxes(new Matrix4f().rotation(CameraOrientation.rotation(angle)), new Matrix4f());
+        }
+
+        return drag;
     }
 
     private GizmoDrag createViewportDrag()

@@ -102,7 +102,7 @@ final class BobjSoftDraw
 
         /* A one-sided draw culls the back faces, which are all a camera inside a limb sees of it: those limbs get a pass of their own. */
         boolean[] inside = replay.faces() == SoftFaceMode.ONE_SIDED ? this.bonesAround(request, bobj) : null;
-        UnaryOperator<Runnable> insidePass = inside == null ? null : (geometry) -> () -> this.drawBones(bobj, inside, geometry);
+        UnaryOperator<Runnable> insidePass = inside == null ? null : (geometry) -> () -> bobj.withBones(inside, geometry);
 
         Runnable deferred = () -> pose.during(() -> replay.run(draw, insidePass));
         queue.submit(spec, bobj instanceof SceneModel scene ? scene.snapshotMorphs(deferred) : deferred);
@@ -129,19 +129,5 @@ final class BobjSoftDraw
             else for (int bone = 0; bone < result.length; bone++) result[bone] |= around[bone];
         }
         return result;
-    }
-
-    private void drawBones(BOBJModel bobj, boolean[] bones, Runnable geometry)
-    {
-        for (BOBJModelVAO vao : bobj.getVaos()) vao.setBoneFilter(bones);
-
-        try
-        {
-            geometry.run();
-        }
-        finally
-        {
-            for (BOBJModelVAO vao : bobj.getVaos()) vao.setBoneFilter(null);
-        }
     }
 }
