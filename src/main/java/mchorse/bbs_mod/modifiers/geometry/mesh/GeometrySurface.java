@@ -570,7 +570,8 @@ public final class GeometrySurface
 
                         if (block != null && block != last)
                         {
-                            key.add(block.centre());
+                            /* A skinned model has its faces where they are posed */
+                            key.add(block.rest() == null ? block.centre() : block.rest().point());
                             last = block;
                         }
                     }

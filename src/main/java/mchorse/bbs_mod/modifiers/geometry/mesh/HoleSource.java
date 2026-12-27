@@ -45,7 +45,7 @@ record HoleSource(OrderedHoles holes, BoneDeform bone, boolean bent, Under under
         return this.holes.blocks(edge) * (this.under == null ? 1 : PARTS);
     }
 
-    /** @return the block with where it is on the body with its joint straight; {@code null} when there is none under it */
+    /** @return the block with where the pattern has it; {@code null} when there is none under it */
     GeometryBlock straight(GeometryBlock block)
     {
         GeometryBlock found = this.under == null ? block : this.under.of(block);
@@ -61,6 +61,14 @@ record HoleSource(OrderedHoles holes, BoneDeform bone, boolean bent, Under under
         this.straighten(place, normal);
 
         return new GeometryBlock(found.bone(), found.piece(), found.face(), found.row(), found.column(), found.centre(), found.normal(), new GeometryBlock.Rest(place, normal));
+    }
+
+    /** Where one of {@link #straight} is on the body with its joint straight. The pattern of a skinned model is not in the same space. */
+    Vector3f place(GeometryBlock straight, Vector3f dest)
+    {
+        this.straighten(dest.set(straight.centre()), null);
+
+        return dest;
     }
 
     /**

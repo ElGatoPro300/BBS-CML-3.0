@@ -129,6 +129,12 @@ public class BOBJArmature
         return deforms;
     }
 
+    /** Whether the draw can leave out by itself what the bones lose. */
+    public boolean areHolesApart()
+    {
+        return this.orderedBones.stream().anyMatch((bone) -> bone.holesApart);
+    }
+
     public void copyOrder(BOBJArmature armature)
     {
         for (BOBJBone bone : armature.orderedBones)

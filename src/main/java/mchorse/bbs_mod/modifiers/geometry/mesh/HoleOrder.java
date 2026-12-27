@@ -137,7 +137,7 @@ public final class HoleOrder
     {
         GeometryBlock straight = this.sources.get(0).straight(block);
 
-        return straight == null ? dest.zero() : dest.set(straight.rest().point());
+        return straight == null ? dest.zero() : this.sources.get(0).place(straight, dest);
     }
 
     /** Whether a place of the faces is in a box of the body. */
@@ -162,7 +162,7 @@ public final class HoleOrder
         for (HoleSource each : this.sources)
         {
             GeometryBlock straight = each.straight(block);
-            float gone = straight == null ? 0F : each.goneAt(straight.rest().point());
+            float gone = straight == null ? 0F : each.goneAt(each.place(straight, new Vector3f()));
 
             first = gone > 0F ? Math.min(first, each.order(straight) / gone) : first;
         }

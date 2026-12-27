@@ -53,7 +53,8 @@ public final class Holes
         this(texture, List.of(amounts), null);
     }
 
-    Holes(HoleTexture texture, List<HoleAmounts> amounts, int[] overlays)
+    /** The holes of several groups, which the vertices tell apart. */
+    public Holes(HoleTexture texture, List<HoleAmounts> amounts, int[] overlays)
     {
         this.texture = texture;
         this.amounts = amounts;

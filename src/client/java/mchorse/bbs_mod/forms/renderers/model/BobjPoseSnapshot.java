@@ -76,6 +76,7 @@ public final class BobjPoseSnapshot
         private final Matrix4f local;
         private final Matrix4f shape;
         private final BoneDeform deform;
+        private final boolean holesApart;
 
         private BoneState(BOBJBone bone)
         {
@@ -90,6 +91,7 @@ public final class BobjPoseSnapshot
             this.local = new Matrix4f(bone.relBoneMat);
             this.shape = bone.shape;
             this.deform = bone.deform;
+            this.holesApart = bone.holesApart;
         }
 
         private void apply()
@@ -104,6 +106,7 @@ public final class BobjPoseSnapshot
             this.bone.relBoneMat.set(this.local);
             this.bone.shape = this.shape;
             this.bone.deform = this.deform;
+            this.bone.holesApart = this.holesApart;
         }
     }
 }

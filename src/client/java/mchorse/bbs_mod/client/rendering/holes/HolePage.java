@@ -16,8 +16,6 @@ final class HolePage
 {
     /** Texels along a side. A place on it leaves two bits free in each half of the overlay ({@link HoleSourcePatch}). */
     static final int SIDE = 1024;
-    /** The first texels say that nothing is left out: a quad with its real overlay, or its real light, is there. */
-    static final int SOLID = 16;
     private static final int CHANNELS = 4;
 
     private static HolePage current;
@@ -29,7 +27,7 @@ final class HolePage
     /** For each height of a tile, where the next one goes: the ones that are as tall share a row. */
     private final int[] left = new int[SIDE + 1];
     private final int[] top = new int[SIDE + 1];
-    private int bottom = SOLID;
+    private int bottom = HolePicture.SOLID;
     private boolean full;
 
     /** Where the picture of a quad is on the page. */
@@ -62,10 +60,10 @@ final class HolePage
 
     private HolePage()
     {
-        short[] solid = new short[SOLID * SOLID * CHANNELS];
+        short[] solid = new short[HolePicture.SOLID * HolePicture.SOLID * CHANNELS];
 
         Arrays.fill(solid, (short) 0xFFFF);
-        this.texture.write(0, 0, SOLID, SOLID, solid);
+        this.texture.write(0, 0, HolePicture.SOLID, HolePicture.SOLID, solid);
         Arrays.fill(this.left, SIDE);
     }
 
@@ -109,7 +107,7 @@ final class HolePage
         int across = picture.across(0);
         int down = picture.height();
 
-        if (across >= SIDE || down >= SIDE - SOLID)
+        if (across >= SIDE || down >= SIDE - HolePicture.SOLID)
         {
             return null;
         }

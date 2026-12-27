@@ -3,6 +3,7 @@ package mchorse.bbs_mod.client.rendering.holes;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuads;
 import mchorse.bbs_mod.modifiers.geometry.mesh.HoleAmounts;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HolePicture;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.OverlayTexture;
@@ -23,10 +24,6 @@ import java.util.WeakHashMap;
  */
 public final class HoleBatch
 {
-    /** As many as fit in the bits a place on a page leaves free. */
-    static final int MOST_GROUPS = 16;
-    /** The bits of each half of the overlay that tell the group. */
-    static final int GROUP_BIT = 14;
     /** How long it is not looked again whether the program of a layer takes the holes: another pack or program can come. */
     private static final long TRY_AGAIN = 5_000_000_000L;
 
@@ -215,7 +212,7 @@ public final class HoleBatch
             }
         }
 
-        if (this.groups.size() == MOST_GROUPS)
+        if (this.groups.size() == HolePicture.MOST_GROUPS)
         {
             return -1;
         }
@@ -243,18 +240,13 @@ public final class HoleBatch
         HolePage.Tile tile = this.page.of(quads);
         int group = tile == null ? -1 : this.groupOf(quads, overlay);
 
-        return group < 0 ? null : new Spots(tile, bitsOf(group));
+        return group < 0 ? null : new Spots(tile, HolePicture.groupBits(group));
     }
 
     /** @return the overlay of what was written for a group, for when it cannot have its holes */
     public int overlayOf(int group)
     {
         return this.groups.get(group).overlay();
-    }
-
-    private static int bitsOf(int group)
-    {
-        return (group & 3) << GROUP_BIT | (group >> 2 & 3) << GROUP_BIT + 16;
     }
 
     /**
@@ -277,7 +269,7 @@ public final class HoleBatch
                 return null;
             }
 
-            bits[i] = bitsOf(group);
+            bits[i] = HolePicture.groupBits(group);
         }
 
         return bits;

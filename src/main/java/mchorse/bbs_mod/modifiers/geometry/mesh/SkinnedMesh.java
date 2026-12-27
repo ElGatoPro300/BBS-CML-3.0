@@ -6,6 +6,7 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -21,6 +22,7 @@ public final class SkinnedMesh
     private static final float SAME_NORMAL = 1000F;
     /** How far the fourth corner of a parallelogram may be, in parts of its diagonal. */
     private static final float STRAIGHT = 1.0E-3F;
+    private static final int MOST_HOLES = 8;
 
     /** Vertices with the same one are moved as one. */
     private record Place(int x, int y, int z, List<Integer> bones)
@@ -34,10 +36,11 @@ public final class SkinnedMesh
      *
      * @param positions three for each vertex
      * @param kept      whether each triangle is drawn, or {@code null} when all of them are. The others are still there, see {@link SkinnedMesh#leaveOut}
+     * @param blocks    the block each triangle is of, or {@code null} when none is left out
      * @param cut       what the vertices are, when they are not the ones of the file any more; {@code null} when they are
      * @param posed     the vertices before the modifiers moved them, or {@code null} when they did not
      */
-    public record Shape(float[] positions, float[] normals, boolean[] kept, SkinnedCut cut, float[] posed)
+    public record Shape(float[] positions, float[] normals, boolean[] kept, GeometryBlock[] blocks, SkinnedCut cut, float[] posed)
     {}
 
     private final float[] rest;
@@ -55,6 +58,17 @@ public final class SkinnedMesh
     /** The bone each triangle goes with the most; made when it is asked for. */
     private int[] strongest;
     private SkinnedCutter cutter;
+    private SkinnedTiles tiles;
+    private SkinnedHoles lastHoles;
+    /** The last holes that were told apart: all the copies of a form share some. */
+    private final Map<GeometryKey, SkinnedHoles> holes = new LinkedHashMap<>(MOST_HOLES, 0.75F, true)
+    {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<GeometryKey, SkinnedHoles> eldest)
+        {
+            return this.size() > MOST_HOLES;
+        }
+    };
 
     /** @return what the mesh depends on besides its pose, or {@code null} when nothing is done to its points */
     public static GeometryKey key(BoneDeform[] deforms)
@@ -401,6 +415,90 @@ public final class SkinnedMesh
      */
     public Shape deform(BoneDeform[] deforms, Matrix4f[] shapes, float[] positions, float[] normals, int faces)
     {
+        return this.deform(deforms, shapes, positions, normals, faces, null);
+    }
+
+    /**
+     * The same with nothing left out of it, for who leaves out the pixels when it draws it.
+     *
+     * @param told what {@link #holes} gave
+     */
+    public Shape shaped(BoneDeform[] deforms, SkinnedHoles.Told told, Matrix4f[] shapes, float[] positions, float[] normals, int faces)
+    {
+        BoneDeform[] shaped = Arrays.stream(deforms).map((deform) -> deform == null ? null : deform.shape()).map((deform) -> deform == null || !deform.moves() ? null : deform).toArray(BoneDeform[]::new);
+
+        return this.deform(shaped, shapes, positions, normals, faces, told.shared());
+    }
+
+    /**
+     * @param faces as in {@link #deform}
+     * @return what the mesh loses, told apart, or {@code null} when it loses nothing, or that cannot be told
+     */
+    public SkinnedHoles.Told holes(BoneDeform[] deforms, int faces)
+    {
+        HoleOrder[] orders = new HoleOrder[deforms.length];
+        Matrix4f[] toBody = new Matrix4f[deforms.length];
+        float[] scales = new float[deforms.length];
+        int most = GeometryMesh.partsFor(faces);
+        GeometryKey key = new GeometryKey().add(most);
+        boolean any = false;
+
+        for (int bone = 0; bone < deforms.length; bone++)
+        {
+            BoneDeform deform = deforms[bone];
+
+            scales[bone] = this.units == null ? 1F : this.units[bone];
+
+            if (deform == null || GeometryDriver.meshDeforms(deform).stream().noneMatch(MeshDeform::choosesBlocks))
+            {
+                continue;
+            }
+
+            /* The faces are given where they are on the body and not where the bones pose them, so the picture serves for every pose */
+            orders[bone] = HoleOrder.of(new BoneDeform(deform.chain(), deform.body().matrix(), deform.toBody(), deform.body(), deform.key(), deform.limb()));
+            toBody[bone] = deform.toRoot();
+            any = true;
+
+            if (orders[bone] == null)
+            {
+                return null;
+            }
+
+            key.add(bone).add(orders[bone].key());
+        }
+
+        if (!any)
+        {
+            return null;
+        }
+
+        if (!this.holes.containsKey(key))
+        {
+            this.lastHoles = SkinnedHoles.of(this.cutter(), this.tiles(orders, most), orders, toBody, scales, this.rest, this.lastHoles);
+            this.holes.put(key, this.lastHoles);
+        }
+
+        SkinnedHoles holes = this.holes.get(key);
+
+        return holes == null ? null : holes.tell(orders);
+    }
+
+    /** The blocks change with their size and not with the pose, so the last ones usually serve. */
+    private SkinnedTiles tiles(HoleOrder[] orders, int most)
+    {
+        int[] edges = this.cutter().blocks(orders, most);
+
+        if (this.tiles == null || !Arrays.equals(this.tiles.edges, edges))
+        {
+            this.tiles = new SkinnedTiles(this.cutter(), edges, most);
+        }
+
+        return this.tiles;
+    }
+
+    /** @param shared as in {@link SkinnedCutter#cut} */
+    private Shape deform(BoneDeform[] deforms, Matrix4f[] shapes, float[] positions, float[] normals, int faces, int[] shared)
+    {
         float[] scales = new float[deforms.length];
         List<List<MeshDeform>> asked = new ArrayList<>();
         List<List<MeshDeform>> choosing = new ArrayList<>();
@@ -416,8 +514,9 @@ public final class SkinnedMesh
             moves |= deform != null && deform.moves();
         }
 
-        SkinnedCut cut = this.cutter().cut(deforms, asked, choosing, positions, GeometryMesh.partsFor(faces));
-        boolean[] kept = choosing.stream().allMatch(List::isEmpty) ? null : cut.kept(choosing, deforms, shapes, scales, this.rest, this.bones, this.weights, positions);
+        SkinnedCut cut = this.cutter().cut(deforms, asked, choosing, positions, GeometryMesh.partsFor(faces), shared);
+        GeometryBlock[] blocks = choosing.stream().allMatch(List::isEmpty) ? null : new GeometryBlock[cut.count() / 3];
+        boolean[] kept = blocks == null ? null : cut.kept(choosing, deforms, shapes, scales, this.rest, this.bones, this.weights, positions, blocks);
         float[] moved = cut == this.whole ? positions : cut.mix(positions, 3);
         float[] turned = cut == this.whole ? normals : cut.mix(normals, 3);
 
@@ -429,7 +528,7 @@ public final class SkinnedMesh
             cut.turn(before, moved, turned);
         }
 
-        return new Shape(moved, turned, kept, cut == this.whole ? null : cut, before);
+        return new Shape(moved, turned, kept, blocks, cut == this.whole ? null : cut, before);
     }
 
     /**
@@ -446,6 +545,7 @@ public final class SkinnedMesh
         float[] rest = new float[posed.length];
         float[] moved = new float[posed.length];
         boolean[] drawn = new boolean[sources.length];
+        GeometryBlock[] blocks = new GeometryBlock[sources.length];
         int count = 0;
 
         if (this.strongest == null)
@@ -468,11 +568,12 @@ public final class SkinnedMesh
                 System.arraycopy(positions, i * 9, moved, count * 9, 9);
                 sources[count] = Math.min(triangle, this.partners[triangle]);
                 drawn[count] = shape.kept() == null || shape.kept()[i];
+                blocks[count] = shape.blocks() == null ? null : shape.blocks()[i];
                 count += 1;
             }
         }
 
-        return DeformedMesh.surface(Arrays.copyOf(moved, count * 9), Arrays.copyOf(rest, count * 9), Arrays.copyOf(sources, count), Arrays.copyOf(drawn, count), null);
+        return DeformedMesh.surface(Arrays.copyOf(moved, count * 9), Arrays.copyOf(rest, count * 9), Arrays.copyOf(sources, count), shape.kept() == null ? null : Arrays.copyOf(drawn, count), Arrays.copyOf(blocks, count));
     }
 
     private SkinnedCutter cutter()

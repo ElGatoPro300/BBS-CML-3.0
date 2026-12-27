@@ -23,20 +23,22 @@ final class SkinnedCutter
     private static final int MAX_CUTS = 4;
 
     private final float[] rest;
-    private final int[] bones;
-    private final float[] weights;
-    private final SkinnedCut whole;
+    final int[] bones;
+    final float[] weights;
+    final SkinnedCut whole;
     private final int[] wholePlaces;
     private final int[] wholeLits;
 
     /** The faces that can be cut, by the first of their triangles; {@code null} when there is none. */
-    private final MeshTopology topology;
+    final MeshTopology topology;
     /** The vertex of the file each corner of them is. */
     private final int[] cornerVertices;
     private final int faceCount;
     /** The number of the face each triangle of the file starts, among the ones that can be cut, or -1. */
     private final int[] triangleFaces;
-    private final int[] partners;
+    final int[] partners;
+    /** The first of the corners of each face that can be cut, and the end of the last one. */
+    private final int[] pieceCorners;
     /** The last ones, by the parts and the blocks of each edge. */
     private final Map<List<Integer>, SkinnedCut> cuts = new LinkedHashMap<>(MAX_CUTS, 0.75F, true);
 
@@ -90,6 +92,12 @@ final class SkinnedCutter
         this.cornerVertices = corners.stream().mapToInt(Integer::intValue).toArray();
         this.faceCount = pieces.size();
         this.topology = pieces.isEmpty() ? null : this.topology(pieces, normals, uvs);
+        this.pieceCorners = new int[pieces.size() + 1];
+
+        for (int piece = 0; piece < pieces.size(); piece++)
+        {
+            this.pieceCorners[piece + 1] = pieces.get(piece)[0] + pieces.get(piece)[1];
+        }
     }
 
     private MeshTopology topology(List<int[]> pieces, float[] normals, float[] uvs)
@@ -246,6 +254,111 @@ final class SkinnedCutter
         return grown;
     }
 
+    /** @return the number of the face of a triangle of the file among the ones that can be cut, or -1 */
+    int pieceOf(int triangle)
+    {
+        return Math.max(this.triangleFaces[triangle], this.triangleFaces[this.partners[triangle]]);
+    }
+
+    /** @return the first cell of each face that can be cut, and the end of the last one. One that is not flat is two of the faces of the cut */
+    int[] pieceStarts(CutMesh cut)
+    {
+        int[] faces = cut.faceStarts();
+        int[] starts = new int[this.faceCount + 1];
+
+        for (int face = 0; face < faces.length - 1; face++)
+        {
+            starts[this.topology.faces.get(face).piece() + 1] = faces[face + 1];
+        }
+
+        for (int piece = 1; piece < starts.length; piece++)
+        {
+            starts[piece] = Math.max(starts[piece], starts[piece - 1]);
+        }
+
+        return starts;
+    }
+
+    /**
+     * The file may cut a face along its other diagonal, so a triangle of it is told by the corners of all the face.
+     *
+     * @param drawn  a triangle of the mesh as it is cut now, of the face
+     * @param places gets where each corner of it is: how far from the first corner of the face to the second one, and from that to the third
+     */
+    void place(SkinnedCut cut, int drawn, int piece, float[] places)
+    {
+        int first = this.pieceCorners[piece];
+        boolean four = this.pieceCorners[piece + 1] - first > 3;
+        int[] corners = four ? new int[] {first, first + 1, first + 2, first + 5} : new int[] {first, first + 1, first + 2};
+        SkinnedCut.Mix vertices = cut.vertices();
+
+        for (int i = 0; i < 3; i++)
+        {
+            places[i * 2] = 0F;
+            places[i * 2 + 1] = 0F;
+
+            for (int at = (drawn * 3 + i) * SkinnedCut.CORNERS; at < (drawn * 3 + i + 1) * SkinnedCut.CORNERS; at++)
+            {
+                int corner = 0;
+
+                while (corner < corners.length - 1 && this.wholePlaces[this.cornerVertices[corners[corner]]] != this.wholePlaces[vertices.corners()[at]])
+                {
+                    corner += 1;
+                }
+
+                places[i * 2] += corner == 1 || corner == 2 ? vertices.shares()[at] : 0F;
+                places[i * 2 + 1] += corner >= 2 ? vertices.shares()[at] : 0F;
+            }
+        }
+    }
+
+    /** @return the blocks along each edge, or 0 where there are none; empty when no face can be cut */
+    int[] blocks(HoleOrder[] orders, int most)
+    {
+        int[] blocks = new int[this.topology == null || most == 1 ? 0 : this.topology.edgePlaces.size()];
+
+        for (int i = 0; i < blocks.length; i++)
+        {
+            GeometryEdge edge = this.topology.edgeLengths.get(i) <= SMALL ? null : this.edge(i, this.rest);
+
+            for (int slot = 0; edge != null && slot < SkinnedCut.SLOTS * 2; slot++)
+            {
+                int bone = this.boneAt(i, slot);
+
+                blocks[i] = bone < 0 || bone >= orders.length || orders[bone] == null ? blocks[i] : Math.max(blocks[i], Math.min(orders[bone].blocks(edge), most));
+            }
+        }
+
+        return blocks;
+    }
+
+    /** @param cellBlocks gets the block of each cell */
+    SkinnedCut make(CutMesh cut, int[] blocks, int[] cellBlocks)
+    {
+        return new Maker(cut, blocks, cellBlocks).make();
+    }
+
+    private int endOf(int edge, int end)
+    {
+        return this.cornerVertices[this.topology.placeCorners.get(this.topology.edgePlaces.get(edge)[end])];
+    }
+
+    /** @param positions the vertices of the file, somewhere */
+    private GeometryEdge edge(int i, float[] positions)
+    {
+        float length = this.topology.edgeLengths.get(i);
+
+        return new GeometryEdge("", "", SkinnedCut.get(positions, this.endOf(i, 0), new Vector3f()), SkinnedCut.get(positions, this.endOf(i, 1), new Vector3f()), length, length * GeometryEdge.TEXELS);
+    }
+
+    /** @return one of the bones both ends of an edge go with, or -1 */
+    private int boneAt(int edge, int slot)
+    {
+        int at = this.endOf(edge, slot / SkinnedCut.SLOTS) * SkinnedCut.SLOTS + slot % SkinnedCut.SLOTS;
+
+        return this.weights[at] > 0F ? this.bones[at] : -1;
+    }
+
     /** How many faces can be cut. */
     int faceCount()
     {
@@ -257,9 +370,10 @@ final class SkinnedCutter
      * @param choosing the ones that leave blocks out
      * @param posed    the vertices of the file as the bones pose them
      * @param most     the most parts an edge is cut into
+     * @param shared   the blocks some edges are always cut into, or {@code null} for none
      * @return the mesh with its faces cut as much as they need, or the whole one
      */
-    SkinnedCut cut(BoneDeform[] deforms, List<List<MeshDeform>> asked, List<List<MeshDeform>> choosing, float[] posed, int most)
+    SkinnedCut cut(BoneDeform[] deforms, List<List<MeshDeform>> asked, List<List<MeshDeform>> choosing, float[] posed, int most, int[] shared)
     {
         if (this.topology == null || most == 1)
         {
@@ -269,7 +383,7 @@ final class SkinnedCutter
         boolean chooses = choosing.stream().anyMatch((each) -> !each.isEmpty());
         List<Integer> key = new ArrayList<>();
         int[] parts = new int[this.topology.edgePlaces.size()];
-        int[] blocks = new int[parts.length];
+        int[] blocks = shared == null ? new int[parts.length] : shared.clone();
         BoneDeform[] grown = grown(deforms);
         boolean cuts = false;
 
@@ -296,7 +410,7 @@ final class SkinnedCutter
                 this.cuts.remove(this.cuts.keySet().iterator().next());
             }
 
-            cut = new Maker(this.topology.cut(parts, false), chooses ? blocks : null).make();
+            cut = new Maker(this.topology.cut(parts, false), chooses ? blocks : null, null).make();
             this.cuts.put(key, cut);
         }
 
@@ -314,17 +428,14 @@ final class SkinnedCutter
             return 1;
         }
 
-        int a = this.cornerVertices[this.topology.placeCorners.get(this.topology.edgePlaces.get(i)[0])];
-        int b = this.cornerVertices[this.topology.placeCorners.get(this.topology.edgePlaces.get(i)[1])];
-        GeometryEdge edge = new GeometryEdge("", "", SkinnedCut.get(posed, a, new Vector3f()), SkinnedCut.get(posed, b, new Vector3f()), length, length * GeometryEdge.TEXELS);
+        GeometryEdge edge = this.edge(i, posed);
         int cuts = 1;
 
         for (int slot = 0; slot < SkinnedCut.SLOTS * 2; slot++)
         {
-            int at = (slot < SkinnedCut.SLOTS ? a : b) * SkinnedCut.SLOTS + slot % SkinnedCut.SLOTS;
-            int bone = this.bones[at];
+            int bone = this.boneAt(i, slot);
 
-            if (!(this.weights[at] > 0F) || bone < 0 || bone >= deforms.length || deforms[bone] == null)
+            if (bone < 0 || bone >= deforms.length || deforms[bone] == null)
             {
                 continue;
             }
@@ -387,6 +498,7 @@ final class SkinnedCutter
     {
         private final CutMesh cut;
         private final int[] blocks;
+        private final int[] cellBlocks;
         private final Points vertices = new Points();
         private final Points places = new Points();
         private final Points middles = new Points();
@@ -399,9 +511,13 @@ final class SkinnedCutter
         private final Map<List<Integer>, Integer> newLits = new HashMap<>();
         private int litCount = SkinnedCutter.this.whole.litCount();
 
-        /** @param blocks along each edge, or {@code null} when nobody leaves any out */
-        private Maker(CutMesh cut, int[] blocks)
+        /**
+         * @param blocks     along each edge, or {@code null} when nobody leaves any out
+         * @param cellBlocks gets the one of each cell, or {@code null}
+         */
+        private Maker(CutMesh cut, int[] blocks, int[] cellBlocks)
         {
+            this.cellBlocks = cellBlocks;
             this.cut = cut;
             this.blocks = blocks;
         }
@@ -507,10 +623,16 @@ final class SkinnedCutter
             for (int cell = first; cell < end; cell++)
             {
                 int[] points = this.cut.pointsOf(cell);
+                int of = block + grid.of(this.cut.rowOf(cell), this.cut.columnOf(cell));
+
+                if (this.cellBlocks != null)
+                {
+                    this.cellBlocks[cell] = of;
+                }
 
                 for (int second = 1; second + 1 < points.length; second++)
                 {
-                    this.triangleBlocks.add(block + grid.of(this.cut.rowOf(cell), this.cut.columnOf(cell)));
+                    this.triangleBlocks.add(of);
 
                     for (int i = 0; i < 3; i++)
                     {

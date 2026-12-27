@@ -17,6 +17,14 @@ public final class HolePicture
     /** Texels along a side: the spots are numbers of 16 bits with a sign. */
     private static final int MOST = Short.MAX_VALUE / PARTS;
     private static final int BORDER = 1;
+    /** The groups a vertex can be of when the ones of a draw do not have as many blocks gone: as many as fit in the bits its spot leaves free, two in each half. */
+    public static final int MOST_GROUPS = 16;
+    /** The first of them. */
+    public static final int GROUP_BIT = 14;
+    /** The first rows of a picture with groups have nothing: a real overlay, or a real light, would be there. */
+    public static final int SOLID = 16;
+    /** Texels along a side of one with groups. */
+    private static final int MOST_GROUPED = 1 << GROUP_BIT - 4;
     /** How many times more texels than blocks there are along a side of a triangle: the blocks do not go along the sides of its tile, so it is looked at more finely. */
     private static final int LOOSE = 8;
     private static final int MOST_LOOSE = GeometryMesh.MAX_PARTS * 4;
@@ -31,9 +39,15 @@ public final class HolePicture
     private final HoleBox box;
     /** For each face, where its tile is, without the border, and how many blocks it has: four numbers. */
     private final int[] tiles;
+    /** The block of each texel, or -1, for one with groups; {@code null} for the others. */
+    private final int[] blocks;
 
-    /** The blocks of the faces, as each cell of them needs it. */
-    private record Cells(CutMesh cut, int[] first, int[] blocks, float[] orders, Vector3f[] places, HoleBox box)
+    /**
+     * The blocks of the faces, as each cell of them needs it.
+     *
+     * @param singles the blocks that are a face by themselves, after the other ones
+     */
+    private record Cells(CutMesh cut, int[] first, int[] blocks, float[] orders, Vector3f[] places, HoleBox box, int[] singles, boolean grouped)
     {}
 
     /**
@@ -60,7 +74,27 @@ public final class HolePicture
             }
         }
 
-        return of(new Cells(rest.cut(), quads > 0 ? rest.quads(quads) : rest.cut().faceStarts(), blocks.ofCell(), orders, places, box == null ? HoleBox.around(places) : box));
+        return of(new Cells(rest.cut(), quads > 0 ? rest.quads(quads) : rest.cut().faceStarts(), blocks.ofCell(), orders, places, box == null ? HoleBox.around(places) : box, new int[0], false));
+    }
+
+    /**
+     * @param cut     the faces cut into their blocks, or {@code null} for none
+     * @param first   the first cell of each face, and the end of the last one. The two triangles of one that is not flat go together
+     * @param blocks  the one of each cell
+     * @param singles the ones that are a face by themselves: their tiles go after the ones of the faces
+     * @param orders  of each block, up to 1
+     * @param parts   where each one is in the box of its group, 0 to 1 along each axis, or {@code null} when that does not matter
+     * @return a picture whose spots leave room for the {@link #groupBits}, or {@code null} when there are too many
+     */
+    static HolePicture ofGroups(CutMesh cut, int[] first, int[] blocks, int[] singles, float[] orders, Vector3f[] parts)
+    {
+        return of(new Cells(cut, first, blocks, orders, parts, new HoleBox(new Vector3f(), new Vector3f(1F)), singles, true));
+    }
+
+    /** What is added to a spot for a vertex to be of a group. */
+    public static int groupBits(int group)
+    {
+        return (group & 3) << GROUP_BIT | (group >> 2 & 3) << GROUP_BIT + 16;
     }
 
     private static int loose(FaceGrid grid)
@@ -73,7 +107,7 @@ public final class HolePicture
         CutMesh cut = all.cut();
         int[] cells = all.first();
         int quads = cells.length - 1;
-        int[] tiles = new int[quads * 4];
+        int[] tiles = new int[(quads + all.singles().length) * 4];
         int widest = 1;
         long area = 0L;
 
@@ -87,42 +121,55 @@ public final class HolePicture
             area += (tiles[quad * 4 + 2] + BORDER * 2L) * (tiles[quad * 4 + 3] + BORDER * 2L);
         }
 
-        int width = place(tiles, Math.max(widest + BORDER * 2, (int) Math.ceil(Math.sqrt(area))));
-        int height = 0;
+        int width = place(tiles, quads, all.grouped() ? SOLID : 0, Math.max(widest + BORDER * 2, (int) Math.ceil(Math.sqrt(area + all.singles().length))));
+        int height = all.grouped() ? SOLID : 0;
+        int most = all.grouped() ? MOST_GROUPED : MOST;
 
         for (int quad = 0; quad < quads; quad++)
         {
             height = Math.max(height, tiles[quad * 4 + 1] + tiles[quad * 4 + 3] + BORDER);
         }
 
-        return width > MOST || height > MOST ? null : new HolePicture(all, tiles, width, Math.max(1, height));
+        /* One texel is enough for something that is there or not as one */
+        for (int i = 0; i < all.singles().length; i++)
+        {
+            tiles[(quads + i) * 4] = i % width;
+            tiles[(quads + i) * 4 + 1] = height + i / width;
+            tiles[(quads + i) * 4 + 2] = 1;
+            tiles[(quads + i) * 4 + 3] = 1;
+        }
+
+        height += (all.singles().length + width - 1) / width;
+
+        return width > most || height > most ? null : new HolePicture(all, tiles, width, Math.max(1, height));
     }
 
     /**
      * Gives each tile its place, row after row from the tallest one to the lowest, so a few big ones do not make room around the small ones.
      *
+     * @param count how many there are
+     * @param top   where the first row starts
      * @return the width of the picture
      */
-    private static int place(int[] tiles, int width)
+    private static int place(int[] tiles, int count, int top, int width)
     {
         int[] tall = new int[MOST_LOOSE + 1];
         int left = 0;
-        int top = 0;
         int row = 0;
 
-        for (int quad = 0; quad < tiles.length / 4; quad++)
+        for (int quad = 0; quad < count; quad++)
         {
             tall[tiles[quad * 4 + 3]] += 1;
         }
 
-        int[] order = new int[tiles.length / 4];
+        int[] order = new int[count];
 
         for (int i = MOST_LOOSE, at = 0; i >= 0; i--)
         {
-            int count = tall[i];
+            int alike = tall[i];
 
             tall[i] = at;
-            at += count;
+            at += alike;
         }
 
         for (int quad = 0; quad < order.length; quad++)
@@ -176,7 +223,7 @@ public final class HolePicture
             }
         }
 
-        HolePicture picture = new HolePicture(columns + BORDER * 2, rows + BORDER * 2, places != null, HoleBox.around(places), new int[] {BORDER, BORDER, columns, rows});
+        HolePicture picture = new HolePicture(columns + BORDER * 2, rows + BORDER * 2, places != null, HoleBox.around(places), new int[] {BORDER, BORDER, columns, rows}, null);
 
         for (int i = 0; i < picture.width * picture.height; i++)
         {
@@ -189,8 +236,9 @@ public final class HolePicture
         return picture;
     }
 
-    private HolePicture(int width, int height, boolean placed, HoleBox box, int[] tiles)
+    private HolePicture(int width, int height, boolean placed, HoleBox box, int[] tiles, int[] blocks)
     {
+        this.blocks = blocks;
         this.width = width;
         this.height = height;
         this.channels = placed ? 4 : 1;
@@ -201,7 +249,12 @@ public final class HolePicture
 
     private HolePicture(Cells all, int[] tiles, int width, int height)
     {
-        this(width, height, all.places() != null, all.box(), tiles);
+        this(width, height, all.places() != null, all.box(), tiles, all.grouped() ? new int[width * height] : null);
+
+        if (this.blocks != null)
+        {
+            Arrays.fill(this.blocks, -1);
+        }
 
         for (int face = 0; face < all.first().length - 1; face++)
         {
@@ -218,9 +271,54 @@ public final class HolePicture
                     float t = (Math.max(0, Math.min(down - 1, y)) + 0.5F) / down;
                     int cell = cellAt(all.cut(), all.first()[face], all.first()[face + 1], s, t);
 
-                    this.write(((top + y) * width + left + x) * this.channels, all.orders(), all.places(), cell < 0 ? -1 : all.blocks()[cell]);
+                    this.put((top + y) * width + left + x, all.orders(), all.places(), cell < 0 ? -1 : all.blocks()[cell]);
                 }
             }
+        }
+
+        for (int i = 0, at = (all.first().length - 1) * 4; i < all.singles().length; i++, at += 4)
+        {
+            this.put(tiles[at + 1] * width + tiles[at], all.orders(), all.places(), all.singles()[i]);
+        }
+
+        if (this.blocks != null)
+        {
+            this.writeAll(all.orders(), all.places());
+        }
+    }
+
+    /**
+     * @param orders as in {@link #ofGroups}
+     * @param parts  the same
+     * @return one with the same tiles for blocks that go in another order. Only for one with groups
+     */
+    HolePicture with(float[] orders, Vector3f[] parts)
+    {
+        HolePicture picture = new HolePicture(this.width, this.height, parts != null, this.box, this.tiles, this.blocks);
+
+        picture.writeAll(orders, parts);
+
+        return picture;
+    }
+
+    private void writeAll(float[] orders, Vector3f[] places)
+    {
+        for (int texel = 0; texel < this.blocks.length; texel++)
+        {
+            this.write(texel * this.channels, orders, places, this.blocks[texel]);
+        }
+    }
+
+    /** One with groups is written when it is known which block is on each texel. */
+    private void put(int texel, float[] orders, Vector3f[] places, int block)
+    {
+        if (this.blocks == null)
+        {
+            this.write(texel * this.channels, orders, places, block);
+        }
+        else
+        {
+            this.blocks[texel] = block;
         }
     }
 
@@ -240,7 +338,7 @@ public final class HolePicture
      * @param t from the side of the first two corners to the one of the other two
      * @return the cell that is there, or -1 for none
      */
-    private static int cellAt(CutMesh cut, int first, int end, float s, float t)
+    static int cellAt(CutMesh cut, int first, int end, float s, float t)
     {
         if (first == end)
         {

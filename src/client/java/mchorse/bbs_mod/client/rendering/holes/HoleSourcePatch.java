@@ -30,7 +30,7 @@ public final class HoleSourcePatch
     private static final String SPOT = "bbsHoleSpot";
     private static final String GROUP = "bbsHoleGroup";
     private static final String GROUP_OF = "bbsHoleGroupOf";
-    private static final int ENDS_SIZE = ENDS_WORDS * HoleBatch.MOST_GROUPS / 4;
+    private static final int ENDS_SIZE = ENDS_WORDS * HolePicture.MOST_GROUPS / 4;
     private static final String END = "bbsHoleEnd";
     private static final String IS_HOLE = "bbsIsHole";
     private static final String SLOT = "bbsHoleSlot()";
@@ -51,9 +51,9 @@ public final class HoleSourcePatch
         }
 
         Matcher declared = Pattern.compile("(layout\\s*\\([^)]*\\)\\s*)?\\bin\\s+(i?)vec2\\s+" + slot + "\\s*;").matcher(source);
-        String declaration = "in ivec2 " + slot + "; uniform int " + HOLES + "; uniform ivec2 " + REST + "[" + HoleBatch.MOST_GROUPS + "]; out vec2 " + SPOT + "; flat out int " + GROUP + "; "
+        String declaration = "in ivec2 " + slot + "; uniform int " + HOLES + "; uniform ivec2 " + REST + "[" + HolePicture.MOST_GROUPS + "]; out vec2 " + SPOT + "; flat out int " + GROUP + "; "
             + "int " + GROUP_OF + "() { return " + HOLES + " > 1 ? (" + slot + ".x >> 14 & 3) | (" + slot + ".y >> 14 & 3) << 2 : 0; } "
-            + "ivec2 " + SLOT + " { bool own = " + HOLES + " == 0 || " + HOLES + " > 1 && all(lessThan(" + slot + " & 16383, ivec2(" + HolePage.SOLID * HolePicture.PARTS + "))); return own ? " + slot + " : " + REST + "[" + GROUP_OF + "()]; } ";
+            + "ivec2 " + SLOT + " { bool own = " + HOLES + " == 0 || " + HOLES + " > 1 && all(lessThan(" + slot + " & 16383, ivec2(" + HolePicture.SOLID * HolePicture.PARTS + "))); return own ? " + slot + " : " + REST + "[" + GROUP_OF + "()]; } ";
         String start = GROUP + " = " + GROUP_OF + "(); " + SPOT + " = vec2(" + HOLES + " > 1 ? " + slot + " & 16383 : " + slot + ") / 16.0; ";
 
         if (!declared.find())
@@ -79,7 +79,7 @@ public final class HoleSourcePatch
 
         boolean shared = Pattern.compile("\\b" + SHARED_SAMPLER + "\\b").matcher(source).find();
         String sampler = shared ? SHARED_SAMPLER : SAMPLER;
-        String declaration = "uniform int " + HOLES + "; uniform vec4 " + AMOUNTS + "[" + HoleBatch.MOST_GROUPS + "]; " + (shared ? "" : "uniform sampler2D " + sampler + "; ")
+        String declaration = "uniform int " + HOLES + "; uniform vec4 " + AMOUNTS + "[" + HolePicture.MOST_GROUPS + "]; " + (shared ? "" : "uniform sampler2D " + sampler + "; ")
             + "uniform uvec4 " + ENDS + "[" + ENDS_SIZE + "]; in vec2 " + SPOT + "; flat in int " + GROUP + "; " + test(sampler);
 
         return atMain(source, declaration, "if (" + HOLES + " != 0 && " + IS_HOLE + "()) { discard; } ");

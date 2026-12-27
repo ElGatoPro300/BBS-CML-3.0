@@ -376,12 +376,14 @@ public final class SkinnedCut
      * @param shapes   what the matrices of the bones have already of a geometry modifier; it can be {@code null}
      * @param rest     the vertices of the file with no pose, and the bones and the weights they have
      * @param posed    the same as the bones pose them
+     * @param found    gets the block each triangle is of, as it is posed; {@code null} for one that is never left out
      * @return whether each triangle is drawn
      */
-    boolean[] kept(List<List<MeshDeform>> choosing, BoneDeform[] deforms, Matrix4f[] shapes, float[] scales, float[] rest, int[] bones, float[] weights, float[] posed)
+    boolean[] kept(List<List<MeshDeform>> choosing, BoneDeform[] deforms, Matrix4f[] shapes, float[] scales, float[] rest, int[] bones, float[] weights, float[] posed, GeometryBlock[] found)
     {
         boolean[] chosen = new boolean[this.blocks.size()];
         boolean[] kept = new boolean[this.triangleBlocks.length];
+        GeometryBlock[] blocks = new GeometryBlock[chosen.length];
 
         Arrays.fill(chosen, true);
 
@@ -409,10 +411,11 @@ public final class SkinnedCut
 
             normal.normalize();
 
-            GeometryBlock block = new GeometryBlock(
-                deform.body().bone(), 0, i, 0, 0, centre, normal.isFinite() ? normal : normal.zero(),
-                new GeometryBlock.Rest(this.blocks.at(rest, i, new Vector3f()).mul(scales[bone]), restNormal.isFinite() ? restNormal : restNormal.zero())
-            );
+            GeometryBlock.Rest still = new GeometryBlock.Rest(this.blocks.at(rest, i, new Vector3f()).mul(scales[bone]), restNormal.isFinite() ? restNormal : restNormal.zero());
+            GeometryBlock block = new GeometryBlock(deform.body().bone(), 0, i, 0, 0, centre, normal.isFinite() ? normal : normal.zero(), still);
+
+            /* What is stuck to the mesh looks for it where it is drawn */
+            blocks[i] = new GeometryBlock(block.bone(), 0, i, 0, 0, this.blocks.at(posed, i, new Vector3f()), facing(posed, this.blockTriangles[i], new Vector3f()).normalize(), still);
 
             chosen[i] = choosing.get(bone).stream().allMatch((each) -> each.keeps(block, deform));
         }
@@ -420,13 +423,46 @@ public final class SkinnedCut
         for (int i = 0; i < kept.length; i++)
         {
             kept[i] = chosen[this.triangleBlocks[i]];
+            found[i] = blocks[this.triangleBlocks[i]];
         }
 
         return kept;
     }
 
+    /**
+     * @param rest   the vertices of the file with no pose
+     * @param scale  how big a unit of it is in blocks
+     * @param toBody from there to the body its bone is
+     * @return a block where it is on that body
+     */
+    GeometryBlock block(int i, float[] rest, float scale, Matrix4f toBody)
+    {
+        Vector3f place = this.blocks.at(rest, i, new Vector3f()).mul(scale);
+        Vector3f normal = facing(rest, this.blockTriangles[i], new Vector3f()).normalize();
+
+        normal = normal.isFinite() ? normal : normal.zero();
+
+        return new GeometryBlock("", 0, i, 0, 0, toBody.transformPosition(place, new Vector3f()), toBody.transformDirection(normal, new Vector3f()), new GeometryBlock.Rest(place, normal));
+    }
+
+    int blockCount()
+    {
+        return this.blocks.size();
+    }
+
+    /** @param triangle one of the ones there are now */
+    int blockOf(int triangle)
+    {
+        return this.triangleBlocks[triangle];
+    }
+
+    Mix vertices()
+    {
+        return this.vertices;
+    }
+
     /** @return the bone that moves the middle of a block the most, or -1 */
-    private int strongest(int block, int[] bones, float[] weights)
+    int strongest(int block, int[] bones, float[] weights)
     {
         int first = block * CORNERS;
         int strongest = -1;

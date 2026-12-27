@@ -7,7 +7,7 @@ public final class Spots
 {
     private static final int PLACE = 0x3FFF;
     /** A real overlay and a real light are under it, and no quad is on the texels a page keeps for them. */
-    private static final int REAL = HolePage.SOLID * HolePicture.PARTS;
+    private static final int REAL = HolePicture.SOLID * HolePicture.PARTS;
 
     private final HolePage.Tile tile;
     private final int group;
@@ -21,7 +21,7 @@ public final class Spots
     /** @return which one of the groups of its batch a place is of */
     public static int groupOf(int u, int v)
     {
-        return u >> HoleBatch.GROUP_BIT & 3 | (v >> HoleBatch.GROUP_BIT & 3) << 2;
+        return u >> HolePicture.GROUP_BIT & 3 | (v >> HolePicture.GROUP_BIT & 3) << 2;
     }
 
     /** @return one half of a place with the bits of another group, as {@link HoleBatch#take} gives them */

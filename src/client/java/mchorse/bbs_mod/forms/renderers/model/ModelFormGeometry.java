@@ -50,7 +50,7 @@ public final class ModelFormGeometry extends FormGeometry
     void prepare(ModelInstance model, FormRenderingContext context, LimbSkins skins, BiConsumer<String, List<GeometryPiece.Part>> equipment, BiConsumer<String, List<GeometryPiece.Part>> bodyParts, boolean holesApart)
     {
         LimbGeometrySource source = model.model instanceof BOBJModel skinned
-            ? new SkinnedGeometrySource(model, skinned, skins, equipment, bodyParts)
+            ? new SkinnedGeometrySource(model, skinned, skins, equipment, bodyParts, holesApart)
             : new ModelGeometrySource(model, (Model) model.model, skins, equipment, bodyParts, holesApart);
 
         this.model = model;

@@ -1,6 +1,6 @@
 # The dissolve as pixels, in every form
 
-Looked into on 2026-12-27, asked by the user after section 57.12 of [smear-frames-and-motion-lines-blueprint.md](smear-frames-and-motion-lines-blueprint.md). **HM1 to HM4 are written** (sections 9 to 12); the rest is not. It replaces decision D-SF33 of that document.
+Looked into on 2026-12-27, asked by the user after section 57.12 of [smear-frames-and-motion-lines-blueprint.md](smear-frames-and-motion-lines-blueprint.md). **HM1 to HM5 are written** (sections 9 to 13); the rest is not. It replaces decision D-SF33 of that document.
 
 ## 1. What is asked
 
@@ -84,7 +84,7 @@ Each one leaves the mod working: a form goes on with the old way until its phase
 | **HM2** ✅ | Cubic models, and the end of a smear (a grid of 5 x 5 x 5), here and in structures |
 | **HM3** ✅ | Armor, items, blocks, mobs and what is held: all that the game writes quad by quad |
 | **HM4** ✅ | Flat forms, extruded, fluid, labels and what is stuck to a limb |
-| **HM5** | Skinned models |
+| **HM5** ✅ | Skinned models (section 13) |
 | **HM6** | Outlines, glints, colour effects and the inside of a framebuffer form |
 | **HM7** | The old way is deleted, with the review of the limits, the guides and the checklist |
 
@@ -246,7 +246,7 @@ In Curved it can cost a little more when most of the blocks are gone: before, wh
 
 - What hangs and is not on a face (a tree in a hand) has its own blocks, as one more limb of the other form.
 - **What is on a face** (an image on the chest, some glasses) loses the blocks of that face. The faces of a limb say now which block each of their triangles is of (`DeformedMesh#blocks`), and not only whether it is drawn. So the picture has the *order* of the block under each part, with 8 parts for each block, and it is the same for any amount and for all the copies. Before, each copy looked for what was under it in each frame.
-- On a skinned model it is still cut: its faces do not say their blocks until HM5.
+- On a skinned model too, since HM5 (section 13): its faces say their blocks.
 
 **What is flat.** `GeometrySheet#picture` gives one picture for all the sheet (`SheetPicture`), and `#shaped` the sheet with only the cuts its shape needs. `FlatMesh` has both, and `FlatMesh#cut` is the old one, for who draws it with a program that does not take the holes.
 
@@ -257,7 +257,7 @@ In Curved it can cost a little more when most of the blocks are gone: before, wh
 
 **Mended from HM3:** whether a quad fits in the box its amounts are told in was looked at in the space of the quad, and not in the one of the body. What a limb holds could get a box bigger than it needs, and its end dissolved with less detail.
 
-**When it is still cut,** besides what section 11 says: the background of a label with a shader pack (the pack draws a color, and that has no room), and what is on a face of a skinned model.
+**When it is still cut,** besides what section 11 says: the background of a label with a shader pack (the pack draws a color, and that has no room). What is on a face of a skinned model is not cut any more since HM5.
 
 16 copies, milliseconds of the processor with the drawing, in a hidden window:
 
@@ -291,3 +291,58 @@ So the gain is in what is on a face. The rest was cheap already, and costs about
 - [ ] A fluid of each kind, with waves and with *Dissolve*.
 - [ ] A label with a shadow and a background, with several lines, and while its text changes.
 - [ ] Something that dissolves and has another thing stuck to it, which hangs from a limb itself.
+
+## 13. HM5 ✅: skinned models, as it is in the code (2026-12-27)
+
+It holds for a BOBJ, the meshes of a scene and the armor an emoticon wears, as they are all a `BOBJModelVAO`.
+
+**A picture for all the mesh.** `SkinnedMesh#holes` gives a `SkinnedHoles.Told`: a picture with a tile for each face, and how many blocks are gone for each bone. `SkinnedMesh#shaped` gives the mesh with only the cuts its shape needs.
+
+- **Each bone is a group.** A mesh is one draw and its bones do not lose as many blocks, so each bone that loses some is a group, as in HM3. A program takes 16 at a time: a mesh with more is drawn in several goes (`SkinnedHoleDraw`), unless as many are gone everywhere.
+- **The order is worked out at rest.** The blocks are given where they are on the body and not where the bones pose them, so the picture serves for every pose and every copy.
+- **`SkinnedTiles` has what the pose and the pattern do not change:** the blocks, their tiles, and which one is on each texel. With two dissolves of another pattern the order changes with the pose, and only the order is written again.
+- **A face that goes with several bones** is cut into its blocks when they do not lose as many, as a triangle can only be of one group.
+- **A small face** (up to a pixel) is one texel: it is there or not as one.
+- The first 16 rows of the picture have nothing: a real overlay would be there.
+
+**The skinning stays in the graphics card** when nothing moves the points, which is what Simple does. A bone that is stretched needs another matrix for its normals, which `bobj_skinning.vsh` did not take: it takes it now (`BBS_TURNS`) when there is room for both. It also holds for a stretched bone with no dissolve. With a shader pack the skinning is still in the processor, as before, as it has to work out the tangents.
+
+**What is on a face.** `DeformedMesh#blocks` is there for a skinned model, so an image, an item or a body part stuck to it is dissolved as pixels. The mesh is only cut for that when something asks for its faces.
+
+**Something is on purpose not the same.** A big face that goes with two bones that bend is no longer cut by its blocks, so it bends as it does with no dissolve. Before, its surface changed a little when the dissolve started. In Curved the same: the curve cuts what it needs.
+
+**Mended while checking:** a face that is not quite flat is two triangles for the cut, along the other diagonal than the one of the file. The ones of the file were on neither, and all of them was gone. The tile is of the whole face.
+
+**When it is still cut:** what `Holes#canBeApart` says (a glint, an outline, an effect of the color, a framebuffer being filled: HM6), a program that does not take the holes, and a mesh with too many blocks for a picture of 1024 texels a side.
+
+`BOBJBoneBoxes` came out of `BOBJModelVAO`, which had 957 lines and has 767.
+
+16 copies of the `steve` emoticon (5016 triangles), milliseconds of the processor with the drawing, in a hidden window:
+
+| | Simple, cut | Simple, pixels | Curved, cut | Curved, pixels |
+|---|---|---|---|---|
+| ***Copy dissolve*** | **30.9** | **5.8** | **31.6** | **12.7** |
+| **The end of the smear** | **21.2** | **6.7** | **28.5** | **24.2** |
+| Both | 19.1 | 6.8 | 27.0 | 21.2 |
+| Two patterns | 18.2 | 5.0 | 26.3 | 19.8 |
+| Two patterns, and another pose in each copy | 20.6 | 11.4 | 29.7 | 26.4 |
+
+What is left in Curved is moving the points, which the dissolve does not change.
+
+**Checked out of the game:**
+
+- The way of the cuts gives the very same numbers as before, bit by bit.
+- 56 drawings of each of four models. `steve` shows another surface in 0.02 to 3 % of the pixels, `alex` with its armor in 1.3 to 3.6 %. `steve_simple` 3 to 8 %, nearly all from the bent faces said above: at rest, with the same cut, 4 pixels. A made-up one of 40 bones with faces shared by four of them, 0.7 to 9 %: some tens of pixels in Simple, and in Curved its very long faces, which are cut less.
+- What is stuck: the picture and the cut say the same in all the points looked at (about 500,000), on three models.
+- The programs of the game and the mod, and the ones of Complementary 5.10.1, with and without Euphoria Patches 1.11.7.
+
+**Not checked out of the game:** a scene (glTF, FBX), and a skinned model with a shader pack on.
+
+**To see in the game,** with and without a shader pack:
+
+- [ ] An emoticon (`steve`, `alex` and the simple ones) that spins or runs, with *Dissolve*, in Simple and in Curved, and a Trail of 16 copies.
+- [ ] The same with each piece of armor, one with a trim, and see-through.
+- [ ] A scene with several materials, one that glows and one with shape keys: no glow in the holes.
+- [ ] An image, an item and a tree on a limb of an emoticon that dissolves.
+- [ ] An emoticon stretched by a Smear with no dissolve: its light is as before.
+- [ ] Picking a limb in the editor while it dissolves.
