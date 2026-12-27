@@ -78,6 +78,30 @@ public class ModelVAORenderer
         GL30.glBindBuffer(GL30.GL_ELEMENT_ARRAY_BUFFER, currentElementArrayBuffer);
     }
 
+    /** Draws all the pieces of a limb in some order (see {@link ModelVAO#renderOrdered}) with the same state as {@link #render}. */
+    public static void renderOrdered(ShaderProgram shader, ModelVAO limb, MatrixStack stack, float r, float g, float b, float a, int light, int overlay, int[] order)
+    {
+        int currentVAO = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        int currentElementArrayBuffer = GL30.glGetInteger(GL30.GL_ELEMENT_ARRAY_BUFFER_BINDING);
+
+        setupUniforms(stack, shader);
+
+        shader.bind();
+
+        /* The silhouette of the body: the program leaves the color mask at nothing once bound, and the mask would receive no color */
+        if (OutlineBodyMask.drawing())
+        {
+            GL11.glColorMask(true, true, true, true);
+        }
+
+        limb.renderOrdered(shader.getFormat(), r, g, b, a, light, overlay, order);
+        shader.unbind();
+        FramebufferEmission.afterDraw();
+
+        GL30.glBindVertexArray(currentVAO);
+        GL30.glBindBuffer(GL30.GL_ELEMENT_ARRAY_BUFFER, currentElementArrayBuffer);
+    }
+
     public static void setupUniforms(MatrixStack stack, ShaderProgram shader)
     {
         FramebufferEmission.onProgram(shader);

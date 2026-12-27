@@ -655,7 +655,7 @@
     "bbs.config.iris_improvements.shader_shadow_dither": "着色器阴影抖动（实验）",
     "bbs.config.iris_improvements.shader_shadow_dither-comment": "實驗性的。將 Bayer 4x4 有序抖動注入到具有透明度的實體的 Complementary/BSL 陰影程序中，從而實現逐漸的陰影淡入淡出。警告：在某些著色器版本中，抖動可能會導致光線/上帝光線穿過地形或天篷洩漏。切換時重新載入著色器。",
     "bbs.config.iris_improvements.soft_sort_pieces": "每個形態的半透明排序片段數",
-    "bbs.config.iris_improvements.soft_sort_pieces-comment": "每個形態的半透明肢體中，個別繪製與排序的立方體片段數量上限。超過 256 個立方體的肢體，或預算耗盡後的肢體，將整體排序。複雜模型影響幀率時可調低；0 表示所有肢體皆整體排序。",
+    "bbs.config.iris_improvements.soft_sort_pieces-comment": "每個形態的半透明肢體中，個別繪製與排序的立方體片段數量上限。超過 8 個立方體的肢體，或預算耗盡後的肢體，將整體排序。複雜模型影響幀率時可調低；0 表示所有肢體皆整體排序。",
     "bbs.config.iris_improvements.soft_transparency_backfaces": "軟透明背面",
     "bbs.config.iris_improvements.soft_transparency_backfaces-comment": "僅虹膜著色器。適用於整個窗體和每個肢體的軟透明度。 ON（預設）：繪製背面，以便半透明的外殼顯示其內部（在包裝下可能看起來更暗）。關閉：剔除背面以獲得更清晰的顏色。如果沒有著色器，則使用模型自己的剔除選項。",
     "bbs.config.iris_improvements.soft_transparency_brightness": "透明度亮度（光影）",

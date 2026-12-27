@@ -16,6 +16,7 @@ import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatGlintSpace;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
+import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.forms.renderers.utils.TexturedQuadPass;
@@ -443,6 +444,26 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
     protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
     {
         DrawnParts.add(out, bone, this.drawn, root);
+    }
+
+    /** The one of what is in the image. */
+    @Override
+    public int averageColor()
+    {
+        List<BodyPart> parts = this.form.parts.getAllTyped();
+        int[] colors = new int[parts.size()];
+        float[] areas = new float[colors.length];
+
+        for (int i = 0; i < colors.length; i++)
+        {
+            Form form = parts.get(i).getForm();
+            FormRenderer<?> renderer = form == null || !form.visible.get() ? null : FormUtilsClient.getRenderer(form);
+
+            colors[i] = renderer == null ? -1 : renderer.averageColor();
+            areas[i] = 1F;
+        }
+
+        return AverageColors.together(colors, areas);
     }
 
     /** They are in the image, and that is what is drawn. */

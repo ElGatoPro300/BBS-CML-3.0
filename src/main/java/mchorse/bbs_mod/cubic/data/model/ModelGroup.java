@@ -36,6 +36,8 @@ public class ModelGroup implements IMapSerializable, RigBone
     public boolean armorOpacity;
     /** Draws only this piece of the limb (a cube; the meshes together are the last one); -1 draws all of it. Used by the soft queue. */
     public int piece = -1;
+    /** The pieces of the limb in the order they are drawn when they are see-through, all of them at once; {@code null} for the one they have. Used by the soft queue. */
+    public int[] order;
     public Color color = new Color().set(1F, 1F, 1F);
     public Transform initial = new Transform();
     public Transform current = new Transform();
@@ -335,6 +337,7 @@ public class ModelGroup implements IMapSerializable, RigBone
         this.noshadingOpacity = false;
         this.armorOpacity = false;
         this.piece = -1;
+        this.order = null;
         this.color.set(1F, 1F, 1F);
         this.current.copy(this.initial);
         this.orient = null;

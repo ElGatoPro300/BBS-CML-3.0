@@ -2218,3 +2218,20 @@ Two reports of the user. **Lines out of the air of a structure:** it was measure
 - [ ] A skin of several colors: lines of the color of each limb. Another skin, and a texture on one limb.
 - [ ] An armor, a dyed one, a sword, an elytra. A sheep of a color, a mob with a texture of the form.
 - [ ] An emoticon. A Smear on the same forms: as before.
+
+### 57.5 The slow copies of a detailed model ✅, and white lines of a framebuffer (2026-12-27)
+
+**Why 3 or 4 copies of `steve_bends_3d` stopped the game, with or without a smear mode.** Its second layer is 3D: 1,634 cubes in 12 limbs. A copy that fades is see-through, and the soft queue drew each cube by itself to sort it, twice (its back and its front), with the pose of the whole model put back around each one: up to some 2,000 draws for each copy.
+
+- A limb of more than 8 cubes is one entry now, and its cubes go from the farthest to the nearest **in one draw** (`ModelVAO#renderOrdered`, `ModelGroup#order`). Limbs of a few cubes are sorted cube by cube, as before. The limit was 256, and a limb over it (the hat, 384) was not sorted inside at all: now it is.
+- It is for every see-through model, copy or not, and with a shader pack too.
+- Measured out of the game (RTX 3060), all the cubes of the model: 3,268 draws and 63 ms before, 24 draws and 0.8 ms now, with the same pixels in 10 views.
+- **Limits:** the cubes of a detailed limb are not sorted among the ones of another limb, and all the back faces of a limb go before its front ones. A framebuffer form is filled again for each copy, as its content can be at another moment.
+
+**White lines.** *Average of the texture* gave no color to a framebuffer (an animated face), so its lines were white around the head of an actor with one. It has the average of what is inside. A video still has none. Its lines can start in the empty borders of the image.
+
+**To see in the game**
+
+- [ ] `steve_bends_3d` with a Smear of 4 copies, in Simple and Curved, and with a Trail. With a shader pack.
+- [ ] A see-through model of many cubes: nothing of the inside shows in a wrong order.
+- [ ] The actor with a framebuffer on the face and motion lines: none of them white.

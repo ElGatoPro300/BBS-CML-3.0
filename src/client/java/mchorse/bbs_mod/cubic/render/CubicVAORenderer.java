@@ -76,7 +76,7 @@ public class CubicVAORenderer extends CubicCubeRenderer
 
             boolean[] pieces = this.layers == null ? null : this.layers.of(group);
 
-            if (pieces != null && pieces.length == modelVAO.getPieceCount() && group.piece < 0)
+            if (pieces != null && pieces.length == modelVAO.getPieceCount() && group.piece < 0 && group.order == null)
             {
                 GlintModelPass.fadedByLimb(group.color.a, () -> this.renderPieces(modelVAO, pieces, stack, r, g, b, a, lit));
 
@@ -86,6 +86,15 @@ public class CubicVAORenderer extends CubicCubeRenderer
             /* A limb with no layer of its own goes with the base */
             if (this.layers != null && this.outer)
             {
+                return false;
+            }
+
+            int[] order = group.order;
+
+            if (order != null && order.length == modelVAO.getPieceCount())
+            {
+                GlintModelPass.fadedByLimb(group.color.a, () -> ModelVAORenderer.renderOrdered(this.program, modelVAO, stack, r, g, b, a, lit, this.overlay, order));
+
                 return false;
             }
 

@@ -619,6 +619,26 @@ public class ModelVAO implements IModelVAO
     /** Draws a run of vertices, whatever the pieces are: the hull of a mesh joins the pieces that are drawn alike into one draw. */
     public void renderRange(VertexFormat format, float r, float g, float b, float a, int light, int overlay, int first, int count)
     {
+        this.draw(format, r, g, b, a, light, overlay, () -> GL30.glDrawArrays(GL30.GL_TRIANGLES, first, count));
+    }
+
+    /** Draws all the pieces in some order, in one draw. */
+    public void renderOrdered(VertexFormat format, float r, float g, float b, float a, int light, int overlay, int[] order)
+    {
+        int[] first = new int[order.length];
+        int[] count = new int[order.length];
+
+        for (int i = 0; i < order.length; i++)
+        {
+            first[i] = this.pieceFirst[order[i]];
+            count[i] = this.pieceCount[order[i]];
+        }
+
+        this.draw(format, r, g, b, a, light, overlay, () -> GL30.glMultiDrawArrays(GL30.GL_TRIANGLES, first, count));
+    }
+
+    private void draw(VertexFormat format, float r, float g, float b, float a, int light, int overlay, Runnable arrays)
+    {
         boolean hasShaders = isShadersEnabled();
         /* A program that takes position and texture only (the glint) has its own layout, with or without a shader pack */
         boolean positionTexture = format == VertexFormats.POSITION_TEXTURE;
@@ -649,7 +669,7 @@ public class ModelVAO implements IModelVAO
 
         int[] glintBlend = GlintModelPass.beforeDraw();
 
-        GL30.glDrawArrays(GL30.GL_TRIANGLES, first, count);
+        arrays.run();
         GlintModelPass.afterDraw(glintBlend);
 
         GL30.glBindVertexArray(0);

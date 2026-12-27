@@ -655,7 +655,7 @@
     "bbs.config.iris_improvements.shader_shadow_dither": "셰이더 그림자 디더링(실험적)",
     "bbs.config.iris_improvements.shader_shadow_dither-comment": "실험적입니다. 투명도가 있는 엔터티에 대한 보완/BSL 섀도우 프로그램에 Bayer 4x4 순서 디더링을 주입하여 점진적인 섀도우 페이딩을 가능하게 합니다. 경고: 일부 셰이더 버전에서는 디더링으로 인해 빛/신 광선이 지형이나 캐노피를 통해 누출될 수 있습니다. 전환되면 셰이더를 다시 로드합니다.",
     "bbs.config.iris_improvements.soft_sort_pieces": "형태별 반투명 정렬 조각 수",
-    "bbs.config.iris_improvements.soft_sort_pieces-comment": "형태의 반투명 신체 부위를 정렬할 때 개별적으로 그리고 정렬할 큐브 조각의 최대 수입니다. 큐브가 256개를 넘는 부위나 한도 소진 이후의 부위는 통째로 정렬합니다. 복잡한 모델의 성능이 떨어지면 줄이세요. 0은 모든 부위를 통째로 정렬합니다.",
+    "bbs.config.iris_improvements.soft_sort_pieces-comment": "형태의 반투명 신체 부위를 정렬할 때 개별적으로 그리고 정렬할 큐브 조각의 최대 수입니다. 큐브가 8개를 넘는 부위나 한도 소진 이후의 부위는 통째로 정렬합니다. 복잡한 모델의 성능이 떨어지면 줄이세요. 0은 모든 부위를 통째로 정렬합니다.",
     "bbs.config.iris_improvements.soft_transparency_backfaces": "부드러운 투명 뒷면",
     "bbs.config.iris_improvements.soft_transparency_backfaces-comment": "아이리스 셰이더에만 해당됩니다. 양식 전체 및 팔다리별 소프트 투명도에 적용됩니다. ON(기본값): 반투명 쉘의 내부가 보이도록 뒷면을 그립니다(팩 아래에서는 더 어둡게 보일 수 있음). OFF: 더 깔끔한 색상을 위해 뒷면을 컬링합니다. 셰이더가 없으면 모델 자체의 컬링 옵션이 대신 사용됩니다.",
     "bbs.config.iris_improvements.soft_transparency_brightness": "투명도 밝기 (셰이더)",

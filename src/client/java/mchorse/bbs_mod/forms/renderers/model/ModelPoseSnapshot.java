@@ -45,7 +45,7 @@ public final class ModelPoseSnapshot
 
         for (GroupState state : this.states)
         {
-            snapshot.states.add(new GroupState(state, state.visible && visibleWhen.test(state.group), state.piece));
+            snapshot.states.add(new GroupState(state, state.visible && visibleWhen.test(state.group), state.piece, state.order));
         }
 
         return snapshot;
@@ -60,7 +60,22 @@ public final class ModelPoseSnapshot
         {
             boolean target = state.group == limb;
 
-            snapshot.states.add(new GroupState(state, state.visible && target, target ? piece : state.piece));
+            snapshot.states.add(new GroupState(state, state.visible && target, target ? piece : state.piece, state.order));
+        }
+
+        return snapshot;
+    }
+
+    /** The same pose with only one limb drawn, and its pieces in some order. */
+    public ModelPoseSnapshot onlyOrdered(ModelGroup limb, int[] order)
+    {
+        ModelPoseSnapshot snapshot = new ModelPoseSnapshot();
+
+        for (GroupState state : this.states)
+        {
+            boolean target = state.group == limb;
+
+            snapshot.states.add(new GroupState(state, state.visible && target, state.piece, target ? order : state.order));
         }
 
         return snapshot;
@@ -109,6 +124,7 @@ public final class ModelPoseSnapshot
         private final ModelGroup group;
         private final boolean visible;
         private final int piece;
+        private final int[] order;
         private final float lighting;
         private final Color color;
         private final Transform current;
@@ -123,6 +139,7 @@ public final class ModelPoseSnapshot
             this.group = group;
             this.visible = group.visible;
             this.piece = group.piece;
+            this.order = group.order;
             this.lighting = group.lighting;
             this.color = group.color.copy();
             this.current = group.current.copy();
@@ -132,11 +149,12 @@ public final class ModelPoseSnapshot
             this.shape = group.shape;
         }
 
-        private GroupState(GroupState source, boolean visible, int piece)
+        private GroupState(GroupState source, boolean visible, int piece, int[] order)
         {
             this.group = source.group;
             this.visible = visible;
             this.piece = piece;
+            this.order = order;
             this.lighting = source.lighting;
             this.color = source.color;
             this.current = source.current;
@@ -150,6 +168,7 @@ public final class ModelPoseSnapshot
         {
             this.group.visible = this.visible;
             this.group.piece = this.piece;
+            this.group.order = this.order;
             this.group.lighting = this.lighting;
             this.group.color.copy(this.color);
             this.group.current.copy(this.current);

@@ -655,7 +655,7 @@
     "bbs.config.iris_improvements.shader_shadow_dither": "Şeyder kölgələrinin nöqtələnməsi (sınaq)",
     "bbs.config.iris_improvements.shader_shadow_dither-comment": "Sınaq funksiyası. Complementary/BSL kölgə proqramlarına Bayer 4x4 nöqtələnməsi əlavə edərək şəffaf obyektlərin kölgələrini tədricən zəiflədir. Bəzi şeyder versiyalarında işıq şüaları ərazidən və ya ağac örtüyündən keçə bilər. Dəyişdirildikdə şeyderlər yenidən yüklənir.",
     "bbs.config.iris_improvements.soft_sort_pieces": "Hər forma üçün şəffaflıq sıralama hissələri",
-    "bbs.config.iris_improvements.soft_sort_pieces-comment": "Yarımşəffaf üzvlərin sıralanmasını yaxşılaşdırmaq üçün hər formada ayrıca çəkilib sıralanan kub hissələrinin həddi. Üzvdə 256-dan çox kub varsa və ya hədd dolubsa, üzv bütöv sıralanır. Mürəkkəb modellərdə performans üçün azaldın; 0 bütün üzvləri bütöv sıralayır.",
+    "bbs.config.iris_improvements.soft_sort_pieces-comment": "Yarımşəffaf üzvlərin sıralanmasını yaxşılaşdırmaq üçün hər formada ayrıca çəkilib sıralanan kub hissələrinin həddi. Üzvdə 8-dan çox kub varsa və ya hədd dolubsa, üzv bütöv sıralanır. Mürəkkəb modellərdə performans üçün azaldın; 0 bütün üzvləri bütöv sıralayır.",
     "bbs.config.iris_improvements.soft_transparency_backfaces": "Yarımşəffaf səthlərin arxa üzləri",
     "bbs.config.iris_improvements.soft_transparency_backfaces-comment": "Yalnız Iris şeyderləri üçün, həm bütün formaya, həm də ayrı üzvlərə tətbiq olunur. Aktiv (standart): şəffaf qabıqların içi görünsün deyə arxa üzləri çəkir; bəzi paketlərdə daha tünd görünə bilər. Sönülü: daha təmiz rənglər üçün arxa üzləri çəkmir. Şeyderlərsiz modelin üz kəsmə ayarı işləyir.",
     "bbs.config.iris_improvements.soft_transparency_brightness": "Şəffaflıq parlaqlığı (şeyderlər)",

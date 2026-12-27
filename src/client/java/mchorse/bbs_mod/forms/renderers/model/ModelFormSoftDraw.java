@@ -36,6 +36,7 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -67,8 +68,8 @@ import java.util.function.UnaryOperator;
  */
 public final class ModelFormSoftDraw
 {
-    /** The most pieces one limb may be split into; a limb with more is sorted as a whole, the others are not affected. */
-    private static final int MAX_PIECES_PER_LIMB = 256;
+    /** The most pieces one limb may be split into; one with more is sorted as a whole and drawn at once, with its pieces in order. The others are not affected. */
+    private static final int MAX_PIECES_PER_LIMB = 8;
 
     /** How much nearer than the nearest limb piece the depth stamp sorts, in blocks: enough for the armor of the form to come before it. */
     private static final double STAMP_LEAD = 0.6D;
@@ -407,9 +408,10 @@ public final class ModelFormSoftDraw
     /**
      * One sorted unit of a soft limb: the whole limb (piece -1) or one piece of it, with its eye-space distance.
      *
+     * @param order  the pieces of a whole limb from the farthest to the nearest, or {@code null} for the order they have
      * @param inside whether the camera is inside the box of the limb, which then shows its faces from within
      */
-    private record Unit(ModelGroup bone, int piece, Vector3f position, boolean inside, double radius)
+    private record Unit(ModelGroup bone, int piece, int[] order, Vector3f position, boolean inside, double radius)
     {
         private double distance()
         {
@@ -421,7 +423,7 @@ public final class ModelFormSoftDraw
      * One entry per soft unit, sorted by the unit. A limb with several cubes is split into one unit per cube (and
      * one for its meshes) when the effects allow it, the limb has at most {@link #MAX_PIECES_PER_LIMB} pieces and the form
      * budget (the setting {@code soft_sort_pieces}, so a very detailed model cannot flood the queue) is not spent; otherwise the
-     * limb is one unit. With several units the colour leaves depth alone and a depth-only stamp follows the nearest.
+     * limb is one unit, whose pieces go from the farthest to the nearest in one draw: one for each of them would take longer than all the rest. With several units the colour leaves depth alone and a depth-only stamp follows the nearest.
      */
     private void submitSoftBones(SoftDrawQueue queue, Request request, Model cubic, ModelPoseSnapshot pose, List<ModelGroup> bones, Supplier<ShaderProgram> program, boolean trackRanges)
     {
@@ -450,7 +452,7 @@ public final class ModelFormSoftDraw
                 this.boneLimbs.computeIfAbsent(unit.bone().id, (id) -> new ArrayList<>()).add(new SoftArmorPolicy.LimbPoint(unit.bone().id, unit.position().x, unit.position().y, unit.position().z, false));
             }
 
-            ModelPoseSnapshot only = unit.piece() < 0 ? pose.restrictVisible((group) -> group == unit.bone()) : pose.onlyPiece(unit.bone(), unit.piece());
+            ModelPoseSnapshot only = unit.piece() < 0 ? pose.onlyOrdered(unit.bone(), unit.order()) : pose.onlyPiece(unit.bone(), unit.piece());
             MeshDraw draw = request.mesh().apply(program);
             boolean writes = writesDepth && SoftOpacityPolicy.writesDepth(boneAlpha);
 
@@ -537,6 +539,7 @@ public final class ModelFormSoftDraw
         Map<String, CubicRenderer.PivotFrame> frames = new HashMap<>();
         Set<String> wanted = new HashSet<>();
         int budget = request.pieceSort() && BBSSettings.softSortPieces != null ? BBSSettings.softSortPieces.get() : 0;
+        boolean sorts = budget > 0;
         List<Unit> units = new ArrayList<>();
 
         for (ModelGroup bone : bones)
@@ -567,30 +570,47 @@ public final class ModelFormSoftDraw
 
                 for (int i = 0; i < count; i++)
                 {
-                    units.add(new Unit(bone, i, this.position(eye, boneMatrix, vao.getPieceCenter(i, new Vector3f())), inside, 0D));
+                    units.add(new Unit(bone, i, null, this.position(eye, boneMatrix, vao.getPieceCenter(i, new Vector3f())), inside, 0D));
                 }
 
                 continue;
             }
 
+            int[] order = sorts && count > 1 && boneMatrix != null ? this.farToNear(eye, boneMatrix, vao) : null;
             Vector3f center = this.geometryCenter(box);
             CubicRenderer.PivotFrame frame = frames.get(bone.id);
 
             if (center != null && boneMatrix != null)
             {
-                units.add(new Unit(bone, -1, this.position(eye, boneMatrix, center), inside, this.radius(eye, boneMatrix, box)));
+                units.add(new Unit(bone, -1, order, this.position(eye, boneMatrix, center), inside, this.radius(eye, boneMatrix, box)));
             }
             else if (frame != null)
             {
-                units.add(new Unit(bone, -1, eye.transformPosition(new Vector3f(frame.position())), inside, 0D));
+                units.add(new Unit(bone, -1, order, eye.transformPosition(new Vector3f(frame.position())), inside, 0D));
             }
             else
             {
-                units.add(new Unit(bone, -1, eye.getTranslation(new Vector3f()), inside, 0D));
+                units.add(new Unit(bone, -1, order, eye.getTranslation(new Vector3f()), inside, 0D));
             }
         }
 
         return units;
+    }
+
+    private int[] farToNear(Matrix4f eye, Matrix4f boneMatrix, ModelVAO vao)
+    {
+        long[] keys = new long[vao.getPieceCount()];
+        Vector3f center = new Vector3f();
+
+        for (int i = 0; i < keys.length; i++)
+        {
+            /* The bits of a positive number are in the order of the numbers */
+            keys[i] = (long) (Integer.MAX_VALUE - Float.floatToIntBits(this.position(eye, boneMatrix, vao.getPieceCenter(i, center)).lengthSquared())) << 32 | i;
+        }
+
+        Arrays.sort(keys);
+
+        return Arrays.stream(keys).mapToInt((key) -> (int) key).toArray();
     }
 
     /** Half the diagonal of the box around the cubes of a bone, in eye space: how far its surface reaches from its center. */
