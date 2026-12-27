@@ -169,12 +169,7 @@ final class ClientKeyActions
     {
         if (CoopSessionClient.isCoopTakeActive())
         {
-            Recorder coopRecorder = BBSModClient.getFilms().stopRecording();
-
-            if (coopRecorder != null && !coopRecorder.hasNotStarted())
-            {
-                CoopSessionClient.sendTakeDirect(coopRecorder);
-            }
+            CoopSessionClient.sendTakeDirect(BBSModClient.getFilms().stopRecording());
 
             return;
         }

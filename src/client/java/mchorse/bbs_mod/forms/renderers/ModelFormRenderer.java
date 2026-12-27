@@ -2,18 +2,21 @@ package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftOwnerStamp;
-import mchorse.bbs_mod.cubic.BakedPose;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.ActionsConfig;
 import mchorse.bbs_mod.cubic.animation.AnimationConfigResolver;
 import mchorse.bbs_mod.cubic.animation.Animator;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
 import mchorse.bbs_mod.cubic.animation.VanillaPlayerAnimator;
+import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.ik.ModelIKDebug;
 import mchorse.bbs_mod.cubic.model.ArmorSlot;
+import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsDebug;
+import mchorse.bbs_mod.effects.color.render.ModelColorBounds;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -22,16 +25,23 @@ import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.model.ArmBoneVisibilityScope;
+import mchorse.bbs_mod.forms.renderers.model.BobjPoseSnapshot;
 import mchorse.bbs_mod.forms.renderers.model.CopyAnimatorVariants;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormDrawPipeline;
+import mchorse.bbs_mod.forms.renderers.model.ModelFormGeometry;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormUiPreview;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormWorldDraw;
+import mchorse.bbs_mod.forms.renderers.model.ModelPoseSnapshot;
+import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.motion.MotionBake;
 import mchorse.bbs_mod.modifiers.overlay.OverlayActionsApplier;
 import mchorse.bbs_mod.modifiers.overlay.OverlayMath;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
@@ -39,6 +49,7 @@ import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
 import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
 import mchorse.bbs_mod.modifiers.trail.CopyPhases;
 import mchorse.bbs_mod.modifiers.trail.TrailPoseBake;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValuePose;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -73,6 +84,8 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
     private final MatrixCache bones = new MatrixCache();
     private final ModelFormDrawPipeline drawPipeline;
+    /** Whether the body parts of the draw in progress went before the model. */
+    private boolean partsDrawn;
     private final ModelFormUiPreview uiPreview;
     private final ModelFormWorldDraw worldDraw;
     /** Baked poses for Trail copies (memory only, see TrailPoseBake). */
@@ -123,6 +136,29 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         {
             matrix.scale(model.scale.x, model.scale.y, model.scale.z);
         }
+    }
+
+    /** A model is drawn turned around, and what hangs from no bone is turned back. */
+    @Override
+    protected Matrix4f motionRoot(Matrix4f hanging)
+    {
+        Matrix4f root = super.motionRoot(hanging);
+
+        return this.getModel() == null ? root : root.rotateY(MathUtils.PI);
+    }
+
+    @Override
+    protected Matrix4f motionRest()
+    {
+        Matrix4f rest = super.motionRest();
+
+        return this.getModel() == null ? rest : rest.rotateY(MathUtils.PI);
+    }
+
+    @Override
+    protected MatrixCache motionBones(IEntity entity, float transition)
+    {
+        return this.worldDraw.motionBones(entity, transition);
     }
 
     public static Matrix4f getUIMatrix(UIContext context, int x1, int y1, int x2, int y2)
@@ -293,7 +329,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         }
 
         return OverlayActionsApplier.apply(
-            actions, this.form.modifiers, frame.getContextModifiers(), frame.getContext(), frame.getMaps(), frame.getTick(), frame.getInstance(),
+            actions, this.form, frame.getContextModifiers(), frame.getContext(), frame.getMaps(), frame.getTick(), frame.getInstance(),
             () -> this.sortedAnimations(model)
         );
     }
@@ -342,10 +378,10 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         Supplier<List<String>> names = () -> this.sortedAnimations(model);
         /* The config the original would have at this time first, then the one of the copy: its rules are the ones left prepared for the draw */
         ActionsConfig root = OverlayActionsApplier.apply(
-            base, this.form.modifiers, frame.getContextModifiers(), frame.getContext(), frame.getMaps(), frame.getTick(), InstanceContext.ROOT, names
+            base, this.form, frame.getContextModifiers(), frame.getContext(), frame.getMaps(), frame.getTick(), InstanceContext.ROOT, names
         );
         ActionsConfig own = OverlayActionsApplier.apply(
-            base, this.form.modifiers, frame.getContextModifiers(), frame.getContext(), frame.getMaps(), frame.getTick(), frame.getInstance(), names
+            base, this.form, frame.getContextModifiers(), frame.getContext(), frame.getMaps(), frame.getTick(), frame.getInstance(), names
         );
 
         if (own.equals(root))
@@ -480,9 +516,47 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         ModelPhysicsDebug.renderPicking(context.stack, context.stencilMap, model.model, this.form, this.form);
     }
 
+    /**
+     * Draws the body parts before the model, which is posed already, when some of them open a hole in it (see {@link BodyPartHoles}).
+     *
+     * @param draw draws them, in the space they have after the model
+     */
+    private void renderPartsFirst(Runnable draw)
+    {
+        this.partsDrawn = false;
+
+        if (!BodyPartHoles.drawsPartsFirst(this.form) || BBSRendering.isIrisShadowPass())
+        {
+            return;
+        }
+
+        Runnable keep = this.keepDrawState();
+
+        try
+        {
+            this.drawPipeline.captureMatrices(this.getModel());
+            draw.run();
+        }
+        finally
+        {
+            keep.run();
+        }
+
+        this.partsDrawn = true;
+    }
+
     @Override
     public void renderBodyParts(FormRenderingContext context)
     {
+        if (this.partsDrawn)
+        {
+            this.partsDrawn = false;
+            this.bones.clear();
+            this.drawPipeline.getGeometry().clear();
+
+            return;
+        }
+
         double[][] floor = SoftOwnerStamp.enter();
 
         try
@@ -491,6 +565,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         }
         finally
         {
+            this.drawPipeline.getGeometry().clear();
             SoftOwnerStamp.leave(floor);
         }
     }
@@ -502,30 +577,98 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             return;
         }
 
+        ModelFormGeometry geometry = this.drawPipeline.getGeometry();
+
+        /* Before any of them poses the model in another way */
+        this.eachBodyPart(context, (part) ->
+        {
+            if (this.isOver(part, context) && geometry.along(part.bone.get(), true) != null)
+            {
+                geometry.surfaceOf(part.bone.get());
+            }
+        });
+
         context.stack.pushPose();
 
-        for (BodyPart part : this.form.parts.getAllTyped())
+        this.eachBodyPart(context, (part) ->
         {
-            Matrix4f matrix = this.bones.get(part.bone.get()).attachment();
-
             context.stack.pushPose();
 
-            if (matrix != null)
-            {
-                MatrixStackUtils.multiply(context.stack, matrix);
-            }
-            else
-            {
-                context.stack.mulPose(Axis.YP.rotation(MathUtils.PI));
-            }
+            Matrix4f undeformed = context.deform(geometry.bodyParts(part.bone.get(), this.isOver(part, context)));
 
+            MatrixStackUtils.multiply(context.stack, this.holdOf(part));
             this.renderBodyPart(part, context);
-
+            context.undeform(undeformed);
             context.stack.popPose();
-        }
+        });
 
         this.bones.clear();
         context.stack.popPose();
+    }
+
+    /** From what hangs from the bone of a body part to the root of the model; one with no bone stands as the form does, which the model is turned from. */
+    private Matrix4f holdOf(BodyPart part)
+    {
+        Matrix4f matrix = this.bones.get(part.bone.get()).attachment();
+
+        return matrix == null ? new Matrix4f().rotateY(MathUtils.PI) : matrix;
+    }
+
+    /** Its limbs are hidden one by one, and what hangs from them needs the model to be posed. */
+    @Override
+    protected void renderHidden(FormRenderingContext context)
+    {
+        this.worldDraw.renderHidden(context);
+    }
+
+    /** A model does it limb by limb once it is posed, in the middle of its draw (see ModelFormDrawPipeline). */
+    @Override
+    protected void prepareGeometry(FormRenderingContext context)
+    {}
+
+    @Override
+    protected FormGeometry partsGeometry()
+    {
+        return this.drawPipeline.getGeometry();
+    }
+
+    @Override
+    protected Matrix4f holdOf(BodyPart part, FormRenderingContext context)
+    {
+        return new Matrix4f(this.holdOf(part));
+    }
+
+    @Override
+    public int averageColor()
+    {
+        ModelInstance model = this.getModel();
+        Link texture = this.form.texture.get() != null || model == null ? this.form.texture.get() : model.texture;
+
+        return AverageColors.texture(texture, this.form.color.get());
+    }
+
+    @Override
+    protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
+    {
+        ModelInstance model = this.getModel();
+
+        if (model != null && model.model != null)
+        {
+            /* The mesh of a skinned model is turned once more when it is drawn */
+            DrawnParts.add(out, bone, ModelColorBounds.of(model.model), model.model instanceof Model ? root : new Matrix4f(root).rotateY(MathUtils.PI));
+        }
+    }
+
+    /** Adds the body parts that hang from a limb of the model that is posed now. */
+    private void measureHanging(String limb, List<GeometryPiece.Part> out)
+    {
+        for (BodyPart part : this.form.parts.getAllTyped())
+        {
+            if (this.drawPipeline.getGeometry().limbOf(part.bone.get()).equals(limb))
+            {
+                this.measureBodyPart(part, limb, new Matrix4f(this.holdOf(part)), out);
+            }
+        }
     }
 
     /** The pose of the model: the parts that use the same model pose it again when they are drawn, and the draw of this form goes on with what they left. */
@@ -539,9 +682,24 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             return super.keepDrawState();
         }
 
-        BakedPose pose = BakedPose.capture(model.model.getAllGroups(), model.model.getAllBOBJBones());
+        BobjPoseSnapshot skeleton = model.model instanceof BOBJModel skinned ? BobjPoseSnapshot.capture(skinned.getArmature()) : null;
+        ModelPoseSnapshot groups = ModelPoseSnapshot.capture(model.model.getAllGroups());
+        Runnable bones = this.bones.keep();
+        Runnable geometry = this.drawPipeline.getGeometry().keep();
+        boolean partsDrawn = this.partsDrawn;
 
-        return () -> pose.apply(model.model.getAllGroups(), model.model.getAllBOBJBones());
+        return () ->
+        {
+            if (skeleton != null)
+            {
+                skeleton.apply();
+            }
+
+            groups.restore();
+            bones.run();
+            geometry.run();
+            this.partsDrawn = partsDrawn;
+        };
     }
 
     @Override
@@ -750,14 +908,49 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         {
             ModelFormRenderer.this.renderBodyParts(context);
         }
+
+        @Override
+        public void renderPartsFirst(Runnable draw)
+        {
+            ModelFormRenderer.this.renderPartsFirst(draw);
+        }
     }
 
     private final class WorldDrawHost implements ModelFormWorldDraw.Host
     {
         @Override
+        public void renderPartsFirst(FormRenderingContext context)
+        {
+            int color = context.color;
+
+            context.color = context.partsColor;
+
+            try
+            {
+                ModelFormRenderer.this.renderPartsFirst(() -> ModelFormRenderer.this.renderBodyParts(context));
+            }
+            finally
+            {
+                context.color = color;
+            }
+        }
+
+        @Override
         public TrailPoseBake getPoseBake()
         {
             return ModelFormRenderer.this.poseBake;
+        }
+
+        @Override
+        public void measureBodyParts(String bone, List<GeometryPiece.Part> out)
+        {
+            ModelFormRenderer.this.measureHanging(bone, out);
+        }
+
+        @Override
+        public MotionBake getMotionBake()
+        {
+            return ModelFormRenderer.this.motion;
         }
 
         @Override

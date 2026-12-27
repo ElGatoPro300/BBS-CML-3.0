@@ -68,7 +68,6 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.SequencedMap;
@@ -79,10 +78,11 @@ import java.util.concurrent.ConcurrentHashMap;
 public class FormUtilsClient
 {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final Set<String> REPORTED_FAILURES = new HashSet<>();
 
     /* Form classes already reported as having no renderer, so the log gets one line per class, not one per frame */
     private static final Set<Class<?>> MISSING_RENDERER_REPORTED = ConcurrentHashMap.newKeySet();
+    /** The places where the draw of a form failed. */
+    private static final Set<String> FAILED = ConcurrentHashMap.newKeySet();
 
     private static Map<Class, IFormRendererFactory> map = new HashMap<>();
     private static CustomVertexConsumerProvider customVertexConsumerProvider;
@@ -314,13 +314,17 @@ public class FormUtilsClient
 
             notifyGuarded(FormRenderEvents.BEFORE.invoker(), FormRenderEvents.hasBeforeListeners(), form, context);
 
+            Runnable keep = context.keep();
+
             try
             {
                 renderer.render(context);
             }
             catch (Exception e)
             {
-                reportRenderFailure(form, e);
+                keep.run();
+                report(form, e);
+                form.unapplyStates();
             }
 
             /* After the catch, so a listener that pushed something in BEFORE still gets to
@@ -331,14 +335,14 @@ public class FormUtilsClient
         }
     }
 
-    /** A failing form must not break the frame, but each distinct failure is logged once. */
-    private static void reportRenderFailure(Form form, Exception e)
+    /** A form that fails does it in every frame: each place is written down once. */
+    private static void report(Form form, Exception exception)
     {
-        String key = form.getClass().getName() + "|" + e.getClass().getName() + "|" + e.getMessage();
+        StackTraceElement[] trace = exception.getStackTrace();
 
-        if (REPORTED_FAILURES.add(key))
+        if (FAILED.add(form.getClass().getName() + exception.getClass().getName() + (trace.length == 0 ? "" : trace[0])))
         {
-            LOGGER.error("Failed to render form {}", form.getClass().getSimpleName(), e);
+            LOGGER.error("A form could not be drawn ({})", form.getClass().getSimpleName(), exception);
         }
     }
 

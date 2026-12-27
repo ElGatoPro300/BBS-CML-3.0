@@ -17,6 +17,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Arrays;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public class ModelVAO implements IModelVAO
 {
@@ -31,7 +32,7 @@ public class ModelVAO implements IModelVAO
     private int[] pieceCount = new int[0];
     private float[] pieceCenters = new float[0];
     /* The geometry with its positions as UV (the Form mapping of the glint under a shader pack), made on first use for the VAOs that keep their data */
-    private ModelVAOData formUvSource;
+    private Supplier<ModelVAOData> formUvSource;
     private ModelVAO formUv;
     /* The side (0 to 5) each vertex belongs to, for the shells that are colored by side; null for any other VAO */
     private byte[] sides;
@@ -49,6 +50,7 @@ public class ModelVAO implements IModelVAO
     /* The data of a VAO made from a limb, and its versions bent with it */
     private ModelVAOData data;
     private BentVaos bent;
+    private DeformedVaos deformed;
 
     public ModelVAO(ModelVAOData data)
     {
@@ -101,6 +103,7 @@ public class ModelVAO implements IModelVAO
         {
             GL30.glDeleteBuffers(this.colorBuffer);
             this.colorBuffer = 0;
+            this.colorBytes = null;
             this.colorFaces = null;
         }
 
@@ -108,6 +111,12 @@ public class ModelVAO implements IModelVAO
         {
             this.bent.delete();
             this.bent = null;
+        }
+
+        if (this.deformed != null)
+        {
+            this.deformed.delete();
+            this.deformed = null;
         }
 
         if (this.formUv != null)
@@ -198,7 +207,7 @@ public class ModelVAO implements IModelVAO
         this.count = data.vertices().length / 3;
     }
 
-    /** Keeps the data the VAO has now, so it can bend with the limb it was made from (see {@link BentVaos}). */
+    /** Keeps the data the VAO has now, so it can follow the limb it was made from (see {@link BentVaos} and {@link DeformedVaos}). */
     public ModelVAO setData(ModelVAOData data)
     {
         if (this.bent != null)
@@ -206,9 +215,20 @@ public class ModelVAO implements IModelVAO
             this.bent.delete();
         }
 
+        if (this.deformed != null)
+        {
+            this.deformed.delete();
+        }
+
         this.data = data;
 
         return this;
+    }
+
+    /** Whether it can also be drawn with its positions as UV, see {@link #formUv()}. */
+    boolean hasFormUv()
+    {
+        return this.formUvSource != null;
     }
 
     ModelVAOData getData()
@@ -224,6 +244,16 @@ public class ModelVAO implements IModelVAO
         }
 
         return this.bent;
+    }
+
+    DeformedVaos getDeformed()
+    {
+        if (this.deformed == null)
+        {
+            this.deformed = new DeformedVaos(this);
+        }
+
+        return this.deformed;
     }
 
     /** Keeps the positions of the vertices (three floats each), so a color can be given to a vertex by where it is. */
@@ -290,10 +320,11 @@ public class ModelVAO implements IModelVAO
         if (this.colorBuffer == 0)
         {
             this.colorBuffer = GL30.glGenBuffers();
-            this.colorBytes = ByteBuffer.allocateDirect(this.count * 4).order(ByteOrder.nativeOrder());
             this.colorFaces = null;
             this.vertexColorKey = null;
         }
+
+        this.prepareColors();
 
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.colorBuffer);
 
@@ -314,6 +345,15 @@ public class ModelVAO implements IModelVAO
         GL30.glBindVertexArray(previousVao);
     }
 
+    /** Makes room for a color for each vertex. */
+    private void prepareColors()
+    {
+        if (this.colorBytes == null)
+        {
+            this.colorBytes = ByteBuffer.allocateDirect(this.count * 4).order(ByteOrder.nativeOrder());
+        }
+    }
+
     /** @return the side of every vertex, or {@code null} */
     public byte[] getSides()
     {
@@ -324,6 +364,8 @@ public class ModelVAO implements IModelVAO
     public ModelVAO setSides(byte[] sides)
     {
         this.sides = sides;
+        /* The colors that were sent are of other sides */
+        this.colorFaces = null;
 
         return this;
     }
@@ -348,9 +390,10 @@ public class ModelVAO implements IModelVAO
         if (this.colorBuffer == 0)
         {
             this.colorBuffer = GL30.glGenBuffers();
-            this.colorBytes = ByteBuffer.allocateDirect(this.count * 4).order(ByteOrder.nativeOrder());
             this.colorFaces = null;
         }
+
+        this.prepareColors();
 
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.colorBuffer);
 
@@ -443,7 +486,10 @@ public class ModelVAO implements IModelVAO
         GL30.glBindVertexArray(previousVao);
     }
 
-    /** Replaces the positions and the normals of the VAO (the same number of vertices), for a mesh that changes every frame. */
+    /**
+     * Replaces the positions and the normals of the VAO, for a mesh that changes every frame. When there are more or fewer vertices, the rest of what it has of
+     * each vertex has to be replaced too.
+     */
     public void updateGeometry(float[] vertices, float[] normals)
     {
         int previous = GL30.glGetInteger(GL30.GL_ARRAY_BUFFER_BINDING);
@@ -453,6 +499,14 @@ public class ModelVAO implements IModelVAO
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.buffers[1]);
         GL30.glBufferData(GL30.GL_ARRAY_BUFFER, normals, GL30.GL_DYNAMIC_DRAW);
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, previous);
+
+        if (vertices.length / 3 != this.count)
+        {
+            this.count = vertices.length / 3;
+            this.colorBytes = null;
+            this.colorFaces = null;
+            this.vertexColorKey = null;
+        }
     }
 
     /** Same, with the tangents of the new shape. */
@@ -486,7 +540,19 @@ public class ModelVAO implements IModelVAO
     /** Keeps the data this VAO was made from, so {@link #formUv()} can make the variant with the Form mapping of the glint. */
     public ModelVAO keepFormUvSource(ModelVAOData data)
     {
-        this.formUvSource = data;
+        return this.keepFormUvSource(data::withFormUv);
+    }
+
+    /** @param source gives the variant itself, when somebody asks for it */
+    ModelVAO keepFormUvSource(Supplier<ModelVAOData> source)
+    {
+        this.formUvSource = source;
+
+        if (this.formUv != null)
+        {
+            this.formUv.delete();
+            this.formUv = null;
+        }
 
         return this;
     }
@@ -501,7 +567,7 @@ public class ModelVAO implements IModelVAO
 
         if (this.formUv == null)
         {
-            this.formUv = new ModelVAO(this.formUvSource.withFormUv());
+            this.formUv = new ModelVAO(this.formUvSource.get());
         }
 
         return this.formUv;
@@ -517,6 +583,12 @@ public class ModelVAO implements IModelVAO
     public int getVertexCount()
     {
         return this.count;
+    }
+
+    /** @return the first vertex of a piece, or 0 when there is no such piece */
+    int getPieceFirst(int piece)
+    {
+        return piece < this.pieceFirst.length ? this.pieceFirst[piece] : 0;
     }
 
     /** @return the vertices up to the end of a piece, or 0 when there is no such piece */
@@ -572,6 +644,26 @@ public class ModelVAO implements IModelVAO
     /** Draws a run of vertices, whatever the pieces are: the hull of a mesh joins the pieces that are drawn alike into one draw. */
     public void renderRange(VertexFormat format, float r, float g, float b, float a, int light, int overlay, int first, int count)
     {
+        this.draw(format, r, g, b, a, light, overlay, () -> GL30.glDrawArrays(GL30.GL_TRIANGLES, first, count));
+    }
+
+    /** Draws all the pieces in some order, in one draw. */
+    public void renderOrdered(VertexFormat format, float r, float g, float b, float a, int light, int overlay, int[] order)
+    {
+        int[] first = new int[order.length];
+        int[] count = new int[order.length];
+
+        for (int i = 0; i < order.length; i++)
+        {
+            first[i] = this.pieceFirst[order[i]];
+            count[i] = this.pieceCount[order[i]];
+        }
+
+        this.draw(format, r, g, b, a, light, overlay, () -> GL30.glMultiDrawArrays(GL30.GL_TRIANGLES, first, count));
+    }
+
+    private void draw(VertexFormat format, float r, float g, float b, float a, int light, int overlay, Runnable arrays)
+    {
         boolean hasShaders = isShadersEnabled();
         /* Match the program layout even when Iris is installed: simple programs do not use entity attribute slots. */
         boolean positionTexture = format == DefaultVertexFormat.POSITION_TEX;
@@ -607,7 +699,7 @@ public class ModelVAO implements IModelVAO
 
         int[] glintBlend = GlintModelPass.beforeDraw();
 
-        GL30.glDrawArrays(GL30.GL_TRIANGLES, first, count);
+        arrays.run();
         GlintModelPass.afterDraw(glintBlend);
 
         GL30.glBindVertexArray(0);

@@ -11,6 +11,8 @@ import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
+import mchorse.bbs_mod.modifiers.geometry.ShapedStack;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
@@ -113,10 +115,7 @@ public final class OutlineMobShells
         OutlineMobLayers layers = OutlineMobLayers.of(form, picking, formPlan);
 
         Matrix4f toForm = new Matrix4f(stack.last().pose()).invert();
-        PoseStack root = new PoseStack();
-
-        root.last().pose().set(stack.last().pose());
-        root.last().normal().set(stack.last().normal());
+        PoseStack root = ShapedStack.copyOf(stack);
 
         Scope scope = new Scope(previous, layers, opacity, toForm, light, root, glint, formPlan, bounds);
 
@@ -157,10 +156,7 @@ public final class OutlineMobShells
         }
 
         Matrix4f toForm = new Matrix4f(stack.last().pose()).invert();
-        PoseStack root = new PoseStack();
-
-        root.last().pose().set(stack.last().pose());
-        root.last().normal().set(stack.last().normal());
+        PoseStack root = ShapedStack.copyOf(stack);
 
         GroupPass first = passes.get(0);
 
@@ -172,22 +168,43 @@ public final class OutlineMobShells
         return active;
     }
 
+    /** Runs a draw that shows nothing, so its cuboids are of no outline: they would be there twice. */
+    public static void without(Runnable draw)
+    {
+        Scope previous = active;
+        Scope previousMask = maskScope;
+
+        active = null;
+        maskScope = null;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            active = previous;
+            maskScope = previousMask;
+        }
+    }
+
     /**
      * Called when a part of a mob draws one of its cuboids: keeps it, once, for the form that is being drawn.
      *
      * @param layer the layer the cuboid is drawn into, which tells the texture it is drawn with
      * @param bone  the bone of the mob the cuboid belongs to, which tells the layers of the Limb scope that reach it ({@code null} for a part that is no bone)
+     * @param stream what is done to the points of the cuboid, or {@code null} for nothing
      */
-    public static void collect(ModelPart.Cube cuboid, PoseStack.Pose entry, RenderType layer, String bone)
+    public static void collect(ModelPart.Cube cuboid, PoseStack.Pose entry, RenderType layer, String bone, Matrix4f stretch, GeometryStream stream)
     {
         if (active != null)
         {
-            active.add(cuboid, entry.pose(), layer, bone);
+            active.add(cuboid, entry.pose(), layer, bone, stretch, stream);
         }
 
         if (maskScope != null)
         {
-            maskScope.add(cuboid, entry.pose(), layer, bone);
+            maskScope.add(cuboid, entry.pose(), layer, bone, stretch, stream);
         }
     }
 
@@ -247,10 +264,7 @@ public final class OutlineMobShells
     public static Scope beginMask(Form form, PoseStack stack, int light, ColorBounds bounds)
     {
         Matrix4f toForm = new Matrix4f(stack.last().pose()).invert();
-        PoseStack root = new PoseStack();
-
-        root.last().pose().set(stack.last().pose());
-        root.last().normal().set(stack.last().normal());
+        PoseStack root = ShapedStack.copyOf(stack);
 
         Scope scope = new Scope(active, OutlineMobLayers.of(form, true, ColorPassPlan.EMPTY), 1F, toForm, light, root, null, ColorPassPlan.EMPTY, bounds);
 
@@ -342,11 +356,11 @@ public final class OutlineMobShells
             return !this.cuboids.isEmpty();
         }
 
-        private void add(ModelPart.Cube cuboid, Matrix4f matrix, RenderType layer, String bone)
+        private void add(ModelPart.Cube cuboid, Matrix4f matrix, RenderType layer, String bone, Matrix4f stretch, GeometryStream stream)
         {
             if (this.seen.put(cuboid, Boolean.TRUE) == null)
             {
-                this.cuboids.add(OutlineMobCuboid.of(cuboid, new Matrix4f(matrix), layer, bone));
+                this.cuboids.add(OutlineMobCuboid.of(cuboid, new Matrix4f(matrix), layer, bone, stretch == null ? ShapedStack.stretchOf(this.root) : stretch, stream == null ? null : stream.within(matrix)));
             }
         }
 

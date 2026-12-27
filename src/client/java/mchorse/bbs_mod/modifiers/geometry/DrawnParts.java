@@ -1,0 +1,159 @@
+package mchorse.bbs_mod.modifiers.geometry;
+
+import mchorse.bbs_mod.forms.renderers.item.ItemLayers;
+import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
+import mchorse.bbs_mod.mixin.client.ModelPartCuboidAccessor;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.utils.AABB;
+import mchorse.bbs_mod.utils.colors.Color;
+
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.function.ToIntFunction;
+
+/** Measures what the game draws by itself (items, the parts of its models), as the {@link GeometryPiece.Part} of a bone. Render thread only. */
+public final class DrawnParts
+{
+    /** The most one of the boxes of a model of the game measures more than it says (the outer armor), in pixels. */
+    private static final float DILATION = 1F;
+    /** An item with no quads of its own (a trident, a shield, a chest) is drawn around there. */
+    private static final AABB WHOLE = new AABB(0D, 0D, 0D, 1D, 1D, 1D);
+
+    private static final AABB EMPTY = new AABB(0D, 0D, 0D, 0D, 0D, 0D);
+
+    private static final Map<ModelPart.Cube, AABB> CUBOIDS = new WeakHashMap<>();
+
+    private DrawnParts()
+    {}
+
+    public static void add(List<GeometryPiece.Part> out, String bone, ColorBounds box, Matrix4f matrix)
+    {
+        add(out, bone, AABB.fromTwoPoints(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()), matrix);
+    }
+
+    /** @param matter what there is in the box */
+    public static void add(List<GeometryPiece.Part> out, String bone, ColorBounds box, Matrix4f matrix, PieceMatter matter)
+    {
+        add(out, bone, AABB.fromTwoPoints(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()), matrix, matter);
+    }
+
+    public static void add(List<GeometryPiece.Part> out, String bone, AABB box, Matrix4f matrix, PieceMatter matter)
+    {
+        out.add(new GeometryPiece.Part(bone, box, new Matrix4f(matrix), null, matter));
+    }
+
+    public static void add(List<GeometryPiece.Part> out, String bone, AABB box, Matrix4f matrix)
+    {
+        out.add(new GeometryPiece.Part(bone, box, new Matrix4f(matrix)));
+    }
+
+    /**
+     * Every cube of a part of a model of the game, as the part is posed now.
+     *
+     * @param color the one of a cube, packed RGB, or -1 when it cannot be told
+     */
+    public static void cuboids(List<GeometryPiece.Part> out, String bone, ModelPart part, PoseStack stack, ToIntFunction<ModelPart.Cube> color)
+    {
+        part.visit(stack, (entry, path, index, cuboid) -> add(out, bone, AABB.fromTwoPoints(
+            (cuboid.minX - DILATION) / 16F, (cuboid.minY - DILATION) / 16F, (cuboid.minZ - DILATION) / 16F,
+            (cuboid.maxX + DILATION) / 16F, (cuboid.maxY + DILATION) / 16F, (cuboid.maxZ + DILATION) / 16F
+        ), entry.pose(), new PaintedMatter(() -> color.applyAsInt(cuboid))));
+    }
+
+    /** A cube of a model of the game with the size it is drawn with, dilation and all. */
+    public static void cuboid(List<GeometryPiece.Part> out, String bone, ModelPart.Cube cuboid, Matrix4f matrix, PieceMatter matter)
+    {
+        AABB box = CUBOIDS.computeIfAbsent(cuboid, DrawnParts::boxOf);
+
+        if (box != EMPTY)
+        {
+            add(out, bone, box, matrix, matter);
+        }
+    }
+
+    /** @param stack placed where the item is given to the game to draw it */
+    public static void item(List<GeometryPiece.Part> out, String bone, ItemStack item, Level world, LivingEntity holder, ItemDisplayContext mode, boolean left, PoseStack stack)
+    {
+        item(out, bone, item, world, holder, mode, left, stack, new PaintedMatter(() -> AverageColors.item(item, Color.white())));
+    }
+
+    /** @param matter {@code null} for an item that is the form */
+    public static void item(List<GeometryPiece.Part> out, String bone, ItemStack item, Level world, LivingEntity holder, ItemDisplayContext mode, boolean left, PoseStack stack, PieceMatter matter)
+    {
+        if (item.isEmpty())
+        {
+            return;
+        }
+
+        item(out, bone, ItemLayers.of(item, world, holder, mode), mode, left, stack, matter);
+    }
+
+    /** Each layer of an item has a model of its own. */
+    public static void item(List<GeometryPiece.Part> out, String bone, List<ItemLayers.Layer> layers, ItemDisplayContext mode, boolean left, PoseStack stack, PieceMatter matter)
+    {
+        for (ItemLayers.Layer layer : layers)
+        {
+            stack.pushPose();
+
+            try
+            {
+                /* It takes the model to its middle too */
+                layer.place().apply(left, stack.last());
+                stack.last().mulPose(layer.local());
+                add(out, bone, layer.special() ? WHOLE : boxOf(layer.quads()), stack.last().pose(), matter);
+            }
+            finally
+            {
+                stack.popPose();
+            }
+        }
+    }
+
+    private static AABB boxOf(ModelPart.Cube cuboid)
+    {
+        Vector3f min = new Vector3f(Float.MAX_VALUE);
+        Vector3f max = new Vector3f(-Float.MAX_VALUE);
+        Vector3f corner = new Vector3f();
+
+        for (ModelPart.Polygon quad : ((ModelPartCuboidAccessor) cuboid).bbs$sides())
+        {
+            for (ModelPart.Vertex vertex : quad.vertices())
+            {
+                min.min(corner.set(vertex.x(), vertex.y(), vertex.z()));
+                max.max(corner);
+            }
+        }
+
+        return min.x > max.x ? EMPTY : AABB.fromTwoPoints(min.x / 16F, min.y / 16F, min.z / 16F, max.x / 16F, max.y / 16F, max.z / 16F);
+    }
+
+    private static AABB boxOf(List<BakedQuad> quads)
+    {
+        Vector3f min = new Vector3f(Float.MAX_VALUE);
+        Vector3f max = new Vector3f(-Float.MAX_VALUE);
+
+        for (BakedQuad quad : quads)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                min.min(quad.position(i));
+                max.max(quad.position(i));
+            }
+        }
+
+        return min.x > max.x ? WHOLE : AABB.fromTwoPoints(min.x, min.y, min.z, max.x, max.y, max.z);
+    }
+}

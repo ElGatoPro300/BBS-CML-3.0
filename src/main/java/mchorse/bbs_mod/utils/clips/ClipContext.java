@@ -83,6 +83,15 @@ public abstract class ClipContext <T extends Clip, E>
     }
 
     /**
+     * Apply clips underneath as they were at another time, along with what they follow. Otherwise they are
+     * moved in time but still follow the present.
+     */
+    public boolean applyUnderneathAt(int ticks, float transition, E position)
+    {
+        return this.applyUnderneath(ticks, transition, position);
+    }
+
+    /**
      * Apply clips underneath currently running
      */
     public boolean applyUnderneath(int ticks, float transition, E position, Predicate<Clip> filter)

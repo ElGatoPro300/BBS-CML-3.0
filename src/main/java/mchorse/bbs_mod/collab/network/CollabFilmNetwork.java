@@ -190,7 +190,7 @@ public final class CollabFilmNetwork
                 UUID targetId = header.readUUID();
                 String filmId = header.readUtf();
 
-                server.execute(() -> CollabFilmServer.handleJoinSnapshot(server, targetId, filmId, bytes));
+                server.execute(() -> CollabFilmServer.handleJoinSnapshot(server, player, targetId, filmId, bytes));
             });
         });
         ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_FILM_LEAVE_SNAPSHOT), (payload, context) ->
@@ -270,6 +270,7 @@ public final class CollabFilmNetwork
 
         if (player != null)
         {
+            CollabFilmServer.onPlayerDisconnect(player.getUUID());
             CRUSHERS.remove(player.getUUID());
         }
     }

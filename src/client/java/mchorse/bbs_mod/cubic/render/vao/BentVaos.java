@@ -195,6 +195,8 @@ public final class BentVaos
         }
 
         shape.vao.setPositions(shape.positions);
+        /* What moves the points of the limb goes on from here */
+        shape.vao.setData(new ModelVAOData(shape.positions, normals, null, uvs));
 
         if (this.source.getPlanes() != null)
         {

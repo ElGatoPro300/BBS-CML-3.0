@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ClientLevel.class)
 public class IsolatedParticleSoundMixin
 {
-    @Inject(method = {"playSound", "playSoundFromEntity"}, at = @At("HEAD"), cancellable = true)
+    @Inject(method = {"playSound", "playSeededSound"}, at = @At("HEAD"), cancellable = true)
     private void bbs$muteSimulation(CallbackInfo info)
     {
         if (VanillaParticleScope.active())

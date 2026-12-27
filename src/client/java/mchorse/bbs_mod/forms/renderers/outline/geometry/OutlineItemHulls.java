@@ -86,7 +86,7 @@ public final class OutlineItemHulls
         ItemStackRenderState renderState = new ItemStackRenderState();
 
         /* The glint writes the item again into its own layers: those are not the item */
-        MultiBufferSource provider = (layer) -> layer.toString().contains("glint") ? DiscardingVertexConsumer.INSTANCE : recorder;
+        MultiBufferSource provider = (layer) -> layer.toString().contains("glint") ? DiscardingVertexConsumer.create() : recorder;
 
         try
         {

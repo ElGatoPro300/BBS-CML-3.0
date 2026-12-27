@@ -3,6 +3,7 @@ package mchorse.bbs_mod.utils.keyframes.factories;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
+import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 
 import java.util.Objects;
 
@@ -31,6 +32,10 @@ public interface IKeyframeFactory <T>
     }
 
     public T interpolate(T preA, T a, T b, T postB, IInterp interpolation, float x);
+
+    /** Puts in the interpolated value what does not go as the whole keyframes of the segment do (see {@link Keyframe#keys}). */
+    public default void resolve(KeyframeSegment<T> segment, T value)
+    {}
 
     public default double getY(T value)
     {

@@ -3,11 +3,16 @@ package mchorse.bbs_mod.forms.renderers.fluid;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.Tesselator;
+import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.utils.fluid.FluidParameters;
 import mchorse.bbs_mod.forms.forms.utils.fluid.FluidSurface;
 import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
+import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySheet;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -26,8 +31,86 @@ import java.util.function.Supplier;
 /** A complete material/geometry draw independent of the form's temporary animation Values. */
 public final class FluidMeshRenderer
 {
+    /** The corners of a quad in the order of its triangles: the surface looks up from its plane, and a sphere out of it. */
+    private static final int[] PLANE = {0, 1, 3, 3, 1, 2};
+    private static final int[] SPHERE = {1, 0, 3, 1, 3, 2};
+    private static final float[] WHOLE = {0F, 0F, 0F, 0F, 1F, 0F, 1F, 1F, 0F, 1F, 0F, 0F};
+
+    /** What the vertices have besides their place. */
+    private record Paint(PoseStack.Pose entry, float red, float green, float blue, float alpha, boolean plain, int overlay, int light)
+    {
+        /** @param rest where the surface looked before anything was done to it: its relief is not the one of what moves it */
+        private void write(BufferBuilder builder, Vector3f point, Vector3f normal, Vector3f rest, float u, float v)
+        {
+            /* Preserve readable surface relief even when the native pass has no directional lights. */
+            float shade = this.plain ? 1F : Math.max(0.3F, Math.min(1.5F, 0.82F + 0.18F * Math.abs(rest.y) + 1.1F * rest.x + 0.7F * rest.z));
+
+            normal.mul(this.entry.normal()).normalize();
+            builder.addVertex(this.entry.pose(), point.x, point.y, point.z)
+                .setColor(Math.min(1F, this.red * shade), Math.min(1F, this.green * shade), Math.min(1F, this.blue * shade), this.alpha)
+                .setUv(u, v)
+                .setOverlay(this.overlay)
+                .setLight(this.light)
+                .setNormal(normal.x, normal.y, normal.z);
+        }
+    }
+
     private FluidMeshRenderer()
     {}
+
+    private static void note(GeometrySheet moved, BoneDeform deform)
+    {
+        GeometryStream stream = FormUtilsClient.getProvider().getStream();
+
+        if (stream != null)
+        {
+            stream.note(FluidMeshRenderer.class, (surface) ->
+            {
+                DeformedMesh faces = moved.faces(true);
+
+                if (faces != null)
+                {
+                    surface.add(faces, deform.toRoot());
+                }
+            });
+        }
+    }
+
+    /** Says where the surface goes for a draw that comes later, for what is stuck to it. */
+    public static void trace(FluidSurface surface, PoseStack stack)
+    {
+        GeometryStream stream = FormUtilsClient.getProvider().getStream();
+        BoneDeform deform = stream == null ? null : stream.within(stack.last().pose());
+
+        if (deform != null)
+        {
+            note(surface.sheet().moved(deform, false, false), deform);
+        }
+    }
+
+    /** The surface as the geometry modifiers leave its points. */
+    private static void deformed(BufferBuilder builder, Paint paint, GeometrySheet rest, BoneDeform deform, boolean sphere)
+    {
+        Vector3f point = new Vector3f();
+        Vector3f normal = new Vector3f();
+        Vector3f before = new Vector3f();
+
+        GeometrySheet moved = rest.moved(deform, false, false);
+
+        note(moved, deform);
+        moved.write(WHOLE, 0F, 0F, 1F, (quad) ->
+        {
+            for (int corner : sphere ? SPHERE : PLANE)
+            {
+                int at = corner * GeometrySheet.CORNER;
+
+                rest.at(quad[at + 6], quad[at + 7], point, before);
+                point.set(quad[at], quad[at + 1], quad[at + 2]);
+                normal.set(quad[at + 3], quad[at + 4], quad[at + 5]);
+                paint.write(builder, point, normal, before, quad[at + 6], quad[at + 7]);
+            }
+        });
+    }
 
     public static void draw(
         FluidSurface surface,
@@ -94,23 +177,27 @@ public final class FluidMeshRenderer
                 PrimitiveTopology.TRIANGLES,
                 DefaultVertexFormat.ENTITY
             );
-            Vector3f normal = new Vector3f();
+            Paint paint = new Paint(stack.last(), red, green, blue, alpha, sphere || picking, overlay, light);
+            GeometryStream stream = FormUtilsClient.getProvider().getStream();
+            BoneDeform deform = stream == null ? null : stream.within(stack.last().pose());
 
-            for (int vertex : surface.indices())
+            if (deform == null)
             {
-                int i = vertex * 3;
-                normal.set(surface.normals()[i], surface.normals()[i + 1], surface.normals()[i + 2]);
-                /* Preserve readable surface relief even when the native pass has no directional lights. */
-                float shade = sphere || picking ? 1F : Math.max(0.3F,
-                    Math.min(1.5F, 0.82F + 0.18F * Math.abs(normal.y) + 1.1F * normal.x + 0.7F * normal.z));
-                normal.mul(stack.last().normal()).normalize();
+                Vector3f point = new Vector3f();
+                Vector3f normal = new Vector3f();
 
-                builder.addVertex(stack.last().pose(), surface.positions()[i], surface.positions()[i + 1], surface.positions()[i + 2])
-                    .setColor(Math.min(1F, red * shade), Math.min(1F, green * shade), Math.min(1F, blue * shade), alpha)
-                    .setUv(surface.uv()[vertex * 2], surface.uv()[vertex * 2 + 1])
-                    .setOverlay(overlay)
-                    .setLight(light)
-                    .setNormal(normal.x, normal.y, normal.z);
+                for (int vertex : surface.indices())
+                {
+                    int i = vertex * 3;
+
+                    point.set(surface.positions()[i], surface.positions()[i + 1], surface.positions()[i + 2]);
+                    normal.set(surface.normals()[i], surface.normals()[i + 1], surface.normals()[i + 2]);
+                    paint.write(builder, point, normal, normal, surface.uv()[vertex * 2], surface.uv()[vertex * 2 + 1]);
+                }
+            }
+            else
+            {
+                deformed(builder, paint, surface.sheet(), deform, sphere);
             }
 
             MeshData built = builder.build();

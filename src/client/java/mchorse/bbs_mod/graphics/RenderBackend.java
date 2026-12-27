@@ -69,7 +69,7 @@ public final class RenderBackend
     {
         Framebuffer.bindMinecraft(target);
         GL11.glClearColor(red, green, blue, alpha);
-        GL11.glClear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
+        DepthConvention.clear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
     }
 
     public static void projection(Matrix4f matrix, boolean orthographic)

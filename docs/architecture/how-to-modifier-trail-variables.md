@@ -23,18 +23,20 @@ The Modifiers timeline lists modifiers in evaluation order. A modifier receives 
 | Copies | Copies besides the original (0–1000, stored, not keyed; rules may override it). |
 | Spacing | **Time** (copies lag behind in ticks) or **Distance** (copies are spaced by the path the form travels, see section 2.1). |
 | Delay | Ticks each copy lags behind the previous one (animatable; Time spacing). |
+| Maximum separation | Blocks from one copy to the next at most (animatable; Time spacing; 0 = no limit). Where the form goes faster than that the copies come closer, also when a rule writes the delay. It goes by the path of the form, or of its limbs with *Measure the limbs*. Frozen copies stay where they were left. The preview of the form editor has no path, so it does nothing there. |
 | Time density | Rate the past is read at, 1 = normal (animatable). Key it below 1 for slow motion so the copies spread out smoothly. |
 | Min opacity / Fade curve / Reverse opacity | Opacity of the last copy, the curve along the copies, and whether the oldest copies are the most opaque. The curve is any interpolation (with its arguments) or, with **Keyframes**, a drawn curve; linear by default. |
 | Minimum travel: Minimum distance / Distance fade / Hide when still | Copies show only after the form has moved **Minimum distance** blocks of path away from them (0 = off) and reach full opacity over **Distance fade** blocks, shaped by the entry curve (the exit curve while they hide again). With **Hide when still** on they hide again when the form stops; off, once the form has moved that far from the start they stay. Works in Time spacing; needs a film or a live entity (the editor preview has no path). The three are also instance variables (`threshold.*`). |
+| Measure the limbs | With **Hide when still** on (stored, off by default): the copies go by how far the limbs travel, the chosen ones or all of them in the Form scope, and not the form, so an arm that moves leaves copies on an actor that stands still, and they hide when it stops. It is measured half a block from the joint of each limb, or from the origin of a form for its base transform; the one that travels the most counts. |
 | Fade in | Ticks a copy takes to appear when it has no past yet (animatable). Copies without enough past stay hidden, then fade in. |
 | Freeze mode / interval | Copies are snapshots taken every *interval* ticks, kept where they were taken and fading with age. The switch is animatable: each copy uses the value active at the instant it represents. |
 | Anchor | Where a frozen copy sits: **World** (stays where it was left), **Follow position** (travels with the form), **Follow rotation** (travels and turns with the entity) and **Follow all** (stays in the world where it was left, like World, but shows the form live **at the lag of the copy**: its transform, the transforms of its body parts, the poses of its limbs and the procedural animation run as the form's do, each copy runs behind the present by a lag that grows with its age in the proportion delay / interval, so the newest copy is the present and the oldest one is `copies * delay` behind just before it drops out; Freeze mode Position only is the same without the lag). In World, Follow position and Follow rotation the captured pose is kept unless Freeze mode says otherwise. |
 | Freeze mode (Everything / Position only) | What a frozen copy keeps of the instant it was left behind. **Everything** (default) is a photograph: position, pose, procedural animation, IK and physics stay at that instant. **Position only** keeps just the place: the copy stays where it was generated while its pose, its procedural animation (the walk cycle of a mob), its IK and its physics run as the form's do now. Not animatable; a rule can set it per copy. It does nothing without Freeze. |
-| Shadows | Copies cast shadows (off: only the base form does). |
+| Shadows | Copies cast shadows, on the ground and the ones of a shader pack (off: only the base form does). |
 | Transition / Entry curve / Exit curve | Fixed copies (Freeze on) fade in when they are created and fade out over the last part of their life, instead of appearing at full opacity and vanishing at the minimum. **Transition** is the length (ticks, or blocks with Distance spacing; 0 = off). Each curve is any interpolation (with its arguments, Bezier included) or, with the **Keyframes** switch, a keyframed curve drawn over the progress (x 0 to 100, y the opacity factor), like the envelope of a clip. |
 | Enabled fade | With a keyed **Enabled**, the whole Trail fades in after it is switched on and out after it is switched off over the **Enabled fade** length (ticks, own parameter, 0 = plain switch), using the entry and exit curves. Only the last change counts; without keys it is a plain switch. |
 | Include body parts | Scope Form: the copies also draw the body parts of the form. |
-| Scope Limbs | The copies show only the selected bones; the limb weight scales each bone's opacity. |
+| Scope Limbs | The copies show only what is ticked, in the form and in any of its body parts: a **bone** with the body parts that hang from it, or the **base transform** of a form, which is all of it with everything that hangs from it. So a tree in the hands of a player can leave copies by itself. The limb weight scales the opacity of each bone, or of the whole form for its base transform; a mob shows a bone or not. With nothing ticked there are no copies. |
 
 ### 2.1 Distance spacing and slow motion
 
@@ -42,6 +44,7 @@ In Distance spacing the controls change: **Distance** (blocks between copies, an
 
 - **Freeze off (sliding copies):** copy `k` is always `k * Distance` of path behind the form and moves with it. A stopped form keeps its copies where they are.
 - **Freeze on (fixed copies):** a copy is left behind each time the form advances `Distance`; it stays where it was taken. A stopped form creates no copies and loses none: the oldest is dropped only when a new one appears, and opacity fades smoothly towards that moment.
+- **With Arrays after the Trail** (films): when an Array has an **offset object**, each of its copies moves around the form, and the Trail follows the path of **each copy** instead of the one of the form. It works with any number of Arrays and Trails. An Array with a fixed step moves nothing, so the Trail follows the form. While something that places the copies has keys or a rule, or the object is a limb, fixed copies slide a little once the film is longer than **Max lookback**: raise it if it shows.
 - The pose of a copy is the one the form had when the path reached that point, so limbs match the slow motion.
 - The form-editor preview has no entity, so it uses Time spacing there.
 - With a long film, the path is only computed where the Trail is enabled and only as far as the film has been played.
@@ -90,7 +93,7 @@ Each modifier panel has a **?** button (bottom right) that switches to the catal
 
 The transform variables were `offset_*` and `scale_*` before; rules saved with those names are renamed when they load. They transform the **whole copy**.
 
-**Per-limb transforms.** A rule can also change single bones of a copy: in the rule block, pick the Trail, choose **Limbs...**, then a bone and a channel. The variables are `limb.<bone>.transform.<kind>_<axis>` (formula `var.limb.<bone>.transform.<kind>_<axis>`), kinds `translate` (pose editor units, 1/16 of a block), `rotate` (degrees, composed after the bone's own rotation) and `scale` (multiplied), axes x, y and z, defaults 0, 0 and 1. They apply to the final pose of the copy, so they also work on bones driven by IK or physics, and they do not depend on the Limbs scope. Formulas can read any of them, and the whole-copy ones, as `var.<id>`; they read the value the copy has before the rules of that pass.
+**Per-limb transforms.** A rule can also change single bones of a copy: in the rule block, pick the Trail, choose **Limbs...**, then a bone and a channel. The variables are `limb.<bone>.transform.<kind>_<axis>` (formula `var.limb.<bone>.transform.<kind>_<axis>`), kinds `translate` (pose editor units, 1/16 of a block), `rotate` (degrees, composed after the bone's own rotation) and `scale` (multiplied), axes x, y and z, defaults 0, 0 and 1. They apply to the final pose of the copy, so they also work on bones driven by IK or physics, and they do not depend on the Limbs scope. For a body part the id starts with its chain, `bp.<id>.limb.<bone>...`, and `self` is its base transform (`bp.<id>.limb.self.transform.scale_x`), which turns and grows around its own origin; the picker only lists the bones of the form, and *Add copies...* of the Smear Frames makes these. Formulas can read any of them, and the whole-copy ones, as `var.<id>`; they read the value the copy has before the rules of that pass.
 
 Trail context variables are the built-ins of section 3 (`index`, `count`, `t`, `copy.time`, …).
 
@@ -193,11 +196,19 @@ The Variables modifier exposes no instance variables; its declared variables are
 
 - Instance counts have no cap: cost is copies × rules, assumed by the user.
 - Sounds and running particles are not delayed in copies.
-- Live entities and the form-editor preview: copies have no shadows and no rules.
+- Live entities and the form-editor preview: copies have no shadow on the ground and no rules. With a shader pack the copies of a live entity cast its shadows when *Shadows* is on.
 - The Limbs filter, limb weights and body-part switch of nested Trails come from the outermost Trail.
 - Freeze snapshots of an inner Trail are taken relative to the outer copy's time (approximate).
 - Distance spacing: the path is the entity position plus the form transform translation, not rotated by the entity yaw and without bones; with a Time density below 1 the history window is not stretched, so very old copies may hide.
-- Per-limb transforms cover the bones of the root form only (not body parts), and a rule on a bone the form no longer has does nothing (its target shows as missing).
+- Per-limb transforms on a body part have no entry in the picker (section 5), and a rule on a bone the form no longer has does nothing (its target shows as missing).
+- **A Trail or an Array inside of a body part** (in its own stack, so it goes with it when the body part is saved or copied) leaves copies of that body part, where the whole actor had it. Next to one in the actor or in the film with that body part ticked in the Limbs scope:
+  - Its limbs and *Include body parts* are the ones of the body part, and the transform of each copy (the step of an Array, a rule on `transform.*`) goes along the axes of what it hangs from.
+  - *Distance* spacing and the minimum travel still go by the way of the actor. For a body part that moves by itself, use *Time* spacing, and *Measure the limbs* for *Hide when still*.
+  - The copies of one generator do not have the ones of another: a Trail on the actor copies the tree, and not the Trail of the tree.
+  - Rules on it have to be in the same body part or above it.
+- A body part that hangs from a bone with a weight between 0 and 1 is drawn whole, without that opacity. Tick its base transform instead to fade it.
+- A copy of some limbs has the armor and the items of those limbs, and a copy of a body part alone has none of what the actor wears or holds.
+- Copies of a body part alone do not have the Motion Lines or the ropes of what holds it.
 - Resource (link) overrides exist in the override layer, but no modifier exposes a link parameter yet.
 - Limb ids in a Limbs rule are typed by hand.
 - Modifiers inside nested body-part forms use the copy's whole time and are not rule targets.

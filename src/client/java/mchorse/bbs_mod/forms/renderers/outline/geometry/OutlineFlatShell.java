@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAOData;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySheet;
 
 import org.joml.Vector3f;
 
@@ -22,12 +23,106 @@ public final class OutlineFlatShell
     public static final int FACES = 6;
     public static final int VERTICES = FACES * 6;
 
-    /** What a shell is made of: positions, the normals that point into the box, the UV, and the side (the face) of each vertex. */
-    public record Mesh(float[] vertices, float[] normals, float[] texCoords, byte[] sides)
+    /** What a shell is made of: positions, where they are on the flat rectangle, the normals that point into the box, the UV, and the side (the face) of each vertex. */
+    public record Mesh(float[] vertices, float[] rest, float[] normals, float[] texCoords, byte[] sides)
     {
+        /** @return the mesh on a surface that is not flat. The vertices are cut and moved, and {@link #rest} says where they were */
+        Mesh on(GeometrySheet sheet)
+        {
+            if (sheet.isFlat())
+            {
+                return this;
+            }
+
+            Placed placed = new Placed();
+            float[] corners = new float[12];
+
+            /* Two triangles for each quad, as OutlineShellBuilder writes the faces */
+            for (int i = 0; i < this.count(); i += QUAD.length)
+            {
+                int first = i;
+
+                for (int corner = 0; corner < 4; corner++)
+                {
+                    System.arraycopy(this.vertices, (first + CORNERS[corner]) * 3, corners, corner * 3, 3);
+                }
+
+                sheet.write(corners, this.normals[first * 3], this.normals[first * 3 + 1], this.normals[first * 3 + 2], (quad) -> placed.add(this, first, quad));
+            }
+
+            return placed.finish();
+        }
+
         public int count()
         {
             return this.sides.length;
+        }
+    }
+
+    /** The corner of a quad each vertex of its triangles is, and the first vertex that is each corner. */
+    private static final int[] QUAD = {0, 2, 3, 0, 1, 2};
+    private static final int[] CORNERS = {0, 4, 1, 2};
+
+    /** Takes the quads of a mesh as they are on a surface. */
+    private static final class Placed
+    {
+        private float[] vertices = new float[QUAD.length * 3 * 64];
+        private float[] rest = new float[this.vertices.length];
+        private float[] normals = new float[this.vertices.length];
+        private float[] texCoords = new float[this.vertices.length / 3 * 2];
+        private byte[] sides = new byte[this.vertices.length / 3];
+        private int count;
+
+        private void add(Mesh from, int first, float[] quad)
+        {
+            if (this.count + QUAD.length > this.sides.length)
+            {
+                int more = this.sides.length * 2;
+
+                this.vertices = Arrays.copyOf(this.vertices, more * 3);
+                this.rest = Arrays.copyOf(this.rest, more * 3);
+                this.normals = Arrays.copyOf(this.normals, more * 3);
+                this.texCoords = Arrays.copyOf(this.texCoords, more * 2);
+                this.sides = Arrays.copyOf(this.sides, more);
+            }
+
+            for (int corner : QUAD)
+            {
+                int at = corner * GeometrySheet.CORNER;
+                /* How far along the first side of the quad it was, and along the last one */
+                float along = part(from, first, CORNERS[1], quad[at + 6], quad[at + 7]);
+                float down = part(from, first, CORNERS[3], quad[at + 6], quad[at + 7]);
+
+                System.arraycopy(quad, at, this.vertices, this.count * 3, 3);
+                System.arraycopy(quad, at + 3, this.normals, this.count * 3, 3);
+                this.rest[this.count * 3] = quad[at + 6];
+                this.rest[this.count * 3 + 1] = quad[at + 7];
+                this.rest[this.count * 3 + 2] = from.vertices[first * 3 + 2];
+
+                for (int axis = 0; axis < 2; axis++)
+                {
+                    float start = from.texCoords[first * 2 + axis];
+
+                    this.texCoords[this.count * 2 + axis] = start + (from.texCoords[(first + CORNERS[1]) * 2 + axis] - start) * along + (from.texCoords[(first + CORNERS[3]) * 2 + axis] - start) * down;
+                }
+
+                this.sides[this.count] = from.sides[first];
+                this.count += 1;
+            }
+        }
+
+        private static float part(Mesh from, int first, int to, float x, float y)
+        {
+            float wayX = from.vertices[(first + to) * 3] - from.vertices[first * 3];
+            float wayY = from.vertices[(first + to) * 3 + 1] - from.vertices[first * 3 + 1];
+            float length = wayX * wayX + wayY * wayY;
+
+            return length > 0F ? ((x - from.vertices[first * 3]) * wayX + (y - from.vertices[first * 3 + 1]) * wayY) / length : 0F;
+        }
+
+        private Mesh finish()
+        {
+            return new Mesh(Arrays.copyOf(this.vertices, this.count * 3), Arrays.copyOf(this.rest, this.count * 3), Arrays.copyOf(this.normals, this.count * 3), Arrays.copyOf(this.texCoords, this.count * 2), Arrays.copyOf(this.sides, this.count));
         }
     }
 
@@ -69,14 +164,23 @@ public final class OutlineFlatShell
     /** @param rim whether the faces around the edge of the box are made (the walls of the shell); off, only the two big faces are */
     public static Mesh build(float[] quadXY, float[] uvXY, float grow, float depth, boolean extrapolate, boolean plainUv, int divisions, boolean rim)
     {
+        return build(quadXY, uvXY, grow, grow, depth, extrapolate, plainUv, divisions, rim);
+    }
+
+    /**
+     * @param growX how far the shell stands from the rectangle to the sides
+     * @param growY how far up and down
+     */
+    public static Mesh build(float[] quadXY, float[] uvXY, float growX, float growY, float depth, boolean extrapolate, boolean plainUv, int divisions, boolean rim)
+    {
         float minX = Math.min(Math.min(quadXY[0], quadXY[2]), Math.min(quadXY[4], quadXY[6]));
         float maxX = Math.max(Math.max(quadXY[0], quadXY[2]), Math.max(quadXY[4], quadXY[6]));
         float minY = Math.min(Math.min(quadXY[1], quadXY[3]), Math.min(quadXY[5], quadXY[7]));
         float maxY = Math.max(Math.max(quadXY[1], quadXY[3]), Math.max(quadXY[5], quadXY[7]));
-        float g = Math.max(0F, grow);
-
+        float gx = Math.max(0F, growX);
+        float gy = Math.max(0F, growY);
         float d = Math.max(0F, depth);
-        float[][] bounds = {{minX - g, minY - g, -d}, {maxX + g, maxY + g, d}};
+        float[][] bounds = {{minX - gx, minY - gy, -d}, {maxX + gx, maxY + gy, d}};
         float width = maxX - minX;
         float height = maxY - minY;
 
@@ -144,7 +248,9 @@ public final class OutlineFlatShell
             at = OutlineShellBuilder.writeFace(corners, normal, parts, plainUv, face, vertices, normals, texCoords, sides, at);
         }
 
-        return new Mesh(Arrays.copyOf(vertices, at * 3), Arrays.copyOf(normals, at * 3), Arrays.copyOf(texCoords, at * 2), Arrays.copyOf(sides, at));
+        float[] made = Arrays.copyOf(vertices, at * 3);
+
+        return new Mesh(made, made, Arrays.copyOf(normals, at * 3), Arrays.copyOf(texCoords, at * 2), Arrays.copyOf(sides, at));
     }
 
     /** The u (channel 0) or the v (channel 1) at {@code sx} along the rectangle from the left and {@code sy} up from the bottom. */

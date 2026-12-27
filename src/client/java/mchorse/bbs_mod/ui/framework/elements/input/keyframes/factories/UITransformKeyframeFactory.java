@@ -8,6 +8,7 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.joml.Matrices;
 import mchorse.bbs_mod.utils.joml.Vectors;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
+import mchorse.bbs_mod.utils.keyframes.curves.TransformKeys;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Quaternionf;
@@ -56,7 +57,7 @@ public class UITransformKeyframeFactory extends UIKeyframeFactory<Transform>
                     {
                         edited |= kf == keyframe;
                         kf.preNotify();
-                        consumer.accept(transform);
+                        TransformKeys.edit(kf, consumer);
                         kf.postNotify();
                     }
                 }
@@ -70,7 +71,7 @@ public class UITransformKeyframeFactory extends UIKeyframeFactory<Transform>
             if (!edited && keyframe.getValue() instanceof Transform transform)
             {
                 keyframe.preNotify();
-                consumer.accept(transform);
+                TransformKeys.edit(keyframe, consumer);
                 keyframe.postNotify();
             }
         }

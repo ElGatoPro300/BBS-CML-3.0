@@ -15,6 +15,7 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.CompareOp;
 
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -23,6 +24,8 @@ public final class PipelineVariants
 {
     private static final String SCOPED_PATH = "pipeline/scoped_";
     private static final Map<Key, RenderPipeline> CACHE = new HashMap<>();
+    /** The pipeline each variant takes its program from. */
+    private static final Map<RenderPipeline, RenderPipeline> CONTRACTS = new IdentityHashMap<>();
 
     private record Key(RenderPipeline source, RenderPipeline program, boolean depthWrite, boolean colorWrite, boolean blend, Boolean depthTest)
     {}
@@ -58,6 +61,12 @@ public final class PipelineVariants
 
             RenderPipeline pipeline = RenderPipelines.register(builder.build());
 
+            /* The attributes of a program are the ones of a vertex format: only with the same one it can be shared */
+            if (contract.getVertexFormatBinding(0) == source.getVertexFormatBinding(0))
+            {
+                CONTRACTS.put(pipeline, contractOf(contract));
+            }
+
             if (BBSRendering.isIrisLoaded())
             {
                 IrisFormPipelines.register(pipeline, contract, depthWrite);
@@ -76,6 +85,12 @@ public final class PipelineVariants
         return pipeline.getLocation().getPath().startsWith(SCOPED_PATH)
             && !BBSMod.MOD_ID.equals(pipeline.getFragmentShader().getNamespace())
             && !BBSModClient.getSoftTransparency().getPostComposite().isFlushing();
+    }
+
+    /** @return the pipeline whose program a pipeline runs: itself, unless it is a variant of another */
+    public static RenderPipeline contractOf(RenderPipeline pipeline)
+    {
+        return CONTRACTS.getOrDefault(pipeline, pipeline);
     }
 
     public static RenderPipeline.Builder copy(RenderPipeline source, Identifier location)

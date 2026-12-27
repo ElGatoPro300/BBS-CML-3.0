@@ -51,9 +51,9 @@ public class CubicRenderer
         renderProcessor.applyParentBend(stack, group);
         renderProcessor.applyGroupTransformations(stack, group);
 
-        if (group.visible)
+        if (group.visible || renderProcessor.takesHidden())
         {
-            if (renderProcessor.renderGroup(builder, stack, group, model))
+            if (renderGroup(renderProcessor, builder, stack, group, model))
             {
                 stack.popPose();
 
@@ -74,6 +74,28 @@ public class CubicRenderer
         stack.popPose();
 
         return false;
+    }
+
+    /** The shape is of the group alone: its children are placed without it. */
+    private static boolean renderGroup(ICubicRenderer renderProcessor, BufferBuilder builder, PoseStack stack, ModelGroup group, Model model)
+    {
+        if (group.shape == null || !renderProcessor.takesShape())
+        {
+            return renderProcessor.renderGroup(builder, stack, group, model);
+        }
+
+        stack.pushPose();
+
+        try
+        {
+            ICubicRenderer.applyShape(stack, group.shape);
+
+            return renderProcessor.renderGroup(builder, stack, group, model);
+        }
+        finally
+        {
+            stack.popPose();
+        }
     }
 
     public static void collectPivotFrames(Model model, Set<String> wanted, Map<String, PivotFrame> out)

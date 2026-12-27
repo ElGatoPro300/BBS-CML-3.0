@@ -16,7 +16,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
  */
 public record StructureColor(ColorPassPlan plan, ColorBounds bounds, PoseStack root, Color tint)
 {
-    /** Whether some effect has to be drawn, which makes the structure use the entity layers the model shader takes. */
+    /** Whether some effect has to be drawn. */
     public boolean active()
     {
         return !this.plan.isEmpty();

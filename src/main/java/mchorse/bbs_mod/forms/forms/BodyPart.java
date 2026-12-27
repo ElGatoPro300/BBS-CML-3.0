@@ -18,6 +18,8 @@ public class BodyPart extends ValueGroup
     public final ValueTransform transform = new ValueTransform("transform", new Transform());
     public final ValueString bone = new ValueString("bone", "");
     public final ValueBoolean useTarget = new ValueBoolean("useTarget", false);
+    /** The part is not drawn: its shape is a hole in the model it hangs from, through which the other parts are seen. */
+    public final ValueBoolean hole = new ValueBoolean("hole", false);
     /**
      * Persistent id, unique among the parts of one {@link BodyPartManager}. Unlike
      * {@link #getId()} (the list position) it survives removing or moving other
@@ -34,6 +36,7 @@ public class BodyPart extends ValueGroup
         this.add(this.transform);
         this.add(this.bone);
         this.add(this.useTarget);
+        this.add(this.hole);
         this.add(this.uid);
     }
 

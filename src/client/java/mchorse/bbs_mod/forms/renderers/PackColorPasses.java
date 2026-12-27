@@ -62,9 +62,12 @@ public final class PackColorPasses
             return;
         }
 
-        try (MobPackColorPass pass = MobPackColorPass.shaderSteps(plan.shaderSteps(), bounds, root))
+        if (!plan.isHaloOnly())
         {
-            pack.render(base, light, pass::layer);
+            try (MobPackColorPass pass = MobPackColorPass.shaderSteps(plan.shaderSteps(), bounds, root))
+            {
+                pack.render(base, light, pass::layer);
+            }
         }
 
         for (ColorPassPlan.Step step : plan.passes(ColorPassPlan.Kind.GLOW))
@@ -81,6 +84,11 @@ public final class PackColorPasses
             /* The halo is drawn apart, with the program of BBS, as without a pack */
             ModelGlowRenderer.get().capture(glow, layers, bounds, root, ColorShaders.ENTITY, base,
                 (selected, shade, illumination) -> shaded.render(VanillaFormColorPass.shaderOf(selected), shade, illumination));
+
+            if (layers.isHaloOnly())
+            {
+                continue;
+            }
 
             Color emission = base.copy();
             /* Half-float HDR targets cannot represent brighter finite colors. */

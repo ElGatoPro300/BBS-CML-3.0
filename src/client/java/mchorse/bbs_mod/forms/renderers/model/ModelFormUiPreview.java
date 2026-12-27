@@ -61,6 +61,9 @@ public final class ModelFormUiPreview
         ModelFormDrawPipeline getDrawPipeline();
 
         void renderBodyParts(FormRenderingContext context);
+
+        /** Runs the draw of the body parts now when some of them open a hole in the model. */
+        void renderPartsFirst(Runnable draw);
     }
 
     private final Host host;
@@ -108,13 +111,11 @@ public final class ModelFormUiPreview
             MatrixStackUtils.multiply(stack, uiMatrix);
             stack.scale(scale, scale, scale);
 
+            GlStateManager._enableDepthTest();
+            GlStateManager._depthMask(true);
+            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+            this.host.renderPartsFirst(() -> this.renderBodyParts(stack, context.getTransition()));
             FormPbrBinder.bindTexture(texture, MaterialModifierPlans.tableOf(form), System.identityHashCode(form), "", null);
-            GlStateManager._enableDepthTest();
-            GlStateManager._depthMask(true);
-            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
-            GlStateManager._enableDepthTest();
-            GlStateManager._depthMask(true);
-            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
 
             Supplier<GlProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
                 ? BBSRendering::getEntityTranslucentProgram
@@ -124,19 +125,24 @@ public final class ModelFormUiPreview
             {
                 this.host.getDrawPipeline().renderModel(this.host.getPreviewEntity(), mainShader, stack, model, LightTexture.pack(15, 15), OverlayTexture.NO_OVERLAY, color, true, null, context.getTransition());
 
-                stack.pushPose();
-                stack.last().normal().getScale(Vectors.EMPTY_3F);
-                stack.last().normal().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
-
-                this.host.renderBodyParts(new FormRenderingContext()
-                    .set(FormRenderType.ENTITY, this.host.getPreviewEntity(), stack, LightTexture.pack(15, 15), OverlayTexture.NO_OVERLAY, context.getTransition())
-                    .inUI());
-
-                stack.popPose();
+                this.renderBodyParts(stack, context.getTransition());
             }
             stack.popPose();
 
             GlStateManager._depthFunc(GL11.GL_ALWAYS);
         }
+    }
+
+    private void renderBodyParts(PoseStack stack, float transition)
+    {
+        stack.pushPose();
+        stack.last().normal().getScale(Vectors.EMPTY_3F);
+        stack.last().normal().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
+
+        this.host.renderBodyParts(new FormRenderingContext()
+            .set(FormRenderType.ENTITY, this.host.getPreviewEntity(), stack, LightTexture.pack(15, 15), OverlayTexture.NO_OVERLAY, transition)
+            .inUI());
+
+        stack.popPose();
     }
 }

@@ -22,7 +22,15 @@ public final class ModelGlowRenderer implements AutoCloseable
         ModelGlowRenderer bbs$getModelGlow();
     }
 
-    private final Map<Float, GlowView> world = new LinkedHashMap<>();
+    /**
+     * The captures that share a target.
+     *
+     * @param added whether they are only halos, which add up instead of covering each other
+     */
+    private record Group(float radius, boolean added)
+    {}
+
+    private final Map<Group, GlowView> world = new LinkedHashMap<>();
     private final GlowView preview = new GlowView();
     private final GlowCompositePass composite = new GlowCompositePass();
     private boolean worldFrame;
@@ -54,7 +62,7 @@ public final class ModelGlowRenderer implements AutoCloseable
             return;
         }
         boolean worldCapture = this.worldFrame && BBSRendering.isRenderingWorld() && !BBSRendering.isRenderingOffscreen();
-        GlowView view = worldCapture ? this.worldView(surface.radius()) : this.preview;
+        GlowView view = worldCapture ? this.worldView(new Group(surface.radius(), layers.isHaloOnly())) : this.preview;
         view.capture(surface, layers, bounds, root, shaders, color, draw);
         if (!worldCapture)
         {
@@ -63,18 +71,18 @@ public final class ModelGlowRenderer implements AutoCloseable
         }
     }
 
-    private GlowView worldView(float radius)
+    private GlowView worldView(Group group)
     {
-        GlowView view = this.world.get(radius);
+        GlowView view = this.world.get(group);
         if (view != null)
         {
             return view;
         }
         /* Animated radii reuse idle targets instead of allocating every frame. */
-        Iterator<Map.Entry<Float, GlowView>> iterator = this.world.entrySet().iterator();
+        Iterator<Map.Entry<Group, GlowView>> iterator = this.world.entrySet().iterator();
         while (iterator.hasNext())
         {
-            Map.Entry<Float, GlowView> entry = iterator.next();
+            Map.Entry<Group, GlowView> entry = iterator.next();
             if (!entry.getValue().populated)
             {
                 view = entry.getValue();
@@ -86,7 +94,7 @@ public final class ModelGlowRenderer implements AutoCloseable
         {
             view = new GlowView();
         }
-        this.world.put(radius, view);
+        this.world.put(group, view);
         return view;
     }
 
@@ -101,7 +109,7 @@ public final class ModelGlowRenderer implements AutoCloseable
                 view.close();
                 return true;
             }
-            this.composite.render(view, entry.getKey(), BBSRendering.isIrisShadersEnabled());
+            this.composite.render(view, entry.getKey().radius(), BBSRendering.isIrisShadersEnabled());
             return false;
         });
     }

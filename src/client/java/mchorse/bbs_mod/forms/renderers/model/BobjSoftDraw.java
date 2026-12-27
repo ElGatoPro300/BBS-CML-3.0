@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.model;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawGate;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawQueue;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
@@ -17,7 +18,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.opengl.GlProgram;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
@@ -101,7 +101,7 @@ final class BobjSoftDraw
 
         /* A one-sided draw culls the back faces, which are all a camera inside a limb sees of it: those limbs get a pass of their own. */
         boolean[] inside = replay.faces() == SoftFaceMode.ONE_SIDED ? this.bonesAround(request, bobj) : null;
-        UnaryOperator<Runnable> insidePass = inside == null ? null : (geometry) -> () -> this.drawBones(bobj, inside, geometry);
+        UnaryOperator<Runnable> insidePass = inside == null ? null : (geometry) -> () -> bobj.withBones(inside, geometry);
 
         Runnable deferred = () -> pose.during(() -> replay.run(draw, insidePass));
         queue.submit(spec, bobj instanceof SceneModel scene ? scene.snapshotMorphs(deferred) : deferred);
@@ -111,7 +111,7 @@ final class BobjSoftDraw
     private boolean[] bonesAround(ModelFormSoftDraw.Request request, BOBJModel bobj)
     {
         /* The space the vertices are in is the one the model is drawn in: the stack turned half a circle around Y */
-        Matrix4f toEye = new Matrix4f(RenderSystem.getModelViewMatrixCopy()).mul(request.stack().last().pose()).rotateY((float) Math.PI);
+        Matrix4f toEye = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(request.stack().last().pose()).rotateY((float) Math.PI);
 
         if (Math.abs(toEye.determinant()) < 0.00000001F)
         {
@@ -128,19 +128,5 @@ final class BobjSoftDraw
             else for (int bone = 0; bone < result.length; bone++) result[bone] |= around[bone];
         }
         return result;
-    }
-
-    private void drawBones(BOBJModel bobj, boolean[] bones, Runnable geometry)
-    {
-        for (BOBJModelVAO vao : bobj.getVaos()) vao.setBoneFilter(bones);
-
-        try
-        {
-            geometry.run();
-        }
-        finally
-        {
-            for (BOBJModelVAO vao : bobj.getVaos()) vao.setBoneFilter(null);
-        }
     }
 }

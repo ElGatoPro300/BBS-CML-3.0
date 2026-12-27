@@ -28,6 +28,8 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
 
+import org.joml.Matrix4f;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
@@ -50,7 +52,8 @@ public final class PovHandPlayback
         light = sampleLight(frame, light);
         matrices.pushPose();
 
-        try (PovItemUseScope scope = new PovItemUseScope(player))
+        try (PovItemUseScope scope = new PovItemUseScope(player);
+            PovAnchorPlayback.Capture capture = PovAnchorPlayback.beginCapture(frame))
         {
             scope.apply(tracks, frame.tick(), main, off);
 
@@ -67,9 +70,10 @@ public final class PovHandPlayback
                 MatrixStackUtils.applyTransform(matrices, offset);
             }
 
-            renderHand(frame, held, player, matrices, consumers, light, InteractionHand.MAIN_HAND, main);
-            renderHand(frame, held, player, matrices, consumers, light, InteractionHand.OFF_HAND, off);
+            renderHand(frame, capture, held, player, matrices, consumers, light, InteractionHand.MAIN_HAND, main);
+            renderHand(frame, capture, held, player, matrices, consumers, light, InteractionHand.OFF_HAND, off);
             PovBodyPartPlayback.render(frame, matrices, light);
+            PovAnchorPlayback.render(frame, capture, light);
         }
         finally
         {
@@ -77,8 +81,8 @@ public final class PovHandPlayback
         }
     }
 
-    private static void renderHand(PovPlaybackFrame frame, PovHeldItemAccessor held, LocalPlayer player,
-        PoseStack matrices, SubmitNodeCollector consumers, int light, InteractionHand hand, ItemStack item)
+    private static void renderHand(PovPlaybackFrame frame, PovAnchorPlayback.Capture capture, PovHeldItemAccessor held,
+        LocalPlayer player, PoseStack matrices, SubmitNodeCollector consumers, int light, InteractionHand hand, ItemStack item)
     {
         PovHandTracks tracks = frame.replay().pov.hand;
         float tick = frame.tick();
@@ -110,10 +114,13 @@ public final class PovHandPlayback
                 MatrixStackUtils.applyTransform(matrices, transform);
             }
 
+            float clampedEquip = Mth.clamp(equip, 0F, 1F);
+            float clampedSwing = Mth.clamp(swing, 0F, 1F);
+            Matrix4f preHand = new Matrix4f(matrices.last().pose());
+
             if (item.isEmpty())
             {
-                held.bbs$drawPovEmptyArm(matrices, consumers, light, Mth.clamp(equip, 0F, 1F),
-                    Mth.clamp(swing, 0F, 1F), right ? HumanoidArm.RIGHT : HumanoidArm.LEFT);
+                held.bbs$drawPovEmptyArm(matrices, consumers, light, clampedEquip, clampedSwing, right ? HumanoidArm.RIGHT : HumanoidArm.LEFT);
             }
             else
             {
@@ -121,8 +128,10 @@ public final class PovHandPlayback
 
                 CastRod.during(CastRod.of(form, item, main ? RopeHand.MAIN : RopeHand.OFF), () ->
                     held.bbs$drawPovHand(player, 0F, tracks.renderPitch.interpolate(tick, frame.entity() == null ? 0F : frame.entity().getPitch()),
-                        hand, Mth.clamp(swing, 0F, 1F), item, Mth.clamp(equip, 0F, 1F), matrices, consumers, light));
+                        hand, clampedSwing, item, clampedEquip, matrices, consumers, light));
             }
+
+            capture.captureFallbackIfMissing(preHand, clampedEquip, clampedSwing, right);
         }
         finally
         {

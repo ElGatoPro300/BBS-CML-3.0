@@ -245,7 +245,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             Matrix4f matrix = new Matrix4f(InverseView.get());
 
             matrix.mul(RenderSystem.getModelViewMatrixCopy());
-            matrix.mul(context.stack.last().pose());
+            matrix.mul(context.posedMatrix());
 
             Vector3d translation = new Vector3d(matrix.getTranslation(Vectors.TEMP_3F));
             translation.add(context.camera.position.x, context.camera.position.y, context.camera.position.z);
@@ -449,7 +449,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
             /* The quads are the ones the pack drew, so the depth test is pulled toward the camera a little, or it would stipple */
             GlStateManager._enablePolygonOffset();
-            GlStateManager._polygonOffset(-1F, -1F);
+            DepthConvention.polygonOffset(-1F, -1F);
 
             this.colorPass.set(colors, bounds);
             this.colorPass.suppressRedraws(false);
@@ -525,7 +525,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             emitter.glintPass = true;
 
             GlStateManager._enablePolygonOffset();
-            GlStateManager._polygonOffset(-1F, -1F);
+            DepthConvention.polygonOffset(-1F, -1F);
 
             try
             {
@@ -567,7 +567,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
         if (offset)
         {
             GlStateManager._enablePolygonOffset();
-            GlStateManager._polygonOffset(-1F, -1F);
+            DepthConvention.polygonOffset(-1F, -1F);
         }
 
         try
