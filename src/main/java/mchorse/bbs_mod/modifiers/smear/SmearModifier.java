@@ -90,7 +90,7 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
     public final ValueFloat copyMaxSeparation = new ValueFloat("copy_max_separation", 0F, 0F, 100000F);
     /** The limbs that leave copies, or none for the ones that smear. Stored, not keyed. */
     public final ValueStringKeys copyLimbs = new ValueStringKeys("copy_limbs");
-    /** Whether a copy is only seen once its limbs have moved away from it, and whether they cast shadows. Stored, not keyed. */
+    /** Whether a copy is only seen once its limbs have moved away from it, and whether they have the round shadow of the game (the one of a shader pack is always cast). Stored, not keyed. */
     public final ValueBoolean copyHideStill = new ValueBoolean("copy_hide_still", true);
     public final ValueBoolean copyShadows = new ValueBoolean("copy_shadows", false);
 

@@ -247,15 +247,6 @@ public final class CopyLiveRenderer
         CopyAdapters.setResultSide(form, source, sources);
         CopyLimbFilter limbs = CopyLimbFilter.apply(reach);
         InstanceDrawState state = CopyRenderer.stateOf(source.generator(), instance, source.ordered(), source.generators(), ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
-
-        if (CopyRenderer.isLeftOut(state))
-        {
-            limbs.restore();
-            frames.restore();
-
-            return;
-        }
-
         FormRenderingContext copy = CopyAdapters.copyOf(base);
 
         /* The baked pose is read at the time of the Pose group, which is not always the one the copy was generated at; a copy that keeps

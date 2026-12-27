@@ -2187,12 +2187,12 @@ Asked for by the author: simple, as in BBSVFX, with no other modifier. In two ph
 
 **Checked outside of the game:** 36 drawings compared pixel by pixel with the ones from before, in a hidden window (up to 81,120 faces, scales, tints, lights and glass): at most 0.2 % of the pixels differ, on edges. 484,745 checks of the lights that are kept, 124,050 of the separation against the version before, and the ones of 57.1 and 57.2.
 
-**Shadows with a shader pack** (decided by the user, 2026-12-26). The copies were drawn in the shadow map also with *Shadows* off, so they cast its shadows and were drawn once more. The option counts there too now, in a film and on a live form (`CopyRenderer#isLeftOut`), also when a rule or a modifier after the generator asks for the shadow. It is off by default, so the copies of a scene from before (an Array of soldiers) have no shadows of the pack until it is turned on.
+**Shadows with a shader pack.** From 2026-12-26 to 2026-12-27 the copies with *Shadows* off were left out of the shadow map. That was a misunderstanding, undone in 57.16.
 
 **To see in the game**
 
 - [ ] The tree on the player with 3 copies, with no shader pack: it looks the same as before and goes faster. With a shader pack: the same as before.
-- [ ] With a shader pack, a Trail, an Array and a Smear with copies: *Shadows* off leaves only the shadow of the actor, and on each copy has its own. A rule on `shadow` for one of them. The same as a morph.
+- [ ] With a shader pack, a Trail, an Array and a Smear with copies: each copy has its real shadow with *Shadows* on and off. The same as a morph. With no pack, *Shadows* and a rule on `shadow` only change the round shadow on the ground (in a film).
 - [ ] A structure with glass or water and copies, in front of and behind other see-through forms.
 - [ ] An Array of structures from a lit place to a dark one: each one with its light.
 - [ ] An actor with armor, a helmet, an elytra and a sword: copies of the tree alone have none of it; copies of the arm have the sword and not the armor of the rest.
@@ -2406,7 +2406,7 @@ It does not need the program to be recognized, as the colour effects do: it only
 | BSL 8.2.09, Miniature 2.13.1 | 5 of 5 |
 | Vanilla (IRL-CAL) | 4 of 4, it has no shadow |
 
-Drawn with the programs of Complementary 5.10.1: in the entity one the picture is as near to the one of today as with no pack (57.10). In the shadow one the holes are the same and only the outlines differ, by a pixel, as the pack bends the shadow map vertex by vertex. 16 copies of the tree in Curved, in each frame: 72 ms with the faces left out, 12 with the mask, and 5 with no dissolve. The game does more for each vertex with a pack (the tangents, and the shadow when *Shadows* is on), which is not in those numbers.
+Drawn with the programs of Complementary 5.10.1: in the entity one the picture is as near to the one of today as with no pack (57.10). In the shadow one the holes are the same and only the outlines differ, by a pixel, as the pack bends the shadow map vertex by vertex. 16 copies of the tree in Curved, in each frame: 72 ms with the faces left out, 12 with the mask, and 5 with no dissolve. The game does more for each vertex with a pack (the tangents, and the shadow), which is not in those numbers.
 
 **Simple needs it too.** With a pack a structure is always written by the processor (57.7), so in Simple the 683,804 vertices of those 16 copies are written again in each frame. The mask goes there the same.
 
@@ -2442,7 +2442,7 @@ What 57.11 found, written: Curved and Simple, with their shadows.
 **To see in the game,** with a shader pack (the log has a line `BBS/PackPatch` with `holes of a structure` for each program):
 
 - [ ] The film of the user with 6 and 16 copies that dissolve, in Curved and in Simple.
-- [ ] *Shadows* on: the shadow of a copy has its holes, in a film and in a model block.
+- [ ] The shadow of a copy has its holes, in a film and in a model block.
 - [ ] The colour of the tree does not turn red or white (the overlay), and it is the same with the dissolve at 0 and just over it.
 - [ ] An outline that hides behind the body, before and after a copy that dissolves is on screen (they share a texture).
 - [ ] Other entities and mobs look the same.
@@ -2498,3 +2498,20 @@ It can be done in all of them, with the same holes as before. What was found and
 - [x] The actor with the tree and a Trail: moving `x`, playing the film and turning the camera, the tree is always whole.
 - [ ] The same with the copies of a Smear Frames and of an Array.
 - [ ] A structure with glass or water and copies: as before.
+
+### 57.16 The real shadow of the copies, with a shader pack ✅ (2026-12-27)
+
+**Reported:** with a shader pack the copies of a Smear Frames cast no shadow at all, neither dithered.
+
+**Cause:** 57.3 left out of the shadow map the copies with *Shadows* off, which is its default. The user had meant the option only for the round shadow the game draws on the ground.
+
+**Fix:** what was added then is gone (`CopyRenderer#isLeftOut`). The copies of a Smear, a Trail and an Array always go into the shadow map, through the same draw as any see-through form, so *Shader shadow dithering* makes their shadow as faint as they are. *Shadows*, its keys and the variable `shadow` are only about the round one. The texts of both say so in the 22 languages.
+
+**Limits**
+
+- Each copy is drawn once more, for its shadow, as before 57.3. To leave a form out there is its own shader shadow option.
+- The shadows of several copies in one place do not add up, as all of them have the same pattern: the one of the least see-through is seen.
+- With the dithering off, or a pack that does not take it, a faint copy casts a whole shadow.
+- A copy also has what did not move, so its shadow falls on the actor there. It goes away when only the limbs that move leave copies.
+
+**Checked outside the game:** it was compiled, and the languages have the same keys. The shadows only run in the game.

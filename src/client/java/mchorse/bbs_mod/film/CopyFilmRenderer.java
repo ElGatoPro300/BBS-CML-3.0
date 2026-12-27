@@ -333,12 +333,6 @@ public final class CopyFilmRenderer
         InstanceDrawState state = CopyRenderer.stateOf(
             source.generator(), instance, source.ordered(), source.generators(), ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, now
         );
-
-        if (CopyRenderer.isLeftOut(state))
-        {
-            return;
-        }
-
         /* The place of the copy is read at its time; its pose, properties and animation at the pose time (the present for a copy that keeps only its position) */
         float time = (float) instance.time();
         float poseT = (float) instance.poseTime(lead);
