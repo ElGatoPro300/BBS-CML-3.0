@@ -2,6 +2,10 @@ package mchorse.bbs_mod.client.rendering.soft;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
+import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
+import mchorse.bbs_mod.modifiers.geometry.ShapedStack;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
@@ -50,7 +54,7 @@ public final class SoftFlatDraw
             depthWrite && SoftOpacityPolicy.writesDepth(alpha)
         );
 
-        soft.getQueue().submit(spec, () -> replay(textures, cull, draw));
+        soft.getQueue().submit(spec, replaying(textures, cull, draw));
 
         return true;
     }
@@ -72,7 +76,7 @@ public final class SoftFlatDraw
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         SoftDrawSpec spec = new SoftDrawSpec(SoftSortKey.of(0D, distanceSq.getAsDouble()), SoftOpacityPolicy.writesDepth(alpha));
 
-        soft.getQueue().submit(spec, () -> replay(textures, cull, draw));
+        soft.getQueue().submit(spec, replaying(textures, cull, draw));
 
         return true;
     }
@@ -90,7 +94,7 @@ public final class SoftFlatDraw
         SoftTextureState textures = SoftTextureState.capture();
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
-        soft.getQueue().submit(new SoftDrawSpec(key, depthWrite && SoftOpacityPolicy.writesDepth(alpha)), () -> replay(textures, cull, draw));
+        soft.getQueue().submit(new SoftDrawSpec(key, depthWrite && SoftOpacityPolicy.writesDepth(alpha)), replaying(textures, cull, draw));
 
         return true;
     }
@@ -122,7 +126,7 @@ public final class SoftFlatDraw
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         SoftDrawSpec spec = new SoftDrawSpec(SoftSortKey.of(0D, distanceSq.getAsDouble()), depthWrite && SoftOpacityPolicy.writesDepth(alpha), depthTest, opaqueDepth);
 
-        soft.getPostComposite().submit(spec, () -> replay(textures, cull, draw));
+        soft.getPostComposite().submit(spec, replaying(textures, cull, draw));
 
         return true;
     }
@@ -146,7 +150,7 @@ public final class SoftFlatDraw
         SoftTextureState textures = SoftTextureState.capture();
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
-        soft.getPostComposite().submit(new SoftDrawSpec(SoftSortKey.of(0D, distanceSq.getAsDouble()), false, depthTest), () -> replay(textures, cull, draw));
+        soft.getPostComposite().submit(new SoftDrawSpec(SoftSortKey.of(0D, distanceSq.getAsDouble()), false, depthTest), replaying(textures, cull, draw));
 
         return true;
     }
@@ -163,28 +167,40 @@ public final class SoftFlatDraw
     /** Squared distance from the camera to the draw root, in eye space (valid for both shader paths). */
     public static double eyeDistanceSq(MatrixStack stack)
     {
-        Vector3f position = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.peek().getPositionMatrix()).getTranslation(new Vector3f());
-
-        return SoftSortKey.lengthSq(position.x, position.y, position.z);
+        return eyeDistanceSq(stack, 0F, 0F, 0F);
     }
 
     /** Same as {@link #eyeDistanceSq(MatrixStack)} for a point given in the local space of the stack. */
     public static double eyeDistanceSq(MatrixStack stack, float x, float y, float z)
     {
-        Vector3f position = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.peek().getPositionMatrix()).transformPosition(new Vector3f(x, y, z));
+        Vector3f position = new Vector3f(x, y, z);
+
+        new Matrix4f(BBSRendering.getModelViewMatrix()).mul(seen(stack, position)).transformPosition(position);
 
         return SoftSortKey.lengthSq(position.x, position.y, position.z);
+    }
+
+    /** @return where a point of what is drawn with a stack is seen: the stack does not say it while the geometry modifiers move the points one by one */
+    public static Matrix4f seen(MatrixStack stack, Vector3f point)
+    {
+        GeometryStream stream = FormUtilsClient.getProvider().getStream();
+
+        return stream == null ? stack.peek().getPositionMatrix() : stream.follow(stack.peek().getPositionMatrix(), point);
     }
 
     /** A stack of its own with the matrices of the top of {@code stack}, safe to keep after the caller moves on. */
     public static MatrixStack copyOf(MatrixStack stack)
     {
-        MatrixStack copy = new MatrixStack();
+        return ShapedStack.copyOf(stack);
+    }
 
-        copy.peek().getPositionMatrix().set(stack.peek().getPositionMatrix());
-        copy.peek().getNormalMatrix().set(stack.peek().getNormalMatrix());
+    /** What the geometry modifiers do to the points of the draw goes with it. */
+    private static Runnable replaying(SoftTextureState textures, boolean cull, Runnable draw)
+    {
+        CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+        GeometryStream stream = consumers.getStream();
 
-        return copy;
+        return stream == null ? () -> replay(textures, cull, draw) : () -> replay(textures, cull, () -> consumers.deforming(stream, draw));
     }
 
     private static void replay(SoftTextureState textures, boolean cull, Runnable draw)

@@ -15,7 +15,6 @@ import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -54,7 +53,7 @@ final class GlowView implements AutoCloseable
                 GlStateManager._activeTexture(GL13.GL_TEXTURE0);
                 GL11.glBindTexture(GL11.GL_TEXTURE_2D, sourceTexture);
                 ShaderProgram shader = shaders.capture();
-                Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.peek().getPositionMatrix());
+                Matrix4f rootView = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(root.peek().getPositionMatrix());
                 Color radiance = color.copy();
                 /* Compress radiance before half-float storage; high intensities remain finite. */
                 float strength = (float) Math.log1p(surface.intensity());
@@ -65,10 +64,38 @@ final class GlowView implements AutoCloseable
                     new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), rootView, surface, 2);
                     ColorLayerUniformScope masks = layers.isEmpty() ? null : new ColorLayerUniformScope(shader.getGlRef(), layers, bounds, rootView, ColorWorldView::current))
                 {
-                    FlatQuadGlow.capturing(() -> draw.render(() -> shader, radiance, LightmapTextureManager.MAX_LIGHT_COORDINATE));
+                    Runnable render = () -> FlatQuadGlow.capturing(() -> draw.render(() -> shader, radiance, LightmapTextureManager.MAX_LIGHT_COORDINATE));
+
+                    if (layers.isHaloOnly())
+                    {
+                        addHalo(render);
+                    }
+                    else
+                    {
+                        render.run();
+                    }
                 }
             }
         });
+    }
+
+    /**
+     * Adds the light of a halo with no surface to the ones that are there, which it does not cover. The depth of the nearest one decides what
+     * hides them all where they overlap.
+     */
+    private static void addHalo(Runnable render)
+    {
+        GlStateManager._enableBlend();
+        GlStateManager._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE);
+        GlStateManager._depthMask(false);
+        GlStateManager._depthFunc(GL11.GL_ALWAYS);
+        render.run();
+
+        GlStateManager._depthMask(true);
+        GlStateManager._depthFunc(GL11.GL_LEQUAL);
+        GlStateManager._colorMask(false, false, false, false);
+        render.run();
+        GlStateManager._colorMask(true, true, true, true);
     }
 
     @Override

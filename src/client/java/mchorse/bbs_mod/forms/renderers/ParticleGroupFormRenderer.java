@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleEmitterEntry;
 import mchorse.bbs_mod.forms.forms.particlegroup.ParticleGroupSettings;
@@ -19,8 +20,6 @@ import net.minecraft.client.particle.Particle;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -66,8 +65,8 @@ public class ParticleGroupFormRenderer extends FormRenderer<ParticleGroupForm>
 
         Matrix4f matrix = new Matrix4f(InverseView.get());
 
-        matrix.mul(RenderSystem.getModelViewMatrix());
-        matrix.mul(context.stack.peek().getPositionMatrix());
+        matrix.mul(BBSRendering.getModelViewMatrix());
+        matrix.mul(context.posedMatrix());
 
         Vector3d feet = new Vector3d(matrix.getTranslation(new Vector3f())).add(context.camera.position.x, context.camera.position.y, context.camera.position.z);
         int target = (int) Math.floor(LiveModifierClock.now());

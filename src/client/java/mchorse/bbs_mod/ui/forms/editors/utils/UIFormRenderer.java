@@ -8,6 +8,8 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.modifiers.motion.LiveMotion;
+import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 import mchorse.bbs_mod.modifiers.trail.CopyPreviewRenderer;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIModelRenderer;
@@ -71,7 +73,12 @@ public class UIFormRenderer extends UIModelRenderer
         try (SoftTransparency.PreviewScope scope = BBSModClient.getSoftTransparency().openPreview())
         {
             CopyPreviewRenderer.renderCopies(this.form, formContext);
+            LiveMotion.beginPreview(this.form);
             FormUtilsClient.render(this.form, formContext);
+        }
+        finally
+        {
+            MotionBakes.end(this.form);
         }
     }
 }

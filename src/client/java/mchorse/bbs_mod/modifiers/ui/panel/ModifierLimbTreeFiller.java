@@ -1,7 +1,13 @@
 package mchorse.bbs_mod.modifiers.ui.panel;
 
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.RigBone;
+import mchorse.bbs_mod.cubic.data.model.Model;
+import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -19,6 +25,7 @@ import mchorse.bbs_mod.ui.utils.bones.UIBoneTreeList;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -225,6 +232,190 @@ public final class ModifierLimbTreeFiller
         ModelInstance instance = ModelFormRenderer.getModel(modelForm);
 
         return instance != null && instance.model != null ? instance : null;
+    }
+
+    /**
+     * Whether a bone of a form draws something: cubes or meshes, or for a BOBJ model, weights on the mesh.
+     *
+     * @param bone its target id, without the body parts in front
+     */
+    public static boolean hasGeometry(Form form, String bone)
+    {
+        ModelInstance instance = form == null ? null : modelOf(form);
+
+        if (instance != null && instance.model instanceof Model cubic)
+        {
+            for (ModelGroup group : cubic.getAllGroups())
+            {
+                if (bone.equals(LimbTarget.boneId(group.id)))
+                {
+                    return !group.cubes.isEmpty() || !group.meshes.isEmpty();
+                }
+            }
+        }
+        else if (instance != null && instance.model instanceof BOBJModel bobj)
+        {
+            for (BOBJBone other : bobj.getAllBOBJBones())
+            {
+                if (bone.equals(LimbTarget.boneId(other.name)))
+                {
+                    return bobj.boneHasWeightOf(other.index, BBSSettings.modifiersGeometryMinWeight.get());
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /** Whether some chosen bone hangs from another one of its form that is chosen too, so a modifier that takes a limb whole takes it along. */
+    public static boolean isNested(Form owner, Set<String> targets)
+    {
+        return owner != null && isNested(owner, "", targets);
+    }
+
+    /** @return the chosen limbs of a form and of its body parts, and the bones in their lists that hang from them */
+    public static Set<String> whole(Form form, Set<String> targets)
+    {
+        Set<String> whole = new LinkedHashSet<>();
+
+        collectWhole(form, "", targets, whole);
+
+        return whole;
+    }
+
+    private static void collectWhole(Form form, String prefix, Set<String> targets, Set<String> out)
+    {
+        ModelInstance instance = modelOf(form);
+
+        if (targets.contains(prefix + LimbTarget.SELF_SEGMENT))
+        {
+            out.add(prefix + LimbTarget.SELF_SEGMENT);
+        }
+
+        for (String bone : FormUtilsClient.getBones(form))
+        {
+            if (isChosen(instance, bone, prefix, targets))
+            {
+                out.add(prefix + LimbTarget.boneId(bone));
+            }
+        }
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() != null)
+            {
+                collectWhole(part.getForm(), LimbTarget.childPrefix(prefix, part.getUid()), targets, out);
+            }
+        }
+    }
+
+    /** Whether a bone, or one it hangs from, is chosen. */
+    private static boolean isChosen(ModelInstance instance, String bone, String prefix, Set<String> targets)
+    {
+        boolean chosen = targets.contains(prefix + LimbTarget.boneId(bone));
+
+        for (RigBone above = instance == null ? null : instance.model.getBone(bone); above != null && !chosen; above = above.getParentBone())
+        {
+            chosen = targets.contains(prefix + LimbTarget.boneId(above.getBoneName()));
+        }
+
+        return chosen;
+    }
+
+    /** @return the chosen limbs of a form and of its body parts that hang from no other chosen one */
+    public static Set<String> outermost(Form form, Set<String> targets)
+    {
+        Set<String> outermost = new LinkedHashSet<>();
+
+        collectOutermost(form, "", targets, outermost);
+
+        return outermost;
+    }
+
+    private static void collectOutermost(Form form, String prefix, Set<String> targets, Set<String> out)
+    {
+        ModelInstance instance = modelOf(form);
+
+        if (targets.contains(prefix + LimbTarget.SELF_SEGMENT))
+        {
+            out.add(prefix + LimbTarget.SELF_SEGMENT);
+
+            return;
+        }
+
+        if (instance == null)
+        {
+            mobBonesOf(form).stream().map((bone) -> prefix + LimbTarget.boneId(bone)).filter(targets::contains).forEach(out::add);
+        }
+        else
+        {
+            collectOutermost(instance.model, instance.model.getRootGroupKeys(), prefix, targets, out);
+        }
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() != null && !isChosen(instance, part.bone.get(), prefix, targets))
+            {
+                collectOutermost(part.getForm(), LimbTarget.childPrefix(prefix, part.getUid()), targets, out);
+            }
+        }
+    }
+
+    private static void collectOutermost(IModel model, Collection<String> bones, String prefix, Set<String> targets, Set<String> out)
+    {
+        for (String bone : bones == null ? List.<String>of() : bones)
+        {
+            String target = prefix + LimbTarget.boneId(bone);
+
+            if (targets.contains(target))
+            {
+                out.add(target);
+            }
+            else
+            {
+                collectOutermost(model, model.getDirectChildrenKeys(bone), prefix, targets, out);
+            }
+        }
+    }
+
+    private static boolean isNested(Form form, String prefix, Set<String> targets)
+    {
+        ModelInstance instance = modelOf(form);
+
+        if (instance != null && hasNested(instance.model, instance.model.getRootGroupKeys(), prefix, targets, targets.contains(prefix + LimbTarget.SELF_SEGMENT)))
+        {
+            return true;
+        }
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() != null && isNested(part.getForm(), LimbTarget.childPrefix(prefix, part.getUid()), targets))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static boolean hasNested(IModel model, Collection<String> bones, String prefix, Set<String> targets, boolean inside)
+    {
+        if (bones == null)
+        {
+            return false;
+        }
+
+        for (String bone : bones)
+        {
+            boolean chosen = targets.contains(prefix + LimbTarget.boneId(bone));
+
+            if (inside && chosen || hasNested(model, model.getDirectChildrenKeys(bone), prefix, targets, inside || chosen))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static void collectResolved(Form form, String prefix, Set<String> out)

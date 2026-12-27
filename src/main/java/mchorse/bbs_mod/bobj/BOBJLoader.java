@@ -527,6 +527,8 @@ public class BOBJLoader
         public int[] boneIndexData;
         public int[] indexData;
         public BOBJMesh mesh;
+        /** The first vertex of the outer layer of a player skin, which is at the end of the mesh (see {@link BOBJSkinLayers}); -1 when there is none. */
+        public int outerLayer = -1;
 
         public CompiledData(float[] posData, float[] texData, float[] normData, float[] weightData, int[] boneIndexData, int[] indexData, BOBJMesh mesh)
         {

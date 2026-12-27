@@ -1,26 +1,29 @@
 package mchorse.bbs_mod.forms.renderers.rope;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.forms.renderers.strip.RenderStrip;
+import mchorse.bbs_mod.forms.renderers.strip.StripDraw;
+import mchorse.bbs_mod.forms.renderers.strip.StripPaint;
 import mchorse.bbs_mod.graphics.Draw;
-import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.rope.RopeGeometry;
 import mchorse.bbs_mod.modifiers.rope.RopeModifier;
 import mchorse.bbs_mod.modifiers.rope.RopeSettings;
 import mchorse.bbs_mod.modifiers.rope.RopeStyle;
+import mchorse.bbs_mod.utils.iris.IrisUtils;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.RenderPipelines;
+import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.Tessellator;
-import net.minecraft.util.Identifier;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
@@ -37,12 +40,8 @@ final class RopeMesh
     /** The width of the game's lines in pixels, and the screen width from which it grows. */
     private static final float THREAD_PIXELS = 2.5F;
     private static final float THREAD_SCREEN = 1920F;
-    /** What a rope without a picture takes of one, for the glints that are laid on it. */
-    private static final Identifier WHITE = Identifier.ofVanilla("textures/misc/white.png");
     /** The length of the picture a block of rope takes, as the flat forms do. */
     private static final float UV_PER_BLOCK = 2F;
-    /** Below this a rope is too faint to cast a shadow. */
-    private static final float SHADOW_ALPHA = 0.5F;
 
     /**
      * Where the rope is drawn.
@@ -69,12 +68,14 @@ final class RopeMesh
 
     /**
      * Draws the rope from the destination to the holder, both in the space the {@link Space} describes. A see-through rope
-     * waits for the sorted pass of the see-through forms, and in the shadow pass of a shader pack a faint one casts none.
+     * waits for the sorted pass of the see-through forms, and in the shadow pass of a shader pack its shadow is as faint as it is.
      */
-    static void draw(RopeSettings settings, Vector3f destination, Vector3f holder, Space space, RopePaint paint)
+    static void draw(RopeSettings settings, Vector3f destination, Vector3f holder, Space space, StripPaint paint)
     {
         float opacity = paint.alpha(settings.opacity());
-        float alpha = Math.max(settings.color() >>> 24, settings.color2() >>> 24) / 255F * opacity * (space.tint >>> 24) / 255F;
+        /* A thread has one color: the other one, that a ribbon has too, would make a faint one count as opaque */
+        int most = settings.style() == RopeStyle.THREAD ? settings.color() >>> 24 : Math.max(settings.color() >>> 24, settings.color2() >>> 24);
+        float alpha = most / 255F * opacity * (space.tint >>> 24) / 255F;
 
         if (alpha <= 0F)
         {
@@ -85,7 +86,10 @@ final class RopeMesh
 
         if (BBSRendering.isIrisShadowPass())
         {
-            if (alpha >= SHADOW_ALPHA)
+            /* The shadow of a thread is drawn with another program (see emit) */
+            ShaderProgram program = isLine(settings, space) ? IrisUtils.getProgram(RenderPipelines.LINES) : IrisUtils.getProgram(RenderPipelines.RENDERTYPE_LEASH);
+
+            if (alpha >= BBSModClient.getShadowCasters().faintest(program))
             {
                 draw.run();
             }
@@ -102,7 +106,7 @@ final class RopeMesh
     /** The squared distance from the eye to the middle of the rope, to sort it among the see-through draws. */
     private static double distanceSq(Vector3f destination, Vector3f holder, Space space)
     {
-        Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrix());
+        Matrix4f view = new Matrix4f(BBSRendering.getModelViewMatrix());
 
         if (space.vertices() != null)
         {
@@ -112,8 +116,14 @@ final class RopeMesh
         return view.transformPosition(new Vector3f(destination).lerp(holder, 0.5F)).lengthSquared();
     }
 
+    /** Whether the shadow is the one of a line of the game. */
+    private static boolean isLine(RopeSettings settings, Space space)
+    {
+        return settings.style() == RopeStyle.THREAD && space.matrix == null;
+    }
+
     /** Builds the strip and draws it now. */
-    private static void emit(RopeSettings settings, Vector3f destination, Vector3f holder, Space space, RopePaint paint, float opacity)
+    private static void emit(RopeSettings settings, Vector3f destination, Vector3f holder, Space space, StripPaint paint, float opacity)
     {
         double[] points = RopeGeometry.points(settings.curve(), holder.x - destination.x, holder.y - destination.y, holder.z - destination.z, settings.segments(), settings.extraSag());
 
@@ -121,14 +131,14 @@ final class RopeMesh
          * The shadow of a thread is cast by a line of the game: a strip as thin as it is on screen is under a texel of a
          * shadow map, and one made wider does not look as the line of a rod of the game does beside it.
          */
-        if (settings.style() == RopeStyle.THREAD && space.matrix == null && BBSRendering.isIrisShadowPass())
+        if (BBSRendering.isIrisShadowPass() && isLine(settings, space))
         {
             line(settings, destination, points, space, opacity);
 
             return;
         }
 
-        RopeStrip strip = new RopeStrip();
+        RenderStrip strip = new RenderStrip();
 
         if (settings.style() == RopeStyle.THREAD)
         {
@@ -141,7 +151,7 @@ final class RopeMesh
 
         if (paint.paints())
         {
-            paint.draw(strip, ShaderDrawScope.getTextureGlId(WHITE), space.vertices(), space.endLight, opacity);
+            paint.draw(strip, StripDraw.white(), space.vertices(), space.endLight, opacity);
 
             return;
         }
@@ -162,7 +172,7 @@ final class RopeMesh
     private static void line(RopeSettings settings, Vector3f from, double[] points, Space space, float opacity)
     {
         int segments = points.length / 3 - 1;
-        int color = tinted(settings.color(), opacity, space.tint);
+        int color = StripDraw.tinted(settings.color(), opacity, space.tint);
         Vector3f[] place = new Vector3f[segments + 1];
         Vector3f[] direction = new Vector3f[segments + 1];
 
@@ -205,7 +215,7 @@ final class RopeMesh
         Draw.flush(builder, layer);
     }
 
-    private static void ribbon(RopeStrip strip, RopeSettings settings, Vector3f from, double[] points, Space space, float opacity)
+    private static void ribbon(RenderStrip strip, RopeSettings settings, Vector3f from, double[] points, Space space, float opacity)
     {
         int segments = points.length / 3 - 1;
         float width = settings.thickness();
@@ -225,14 +235,14 @@ final class RopeMesh
         }
     }
 
-    private static void ribbonPair(RopeStrip strip, RopeSettings settings, Vector3f from, double[] points, Space space, int i, int segments, float acrossX, float acrossZ, float rise, int dark, float opacity)
+    private static void ribbonPair(RenderStrip strip, RopeSettings settings, Vector3f from, double[] points, Space space, int i, int segments, float acrossX, float acrossZ, float rise, int dark, float opacity)
     {
         float x = from.x + (float) points[i * 3];
         float y = from.y + (float) points[i * 3 + 1];
         float z = from.z + (float) points[i * 3 + 2];
         /* A piece takes the color of the vertex that closes it, which the way back reaches from the other side: the
          * colors of the second pass are shifted by one so both passes paint the same pieces, as in the game */
-        int color = tinted(i % 2 == dark ? settings.color2() : settings.color(), opacity, space.tint);
+        int color = StripDraw.tinted(i % 2 == dark ? settings.color2() : settings.color(), opacity, space.tint);
         int light = light(space, i / (float) segments);
         float u = along(points, i);
         float v = settings.thickness() * UV_PER_BLOCK;
@@ -241,10 +251,10 @@ final class RopeMesh
         strip.add(x + acrossX, y + settings.thickness() - rise, z - acrossZ, u, v, color, light);
     }
 
-    private static void thread(RopeStrip strip, RopeSettings settings, Vector3f from, double[] points, Space space, float opacity)
+    private static void thread(RenderStrip strip, RopeSettings settings, Vector3f from, double[] points, Space space, float opacity)
     {
         int segments = points.length / 3 - 1;
-        int color = tinted(settings.color(), opacity, space.tint);
+        int color = StripDraw.tinted(settings.color(), opacity, space.tint);
         /* A thread has no width in blocks: the thickness scales the width it has by default */
         float scale = settings.thickness() / RopeModifier.DEFAULT_THICKNESS;
         float pixel = space.fov > 0F ? threadSpread(space.fov) * scale : 0F;
@@ -275,21 +285,8 @@ final class RopeMesh
             }
 
             float width = space.fov > 0F ? point.length() * pixel : PREVIEW_THREAD * scale;
-            Vector3f side = along.cross(view, new Vector3f());
 
-            if (side.lengthSquared() < 1.0E-12F)
-            {
-                side.set(1F, 0F, 0F);
-            }
-
-            side.normalize(width / 2F);
-
-            int light = light(space, i / (float) segments);
-
-            float u = along(points, i);
-
-            strip.add(point.x + side.x, point.y + side.y, point.z + side.z, u, 0F, color, light);
-            strip.add(point.x - side.x, point.y - side.y, point.z - side.z, u, width * UV_PER_BLOCK, color, light);
+            StripDraw.facing(strip, point, along, view, width, along(points, i), width * UV_PER_BLOCK, color, light(space, i / (float) segments));
         }
     }
 
@@ -328,16 +325,6 @@ final class RopeMesh
         float pixels = Math.max(THREAD_PIXELS, viewport[2] / THREAD_SCREEN * THREAD_PIXELS);
 
         return (float) (2D * Math.tan(fov / 2F) * pixels / Math.max(1, viewport[3]));
-    }
-
-    private static int tinted(int argb, float opacity, int tint)
-    {
-        int a = Math.round((argb >>> 24) * opacity * (tint >>> 24) / 255F);
-        int r = (argb >> 16 & 0xFF) * (tint >> 16 & 0xFF) / 255;
-        int g = (argb >> 8 & 0xFF) * (tint >> 8 & 0xFF) / 255;
-        int b = (argb & 0xFF) * (tint & 0xFF) / 255;
-
-        return a << 24 | r << 16 | g << 8 | b;
     }
 
     /** The light a fraction of the way from the destination to the holder, as the game blends it along a lead. */

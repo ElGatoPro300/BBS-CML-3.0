@@ -146,7 +146,8 @@ public class GizmoDrag
             + (this.gizmoOrigin.y - originY) * planeNormal.y
             + (this.gizmoOrigin.z - originZ) * planeNormal.z) / denom;
 
-        if (t <= 0D)
+        /* What is behind the eye of a parallel view can also be on the screen */
+        if (t <= 0D && !CameraUtils.isParallel(this.projection))
         {
             return false;
         }

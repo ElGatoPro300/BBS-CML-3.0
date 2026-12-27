@@ -53,7 +53,7 @@ public final class ArmorBends
 
         ModelGroup limb = group.getLimb();
         BendDeformer deformer = limb.createDeformer();
-        Matrix4f frame = bones.get(limb.id).matrix();
+        Matrix4f frame = bones.get(group.id).matrix();
 
         if (deformer == null || frame == null)
         {
@@ -61,7 +61,7 @@ public final class ArmorBends
         }
 
         /* The frame of a bone is at its pivot, half a turn away from the axes of the vertices */
-        Vector3f pivot = limb.current.pivot;
+        Vector3f pivot = group.current.pivot;
         Matrix4f vertices = new Matrix4f(frame).rotateY(-MathUtils.PI).translate(-pivot.x / 16F, -pivot.y / 16F, -pivot.z / 16F);
         Vector3f center = limb.initial.pivot;
         Matrix4f drawn = vertices.invert().mul(bones.get(bone).matrix()).mul(armor);

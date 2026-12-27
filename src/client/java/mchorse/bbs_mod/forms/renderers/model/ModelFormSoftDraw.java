@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.model;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawGate;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawQueue;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
@@ -14,9 +15,9 @@ import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.data.model.ModelRenderOrder;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
-import mchorse.bbs_mod.cubic.render.BentLimb;
 import mchorse.bbs_mod.cubic.render.CubicMatrixRenderer;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
+import mchorse.bbs_mod.cubic.render.LimbMesh;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
@@ -33,9 +34,8 @@ import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -67,8 +67,8 @@ import java.util.function.UnaryOperator;
  */
 public final class ModelFormSoftDraw
 {
-    /** The most pieces one limb may be split into; a limb with more is sorted as a whole, the others are not affected. */
-    private static final int MAX_PIECES_PER_LIMB = 256;
+    /** The most pieces one limb may be split into; one with more is sorted as a whole and drawn at once, with its pieces in order. The others are not affected. */
+    private static final int MAX_PIECES_PER_LIMB = 8;
 
     /** How much nearer than the nearest limb piece the depth stamp sorts, in blocks: enough for the armor of the form to come before it. */
     private static final double STAMP_LEAD = 0.6D;
@@ -164,7 +164,7 @@ public final class ModelFormSoftDraw
 
         /* Models with an explicit layer order (such as Mine-imator rigs with depth-mask eye/mouth cutouts)
          * must preserve their sequential OrderedCubicRenderer pass rather than splitting bones into distance-sorted units. */
-        if (cubic instanceof ModelRenderOrder)
+        if (cubic instanceof ModelRenderOrder order)
         {
             if (noshadingPossible && request.formNoshading() && gate.shouldDeferPostComposite(request.alpha(), true, request.ui(), request.picking()))
             {
@@ -180,7 +180,7 @@ public final class ModelFormSoftDraw
                 return true;
             }
 
-            return false;
+            return softPossible && this.deferOrderedLimbs(soft.getQueue(), request, cubic, order);
         }
 
         /* A nearly opaque soft form is one entry that writes depth (the nearest surface wins in any order); a more
@@ -245,9 +245,42 @@ public final class ModelFormSoftDraw
         return false;
     }
 
+    /**
+     * An opaque form with an explicit layer order and translucent limbs: the ones after its depth masks go in one entry, in their
+     * order, so they do not hide with their depth what is drawn after the form. The others are drawn now, as the masks need them.
+     */
+    private boolean deferOrderedLimbs(SoftDrawQueue queue, Request request, Model cubic, ModelRenderOrder order)
+    {
+        Set<ModelGroup> limbs = new HashSet<>();
+
+        for (ModelGroup group : order.getGroupsAfterMasks())
+        {
+            if (!(group.cubes.isEmpty() && group.meshes.isEmpty()) && SoftOpacityPolicy.classifyBone(request.alpha(), group.color.a) == SoftClass.SOFT)
+            {
+                limbs.add(group);
+            }
+        }
+
+        if (limbs.isEmpty())
+        {
+            return false;
+        }
+
+        ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());
+
+        pose.restrictVisible((group) -> !limbs.contains(group)).during(request.mesh().apply(request.program()).wrap(UnaryOperator.identity()));
+        this.deferOrdered(queue, request, pose.restrictVisible(limbs::contains), request.program());
+
+        return true;
+    }
+
     private void deferOrderedForm(SoftDrawQueue queue, Request request, Model cubic, Supplier<ShaderProgram> program)
     {
-        ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());
+        this.deferOrdered(queue, request, ModelPoseSnapshot.capture(cubic.getAllGroups()), program);
+    }
+
+    private void deferOrdered(SoftDrawQueue queue, Request request, ModelPoseSnapshot pose, Supplier<ShaderProgram> program)
+    {
         SoftReplay replay = SoftReplay.of(request.model(), request.stack(), false);
         SoftSortKey key = SoftSortKey.of(0D, SoftFlatDraw.eyeDistanceSq(request.stack()));
         MeshDraw draw = request.mesh().apply(program);
@@ -374,9 +407,10 @@ public final class ModelFormSoftDraw
     /**
      * One sorted unit of a soft limb: the whole limb (piece -1) or one piece of it, with its eye-space distance.
      *
+     * @param order  the pieces of a whole limb from the farthest to the nearest, or {@code null} for the order they have
      * @param inside whether the camera is inside the box of the limb, which then shows its faces from within
      */
-    private record Unit(ModelGroup bone, int piece, Vector3f position, boolean inside, double radius)
+    private record Unit(ModelGroup bone, int piece, int[] order, Vector3f position, boolean inside, double radius)
     {
         private double distance()
         {
@@ -388,7 +422,7 @@ public final class ModelFormSoftDraw
      * One entry per soft unit, sorted by the unit. A limb with several cubes is split into one unit per cube (and
      * one for its meshes) when the effects allow it, the limb has at most {@link #MAX_PIECES_PER_LIMB} pieces and the form
      * budget (the setting {@code soft_sort_pieces}, so a very detailed model cannot flood the queue) is not spent; otherwise the
-     * limb is one unit. With several units the colour leaves depth alone and a depth-only stamp follows the nearest.
+     * limb is one unit, whose pieces go from the farthest to the nearest in one draw: one for each of them would take longer than all the rest. With several units the colour leaves depth alone and a depth-only stamp follows the nearest.
      */
     private void submitSoftBones(SoftDrawQueue queue, Request request, Model cubic, ModelPoseSnapshot pose, List<ModelGroup> bones, Supplier<ShaderProgram> program, boolean trackRanges)
     {
@@ -417,7 +451,7 @@ public final class ModelFormSoftDraw
                 this.boneLimbs.computeIfAbsent(unit.bone().id, (id) -> new ArrayList<>()).add(new SoftArmorPolicy.LimbPoint(unit.bone().id, unit.position().x, unit.position().y, unit.position().z, false));
             }
 
-            ModelPoseSnapshot only = unit.piece() < 0 ? pose.restrictVisible((group) -> group == unit.bone()) : pose.onlyPiece(unit.bone(), unit.piece());
+            ModelPoseSnapshot only = unit.piece() < 0 ? pose.onlyOrdered(unit.bone(), unit.order()) : pose.onlyPiece(unit.bone(), unit.piece());
             MeshDraw draw = request.mesh().apply(program);
             boolean writes = writesDepth && SoftOpacityPolicy.writesDepth(boneAlpha);
 
@@ -499,11 +533,12 @@ public final class ModelFormSoftDraw
      */
     private List<Unit> units(Request request, Model cubic, List<ModelGroup> bones)
     {
-        Matrix4f eye = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(request.stack().peek().getPositionMatrix());
+        Matrix4f eye = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(request.stack().peek().getPositionMatrix());
         CubicMatrixRenderer matrices = new CubicMatrixRenderer(cubic);
         Map<String, CubicRenderer.PivotFrame> frames = new HashMap<>();
         Set<String> wanted = new HashSet<>();
         int budget = request.pieceSort() && BBSSettings.softSortPieces != null ? BBSSettings.softSortPieces.get() : 0;
+        boolean sorts = budget > 0;
         List<Unit> units = new ArrayList<>();
 
         for (ModelGroup bone : bones)
@@ -519,6 +554,11 @@ public final class ModelFormSoftDraw
             ModelVAO vao = request.model().getDrawVao(bone);
             Matrix4f boneMatrix = bone.index >= 0 && bone.index < matrices.matrices.size() ? matrices.matrices.get(bone.index) : null;
 
+            if (boneMatrix != null && bone.shape != null)
+            {
+                boneMatrix = new Matrix4f(boneMatrix).mul(bone.shape.position());
+            }
+
             int count = vao == null ? 0 : vao.getPieceCount();
             float[] box = this.geometryBox(request.model(), bone);
             boolean inside = this.cameraInside(eye, boneMatrix, box);
@@ -529,30 +569,47 @@ public final class ModelFormSoftDraw
 
                 for (int i = 0; i < count; i++)
                 {
-                    units.add(new Unit(bone, i, this.position(eye, boneMatrix, vao.getPieceCenter(i, new Vector3f())), inside, 0D));
+                    units.add(new Unit(bone, i, null, this.position(eye, boneMatrix, vao.getPieceCenter(i, new Vector3f())), inside, 0D));
                 }
 
                 continue;
             }
 
+            int[] order = sorts && count > 1 && boneMatrix != null ? this.farToNear(eye, boneMatrix, vao) : null;
             Vector3f center = this.geometryCenter(box);
             CubicRenderer.PivotFrame frame = frames.get(bone.id);
 
             if (center != null && boneMatrix != null)
             {
-                units.add(new Unit(bone, -1, this.position(eye, boneMatrix, center), inside, this.radius(eye, boneMatrix, box)));
+                units.add(new Unit(bone, -1, order, this.position(eye, boneMatrix, center), inside, this.radius(eye, boneMatrix, box)));
             }
             else if (frame != null)
             {
-                units.add(new Unit(bone, -1, eye.transformPosition(new Vector3f(frame.position())), inside, 0D));
+                units.add(new Unit(bone, -1, order, eye.transformPosition(new Vector3f(frame.position())), inside, 0D));
             }
             else
             {
-                units.add(new Unit(bone, -1, eye.getTranslation(new Vector3f()), inside, 0D));
+                units.add(new Unit(bone, -1, order, eye.getTranslation(new Vector3f()), inside, 0D));
             }
         }
 
         return units;
+    }
+
+    private int[] farToNear(Matrix4f eye, Matrix4f boneMatrix, ModelVAO vao)
+    {
+        long[] keys = new long[vao.getPieceCount()];
+        Vector3f center = new Vector3f();
+
+        for (int i = 0; i < keys.length; i++)
+        {
+            /* The bits of a positive number are in the order of the numbers */
+            keys[i] = (long) (Integer.MAX_VALUE - Float.floatToIntBits(this.position(eye, boneMatrix, vao.getPieceCenter(i, center)).lengthSquared())) << 32 | i;
+        }
+
+        Arrays.sort(keys);
+
+        return Arrays.stream(keys).mapToInt((key) -> (int) key).toArray();
     }
 
     /** Half the diagonal of the box around the cubes of a bone, in eye space: how far its surface reaches from its center. */
@@ -589,7 +646,7 @@ public final class ModelFormSoftDraw
             return null;
         }
 
-        BentLimb limb = model.getBentLimb(bone);
+        LimbMesh limb = model.getLimbMesh(bone);
 
         if (limb != null)
         {

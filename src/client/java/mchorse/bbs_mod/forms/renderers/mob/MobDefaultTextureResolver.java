@@ -50,14 +50,14 @@ public final class MobDefaultTextureResolver
 
             if (texture == null)
             {
-                return DiscardingVertexConsumer.INSTANCE;
+                return DiscardingVertexConsumer.create();
             }
 
             Link link = new Link(texture.getNamespace(), texture.getPath());
 
             if (!BBSMod.getProvider().hasAsset(link))
             {
-                return DiscardingVertexConsumer.INSTANCE;
+                return DiscardingVertexConsumer.create();
             }
 
             return new ColorCaptureConsumer(link, captured);
@@ -151,7 +151,7 @@ public final class MobDefaultTextureResolver
                 }
                 else if (!primaryTexture[0].equals(texture))
                 {
-                    return DiscardingVertexConsumer.INSTANCE;
+                    return DiscardingVertexConsumer.create();
                 }
             }
 

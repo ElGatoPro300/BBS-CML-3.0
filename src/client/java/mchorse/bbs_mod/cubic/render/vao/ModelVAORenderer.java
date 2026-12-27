@@ -92,6 +92,29 @@ public class ModelVAORenderer
         }
     }
 
+    /** Draws all the pieces of a limb in some order (see {@link ModelVAO#renderOrdered}) with the same state as {@link #render}. */
+    public static void renderOrdered(ShaderProgram shader, ModelVAO limb, MatrixStack stack, float r, float g, float b, float a, int light, int overlay, int[] order)
+    {
+        if (shader == null || shader == ShaderProgram.INVALID || limb == null)
+        {
+            return;
+        }
+
+        try (ShaderDrawScope scope = new ShaderDrawScope(shader,
+            new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.peek().getPositionMatrix())))
+        {
+            setupUniforms(stack, shader);
+
+            /* The silhouette of the body: the program leaves the color mask at nothing once bound, and the mask would receive no color */
+            if (OutlineBodyMask.drawing())
+            {
+                GL11.glColorMask(true, true, true, true);
+            }
+
+            limb.renderOrdered(BBSShaders.pipelineOf(shader).getVertexFormat(), r, g, b, a, light, overlay, order);
+        }
+    }
+
     public static void setupUniforms(MatrixStack stack, ShaderProgram shader)
     {
         if (shader == null)

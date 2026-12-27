@@ -198,6 +198,19 @@ public final class BendMesh
         return this.rest.length / 3;
     }
 
+    /** Three per vertex, before the joint turns, in blocks from the pivot of the limb and in its axes. */
+    public float[] createRest()
+    {
+        float[] rest = this.rest.clone();
+
+        for (int i = 0; i < rest.length; i++)
+        {
+            rest[i] /= 16F;
+        }
+
+        return rest;
+    }
+
     /** Two per vertex, as the faces have them at rest. */
     public float[] getUvs()
     {
@@ -208,6 +221,12 @@ public final class BendMesh
     public float[] getMiddles()
     {
         return this.middles;
+    }
+
+    /** Four per triangle: the box of the UV of the face it was cut from, its least u and v and its most. They slide in it while the limb bends. */
+    public float[] getBounds()
+    {
+        return this.bounds;
     }
 
     /** The triangle each triangle was cut from, for a mesh that was given as triangles. */
@@ -284,8 +303,9 @@ public final class BendMesh
             corners[2].sub(corners[0]);
             corners[1].cross(corners[2], normal).mul(this.windings[i]);
 
-            /* A triangle of a mesh, or one the fold closed */
-            boolean turned = normal.lengthSquared() < BendCutter.NO_AREA;
+            /* On a curve the normals turn with their rings, so the light runs along it: with one per triangle, the two of each slice
+             * twist apart and show as stripes. Also for a triangle of a mesh, or one the fold closed */
+            boolean turned = !deformer.isSharp() || normal.lengthSquared() < BendCutter.NO_AREA;
 
             for (int j = 0; j < 3; j++)
             {

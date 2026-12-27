@@ -16,7 +16,7 @@ public final class ClipPresetMigrator
 {
     private static final Set<String> ACTIONS = Set.of(
         "chat", "command", "place_block", "interact_block", "break_block", "use_item", "use_block_item", "inventory", "world_item",
-        "drop_item", "spawn_entity", "sound", "projectile", "pickup_item", "interact_entity", "attack", "damage", "swipe"
+        "drop_item", "spawn_entity", "sound", "projectile", "pickup_item", "interact_entity", "attack", "damage", "swipe", "projectile_attack", "close_container", "mob_death"
     );
 
     private ClipPresetMigrator()

@@ -4,7 +4,9 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
+import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.ik.ModelIKDebug;
+import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsDebug;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
@@ -13,7 +15,10 @@ import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.effects.material.render.MaterialModifierPlans;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.BodyPartHoles;
+import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBoneTextures;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGradientAnchor;
@@ -22,6 +27,7 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.material.MaterialTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
@@ -43,7 +49,10 @@ import com.mojang.blaze3d.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
 
+import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
@@ -58,6 +67,7 @@ public final class ModelFormDrawPipeline
     private final ModelFormSoftDraw softDraw = new ModelFormSoftDraw();
     private final ModelFormShellPass shellPass = new ModelFormShellPass();
     private final ModelFormMeshPass meshPass = new ModelFormMeshPass(this.shellPass);
+    private final ModelFormGeometry geometry;
     private final ModelFormEquipmentPass equipmentPass;
 
     public ModelFormDrawPipeline(ModelForm form, MatrixCache bones, Supplier<Pose> pose, Supplier<IAnimator> animator)
@@ -65,19 +75,21 @@ public final class ModelFormDrawPipeline
         this.form = form;
         this.bones = bones;
         this.pose = pose;
-        this.equipmentPass = new ModelFormEquipmentPass(form, bones, animator, this.softDraw);
+        this.geometry = new ModelFormGeometry(form);
+        this.equipmentPass = new ModelFormEquipmentPass(form, bones, this.geometry, animator, this.softDraw);
     }
 
     public void renderModel(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, boolean ui, StencilMap stencilMap, float transition)
     {
-        this.renderModel(target, program, stack, model, light, overlay, color, color.a, null, ui, stencilMap, transition, true);
+        this.renderModel(target, program, stack, model, light, overlay, color, color.a, null, ui, stencilMap, transition, (bone) -> true);
     }
 
     /**
      * @param formOpacity the opacity of the form before the Color Alpha modifiers: the shells of the outline take their own alphas from it (render layers)
      * @param poseAlphas  the opacity the pose gave each limb before the limb alphas that reach the body were written into it, or {@code null}
+     * @param equipment   the bones whose armor and items are drawn, or {@code null} for none
      */
-    public void renderModel(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, boolean equipment)
+    public void renderModel(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, Predicate<String> equipment)
     {
         boolean previousCulling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
@@ -110,12 +122,46 @@ public final class ModelFormDrawPipeline
         }
     }
 
+    public ModelFormGeometry getGeometry()
+    {
+        return this.geometry;
+    }
+
+    /**
+     * Works out what the geometry modifiers do in the draw that comes next, once the model has its final pose.
+     *
+     * @param bodyParts adds what hangs from a bone, as it is posed
+     */
+    public void prepareGeometry(FormRenderingContext context, ModelInstance model, BiConsumer<String, List<GeometryPiece.Part>> bodyParts)
+    {
+        this.geometry.clear();
+
+        if (!(model.model instanceof Model || model.model instanceof BOBJModel) || !this.geometry.isAsked(context))
+        {
+            return;
+        }
+
+        /* What is worn and held is measured where it is going to be drawn */
+        this.captureMatrices(model);
+        this.geometry.prepare(
+            model, context, new LimbSkins(model, this.form, this.pose.get()),
+            (bone, out) ->
+            {
+                if (context.renderEquipment)
+                {
+                    this.equipmentPass.measure(context.entity, model, bone, context.ui, context.getTransition(), out);
+                }
+            },
+            context.skipBodyParts ? (bone, out) -> {} : bodyParts
+        );
+    }
+
     public void captureMatrices(ModelInstance model)
     {
         model.captureMatrices(this.bones);
     }
 
-    private void renderGeometry(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, boolean equipment)
+    private void renderGeometry(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, Predicate<String> equipment)
     {
         GlStateManager._enableBlend();
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
@@ -142,6 +188,18 @@ public final class ModelFormDrawPipeline
         ColorBounds colorBounds = formPlan.isEmpty() ? null : ModelColorBounds.of(model.model);
         GlintTable glintTable = GlintModifierPlans.tableOf(this.form);
         ShapeKeys shapeKeys = this.form.shapeKeys.get();
+
+        if (BodyPartHoles.isHole(this.form))
+        {
+            if (!BBSRendering.isIrisShadowPass())
+            {
+                cutHole(this.meshPass.stampDraw(model, newStack, program, Color.white(), light, overlay, shapeKeys, textures, originalMaterials, materials));
+            }
+
+            this.endGeometry(model);
+
+            return;
+        }
 
         OutlineGeometryTable shells = stencilMap == null ? OutlineGeometryModifiers.tableOf(this.form) : null;
 
@@ -177,13 +235,15 @@ public final class ModelFormDrawPipeline
 
         this.shellPass.bodyHidden = hidden;
 
-        boolean queued = this.softDraw.submit(request);
+        /* A halo is drawn at once: there is no surface to sort */
+        boolean haloOnly = stencilMap == null && colorPlan.isHaloOnly();
+        boolean queued = !haloOnly && this.softDraw.submit(request);
 
         if (!queued)
         {
             ModelFormSoftDraw.MeshDraw live = this.meshPass.meshDraw(model, newStack, program, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys, textures, originalMaterials, bodyShells, shellTexture, elements, materials);
 
-            if (!model.culling && !ui && stencilMap == null && SoftOpacityPolicy.isSoft(color.a) && !BBSRendering.isIrisShadowPass())
+            if (!haloOnly && !model.culling && !ui && stencilMap == null && SoftOpacityPolicy.isSoft(color.a) && !BBSRendering.isIrisShadowPass())
             {
                 SoftReplay.of(model, newStack, true).run(live);
             }
@@ -216,7 +276,12 @@ public final class ModelFormDrawPipeline
         if (stencilMap == null)
         {
             ModelOutlineRenderer.get().captureModel(model, newStack, color, light, overlay, this.form.shapeKeys.get(), textures, originalMaterials, materials);
-            ModelOutlineRenderer.get().captureShells(model, newStack, shelled ? shells : null, shellTexture, light, () -> ModelFormShellPass.bodySilhouette(model, newStack, overlay, this.form.shapeKeys.get(), textures, originalMaterials));
+
+            if (shelled)
+            {
+                OutlineBoneTextures.with(ModelFormMeshPass.imagesOf(model, textures, originalMaterials, shellTexture, materials), () ->
+                    ModelOutlineRenderer.get().captureShells(model, newStack, shells, shellTexture, light, () -> ModelFormShellPass.bodySilhouette(model, newStack, overlay, this.form.shapeKeys.get(), textures, originalMaterials)));
+            }
         }
 
         if (stencilMap == null && this.form != null && model.model != null)
@@ -225,13 +290,37 @@ public final class ModelFormDrawPipeline
             ModelPhysicsDebug.render(newStack, model.model, this.form, target == null ? 0 : target.getAge(), "");
         }
 
+        this.endGeometry(model);
+
+        if (stencilMap == null && equipment != null)
+        {
+            this.equipmentPass.render(target, program, stack, model, color, light, ui, transition, glintTable, equipment);
+        }
+    }
+
+    private void endGeometry(ModelInstance model)
+    {
         GlStateManager._disableBlend();
 
         this.captureMatrices(model);
+    }
 
-        if (stencilMap == null && equipment)
+    /** Leaves only the depth of the draw, pulled toward the camera so the surface it is over does not show through it. */
+    private static void cutHole(Runnable draw)
+    {
+        GlStateManager._colorMask(false, false, false, false);
+        GlStateManager._polygonOffset(-1F, -1F);
+        GlStateManager._enablePolygonOffset();
+
+        try
         {
-            this.equipmentPass.render(target, program, stack, model, color, light, ui, transition, glintTable);
+            draw.run();
+        }
+        finally
+        {
+            GlStateManager._disablePolygonOffset();
+            GlStateManager._polygonOffset(0F, 0F);
+            GlStateManager._colorMask(true, true, true, true);
         }
     }
 }

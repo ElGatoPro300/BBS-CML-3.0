@@ -66,6 +66,8 @@ public class TrailModifierClientDescriptor implements IModifierClientDescriptor
                 return UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FADE_IN;
             case "reverse_opacity":
                 return UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_REVERSE_OPACITY;
+            case "max_separation":
+                return UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_MAX_SEPARATION;
             case "distance":
                 return UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_DISTANCE;
             case "transition":

@@ -5,8 +5,8 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawEntry;
-import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
@@ -18,6 +18,7 @@ import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatGlintSpace;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
+import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.forms.renderers.utils.TexturedQuadPass;
@@ -26,6 +27,14 @@ import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FramebufferPool;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
+import mchorse.bbs_mod.modifiers.geometry.GeometryAbove;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
+import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
+import mchorse.bbs_mod.modifiers.geometry.ShapedStack;
+import mchorse.bbs_mod.modifiers.motionlines.MotionLinesAbove;
+import mchorse.bbs_mod.modifiers.trail.CopyReach;
 import mchorse.bbs_mod.rendering.soft.SoftBatch;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
@@ -35,6 +44,7 @@ import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Vectors;
+import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.RenderPipelines;
@@ -115,6 +125,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
     /** What the last draw knew of the camera, for the billboard and the camera content (and for the matrices of the gizmos). */
     private final FramebufferLookAtState lookAt = new FramebufferLookAtState();
+    /** Around what was drawn last, in the space of the root of the form. */
+    private ColorBounds drawn = VanillaFormColorPass.CUBE;
 
     public FramebufferFormRenderer(FramebufferForm form)
     {
@@ -263,12 +275,19 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             FramebufferView.edge(this.form.height.get(), this.form.viewExtentY.get()));
         FramebufferLease lease = new FramebufferLease(pool, framebuffer);
 
+        /* The form is the image, and it is drawn here */
+        context.stack.push();
+
+        Matrix4f undeformed = context.deform(this.geometry.whole());
+
         try
         {
             this.renderFramebuffer(context, framebuffer, lease);
         }
         finally
         {
+            context.undeform(undeformed);
+            context.stack.pop();
             lease.release();
         }
     }
@@ -277,6 +296,11 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
     {
         boolean savedCullEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         int savedCullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+
+        Matrix4f undeformed = context.getUndeformed();
+        Matrix4f shape = undeformed == null ? null : new Matrix4f(undeformed).invert();
+        GeometryStream stream = this.geometry.stream(context.stack.peek().getPositionMatrix());
+        Matrix4f stretch = this.form.billboard.get() ? context.pose() : null;
 
         /* Before the fill resets the matrix: where the form is and how it is turned in the world */
         this.lookAt.capture(context, this.form.billboard.get(), this.form.cameraContent.get(), new Matrix4f(context.stack.peek().getPositionMatrix()));
@@ -330,7 +354,10 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             /* Keep this pooled framebuffer active until every deferred draw that samples it finishes. */
             try (SoftTransparency.RetainScope retain = BBSModClient.getSoftTransparency().retainSubmissions(lease::retain))
             {
-                this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, context.color, context.ui, context.isPicking(), lighting, emission);
+                Texture emitted = emission;
+
+                /* Only the image: nothing is done to what is in it */
+                FormUtilsClient.getProvider().deforming(stream, () -> this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, this.imageColor(context), context.ui, context.isPicking(), lighting, emitted, stretch, shape));
             }
         }
         finally
@@ -420,6 +447,14 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         }
     }
 
+    /** In a copy that only shows something of what is inside, the image is what shows it. */
+    private int imageColor(FormRenderingContext context)
+    {
+        CopyReach.Shown shown = context.shown(this.form);
+
+        return shown == null || shown.isHidden() ? context.color : Colors.mulA(context.color, shown.opacity());
+    }
+
     /**
      * Draws the body parts one by one, putting the lighting and the state of the world back around each: an offscreen draw leaves the lightmap
      * off, and under a pack or a loader the next part would sample a dead one and come out black.
@@ -431,7 +466,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             return;
         }
 
-        for (BodyPart part : this.form.parts.getAllTyped())
+        this.eachBodyPart(context, (part) ->
         {
             prepareContentLighting(bakeWorldLighting, this.lookAt);
 
@@ -443,7 +478,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             {
                 BBSRendering.restoreWorldRenderState();
             }
-        }
+        });
 
         prepareContentLighting(bakeWorldLighting, this.lookAt);
     }
@@ -475,7 +510,68 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         }
     }
 
-    private void renderModel(Texture texture, VertexFormat format, Supplier<ShaderProgram> shader, MatrixStack matrices, int overlay, int light, int overlayColor, boolean ui, boolean picking, QuadLighting lighting, Texture emission)
+    @Override
+    protected boolean facesCamera()
+    {
+        return this.form.billboard.get();
+    }
+
+    /** Its two sides. */
+    @Override
+    public int faceCount()
+    {
+        return 2;
+    }
+
+    @Override
+    protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
+    {
+        DrawnParts.add(out, bone, this.drawn, root);
+    }
+
+    /** The one of what is in the image. */
+    @Override
+    public int averageColor()
+    {
+        List<BodyPart> parts = this.form.parts.getAllTyped();
+        int[] colors = new int[parts.size()];
+        float[] areas = new float[colors.length];
+
+        for (int i = 0; i < colors.length; i++)
+        {
+            Form form = parts.get(i).getForm();
+            FormRenderer<?> renderer = form == null || !form.visible.get() ? null : FormUtilsClient.getRenderer(form);
+
+            colors[i] = renderer == null ? -1 : renderer.averageColor();
+            areas[i] = 1F;
+        }
+
+        return AverageColors.together(colors, areas);
+    }
+
+    /** They are in the image, and that is what is drawn. */
+    @Override
+    protected void measureBodyParts(String bone, Matrix4f root, List<GeometryPiece.Part> out)
+    {}
+
+    /** In the image nothing was done to them yet. */
+    @Override
+    protected GeometryAbove geometryAbove(BodyPart part, Transform transform, FormRenderingContext context)
+    {
+        return GeometryAbove.NONE;
+    }
+
+    @Override
+    protected MotionLinesAbove linesAbove(BodyPart part, MotionLinesAbove above)
+    {
+        return MotionLinesAbove.NONE;
+    }
+
+    /**
+     * @param stretch what the geometry modifiers do to the image once it faces the camera, or {@code null}
+     * @param shape   what they do to it as one thing, whether it faces the camera or not, or {@code null}
+     */
+    private void renderModel(Texture texture, VertexFormat format, Supplier<ShaderProgram> shader, MatrixStack matrices, int overlay, int light, int overlayColor, boolean ui, boolean picking, QuadLighting lighting, Texture emission, Matrix4f stretch, Matrix4f shape)
     {
         float sizeX = FramebufferView.unitX(this.form.width.get(), this.form.height.get(), this.form.scale.get()) * 2F * FramebufferView.extent(this.form.viewExtentX.get());
         float sizeY = FramebufferView.unitY(this.form.width.get(), this.form.height.get(), this.form.scale.get()) * 2F * FramebufferView.extent(this.form.viewExtentY.get());
@@ -483,9 +579,12 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         float halfY = 0.5F * sizeY;
 
         float[] quadXY = {-halfX, halfY, halfX, halfY, -halfX, -halfY, halfX, -halfY};
+
+        this.drawn = VanillaFormColorPass.quadBounds(quadXY);
+
         float[] uvXY = {0F, 0F, 1F, 0F, 0F, 1F, 1F, 1F};
 
-        MatrixStack drawStack = SoftFlatDraw.copyOf(matrices);
+        MatrixStack drawStack = ShapedStack.of(matrices, shape);
         Matrix4f beforeFacing = new Matrix4f(drawStack.peek().getPositionMatrix());
 
         if (this.lookAt.billboard())
@@ -493,6 +592,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             this.lookAt.capturePre(drawStack.peek().getPositionMatrix());
             this.lookAt.faceCamera(drawStack);
         }
+
+        MatrixStackUtils.stretch(drawStack, stretch);
 
         FlatGlintSpace space = FlatGlintSpace.of(beforeFacing, drawStack.peek().getPositionMatrix());
         Color color = Color.white();
@@ -563,6 +664,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
     {
         private final FormRenderingContext context;
         private final int prevLight;
+        private final Matrix4f prevUndeformed;
         private final RenderPassState state;
         private final int cullFace;
 
@@ -570,6 +672,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         {
             this.context = context;
             this.prevLight = context.light;
+            this.prevUndeformed = context.getUndeformed();
             this.state = new RenderPassState();
             this.cullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
 
@@ -594,6 +697,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             context.stack.push();
             context.stack.peek().getPositionMatrix().identity();
             context.stack.peek().getNormalMatrix().identity();
+            /* The image has a space of its own, where nothing was done to what is in it */
+            context.undeform(null);
 
             if (lookAt.content())
             {
@@ -617,6 +722,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         {
             this.context.light = this.prevLight;
             this.context.stack.pop();
+            this.context.undeform(this.prevUndeformed);
 
             RenderSystem.getModelViewStack().popMatrix();
             GL11.glCullFace(this.cullFace);

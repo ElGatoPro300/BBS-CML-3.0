@@ -10,7 +10,6 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 
-import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.OverlayTexture;
 
@@ -66,6 +65,8 @@ public final class OutlineImmediateLayers
         void draw(ShaderProgram program, boolean pack, OutlineGeometryLayer layer);
     }
 
+    private static boolean depthOnlyPass;
+
     private OutlineImmediateLayers()
     {}
 
@@ -116,7 +117,8 @@ public final class OutlineImmediateLayers
 
         /* Under a shader pack: the vanilla program of the pack, with a white texture (see OutlineGeometryRenderer) */
         boolean pack = OutlineAfterComposite.usesPackProgram();
-        ShaderProgram program = pack ? BBSShaders.program(RenderPipelines.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
+        boolean opaque = depthOnlyPass || OutlineGeometryPaint.isOpaque(layers, opacity);
+        ShaderProgram program = pack ? OutlineGeometryPaint.packProgram(opaque) : BBSShaders.getOutlineGeometry();
 
         if (program == null)
         {
@@ -178,13 +180,20 @@ public final class OutlineImmediateLayers
      */
     public static void runPainted(List<OutlineGeometryLayer> layers, boolean writeDepth, Painted painted)
     {
+        runPainted(layers, 1F, writeDepth, painted);
+    }
+
+    /** Same as {@link #runPainted(List, boolean, Painted)}, with the opacity of the draw so opaque passes can use the cutout shader under a pack. */
+    public static void runPainted(List<OutlineGeometryLayer> layers, float opacity, boolean writeDepth, Painted painted)
+    {
         if (layers.isEmpty())
         {
             return;
         }
 
         boolean pack = OutlineAfterComposite.usesPackProgram();
-        ShaderProgram program = pack ? BBSShaders.program(RenderPipelines.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
+        boolean opaque = depthOnlyPass || OutlineGeometryPaint.isOpaque(layers, opacity);
+        ShaderProgram program = pack ? OutlineGeometryPaint.packProgram(opaque) : BBSShaders.getOutlineGeometry();
 
         if (program == null)
         {
@@ -232,6 +241,9 @@ public final class OutlineImmediateLayers
     /** Runs a draw of shells that writes only their depth, so the color drawn after it is the one of the nearest shell of each pixel (inner lines that fade would add up where they cross). */
     static void depthOnly(Runnable draw)
     {
+        boolean previous = depthOnlyPass;
+
+        depthOnlyPass = true;
         GlStateManager._colorMask(false, false, false, false);
 
         try
@@ -240,6 +252,7 @@ public final class OutlineImmediateLayers
         }
         finally
         {
+            depthOnlyPass = previous;
             GlStateManager._colorMask(true, true, true, true);
             /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
             FramebufferEmission.afterDraw();

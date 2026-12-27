@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.render.EntityPreviewRenderHelper;
 import mchorse.bbs_mod.client.render.ItemRenderHelper;
 import mchorse.bbs_mod.client.renderer.item.CastRod;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawMode;
@@ -17,8 +18,11 @@ import mchorse.bbs_mod.forms.renderers.item.ItemRenderStateAdapter;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineItemHulls;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
+import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.VanillaMeshPass;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -27,18 +31,24 @@ import mchorse.bbs_mod.utils.colors.Color;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.render.item.ItemRenderState;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemDisplayContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 
+import org.joml.Matrix4f;
+
 import com.mojang.blaze3d.opengl.GlStateManager;
 
+import java.util.List;
 import java.util.function.DoubleSupplier;
 
 public class ItemFormRenderer extends FormRenderer<ItemForm>
 {
+    private static final int FACES = 128;
+
     private final ItemRenderStateAdapter stateAdapter = new ItemRenderStateAdapter();
 
     public ItemFormRenderer(ItemForm form)
@@ -61,6 +71,29 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
                 stack, mode, matrices, LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, world, user, true
             )
         );
+    }
+
+    /** The outline of a flat item has the most. */
+    @Override
+    public int faceCount()
+    {
+        return FACES;
+    }
+
+    @Override
+    public int averageColor()
+    {
+        return AverageColors.item(this.stateAdapter.prepareStack(this.form), this.form.color.get());
+    }
+
+    @Override
+    protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
+    {
+        MatrixStack stack = new MatrixStack();
+        ItemDisplayContext mode = this.form.modelTransform.get();
+
+        stack.peek().getPositionMatrix().set(root);
+        DrawnParts.item(out, bone, this.stateAdapter.prepareStack(this.form), MinecraftClient.getInstance().world, null, mode, false, stack, null);
     }
 
     @Override
@@ -133,6 +166,8 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
             if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance,
                 () -> VanillaFormColorPass.forcingNativePrograms(() -> this.drawItem(user, stack, mode, leftHanded, world, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING, colorPlan, rootStack, glint, formOpacity))))
             {
+                this.foresee(user, stack, mode, leftHanded, world, drawStack, light, overlay);
+
                 return;
             }
 
@@ -141,12 +176,31 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
             {
                 this.drawItem(user, stack, mode, leftHanded, world, context.stack, tint, light, overlay, null, SoftDrawMode.LIVE, colorPlan, rootStack, glint, formOpacity);
             }
+            else
+            {
+                this.foresee(user, stack, mode, leftHanded, world, drawStack, light, overlay);
+            }
         }
         finally
         {
             context.stack.pop();
             GlStateManager._enableDepthTest();
         }
+    }
+
+    /** The item waits in a queue: what is stuck to it can ask where its faces are. */
+    private void foresee(LivingEntity user, ItemStack stack, ItemDisplayContext mode, boolean leftHanded, World world, MatrixStack matrices, int light, int overlay)
+    {
+        CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+
+        consumers.foresee(() -> CastRod.during(CastRod.of(this.form, stack, null), () ->
+            EntityPreviewRenderHelper.renderTo(consumers, (queue) ->
+            {
+                ItemRenderState state = new ItemRenderState();
+
+                MinecraftClient.getInstance().getItemModelManager().clearAndUpdate(state, stack, mode, world, user, 0);
+                state.render(matrices, queue, light, overlay, 0);
+            })));
     }
 
     private int resolveLight(int contextLight)

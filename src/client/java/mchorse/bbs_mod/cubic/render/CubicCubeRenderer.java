@@ -53,7 +53,7 @@ public class CubicCubeRenderer implements ICubicRenderer
 
     private ModelVertex modelVertex = new ModelVertex();
     private ShapeKeys shapeKeys;
-    private BentLimbCache bends;
+    private LimbMeshes meshes;
 
     public static void moveToPivot(MatrixStack stack, Vector3f pivot)
     {
@@ -115,22 +115,28 @@ public class CubicCubeRenderer implements ICubicRenderer
         this.a = a;
     }
 
-    /** Lets the limbs bend: the shapes come from the cache of the model. */
-    public CubicCubeRenderer withBends(BentLimbCache bends)
+    /** Lets the limbs change: the shapes come from the ones the model keeps. */
+    public CubicCubeRenderer withMeshes(LimbMeshes meshes)
     {
-        this.bends = bends;
+        this.meshes = meshes;
 
         return this;
     }
 
     @Override
+    public boolean takesShape()
+    {
+        return true;
+    }
+
+    @Override
     public boolean renderGroup(BufferBuilder builder, MatrixStack stack, ModelGroup group, Model model)
     {
-        BentLimb limb = this.bends == null ? null : this.bends.get(group, this.shapeKeys);
+        LimbMesh limb = this.meshes == null ? null : this.meshes.get(group, this.shapeKeys);
 
         if (limb != null)
         {
-            this.renderBent(builder, stack, group, limb);
+            this.renderLimb(builder, stack, group, limb);
 
             return false;
         }
@@ -158,7 +164,7 @@ public class CubicCubeRenderer implements ICubicRenderer
         for (ModelQuad quad : cube.quads)
         {
             this.normal.set(quad.normal.x, quad.normal.y, quad.normal.z);
-            stack.peek().getNormalMatrix().transform(this.normal);
+            this.turnNormal(stack, group);
 
             if (quad.vertices.size() == 4)
             {
@@ -191,17 +197,17 @@ public class CubicCubeRenderer implements ICubicRenderer
 
             /* Write vertices */
             this.normal.set(n1.x, n1.y, n1.z);
-            stack.peek().getNormalMatrix().transform(this.normal);
+            this.turnNormal(stack, group);
             this.modelVertex.set(v1, u1, model);
             this.writeVertex(builder, stack, group, this.modelVertex, this.normal);
 
             this.normal.set(n2.x, n2.y, n2.z);
-            stack.peek().getNormalMatrix().transform(this.normal);
+            this.turnNormal(stack, group);
             this.modelVertex.set(v2, u2, model);
             this.writeVertex(builder, stack, group, this.modelVertex, this.normal);
 
             this.normal.set(n3.x, n3.y, n3.z);
-            stack.peek().getNormalMatrix().transform(this.normal);
+            this.turnNormal(stack, group);
             this.modelVertex.set(v3, u3, model);
             this.writeVertex(builder, stack, group, this.modelVertex, this.normal);
         }
@@ -209,8 +215,8 @@ public class CubicCubeRenderer implements ICubicRenderer
         stack.pop();
     }
 
-    /** Draws a limb as its joint bends it, in place of its cubes and meshes. */
-    private void renderBent(BufferBuilder builder, MatrixStack stack, ModelGroup group, BentLimb limb)
+    /** Draws a limb as it is now, in place of its cubes and meshes. */
+    private void renderLimb(BufferBuilder builder, MatrixStack stack, ModelGroup group, LimbMesh limb)
     {
         float[] positions = limb.getPositions();
         float[] normals = limb.getNormals();
@@ -221,8 +227,19 @@ public class CubicCubeRenderer implements ICubicRenderer
             this.modelVertex.vertex.set(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]);
             this.modelVertex.uv.set(uvs[i * 2], uvs[i * 2 + 1]);
             this.normal.set(normals[i * 3], normals[i * 3 + 1], normals[i * 3 + 2]);
-            stack.peek().getNormalMatrix().transform(this.normal);
+            this.turnNormal(stack, group);
             this.writeVertex(builder, stack, group, this.modelVertex, this.normal);
+        }
+    }
+
+    private void turnNormal(MatrixStack stack, ModelGroup group)
+    {
+        stack.peek().getNormalMatrix().transform(this.normal);
+
+        /* A stretched limb does not keep their length, and the buffer has no room for more than 1 */
+        if (group.shape != null && this.normal.lengthSquared() > 0F)
+        {
+            this.normal.normalize();
         }
     }
 

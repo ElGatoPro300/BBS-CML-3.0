@@ -31,9 +31,7 @@ public final class TrailFactors
     /** The envelope at a tick (keyed, driven by rules, or the stored value), kept between 0 and 1. */
     public static double envelope(TrailModifier trail, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
-        double value = ModifierParamResolver.resolveFloatHost(context, maps, trail.instanceId.get(), "envelope", tick, trail.envelope.get());
-
-        return Double.isNaN(value) ? 1D : Math.max(0D, Math.min(1D, value));
+        return trail.envelopeAt(context, maps, tick);
     }
 
     private static double enabledFactor(TrailModifier trail, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)

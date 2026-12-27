@@ -133,12 +133,17 @@ public class WorldRendererMixin
 
             info.cancel();
         }
+        else if (this.bbs$isFlatView())
+        {
+            /* The sky is a small dome around the camera, a parallel view would show a piece of it as a wall */
+            info.cancel();
+        }
     }
 
     @Inject(method = "renderClouds(Lnet/minecraft/client/render/FrameGraphBuilder;Lnet/minecraft/client/option/CloudRenderMode;Lnet/minecraft/util/math/Vec3d;JFIF)V", at = @At("HEAD"), cancellable = true)
     private void bbs$chromaClouds(FrameGraphBuilder frameGraphBuilder, CloudRenderMode renderMode, Vec3d cameraPos, long time, float tickProgress, int color, float cloudHeight, CallbackInfo info)
     {
-        if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyClouds())
+        if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyClouds() || this.bbs$isFlatView())
         {
             if (this.framebufferSet.cloudsFramebuffer != null)
             {
@@ -154,6 +159,13 @@ public class WorldRendererMixin
 
             info.cancel();
         }
+    }
+
+    /** Shader packs draw their own sky. */
+    @Unique
+    private boolean bbs$isFlatView()
+    {
+        return SecondarySceneRenderer.get().isFlat() && !BBSRendering.isIrisShadersEnabled();
     }
 
     @Inject(method = "renderBlockLayers", at = @At("HEAD"), cancellable = true)

@@ -33,7 +33,7 @@ Both are capped by the setting **Maximum copies of an Array** (default 1000, no 
 
 ## Look and scope
 
-Opacity (minimum, fade curve, reverse, fade in), shadows and *Include body parts* work as in the Trail. Scope **Limbs** repeats only the checked bones (the scope tree; it is not the tree that picks the offset limb). Per-copy values — opacity, delay, shadow, translate / rotate / scale / pivot and the per-limb deltas — are the same variables as the Trail's, so a Variables rule reaches them with `var.index`, `var.count` and `var.t`.
+Opacity (minimum, fade curve, reverse, fade in), shadows and *Include body parts* work as in the Trail. An Array in the stack of a body part repeats that body part, along the axes of what it hangs from. Scope **Limbs** repeats only what is checked, bones and base transforms, in the form and in its body parts (the scope tree; it is not the tree that picks the offset limb). Per-copy values — opacity, delay, shadow, translate / rotate / scale / pivot and the per-limb deltas — are the same variables as the Trail's, so a Variables rule reaches them with `var.index`, `var.count` and `var.t`.
 
 ## Examples
 

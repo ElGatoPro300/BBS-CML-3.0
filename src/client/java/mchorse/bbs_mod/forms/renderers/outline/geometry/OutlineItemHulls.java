@@ -99,7 +99,7 @@ public final class OutlineItemHulls
             @Override
             public VertexConsumer getBuffer(RenderLayer layer)
             {
-                return layer.toString().contains("glint") ? DiscardingVertexConsumer.INSTANCE : recorder;
+                return layer.toString().contains("glint") ? DiscardingVertexConsumer.create() : recorder;
             }
 
             @Override

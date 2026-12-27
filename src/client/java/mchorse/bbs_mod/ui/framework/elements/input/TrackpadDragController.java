@@ -81,7 +81,7 @@ final class TrackpadDragController
                         }
                         else
                         {
-                            this.trackpad.setValueAndNotify(newValue);
+                            this.trackpad.dragTo(context, newValue);
                         }
                     }
                 }

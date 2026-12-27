@@ -1,12 +1,12 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
+import mchorse.bbs_mod.client.BBSRendering;
+
 import net.minecraft.client.render.VertexConsumer;
 
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -64,6 +64,11 @@ public final class MobQuadSorter implements AutoCloseable
         return sorter == null ? real : sorter.recorderFor(real);
     }
 
+    public static boolean isActive()
+    {
+        return ACTIVE.get() != null;
+    }
+
     /** Writes what the active sorter has recorded, if there is one. */
     public static void flushActive()
     {
@@ -105,7 +110,7 @@ public final class MobQuadSorter implements AutoCloseable
     {
         if (!this.order.isEmpty())
         {
-            this.flush(RenderSystem.getModelViewMatrix());
+            this.flush(BBSRendering.getModelViewMatrix());
         }
     }
 

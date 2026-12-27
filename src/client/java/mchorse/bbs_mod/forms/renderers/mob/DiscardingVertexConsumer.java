@@ -5,7 +5,11 @@ import net.minecraft.client.render.VertexConsumer;
 /** Evaluates vanilla hierarchy transforms for gizmos without submitting geometry. */
 public final class DiscardingVertexConsumer implements VertexConsumer
 {
-    public static final DiscardingVertexConsumer INSTANCE = new DiscardingVertexConsumer();
+    /** @return another one each time: the game joins the buffers of two layers of something enchanted, and it does not take the same one twice */
+    public static DiscardingVertexConsumer create()
+    {
+        return new DiscardingVertexConsumer();
+    }
 
     private DiscardingVertexConsumer()
     {}

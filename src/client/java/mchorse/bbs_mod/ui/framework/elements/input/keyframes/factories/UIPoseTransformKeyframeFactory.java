@@ -23,6 +23,7 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.joml.Matrices;
 import mchorse.bbs_mod.utils.joml.Vectors;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
+import mchorse.bbs_mod.utils.keyframes.curves.TransformKeys;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 import mchorse.bbs_mod.utils.resources.LinkUtils;
@@ -179,7 +180,7 @@ public class UIPoseTransformKeyframeFactory extends UIKeyframeFactory<PoseTransf
                     {
                         edited |= kf == keyframe;
                         kf.preNotify();
-                        consumer.accept(transform);
+                        TransformKeys.edit(kf, consumer);
                         kf.postNotify();
                     }
                 }
@@ -189,7 +190,7 @@ public class UIPoseTransformKeyframeFactory extends UIKeyframeFactory<PoseTransf
             if (!edited && keyframe.getValue() instanceof PoseTransform transform)
             {
                 keyframe.preNotify();
-                consumer.accept(transform);
+                TransformKeys.edit(keyframe, consumer);
                 keyframe.postNotify();
             }
         }

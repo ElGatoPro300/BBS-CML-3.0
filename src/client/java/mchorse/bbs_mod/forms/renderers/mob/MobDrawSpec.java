@@ -41,7 +41,8 @@ public record MobDrawSpec(
     MobCapture capture,
     int piece,
     Predicate<String> limbs,
-    MobMotion motion
+    MobMotion motion,
+    MobShape shape
 )
 {
     public MobDrawSpec withPiece(MobCapture capture, int piece, ColorPassPlan colors)
@@ -49,7 +50,7 @@ public record MobDrawSpec(
         return new MobDrawSpec(
             this.stack, this.light, this.overlay, this.target, this.picking, this.baked, this.delta, this.tint,
             this.depthWrite, this.ui, this.values, this.pose, this.poseOverlay, this.texture, this.only, this.dragon,
-            this.glint, colors, this.bounds, capture, piece, this.limbs, this.motion
+            this.glint, colors, this.bounds, capture, piece, this.limbs, this.motion, this.shape
         );
     }
 }

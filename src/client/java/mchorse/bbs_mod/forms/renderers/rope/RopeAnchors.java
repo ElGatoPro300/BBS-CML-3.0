@@ -307,7 +307,7 @@ final class RopeAnchors
             mc.getItemModelManager().update(state, rod, mode, mc.world, null, 0);
 
             ItemRenderStateAccessor layers = (ItemRenderStateAccessor) state;
-            Transformation transformation = layers.bbs$getLayerCount() > 0 ? ((LayerRenderStateAccessor) layers.bbs$getLayers()[0]).bbs$getTransform() : null;
+            Transformation transformation = layers.bbs$layerCount() > 0 ? ((LayerRenderStateAccessor) layers.bbs$layers()[0]).bbs$getTransform() : null;
 
             if (transformation != null)
             {

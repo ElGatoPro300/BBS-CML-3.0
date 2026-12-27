@@ -4,6 +4,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.command.OrderedRenderCommandQueueImpl;
 import net.minecraft.client.render.command.RenderDispatcher;
 import net.minecraft.client.render.entity.EntityRenderManager;
@@ -15,6 +16,8 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
+
+import java.util.function.Consumer;
 
 public class EntityPreviewRenderHelper
 {
@@ -57,6 +60,13 @@ public class EntityPreviewRenderHelper
 
         state.light = light;
 
+        renderTo(target, (queue) -> renderer.render(state, matrices, queue, new CameraRenderState()));
+    }
+
+    /** Runs now what is put in a queue of the game, and writes it to a target. */
+    public static void renderTo(VertexConsumerProvider target, Consumer<OrderedRenderCommandQueue> draw)
+    {
+        MinecraftClient mc = MinecraftClient.getInstance();
         VertexConsumerProvider.Immediate immediate = new VertexConsumerProvider.Immediate(new BufferAllocator(256), new Object2ObjectLinkedOpenHashMap<>())
         {
             @Override
@@ -74,7 +84,7 @@ public class EntityPreviewRenderHelper
             mc.getBlockRenderManager(), immediate, mc.getAtlasManager(),
             mc.getBufferBuilders().getOutlineVertexConsumers(), mc.getBufferBuilders().getEffectVertexConsumers(), mc.textRenderer))
         {
-            renderer.render(state, matrices, dispatcher.getQueue(), new CameraRenderState());
+            draw.accept(dispatcher.getQueue());
             dispatcher.render();
             dispatcher.endLayeredCustoms();
         }

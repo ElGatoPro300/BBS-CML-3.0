@@ -2,6 +2,7 @@ package mchorse.bbs_mod.client;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.graphics.PipelineVariants;
 import mchorse.bbs_mod.modifiers.color.ColorLimits;
 
 import net.minecraft.client.gl.CompiledShaderPipeline;
@@ -510,7 +511,7 @@ public class BBSShaders
 
             if (program != null)
             {
-                PIPELINES.put(program, pipeline);
+                PIPELINES.put(program, PipelineVariants.contractOf(pipeline));
             }
 
             return program;
@@ -526,7 +527,7 @@ public class BBSShaders
 
         if (program != null && pipeline != null)
         {
-            PIPELINES.put(program, pipeline);
+            PIPELINES.put(program, PipelineVariants.contractOf(pipeline));
         }
 
         return program;

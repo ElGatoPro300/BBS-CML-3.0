@@ -21,9 +21,13 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.WorldRenderScope;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
+import mchorse.bbs_mod.modifiers.motion.MotionBake;
 import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
+import mchorse.bbs_mod.modifiers.trail.CopyReach;
 import mchorse.bbs_mod.modifiers.trail.TrailPoseBake;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -41,7 +45,9 @@ import net.minecraft.util.math.RotationAxis;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
 
+import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -69,6 +75,12 @@ public final class ModelFormWorldDraw
             return null;
         }
 
+        /** Where the bones that are drawn are kept for the modifiers that follow the motion; {@code null} when the host has none. */
+        default MotionBake getMotionBake()
+        {
+            return null;
+        }
+
         /**
          * Whether the draw in progress is a copy that has an animator of its own (see {@link CopyAnimatorVariants}): {@link #getAnimator}
          * is then that animator, and the copy solves its pose instead of reading the baked one.
@@ -90,6 +102,14 @@ public final class ModelFormWorldDraw
             return CopyLimbDeltas.NONE;
         }
 
+        /** Adds what hangs from a bone, as it is posed, for the geometry modifiers. */
+        default void measureBodyParts(String bone, List<GeometryPiece.Part> out)
+        {}
+
+        /** Draws the body parts now when some of them open a hole in the model. */
+        default void renderPartsFirst(FormRenderingContext context)
+        {}
+
         ModelFormDrawPipeline getDrawPipeline();
 
         void renderArmParts(FormRenderingContext context, String root);
@@ -108,6 +128,152 @@ public final class ModelFormWorldDraw
     public static EntityAngleOffsets angleOffsets(FormRenderingContext context)
     {
         return context.entity == null || context.entity.getForm() == null ? EntityAngleOffsets.NONE : context.entity.getForm().modifierPlayback.getReplayAngleOffsets();
+    }
+
+    /** @return the bones whose armor and items are drawn, or {@code null} for no equipment: a copy that shows some limbs has only what is on them */
+    private static Predicate<String> equipmentOf(FormRenderingContext context, ModelForm form, ModelInstance model)
+    {
+        if (!context.renderEquipment)
+        {
+            return null;
+        }
+
+        CopyReach.Shown shown = context.shown(form);
+        Map<String, Float> weights = shown == null ? null : shown.weights();
+
+        return weights == null ? (bone) -> true : (bone) -> Math.max(weights.getOrDefault(bone, 0F), weights.getOrDefault(LimbGeometrySource.limbOf(model, bone), 0F)) > CopyReach.HIDDEN;
+    }
+
+    private static MatrixCache capture(ModelInstance model)
+    {
+        MatrixCache bones = new MatrixCache();
+
+        model.captureMatrices(bones);
+
+        return bones;
+    }
+
+    /**
+     * The bones as {@link #render3D} would leave them at another moment, without the physics, which only go on from what was drawn.
+     *
+     * @param transition the partial tick for the animations, from the tick they are at now
+     * @return {@code null} for a form with no model
+     */
+    public MatrixCache motionBones(IEntity entity, float transition)
+    {
+        ModelInstance model = this.host.getModel();
+
+        if (model == null || model.model == null)
+        {
+            return null;
+        }
+
+        /* Only for a model that was not drawn yet: the actions of an animator that goes on are the ones of the present, and are not to be changed from here */
+        if (this.host.getAnimator() == null)
+        {
+            this.host.ensureAnimator(transition);
+        }
+
+        IAnimator animator = this.host.getAnimator();
+
+        if (animator == null)
+        {
+            return null;
+        }
+
+        ModelForm form = this.host.getForm();
+
+        model.model.resetPose();
+        animator.applyActions(entity, model, transition);
+        model.model.applyPose(this.host.getPose());
+        ModelIKRuntime.apply(model, form, form.ikTargetOverrides, form.poleTargetOverrides);
+        ModelConstraintsRuntime.apply(model.model, form);
+
+        return capture(model);
+    }
+
+    /** Leaves the model as it is drawn: posed, with what the geometry modifiers do to it worked out. */
+    private void pose(FormRenderingContext context, ModelInstance model, IAnimator animator)
+    {
+        ModelForm form = this.host.getForm();
+
+        model.model.resetPose();
+
+        /* A copy with a variant of its own solves its pose: no physics (its simulation belongs to the form) and no bake */
+        boolean variant = this.host.usesCopyVariant();
+        BakedPose baked = variant || context.bakedPoses == null ? null : context.bakedPoses.get(form);
+
+        if (baked != null)
+        {
+            /* A Trail copy: the solved pose of that time, read back (no new animation, IK or physics step). */
+            baked.apply(model.model.getAllGroups(), model.model.getAllBOBJBones());
+
+            if (animator.drivesHeadFromYaw())
+            {
+                /* The head holds the angle offsets of the original at that time: turn it by what this copy has more or less */
+                HeadYawCompensation.apply(model.model.getBone(model.getHeadBone()), model.model.isFacingFlipped(), angleOffsets(context).minus(baked.offsets()));
+            }
+        }
+        else
+        {
+            animator.applyActions(context.entity, model, context.getTransition());
+            model.model.applyPose(this.host.getSolvePose());
+            ModelIKRuntime.apply(model, form, form.ikTargetOverrides, form.poleTargetOverrides);
+
+            if (!variant)
+            {
+                ModelPhysicsRuntime.apply(context.entity, model, form, context.getTransition(), context.posedMatrix());
+            }
+
+            ModelConstraintsRuntime.apply(model.model, form);
+
+            TrailPoseBake bake = variant ? null : this.host.getPoseBake();
+
+            if (bake != null)
+            {
+                bake.record(model.model.getAllGroups(), model.model.getAllBOBJBones(), angleOffsets(context));
+            }
+        }
+
+        CopyLimbDeltas limbs = context.limbDeltas == null ? null : context.limbDeltas.get(form);
+
+        if (limbs != null)
+        {
+            /* A Trail copy: per-bone changes on top of the final pose, solved or baked alike. */
+            limbs.applyTo(model.model.getAllGroups());
+            limbs.applyToBones(model.model.getAllBOBJBones());
+        }
+
+        /* The modifiers after a Trail: on top of the final pose (solved or baked), identical in the original and the copies. */
+        CopyLimbDeltas result = this.host.getResultPoseDeltas();
+
+        result.applyTo(model.model.getAllGroups());
+        result.applyToBones(model.model.getAllBOBJBones());
+
+        MotionBake motion = this.host.getMotionBake();
+
+        if (motion != null && motion.isArmed())
+        {
+            motion.drawBones(capture(model));
+        }
+
+        this.host.getDrawPipeline().prepareGeometry(context, model, this.host::measureBodyParts);
+    }
+
+    /** Poses a model that a copy does not show, for what hangs from it: nothing of it is drawn, not even what it wears and holds. */
+    public void renderHidden(FormRenderingContext context)
+    {
+        this.host.ensureAnimator(context.getTransition());
+
+        ModelInstance model = this.host.getModel();
+        IAnimator animator = this.host.getAnimator();
+
+        if (animator != null && model != null)
+        {
+            this.pose(context, model, animator);
+            context.stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
+            this.host.getDrawPipeline().captureMatrices(model);
+        }
     }
 
     public void render3D(FormRenderingContext context)
@@ -132,58 +298,7 @@ public final class ModelFormWorldDraw
                 color.a = 1F;
             }
 
-            model.model.resetPose();
-
-            /* A copy with a variant of its own solves its pose: no physics (its simulation belongs to the form) and no bake */
-            boolean variant = this.host.usesCopyVariant();
-            BakedPose baked = variant || context.bakedPoses == null ? null : context.bakedPoses.get(form);
-
-            if (baked != null)
-            {
-                /* A Trail copy: the solved pose of that time, read back (no new animation, IK or physics step). */
-                baked.apply(model.model.getAllGroups(), model.model.getAllBOBJBones());
-
-                if (animator.drivesHeadFromYaw())
-                {
-                    /* The head holds the angle offsets of the original at that time: turn it by what this copy has more or less */
-                    HeadYawCompensation.apply(model.model.getBone(model.getHeadBone()), model.model.isFacingFlipped(), angleOffsets(context).minus(baked.offsets()));
-                }
-            }
-            else
-            {
-                animator.applyActions(context.entity, model, context.getTransition());
-                model.model.applyPose(this.host.getSolvePose());
-                ModelIKRuntime.apply(model, form, form.ikTargetOverrides, form.poleTargetOverrides);
-
-                if (!variant)
-                {
-                    ModelPhysicsRuntime.apply(context.entity, model, form, context.getTransition(), context.stack.peek().getPositionMatrix());
-                }
-
-                ModelConstraintsRuntime.apply(model.model, form);
-
-                TrailPoseBake bake = variant ? null : this.host.getPoseBake();
-
-                if (bake != null)
-                {
-                    bake.record(model.model.getAllGroups(), model.model.getAllBOBJBones(), angleOffsets(context));
-                }
-            }
-
-            CopyLimbDeltas limbs = context.limbDeltas == null ? null : context.limbDeltas.get(form);
-
-            if (limbs != null)
-            {
-                /* A Trail copy: per-bone changes on top of the final pose, solved or baked alike. */
-                limbs.applyTo(model.model.getAllGroups());
-                limbs.applyToBones(model.model.getAllBOBJBones());
-            }
-
-            /* The modifiers after a Trail: on top of the final pose (solved or baked), identical in the original and the copies. */
-            CopyLimbDeltas result = this.host.getResultPoseDeltas();
-
-            result.applyTo(model.model.getAllGroups());
-            result.applyToBones(model.model.getAllBOBJBones());
+            this.pose(context, model, animator);
 
             /* The Color Alpha modifiers: the opacity of the whole form goes to the draw colour, the one of some limbs to their pose */
             ColorPassPlan colorPlan = ColorModifierPlans.planOf(form);
@@ -201,6 +316,7 @@ public final class ModelFormWorldDraw
             }
 
             context.stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
+            this.host.renderPartsFirst(context);
 
             if (context.isPicking())
             {
@@ -220,7 +336,7 @@ public final class ModelFormWorldDraw
             }
             Supplier<ShaderProgram> shader = this.host.resolveWorldShader(context, mainShader);
 
-            this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light, context.overlay, color, formOpacity, poseAlphas, context.ui, context.stencilMap, context.getTransition(), context.renderEquipment);
+            this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light, context.overlay, color, formOpacity, poseAlphas, context.ui, context.stencilMap, context.getTransition(), equipmentOf(context, form, model));
         }
     }
 
@@ -280,6 +396,9 @@ public final class ModelFormWorldDraw
             Color color = form.color.get().copy();
 
             context.stack.push();
+            /* The arm of the first person has no smear: it would go through the camera */
+            this.host.getDrawPipeline().getGeometry().clear();
+
             try
             {
                 try (ArmBoneVisibilityScope visibility = new ArmBoneVisibilityScope(model.getModel(), slot.group))
@@ -300,7 +419,7 @@ public final class ModelFormWorldDraw
                     GlStateManager._enableDepthTest();
                     GlStateManager._enableBlend();
                     this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light,
-                        context.overlay, color, color.a, null, context.ui, context.stencilMap, context.getTransition(), context.renderEquipment);
+                        context.overlay, color, color.a, null, context.ui, context.stencilMap, context.getTransition(), equipmentOf(context, form, model));
                     if (context.isPicking()) model.fillStencilMap(context.stencilMap, form);
                 }
                 this.host.renderArmParts(context, slot.group);

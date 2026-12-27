@@ -1,11 +1,12 @@
 package mchorse.bbs_mod.modifiers.trail;
 
+import java.util.List;
 import java.util.function.DoubleFunction;
+import java.util.function.DoublePredicate;
 
 /**
- * The path-length axis of one copy of an Array that a Trail follows: the form moving, plus the place of the copy
- * around it. The axis only covers the window the Trail reads (from {@code start}), so it is built again for every plan
- * and follows the keys of the objects the Array points to without a cache to invalidate. Zero-UI.
+ * The path-length axis of one copy a Trail follows: the form moving, plus the places the generators after the Trail give that copy
+ * around it. Zero-UI.
  */
 public final class TrailCopyPath
 {
@@ -15,40 +16,51 @@ public final class TrailCopyPath
 
     /**
      * @param position      the world position of the form at a time; a fourth value, when it has one, is its body yaw in degrees
-     * @param offset        the place of the copy relative to the form at a time
-     * @param local         whether the offset is in the frame of the form: it is turned by the yaw of the form, as the entity matrix does
+     * @param places        the places of the copy relative to the form; a local one is turned by the yaw of the form, as the entity matrix does
+     * @param active        when the Trail is on: the path does not grow while it is off, so nothing is left behind there
      * @param start         first time the axis covers
      * @param breakDistance steps longer than this are cuts; at most 0 disables the check
      */
-    public static TrailAxis axis(DoubleFunction<double[]> position, DoubleFunction<double[]> offset, boolean local, double start, double breakDistance)
+    public static TrailAxis axis(DoubleFunction<double[]> position, List<CopyNesting.Place> places, DoublePredicate active, double start, double breakDistance)
     {
-        return new TrailLazyAxis(start, TrailFilmAxes.STEP, (t) -> true, (t, step) ->
+        return new TrailLazyAxis(start, TrailFilmAxes.STEP, active, (t, step) ->
         {
             double[] from = position.apply(t);
             double[] to = position.apply(t + step);
-            double[] a = place(position, offset, local, t);
-            double[] b = place(position, offset, local, t + step);
+            double[] a = place(from, places, t);
+            double[] b = place(to, places, t + step);
 
             return TrailPath.increment(to[0] + b[0] - from[0] - a[0], to[1] + b[1] - from[1] - a[1], to[2] + b[2] - from[2] - a[2], breakDistance);
         }, 0D);
     }
 
-    /** The offset of the copy in the world axes at a time. */
-    private static double[] place(DoubleFunction<double[]> position, DoubleFunction<double[]> offset, boolean local, double time)
+    /** How far the copy is from the form at a time, in the world axes. */
+    private static double[] place(double[] form, List<CopyNesting.Place> places, double time)
     {
-        double[] move = offset.apply(time);
+        double[] sum = new double[3];
 
-        if (!local)
+        for (CopyNesting.Place place : places)
         {
-            return move;
+            double[] move = place.at(time);
+            double x = move[0];
+            double z = move[2];
+
+            if (place.local())
+            {
+                double turn = Math.toRadians(-(form.length > 3 ? form[3] : 0D));
+                double cos = Math.cos(turn);
+                double sin = Math.sin(turn);
+
+                /* The rotation about Y the matrix of the entity applies (rotateY of the negative body yaw) */
+                x = cos * move[0] + sin * move[2];
+                z = -sin * move[0] + cos * move[2];
+            }
+
+            sum[0] += x;
+            sum[1] += move[1];
+            sum[2] += z;
         }
 
-        double[] at = position.apply(time);
-        double turn = Math.toRadians(-(at.length > 3 ? at[3] : 0D));
-        double cos = Math.cos(turn);
-        double sin = Math.sin(turn);
-
-        /* The rotation about Y the matrix of the entity applies (rotateY of the negative body yaw) */
-        return new double[] {cos * move[0] + sin * move[2], move[1], -sin * move[0] + cos * move[2]};
+        return sum;
     }
 }

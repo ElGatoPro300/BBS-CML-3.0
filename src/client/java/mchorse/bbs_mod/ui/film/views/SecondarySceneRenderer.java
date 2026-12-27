@@ -34,6 +34,8 @@ public final class SecondarySceneRenderer implements AutoCloseable
 
     private static final Logger LOGGER = LoggerFactory.getLogger("BBS secondary views");
 
+    private static final float NEAR = 0.05F;
+
     private final List<SecondarySceneView> views = new ArrayList<>();
     private final SceneViewCamera camera = new SceneViewCamera();
     private SecondarySceneView active;
@@ -99,6 +101,12 @@ public final class SecondarySceneRenderer implements AutoCloseable
         return this.active != null;
     }
 
+    /** Whether an orthographic view is being drawn. */
+    public boolean isFlat()
+    {
+        return this.active != null && this.active.flat > 0F;
+    }
+
     public Framebuffer getActiveTarget()
     {
         return this.active == null ? null : this.active.framebuffer;
@@ -108,8 +116,6 @@ public final class SecondarySceneRenderer implements AutoCloseable
     {
         return this.active == null ? null : this.camera;
     }
-
-
 
     public Object getActiveShaderPipeline()
     {
@@ -236,8 +242,11 @@ public final class SecondarySceneRenderer implements AutoCloseable
 
         this.camera.configureForRender(view.pose);
 
-        Matrix4f projection = RenderBackend.perspective((float) Math.toRadians(view.pose.angle.fov),
-            (float) view.width / view.height, 0.05F, client.gameRenderer.getFarPlaneDistance());
+        float aspect = (float) view.width / view.height;
+        float far = client.gameRenderer.getFarPlaneDistance();
+        Matrix4f projection = view.flat > 0F ? FlatView.getProjection(view.pose.angle.fov, aspect, view.flat, NEAR, far)
+            : RenderBackend.perspective((float) Math.toRadians(view.pose.angle.fov), aspect, NEAR, far);
+
         RenderBackend.disableScissor();
         RenderBackend.clear(view.framebuffer, 0.1F, 0.15F, 0.2F, 1F);
         RenderBackend.bindFramebuffer(view.framebuffer);
@@ -245,7 +254,15 @@ public final class SecondarySceneRenderer implements AutoCloseable
         RenderBackend.applyModelView();
         try (SceneWorldPass pass = new SceneWorldPass())
         {
-            SceneRenderBackend.renderWorld(this.camera, projection);
+            if (view.flat > 0F)
+            {
+                SceneRenderBackend.renderParallelWorld(this.camera, projection);
+            }
+            else
+            {
+                SceneRenderBackend.renderWorld(this.camera, projection);
+            }
+
             pass.finish();
         }
 

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.cubic.model.bobj;
 import mchorse.bbs_mod.bobj.BOBJArmature;
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.bobj.BOBJLoader;
+import mchorse.bbs_mod.bobj.BOBJMeshPart;
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.MolangHelper;
 import mchorse.bbs_mod.cubic.RigBone;
@@ -11,6 +12,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelSimpleVAO;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -22,6 +24,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 
 public class BOBJModel implements IModel
 {
@@ -91,10 +94,10 @@ public class BOBJModel implements IModel
         {
             this.strongestWeights = new float[this.armature.orderedBones.size()];
 
-            if (this.meshData != null && this.meshData.boneIndexData != null && this.meshData.weightData != null)
+            for (BOBJMeshPart part : this.getMeshParts())
             {
-                int[] indices = this.meshData.boneIndexData;
-                float[] weights = this.meshData.weightData;
+                int[] indices = part.data().boneIndexData;
+                float[] weights = part.data().weightData;
 
                 for (int i = 0; i < indices.length; i++)
                 {
@@ -116,6 +119,28 @@ public class BOBJModel implements IModel
         return this.meshData;
     }
 
+    /** Every mesh the model is drawn with, in the order of {@link #getVaos()}. */
+    public List<BOBJMeshPart> getMeshParts()
+    {
+        return this.meshData == null ? List.of() : List.of(new BOBJMeshPart(this.meshData, this.armature, this.meshData.posData, this.meshData.normData, null, null));
+    }
+
+    /**
+     * Writes the shape keys of a form over the meshes, and what the animation of the actor gives the ones it does not have.
+     *
+     * @return a number that changes when the meshes did
+     */
+    public int shapeMeshes(ShapeKeys keys)
+    {
+        return 0;
+    }
+
+    /** Leaves in the armature of every mesh the matrices it is drawn with, for the pose the bones have now. */
+    public void poseMeshes()
+    {
+        this.armature.setupMatrices();
+    }
+
     public BOBJModelVAO getVao()
     {
         return this.vao;
@@ -124,6 +149,43 @@ public class BOBJModel implements IModel
     public List<BOBJModelVAO> getVaos()
     {
         return this.vao == null ? List.of() : List.of(this.vao);
+    }
+
+    /** @return whether each bone is one of the chosen ones, by its index, for {@link #withBones} */
+    public boolean[] selectBones(Predicate<BOBJBone> chosen)
+    {
+        boolean[] bones = new boolean[this.armature.orderedBones.size()];
+
+        for (BOBJBone bone : this.armature.orderedBones)
+        {
+            if (bone.index >= 0 && bone.index < bones.length)
+            {
+                bones[bone.index] = chosen.test(bone);
+            }
+        }
+
+        return bones;
+    }
+
+    /** Runs a draw in which every mesh of the model only has the vertices of these bones (indexed by bone). */
+    public void withBones(boolean[] bones, Runnable draw)
+    {
+        List<BOBJModelVAO> vaos = this.getVaos();
+        List<boolean[]> previous = vaos.stream().map(BOBJModelVAO::getBoneFilter).toList();
+
+        vaos.forEach((vao) -> vao.setBoneFilter(bones));
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            for (int i = 0; i < vaos.size(); i++)
+            {
+                vaos.get(i).setBoneFilter(previous.get(i));
+            }
+        }
     }
 
     public void delete()

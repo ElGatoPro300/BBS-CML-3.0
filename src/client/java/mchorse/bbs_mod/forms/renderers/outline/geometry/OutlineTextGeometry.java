@@ -9,6 +9,7 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -32,7 +33,7 @@ import com.mojang.blaze3d.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -63,7 +64,14 @@ public final class OutlineTextGeometry
     private record Shape(float[] rects, float[] segments)
     {}
 
-    private static final Map<OutlineTextGrid, Map<Float, Shape>> SHAPES = new WeakHashMap<>();
+    /** @param ring whether the sheet leaves the letters out */
+    private record ShapeKey(float growX, float growY, boolean ring)
+    {}
+
+    /** The most shapes of a text that are kept: while it is stretched there is one for each step of the way. */
+    private static final int KEPT_SHAPES = 64;
+
+    private static final Map<OutlineTextGrid, Map<ShapeKey, Shape>> SHAPES = new WeakHashMap<>();
 
     private OutlineTextGeometry()
     {}
@@ -85,12 +93,12 @@ public final class OutlineTextGeometry
         return view.transformDirection(new Vector3f(0F, 0F, 1F)).dot(view.transformPosition(new Vector3f())) < 0F;
     }
 
-    /** @return the matrix of the sheet of a layer: behind the plane of the text, away from the viewer, {@code lift} pixels nearer to it (a redraw is a little in front of what it covers) */
-    private static Matrix4f placedOf(Matrix4f matrix, boolean front, int index, int count, float lift)
+    /** @return where the sheet of a layer is: behind the text, away from the viewer, {@code lift} pixels nearer to it (a redraw is a little in front of what it covers) */
+    private static FlatMesh.Placed placedOf(Matrix4f matrix, FlatMesh surface, boolean front, int index, int count, float lift)
     {
         float behind = BEHIND + LAYER * (count - 1 - index) - lift;
 
-        return new Matrix4f(matrix).translate(0F, 0F, (front ? -1F : 1F) * behind);
+        return surface.at(matrix, (front ? -1F : 1F) * behind);
     }
 
     /**
@@ -111,55 +119,37 @@ public final class OutlineTextGeometry
      * Draws the exact silhouette of the text, flat, into the silhouette of a group of forms that is being made (see {@link OutlineGroupShells}): the picking draw of a label does not reach the
      * mask with a shader pack, and a contour of another form was drawn over the text.
      *
-     * @param matrix the one that takes pixels of the font to the space of the draw (the stack of the text)
+     * @param matrix  the one that takes pixels of the font to the space of the draw (the stack of the text)
+     * @param surface what the text is on, in pixels of the font
      */
-    public static void drawIntoMask(OutlineTextGrid grid, Matrix4f matrix)
+    public static void drawIntoMask(OutlineTextGrid grid, Matrix4f matrix, FlatMesh surface)
     {
-        float[] rects = shapeOf(grid, 0F).rects();
-        int count = rects.length / 4;
+        float[] rects = shapeOf(grid, surface, 0F).rects();
+        float[][] mesh = OutlineMobWalls.sheetMesh(matrix, surface.sheet(), rects, 0F, 1F, 0);
+        int count = mesh[0].length / 3;
 
-        if (count == 0)
+        if (count > 0)
         {
-            return;
+            OutlineMobMask.drawInto(List.of(new OutlineMobMask.Part(0, mesh[0], new float[count * 2], new int[count], count)));
         }
-
-        float[] drawn = new float[count * 6 * 3];
-        float[] uvs = new float[count * 6 * 2];
-        Vector3f position = new Vector3f();
-        int[][] corners = {{0, 1}, {0, 3}, {2, 1}, {2, 1}, {0, 3}, {2, 3}};
-
-        for (int i = 0; i < count; i++)
-        {
-            for (int c = 0; c < 6; c++)
-            {
-                matrix.transformPosition(position.set(rects[i * 4 + corners[c][0]], rects[i * 4 + corners[c][1]], 0F));
-
-                int at = (i * 6 + c) * 3;
-
-                drawn[at] = position.x;
-                drawn[at + 1] = position.y;
-                drawn[at + 2] = position.z;
-            }
-        }
-
-        OutlineMobMask.drawInto(List.of(new OutlineMobMask.Part(0, drawn, uvs, new int[count * 6], count * 6)));
     }
 
     /**
      * Draws a layer of the outline of a label.
      *
      * @param matrix  the one that takes pixels of the font to the space of the draw (the stack of the text)
+     * @param surface what the text is on, in pixels of the font
      * @param toForm  from the space of the draw to the one of the form (in blocks, before the pixels are scaled)
      * @param box     the box of the text in the space of the form, which the gradient and the masks of the color effects are measured over
      * @param steps   the tint, paint and grade of the form (with their masks), which the program draws the layer with while the scope of their uniforms is open
      * @param root    the stack of the form, where the masks are measured
      * @param index   the place of the layer among {@code count} (0 the outermost, which is the farthest back)
      */
-    public static void draw(OutlineTextGrid grid, OutlineGeometryLayer layer, int index, int count, Matrix4f matrix, Matrix4f toForm, ColorBounds box, ColorPassPlan steps, MatrixStack root, float opacity, int light)
+    public static void draw(OutlineTextGrid grid, OutlineGeometryLayer layer, int index, int count, Matrix4f matrix, FlatMesh surface, Matrix4f toForm, ColorBounds box, ColorPassPlan steps, MatrixStack root, float opacity, int light)
     {
         OutlineGeometryStyle style = layer.style();
         float width = layer.inflate();
-        Shape shape = shapeOf(grid, width);
+        Shape shape = shapeOf(grid, surface, width);
 
         if (shape.rects().length == 0)
         {
@@ -167,7 +157,7 @@ public final class OutlineTextGeometry
         }
 
         /* Behind is away from the viewer: the outline is behind the text from the front and, seen from the back, on the other side of the plane (or it would cover the text) */
-        Matrix4f placed = placedOf(matrix, frontOf(matrix), index, count, 0F);
+        FlatMesh.Placed placed = placedOf(matrix, surface, frontOf(matrix), index, count, 0F);
         boolean pack = OutlineAfterComposite.usesPackProgram();
         OutlineImmediateLayers.Space space = new OutlineImmediateLayers.Space()
         {
@@ -216,18 +206,18 @@ public final class OutlineTextGeometry
 
                 if (gradient)
                 {
-                    along = OutlineMobWalls.along(OutlineGradientPaint.row(spread, space.bounds(grow), new Matrix4f(toForm).mul(placed)));
+                    along = OutlineMobWalls.along(OutlineGradientPaint.row(spread, space.bounds(grow), new Matrix4f(toForm).mul(placed.matrix())));
                     tinted = new float[] {1F, 1F, 1F, color[3]};
                     ShaderDrawScope.setShaderTexture(0, OutlineGradientTexture.of(spread));
                 }
 
                 try (PackEmission boost = boosted ? new PackEmission(program, emission) : null; OutlineMobEffects.Scope effects = OutlineMobEffects.open(program, steps, thick(box, BEHIND + LAYER * count + width / 2F + SLAB), root))
                 {
-                    OutlineMobWalls.drawSheet(program, placed, toForm, shape.rects(), SLAB, tinted, light, style.luminous(), faces, sideColors, along);
+                    OutlineMobWalls.drawSheet(program, placed.matrix(), toForm, placed.sheet(), shape.rects(), SLAB, tinted, light, style.luminous(), faces, sideColors, along);
 
                     if (style.walls())
                     {
-                        OutlineMobWalls.draw(program, placed, toForm, shape.segments(), width / 2F, tinted, light, style.luminous(), faces, sideColors, along);
+                        OutlineMobWalls.draw(program, placed.matrix(), toForm, placed.sheet(), shape.segments(), surface.growZ(width) / 2F, tinted, light, style.luminous(), faces, sideColors, along);
                     }
                 }
                 finally
@@ -276,7 +266,7 @@ public final class OutlineTextGeometry
      * redraw of a glow, the flat color of a paint) with the program of the effect, which holds its masks (in the box of the text, as the text is), and the sheet and walls are drawn in it a
      * little in front of the layer, as the flat parts of a mob. With a pack the positive glow of a layer is the bloom of its draw and only the halo is made here.
      */
-    public static void redraw(OutlineTextGrid grid, Form form, ColorPassPlan plan, ColorBounds box, MatrixStack root, Matrix4f matrix, Matrix4f toForm, float opacity)
+    public static void redraw(OutlineTextGrid grid, Form form, ColorPassPlan plan, ColorBounds box, MatrixStack root, Matrix4f matrix, FlatMesh surface, Matrix4f toForm, float opacity)
     {
         List<OutlineGeometryLayer> layers = OutlineFlatPass.withFormGlow(OutlineImmediateLayers.layersOf(form, false), plan);
         boolean pack = OutlineAfterComposite.usesPackProgram();
@@ -345,7 +335,7 @@ public final class OutlineTextGeometry
                             {
                                 int index = i;
 
-                                OutlineGeometryPaint.layer(style, () -> redrawLayer(shader, grid, layers.get(index), index, layers.size(), front, matrix, toForm, opacity, shade, tint));
+                                OutlineGeometryPaint.layer(style, () -> redrawLayer(shader, grid, layers.get(index), index, layers.size(), front, matrix, surface, toForm, opacity, shade, tint));
                             }
                         }
                     });
@@ -380,7 +370,7 @@ public final class OutlineTextGeometry
                         {
                             int index = i;
 
-                            OutlineGeometryPaint.layer(layers.get(i).style(), () -> redrawLayer(shader, grid, layers.get(index), index, layers.size(), front, matrix, toForm, opacity, shade, 0xFFFFFF));
+                            OutlineGeometryPaint.layer(layers.get(i).style(), () -> redrawLayer(shader, grid, layers.get(index), index, layers.size(), front, matrix, surface, toForm, opacity, shade, 0xFFFFFF));
                         }
                     }
                 });
@@ -406,18 +396,18 @@ public final class OutlineTextGeometry
     }
 
     /** One layer of a redraw: its sheet and walls in the color of the layer times the tint and the brightness of the pass, at full light. */
-    private static void redrawLayer(ShaderProgram program, OutlineTextGrid grid, OutlineGeometryLayer layer, int index, int count, boolean front, Matrix4f matrix, Matrix4f toForm, float opacity, Color shade, int tint)
+    private static void redrawLayer(ShaderProgram program, OutlineTextGrid grid, OutlineGeometryLayer layer, int index, int count, boolean front, Matrix4f matrix, FlatMesh surface, Matrix4f toForm, float opacity, Color shade, int tint)
     {
         OutlineGeometryStyle style = layer.style();
         float[] base = OutlineGeometryPaint.flat(style, opacity);
-        Shape shape = shapeOf(grid, layer.inflate());
+        Shape shape = shapeOf(grid, surface, layer.inflate());
 
         if (base == null || shape.rects().length == 0)
         {
             return;
         }
 
-        Matrix4f placed = placedOf(matrix, front, index, count, REDRAW_LIFT);
+        FlatMesh.Placed placed = placedOf(matrix, surface, front, index, count, REDRAW_LIFT);
         boolean capture = FlatQuadGlow.isCapturing();
         float factor = FlatQuadGlow.factor(shade);
         boolean single = capture || FramebufferEmission.filling() && program == BBSShaders.getSurfaceEmission(false);
@@ -445,10 +435,10 @@ public final class OutlineTextGeometry
                 Color weighted = single ? FlatQuadGlow.scaled(shade, factor) : FlatQuadGlow.pass(shade, factor, pass);
                 float[] color = {base[0] * tr * weighted.r, base[1] * tg * weighted.g, base[2] * tb * weighted.b, base[3]};
 
-                OutlineMobWalls.drawSheet(program, placed, toForm, shape.rects(), SLAB, color, LightmapTextureManager.MAX_LIGHT_COORDINATE, true, false, null);
+                OutlineMobWalls.drawSheet(program, placed.matrix(), toForm, placed.sheet(), shape.rects(), SLAB, color, LightmapTextureManager.MAX_LIGHT_COORDINATE, true, false, null);
                 if (style.walls())
                 {
-                    OutlineMobWalls.draw(program, placed, toForm, shape.segments(), layer.inflate() / 2F, color, LightmapTextureManager.MAX_LIGHT_COORDINATE, true, false, null);
+                    OutlineMobWalls.draw(program, placed.matrix(), toForm, placed.sheet(), shape.segments(), surface.growZ(layer.inflate()) / 2F, color, LightmapTextureManager.MAX_LIGHT_COORDINATE, true, false, null);
                 }
             }
         }
@@ -469,7 +459,7 @@ public final class OutlineTextGeometry
      * The glint of the modifiers of the form over the sheet and the walls of the layers made from the silhouette: the same meshes as the layers (a sheet of two faces and the walls, with a UV of
      * the glint that follows the plane of the text), drawn with the program of the glint through the pass of the glint of the entities, as a flat part of a mob.
      */
-    public static void glint(GlintTable table, OutlineTextGrid grid, Form form, MatrixStack root, Matrix4f matrix, float opacity, int light)
+    public static void glint(GlintTable table, OutlineTextGrid grid, Form form, MatrixStack root, Matrix4f matrix, FlatMesh surface, float opacity, int light)
     {
         if (FlatShellRoutes.dropsFaint(opacity))
         {
@@ -481,10 +471,10 @@ public final class OutlineTextGeometry
 
         OutlineGeometryPaint.prepareGroup(layers);
         GlintModelPass.mirroringFormUv(() -> GlintModelPass.render(table, opacity, GlintFamily.ENTITY, null, root, 0, light, (selected, tint, illumination) ->
-            glintLayers(selected.get(), grid, layers, front, matrix, tint.r, tint.g, tint.b, illumination, opacity)));
+            glintLayers(selected.get(), grid, layers, front, matrix, surface, tint.r, tint.g, tint.b, illumination, opacity)));
     }
 
-    private static void glintLayers(ShaderProgram program, OutlineTextGrid grid, List<OutlineGeometryLayer> layers, boolean front, Matrix4f matrix, float r, float g, float b, int light, float opacity)
+    private static void glintLayers(ShaderProgram program, OutlineTextGrid grid, List<OutlineGeometryLayer> layers, boolean front, Matrix4f matrix, FlatMesh surface, float r, float g, float b, int light, float opacity)
     {
         if (program == null)
         {
@@ -506,17 +496,17 @@ public final class OutlineTextGeometry
             {
                 OutlineGeometryLayer layer = layers.get(i);
                 float[] flat = OutlineGeometryPaint.flat(layer.style(), opacity);
-                Shape shape = eligible(layer) ? shapeOf(grid, layer.inflate()) : null;
+                Shape shape = eligible(layer) ? shapeOf(grid, surface, layer.inflate()) : null;
 
                 if (flat == null || shape == null || shape.rects().length == 0)
                 {
                     continue;
                 }
 
-                Matrix4f placed = placedOf(matrix, front, i, layers.size(), 0F);
+                FlatMesh.Placed placed = placedOf(matrix, surface, front, i, layers.size(), 0F);
                 float uvPerPixel = 1F / 16F;
                 /* Only the far layer of the sheet, the one the color shows (from the front of the text, the one at -depth): the other one is not seen, and the glint over it is what fought */
-                float[][] sheet = OutlineMobWalls.sheetMesh(placed, shape.rects(), SLAB, uvPerPixel, front ? 0 : 1);
+                float[][] sheet = OutlineMobWalls.sheetMesh(placed.matrix(), placed.sheet(), shape.rects(), SLAB, uvPerPixel, front ? 0 : 1);
                 int count = sheet[0].length / 3;
 
                 /* The glint stays inside the outline by the coverage of the slot 1: a white texture, which covers all of it */
@@ -530,7 +520,7 @@ public final class OutlineTextGeometry
 
                     if (layer.style().walls())
                     {
-                        float[][] walls = OutlineMobWalls.wallMesh(placed, shape.segments(), layer.inflate() / 2F, uvPerPixel, true);
+                        float[][] walls = OutlineMobWalls.wallMesh(placed.matrix(), placed.sheet(), shape.segments(), surface.growZ(layer.inflate()) / 2F, uvPerPixel, true);
                         int vertices = walls[0].length / 3;
 
                         OutlineMobGlint.draw(program, new OutlineMobShells.Scope.Mesh(walls[0], walls[2], walls[1], new int[vertices], null, vertices), r, g, b, flat[3], light);
@@ -546,19 +536,33 @@ public final class OutlineTextGeometry
     }
 
     /** @return the sheet and the walls of the grid grown by the width, in pixels of the font, kept while the grid lives */
-    private static Shape shapeOf(OutlineTextGrid grid, float width)
+    private static Shape shapeOf(OutlineTextGrid grid, FlatMesh surface, float width)
     {
-        return SHAPES.computeIfAbsent(grid, (key) -> new HashMap<>()).computeIfAbsent(width, (key) ->
+        Map<ShapeKey, Shape> shapes = SHAPES.computeIfAbsent(grid, (key) -> new LinkedHashMap<>(KEPT_SHAPES, 0.75F, true));
+        ShapeKey key = new ShapeKey(surface.growX(width) / grid.cell, surface.growY(width) / grid.cell, width > 0F && OutlineMobWalls.isRing(surface, 1F));
+        Shape kept = shapes.get(key);
+
+        if (kept != null)
         {
-            float grow = width / grid.cell;
-            float[] rects = OutlineMobContour.rects(grid.cells(), grid.width, grid.height, grow, grow, false);
-            float[] segments = OutlineMobContour.boundary(grid.cells(), grid.width, grid.height, grow, grow);
+            return kept;
+        }
 
-            toFont(grid, rects);
-            toFont(grid, segments);
+        float[] rects = OutlineMobContour.rects(grid.cells(), grid.width, grid.height, key.growX(), key.growY(), key.ring());
+        float[] segments = OutlineMobContour.boundary(grid.cells(), grid.width, grid.height, key.growX(), key.growY());
 
-            return new Shape(rects, segments);
-        });
+        toFont(grid, rects);
+        toFont(grid, segments);
+
+        if (shapes.size() >= KEPT_SHAPES)
+        {
+            shapes.remove(shapes.keySet().iterator().next());
+        }
+
+        Shape shape = new Shape(rects, segments);
+
+        shapes.put(key, shape);
+
+        return shape;
     }
 
     /** Takes points in cells of the grid (x to the right, y down) to pixels of the font. */

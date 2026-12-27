@@ -22,6 +22,7 @@ import java.util.List;
  * @param poseLag ticks the live pose runs behind the present: 0 for a copy that keeps only its position, the lag of a copy that follows the
  *                form for Follow all; not used when the pose is not live
  * @param localOffset translation in the local frame of the form ({@link CopyLocalOffset#NONE} for none), see {@link CopyLocalOffset}
+ * @param along    a copy that is not frozen goes with the form by its anchor too, and only its pose is behind
  */
 public record CopyInstance(
     int index,
@@ -44,9 +45,38 @@ public record CopyInstance(
     boolean livePose,
     double poseLag,
     CopyLocalOffset localOffset,
-    CopyFade fade
+    CopyFade fade,
+    boolean along
 )
 {
+    /** The shape that existed before a sliding copy could go with the form: only a frozen one looks at its anchor. */
+    public CopyInstance(
+        int index,
+        boolean frozen,
+        double time,
+        boolean visible,
+        double alpha,
+        boolean shadow,
+        int anchor,
+        double offsetX,
+        double offsetY,
+        double offsetZ,
+        double scaleX,
+        double scaleY,
+        double scaleZ,
+        InstanceContext context,
+        List<Double> ages,
+        CopyRotation rotation,
+        CopyLimbDeltas limbs,
+        boolean livePose,
+        double poseLag,
+        CopyLocalOffset localOffset,
+        CopyFade fade
+    )
+    {
+        this(index, frozen, time, visible, alpha, shadow, anchor, offsetX, offsetY, offsetZ, scaleX, scaleY, scaleZ, context, ages, rotation, limbs, livePose, poseLag, localOffset, fade, false);
+    }
+
     /** The shape that existed before the fade left to the nesting: the opacity is final. */
     public CopyInstance(
         int index,
@@ -79,7 +109,43 @@ public record CopyInstance(
     {
         return new CopyInstance(
             this.index, this.frozen, this.time, this.visible, alpha, this.shadow, this.anchor, this.offsetX, this.offsetY, this.offsetZ,
-            this.scaleX, this.scaleY, this.scaleZ, this.context, this.ages, this.rotation, this.limbs, this.livePose, this.poseLag, this.localOffset, null
+            this.scaleX, this.scaleY, this.scaleZ, this.context, this.ages, this.rotation, this.limbs, this.livePose, this.poseLag, this.localOffset, null, this.along
+        );
+    }
+
+    /** The same instance, that many times its size. */
+    public CopyInstance withScale(double times)
+    {
+        return new CopyInstance(
+            this.index, this.frozen, this.time, this.visible, this.alpha, this.shadow, this.anchor, this.offsetX, this.offsetY, this.offsetZ,
+            this.scaleX * times, this.scaleY * times, this.scaleZ * times, this.context, this.ages, this.rotation, this.limbs, this.livePose, this.poseLag, this.localOffset, this.fade, this.along
+        );
+    }
+
+    /** The same instance with other changes of its bones. */
+    public CopyInstance withLimbs(CopyLimbDeltas limbs)
+    {
+        return new CopyInstance(
+            this.index, this.frozen, this.time, this.visible, this.alpha, this.shadow, this.anchor, this.offsetX, this.offsetY, this.offsetZ,
+            this.scaleX, this.scaleY, this.scaleZ, this.context, this.ages, this.rotation, limbs, this.livePose, this.poseLag, this.localOffset, this.fade, this.along
+        );
+    }
+
+    /** The same instance in another place of the form. */
+    public CopyInstance withLocalOffset(CopyLocalOffset localOffset)
+    {
+        return new CopyInstance(
+            this.index, this.frozen, this.time, this.visible, this.alpha, this.shadow, this.anchor, this.offsetX, this.offsetY, this.offsetZ,
+            this.scaleX, this.scaleY, this.scaleZ, this.context, this.ages, this.rotation, this.limbs, this.livePose, this.poseLag, localOffset, this.fade, this.along
+        );
+    }
+
+    /** The same instance, going with the form by its anchor ({@link #along}). */
+    public CopyInstance goingAlong()
+    {
+        return new CopyInstance(
+            this.index, this.frozen, this.time, this.visible, this.alpha, this.shadow, this.anchor, this.offsetX, this.offsetY, this.offsetZ,
+            this.scaleX, this.scaleY, this.scaleZ, this.context, this.ages, this.rotation, this.limbs, this.livePose, this.poseLag, this.localOffset, this.fade, true
         );
     }
 
@@ -211,6 +277,24 @@ public record CopyInstance(
     public boolean hasLocalTransform()
     {
         return this.scaleX != 1D || this.scaleY != 1D || this.scaleZ != 1D || this.rotation.isRotated() || this.localOffset.isMoved();
+    }
+
+    /** Whether the anchor of the copy says where it is. */
+    public boolean isAnchored()
+    {
+        return this.frozen || this.along;
+    }
+
+    /** Whether the copy is where the form is now. */
+    public boolean followsPosition()
+    {
+        return this.isAnchored() && this.getAnchor().followsPosition();
+    }
+
+    /** Whether the copy looks where the form does now. */
+    public boolean followsRotation()
+    {
+        return this.isAnchored() && this.getAnchor().followsRotation();
     }
 
     public TrailAnchor getAnchor()

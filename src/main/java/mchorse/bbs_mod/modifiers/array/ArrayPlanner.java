@@ -76,7 +76,7 @@ public final class ArrayPlanner
 
         instances.add(new CopyInstance(
             0, false, tick, true, 1D, true, 0, 0D, 0D, 0D, 1D, 1D, 1D,
-            InstanceContext.builder(parent, 0, count).build()
+            InstanceContext.builder(parent, 0, count).generator(host.generatorId()).build()
         ));
 
         for (int k = 1; k < count; k++)
@@ -107,7 +107,7 @@ public final class ArrayPlanner
         ArrayTransform moved = settings.delayPosition() && lag > 0D
             ? ArrayStep.of(settings, size, host.objectOffset(tick - lag)).placements(k + 1).get(k)
             : place;
-        InstanceContext base = InstanceContext.builder(parent, k, count)
+        InstanceContext base = InstanceContext.builder(parent, k, count).generator(host.generatorId())
             .timeOffset(lag)
             .life(Math.max(0D, tick - parent.getTimeOffset() - lag - first))
             .alpha(alpha)
@@ -149,7 +149,7 @@ public final class ArrayPlanner
         );
         Map<String, Double> limbValues = new LinkedHashMap<>();
         CopyLimbDeltas limbs = CopyLimbDeltas.read(overrides, generator, limbValues);
-        InstanceContext.Builder builder = InstanceContext.builder(parent, k, count)
+        InstanceContext.Builder builder = InstanceContext.builder(parent, k, count).generator(host.generatorId())
             .timeOffset(finalLag)
             .life(Math.max(0D, tick - parent.getTimeOffset() - finalLag - first))
             .alpha(finalAlpha)
