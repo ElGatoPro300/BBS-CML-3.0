@@ -9,7 +9,6 @@ import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryChain;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
-import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
 import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -156,7 +155,7 @@ final class SkinnedGeometrySource extends LimbGeometrySource
 
             for (BOBJModelVAO mesh : this.skinned.getVaos())
             {
-                DeformedMesh faces = mesh.facesOf(at.index);
+                GeometrySurface.Faces faces = mesh.facesOf(at.index);
 
                 if (faces == null && mesh.armature.deforms() != null)
                 {

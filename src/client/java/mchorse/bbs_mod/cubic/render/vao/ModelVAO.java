@@ -527,7 +527,7 @@ public class ModelVAO implements IModelVAO
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, previous);
     }
 
-    Holes getHoles()
+    public Holes getHoles()
     {
         return this.holes;
     }
@@ -585,6 +585,8 @@ public class ModelVAO implements IModelVAO
         {
             this.formUv = new ModelVAO(this.formUvSource.get());
         }
+
+        this.formUv.setHoles(this.holes, this.spots);
 
         return this.formUv;
     }

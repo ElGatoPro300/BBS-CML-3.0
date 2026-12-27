@@ -18,7 +18,7 @@ import org.joml.Vector3f;
  * @param normal   for its normals, which do not keep their length
  * @param faces    what is done to its faces before that, point by point, or {@code null}
  * @param skin     what the limb is drawn with, for {@code faces} to be done only to the ones that can be seen
- * @param holed    the same as {@code faces} for a draw that leaves out the holes by itself, or {@code null} when it cannot
+ * @param holed    the same as {@code faces} with what they lose told apart, as they are drawn, or {@code null}
  */
 public record GroupShape(Matrix4f position, Matrix3f normal, BoneDeform faces, LimbSkin skin, HoledFaces holed)
 {

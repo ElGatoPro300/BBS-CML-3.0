@@ -26,6 +26,7 @@ public final class GeometryMesh
     /** Whether its edges are measured as they are here, and not as they were when the faces were found. */
     private final boolean measured;
     private List<GeometryEdge> edges;
+    private GeometryKey placesKey;
     /** The rest of the last cuts that were asked for, from the one used last to the one used longest ago. */
     private final List<CutRest> rests = new ArrayList<>();
 
@@ -213,6 +214,25 @@ public final class GeometryMesh
         return this.uvs;
     }
 
+    /** Where the corners of the faces are. */
+    GeometryKey placesKey()
+    {
+        if (this.placesKey == null)
+        {
+            GeometryKey places = new GeometryKey();
+
+            for (float position : this.positions)
+            {
+                places.add(position);
+            }
+
+            /* A long list, for something that is asked about over and over */
+            this.placesKey = new GeometryKey().add(places.hashCode()).add(this.positions.length);
+        }
+
+        return this.placesKey;
+    }
+
     /** What does not change while a joint bends the faces or a shape key moves them: with the same one, a picture of their holes serves for both. */
     public Object joins()
     {
@@ -226,11 +246,17 @@ public final class GeometryMesh
      */
     public HolePicture picture(HoleOrder order, Matrix4f fromRest, HolePicture last)
     {
+        return HolePicture.again(this.straight(fromRest), order, null, last);
+    }
+
+    /** @return the same faces with no joint and no shape key, with their blocks as the {@link #picture} has them */
+    GeometryMesh straight(Matrix4f fromRest)
+    {
         float[] rest = this.topology.rest().clone();
 
         GeometryDriver.transform(rest, fromRest);
 
-        return HolePicture.again(new GeometryMesh(this.topology, rest, this.normals, this.uvs), order, null, last);
+        return new GeometryMesh(this.topology, rest, this.normals, this.uvs);
     }
 
     /** The same for a shell that goes around a bone. */

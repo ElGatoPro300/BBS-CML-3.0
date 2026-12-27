@@ -13,8 +13,8 @@ public final class PackHolePrograms
 {
     private static final List<String> NAMES = List.of("entities_", "block_entity", "be_translucent", "shadow_entities_cutout", "shadow_block");
     private static final List<String> TEXTS = List.of("text", "text_intensity", "text_be", "text_intensity_be", "shadow_text", "shadow_text_intensity");
-    /** It has neither an overlay nor a light. The mod gives it the places by itself; the game draws it where the depth is the same, so a hole has none. */
-    private static final String GLINT = "glint";
+    /** They have neither an overlay nor a light: a glint, a color and a flash. They are given the places in an attribute of their own ({@link HoleSourcePatch#PLACE}). */
+    private static final List<String> ROOMLESS = List.of("glint", "basic_color", "shadow_basic_color", "lightning", "shadow_lightning");
     /** What Iris calls the overlay of a vertex, and its light. */
     private static final String OVERLAY = "iris_UV1";
     private static final String LIGHT = "iris_UV2";
@@ -26,13 +26,13 @@ public final class PackHolePrograms
     {
         boolean text = TEXTS.contains(name);
 
-        if (sources == null || name == null || !text && !name.equals(GLINT) && NAMES.stream().noneMatch(name::startsWith) || !isPlain(sources))
+        if (sources == null || name == null || !text && !ROOMLESS.contains(name) && NAMES.stream().noneMatch(name::startsWith) || !isPlain(sources))
         {
             return sources;
         }
 
         String vertex = sources.get(PatchShaderType.VERTEX);
-        String patched = HoleSourcePatch.vertex(vertex, text ? LIGHT : name.equals(GLINT) ? HoleSourcePatch.PLACE : OVERLAY);
+        String patched = HoleSourcePatch.vertex(vertex, text ? LIGHT : ROOMLESS.contains(name) ? HoleSourcePatch.PLACE : OVERLAY);
 
         if (patched.equals(vertex))
         {

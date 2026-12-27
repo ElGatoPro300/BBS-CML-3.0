@@ -171,6 +171,11 @@ public final class SkinnedHoles
         };
     }
 
+    int boneCount()
+    {
+        return this.groups.length;
+    }
+
     /** @param orders the ones of the draw, as it was made with */
     Told tell(HoleOrder[] orders)
     {
@@ -185,6 +190,44 @@ public final class SkinnedHoles
         }
 
         return new Told(this, List.of(amounts));
+    }
+
+    /**
+     * @param cut       how the faces are cut
+     * @param triangles for each triangle that is asked about, the one of the file it was made of and the one of the cut it is
+     * @param posed     the vertices of the file as the bones pose them
+     * @param rest      the ones with no pose
+     * @param scales    how big a unit of the file is in blocks, for each bone
+     * @param mesh      tells this mesh from another one
+     * @return the blocks under some triangles, for what is stuck to them
+     */
+    FaceBlocks under(SkinnedCut cut, int[] triangles, float[] posed, float[] rest, float[] scales, int mesh)
+    {
+        GeometryBlock[] known = new GeometryBlock[this.blockGroups.length];
+
+        return new FaceBlocks()
+        {
+            @Override
+            public GeometryBlock at(int triangle, float[] weights)
+            {
+                int block = SkinnedHoles.this.tiles.blockAt(cut, triangles[triangle * 2], triangles[triangle * 2 + 1], weights);
+
+                if (block < 0 || SkinnedHoles.this.blockGroups[block] < 0)
+                {
+                    return null;
+                }
+
+                known[block] = known[block] == null ? SkinnedHoles.this.tiles.whole.posedBlock(block, posed, rest, scales[SkinnedHoles.this.tiles.bones[block]]) : known[block];
+
+                return known[block];
+            }
+
+            @Override
+            public GeometryKey key()
+            {
+                return new GeometryKey().add(mesh).add(Arrays.hashCode(SkinnedHoles.this.tiles.edges)).add(Arrays.hashCode(SkinnedHoles.this.blockGroups));
+            }
+        };
     }
 
     private Placed place(SkinnedCut cut)

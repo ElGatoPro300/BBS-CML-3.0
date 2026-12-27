@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.holes.HoleBatch;
 import mchorse.bbs_mod.client.rendering.holes.HoleTarget;
 import mchorse.bbs_mod.client.rendering.holes.Holes;
+import mchorse.bbs_mod.client.rendering.holes.PlacedFormats;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.client.rendering.soft.SoftOwnerStamp;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
@@ -577,9 +578,11 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         context.stack.translate(0F, 0F, BACKGROUND_DEPTH);
 
         GeometryStream stream = FormUtilsClient.getProvider().getStream();
-        /* With a shader pack it is the pack that draws a color, and that has no room for the holes */
-        HoleBatch batch = stream != null && !BBSRendering.isIrisShadersEnabled() && Holes.areSupportedBy(BBSShaders.getFlatImage()) ? new HoleBatch() : null;
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, batch == null ? VertexFormats.POSITION_COLOR : VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+        /* In the world of a shader pack it is the pack that draws a color */
+        boolean packed = BBSRendering.isIrisShadersEnabled() && !context.ui;
+        HoleBatch batch = stream != null && Holes.areSupportedBy(packed ? GameRenderer.getPositionColorProgram() : BBSShaders.getFlatImage()) ? new HoleBatch() : null;
+        VertexFormat holed = packed ? PlacedFormats.of(VertexFormats.POSITION_COLOR) : VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL;
+        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, batch == null ? VertexFormats.POSITION_COLOR : holed);
         VertexConsumer consumer = stream == null ? builder : stream.wrap(builder, null, batch == null ? null : new HoleTarget(null, batch));
 
         this.writeBackground(consumer, context.stack.peek().getPositionMatrix(), x, y, w, h, color, batch != null);
@@ -606,6 +609,11 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         {
             RenderSystem.setShader(GameRenderer::getPositionColorProgram);
             BufferRenderer.drawWithGlobalProgram(built);
+        }
+        else if (packed)
+        {
+            RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+            batch.during(GameRenderer.getPositionColorProgram(), () -> BufferRenderer.drawWithGlobalProgram(built));
         }
         else
         {

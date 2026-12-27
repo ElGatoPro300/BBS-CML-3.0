@@ -1,9 +1,6 @@
 package mchorse.bbs_mod.modifiers.smear;
 
 import mchorse.bbs_mod.modifiers.geometry.GeometryDeform;
-import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
-import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryBlock;
-import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryEdge;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
 import mchorse.bbs_mod.modifiers.geometry.mesh.MeshDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.OrderedHoles;
@@ -35,18 +32,6 @@ record SmearCells(Matrix4f matrix, SmearTip tip) implements MeshDeform
     public boolean sticksBlocks()
     {
         return this.tip.sticksBlocks();
-    }
-
-    @Override
-    public int blocks(GeometryEdge edge)
-    {
-        return this.tip.blocks(edge);
-    }
-
-    @Override
-    public boolean keeps(GeometryBlock block, BoneDeform bone)
-    {
-        return this.tip.keeps(block, bone);
     }
 
     @Override

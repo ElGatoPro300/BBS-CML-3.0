@@ -16,7 +16,6 @@ import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix3f;
@@ -294,8 +293,7 @@ final class OutlineFlatWalls
             return;
         }
 
-        /* The one of the game has no room for the holes */
-        FlatMesh surface = program.getFormat() == VertexFormats.POSITION_TEXTURE ? whole.cut() : whole.outlined();
+        FlatMesh surface = whole.outlined();
 
         OutlineGlState saved = OutlineGlState.capture();
         int white = MinecraftClient.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getGlId();

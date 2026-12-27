@@ -3,7 +3,6 @@ package mchorse.bbs_mod.modifiers.geometry;
 import mchorse.bbs_mod.client.rendering.holes.HoleBatch;
 import mchorse.bbs_mod.client.rendering.holes.HoleTarget;
 import mchorse.bbs_mod.client.rendering.holes.Spots;
-import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuads;
 
 import net.minecraft.client.render.VertexConsumer;
@@ -31,8 +30,10 @@ public final class DeformingVertexConsumer implements VertexConsumer
     private final QuadRoute route;
     /** Where the quads are noted before they are cut, or {@code null}. */
     private final CutQuads cuts;
-    /** Where they can have their holes, or {@code null} when they have to be cut. */
+    /** Where they can have their holes, or {@code null} when they are drawn whole. */
     private final HoleTarget target;
+    /** Whether all the vertices need an overlay, for their place to be in it. */
+    private final boolean placed;
     /** Where the quad that is being written is on the picture of its holes, or {@code null}. */
     private Spots spots;
     /** What tells it, of {@link #has}. */
@@ -53,11 +54,12 @@ public final class DeformingVertexConsumer implements VertexConsumer
 
     /**
      * @param cuts   where the quads are noted before they are cut, or {@code null}
-     * @param target where they can have their holes, or {@code null} when they have to be cut
+     * @param target where they can have their holes, or {@code null} when they are drawn whole
      */
     public DeformingVertexConsumer(VertexConsumer consumer, QuadRoute route, CutQuads cuts, HoleTarget target)
     {
         this.target = target;
+        this.placed = target != null && target.needsPlace();
         this.cuts = cuts;
         this.consumer = consumer;
         this.route = route;
@@ -115,24 +117,13 @@ public final class DeformingVertexConsumer implements VertexConsumer
     /** Writes the quad, that is set already, as the stream leaves it. */
     private void writeMoved()
     {
-        GeometryQuads.Apart apart = this.stream.apart();
-        /* When nothing is drawn it is only to know where the quads are */
-        HoleBatch.Lane lane = apart == null ? HoleBatch.Lane.CUT : this.consumer instanceof DiscardingVertexConsumer ? HoleBatch.Lane.OVER : this.target == null ? HoleBatch.Lane.CUT : this.target.lane();
-
+        GeometryQuads.Apart apart = this.target == null ? null : this.stream.apart();
+        HoleBatch.Lane lane = apart == null ? HoleBatch.Lane.WHOLE : this.target.lane();
         int first = lane == HoleBatch.Lane.LIT ? 6 : 4;
 
         this.slot = lane == HoleBatch.Lane.LIT ? LIGHT : OVERLAY;
-        this.spots = lane == HoleBatch.Lane.HOLED || lane == HoleBatch.Lane.LIT ? this.target.open().spotsOf(apart.fitting(), this.numbers[first] & 0xFFFF | this.numbers[first + 1] << 16) : null;
-
-        if (lane == HoleBatch.Lane.OVER || this.spots != null)
-        {
-            apart.write(this::write);
-        }
-        else
-        {
-            this.stream.quads().write(this::write);
-        }
-
+        this.spots = lane == HoleBatch.Lane.WHOLE ? null : this.target.open().spotsOf(apart.fitting(), this.numbers[first] & 0xFFFF | this.numbers[first + 1] << 16);
+        this.stream.quads().write(this::write);
         this.spots = null;
     }
 
@@ -158,7 +149,7 @@ public final class DeformingVertexConsumer implements VertexConsumer
             this.buffer.texture(this.mixUv(0, weights), this.mixUv(1, weights));
         }
 
-        if ((this.has & OVERLAY) != 0)
+        if ((this.has & OVERLAY) != 0 || this.placed)
         {
             boolean told = this.spots != null && this.slot == OVERLAY;
             int spot = told ? this.spots.at(weights) : 0;

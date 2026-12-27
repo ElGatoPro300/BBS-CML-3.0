@@ -136,10 +136,9 @@ final class OutlineMobMesh
         }
     }
 
-    /** @param apart whether what the shells lose can be left out by the program that draws them */
-    static OutlineMobShells.Scope.Mesh build(Matrix4f toForm, List<OutlineMobCuboid> cuboids, float grow, Map<OutlineMobCuboid, boolean[]> keep, boolean inFormToo, boolean luminous, boolean apart)
+    static OutlineMobShells.Scope.Mesh build(Matrix4f toForm, List<OutlineMobCuboid> cuboids, float grow, Map<OutlineMobCuboid, boolean[]> keep, boolean inFormToo, boolean luminous)
     {
-        HoleBatch holes = apart && Holes.areSupportedByBlocks() ? new HoleBatch() : null;
+        HoleBatch holes = Holes.areSupportedByBlocks() ? new HoleBatch() : null;
         boolean upwards = OutlineGeometryPaint.upNormals(luminous);
         Writer writer = new Writer(toForm, inFormToo, Math.max(1, cuboids.size()) * OutlineShellBuilder.NORMALS.length * OutlineShellBuilder.TRIANGLES.length);
         Vector3f normal = new Vector3f();
@@ -203,9 +202,9 @@ final class OutlineMobMesh
     }
 
     /**
-     * Gives what is left of a face of a shell once the points of its cuboid are moved, four corners at a time, with where they are on the picture of the holes.
+     * Gives a face of a shell once the points of its cuboid are moved, four corners at a time, with where they are on the picture of the holes.
      *
-     * @param apart the same with what it loses told apart, or {@code null}
+     * @param apart what it loses, or {@code null}
      * @param holes gets it
      */
     private static void deform(GeometryQuads.Run run, GeometryQuads.Apart apart, HoleBatch holes, float[][] corners, BiConsumer<float[][], int[]> out)
@@ -244,14 +243,7 @@ final class OutlineMobMesh
             }
         };
 
-        if (spots == null)
-        {
-            run.write(sink);
-        }
-        else
-        {
-            apart.write(sink);
-        }
+        run.write(sink);
     }
 
     static BuiltBuffer maskBuffer(OutlineMobShells.Scope.Mesh mesh)

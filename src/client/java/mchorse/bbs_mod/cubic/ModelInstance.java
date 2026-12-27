@@ -2,6 +2,8 @@ package mchorse.bbs_mod.cubic;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.bobj.BOBJBone;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
+import mchorse.bbs_mod.client.rendering.holes.PlacedFormats;
 import mchorse.bbs_mod.cubic.animation.ActionsConfig;
 import mchorse.bbs_mod.cubic.animation.controller.ControllerProfile;
 import mchorse.bbs_mod.cubic.bend.BoneBends;
@@ -292,10 +294,10 @@ public class ModelInstance implements IModelInstance
         });
     }
 
-    /** The geometry of a limb as its joint and the geometry modifiers leave it now, {@code null} when it is as at rest. What it loses can be there if {@code holes}: who draws it leaves it out. */
-    public LimbMesh getLimbMesh(ModelGroup group, boolean holes)
+    /** The geometry of a limb as its joint and the geometry modifiers leave it now, {@code null} when it is as at rest. What it loses is there: who draws it leaves it out. */
+    public LimbMesh getLimbMesh(ModelGroup group)
     {
-        return this.limbMeshes.get(group, null, holes);
+        return this.limbMeshes.get(group, null);
     }
 
     /**
@@ -323,10 +325,10 @@ public class ModelInstance implements IModelInstance
     }
 
     /** The buffer to draw a limb from, as it is now ({@link #getLimbMesh}). {@code null} for a group without geometry, or with none of it left. */
-    public ModelVAO getDrawVao(ModelGroup group, boolean holes)
+    public ModelVAO getDrawVao(ModelGroup group)
     {
         ModelVAO vao = this.vaos.get(group);
-        LimbMesh limb = vao == null ? null : this.getLimbMesh(group, holes);
+        LimbMesh limb = vao == null ? null : this.getLimbMesh(group);
 
         return limb == null ? vao : limb.getVertexCount() == 0 ? null : limb.getVao();
     }
@@ -671,7 +673,7 @@ public class ModelInstance implements IModelInstance
 
         if (shader != null && shader.getFormat() == VertexFormats.POSITION_TEXTURE)
         {
-            return VertexFormats.POSITION_TEXTURE;
+            return Holes.areSupportedBy(shader) ? PlacedFormats.of(VertexFormats.POSITION_TEXTURE) : VertexFormats.POSITION_TEXTURE;
         }
 
         return VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL;
@@ -698,7 +700,7 @@ public class ModelInstance implements IModelInstance
             boolean isVao = this.isVAORendered();
             CubicCubeRenderer renderProcessor = isVao
                 ? new CubicVAORenderer(program.get(), this, light, overlay, stencilMap, keys)
-                : new CubicCubeRenderer(light, overlay, stencilMap, keys).withMeshes(this.limbMeshes);
+                : new CubicCubeRenderer(light, overlay, stencilMap, keys).withMeshes(this.limbMeshes, program.get());
 
             renderProcessor.setColor(color.r, color.g, color.b, color.a);
 
@@ -727,8 +729,9 @@ public class ModelInstance implements IModelInstance
             {
                 RenderSystem.setShader(program);
 
-                /* The glint takes its strength from one uniform and has no color slot: each group is drawn with the strength faded by its own alpha. An outline around every cube takes the mark of the group from one too */
-                if (GlintModelPass.isDrawingLayer() || OutlineCubeMarking.active())
+                /* The glint takes its strength from one uniform and has no color slot: each group is drawn with the strength faded by its own alpha. An outline around every cube takes the mark of the group
+                 * from one too, and so do the holes of a dissolve, which each limb has its own of */
+                if (GlintModelPass.isDrawingLayer() || OutlineCubeMarking.active() || model.getAllGroups().stream().anyMatch((group) -> group.shape != null && group.shape.holed() != null && group.shape.holed().order() != null))
                 {
                     CubicRenderer.processRenderModel(new CubicGroupDrawRenderer(renderProcessor, program, formatOf(program)), null, stack, model);
 

@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Set;
 
 /** Gives the sources of the programs that draw a form with the holes in them ({@link HoleSourcePatch}), whoever brings them: the game, the mod, another mod or a resource pack. */
 public final class HoleSources
@@ -22,6 +23,14 @@ public final class HoleSources
     static final String OVERLAY = "UV1";
     static final String LIGHT = "UV2";
     private static final String MASK = "outline_mask";
+    /**
+     * The programs that draw parts of a form and have nothing in their vertices that can give them the place: the glints of the game, its blocks that move, what some mobs and blocks bring, and the
+     * click on an image with no light. The solid blocks go with the ones that are cut out ({@link PlacedLayer}), as leaving pixels out makes the ones of the world slower.
+     */
+    private static final Set<String> ROOMLESS = Set.of(
+        "rendertype_glint", "rendertype_glint_translucent", "rendertype_entity_glint", "rendertype_entity_glint_direct", "rendertype_armor_entity_glint", "rendertype_cutout", "rendertype_cutout_mipped",
+        "rendertype_translucent_moving_block", "rendertype_beacon_beam", "rendertype_lightning", "rendertype_end_portal", "picker_billboard_no_shading"
+    );
     /** What Iris makes of a shader pack is full of names of its own; it is patched where its other stages are known. */
     private static final String IRIS = "iris_";
 
@@ -54,10 +63,10 @@ public final class HoleSources
         return format.equals(VertexFormats.POSITION_COLOR_TEXTURE_LIGHT) ? LIGHT : null;
     }
 
-    /** @return the same for a program: the one of the mask of an outline has the marks of the cubes in the overlay */
+    /** @return the same for a program: some take it from an attribute of its own ({@link HoleSourcePatch#PLACE}). The one of the mask of an outline has the marks of the cubes in the overlay */
     public static String slotOf(VertexFormat format, String program)
     {
-        return program.endsWith(MASK) ? HoleSourcePatch.PLACE : slotOf(format);
+        return program.endsWith(MASK) || ROOMLESS.contains(program) ? HoleSourcePatch.PLACE : slotOf(format);
     }
 
     /** @param slot the one of the program that is being loaded */

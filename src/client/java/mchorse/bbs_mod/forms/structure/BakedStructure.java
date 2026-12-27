@@ -2,7 +2,6 @@ package mchorse.bbs_mod.forms.structure;
 
 import mchorse.bbs_mod.client.rendering.holes.HoleBatch;
 import mchorse.bbs_mod.client.rendering.holes.Holes;
-import mchorse.bbs_mod.effects.glint.render.GlintContext;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineRecordedMesh;
 import mchorse.bbs_mod.modifiers.geometry.CutQuads;
@@ -218,7 +217,7 @@ public class BakedStructure
     {
         if (consumers.getStream() != null)
         {
-            this.moving(entry, consumers, false, () -> {});
+            this.moving(entry, consumers, () -> {});
         }
     }
 
@@ -250,33 +249,24 @@ public class BakedStructure
         return this.faces;
     }
 
-    private BakedFaces.Moved move(GeometryStream stream, BoneDeform deform)
-    {
-        BakedFaces.Moved moved = this.faces().run(deform);
-
-        this.faces.note(stream, deform);
-
-        return moved;
-    }
-
     /**
-     * The structure with its points where the geometry modifiers leave them and the holes of a dissolve apart, which is much less to write than the blocks that are left.
+     * The structure with its points where the geometry modifiers leave them, and the holes of a dissolve apart.
      *
-     * @return {@code null} when it cannot be drawn so, or the holes change with the pose
+     * @return {@code null} when nothing is done to it
      */
     BakedFaces.Holed holed(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers)
     {
         GeometryStream stream = consumers.getStream();
+        BoneDeform deform = stream == null ? null : stream.within(entry.getPositionMatrix());
 
-        /* The glint of the game has no room for the places, and it may not test that the depth is the same */
-        if (stream == null || !this.isMadeOfQuads() || GlintContext.isActive() || !Holes.areSupportedByBlocks())
+        if (deform == null)
         {
             return null;
         }
 
-        BoneDeform deform = stream.within(entry.getPositionMatrix());
+        BakedFaces.Holed holed = this.faces().drawn(stream, deform, !consumers.isTracing() && Holes.areSupportedByBlocks());
 
-        return deform == null ? null : this.faces().holed(stream, deform);
+        return this.isMadeOfQuads() ? holed : new BakedFaces.Holed(holed.faces(), holed.holes(), null);
     }
 
     /** Runs a draw of the structure with its holes apart. The layers that are written get them by themselves. */
@@ -290,7 +280,7 @@ public class BakedStructure
 
         try
         {
-            consumers.deforming(null, draw);
+            consumers.holed(holed.holes(), draw);
         }
         finally
         {
@@ -299,34 +289,18 @@ public class BakedStructure
         }
     }
 
-    /**
-     * Runs a draw of the structure with its points where the geometry modifiers leave them. All of them are moved at once here, and not one face after another by the provider.
-     *
-     * @param holes whether its holes can be apart
-     */
-    private void moving(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, boolean holes, Runnable draw)
+    /** Runs a draw of the structure with its points where the geometry modifiers leave them. All of them are moved at once here, and not one face after another by the provider. */
+    private void moving(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, Runnable draw)
     {
-        BakedFaces.Holed holed = holes && !consumers.isTracing() ? this.holed(entry, consumers) : null;
+        BakedFaces.Holed holed = this.holed(entry, consumers);
 
-        if (holed != null)
-        {
-            this.with(holed, consumers, draw);
-
-            return;
-        }
-
-        BoneDeform deform = consumers.getStream().within(entry.getPositionMatrix());
-        BakedFaces.Moved previous = this.moved;
-
-        this.moved = deform == null ? null : this.move(consumers.getStream(), deform);
-
-        try
+        if (holed == null)
         {
             consumers.deforming(null, draw);
         }
-        finally
+        else
         {
-            this.moved = previous;
+            this.with(holed, consumers, draw);
         }
     }
 
@@ -334,7 +308,7 @@ public class BakedStructure
     {
         if (consumers.getStream() != null)
         {
-            this.moving(entry, consumers, !picking, () -> this.render(entry, consumers, contextLight, tint, picking, filter));
+            this.moving(entry, consumers, () -> this.render(entry, consumers, contextLight, tint, picking, filter));
 
             return;
         }
@@ -356,6 +330,7 @@ public class BakedStructure
         {
             int total = this.groups.size();
             VertexConsumer[] layerConsumers = new VertexConsumer[this.layers.size()];
+            RenderLayer[] targets = new RenderLayer[layerConsumers.length];
 
             for (int i = 0; i < total; i++)
             {
@@ -374,9 +349,10 @@ public class BakedStructure
                 {
                     out = consumers.getBuffer(getEntityLayer(baked.isTranslucent()));
                     layerConsumers[li] = out;
+                    targets[li] = CustomVertexConsumerProvider.lastLayer();
                 }
 
-                this.replay(out, li, pose, normalMatrix, contextBlock, contextSky, tint, picking, skyOccluded, group.first(), group.count());
+                this.replay(out, targets[li], li, pose, normalMatrix, contextBlock, contextSky, tint, picking, skyOccluded, group.first(), group.count());
             }
 
             return;
@@ -386,7 +362,9 @@ public class BakedStructure
         {
             BakedLayer baked = this.layers.get(i);
 
-            this.replay(consumers.getBuffer(getEntityLayer(baked.isTranslucent())), i, pose, normalMatrix, contextBlock, contextSky, tint, picking, skyOccluded, 0, baked.vertexCount());
+            VertexConsumer out = consumers.getBuffer(getEntityLayer(baked.isTranslucent()));
+
+            this.replay(out, CustomVertexConsumerProvider.lastLayer(), i, pose, normalMatrix, contextBlock, contextSky, tint, picking, skyOccluded, 0, baked.vertexCount());
         }
     }
 
@@ -409,7 +387,7 @@ public class BakedStructure
     {
         if (consumers.getStream() != null)
         {
-            this.moving(entry, consumers, true, () -> this.renderSoft(entry, consumers, contextLight, tint, view, stamp, filter, range));
+            this.moving(entry, consumers, () -> this.renderSoft(entry, consumers, contextLight, tint, view, stamp, filter, range));
 
             return;
         }
@@ -467,7 +445,7 @@ public class BakedStructure
                 current = target;
             }
 
-            this.replay(out, group.layer(), pose, normalMatrix, contextBlock, contextSky, tint, false, skyOccluded, group.first(), group.count());
+            this.replay(out, CustomVertexConsumerProvider.lastLayer(), group.layer(), pose, normalMatrix, contextBlock, contextSky, tint, false, skyOccluded, group.first(), group.count());
         }
     }
 
@@ -475,7 +453,7 @@ public class BakedStructure
     {
         if (consumers.getStream() != null)
         {
-            this.moving(entry, consumers, false, () -> this.renderOverlay(entry, consumers, contextLight, strength));
+            this.moving(entry, consumers, () -> this.renderOverlay(entry, consumers, contextLight, strength));
 
             return;
         }
@@ -501,7 +479,7 @@ public class BakedStructure
 
         for (int i = 0; i < this.layers.size(); i++)
         {
-            this.replay(out, i, pose, normalMatrix, contextBlock, contextSky, tint, false, skyOccluded, 0, this.layers.get(i).vertexCount());
+            this.replay(out, CustomVertexConsumerProvider.lastLayer(), i, pose, normalMatrix, contextBlock, contextSky, tint, false, skyOccluded, 0, this.layers.get(i).vertexCount());
         }
     }
 
@@ -514,13 +492,17 @@ public class BakedStructure
         return pose.transformPosition(new Vector3f(data.getFloat(at), data.getFloat(at + 4), data.getFloat(at + 8)));
     }
 
-    /** Draws some whole quads of a layer. */
-    private void replay(VertexConsumer out, int layer, Matrix4f pose, Matrix3f normalMatrix, int contextBlock, int contextSky, int tint, boolean picking, boolean skyOccluded, int first, int count)
+    /**
+     * Draws some whole quads of a layer.
+     *
+     * @param target the layer the provider gave the consumer for
+     */
+    private void replay(VertexConsumer out, RenderLayer target, int layer, Matrix4f pose, Matrix3f normalMatrix, int contextBlock, int contextSky, int tint, boolean picking, boolean skyOccluded, int first, int count)
     {
         BakedBuffer now = this.moved == null ? null : this.moved.buffers().get(layer);
         int start = now == null ? first : this.moved.startOf(layer, first);
         int end = now == null ? first + count : this.moved.startOf(layer, first + count);
-        CutQuads cuts = now == null ? null : CutQuads.of(CustomVertexConsumerProvider.lastLayer());
+        CutQuads cuts = now == null ? null : CutQuads.of(target);
 
         for (int quad = first; cuts != null && quad < first + count; quad += 4)
         {
@@ -530,7 +512,7 @@ public class BakedStructure
 
         if (this.holes != null && now != null && end > start)
         {
-            HoleBatch.hold(CustomVertexConsumerProvider.lastLayer(), this.holes);
+            HoleBatch.hold(target, this.holes);
         }
 
         BakedVertices.write(out, now == null ? this.layers.get(layer).data() : now.data(), pose, normalMatrix, contextBlock, contextSky, tint, picking, skyOccluded, now == null ? null : this.moved.spotsOf(layer), start, end - start);

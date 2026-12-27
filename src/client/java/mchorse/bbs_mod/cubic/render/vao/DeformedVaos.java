@@ -57,8 +57,8 @@ public final class DeformedVaos
     /**
      * @param deform what is done to the limb, or {@code null}
      * @param shell  where the VAO is, around the limb as it is posed, or {@code null} when it is the limb itself
-     * @return the VAO as it goes around the limb now: itself when nothing is asked of the faces of the limb, or when it does not keep its data. A shell has what it loses apart, for the program that
-     *         draws it to leave it out, when that is possible
+     * @return the VAO as it goes around the limb now: itself when nothing is asked of the faces of the limb, or when it does not keep its data. It has what it loses apart, for the program that draws it to
+     *         leave it out
      */
     public static ModelVAO of(ModelVAO vao, String bone, BoneDeform deform, ShellSpace shell)
     {
@@ -67,22 +67,7 @@ public final class DeformedVaos
             return vao;
         }
 
-        HoledFaces holed = shell == null || !Holes.areSupportedByBlocks() ? null : HoledFaces.ofBent(deform);
-        ModelVAO apart = holed == null ? null : vao.getDeformed().getHoled(bone, holed, shell, shell.key(deform));
-
-        return apart == null ? vao.getDeformed().get(bone, deform, shell) : apart;
-    }
-
-    /**
-     * The same with what it loses told apart, to be drawn right away with a program that knows of the holes: all the copies of a form can share it.
-     *
-     * @return {@code null} when it loses nothing, or that cannot be told
-     */
-    public static ModelVAO holed(ModelVAO vao, String bone, BoneDeform deform)
-    {
-        HoledFaces holed = vao == null || vao.getData() == null ? null : HoledFaces.of(deform);
-
-        return holed == null ? null : vao.getDeformed().getHoled(bone, holed, null, null);
+        return shell == null ? vao.getDeformed().get(bone, HoledFaces.of(deform), null, null) : vao.getDeformed().get(bone, HoledFaces.ofBent(deform), shell, shell.key(deform));
     }
 
     private static float[] reorder(float[] values, int[] order, int perTriangle)
@@ -115,40 +100,27 @@ public final class DeformedVaos
     }
 
     /** @param around what the blocks of the shell depend on, or {@code null} with no shell */
-    private ModelVAO getHoled(String bone, HoledFaces holed, ShellSpace shell, GeometryKey around)
+    private ModelVAO get(String bone, HoledFaces holed, ShellSpace shell, GeometryKey around)
     {
-        if (this.faces == null)
-        {
-            this.gather(bone);
-        }
-
         HoleOrder order = holed.order();
-        HolePicture picture = this.pictures.get(around == null ? order.key() : new GeometryKey().add(order.key()).add(around), (last) -> shell == null ? this.faces.picture(order, new Matrix4f(), last) : this.faces.picture(order, shell, last));
 
-        if (picture == null)
+        if (order == null && holed.shape() == null)
         {
-            return null;
+            return this.source;
         }
 
-        BoneDeform deform = holed.shape() != null && holed.shape().moves() ? holed.shape() : null;
-        Shape shape = this.shapeOf(bone, deform, deform == null ? STILL : deform.key(), shell);
-
-        shape.vao.setHoles(new Holes(HoleTextures.of(picture), order.amounts(picture.box())), shape.mesh.spots().apply(picture));
-
-        return shape.vao;
-    }
-
-    private ModelVAO get(String bone, BoneDeform deform, ShellSpace shell)
-    {
         if (this.faces == null)
         {
             this.gather(bone);
         }
 
-        Shape shape = this.shapeOf(bone, deform, deform.key(), shell);
+        HolePicture picture = order == null ? null : this.pictures.get(
+            around == null ? order.key() : new GeometryKey().add(order.key()).add(around),
+            (last) -> shell == null ? this.faces.picture(order, new Matrix4f(), last) : this.faces.picture(order, shell, last)
+        );
+        Shape shape = this.shapeOf(bone, holed.shape(), holed.shape() == null ? STILL : holed.shape().key(), shell);
 
-        /* It may have been one with its holes apart before */
-        shape.vao.setHoles(null, null);
+        shape.vao.setHoles(picture == null ? null : new Holes(HoleTextures.of(picture), order.amounts(picture.box())), picture == null ? null : shape.mesh.places().on(picture));
 
         return shape.vao;
     }

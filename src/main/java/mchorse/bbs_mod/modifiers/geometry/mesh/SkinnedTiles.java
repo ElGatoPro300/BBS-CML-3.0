@@ -105,6 +105,37 @@ final class SkinnedTiles
     }
 
     /**
+     * @param triangle as in {@link #place}, and so is {@code drawn}
+     * @param weights  how much of each corner of the drawn triangle a place is
+     * @return the block that is there, or -1
+     */
+    int blockAt(SkinnedCut cut, int triangle, int drawn, float[] weights)
+    {
+        int piece = this.pieceOf(triangle);
+
+        if (piece < 0)
+        {
+            return this.smallOf(triangle);
+        }
+
+        float[] places = new float[6];
+        float along = 0F;
+        float down = 0F;
+
+        this.cutter.place(cut, drawn, piece, places);
+
+        for (int i = 0; i < 3; i++)
+        {
+            along += places[i * 2] * weights[i];
+            down += places[i * 2 + 1] * weights[i];
+        }
+
+        int cell = HolePicture.cellAt(this.cells, this.starts[piece], this.starts[piece + 1], along, down);
+
+        return cell < 0 ? -1 : this.cellBlocks[cell];
+    }
+
+    /**
      * @param groups the one of each block
      * @return the blocks along the edges of the faces that go with several groups, which have to be cut for each of their triangles to be of one, or {@code null} when there is none
      */

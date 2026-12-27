@@ -69,7 +69,7 @@ public final class CarriedDeform implements MeshDeform
         @Override
         public GeometryKey key()
         {
-            return new GeometryKey().add(this.under.blocksKey()).add(this.box);
+            return new GeometryKey().add(this.under.blocksKey()).add(this.under.placesKey(this.back)).add(this.box);
         }
     }
 
@@ -171,25 +171,12 @@ public final class CarriedDeform implements MeshDeform
     @Override
     public int cuts(GeometryEdge edge, BoneDeform bone)
     {
-        int most = this.shapeCuts(edge, bone);
-
-        for (MeshDeform deform : this.asked)
-        {
-            most = this.holes != null && deform.choosesBlocks() ? Math.max(most, deform.blocks(edge) * HoleSource.PARTS) : most;
-        }
-
-        return most;
-    }
-
-    @Override
-    public int shapeCuts(GeometryEdge edge, BoneDeform bone)
-    {
         BoneDeform there = this.there(bone);
         int most = 1;
 
         for (MeshDeform deform : this.asked)
         {
-            most = Math.max(most, deform.shapeCuts(edge, there));
+            most = Math.max(most, deform.cuts(edge, there));
         }
 
         return most;
@@ -198,7 +185,7 @@ public final class CarriedDeform implements MeshDeform
     @Override
     public int mostParts()
     {
-        return this.surface == null && this.holes == null ? this.asked.stream().mapToInt(MeshDeform::mostParts).max().orElse(GeometryMesh.MAX_PARTS) : FINE;
+        return this.surface == null ? this.asked.stream().mapToInt(MeshDeform::mostParts).max().orElse(GeometryMesh.MAX_PARTS) : FINE;
     }
 
     @Override
@@ -276,102 +263,25 @@ public final class CarriedDeform implements MeshDeform
         return this.asked.stream().anyMatch(MeshDeform::choosesBlocks);
     }
 
-    @Override
-    public int blocks(GeometryEdge edge)
-    {
-        int most = 0;
-
-        /* Each part is there or not as what is under it */
-        if (this.holes != null)
-        {
-            return most;
-        }
-
-        for (MeshDeform deform : this.asked)
-        {
-            most = deform.choosesBlocks() ? Math.max(most, deform.blocks(edge)) : most;
-        }
-
-        return most;
-    }
-
-    @Override
-    public GeometryKey pattern(BoneDeform bone)
-    {
-        if (this.holes != null)
-        {
-            return this.holes.pattern(new Matrix4f(this.toLimb).mul(bone.toRoot()));
-        }
-
-        BoneDeform there = this.there(bone);
-        GeometryKey all = new GeometryKey();
-
-        for (MeshDeform deform : this.asked)
-        {
-            GeometryKey pattern = deform.choosesBlocks() ? deform.pattern(there) : null;
-
-            if (deform.choosesBlocks() && pattern == null)
-            {
-                return null;
-            }
-
-            all = pattern == null ? all : all.add(pattern);
-        }
-
-        return all;
-    }
-
-    @Override
-    public boolean keeps(GeometryBlock block, BoneDeform bone)
-    {
-        BoneDeform there = this.there(bone);
-
-        if (this.holes != null)
-        {
-            return this.underOf(there).isDrawn(there.toRoot().transformPosition(block.centre(), new Vector3f()));
-        }
-
-        for (MeshDeform deform : this.asked)
-        {
-            if (deform.choosesBlocks() && !deform.keeps(block, there))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
     /** What is stuck to some faces goes by the blocks of those; the rest has its own, as if it was one more limb of the other form. */
     @Override
-    public boolean addHoles(BoneDeform bone, boolean bent, List<HoleSource> out)
+    public void addHoles(BoneDeform bone, boolean bent, List<HoleSource> out)
     {
         BoneDeform there = this.there(bone);
-        GeometrySurface.Under under = this.holes == null ? null : this.underOf(there);
-
-        if (under != null && !under.hasBlocks())
-        {
-            return false;
-        }
-
-        HoleSource.Under blocks = under == null ? null : new Stuck(under, there.toRoot(), new Matrix4f(there.toRoot()).invert(), this.limb.box());
+        HoleSource.Under blocks = this.holes == null ? null : new Stuck(this.underOf(there), there.toRoot(), new Matrix4f(there.toRoot()).invert(), this.limb.box());
 
         for (MeshDeform deform : this.asked)
         {
-            if (!deform.choosesBlocks())
+            if (deform.choosesBlocks() && blocks == null)
             {
-                continue;
+                /* It can be one that carries what is done to something else */
+                deform.addHoles(there, bent, out);
             }
-
-            if (deform.holes() == null)
+            else if (deform.choosesBlocks())
             {
-                return false;
+                out.add(HoleSource.of(deform.holes(), there.limb(), true, blocks));
             }
-
-            out.add(blocks == null ? HoleSource.of(deform.holes(), there, bent, null) : HoleSource.of(deform.holes(), there.limb(), true, blocks));
         }
-
-        return true;
     }
 
     @Override

@@ -76,7 +76,7 @@ final class OutlineMobCuboid
         {
             BoneDeform own = this.deform == null ? null : BoneDeform.of(this.deform.chain(), new Matrix4f(this.deform.toRoot()).mul(face.plane()), this.deform.body());
 
-            return FlatMesh.moved(this.flatMatrix(face), this.stretch, own, face.quadXY(), face.uvXY(), null, true, face.behind(), null, PICTURES).outlined();
+            return FlatMesh.moved(this.flatMatrix(face), this.stretch, own, face.quadXY(), face.uvXY(), null, true, face.behind(), PICTURES).outlined();
         });
     }
 
@@ -94,7 +94,6 @@ final class OutlineMobCuboid
 
         return shell.isFinite() ? shell : this.matrix;
     }
-
 
     /** The faces of the shell as {@code OutlineShellBuilder} orders them: the axis their normal is along and whether they stand at the maximum. */
     private static final int[][] FACES = {{2, 0}, {0, 1}, {2, 1}, {0, 0}, {1, 1}, {1, 0}};

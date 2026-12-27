@@ -45,7 +45,8 @@ public final class BakedFaces
 
     private final List<BakedBuffer> buffers;
     private final GeometryQuadMesh mesh;
-    private GeometryQuadMesh.Run last;
+    /** The buffers as they are, with no holes, once somebody asks. */
+    private Moved whole;
     /** What each run left, for as long as the run is kept. */
     private final Map<GeometryQuadMesh.Run, Moved> kept = new IdentityHashMap<>();
     /** What was dissolved, from the one used last to the one used longest ago. */
@@ -88,7 +89,7 @@ public final class BakedFaces
             return this.starts.get(buffer)[vertex / 4];
         }
 
-        /** @return the middle of what is left of some vertices of a buffer, or {@code null} when nothing is */
+        /** @return the middle of where some vertices of a buffer are now, or {@code null} when they are of nothing */
         Vector3f middle(int buffer, int first, int count)
         {
             int start = this.startOf(buffer, first);
@@ -110,8 +111,8 @@ public final class BakedFaces
     /**
      * The buffers with their holes apart: all the faces are there, and the pixels on a hole are left out when they are drawn.
      *
-     * @param holes  what they have to be drawn with
-     * @param buffer keeps them in the graphics card, for all the copies alike; {@code null} when something moves their points
+     * @param holes  what they have to be drawn with, or {@code null} for no holes
+     * @param buffer keeps them in the graphics card, for all the copies alike; {@code null} when something moves their points, or they have no holes
      */
     public record Holed(Moved faces, Holes holes, StructureGpuBuffer buffer)
     {}
@@ -154,7 +155,7 @@ public final class BakedFaces
     }
 
     /**
-     * The buffers with all their cells where they are at rest. Only that changes from one pose to another, and which ones are left out, so a pose copies them.
+     * The buffers with all their cells where they are at rest. Only that changes from one pose to another, so a pose copies them.
      *
      * @param cut   what the quads are cut into
      * @param first the first vertex of each cell in its buffer, and after them the end of the last one; two cells have the same when the first of them has no area
@@ -240,7 +241,6 @@ public final class BakedFaces
             }
         }
 
-
         /** Where a corner of the quad that is being written is in the source. */
         private int vertex(int corner)
         {
@@ -284,21 +284,9 @@ public final class BakedFaces
         return buffer == null ? 0 : buffer.vertexCount() / 4 * 4;
     }
 
-    /** Says to what is drawn what was done to the faces the last time, for what is stuck to them. */
-    public void note(GeometryStream stream, BoneDeform deform)
-    {
-        GeometryQuadMesh.Run run = this.last;
-
-        stream.note(this, (surface) -> run.addTo(surface, deform.toRoot()));
-    }
-
     /** @return the buffers as a deform leaves them; the last ones are kept, for the other passes of the draw */
-    public Moved run(BoneDeform deform)
+    private Moved moved(GeometryQuadMesh.Run run, Whole whole)
     {
-        GeometryQuadMesh.Run run = this.mesh.run(deform);
-
-        this.last = run;
-
         Moved known = this.kept.get(run);
 
         if (known != null)
@@ -306,7 +294,6 @@ public final class BakedFaces
             return known;
         }
 
-        Whole whole = this.wholeOf(run);
         List<BakedBuffer> moved = new ArrayList<>();
         List<int[]> starts = new ArrayList<>();
         int quad = 0;
@@ -329,37 +316,43 @@ public final class BakedFaces
     }
 
     /**
-     * The same with the holes apart: the faces are only cut as much as their shape needs, and what is left out of them is told when they are drawn.
+     * The faces as they are drawn: only cut as much as their shape needs, with what they lose told apart. It says too where they are to what is drawn, for what is stuck to them.
      *
-     * @return {@code null} when there are no holes, or they are others in each pose
+     * @param holes whether who draws them can leave the holes out
      */
-    public Holed holed(GeometryStream stream, BoneDeform deform)
+    public Holed drawn(GeometryStream stream, BoneDeform deform, boolean holes)
     {
-        HoleOrder order = HoleOrder.of(deform);
+        stream.note(this, (surface) -> this.mesh.addTo(surface, deform));
+
+        HoleOrder order = holes ? HoleOrder.of(deform) : null;
         Dissolved dissolved = order == null ? null : this.dissolved(order);
+        Holes left = dissolved == null ? null : new Holes(dissolved.texture, dissolved.amounts.computeIfAbsent(deform.key(), (key) -> order.amounts(dissolved.picture.box())));
+        BoneDeform shape = deform.shape();
+
+        if (shape == null && dissolved != null)
+        {
+            return new Holed(dissolved.still, left, dissolved.buffer);
+        }
+
+        if (shape == null)
+        {
+            this.whole = this.whole == null ? this.still(null) : this.whole;
+
+            return new Holed(this.whole, null, null);
+        }
+
+        GeometryQuadMesh.Run run = this.mesh.run(shape);
+        Whole whole = this.wholeOf(run);
+        Moved moved = this.moved(run, whole);
 
         if (dissolved == null)
         {
-            return null;
+            return new Holed(moved, null, null);
         }
-
-        /* What is stuck to them needs to know which faces are there, and only then they are cut */
-        stream.note(this, (surface) -> this.mesh.run(deform).addTo(surface, deform.toRoot()));
-
-        Holes holes = new Holes(dissolved.texture, dissolved.amounts.computeIfAbsent(deform.key(), (key) -> order.amounts(dissolved.picture.box())));
-        BoneDeform shape = deform.shape();
-
-        if (shape == null || !shape.moves())
-        {
-            return new Holed(dissolved.still, holes, dissolved.buffer);
-        }
-
-        Moved moved = this.run(shape);
-        Whole whole = this.wholeOf(this.last);
 
         dissolved.spots.keySet().removeIf((each) -> this.wholes.stream().noneMatch((known) -> known == each));
 
-        return new Holed(new Moved(moved.buffers, moved.starts, dissolved.spots.computeIfAbsent(whole, (each) -> spots(each, moved, dissolved.picture))), holes, null);
+        return new Holed(new Moved(moved.buffers, moved.starts, dissolved.spots.computeIfAbsent(whole, (each) -> spots(each, moved, dissolved.picture))), left, null);
     }
 
     private static List<int[]> spots(Whole whole, Moved moved, HolePicture picture)
@@ -419,6 +412,7 @@ public final class BakedFaces
         return this.dissolved.get(0);
     }
 
+    /** @param picture {@code null} for no holes */
     private Moved still(HolePicture picture)
     {
         List<int[]> starts = new ArrayList<>();
@@ -435,17 +429,21 @@ public final class BakedFaces
                 int vertex = each * 4;
 
                 start[each + 1] = vertex + 4;
-                spot[vertex] = picture.spot(quad, 0F, 0F);
-                spot[vertex + 1] = picture.spot(quad, 1F, 0F);
-                spot[vertex + 2] = picture.spot(quad, 1F, 1F);
-                spot[vertex + 3] = picture.spot(quad, 0F, 1F);
+
+                if (picture != null)
+                {
+                    spot[vertex] = picture.spot(quad, 0F, 0F);
+                    spot[vertex + 1] = picture.spot(quad, 1F, 0F);
+                    spot[vertex + 2] = picture.spot(quad, 1F, 1F);
+                    spot[vertex + 3] = picture.spot(quad, 0F, 1F);
+                }
             }
 
             starts.add(start);
             spots.add(spot);
         }
 
-        return new Moved(this.buffers, starts, spots);
+        return new Moved(this.buffers, starts, picture == null ? null : spots);
     }
 
     private Whole wholeOf(GeometryQuadMesh.Run run)
@@ -539,42 +537,22 @@ public final class BakedFaces
         int zero = run.cell(before);
         int[] places = cells.places().get(index);
         int[] normals = cells.normals().get(index);
-        int[] at = new int[first.length];
-        boolean moves = run.moves();
-
-        for (int i = 0; i < first.length - 1; i++)
-        {
-            at[i + 1] = at[i] + (run.isKept(zero + i) ? first[i + 1] - first[i] : 0);
-        }
 
         for (int quad = 0; quad < start.length; quad++)
         {
-            start[quad] = at[run.cell(before + quad) - zero];
+            start[quad] = first[run.cell(before + quad) - zero];
         }
 
-        int count = at[first.length - 1];
+        int count = first[first.length - 1];
         ByteBuffer data = Writer.allocate(count);
 
-        MeshWork.run(first.length - 1, (from, end) ->
+        MeshWork.run(count, (from, end) ->
         {
-            for (int cell = from; cell < end; cell++)
+            data.put(from * BakedBuffer.STRIDE, whole.data(), from * BakedBuffer.STRIDE, (end - from) * BakedBuffer.STRIDE);
+
+            for (int i = from; i < end; i++)
             {
-                int initial = cell;
-
-                /* The ones that follow each other are copied at once */
-                while (cell < end && run.isKept(zero + cell))
-                {
-                    cell += 1;
-                }
-
-                int length = at[cell] - at[initial];
-
-                data.put(at[initial] * BakedBuffer.STRIDE, whole.data(), first[initial] * BakedBuffer.STRIDE, length * BakedBuffer.STRIDE);
-
-                for (int i = 0; moves && i < length; i++)
-                {
-                    place(data, (at[initial] + i) * BakedBuffer.STRIDE, run.positions(), places[first[initial] + i], run.normals(), normals[first[initial] + i]);
-                }
+                place(data, i * BakedBuffer.STRIDE, run.positions(), places[i], run.normals(), normals[i]);
             }
         });
 

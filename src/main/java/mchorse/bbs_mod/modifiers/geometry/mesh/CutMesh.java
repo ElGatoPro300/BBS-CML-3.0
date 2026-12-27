@@ -6,7 +6,6 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -19,11 +18,6 @@ import java.util.Map;
  */
 final class CutMesh
 {
-    /** How many coarse cuts are kept with a fine one. */
-    private static final int MOST_COARSE = 8;
-    /** The same for the pictures of holes: all the copies of a form share one. */
-    private static final int MOST_SPOTS = 8;
-
     /** A mix of corners of the mesh. */
     record Mix(int[] corners, float[] weights)
     {
@@ -82,17 +76,8 @@ final class CutMesh
     private final List<FaceGrid> grids = new ArrayList<>();
     /** The points of each face by their row and column, when the cells share them; -1 where the one of another spot is drawn. */
     private final List<int[][]> gridPoints = new ArrayList<>();
-    /** This one over some coarse ones of the same faces, from the one used last to the one used longest ago. */
-    private final List<CutRefine> refines = new ArrayList<>();
-    /** Where the corners of its triangles are on some pictures, from the one used longest ago to the last. */
-    private final Map<HolePicture, int[]> spots = new LinkedHashMap<>(MOST_SPOTS, 0.75F, true)
-    {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<HolePicture, int[]> eldest)
-        {
-            return this.size() > MOST_SPOTS;
-        }
-    };
+    /** Where the corners of its triangles are on its faces, once somebody asks. */
+    private CutPlaces triangles;
     /** The face, the row and the column of each cell. */
     private final List<int[]> cells = new ArrayList<>();
     /** The points around each cell, each one once: four, three at the tip of a triangle or where an edge has fewer parts, and even fewer when nothing is left of it. */
@@ -319,32 +304,6 @@ final class CutMesh
         return weight;
     }
 
-    /** @param coarse another cut of the same faces, whose cells share their points */
-    CutRefine over(CutMesh coarse)
-    {
-        CutRefine known = null;
-
-        for (int i = 0; i < this.refines.size() && known == null; i++)
-        {
-            known = this.refines.get(i).coarse() == coarse ? this.refines.remove(i) : null;
-        }
-
-        this.refines.add(0, known == null ? new CutRefine(this, coarse) : known);
-
-        if (this.refines.size() > MOST_COARSE)
-        {
-            this.refines.remove(MOST_COARSE);
-        }
-
-        return this.refines.get(0);
-    }
-
-    /** @return the point of a spot of the grid of a face, one that {@link FaceGrid#pointAt} gives */
-    int pointAt(int face, int row, int column)
-    {
-        return this.gridPoints.get(face)[row][column];
-    }
-
     int cellCount()
     {
         return this.cells.size();
@@ -363,15 +322,13 @@ final class CutMesh
         return starts;
     }
 
-    /**
-     * @param picture one with a tile for each face
-     * @return where each corner of the triangles of all the cells is on it, in the order they are written ({@link HolePicture#spot})
-     */
-    int[] spotsOn(HolePicture picture)
+    /** @return where the corners of the triangles of all the cells are on the faces, in the order they are written */
+    CutPlaces triangles()
     {
-        return this.spots.computeIfAbsent(picture, (key) ->
+        if (this.triangles == null)
         {
-            int[] spots = new int[this.cells.size() * 6];
+            int[] faces = new int[this.cells.size() * 2];
+            float[] along = new float[faces.length * 6];
             int count = 0;
 
             for (int cell = 0; cell < this.cells.size(); cell++)
@@ -380,18 +337,24 @@ final class CutMesh
 
                 for (int second = 1; second + 1 < around.length; second++)
                 {
+                    faces[count] = this.faceOf(cell);
+
                     for (int i = 0; i < 3; i++)
                     {
                         float[] weights = this.weightsOf(around[i == 0 ? 0 : second + i - 1]);
 
-                        spots[count] = picture.spot(this.faceOf(cell), weights[1] + weights[2], weights[2] + (weights.length == 4 ? weights[3] : 0F));
-                        count += 1;
+                        along[count * 6 + i * 2] = CutPlaces.along(weights);
+                        along[count * 6 + i * 2 + 1] = CutPlaces.down(weights);
                     }
+
+                    count += 1;
                 }
             }
 
-            return Arrays.copyOf(spots, count);
-        });
+            this.triangles = new CutPlaces(Arrays.copyOf(faces, count), Arrays.copyOf(along, count * 6));
+        }
+
+        return this.triangles;
     }
 
     int faceOf(int cell)

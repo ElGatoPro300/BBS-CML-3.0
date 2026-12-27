@@ -220,12 +220,16 @@ final class ModelGeometrySource extends LimbGeometrySource
             for (Drawn limb : this.drawn.getOrDefault(name, List.of()))
             {
                 BoneDeform deform = limb.group().shape == null ? null : limb.group().shape.faces();
-                LimbMesh mesh = deform == null ? null : this.model.getLimbMesh(limb.group(), false);
+                LimbMesh mesh = deform == null ? null : this.model.getLimbMesh(limb.group());
 
-                if (mesh != null && mesh.getDeformed() != null)
+                if (mesh != null)
                 {
-                    /* The holes of a limb that is bent are somewhere else on its faces with each angle */
-                    surface.add(mesh.getDeformed(), limb.position(), deform.key(), deform.body().rest() == null ? deform.pattern() : null);
+                    GeometrySurface.Faces faces = mesh.getFaces(deform);
+
+                    if (faces != null)
+                    {
+                        surface.add(() -> faces, limb.position(), deform.key());
+                    }
                 }
             }
 

@@ -33,7 +33,7 @@ public class RenderLayerMixin
             ModelOutlineRenderer.get().captureLayer(buffer, cuts, HoleBatch.holesOf((RenderLayer) (Object) this));
         }
 
-        HoleBatch.begin((RenderLayer) (Object) this);
+        HoleBatch.begin((RenderLayer) (Object) this, buffer.getDrawParameters().format(), CustomVertexConsumerProvider.getHijack() != null);
     }
 
     @Inject(method = "draw(Lnet/minecraft/client/render/BuiltBuffer;)V", at = @At("RETURN"))

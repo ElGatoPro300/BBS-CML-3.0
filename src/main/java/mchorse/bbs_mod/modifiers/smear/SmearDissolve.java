@@ -126,17 +126,11 @@ public record SmearDissolve(float amount, float start, float size, int seed)
 
     /**
      * @param sticks as in {@link #order}
-     * @return what the order of the blocks of something depends on, or {@code null} when it changes with the pose
+     * @return what the order of the blocks of something depends on
      */
     GeometryKey orderKey(BoneDeform bone, boolean sticks)
     {
         BoneDeform on = sticks && bone.limb() != null ? bone.limb() : bone;
-
-        /* Where something is on a limb that bends */
-        if (on != bone && on.body().rest() != null)
-        {
-            return null;
-        }
 
         GeometryKey key = new GeometryKey().add(new Matrix4f(on.toBody()).mul(on.toRoot())).add(on != bone);
         AABB box = on.body().box();
@@ -145,6 +139,7 @@ public record SmearDissolve(float amount, float start, float size, int seed)
         key.add(box.w > THIN).add(box.h > THIN).add(box.d > THIN);
         this.orderKey(key);
 
-        return key;
+        /* Where something is on a limb that bends */
+        return on == bone ? key : key.add(on.joint());
     }
 }

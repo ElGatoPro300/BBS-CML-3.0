@@ -49,13 +49,42 @@ final class SheetBlocks
         return this.ys;
     }
 
-    int count()
+    /** What they are, wherever the sheet is taken to. */
+    GeometryKey key()
     {
-        return this.known.length;
+        return this.sheet.placesKey().add(this.xs.length).add(this.ys.length).add(this.behind);
+    }
+
+    /** @param places where each corner of the triangles the sheet is drawn with is on its plane, two numbers for each one */
+    FaceBlocks under(float[] places)
+    {
+        return new FaceBlocks()
+        {
+            @Override
+            public GeometryBlock at(int triangle, float[] weights)
+            {
+                float x = 0F;
+                float y = 0F;
+
+                for (int corner = 0; corner < 3; corner++)
+                {
+                    x += places[(triangle * 3 + corner) * 2] * weights[corner];
+                    y += places[(triangle * 3 + corner) * 2 + 1] * weights[corner];
+                }
+
+                return SheetBlocks.this.at(x, y);
+            }
+
+            @Override
+            public GeometryKey key()
+            {
+                return SheetBlocks.this.key();
+            }
+        };
     }
 
     /** @return the one a place of the plane is in */
-    GeometryBlock at(float x, float y)
+    private GeometryBlock at(float x, float y)
     {
         return this.get(GeometrySheet.cell(this.ys, y) * (this.xs.length - 1) + GeometrySheet.cell(this.xs, x));
     }

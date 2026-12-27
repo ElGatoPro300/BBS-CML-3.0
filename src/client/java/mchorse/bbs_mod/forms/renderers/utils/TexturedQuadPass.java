@@ -3,7 +3,7 @@ package mchorse.bbs_mod.forms.renderers.utils;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
-import mchorse.bbs_mod.client.rendering.holes.Holes;
+import mchorse.bbs_mod.client.rendering.holes.PlacedFormats;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.FlatQuadGlow;
@@ -264,12 +264,10 @@ public final class TexturedQuadPass
         gameRenderer.getLightmapTextureManager().enable();
         RenderSystem.setShader(program);
 
-        VertexFormat format = program.get().getFormat();
+        FlatMesh shown = surface.with(program.get());
+        VertexFormat format = shown.holes() == null ? program.get().getFormat() : PlacedFormats.of(program.get().getFormat());
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
         boolean formUv = GlintModelPass.isFormUv();
-
-        /* The one of the game has no room for the holes, so it goes by the shape of what is left */
-        FlatMesh shown = format == VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL && Holes.areSupportedBy(program.get()) ? surface : surface.cut();
 
         fill(format, builder, matrix, shown, color, formUv, overlay, light, entry, 1F);
 
@@ -327,7 +325,7 @@ public final class TexturedQuadPass
         GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
         ShaderProgram program = GameRenderer.getRenderTypeEntityTranslucentProgram();
         boolean boosted = PackEmission.supports(program);
-        FlatMesh shown = Holes.areSupportedBy(program) ? surface : surface.cut();
+        FlatMesh shown = surface.with(program);
 
         gameRenderer.getLightmapTextureManager().enable();
         gameRenderer.getOverlayTexture().setupOverlayColor();
@@ -409,7 +407,8 @@ public final class TexturedQuadPass
                 shader = BBSShaders::getFlatImage;
             }
 
-            surface = format == VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL && Holes.areSupportedBy(shader.get()) ? surface : surface.cut();
+            surface = surface.with(shader.get());
+            format = surface.holes() == null ? format : PlacedFormats.of(format);
         }
 
         RenderSystem.setShader(shader);

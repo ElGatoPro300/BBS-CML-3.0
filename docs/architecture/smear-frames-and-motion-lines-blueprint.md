@@ -2317,7 +2317,7 @@ Measured out of the game with the values of the film of the user, 6 copies, in e
 - [ ] Curved with holes on a body and on a tree: nothing opens between two faces. The same with a joint that bends, and with the ragged end.
 - [ ] A text, a billboard with a curve and a fluid, with copies that dissolve.
 
-### 57.9 More than 8 copies ✅, and the dissolve as a texture (looked into) (2026-12-27)
+### 57.9 More than 8 copies ✅, and the dissolve as a texture ✅ (2026-12-27)
 
 The user: with 16 copies it is still slow. Would it be better to dissolve the pixels of the texture, as the Texture Transition does, and not to leave faces out?
 
@@ -2447,9 +2447,9 @@ What 57.11 found, written: Curved and Simple, with their shadows.
 - [ ] An outline that hides behind the body, before and after a copy that dissolves is on screen (they share a texture).
 - [ ] Other entities and mobs look the same.
 
-### 57.13 The dissolve as pixels in every form (looked into) (2026-12-27)
+### 57.13 The dissolve as pixels in every form ✅ (2026-12-27)
 
-It can be done in all of them, with the same holes as today, and the old way can be deleted at the end. What was found and the phases (HM1 to HM7) are in [dissolve-mask-blueprint.md](dissolve-mask-blueprint.md). HM1 is done: the classes of 57.10 to 57.12 (`QuadHoles`, `HoleMask`, `PackHoleMask`, `HoleMaskShaderTransformer`) are now `HolePicture`, `HoleTexture`, `HoleScope` and `HoleSourcePatch`, and the kept structures of 57.7 are gone.
+It can be done in all of them, with the same holes as before. What was found and the phases (HM1 to HM7) are in [dissolve-mask-blueprint.md](dissolve-mask-blueprint.md). All of them are done, and nothing is cut for a dissolve any more. In HM1 the classes of 57.10 to 57.12 (`QuadHoles`, `HoleMask`, `PackHoleMask`, `HoleMaskShaderTransformer`) are now `HolePicture`, `HoleTexture`, `HoleScope` and `HoleSourcePatch`, and the kept structures of 57.7 are gone.
 
 ### 57.14 Copies that were not seen behind a see-through structure ✅ (2026-12-27)
 

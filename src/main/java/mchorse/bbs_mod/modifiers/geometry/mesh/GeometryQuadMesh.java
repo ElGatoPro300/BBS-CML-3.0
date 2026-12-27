@@ -1,10 +1,11 @@
 package mchorse.bbs_mod.modifiers.geometry.mesh;
 
-import org.joml.Matrix4f;
-
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.IntPredicate;
 
 /**
  * Many quads that are known beforehand (a structure), moved all at once: it is several times faster than one by one, as {@link GeometryQuads} does. They are
@@ -18,22 +19,38 @@ public final class GeometryQuadMesh
     /** How many cuts are kept: the copies of a form are drawn one after another, each one with the cut of its own moment. */
     public static final int MAX_CUTS = 8;
     /**
-     * The same for what a deform leaves of them in one pose, which only serves for the other passes of the frame. The copies of a see-through form take turns in a frame, a slice of each, so these many
-     * cells are kept for them besides the first ones.
+     * How many poses are kept, for the other passes of the frame. The copies of a see-through form take turns in a frame, a slice of each, so these many cells are kept for them besides the first ones.
      */
     private static final int MAX_POSED = 8;
     private static final int MAX_POSED_CELLS = 131072;
-    /**
-     * How many cells there can be in all the ones that serve for every pose (128 bytes each). There is one for each copy of the form, and they go by their size and not by their number: with one
-     * less than the copies, each one would take the place of the next and none would ever be found.
-     */
-    private static final int MAX_CELLS = 524288;
+    private static final int MOST_BLOCKS = 4;
+    private static final int MOST_PICTURES = 128;
 
     private final int quads;
     /** Cut into as many parts as the detail of the settings lets it. */
     private GeometryMesh mesh;
     /** From the one used last to the one used longest ago. */
     private final List<Run> runs = new ArrayList<>();
+    /** The quads with nothing done to them, once somebody asks. */
+    private GeometryDriver.Moved still;
+    /** The blocks of the last dissolves, for what is stuck to the quads. */
+    private final Map<GeometryKey, MeshBlocks> blocks = new LinkedHashMap<>(MOST_BLOCKS, 0.75F, true)
+    {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<GeometryKey, MeshBlocks> eldest)
+        {
+            return this.size() > MOST_BLOCKS;
+        }
+    };
+    /** The most of them along an edge in the last pictures that did not have room for all. */
+    private final Map<GeometryKey, Integer> most = new LinkedHashMap<>()
+    {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<GeometryKey, Integer> eldest)
+        {
+            return this.size() > MOST_PICTURES;
+        }
+    };
 
     /** The quads as one deform leaves them. */
     public static final class Run
@@ -43,33 +60,13 @@ public final class GeometryQuadMesh
         private final GeometryDriver.Moved moved;
         /** The first cell of each quad, and the end of the last one. */
         private final int[] cells;
-        /** Whether it serves for every pose. */
-        private final boolean lasting;
-        /** How many cells are drawn. */
-        private final int size;
 
-        private Run(GeometryMesh mesh, int quads, GeometryKey key, BoneDeform deform, boolean lasting)
+        private Run(GeometryMesh mesh, int quads, GeometryKey key, BoneDeform deform)
         {
             this.mesh = mesh;
             this.key = key;
-            this.moved = GeometryDriver.run(mesh, GeometryDriver.Chains.of(mesh.bones(), (bone) -> deform), null);
+            this.moved = GeometryDriver.move(mesh, deform);
             this.cells = this.moved.rest().quads(quads);
-            this.lasting = lasting;
-
-            int size = this.moved.kept() == null ? this.moved.rest().cut().cellCount() : 0;
-
-            for (int cell = 0; this.moved.kept() != null && cell < this.moved.kept().length; cell++)
-            {
-                size += this.moved.kept()[cell] ? 1 : 0;
-            }
-
-            this.size = size;
-        }
-
-        /** Adds the quads for what is stuck to them. */
-        public void addTo(GeometrySurface surface, Matrix4f toRoot)
-        {
-            surface.add((min, max) -> this.moved.near(this.mesh, min, max), toRoot, new GeometryKey().add(this.key).add(Arrays.hashCode(this.mesh.positions())));
         }
 
         /** What it is cut into. With the same one, two of them give the same corners with the same weights, and only where they are is not the same. */
@@ -78,26 +75,14 @@ public final class GeometryQuadMesh
             return this.moved.rest();
         }
 
-        /** Whether the points are somewhere else than at rest. */
-        public boolean moves()
-        {
-            return this.moved.positions() != this.moved.rest().positions();
-        }
-
         /** @return the first cell of a quad; the ones of the last quad end where the one after it would start */
         public int cell(int quad)
         {
             return this.cells[quad];
         }
 
-        /** Whether a cell is not left out. */
-        public boolean isKept(int cell)
-        {
-            return this.moved.kept() == null || this.moved.kept()[cell];
-        }
-
         /**
-         * Gives a cell as a quad where it is at rest, left out or not; nothing for one with no area. The weights are of the four corners of the quad it is of.
+         * Gives a cell as a quad where it is at rest; nothing for one with no area. The weights are of the four corners of the quad it is of.
          *
          * @param places  gets where the place of each corner is in {@link #positions}
          * @param normals gets where its normal is in {@link #normals}
@@ -109,7 +94,7 @@ public final class GeometryQuadMesh
             int[] points = cut.cut().pointsOf(cell);
             int[] corners = this.mesh.faces().get(cut.cut().faceOf(cell)).corners();
 
-            cut.writeQuads(cut.positions(), cut.normals(), null, cell, cell + 1, corners.length == 4 ? sink : ofTriangle(corners, sink));
+            cut.writeQuads(cut.positions(), cut.normals(), cell, cell + 1, corners.length == 4 ? sink : ofTriangle(corners, sink));
 
             for (int i = 0; points.length > 2 && i < 4; i++)
             {
@@ -120,7 +105,7 @@ public final class GeometryQuadMesh
             }
         }
 
-        /** Three for each place, as the deform leaves them. The ones of a cell that is left out are not known. */
+        /** Three for each place, as the deform leaves them. */
         public float[] positions()
         {
             return this.moved.positions();
@@ -184,12 +169,13 @@ public final class GeometryQuadMesh
         this.mesh = create(bone, corners, triangles(normals, 3), triangles(uvs, 2), GeometryMesh.partsFor(this.quads));
     }
 
-    /** @return the quads as a deform leaves them. The last ones are kept, as a form is drawn several times in a frame, and so are its copies */
-    public Run run(BoneDeform deform)
+    /**
+     * @param shape moves their points
+     * @return the quads as it leaves them. The last ones are kept, as a form is drawn several times in a frame, and so are its copies
+     */
+    public Run run(BoneDeform shape)
     {
-        /* Something that hangs from a limb goes back with its joint, which only the pose tells */
-        boolean lasting = deform.body().rest() == null && deform.isStill();
-        GeometryKey key = lasting ? deform.still() : deform.key();
+        GeometryKey key = shape.key();
         Run run = null;
 
         for (int i = 0; i < this.runs.size() && run == null; i++)
@@ -200,15 +186,40 @@ public final class GeometryQuadMesh
         if (run == null)
         {
             this.followDetail();
-
-            run = new Run(this.mesh, this.quads, key, deform, lasting);
+            run = new Run(this.mesh, this.quads, key, shape);
         }
 
         this.runs.add(0, run);
-
         this.forget();
 
         return run;
+    }
+
+    /** Adds the quads for what is stuck to them, with all that is done to them. */
+    public void addTo(GeometrySurface surface, BoneDeform deform)
+    {
+        BoneDeform shape = deform.shape();
+
+        surface.add((min, max) ->
+        {
+            this.followDetail();
+
+            this.still = shape != null || this.still != null ? this.still : GeometryDriver.move(this.mesh, null);
+
+            GeometryDriver.Moved now = shape == null ? this.still : this.run(shape).moved;
+            IntPredicate near = SurfaceReach.near(this.mesh, min, max);
+            MeshBlocks blocks = this.blocksOf(deform);
+
+            return now.rest().writeFaces(now.positions(), near, (places, triangles) -> blocks == null ? null : blocks.on(places, triangles));
+        }, deform.toRoot(), new GeometryKey().add(deform.key()).add(this.mesh.placesKey()));
+    }
+
+    /** @return the blocks of all the quads, as their picture has them, or {@code null} when they lose none. The last ones are kept: it takes a while with many quads */
+    private MeshBlocks blocksOf(BoneDeform deform)
+    {
+        HoleOrder order = HoleOrder.of(deform);
+
+        return order == null ? null : this.blocks.computeIfAbsent(order.key(), (key) -> MeshBlocks.of(this.mesh, deform, true, this.most.getOrDefault(key, GeometryMesh.MAX_PARTS), null, null));
     }
 
     /** The detail of the settings may be another one since the last time. */
@@ -219,6 +230,9 @@ public final class GeometryQuadMesh
         if (this.quads > 0 && this.mesh.mostParts() != mostParts)
         {
             this.mesh = create(this.mesh.bone(0), this.mesh.positions(), this.mesh.normals(), this.mesh.uvs(), mostParts);
+            this.still = null;
+            this.blocks.clear();
+            this.most.clear();
         }
     }
 
@@ -227,30 +241,29 @@ public final class GeometryQuadMesh
     {
         this.followDetail();
 
-        return HolePicture.of(this.mesh, order, this.quads, null, null);
+        HolePicture picture = HolePicture.of(this.mesh, order, this.quads, null, null, GeometryMesh.MAX_PARTS);
+
+        if (picture != null && picture.most() < this.mesh.mostParts())
+        {
+            this.most.put(order.key(), picture.most());
+        }
+
+        return picture;
     }
 
-    /** Lets go the ones used longest ago, each kind by itself: the ones of a pose are others in every frame, and would take the place of the ones that last. */
+    /** Lets go the ones used longest ago. */
     private void forget()
     {
-        int posed = 0;
-        int posedCells = 0;
         int cells = 0;
 
         for (int i = 0; i < this.runs.size(); i++)
         {
-            Run run = this.runs.get(i);
+            cells += this.runs.get(i).moved.rest().cut().cellCount();
 
-            posed += run.lasting ? 0 : 1;
-            posedCells += run.lasting ? 0 : run.size;
-            cells += run.lasting ? run.size : 0;
-
-            if (i > 0 && (run.lasting ? cells > MAX_CELLS : posed > MAX_POSED && posedCells > MAX_POSED_CELLS))
+            if (i >= MAX_POSED && cells > MAX_POSED_CELLS)
             {
-                this.runs.remove(i);
+                cells -= this.runs.remove(i).moved.rest().cut().cellCount();
                 i -= 1;
-                cells -= run.lasting ? run.size : 0;
-                posedCells -= run.lasting ? 0 : run.size;
             }
         }
     }

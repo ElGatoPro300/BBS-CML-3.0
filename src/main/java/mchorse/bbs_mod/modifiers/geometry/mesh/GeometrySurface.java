@@ -8,6 +8,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * The faces of a limb as they are really drawn, for what is stuck to them. A face only has a point here and there, and is flat between them: something that worked out the same deform for more
@@ -24,32 +25,39 @@ public final class GeometrySurface
     private final GeometryKey key = new GeometryKey();
     private final List<Limb> limbs = new ArrayList<>();
 
+    /**
+     * Some triangles as they are drawn. What a dissolve leaves out is there too: what follows them goes on over the holes.
+     *
+     * @param rest      three numbers for each corner, before anything moved it
+     * @param positions the same where it is now
+     * @param sources   for each triangle, the face it is of: the ones of a face follow one another
+     * @param blocks    which block each place of them is on, or {@code null} when they lose none
+     */
+    public record Faces(float[] rest, float[] positions, int[] sources, FaceBlocks blocks)
+    {}
+
     /** Something that can give only some of its faces, as all of them can be a lot. */
     @FunctionalInterface
     public interface Source
     {
-        /** @return a mesh with nothing left out ({@link DeformedMesh#whole}) that has at least the faces that can be the closest ones to something in a box, or {@code null} for none */
-        DeformedMesh near(Vector3f min, Vector3f max);
+        /** @return at least the faces that can be the closest ones to something in a box, or {@code null} for none */
+        Faces near(Vector3f min, Vector3f max);
     }
 
-    /**
-     * One of the meshes, with its way to the root of the form and back.
-     *
-     * @param pattern what its holes depend on, or {@code null} when they change with the pose
-     */
-    private record Limb(Source source, Matrix4f toRoot, Matrix4f toFaces, GeometryKey pattern)
+    /** One of the meshes, with its way to the root of the form and back. */
+    private record Limb(Source source, Matrix4f toRoot, Matrix4f toFaces)
     {}
 
     /** The faces of a mesh that can be under some points. */
     private static final class Near
     {
         private final Limb limb;
-        private final DeformedMesh mesh;
+        private final Faces mesh;
         private final List<Face> faces;
         /** The one the last point was over: the next one often is too, and then the others are soon known to be further. */
         private Face last;
 
-        private Near(Limb limb, DeformedMesh mesh, List<Face> faces)
+        private Near(Limb limb, Faces mesh, List<Face> faces)
         {
             this.limb = limb;
             this.mesh = mesh;
@@ -69,7 +77,7 @@ public final class GeometrySurface
                 max.max(point);
             }
 
-            DeformedMesh mesh = limb.source.near(min, max);
+            Faces mesh = limb.source.near(min, max);
 
             if (mesh == null)
             {
@@ -518,6 +526,8 @@ public final class GeometrySurface
     /** The faces that can be under something, for all that is asked about it. */
     static final class Under
     {
+        private static final float PARTS = 64F;
+
         private final List<Near> near;
 
         private Under(List<Near> near)
@@ -525,61 +535,59 @@ public final class GeometrySurface
             this.near = near;
         }
 
-        /** @return whether the triangle under a point, which is in the space of the root, is drawn */
-        boolean isDrawn(Vector3f point)
-        {
-            Vector3f there = new Vector3f();
-            float nearest = Float.MAX_VALUE;
-            boolean drawn = true;
-
-            for (Near each : this.near)
-            {
-                each.limb.toFaces.transformPosition(point, there);
-
-                Face face = each.closest(there, nearest);
-
-                if (face != null)
-                {
-                    nearest = face.distance(there);
-                    drawn = each.mesh.drawn() == null || each.mesh.drawn()[face.at(there) / 3];
-                }
-            }
-
-            return drawn;
-        }
-
-        /** Whether it is known which block each triangle is of, where some are left out. */
-        boolean hasBlocks()
-        {
-            return this.near.stream().allMatch((each) -> each.mesh == null || each.mesh.drawn() == null || each.mesh.blocks() != null);
-        }
-
         /** What the blocks are, wherever the limb is. */
         GeometryKey blocksKey()
         {
             GeometryKey key = new GeometryKey();
-            GeometryBlock last = null;
 
             for (Near each : this.near)
             {
+                key.add(each.mesh != null && each.mesh.blocks() != null);
+
+                if (each.mesh != null && each.mesh.blocks() != null)
+                {
+                    key.add(each.mesh.blocks().key());
+                }
+            }
+
+            return key;
+        }
+
+        /**
+         * Where the faces are from something that is stuck to them, to a small part of a block. A skinned limb is not always the same from its bone.
+         *
+         * @param back from the space of the root to the one of that
+         */
+        GeometryKey placesKey(Matrix4f back)
+        {
+            GeometryKey key = new GeometryKey();
+            Matrix4f toThere = new Matrix4f();
+            Vector3f corner = new Vector3f();
+            int count = 0;
+
+            for (Near each : this.near)
+            {
+                back.mul(each.limb.toRoot, toThere);
+
                 for (Face face : each.faces)
                 {
-                    for (int triangle = face.first / 3; each.mesh.blocks() != null && triangle < face.end / 3; triangle++)
+                    for (int i = face.first; i < face.end; i++)
                     {
-                        GeometryBlock block = each.mesh.blocks()[triangle];
-
-                        if (block != null && block != last)
-                        {
-                            /* A skinned model has its faces where they are posed */
-                            key.add(block.rest() == null ? block.centre() : block.rest().point());
-                            last = block;
-                        }
+                        toThere.transformPosition(point(face.rest, i, corner));
+                        key.add(place(corner.x)).add(place(corner.y)).add(place(corner.z));
+                        count += 1;
                     }
                 }
             }
 
-            /* A long list, for something that is asked about over and over */
-            return new GeometryKey().add(key.hashCode());
+            /* A long list, for something that is asked about in each quad */
+            return new GeometryKey().add(key.hashCode()).add(count);
+        }
+
+        /** The places of the corners of a cube are usually even parts of a block: they are far from where it changes. */
+        private static int place(float value)
+        {
+            return Math.round(value * PARTS + 0.3F);
         }
 
         /** @return the block under a point, both in the space of the root; {@code null} for one that is never left out */
@@ -599,7 +607,7 @@ public final class GeometrySurface
                 if (face != null)
                 {
                     nearest = face.distance(there);
-                    block = each.mesh.blocks() == null ? null : each.mesh.blocks()[face.at(there) / 3];
+                    block = each.mesh.blocks() == null ? null : each.mesh.blocks().at(face.at(there) / 3, face.best);
                     limb = each.limb;
                 }
             }
@@ -662,41 +670,29 @@ public final class GeometrySurface
     /**
      * Adds a mesh of the limb.
      *
+     * @param faces  are only asked for when something is stuck to it, and once for all of that
      * @param toRoot from the space of its faces to the root of the form, as it is posed
-     * @param key    everything the mesh depends on
+     * @param key    everything they depend on
      */
-    public void add(DeformedMesh mesh, Matrix4f toRoot, GeometryKey key)
+    public void add(Supplier<Faces> faces, Matrix4f toRoot, GeometryKey key)
     {
-        this.add(mesh, toRoot, key, null);
+        Faces[] known = {null};
+
+        this.add((min, max) -> known[0] = known[0] == null ? faces.get() : known[0], toRoot, key);
     }
 
-    /** @param pattern the one of {@link BoneDeform#pattern}, or {@code null} when it is not known */
-    public void add(DeformedMesh mesh, Matrix4f toRoot, GeometryKey key, GeometryKey pattern)
+    /** The same for faces whose key is not known: it is what they are. */
+    public void add(Faces faces, Matrix4f toRoot)
     {
-        if (mesh.hasFaces())
-        {
-            DeformedMesh[] whole = {null};
+        GeometryKey key = new GeometryKey().add(Arrays.hashCode(faces.rest())).add(Arrays.hashCode(faces.positions()));
 
-            /* Made once for all that is stuck to it */
-            this.add((min, max) -> whole[0] = whole[0] == null ? mesh.whole() : whole[0], toRoot, key, pattern);
-        }
+        this.add((min, max) -> faces, toRoot, faces.blocks() == null ? key : key.add(faces.blocks().key()));
     }
 
-    /** The same for one whose key is not known: it is what the mesh itself is. */
-    public void add(DeformedMesh mesh, Matrix4f toRoot)
-    {
-        this.add(mesh, toRoot, new GeometryKey().add(Arrays.hashCode(mesh.rest())).add(Arrays.hashCode(mesh.positions())).add(Arrays.hashCode(mesh.drawn())));
-    }
-
-    /** The same for one that is only made of what is near. */
+    /** The same for a mesh that only gives what is near. */
     public void add(Source source, Matrix4f toRoot, GeometryKey key)
     {
-        this.add(source, toRoot, key, null);
-    }
-
-    private void add(Source source, Matrix4f toRoot, GeometryKey key, GeometryKey pattern)
-    {
-        Limb limb = new Limb(source, new Matrix4f(toRoot), new Matrix4f(toRoot).invert(), pattern);
+        Limb limb = new Limb(source, new Matrix4f(toRoot), new Matrix4f(toRoot).invert());
 
         if (limb.toFaces.isFinite())
         {
@@ -719,26 +715,5 @@ public final class GeometrySurface
     GeometryKey key()
     {
         return this.key;
-    }
-
-    /**
-     * @param toRoot from the space of something to the one of the root
-     * @return what the holes something there is over depend on, or {@code null} when they change with the pose
-     */
-    GeometryKey pattern(Matrix4f toRoot)
-    {
-        GeometryKey all = new GeometryKey();
-
-        for (Limb limb : this.limbs)
-        {
-            if (limb.pattern() == null)
-            {
-                return null;
-            }
-
-            all.add(limb.pattern()).add(new Matrix4f(limb.toFaces()).mul(toRoot));
-        }
-
-        return all;
     }
 }

@@ -647,10 +647,10 @@ public final class OutlineRecordedHulls
             );
         }
 
-        HoledFaces holed = Holes.areSupportedByBlocks() ? HoledFaces.of(deform) : null;
-        HolePicture picture = holed == null ? null : handle.pictures.get(holed.order().key(), (last) -> handle.faces.picture(holed.order(), new Matrix4f(), last));
-        DeformedMesh mesh = picture == null ? GeometryDriver.run(handle.faces, deform) : GeometryDriver.runShell(handle.faces, holed.shape(), null);
-        ShellHoles holes = picture == null ? null : new ShellHoles(mesh.spots().apply(picture), new Holes(HoleTextures.of(picture), holed.order().amounts(picture.box())));
+        HoledFaces holed = HoledFaces.of(deform);
+        HolePicture picture = holed.order() == null || !Holes.areSupportedByBlocks() ? null : handle.pictures.get(holed.order().key(), (last) -> handle.faces.picture(holed.order(), new Matrix4f(), last));
+        DeformedMesh mesh = GeometryDriver.run(handle.faces, holed.shape());
+        ShellHoles holes = picture == null ? null : new ShellHoles(mesh.places().on(picture), new Holes(HoleTextures.of(picture), holed.order().amounts(picture.box())));
         Vector3f position = new Vector3f();
         float[] drawn = mesh.positions();
 
@@ -715,7 +715,6 @@ public final class OutlineRecordedHulls
         /* The sprite is the owner of its group (it leaves its box and its matrix for the parts that draw after it) or a part of one (it takes where its gradients are laid): the gradient of a flat
          * outline is measured in the rectangle of the sprite, whose matrix is the one of the plane */
         OutlineGradientAnchor anchor = OutlineGroupShells.anchorFor(form, () -> OutlineFlatPass.gradientBounds(flat.quadXY(), 0F), drawStack.peek().getPositionMatrix());
-
 
         /* The sheet is made from the exact shape of the sprite with the option on or off (the option decides the walls): the field of the silhouette of the old way is made for a whole image, and a
          * sprite of a few texels does not give the outline a width it can show */

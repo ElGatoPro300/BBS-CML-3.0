@@ -2,6 +2,9 @@ package mchorse.bbs_mod.modifiers.geometry.mesh;
 
 import org.joml.Vector3f;
 
+import java.util.List;
+import java.util.function.IntPredicate;
+
 /** Tells the faces that can be the closest one to something in a box: no closer than all of the box is from another. */
 final class SurfaceReach
 {
@@ -9,6 +12,34 @@ final class SurfaceReach
     private final Vector3f max;
     private final float[] nearest;
     private float reach = Float.MAX_VALUE;
+
+    /** @return which faces of a mesh those can be, before anything moves them */
+    static IntPredicate near(GeometryMesh mesh, Vector3f min, Vector3f max)
+    {
+        List<GeometryFace> faces = mesh.faces();
+        SurfaceReach reach = new SurfaceReach(min, max, faces.size());
+        Vector3f corner = new Vector3f();
+
+        for (int i = 0; i < faces.size(); i++)
+        {
+            Vector3f low = new Vector3f(Float.MAX_VALUE);
+            Vector3f high = new Vector3f(-Float.MAX_VALUE);
+
+            for (int each : faces.get(i).corners())
+            {
+                GeometrySurface.point(mesh.positions(), each, corner);
+                low.min(corner);
+                high.max(corner);
+            }
+
+            /* Flat along two axes is a line */
+            Vector3f size = new Vector3f(high).sub(low);
+
+            reach.add(i, low, high, size.x * size.y + size.y * size.z + size.z * size.x <= 0F);
+        }
+
+        return reach::has;
+    }
 
     SurfaceReach(Vector3f min, Vector3f max, int faces)
     {

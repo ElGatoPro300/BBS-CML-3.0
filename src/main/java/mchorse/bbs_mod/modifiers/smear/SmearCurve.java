@@ -3,7 +3,6 @@ package mchorse.bbs_mod.modifiers.smear;
 import mchorse.bbs_mod.modifiers.geometry.GeometryDeform;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
-import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryBlock;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryEdge;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryGrain;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
@@ -292,18 +291,6 @@ public final class SmearCurve implements MeshDeform
     public GeometryDeform shape()
     {
         return this.tip == null ? this : new SmearCurve(this, this.grain, null);
-    }
-
-    @Override
-    public int blocks(GeometryEdge edge)
-    {
-        return this.tip.blocks(edge);
-    }
-
-    @Override
-    public boolean keeps(GeometryBlock block, BoneDeform bone)
-    {
-        return this.tip.keeps(block, bone);
     }
 
     @Override

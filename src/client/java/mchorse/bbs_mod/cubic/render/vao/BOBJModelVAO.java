@@ -14,8 +14,8 @@ import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
-import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedCut;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedHoles;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedMesh;
@@ -69,12 +69,11 @@ public class BOBJModelVAO
     /** The mesh for the geometry modifiers that move its points, made the first time one does, and what they did to the one that is there now. */
     private SkinnedMesh skin;
     private GeometryKey deformKey;
-    /** What they left, with nothing left out, while the mesh has the pose it was made for; {@code null} when they did nothing to its points. */
+    /** What they left while the mesh has the pose it was made for, once somebody asks when the graphics card poses it; {@code null} when they did nothing to it. */
     private SkinnedMesh.Shape moved;
-    /** What the mesh loses, when it is left out as it is drawn, and how that is done; {@code null} when it is in the mesh. */
+    /** What the mesh loses, and how that is left out as it is drawn; {@code null} for nothing. */
     private SkinnedHoles.Told told;
     private SkinnedHoleDraw holes;
-    private boolean holesApart;
     private boolean tangentsValid;
     private BOBJGpuSkinning gpuSkinning;
     private boolean gpuAttempted;
@@ -157,18 +156,16 @@ public class BOBJModelVAO
         Matrix4f[] shapes = this.armature.shapes();
         BoneDeform[] deforms = this.armature.deforms();
         GeometryKey deformKey = SkinnedMesh.key(deforms);
-        boolean holesApart = deforms != null && Holes.areSupportedByBlocks();
-        boolean poseChanged = this.skinning.updatePose(this.armature.matrices, shapes) | !Objects.equals(this.deformKey, deformKey) | this.holesApart != holesApart;
+        boolean poseChanged = this.skinning.updatePose(this.armature.matrices, shapes) | !Objects.equals(this.deformKey, deformKey);
         boolean needsTangents = BBSRendering.isIrisShadersEnabled();
-        /* The triangles that are left out have no tangents: they are only worked out while the mesh is whole */
+        /* The tangents of a mesh that is cut are of its pieces: they are only worked out with them */
         boolean updateGeometry = poseChanged || this.geometryDirty || !this.supportsPoseReuse() || needsTangents && (this.geometryOnGPU || deforms != null && !this.tangentsValid);
 
         this.deformKey = deformKey;
-        this.holesApart = holesApart;
 
         if (updateGeometry)
         {
-            this.told = holesApart ? this.skin().holes(deforms, this.facesToCut()) : null;
+            this.told = this.tell(deforms);
             this.holes = null;
         }
 
@@ -206,9 +203,7 @@ public class BOBJModelVAO
             this.tangentsValid = false;
         }
 
-        SkinnedMesh.Shape shape = deforms == null || !updateGeometry ? new SkinnedMesh.Shape(this.tmpVertices, this.tmpNormals, null, null, null, null) : this.told == null
-            ? this.deform(this.skin(), deforms, shapes, this.tmpVertices, this.tmpNormals)
-            : this.skin().shaped(deforms, this.told, shapes, this.tmpVertices, this.tmpNormals, this.facesToCut());
+        SkinnedMesh.Shape shape = deforms == null || !updateGeometry ? new SkinnedMesh.Shape(this.tmpVertices, this.tmpNormals) : this.deform(this.skin(), deforms, this.told, this.tmpVertices, this.tmpNormals);
 
         if (updateGeometry)
         {
@@ -224,39 +219,31 @@ public class BOBJModelVAO
 
         if (updateGeometry)
         {
-            /* With the holes apart it is only worked out when something is stuck to it */
-            this.moved = this.told != null || shape.posed() == null && shape.kept() == null ? null : shape;
-
-            if (shape.kept() != null)
-            {
-                this.moved = new SkinnedMesh.Shape(shape.positions().clone(), shape.normals(), shape.kept(), shape.blocks(), shape.cut(), shape.posed());
-
-                SkinnedMesh.leaveOut(shape.kept(), shape.positions());
-            }
-
+            this.moved = deforms == null ? null : shape;
             this.drawn.uploadPose(shape.positions(), shape.normals());
             this.geometryDirty = false;
         }
     }
 
-    /** @return the faces of a bone as they were drawn, a copy, or {@code null} when nothing moved them, or what is there now is not the pose of the armature: the draw waits, or was another one */
-    public DeformedMesh facesOf(int bone)
+    /** @return the faces of a bone as they were drawn, a copy, or {@code null} when nothing is done to them, or what is there now is not the pose of the armature: the draw waits, or was another one */
+    public GeometrySurface.Faces facesOf(int bone)
     {
         BoneDeform[] deforms = this.armature.deforms();
 
-        if (this.moved == null && this.told == null || this.geometryDirty || deforms == null || !this.skinning.isPosed(this.armature.matrices) || !Objects.equals(this.deformKey, SkinnedMesh.key(deforms)))
+        if (this.geometryDirty || deforms == null || !this.skinning.isPosed(this.armature.matrices) || !Objects.equals(this.deformKey, SkinnedMesh.key(deforms)))
         {
             return null;
         }
 
         if (this.moved == null)
         {
+            /* The graphics card posed it */
             float[] positions = new float[this.tmpVertices.length];
             float[] normals = new float[this.tmpNormals.length];
 
             this.skinning.deform(positions, normals);
             this.processData(positions, normals);
-            this.moved = this.deform(this.skin(), deforms, this.armature.shapes(), positions, normals);
+            this.moved = this.deform(this.skin(), deforms, this.told, positions, normals);
         }
 
         return this.skin().facesOf(bone, this.moved);
@@ -265,7 +252,7 @@ public class BOBJModelVAO
     /** Whether the mesh is drawn as it is in the file, posed: what is left out of it is told apart, and nothing else is done to it. */
     private boolean isWhole(BoneDeform[] deforms)
     {
-        return this.told != null && this.told.isWhole() && Arrays.stream(deforms).noneMatch((deform) -> deform != null && deform.moves());
+        return (this.told == null || this.told.isWhole()) && Arrays.stream(deforms).noneMatch((deform) -> deform != null && deform.moves());
     }
 
     /** Gives the vertices that are drawn their holes. */
@@ -352,22 +339,20 @@ public class BOBJModelVAO
         return new SkinnedMesh(this.bindPositions(), this.bindNormals(), normals, this.data.texData, this.data.boneIndexData, this.data.weightData, this.placedPositions(), this.units());
     }
 
-    /** Does what the geometry modifiers do to the points of a mesh made with {@link #createSkin}. */
-    public SkinnedMesh.Shape deform(SkinnedMesh skin, BoneDeform[] deforms, Matrix4f[] shapes, float[] positions, float[] normals)
-    {
-        return skin.deform(deforms, shapes, positions, normals, this.facesToCut());
-    }
-
-    /** @return what the mesh loses, for something that goes around it to lose the same when it is drawn; {@code null} when it loses nothing, or that has to be cut */
+    /** @return what the mesh loses, for something that goes around it to lose the same when it is drawn, or {@code null} for nothing */
     public SkinnedHoles.Told tell(BoneDeform[] deforms)
     {
-        return deforms != null && Holes.areSupportedByBlocks() ? this.skin().holes(deforms, this.facesToCut()) : null;
+        return deforms == null ? null : this.skin().holes(deforms, this.facesToCut());
     }
 
-    /** The same as {@link #deform} with what is lost still there, as it was told apart. */
-    public SkinnedMesh.Shape shaped(SkinnedMesh skin, BoneDeform[] deforms, SkinnedHoles.Told told, Matrix4f[] shapes, float[] positions, float[] normals)
+    /**
+     * Does what the geometry modifiers do to the points of a mesh made with {@link #createSkin}.
+     *
+     * @param told what {@link #tell} gave
+     */
+    public SkinnedMesh.Shape deform(SkinnedMesh skin, BoneDeform[] deforms, SkinnedHoles.Told told, float[] positions, float[] normals)
     {
-        return skin.shaped(deforms, told, shapes, positions, normals, this.facesToCut());
+        return skin.deform(deforms, told, positions, normals, this.facesToCut());
     }
 
     /** How many faces are cut in all that is drawn with this mesh, see {@link SkinnedMesh#facesToCut}. */

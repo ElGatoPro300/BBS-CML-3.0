@@ -1,13 +1,11 @@
 package mchorse.bbs_mod.modifiers.geometry.mesh;
 
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -372,64 +370,6 @@ public final class SkinnedCut
     }
 
     /**
-     * @param choosing the deforms of each bone that leave blocks out
-     * @param shapes   what the matrices of the bones have already of a geometry modifier; it can be {@code null}
-     * @param rest     the vertices of the file with no pose, and the bones and the weights they have
-     * @param posed    the same as the bones pose them
-     * @param found    gets the block each triangle is of, as it is posed; {@code null} for one that is never left out
-     * @return whether each triangle is drawn
-     */
-    boolean[] kept(List<List<MeshDeform>> choosing, BoneDeform[] deforms, Matrix4f[] shapes, float[] scales, float[] rest, int[] bones, float[] weights, float[] posed, GeometryBlock[] found)
-    {
-        boolean[] chosen = new boolean[this.blocks.size()];
-        boolean[] kept = new boolean[this.triangleBlocks.length];
-        GeometryBlock[] blocks = new GeometryBlock[chosen.length];
-
-        Arrays.fill(chosen, true);
-
-        for (int i = 0; i < chosen.length; i++)
-        {
-            int bone = this.strongest(i, bones, weights);
-
-            if (bone < 0 || bone >= deforms.length || choosing.get(bone).isEmpty())
-            {
-                continue;
-            }
-
-            BoneDeform deform = deforms[bone];
-            Vector3f centre = this.blocks.at(posed, i, new Vector3f());
-            Vector3f normal = facing(posed, this.blockTriangles[i], new Vector3f());
-            Vector3f restNormal = facing(rest, this.blockTriangles[i], new Vector3f()).normalize();
-            Matrix4f back = shapes == null || shapes[bone] == null ? null : new Matrix4f(shapes[bone]).invert();
-
-            if (back != null && back.isFinite())
-            {
-                /* The deforms want it where it was before the matrix of the bone took it further */
-                back.transformPosition(centre);
-                back.normal(new Matrix3f()).transform(normal);
-            }
-
-            normal.normalize();
-
-            GeometryBlock.Rest still = new GeometryBlock.Rest(this.blocks.at(rest, i, new Vector3f()).mul(scales[bone]), restNormal.isFinite() ? restNormal : restNormal.zero());
-            GeometryBlock block = new GeometryBlock(deform.body().bone(), 0, i, 0, 0, centre, normal.isFinite() ? normal : normal.zero(), still);
-
-            /* What is stuck to the mesh looks for it where it is drawn */
-            blocks[i] = new GeometryBlock(block.bone(), 0, i, 0, 0, this.blocks.at(posed, i, new Vector3f()), facing(posed, this.blockTriangles[i], new Vector3f()).normalize(), still);
-
-            chosen[i] = choosing.get(bone).stream().allMatch((each) -> each.keeps(block, deform));
-        }
-
-        for (int i = 0; i < kept.length; i++)
-        {
-            kept[i] = chosen[this.triangleBlocks[i]];
-            found[i] = blocks[this.triangleBlocks[i]];
-        }
-
-        return kept;
-    }
-
-    /**
      * @param rest   the vertices of the file with no pose
      * @param scale  how big a unit of it is in blocks
      * @param toBody from there to the body its bone is
@@ -443,6 +383,20 @@ public final class SkinnedCut
         normal = normal.isFinite() ? normal : normal.zero();
 
         return new GeometryBlock("", 0, i, 0, 0, toBody.transformPosition(place, new Vector3f()), toBody.transformDirection(normal, new Vector3f()), new GeometryBlock.Rest(place, normal));
+    }
+
+    /**
+     * @param posed the vertices of the file as the bones pose them
+     * @param rest  as in {@link #block}, and so is {@code scale}
+     * @return a block where the mesh is posed
+     */
+    GeometryBlock posedBlock(int i, float[] posed, float[] rest, float scale)
+    {
+        Vector3f normal = facing(posed, this.blockTriangles[i], new Vector3f()).normalize();
+        Vector3f restNormal = facing(rest, this.blockTriangles[i], new Vector3f()).normalize();
+        GeometryBlock.Rest still = new GeometryBlock.Rest(this.blocks.at(rest, i, new Vector3f()).mul(scale), restNormal.isFinite() ? restNormal : restNormal.zero());
+
+        return new GeometryBlock("", 0, i, 0, 0, this.blocks.at(posed, i, new Vector3f()), normal.isFinite() ? normal : normal.zero(), still);
     }
 
     int blockCount()

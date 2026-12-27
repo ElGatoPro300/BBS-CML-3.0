@@ -203,7 +203,7 @@ public final class OutlineBobjHull
             OutlineHullSource.Posed posed = this.source.pose();
 
             this.drawn = posed.cuts() == null ? this.whole : this.cut(posed.cuts());
-            this.drawn.pose(posed.positions(), posed.normals(), posed.kept(), posed.holes(), posed.counts());
+            this.drawn.pose(posed.positions(), posed.normals(), posed.holes(), posed.counts());
         }
 
         return this.drawn;

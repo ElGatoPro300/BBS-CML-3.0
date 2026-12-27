@@ -29,10 +29,13 @@ public record HoleTarget(RenderLayer layer, HoleBatch batch)
 
     public HoleBatch.Lane lane()
     {
-        HoleBatch.Lane lane = this.layer == null ? HoleBatch.Lane.HOLED : HoleBatch.laneOf(this.layer);
+        return this.layer == null ? HoleBatch.Lane.HOLED : HoleBatch.laneOf(this.layer);
+    }
 
-        /* Who keeps the quads for later only knows of their overlay */
-        return this.batch != null && lane == HoleBatch.Lane.LIT ? HoleBatch.Lane.CUT : lane;
+    /** Whether all the vertices need an overlay, although it is not one: the game says none for these. */
+    public boolean needsPlace()
+    {
+        return this.layer != null && PlacedFormats.isPlaced(this.layer.getVertexFormat());
     }
 
     /** Only asked for once there is something to write in it. */

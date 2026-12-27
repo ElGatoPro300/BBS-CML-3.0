@@ -2,18 +2,13 @@ package mchorse.bbs_mod.modifiers.geometry.mesh;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.function.BiFunction;
 import java.util.function.IntPredicate;
-import java.util.function.Supplier;
 
 /** A mesh with one of its cuts, before anything is moved: where its points are, how they are lit and where they are on the texture. Zero-UI. */
 final class CutRest
 {
-    /** More than the copies of a form there usually are: with fewer, each one would take the place of the next. */
-    private static final int MOST_KEPT = 64;
-
     private final GeometryMesh mesh;
     private final CutMesh cut;
     /** Three for each place. */
@@ -29,9 +24,6 @@ final class CutRest
     /** The ones that were asked for last. */
     private CutBlocks blocks;
     private int[] quads;
-    /** The last ones that are drawn in all the poses, and what is written of them; from the one used last to the one used longest ago. */
-    private final Map<GeometryKey, CutKept> kept = limited();
-    private final Map<CutKept, Written> left = limited();
     /** All the cells written at rest: only where they are and how they are lit changes from one pose to another. With it, the place and the normal of each corner. */
     private Written whole;
     /** Whether it was written before: a limb that bends has another one in each frame, which is not worth it. */
@@ -44,18 +36,6 @@ final class CutRest
      */
     private record Written(DeformedMesh mesh, int[] places, int[] normals)
     {}
-
-    private static <K, V> Map<K, V> limited()
-    {
-        return new LinkedHashMap<>(MOST_KEPT, 0.75F, true)
-        {
-            @Override
-            protected boolean removeEldestEntry(Map.Entry<K, V> eldest)
-            {
-                return this.size() > MOST_KEPT;
-            }
-        };
-    }
 
     /** A mix of two lights is shorter than them. */
     private static void normalize(float[] values, int at)
@@ -165,23 +145,6 @@ final class CutRest
         return this.blocks;
     }
 
-    /**
-     * @param pattern what they depend on
-     * @param made    finds them the first time
-     */
-    CutKept kept(GeometryKey pattern, Supplier<boolean[]> made)
-    {
-        CutKept kept = this.kept.get(pattern);
-
-        if (kept == null)
-        {
-            kept = new CutKept(this.cut, made.get(), true);
-            this.kept.put(pattern, kept);
-        }
-
-        return kept;
-    }
-
     List<GeometryCell> cells()
     {
         if (this.cells == null)
@@ -220,73 +183,32 @@ final class CutRest
      *
      * @param positions three for each place
      * @param normals   three for each normal
-     * @param kept      whether each cell is drawn, or {@code null} for all of them
      */
-    DeformedMesh write(float[] positions, float[] normals, boolean[] kept)
+    DeformedMesh write(float[] positions, float[] normals)
     {
-        if (kept != null || !this.written)
+        if (!this.written)
         {
-            this.written = kept == null;
+            this.written = true;
 
-            return this.writeCells(positions, normals, kept);
+            return this.writeCells(positions, normals);
         }
 
         if (this.whole == null)
         {
-            this.whole = this.gatherCorners(this.writeCells(this.positions, this.normals, null), null);
+            this.whole = this.gatherCorners(this.writeCells(this.positions, this.normals));
         }
 
         return this.whole.mesh().at(pick(positions, this.whole.places()), pick(normals, this.whole.normals()));
     }
 
-    /** The same for cells that are drawn in all the poses: only where their corners are and how they are lit is written again. */
-    DeformedMesh write(float[] positions, float[] normals, CutKept kept)
-    {
-        if (!kept.isLasting())
-        {
-            return this.write(positions, normals, kept.cells());
-        }
-
-        Written written = this.left.get(kept);
-
-        if (written == null)
-        {
-            DeformedMesh mesh = this.writeCells(this.positions, this.normals, kept.cells());
-
-            written = this.gatherCorners(mesh, kept.cells());
-            this.left.put(kept, written);
-        }
-
-        return written.mesh().at(pick(positions, written.places()), pick(normals, written.normals()));
-    }
-
-    /** @return the same mesh with nothing left out, which says what would be */
-    DeformedMesh writeWhole(float[] positions, float[] normals, boolean[] kept, CutBlocks blocks)
-    {
-        DeformedMesh mesh = this.write(positions, normals, (boolean[]) null);
-        boolean[] drawn = new boolean[mesh.sources().length];
-        GeometryBlock[] of = blocks == null ? null : new GeometryBlock[drawn.length];
-
-        for (int cell = 0, triangle = 0; cell < this.cut.cellCount(); cell++)
-        {
-            for (int second = 1; second + 1 < this.cut.pointsOf(cell).length; second++)
-            {
-                drawn[triangle] = kept[cell];
-
-                if (of != null)
-                {
-                    of[triangle] = blocks.all().get(blocks.ofCell()[cell]);
-                }
-
-                triangle += 1;
-            }
-        }
-
-        return mesh.drawn(drawn, of);
-    }
-
-    /** @return only where the triangles of some faces were and are, with nothing left out, or {@code null} for none */
-    DeformedMesh writeFaces(float[] positions, boolean[] kept, CutBlocks blocks, IntPredicate faces)
+    /**
+     * Writes only some faces, for what is stuck to them.
+     *
+     * @param positions as in {@link #write}
+     * @param blocks    gives the ones of some of all its triangles, which are told by where they are on the faces and which ones they are
+     * @return {@code null} for none
+     */
+    GeometrySurface.Faces writeFaces(float[] positions, IntPredicate faces, BiFunction<CutPlaces, int[], FaceBlocks> blocks)
     {
         int count = 0;
 
@@ -298,20 +220,20 @@ final class CutRest
         float[] moved = new float[count * 9];
         float[] rest = new float[count * 9];
         int[] sources = new int[count];
-        boolean[] drawn = new boolean[count];
-        GeometryBlock[] of = blocks == null ? null : new GeometryBlock[count];
+        int[] triangles = new int[count];
+        int all = 0;
         int triangle = 0;
 
         for (int cell = 0; cell < this.cut.cellCount() && triangle < count; cell++)
         {
-            int face = this.cut.faceOf(cell);
+            int[] corners = this.cut.pointsOf(cell);
 
-            if (!faces.test(face))
+            if (!faces.test(this.cut.faceOf(cell)))
             {
+                all += Math.max(0, corners.length - 2);
+
                 continue;
             }
-
-            int[] corners = this.cut.pointsOf(cell);
 
             for (int second = 1; second + 1 < corners.length; second++)
             {
@@ -323,23 +245,17 @@ final class CutRest
                     System.arraycopy(this.positions, place, rest, triangle * 9 + i * 3, 3);
                 }
 
-                sources[triangle] = face;
-                drawn[triangle] = kept == null || kept[cell];
-
-                if (of != null)
-                {
-                    of[triangle] = blocks.all().get(blocks.ofCell()[cell]);
-                }
-
+                sources[triangle] = this.cut.faceOf(cell);
+                triangles[triangle] = all;
                 triangle += 1;
+                all += 1;
             }
         }
 
-        return count == 0 ? null : DeformedMesh.surface(moved, rest, sources, kept == null ? null : drawn, of);
+        return count == 0 ? null : new GeometrySurface.Faces(rest, moved, sources, blocks.apply(this.cut.triangles(), triangles));
     }
 
-    /** @param kept the cells it was written with, or {@code null} for all of them */
-    private Written gatherCorners(DeformedMesh mesh, boolean[] kept)
+    private Written gatherCorners(DeformedMesh mesh)
     {
         int count = 0;
         int[] places = new int[mesh.corners()];
@@ -347,11 +263,6 @@ final class CutRest
 
         for (int cell = 0; cell < this.cut.cellCount(); cell++)
         {
-            if (kept != null && !kept[cell])
-            {
-                continue;
-            }
-
             int[] corners = this.cut.pointsOf(cell);
 
             for (int second = 1; second + 1 < corners.length; second++)
@@ -370,7 +281,7 @@ final class CutRest
         return new Written(mesh, places, normals);
     }
 
-    private DeformedMesh writeCells(float[] positions, float[] normals, boolean[] kept)
+    private DeformedMesh writeCells(float[] positions, float[] normals)
     {
         DeformedMesh.Writer writer = new DeformedMesh.Writer(this.mesh.pieces(), this.cut.cellCount() * 2);
         float[] middle = new float[2];
@@ -378,11 +289,6 @@ final class CutRest
 
         for (int cell = 0; cell < this.cut.cellCount(); cell++)
         {
-            if (kept != null && !kept[cell])
-            {
-                continue;
-            }
-
             int index = this.cut.faceOf(cell);
             GeometryFace face = this.mesh.faces().get(index);
             int[] corners = this.cut.pointsOf(cell);
@@ -406,23 +312,17 @@ final class CutRest
             }
         }
 
-        return writer.finish(kept == null ? this.cut::spotsOn : null);
+        return writer.finish(this.cut.triangles());
     }
 
-    /** Writes the cells as they are, with the last corner twice in the ones that have three. */
-    void writeQuads(float[] positions, float[] normals, boolean[] kept, QuadSink sink)
-    {
-        this.writeQuads(positions, normals, kept, 0, this.cut.cellCount(), sink);
-    }
-
-    /** The same with only some cells, from one to another that is not written. */
-    void writeQuads(float[] positions, float[] normals, boolean[] kept, int first, int end, QuadSink sink)
+    /** Writes some cells as they are, from one to another that is not written, with the last corner twice in the ones that have three. */
+    void writeQuads(float[] positions, float[] normals, int first, int end, QuadSink sink)
     {
         for (int cell = first; cell < end; cell++)
         {
             int[] corners = this.cut.pointsOf(cell);
 
-            if (corners.length < 3 || kept != null && !kept[cell])
+            if (corners.length < 3)
             {
                 continue;
             }

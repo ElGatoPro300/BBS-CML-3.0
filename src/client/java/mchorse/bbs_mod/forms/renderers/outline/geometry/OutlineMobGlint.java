@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
+import mchorse.bbs_mod.client.rendering.holes.PlacedFormats;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
@@ -180,8 +182,7 @@ final class OutlineMobGlint
                         /* The glint limits itself to the opaque texels of the texture the shells of this group were drawn with */
                         RenderSystem.setShaderTexture(1, group.getKey().texture());
 
-                        /* The one of the game has no room for the holes */
-                        draw(program, scope.build(group.getValue(), grow, keep, false, true, program.getFormat() != VertexFormats.POSITION_TEXTURE), r, g, b, flat[3], light);
+                        draw(program, scope.build(group.getValue(), grow, keep, false, true), r, g, b, flat[3], light);
                     }
                 }
             }
@@ -238,8 +239,7 @@ final class OutlineMobGlint
                     for (OutlineMobCuboid.FlatFace face : cuboid.flat)
                     {
                         Matrix4f matrix = cuboid.flatMatrix(face);
-                        /* The one of the game has no room for the holes */
-                        FlatMesh surface = program.getFormat() == VertexFormats.POSITION_TEXTURE ? cuboid.surface(face).cut() : cuboid.surface(face);
+                        FlatMesh surface = cuboid.surface(face);
                         OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, surface, grow, OutlineMobWalls.isRing(surface, alpha));
                         float uvPerBlock = 16F / Math.max(1, image.width);
                         OutlineMobShells.Scope.Mesh mesh = OutlineMobWalls.sheetMesh(matrix, surface.sheet(), shape.rects(), OutlineMobShells.SLAB, uvPerBlock);
@@ -272,20 +272,22 @@ final class OutlineMobGlint
     static void draw(ShaderProgram program, OutlineMobShells.Scope.Mesh mesh, float r, float g, float b, float a, int light)
     {
         boolean positionOnly = program.getFormat() == VertexFormats.POSITION_TEXTURE;
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, positionOnly ? VertexFormats.POSITION_TEXTURE : VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+        ShellHoles holes = Holes.areSupportedBy(program) ? mesh.holes() : null;
+        VertexFormat position = holes == null ? VertexFormats.POSITION_TEXTURE : PlacedFormats.of(VertexFormats.POSITION_TEXTURE);
+        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, positionOnly ? position : VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
 
         for (int i = 0; i < mesh.at(); i++)
         {
             if (positionOnly)
             {
-                builder.vertex(mesh.drawn()[i * 3], mesh.drawn()[i * 3 + 1], mesh.drawn()[i * 3 + 2]).texture(mesh.uvs()[i * 2], mesh.uvs()[i * 2 + 1]);
+                builder.vertex(mesh.drawn()[i * 3], mesh.drawn()[i * 3 + 1], mesh.drawn()[i * 3 + 2]).texture(mesh.uvs()[i * 2], mesh.uvs()[i * 2 + 1]).overlay(ShellHoles.overlayOf(holes, i));
             }
             else
             {
                 builder.vertex(mesh.drawn()[i * 3], mesh.drawn()[i * 3 + 1], mesh.drawn()[i * 3 + 2])
                     .color(r, g, b, a)
                     .texture(mesh.uvs()[i * 2], mesh.uvs()[i * 2 + 1])
-                    .overlay(ShellHoles.overlayOf(mesh.holes(), i))
+                    .overlay(ShellHoles.overlayOf(holes, i))
                     .light(light)
                     .normal(mesh.normals()[i * 3], mesh.normals()[i * 3 + 1], mesh.normals()[i * 3 + 2]);
             }
@@ -309,7 +311,7 @@ final class OutlineMobGlint
         {
             /* A framebuffer form being filled: the effect programs write (or darken) its second attachment and keep the alpha of the buffer (see FramebufferEmission) */
             FramebufferEmission.onProgram(program);
-            ShellHoles.during(mesh.holes(), program, () -> BufferRenderer.drawWithGlobalProgram(built));
+            ShellHoles.during(holes, program, () -> BufferRenderer.drawWithGlobalProgram(built));
             FramebufferEmission.afterDraw();
         }
         finally

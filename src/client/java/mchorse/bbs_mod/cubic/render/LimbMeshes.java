@@ -122,14 +122,24 @@ public final class LimbMeshes
         }
 
         /**
-         * The limb with its holes told apart: it is only cut as much as its shape needs, and not at all when nothing moves its points.
+         * The limb as it is drawn: it is only cut as much as its shape needs, and not at all when nothing moves its points. Its holes are told apart.
          *
          * @param fromRest from the space its faces are at rest in to the one of the limb
-         * @return {@code null} when there are too many blocks for a picture
          */
-        private LimbMesh holed(GeometryMesh faces, HoledFaces holed, Matrix4f fromRest)
+        private LimbMesh drawn(GeometryMesh faces, HoledFaces holed, Matrix4f fromRest)
         {
             HoleOrder order = holed.order();
+            HoleTexture texture = order == null ? null : this.holes(faces, order, fromRest);
+            DeformedLimb shape = this.find(faces, holed.shape());
+
+            shape.hole(texture, texture == null ? null : order.amounts(texture.picture().box()), fromRest);
+
+            return shape;
+        }
+
+        /** @return {@code null} when there are too many blocks for a picture */
+        private HoleTexture holes(GeometryMesh faces, HoleOrder order, Matrix4f fromRest)
+        {
             HolesOf key = new HolesOf(faces.joins(), order.key());
             HoleTexture texture = this.holes.get(key);
 
@@ -147,28 +157,13 @@ public final class LimbMeshes
                 this.holes.put(key, texture);
             }
 
-            DeformedLimb shape = this.find(faces, holed.shape() != null && holed.shape().moves() ? holed.shape() : null);
-
-            shape.hole(texture, order.amounts(texture.picture().box()));
-
-            return shape;
-        }
-
-        /** The limb with what it loses out of its geometry. */
-        private LimbMesh shape(GeometryMesh faces, BoneDeform deform)
-        {
-            DeformedLimb shape = this.find(faces, deform);
-
-            /* It may have been one with its holes apart before */
-            shape.hole(null, null);
-
-            return shape;
+            return texture;
         }
 
         private DeformedLimb find(GeometryMesh faces, BoneDeform deform)
         {
             /* The faces say how the joint is */
-            GeometryKey key = deform == null ? STILL : deform.still();
+            GeometryKey key = deform == null ? STILL : deform.key();
 
             for (int i = 0; i < this.shapes.size(); i++)
             {
@@ -182,7 +177,7 @@ public final class LimbMeshes
                 }
             }
 
-            DeformedLimb shape = this.free(deform == null || deform.isStill());
+            DeformedLimb shape = this.free(deform == null);
 
             shape.deform(faces, key, deform);
             this.shapes.add(0, shape);
@@ -218,11 +213,10 @@ public final class LimbMeshes
     }
 
     /**
-     * @param keys  the shape keys of the form that is drawn, or {@code null}
-     * @param apart whether its holes are left out when it is drawn, if they can be told apart; if not, they are not in its geometry
-     * @return the limb as it is now, or {@code null} when its own geometry is the one to draw
+     * @param keys the shape keys of the form that is drawn, or {@code null}
+     * @return the limb as it is now, or {@code null} when its own geometry is the one to draw. What it loses is there: who draws it leaves it out ({@link LimbMesh#getHoles})
      */
-    public LimbMesh get(ModelGroup group, ShapeKeys keys, boolean apart)
+    public LimbMesh get(ModelGroup group, ShapeKeys keys)
     {
         BentLimb bent = this.bends.get(group, keys);
         BoneDeform deform = group.shape == null ? null : group.shape.faces();
@@ -237,23 +231,17 @@ public final class LimbMeshes
         String name = this.names.apply(group.id);
         boolean keyed = keys != null && !keys.shapeKeys.isEmpty() && !group.meshes.isEmpty();
 
-        HoledFaces holed = apart ? group.shape.holed() : null;
-
         if (bent == null)
         {
             GeometryMesh faces = limb.rest(group, name, keyed ? keys : null, skin);
-            LimbMesh mesh = holed == null ? null : limb.holed(faces, holed, new Matrix4f());
-
-            return mesh == null ? limb.shape(faces, deform) : mesh;
+            return limb.drawn(faces, group.shape.holed(), new Matrix4f());
         }
 
         GeometryMesh faces = bent.getFaces(name, limb.bent.get(skin), skin, group.owner.textureWidth, group.owner.textureHeight);
 
         limb.bent.put(skin, faces);
 
-        LimbMesh mesh = holed == null ? null : limb.holed(faces, holed, BentLimb.fromRest(group.getLimb()));
-
-        return mesh == null ? limb.shape(faces, deform) : mesh;
+        return limb.drawn(faces, group.shape.holed(), BentLimb.fromRest(group.getLimb()));
     }
 
     /**

@@ -32,12 +32,18 @@ record HoleSource(OrderedHoles holes, BoneDeform bone, boolean bent, Under under
         return new HoleSource(holes, bone, bent && bone.body().rest() != null, under, new Matrix4f(bone.toBody()).mul(bone.toRoot()));
     }
 
-    /** @return what the order depends on, or {@code null} when it changes with the pose */
+    /** @return what the order depends on, besides where the joint has the faces ({@link #joint}) */
     GeometryKey key()
     {
         GeometryKey key = this.holes.orderKey(this.bone);
 
-        return key == null || this.under == null ? key : key.add(this.under.key());
+        return this.under == null ? key : key.add(this.under.key());
+    }
+
+    /** @return how the joint has the faces, which takes them to other places of the pattern, or {@code null} when it does not count */
+    GeometryKey joint()
+    {
+        return this.bent ? this.bone.joint() : null;
     }
 
     int blocks(GeometryEdge edge)

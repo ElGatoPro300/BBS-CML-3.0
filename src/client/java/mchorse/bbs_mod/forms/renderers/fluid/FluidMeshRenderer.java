@@ -9,10 +9,9 @@ import mchorse.bbs_mod.forms.forms.utils.fluid.FluidSurface;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
-import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySheet;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
 import mchorse.bbs_mod.modifiers.geometry.mesh.HoleOrder;
-import mchorse.bbs_mod.modifiers.geometry.mesh.HolePictures;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SheetPicture;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -63,40 +62,30 @@ public final class FluidMeshRenderer
     private FluidMeshRenderer()
     {}
 
-    /** @return what the surface loses, told apart, or {@code null} when it loses nothing, or that cannot be told */
-    private static SheetPicture pictureOf(FluidSurface surface, BoneDeform deform, HolePictures known)
+    /** @return the one its blocks are of. The end of a smear can be the top of a wave. If not, the waves would only make another picture in each frame */
+    private static GeometrySheet holedSheet(FluidSurface surface, HoleOrder order)
     {
-        HoleOrder order = HoleOrder.of(deform);
-
-        if (order == null)
-        {
-            return null;
-        }
-
-        /* The end of a smear can be the top of a wave. If not, the waves would only make another picture in each frame */
-        return (order.isPlaced() ? surface.sheet() : surface.stillSheet()).picture(deform, false, false, known);
+        return order.isPlaced() ? surface.sheet() : surface.stillSheet();
     }
 
-    /** @param moved gives the surface with what it loses out of it */
-    private static void note(Supplier<GeometrySheet> moved, BoneDeform deform)
+    /** Says where the surface goes, for what is stuck to it. */
+    private static void note(FluidSurface surface, BoneDeform deform)
     {
-        GeometryStream stream = FormUtilsClient.getProvider().getStream();
+        GeometrySheet sheet = surface.sheet();
 
-        if (stream != null)
+        FormUtilsClient.getProvider().getStream().note(FluidMeshRenderer.class, (all) ->
         {
-            stream.note(FluidMeshRenderer.class, (surface) ->
+            HoleOrder order = HoleOrder.of(deform);
+            GeometrySurface.Faces faces = sheet.faces(deform, order == null ? null : holedSheet(surface, order), false, false, true);
+
+            if (faces != null)
             {
-                DeformedMesh faces = moved.get().faces(true);
-
-                if (faces != null)
-                {
-                    surface.add(faces, deform.toRoot());
-                }
-            });
-        }
+                all.add(faces, deform.toRoot());
+            }
+        });
     }
 
-    /** Says where the surface goes for a draw that comes later, for what is stuck to it. */
+    /** The same for a draw that comes later. */
     public static void trace(FluidSurface surface, MatrixStack stack)
     {
         GeometryStream stream = FormUtilsClient.getProvider().getStream();
@@ -104,16 +93,14 @@ public final class FluidMeshRenderer
 
         if (deform != null)
         {
-            GeometrySheet moved = surface.sheet().moved(deform, false, false);
-
-            note(() -> moved, deform);
+            note(surface, deform);
         }
     }
 
     /**
      * The surface as the geometry modifiers leave its points.
      *
-     * @param picture what is left out when it is drawn, or {@code null} when that is not in what is written
+     * @param picture what is left out when it is drawn, or {@code null} for nothing
      */
     private static void deformed(BufferBuilder builder, Paint paint, GeometrySheet rest, BoneDeform deform, boolean sphere, SheetPicture picture)
     {
@@ -121,10 +108,7 @@ public final class FluidMeshRenderer
         Vector3f normal = new Vector3f();
         Vector3f before = new Vector3f();
 
-        GeometrySheet moved = picture == null ? rest.moved(deform, false, false) : rest.shaped(deform);
-
-        note(picture == null ? () -> moved : () -> rest.moved(deform, false, false), deform);
-        moved.write(WHOLE, 0F, 0F, 1F, (quad) ->
+        rest.shaped(deform).write(WHOLE, 0F, 0F, 1F, (quad) ->
         {
             for (int corner : sphere ? SPHERE : PLANE)
             {
@@ -209,7 +193,8 @@ public final class FluidMeshRenderer
             GeometryStream stream = FormUtilsClient.getProvider().getStream();
             BoneDeform deform = stream == null ? null : stream.within(stack.peek().getPositionMatrix());
 
-            SheetPicture picture = deform != null && Holes.areSupportedBy(program) ? pictureOf(surface, deform, stream.pictures()) : null;
+            HoleOrder order = deform != null && Holes.areSupportedBy(program) ? HoleOrder.of(deform) : null;
+            SheetPicture picture = order == null ? null : holedSheet(surface, order).picture(deform, false, false, stream.pictures());
 
             if (deform == null)
             {
@@ -227,6 +212,7 @@ public final class FluidMeshRenderer
             }
             else
             {
+                note(surface, deform);
                 deformed(builder, paint, surface.sheet(), deform, sphere, picture);
             }
 

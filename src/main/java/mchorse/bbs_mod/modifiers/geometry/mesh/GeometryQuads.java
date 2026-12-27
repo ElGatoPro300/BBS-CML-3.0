@@ -5,6 +5,7 @@ import mchorse.bbs_mod.utils.AABB;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -23,8 +24,6 @@ public final class GeometryQuads
     private static final int[] CORNERS = {0, 1, 2, 5};
 
     private final MeshTopology topology;
-    /** The ones of the flat things that are drawn with them. */
-    private final SheetHoles.Known holes = new SheetHoles.Known();
     private final HolePictures pictures = new HolePictures();
 
     /** A quad as it was given. */
@@ -52,13 +51,13 @@ public final class GeometryQuads
         private final int[] corners;
         private final int hash;
 
-        private Place(float[] positions)
+        private Place(float[] places)
         {
-            this.corners = new int[12];
+            this.corners = new int[places.length];
 
-            for (int i = 0; i < 12; i++)
+            for (int i = 0; i < places.length; i++)
             {
-                this.corners[i] = Math.round(positions[CORNERS[i / 3] * 3 + i % 3] * PRECISION);
+                this.corners[i] = Math.round(places[i] * PRECISION);
             }
 
             this.hash = Arrays.hashCode(this.corners);
@@ -77,10 +76,7 @@ public final class GeometryQuads
         }
     }
 
-    /**
-     * What is done to them in one draw that leaves out the pixels of the holes by itself: each one is only cut as much as its shape needs. The quads that are written are noted in the other
-     * {@link Run}, for who wants to know where they are.
-     */
+    /** The holes of the quads of a {@link Run}: the quads are whole, and who draws them leaves out the pixels. It tells the ones of the quad that was set. */
     public final class Apart
     {
         /** How much further than what they are of the quads can be, in blocks: an armor is a little bigger than its limb. Some wings go much further, and are told in a bigger box. */
@@ -90,32 +86,29 @@ public final class GeometryQuads
         /** Parts of a block that are told apart in the size of what they are of. */
         private static final float PRECISION = 64F;
 
-        private final HoledFaces holed;
+        private final HoleOrder order;
         private final Run run;
-        private final Run shape;
         private final HoleBox box;
         private final GeometryKey key;
         /** The same with a bigger box, once something needs it. */
         private final int wide;
         private Apart wider;
 
-        private Apart(HoledFaces holed, Run run, int wide)
+        private Apart(HoleOrder order, Run run, int wide)
         {
-            AABB body = holed.order().body();
+            AABB body = order.body();
 
-            this.holed = holed;
+            this.order = order;
             this.run = run;
-            this.shape = holed.shape() == null || !holed.shape().moves() ? null : new Run(holed.shape(), run.shell);
             this.wide = wide;
             this.box = HoleBox.of(body, MARGIN * (float) Math.pow(WIDER, wide));
-            this.key = new GeometryKey().add(holed.order().key()).add(wide);
+            this.key = new GeometryKey().add(order.pattern()).add(wide);
 
             if (run.shell != null)
             {
                 this.key.add(run.shell.key(run.deform));
             }
 
-            /* It is another one with each angle of a joint, and then the same place is another one with the joint straight */
             for (double side : new double[] {body.x, body.y, body.z, body.w, body.h, body.d})
             {
                 this.key.add(Math.round((float) side * PRECISION));
@@ -124,18 +117,18 @@ public final class GeometryQuads
 
         public HoleOrder order()
         {
-            return this.holed.order();
+            return this.order;
         }
 
         /** @return the same with a box the quad that was set fits in */
         public Apart fitting()
         {
-            if (this.wide == MOST_WIDE || !this.order().isPlaced() || this.order().isStuck() || this.fits())
+            if (this.wide == MOST_WIDE || !this.order.isPlaced() || this.order.isStuck() || this.fits())
             {
                 return this;
             }
 
-            this.wider = this.wider == null ? new Apart(this.holed, this.run, this.wide + 1) : this.wider;
+            this.wider = this.wider == null ? new Apart(this.order, this.run, this.wide + 1) : this.wider;
 
             return this.wider.fitting();
         }
@@ -148,7 +141,7 @@ public final class GeometryQuads
             {
                 place.set(this.run.positions[corner * 3], this.run.positions[corner * 3 + 1], this.run.positions[corner * 3 + 2]);
 
-                if (!this.order().isIn(this.box, this.run.shell == null ? place : this.run.shell.inside(place)))
+                if (!this.order.isIn(this.box, this.run.shell == null ? place : this.run.shell.inside(place)))
                 {
                     return false;
                 }
@@ -169,72 +162,51 @@ public final class GeometryQuads
             return this.key;
         }
 
-        /** The same as {@link Run#corner}. */
-        public void corner(int corner, Vector3f position, Vector3f normal, float u, float v)
-        {
-            this.run.corner(corner, position, normal, u, v);
-        }
-
         /** Where the quad that was set is. */
         public Place place()
         {
-            return new Place(this.run.positions);
-        }
+            float[] corners = new float[12];
 
-        /** @return the blocks of the quad that was set, in the order they are left out */
-        public HolePicture picture()
-        {
-            return HolePicture.of(new GeometryMesh(GeometryQuads.this.topology, this.run.positions, this.run.normals, this.run.uvs, true), this.order(), 1, this.box, this.run.shell);
-        }
-
-        /** Gives the quad that was set as its shape leaves it, whole. */
-        public void write(QuadSink sink)
-        {
-            this.run.note(new Quad(this.run.positions.clone(), this.run.normals.clone(), this.run.uvs.clone()));
-
-            if (this.shape != null)
+            for (int i = 0; i < corners.length; i++)
             {
-                System.arraycopy(this.run.positions, 0, this.shape.positions, 0, this.run.positions.length);
-                System.arraycopy(this.run.normals, 0, this.shape.normals, 0, this.run.normals.length);
-                System.arraycopy(this.run.uvs, 0, this.shape.uvs, 0, this.run.uvs.length);
-                this.shape.write(sink);
-
-                return;
+                corners[i] = this.run.positions[CORNERS[i / 3] * 3 + i % 3];
             }
 
-            for (int i = 0; i < 4; i++)
-            {
-                float[] weights = new float[4];
-                int at = CORNERS[i] * 3;
+            return new Place(this.order.straight(corners));
+        }
 
-                weights[i] = 1F;
-                sink.corner(
-                    this.run.positions[at], this.run.positions[at + 1], this.run.positions[at + 2],
-                    this.run.normals[at], this.run.normals[at + 1], this.run.normals[at + 2], weights
-                );
-            }
+        /**
+         * @param most the most blocks along an edge
+         * @return the blocks of the quad that was set, in the order they are left out
+         */
+        public HolePicture picture(int most)
+        {
+            return HolePicture.of(new GeometryMesh(GeometryQuads.this.topology, this.run.positions, this.run.normals, this.run.uvs, true), this.order, 1, this.box, this.run.shell, most);
         }
     }
 
     /** What is done to them in one draw. */
     public final class Run
     {
-        private final GeometryDriver.Chains chains;
         private final BoneDeform deform;
+        /** What moves their points, or {@code null}. */
+        private final GeometryDriver.Chains chains;
         private final ShellSpace shell;
         private final float[] positions = new float[18];
         private final float[] normals = new float[18];
         private final float[] uvs = new float[12];
-        /** The ones of this draw: an enchanted armor is drawn again, with the very same quads. */
+        /** The ones of this draw that were moved: an enchanted armor is drawn again, with the very same quads. */
         private final Map<Quad, GeometryDriver.Moved> moved = new HashMap<>();
-        /** The ones that were drawn with their holes apart, until somebody asks where they are. */
-        private final Set<Quad> waiting = new LinkedHashSet<>();
+        /** All the ones that were written, for what is stuck to them. */
+        private final Set<Quad> written = new LinkedHashSet<>();
 
         private Run(BoneDeform deform, ShellSpace shell)
         {
+            BoneDeform shape = deform.shape();
+
             this.deform = deform;
             this.shell = shell;
-            this.chains = GeometryDriver.Chains.of(GeometryQuads.this.topology.names, (bone) -> deform);
+            this.chains = shape == null ? null : GeometryDriver.Chains.of(GeometryQuads.this.topology.names, (bone) -> shape);
         }
 
         /** Sets a corner of the quad, 0 to 3: its place and its normal in the space of the faces of the bone. */
@@ -252,80 +224,66 @@ public final class GeometryQuads
             this.uvs[at * 2 + 1] = v;
         }
 
-        /** @return the same for a draw that leaves out the holes by itself, or {@code null} when nothing is left out, or that cannot be told apart */
+        /** @return the holes of the quads, or {@code null} when they lose nothing */
         public Apart apart()
         {
-            HoledFaces holed = HoledFaces.ofBent(this.deform);
+            HoleOrder order = HoleOrder.of(this.deform);
 
-            return holed == null ? null : new Apart(holed, this, 0);
+            return order == null ? null : new Apart(order, this, 0);
         }
 
-        private void note(Quad quad)
+        private GeometryMesh meshOf(Quad quad)
         {
-            this.waiting.add(quad);
+            return new GeometryMesh(GeometryQuads.this.topology, quad.positions(), quad.normals(), quad.uvs(), true);
         }
 
         private GeometryDriver.Moved move(Quad quad)
         {
-            return GeometryDriver.run(new GeometryMesh(GeometryQuads.this.topology, quad.positions(), quad.normals(), quad.uvs(), true), this.chains, this.shell);
+            return GeometryDriver.run(this.meshOf(quad), this.chains, this.shell);
         }
 
-        /** Gives what is left of the quad as quads. One with three corners repeats the last one. */
+        /** Gives the quad that was set as quads, where it is now. One with three corners repeats the last one. */
         public void write(QuadSink sink)
         {
-            Quad quad = new Quad(this.positions, this.normals, this.uvs);
-            GeometryDriver.Moved moved = this.moved.get(quad);
+            Quad quad = new Quad(this.positions.clone(), this.normals.clone(), this.uvs.clone());
 
-            if (moved == null)
+            this.written.add(quad);
+
+            if (this.chains != null)
             {
-                moved = this.move(quad);
-                this.moved.put(new Quad(this.positions.clone(), this.normals.clone(), this.uvs.clone()), moved);
+                this.moved.computeIfAbsent(quad, this::move).writeQuads(sink);
+
+                return;
             }
 
-            moved.writeQuads(sink);
+            for (int i = 0; i < 4; i++)
+            {
+                float[] weights = new float[4];
+                int at = CORNERS[i] * 3;
+
+                weights[i] = 1F;
+                sink.corner(this.positions[at], this.positions[at + 1], this.positions[at + 2], this.normals[at], this.normals[at + 1], this.normals[at + 2], weights);
+            }
         }
 
-        /**
-         * @return where all the quads that were written were and are, with nothing left out, or {@code null} when there is none. It is not for drawing
-         */
-        public DeformedMesh faces()
+        /** @return where all the quads that were written were and are, for what is stuck to them, or {@code null} when there is none */
+        public GeometrySurface.Faces faces()
         {
-            this.waiting.forEach((quad) -> this.moved.computeIfAbsent(quad, this::move));
-            this.waiting.clear();
+            List<GeometrySurface.Faces> faces = new ArrayList<>();
 
-            List<DeformedMesh> meshes = this.moved.values().stream().map((moved) -> moved.write().whole()).toList();
-            int corners = meshes.stream().mapToInt(DeformedMesh::corners).sum();
-            float[] positions = new float[corners * 3];
-            float[] rest = new float[corners * 3];
-            int[] sources = new int[corners / 3];
-            boolean[] drawn = new boolean[sources.length];
-            GeometryBlock[] blocks = new GeometryBlock[sources.length];
-            int at = 0;
-
-            for (int i = 0; i < meshes.size(); i++)
+            for (Quad quad : this.written)
             {
-                DeformedMesh mesh = meshes.get(i);
+                GeometryMesh mesh = this.meshOf(quad);
+                GeometryDriver.Moved now = this.chains == null ? GeometryDriver.move(mesh, null) : this.moved.computeIfAbsent(quad, this::move);
+                GeometrySurface.Faces each = now.rest().writeFaces(now.positions(), (face) -> true, (places, triangles) -> MeshBlocks.of(mesh, this.deform, true, GeometryMesh.MAX_PARTS, places, triangles));
 
-                System.arraycopy(mesh.positions(), 0, positions, at * 3, mesh.positions().length);
-                System.arraycopy(mesh.rest(), 0, rest, at * 3, mesh.rest().length);
-                /* A quad is one face */
-                Arrays.fill(sources, at / 3, (at + mesh.corners()) / 3, i);
-                Arrays.fill(drawn, at / 3, (at + mesh.corners()) / 3, true);
-
-                if (mesh.drawn() != null)
+                if (each != null)
                 {
-                    System.arraycopy(mesh.drawn(), 0, drawn, at / 3, mesh.drawn().length);
+                    faces.add(each);
                 }
-
-                if (mesh.blocks() != null)
-                {
-                    System.arraycopy(mesh.blocks(), 0, blocks, at / 3, mesh.blocks().length);
-                }
-
-                at += mesh.corners();
             }
 
-            return corners == 0 ? null : DeformedMesh.surface(positions, rest, sources, drawn, blocks);
+            return faces.isEmpty() ? null : QuadBlocks.join(faces);
         }
 
         /** @return the matrix that does the most alike around a point of the space of the faces */
@@ -356,15 +314,10 @@ public final class GeometryQuads
         return this.topology.mostParts;
     }
 
-    /** The ones of the same, for who leaves the holes out when it draws them. */
+    /** Keeps the pictures of the holes of something flat that is drawn with them. */
     public HolePictures pictures()
     {
         return this.pictures;
-    }
-
-    public SheetHoles.Known holes()
-    {
-        return this.holes;
     }
 
     public Run run(BoneDeform deform)

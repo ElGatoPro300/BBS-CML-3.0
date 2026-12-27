@@ -76,6 +76,8 @@ public final class MobShape
         private final List<DeformingVertexConsumer> writing = new ArrayList<>();
         /** Whether the vertices of the mob come here, and what is drawn now: a part, or an item and all that it draws. */
         private boolean moving;
+        /** Whether some of its points lose something. */
+        private final boolean holed;
         private boolean noted;
         private boolean part;
         private boolean item;
@@ -86,6 +88,7 @@ public final class MobShape
             this.shape = shape;
             this.root = new Matrix4f(root);
             this.back = new Matrix4f(root).invert();
+            this.holed = shape.points.values().stream().anyMatch((points) -> points.chain().choosesBlocks());
         }
 
         @Override
@@ -107,7 +110,7 @@ public final class MobShape
 
             HoleTarget.take();
 
-            VertexConsumer buffer = provider.getBuffer(layer);
+            VertexConsumer buffer = provider instanceof CustomVertexConsumerProvider consumers ? consumers.getBuffer(layer, this.holed) : provider.getBuffer(layer);
             HoleTarget target = HoleTarget.take();
 
             if (layer.getDrawMode() != VertexFormat.DrawMode.QUADS)

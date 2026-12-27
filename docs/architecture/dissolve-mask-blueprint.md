@@ -1,6 +1,6 @@
 # The dissolve as pixels, in every form
 
-Looked into on 2026-12-27, asked by the user after section 57.12 of [smear-frames-and-motion-lines-blueprint.md](smear-frames-and-motion-lines-blueprint.md). **HM1 to HM6 are written** (sections 9 to 14); the rest is not. It replaces decision D-SF33 of that document.
+Looked into on 2026-12-27, asked by the user after section 57.12 of [smear-frames-and-motion-lines-blueprint.md](smear-frames-and-motion-lines-blueprint.md). **HM1 to HM7 are written** (sections 9 to 15), and the series is closed; what is left is to see it in the game. It replaces decision D-SF33 of that document.
 
 ## 1. What is asked
 
@@ -86,18 +86,16 @@ Each one leaves the mod working: a form goes on with the old way until its phase
 | **HM4** ✅ | Flat forms, extruded, fluid, labels and what is stuck to a limb |
 | **HM5** ✅ | Skinned models (section 13) |
 | **HM6** ✅ | Outlines, glints, colour effects and the inside of a framebuffer form (section 14) |
-| **HM7** | The old way is deleted, with the review of the limits, the guides and the checklist |
+| **HM7** ✅ | The old way is deleted, with the review of the limits and the checklist (section 15) |
 
-**Before HM7:** what section 14 says is still cut.
-
-**What HM7 deletes:** `CutKept`, `CutRefine`, `SheetHoles`, `SmearCells`, the choosing in `GeometryDriver`, `CutRest` and `SkinnedCutter`, and the fallback of 57.12. The kept structures of 57.7 (`BakedStructure#cut`) went in HM1. `CutBlocks` and `BlockGrid` stay: they say which blocks a face has, once, when its picture is made.
+**What HM7 deleted:** `CutKept`, `CutRefine`, `SheetHoles`, the choosing in `GeometryDriver`, `CutRest` and `SkinnedCutter`, and the fallback of 57.12. The kept structures of 57.7 (`BakedStructure#cut`) went in HM1. `CutBlocks` and `BlockGrid` stay: they say which blocks a face has, once, when its picture is made. `SmearCells` stays too, without its choosing: it is what a smear in Simple does to its end.
 
 ## 7. Risks
 
 - **Many programs.** One that is missed shows a form whole in one of its passes (a glint, a glow). HM6 has a list to go through, and a program that was not patched is said in the log.
 - **Resource packs that replace the programs of the game.** They are patched too, as it is done when they load. One that is written in an unusual way has no holes.
 - **Mobs of other mods** with programs of their own. They load through the same place as the ones of the game (`ShaderProgram#loadShader`), so the patch goes by what the vertices of a program have and not by its name, and most of them take it too. Tried with the one *Effective* 2.2.0 gives to a glow squid named `jeb_` (the hue of its texture turns with the time): it compiles with the holes.
-  The ones with no holes are those whose vertices have neither an overlay nor a light to put the place in, as the starry layer of the end portal (only positions), and what a mod draws with OpenGL by itself. Today the first ones have holes.
+  The ones with no holes are those of another mod whose vertices have neither an overlay nor a light to put the place in, and what a mod draws with OpenGL by itself. The ones of the game like that (the starry layer of the end portal, a glint, a lightning) have them since HM7.
 - **Quads that change in number** between two frames (a label being written, an animated mob of another mod) make their picture again.
 
 ## 8. Not tried yet
@@ -202,12 +200,11 @@ Armor, elytra, skulls, items, blocks, mobs and what they hold. The game gives th
 - **Several limbs in one draw** (`HoleBatch`). The parts of a mob go into one buffer, and as many blocks are not gone in all of them. Each vertex says which of 16 groups it is of, in two bits that are free in each half of the overlay. Each group has its amounts and its real overlay. So there is no draw for each limb, as section 10 thought.
 - The grid of 5 x 5 x 5 of the 16 groups fits because each number is a byte (`HoleScope#pack`). A grid of 3 x 3 x 3 was tried for many groups, and it was not enough: 7 % of the pixels were another surface at the end of a smear, and 3.4 % with this.
 - **What goes far out of its limb** (wings, a skull) is told in a bigger box, the smallest one that it fits in (`Apart#fitting`). With a bigger box the places of the grid are further from each other.
-- **The glint of the game** tests that its depth is the same as the one under it. A hole leaves none, so it is enough to write it with the same shape (`Lane.OVER`). When the programs do not take the holes, both are cut.
+- **The glint of the game** tests that its depth is the same as the one under it. A hole leaves none, so it is enough to write it with the same shape.
 - **See-through mobs** are recorded and written later, sorted. The groups go with the record (`HoleBatch#take`).
 - **The block grid** goes through `BakedFaces#holed`, as a structure.
-- What is stuck to a limb asks for the faces as they are cut; that is only worked out when somebody asks.
 
-**When it is still cut:** in the glints section 14 says; when a program does not take the holes; for a 17th group in one draw; and for a quad with more than 1020 texels of blocks along a side. The holes are the same ones.
+**What was still cut** (some glints, a 17th group in one draw, a quad with too many blocks) was solved in HM7.
 
 16 copies of 12 limbs with a cube over each one (72 quads in each copy), milliseconds of the processor to write them, in a hidden window:
 
@@ -259,7 +256,7 @@ In Curved it can cost a little more when most of the blocks are gone: before, wh
 
 **Mended from HM3:** whether a quad fits in the box its amounts are told in was looked at in the space of the quad, and not in the one of the body. What a limb holds could get a box bigger than it needs, and its end dissolved with less detail.
 
-**When it is still cut,** besides what section 11 says: the background of a label with a shader pack (the pack draws a color, and that has no room). What is on a face of a skinned model is not cut any more since HM5.
+**What was still cut** (the background of a label with a shader pack) was solved in HM7.
 
 16 copies, milliseconds of the processor with the drawing, in a hidden window:
 
@@ -314,8 +311,6 @@ It holds for a BOBJ, the meshes of a scene and the armor an emoticon wears, as t
 **Something is on purpose not the same.** A big face that goes with two bones that bend is no longer cut by its blocks, so it bends as it does with no dissolve. Before, its surface changed a little when the dissolve started. In Curved the same: the curve cuts what it needs.
 
 **Mended while checking:** a face that is not quite flat is two triangles for the cut, along the other diagonal than the one of the file. The ones of the file were on neither, and all of them was gone. The tile is of the whole face.
-
-**When it is still cut:** a program that does not take the holes, and a mesh with too many blocks for a picture of 1024 texels a side.
 
 `BOBJBoneBoxes` came out of `BOBJModelVAO`, which had 957 lines and has 767.
 
@@ -374,13 +369,7 @@ The silhouettes that hide an outline behind its body go the same way.
 
 **The holes have a texture unit of their own**, apart from the mask of a body, in cards with 32 units or more. With less they share it, and then an outline that has both has no holes.
 
-**When it is still cut:**
-
-- The glint of the game where it does not test the same depth: see-through forms, structures, block grids, and the glint of an outline with a shader pack. The form under it is not cut, only the glint.
-- The background of a label with a shader pack (section 12).
-- What sections 11 and 13 say: a 17th group in one draw, and too many blocks for a picture.
-
-The holes are the same ones in all of them. **HM7 has to solve them** before the old way is deleted, or leave them whole.
+**What was still cut** (the glint of the game over what is see-through, and what sections 11 to 13 said) was solved in HM7.
 
 16 copies, milliseconds of the processor with the drawing, in a hidden window:
 
@@ -420,3 +409,75 @@ The holes are the same ones in all of them. **HM7 has to solve them** before the
 - [ ] All of it inside of a framebuffer form.
 - [ ] A see-through enchanted armor and a see-through structure with a glint.
 - [ ] An outline that is hidden behind its body, in a group of forms.
+
+## 15. HM7 ✅: the old way is gone (2026-12-27)
+
+Nothing is cut for a dissolve any more. A face is only cut as much as its **shape** needs, and what is lost is always left out as pixels. When a program does not take the holes, the form is seen whole.
+
+### What was still cut, and how it is solved
+
+| What | How |
+|---|---|
+| The glint of the game over a see-through form, a structure or a block grid, and over an outline with a shader pack | Its vertices had no room for the place. `PlacedFormats` is the same format with that room at the end, and `PlacedLayer` the same layer with it. The program takes the place from an attribute of its own |
+| What some mobs and blocks bring: the starry layer of the end portal, a lightning, the beam of a beacon, a block that moves | The same |
+| The background of a label with a shader pack | The same, with the program the pack draws a color with |
+| The click on an image with no shading | The same |
+| A 17th limb in one draw | How many blocks are gone goes into its own picture (`HolePicture#baked`), so all the ones that do not fit are one group |
+| Too many blocks for a picture, or a full page in the middle of a draw | The blocks are bigger there, until they fit |
+| A body part of a body part, and something stuck to a limb that bends | The order of its blocks is worked out for each pose |
+| A model with shape keys, which the processor writes | It is drawn limb by limb, each one with its holes |
+
+### What is stuck to a surface
+
+An image or a part on a limb needs to know which block is under each place of it. Before, that came from the faces cut into their blocks. Now it is looked up in the same grid the picture is made with (`FaceBlocks`), and what is stuck follows the faces that are really drawn.
+
+### What the review of HM1 to HM7 found
+
+All of these are mended:
+
+1. **Armor on a joint that bends** (since HM3): a quad could be drawn with the holes of a former bend. Its picture was found by where the quad is, and not by how the joint had it.
+2. **What is stuck to a bent limb** (since HM2): in 7 of each 100 places it went by the block beside the right one, as the blocks were measured on the bent faces and the ones that are seen on the straight ones.
+3. **What is stuck to a skinned limb:** its holes did not notice that the skin moves over the bone.
+4. **Pages that are full** waited for the memory of Java to be cleaned before the graphics card let them go. They are let go 2 seconds after they are left. A draw that needs more than a page no longer makes a new one in each frame.
+5. **A see-through mob whose record is on another page** than the draw it goes to lost its holes for a frame.
+6. **A structure with a filter of blocks**, with clear and solid blocks at once, could note its holes and its outline in the layer of the other ones.
+7. **A program put in the place of the one of a layer** that did not take the holes left that layer without them for 5 seconds. It was not seen, as it was cut then; now it would be.
+8. **Something with a picture of its own** (a structure) and something written before in the same layer could go in one draw, and one of the two was read as the other. Now they are two draws.
+
+### Limits
+
+- **A program that does not take the holes** shows the form whole. That is what the user chose. It goes for a mod that draws with OpenGL by itself, or in a format of its own.
+- **With a shader pack,** a block that moves (a falling block, a piston) and the beam of a beacon are seen whole: Iris only gives the pack what it needs in the format of the game.
+- **A graphics card with less than 32 textures at once:** an outline that is hidden behind its body has no holes.
+- **More than 16 lights or overlays at once in a crowded draw:** what does not fit is seen whole. It takes a mob with more than 15 limbs that lose a different part, and two overlays.
+
+### Checked out of the game
+
+The pictures of HM6 were kept and compared with the ones of now, with the real renderer:
+
+- Cubic models, with colour effects, glint, mask and outline (192 pictures), and skinned models with their outline (224): **the very same pixels**.
+- The outline of mobs: the same but for 14 pixels of 7.6 million, on bent limbs.
+- Armor and items: the same with the joints straight. With them bent, closer to the exact cut than before: from 4.0 to 2.7 % of the pixels in the case that changed the most.
+- Flat forms, labels, fluids and extruded: the same. What is on a face in Curved changes in some pixels, as it follows the drawn faces.
+- Structures: the very same vertices, cut or not.
+- A glint, a lightning, a moving block and the portal over the same quads: the same holes, pixel by pixel. So with a mob that is recorded, on another page. With more than 16 limbs, 13 pixels of 1.8 million.
+- What is stuck goes by the block that is seen: 19,000 points on a structure, all of them; 318,000 on cubic models, all but 20; 500,000 on skinned ones, all but 0.02 % on `steve` and 1 % on a made-up one with very long faces. With two dissolves that depend on the place, 1 of each 400 is not.
+- 82 programs of the game and the mod in both orders of loading, and 14 of Complementary 5.10.1, with and without Euphoria Patches 1.11.7.
+- The 39 checks of the project.
+
+It costs the same as HM6: only the pixels were left, and they are drawn in the same way.
+
+**Not checked out of the game:** the renderers themselves, and all of it with a shader pack on.
+
+### To see in the game: the order
+
+The lists of sections 9 to 14 are long. In this order, what matters most comes first, each step without a shader pack and with one:
+
+1. [ ] **The start.** No line of `BBS/Holes` in the log. Then chests, signs, enchanted items and a hurt mob look as always.
+2. [ ] **The film of the user:** 16 copies with *Copy dissolve* keyed and *Dissolve*, in Simple and in Curved.
+3. [ ] **The actor** with bent elbows and knees, full armor (one enchanted, one with a trim) and an item in each hand.
+4. [ ] **What is new in HM7:** an enchanted armor at half opacity, a structure with *Enchant Glint*, opaque and see-through, and a label with a background. Their glint and their background have the same holes.
+5. [ ] **What hangs:** an image, a tree and an item on a limb that dissolves and bends, and a part that hangs from another part.
+6. [ ] **The other forms:** an emoticon, a zombie with armor, the dragon, a billboard, an extruded image, a fluid.
+7. [ ] **What goes over them:** a glow, *Enchant Glint*, both outlines, and a framebuffer form with all of it inside.
+8. [ ] **The editor:** clicks through the holes, and the previews of the forms with a shader pack on.

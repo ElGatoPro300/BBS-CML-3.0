@@ -39,7 +39,7 @@ final class SkinnedCutter
     final int[] partners;
     /** The first of the corners of each face that can be cut, and the end of the last one. */
     private final int[] pieceCorners;
-    /** The last ones, by the parts and the blocks of each edge. */
+    /** The last ones, by the parts of each edge. */
     private final Map<List<Integer>, SkinnedCut> cuts = new LinkedHashMap<>(MAX_CUTS, 0.75F, true);
 
     /**
@@ -366,40 +366,36 @@ final class SkinnedCutter
     }
 
     /**
-     * @param asked    what is done to the points of each bone
-     * @param choosing the ones that leave blocks out
-     * @param posed    the vertices of the file as the bones pose them
-     * @param most     the most parts an edge is cut into
-     * @param shared   the blocks some edges are always cut into, or {@code null} for none
+     * @param deforms what moves the points of each bone, or {@code null}
+     * @param posed   the vertices of the file as the bones pose them
+     * @param most    the most parts an edge is cut into
+     * @param shared  the blocks some edges are always cut into, or {@code null} for none
      * @return the mesh with its faces cut as much as they need, or the whole one
      */
-    SkinnedCut cut(BoneDeform[] deforms, List<List<MeshDeform>> asked, List<List<MeshDeform>> choosing, float[] posed, int most, int[] shared)
+    SkinnedCut cut(BoneDeform[] deforms, float[] posed, int most, int[] shared)
     {
         if (this.topology == null || most == 1)
         {
             return this.whole;
         }
 
-        boolean chooses = choosing.stream().anyMatch((each) -> !each.isEmpty());
+        List<List<MeshDeform>> asked = Arrays.stream(deforms).map(GeometryDriver::meshDeforms).toList();
         List<Integer> key = new ArrayList<>();
         int[] parts = new int[this.topology.edgePlaces.size()];
-        int[] blocks = shared == null ? new int[parts.length] : shared.clone();
         BoneDeform[] grown = grown(deforms);
         boolean cuts = false;
 
         for (int i = 0; i < parts.length; i++)
         {
-            parts[i] = this.partsOf(i, grown, asked, choosing, posed, most, blocks);
+            parts[i] = this.partsOf(i, grown, asked, posed, most, shared == null ? 0 : shared[i]);
             cuts |= parts[i] > 1;
-            key.add(parts[i] * (GeometryMesh.MAX_PARTS + 1) + blocks[i]);
+            key.add(parts[i]);
         }
 
         if (!cuts)
         {
             return this.whole;
         }
-
-        key.add(chooses ? 1 : 0);
 
         SkinnedCut cut = this.cuts.get(key);
 
@@ -410,15 +406,15 @@ final class SkinnedCutter
                 this.cuts.remove(this.cuts.keySet().iterator().next());
             }
 
-            cut = new Maker(this.topology.cut(parts, false), chooses ? blocks : null, null).make();
+            cut = new Maker(this.topology.cut(parts, false), null, null).make();
             this.cuts.put(key, cut);
         }
 
         return cut;
     }
 
-    /** @param blocks gets how many there are along the edge */
-    private int partsOf(int i, BoneDeform[] deforms, List<List<MeshDeform>> asked, List<List<MeshDeform>> choosing, float[] posed, int most, int[] blocks)
+    /** @param blocks how many the edge is always cut into, or 0 */
+    private int partsOf(int i, BoneDeform[] deforms, List<List<MeshDeform>> asked, float[] posed, int most, int blocks)
     {
         float length = this.topology.edgeLengths.get(i);
 
@@ -444,14 +440,9 @@ final class SkinnedCutter
             {
                 cuts = Math.max(cuts, each.cuts(edge, deforms[bone]));
             }
-
-            for (MeshDeform each : choosing.get(bone))
-            {
-                blocks[i] = Math.max(blocks[i], Math.min(each.blocks(edge), most));
-            }
         }
 
-        return GeometryDriver.partsOf(cuts, blocks[i], most);
+        return GeometryDriver.partsOf(cuts, blocks, most);
     }
 
     /** Some points that are being gathered. */
@@ -512,7 +503,7 @@ final class SkinnedCutter
         private int litCount = SkinnedCutter.this.whole.litCount();
 
         /**
-         * @param blocks     along each edge, or {@code null} when nobody leaves any out
+         * @param blocks     along each edge, or {@code null} for one that is only going to be drawn
          * @param cellBlocks gets the one of each cell, or {@code null}
          */
         private Maker(CutMesh cut, int[] blocks, int[] cellBlocks)

@@ -2,7 +2,6 @@ package mchorse.bbs_mod.forms.renderers.block;
 
 import mchorse.bbs_mod.client.rendering.holes.HoleBatch;
 import mchorse.bbs_mod.client.rendering.holes.Holes;
-import mchorse.bbs_mod.effects.glint.render.GlintContext;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.forms.utils.BlockGridLayout;
 import mchorse.bbs_mod.forms.structure.BakedBuffer;
@@ -104,21 +103,10 @@ public class BakedBlockGrid
             this.faces = new BakedFaces(Arrays.asList(this.blockMesh, this.fluidMesh));
         }
 
-        BakedFaces.Holed holed = !GlintContext.isActive() && Holes.areSupportedByBlocks() ? this.faces.holed(stream, deform) : null;
-
-        if (holed != null)
-        {
-            consumers.deforming(null, () -> this.drawHoled(holed, matrices.peek(), consumers, light, overlay));
-
-            return;
-        }
-
         /* All of them are moved at once, and not one face after another by the provider */
-        List<BakedBuffer> moved = this.faces.run(deform).buffers();
+        BakedFaces.Holed holed = this.faces.drawn(stream, deform, !consumers.isTracing() && Holes.areSupportedByBlocks());
 
-        this.faces.note(stream, deform);
-
-        consumers.deforming(null, () -> this.draw(moved.get(0), moved.get(1), matrices.peek(), consumers, light, overlay));
+        consumers.holed(holed.holes(), () -> this.drawHoled(holed, matrices.peek(), consumers, light, overlay));
     }
 
     private void drawHoled(BakedFaces.Holed holed, MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, int light, int overlay)
@@ -155,7 +143,7 @@ public class BakedBlockGrid
 
         if (spots != null && !consumers.isTracing())
         {
-            HoleBatch.hold(layer, holes);
+            HoleBatch.hold(CustomVertexConsumerProvider.lastLayer(), holes);
         }
 
         replay(out, faces, entry.getPositionMatrix(), entry.getNormalMatrix(), light & 0xFFFF, (light >>> 16) & 0xFFFF, overlay, spots);

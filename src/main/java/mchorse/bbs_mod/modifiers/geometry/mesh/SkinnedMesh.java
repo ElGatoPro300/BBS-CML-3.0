@@ -35,15 +35,23 @@ public final class SkinnedMesh
      * The mesh as the geometry modifiers leave it.
      *
      * @param positions three for each vertex
-     * @param kept      whether each triangle is drawn, or {@code null} when all of them are. The others are still there, see {@link SkinnedMesh#leaveOut}
-     * @param blocks    the block each triangle is of, or {@code null} when none is left out
      * @param cut       what the vertices are, when they are not the ones of the file any more; {@code null} when they are
-     * @param posed     the vertices before the modifiers moved them, or {@code null} when they did not
+     * @param before    the vertices before the modifiers moved them; the same ones when they did not
+     * @param posed     the vertices of the file as the bones pose them
+     * @param told      what it loses, or {@code null}
      */
-    public record Shape(float[] positions, float[] normals, boolean[] kept, GeometryBlock[] blocks, SkinnedCut cut, float[] posed)
-    {}
+    public record Shape(float[] positions, float[] normals, SkinnedCut cut, float[] before, float[] posed, SkinnedHoles.Told told)
+    {
+        /** A mesh nothing is done to. */
+        public Shape(float[] positions, float[] normals)
+        {
+            this(positions, normals, null, positions, positions, null);
+        }
+    }
 
     private final float[] rest;
+    /** Tells this mesh from another one. */
+    private final int restHash;
     /** Where the vertices are when the model has no pose, in blocks: only there can two meshes of one model be compared. */
     private final float[] placed;
     /** How big a unit of the file is in blocks, by the bone; {@code null} for a file in blocks. */
@@ -91,19 +99,6 @@ public final class SkinnedMesh
         return key;
     }
 
-    /** Leaves some triangles without area, which draws nothing: the number of vertices stays the same. */
-    public static void leaveOut(boolean[] kept, float[] positions)
-    {
-        for (int triangle = 0; triangle < kept.length; triangle++)
-        {
-            if (!kept[triangle])
-            {
-                System.arraycopy(positions, triangle * 9, positions, triangle * 9 + 3, 3);
-                System.arraycopy(positions, triangle * 9, positions, triangle * 9 + 6, 3);
-            }
-        }
-    }
-
     /** A mesh whose file is in blocks, as it is drawn with no pose. */
     public SkinnedMesh(float[] positions, float[] normals, float[] lit, float[] uvs, int[] bones, float[] weights)
     {
@@ -125,6 +120,7 @@ public final class SkinnedMesh
     {
         /* The shape keys of a scene are written over them */
         this.rest = positions.clone();
+        this.restHash = Arrays.hashCode(this.rest);
         this.placed = placed.clone();
         this.units = units;
         this.normals = normals.clone();
@@ -407,38 +403,59 @@ public final class SkinnedMesh
 
     /**
      * @param deforms   what is done to each bone, by its index; {@code null} for nothing. Their faces are the vertices as they are posed
-     * @param shapes    what the matrices of the bones have already of a geometry modifier, by the index of the bone; it can be {@code null}
+     * @param told      what {@link #holes} gave: it is not left out of the mesh, who draws it leaves out the pixels
      * @param positions the vertices of the file as they are posed. They are changed in place when nothing is cut
      * @param normals   the same
      * @param faces     the {@link #facesToCut} of all the meshes of the model together: the more there are the fewer parts they are cut into, and the edges
      *                  between two meshes have to be cut alike
      */
-    public Shape deform(BoneDeform[] deforms, Matrix4f[] shapes, float[] positions, float[] normals, int faces)
+    public Shape deform(BoneDeform[] deforms, SkinnedHoles.Told told, float[] positions, float[] normals, int faces)
     {
-        return this.deform(deforms, shapes, positions, normals, faces, null);
+        BoneDeform[] shapes = new BoneDeform[deforms.length];
+        boolean moves = false;
+
+        for (int bone = 0; bone < deforms.length; bone++)
+        {
+            shapes[bone] = deforms[bone] == null ? null : deforms[bone].shape();
+            moves |= shapes[bone] != null;
+        }
+
+        SkinnedCut cut = this.cutter().cut(shapes, positions, GeometryMesh.partsFor(faces), told == null ? null : told.shared());
+        boolean whole = cut == this.whole;
+        float[] moved = whole ? positions : cut.mix(positions, 3);
+        float[] turned = whole ? normals : cut.mix(normals, 3);
+        float[] before = moves ? moved.clone() : moved;
+
+        if (moves)
+        {
+            cut.move(shapes, this.rest, this.scales(deforms.length), whole ? before : positions, moved);
+            cut.turn(before, moved, turned);
+        }
+
+        return new Shape(moved, turned, whole ? null : cut, before, whole ? before : positions, told);
     }
 
-    /**
-     * The same with nothing left out of it, for who leaves out the pixels when it draws it.
-     *
-     * @param told what {@link #holes} gave
-     */
-    public Shape shaped(BoneDeform[] deforms, SkinnedHoles.Told told, Matrix4f[] shapes, float[] positions, float[] normals, int faces)
+    private float[] scales(int bones)
     {
-        BoneDeform[] shaped = Arrays.stream(deforms).map((deform) -> deform == null ? null : deform.shape()).map((deform) -> deform == null || !deform.moves() ? null : deform).toArray(BoneDeform[]::new);
+        float[] scales = new float[bones];
 
-        return this.deform(shaped, shapes, positions, normals, faces, told.shared());
+        for (int bone = 0; bone < bones; bone++)
+        {
+            scales[bone] = this.units == null ? 1F : this.units[bone];
+        }
+
+        return scales;
     }
 
     /**
      * @param faces as in {@link #deform}
-     * @return what the mesh loses, told apart, or {@code null} when it loses nothing, or that cannot be told
+     * @return what the mesh loses, for who draws it to leave it out, or {@code null} when it loses nothing
      */
     public SkinnedHoles.Told holes(BoneDeform[] deforms, int faces)
     {
         HoleOrder[] orders = new HoleOrder[deforms.length];
         Matrix4f[] toBody = new Matrix4f[deforms.length];
-        float[] scales = new float[deforms.length];
+        float[] scales = this.scales(deforms.length);
         int most = GeometryMesh.partsFor(faces);
         GeometryKey key = new GeometryKey().add(most);
         boolean any = false;
@@ -447,8 +464,6 @@ public final class SkinnedMesh
         {
             BoneDeform deform = deforms[bone];
 
-            scales[bone] = this.units == null ? 1F : this.units[bone];
-
             if (deform == null || GeometryDriver.meshDeforms(deform).stream().noneMatch(MeshDeform::choosesBlocks))
             {
                 continue;
@@ -456,14 +471,14 @@ public final class SkinnedMesh
 
             /* The faces are given where they are on the body and not where the bones pose them, so the picture serves for every pose */
             orders[bone] = HoleOrder.of(new BoneDeform(deform.chain(), deform.body().matrix(), deform.toBody(), deform.body(), deform.key(), deform.limb()));
-            toBody[bone] = deform.toRoot();
-            any = true;
 
             if (orders[bone] == null)
             {
-                return null;
+                continue;
             }
 
+            toBody[bone] = deform.toRoot();
+            any = true;
             key.add(bone).add(orders[bone].key());
         }
 
@@ -474,8 +489,16 @@ public final class SkinnedMesh
 
         if (!this.holes.containsKey(key))
         {
-            this.lastHoles = SkinnedHoles.of(this.cutter(), this.tiles(orders, most), orders, toBody, scales, this.rest, this.lastHoles);
-            this.holes.put(key, this.lastHoles);
+            SkinnedHoles made = null;
+
+            /* Bigger blocks, until all of them fit in a picture */
+            for (int each = most; each > 0 && made == null; each /= 2)
+            {
+                made = SkinnedHoles.of(this.cutter(), this.tiles(orders, each), orders, toBody, scales, this.rest, this.lastHoles);
+            }
+
+            this.lastHoles = made;
+            this.holes.put(key, made);
         }
 
         SkinnedHoles holes = this.holes.get(key);
@@ -496,62 +519,23 @@ public final class SkinnedMesh
         return this.tiles;
     }
 
-    /** @param shared as in {@link SkinnedCutter#cut} */
-    private Shape deform(BoneDeform[] deforms, Matrix4f[] shapes, float[] positions, float[] normals, int faces, int[] shared)
-    {
-        float[] scales = new float[deforms.length];
-        List<List<MeshDeform>> asked = new ArrayList<>();
-        List<List<MeshDeform>> choosing = new ArrayList<>();
-        boolean moves = false;
-
-        for (int bone = 0; bone < deforms.length; bone++)
-        {
-            BoneDeform deform = deforms[bone];
-
-            asked.add(GeometryDriver.meshDeforms(deform));
-            choosing.add(asked.get(bone).stream().filter(MeshDeform::choosesBlocks).toList());
-            scales[bone] = this.units == null ? 1F : this.units[bone];
-            moves |= deform != null && deform.moves();
-        }
-
-        SkinnedCut cut = this.cutter().cut(deforms, asked, choosing, positions, GeometryMesh.partsFor(faces), shared);
-        GeometryBlock[] blocks = choosing.stream().allMatch(List::isEmpty) ? null : new GeometryBlock[cut.count() / 3];
-        boolean[] kept = blocks == null ? null : cut.kept(choosing, deforms, shapes, scales, this.rest, this.bones, this.weights, positions, blocks);
-        float[] moved = cut == this.whole ? positions : cut.mix(positions, 3);
-        float[] turned = cut == this.whole ? normals : cut.mix(normals, 3);
-
-        float[] before = moves ? moved.clone() : null;
-
-        if (moves)
-        {
-            cut.move(deforms, this.rest, scales, cut == this.whole ? before : positions, moved);
-            cut.turn(before, moved, turned);
-        }
-
-        return new Shape(moved, turned, kept, blocks, cut == this.whole ? null : cut, before);
-    }
-
     /**
      * The triangles that go with a bone more than with any other, for what is stuck to them.
      *
-     * @param shape what was done to the mesh, with its positions before any triangle is left out
+     * @param shape what was done to the mesh
      */
-    public DeformedMesh facesOf(int bone, Shape shape)
+    public GeometrySurface.Faces facesOf(int bone, Shape shape)
     {
         SkinnedCut now = shape.cut() == null ? this.whole : shape.cut();
-        float[] positions = shape.positions();
-        float[] posed = shape.posed() == null ? positions : shape.posed();
-        int[] sources = new int[posed.length / 9];
-        float[] rest = new float[posed.length];
-        float[] moved = new float[posed.length];
-        boolean[] drawn = new boolean[sources.length];
-        GeometryBlock[] blocks = new GeometryBlock[sources.length];
+        int[] sources = new int[shape.positions().length / 9];
+        int[] triangles = new int[sources.length * 2];
+        float[] rest = new float[shape.positions().length];
+        float[] moved = new float[rest.length];
         int count = 0;
 
         if (this.strongest == null)
         {
             this.strongest = new int[this.partners.length];
-
             Arrays.setAll(this.strongest, this::strongest);
         }
 
@@ -564,16 +548,19 @@ public final class SkinnedMesh
 
             for (int i = now.first(triangle); i < now.first(triangle + 1); i++)
             {
-                System.arraycopy(posed, i * 9, rest, count * 9, 9);
-                System.arraycopy(positions, i * 9, moved, count * 9, 9);
+                System.arraycopy(shape.before(), i * 9, rest, count * 9, 9);
+                System.arraycopy(shape.positions(), i * 9, moved, count * 9, 9);
                 sources[count] = Math.min(triangle, this.partners[triangle]);
-                drawn[count] = shape.kept() == null || shape.kept()[i];
-                blocks[count] = shape.blocks() == null ? null : shape.blocks()[i];
+                triangles[count * 2] = triangle;
+                triangles[count * 2 + 1] = i;
                 count += 1;
             }
         }
 
-        return DeformedMesh.surface(Arrays.copyOf(moved, count * 9), Arrays.copyOf(rest, count * 9), Arrays.copyOf(sources, count), shape.kept() == null ? null : Arrays.copyOf(drawn, count), Arrays.copyOf(blocks, count));
+        SkinnedHoles holes = shape.told() == null ? null : shape.told().holes();
+        FaceBlocks blocks = holes == null ? null : holes.under(now, triangles, shape.posed(), this.rest, this.scales(holes.boneCount()), this.restHash);
+
+        return new GeometrySurface.Faces(Arrays.copyOf(rest, count * 9), Arrays.copyOf(moved, count * 9), Arrays.copyOf(sources, count), blocks);
     }
 
     private SkinnedCutter cutter()

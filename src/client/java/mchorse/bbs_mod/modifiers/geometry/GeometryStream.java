@@ -2,11 +2,9 @@ package mchorse.bbs_mod.modifiers.geometry;
 
 import mchorse.bbs_mod.client.rendering.holes.HoleTarget;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
-import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuads;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
 import mchorse.bbs_mod.modifiers.geometry.mesh.HolePictures;
-import mchorse.bbs_mod.modifiers.geometry.mesh.SheetHoles;
 
 import net.minecraft.client.render.VertexConsumer;
 
@@ -39,7 +37,7 @@ public final class GeometryStream
     private final Matrix3f normalToFaces;
     private final List<DeformingVertexConsumer> writing = new ArrayList<>();
     private final Notes notes;
-    /** Whether the draw can leave out by itself what the quads lose, and what is done to them then once somebody asks. */
+    /** What the quads lose, once somebody asks. */
     private GeometryQuads.Apart apart;
     private boolean asked;
 
@@ -89,7 +87,7 @@ public final class GeometryStream
 
     /**
      * @param cuts   where the quads are noted before they are cut, or {@code null}
-     * @param target where they can have their holes, or {@code null} when they have to be cut
+     * @param target where they can have their holes, or {@code null} when they are drawn whole
      */
     public VertexConsumer wrap(VertexConsumer consumer, CutQuads cuts, HoleTarget target)
     {
@@ -160,12 +158,6 @@ public final class GeometryStream
         return deform == null ? null : of(this.source, deform, matrix, this.notes);
     }
 
-    /** @return what keeps the holes of something flat from one draw to the next */
-    public SheetHoles.Known holes()
-    {
-        return this.source.holes();
-    }
-
     /** @param drawn who draws something that is moved by itself ({@link #within}), and how it adds it to what others are stuck to */
     public void note(Object drawn, Consumer<GeometrySurface> faces)
     {
@@ -194,7 +186,7 @@ public final class GeometryStream
     /** Adds all that was written until now, for what is stuck to it. */
     public void addTo(GeometrySurface surface)
     {
-        DeformedMesh faces = this.quads.faces();
+        GeometrySurface.Faces faces = this.quads.faces();
 
         if (faces != null)
         {
@@ -202,13 +194,19 @@ public final class GeometryStream
         }
     }
 
-    /** The same for who leaves them out when it draws them. */
+    /** @return what keeps the pictures of the holes of something flat from one draw to the next */
     public HolePictures pictures()
     {
         return this.source.pictures();
     }
 
-    /** @return what is done to the quads when what they lose is left out by the draw, or {@code null} when they have to be cut */
+    /** Whether the quads lose something, which who draws them leaves out. */
+    public boolean isHoled()
+    {
+        return this.apart() != null;
+    }
+
+    /** @return what the quads lose, or {@code null} for nothing */
     GeometryQuads.Apart apart()
     {
         if (!this.asked)

@@ -17,6 +17,8 @@ public final class HolePicture
     /** Texels along a side: the spots are numbers of 16 bits with a sign. */
     private static final int MOST = Short.MAX_VALUE / PARTS;
     private static final int BORDER = 1;
+    /** The most blocks along a side of a tile. */
+    static final int MOST_ACROSS = MOST - BORDER * 2;
     /** The groups a vertex can be of when the ones of a draw do not have as many blocks gone: as many as fit in the bits its spot leaves free, two in each half. */
     public static final int MOST_GROUPS = 16;
     /** The first of them. */
@@ -41,6 +43,8 @@ public final class HolePicture
     private final int[] tiles;
     /** The block of each texel, or -1, to write another one with the same tiles; {@code null} when nobody is going to. */
     private final int[] blocks;
+    /** The most blocks there are along an edge of a mesh. */
+    private int most = GeometryMesh.MAX_PARTS;
     /** What the tiles of the faces of a mesh go by, or {@code null}. */
     private Layout layout;
 
@@ -67,11 +71,12 @@ public final class HolePicture
      * @param quads how many quads the faces were made of, for a tile for each one; 0 for one for each face
      * @param box   the one the places of the blocks are told in, always; {@code null} for the one around them, and only when they have to be known
      * @param shell where the faces are around their bone, whose blocks they go by, or {@code null} when they are its own
-     * @return {@code null} when there are too many for a picture
+     * @param most  the most blocks along an edge
+     * @return {@code null} when there are too many faces for a picture
      */
-    static HolePicture of(GeometryMesh mesh, HoleOrder order, int quads, HoleBox box, ShellSpace shell)
+    static HolePicture of(GeometryMesh mesh, HoleOrder order, int quads, HoleBox box, ShellSpace shell, int most)
     {
-        return of(mesh, order, quads, box, shell, null, false);
+        return fitting(mesh, order, quads, box, shell, null, false, most);
     }
 
     /**
@@ -81,14 +86,33 @@ public final class HolePicture
      */
     static HolePicture again(GeometryMesh mesh, HoleOrder order, ShellSpace shell, HolePicture last)
     {
-        return of(mesh, order, 0, null, shell, last, true);
+        return fitting(mesh, order, 0, null, shell, last, true, GeometryMesh.MAX_PARTS);
     }
 
     /** @param kept whether another one is going to be made from it, which takes some memory */
-    private static HolePicture of(GeometryMesh mesh, HoleOrder order, int quads, HoleBox box, ShellSpace shell, HolePicture last, boolean kept)
+    private static HolePicture fitting(GeometryMesh mesh, HoleOrder order, int quads, HoleBox box, ShellSpace shell, HolePicture last, boolean kept, int limit)
     {
-        int[] along = mesh.edges().stream().mapToInt((edge) -> Math.min(order.blocks(shell == null ? edge : shell.inside(edge)), mesh.mostParts())).toArray();
-        CutRest rest = mesh.cut(Arrays.stream(along).map((each) -> GeometryDriver.partsOf(1, each, mesh.mostParts())).toArray(), false);
+        HolePicture picture = null;
+
+        /* Bigger blocks, until all of them fit */
+        for (int most = Math.min(limit, mesh.mostParts()); most > 0 && picture == null; most /= 2)
+        {
+            picture = of(mesh, order, quads, box, shell, last, kept, most);
+
+            if (picture != null)
+            {
+                picture.most = most;
+            }
+        }
+
+        return picture;
+    }
+
+    /** @param most the most blocks along an edge */
+    private static HolePicture of(GeometryMesh mesh, HoleOrder order, int quads, HoleBox box, ShellSpace shell, HolePicture last, boolean kept, int most)
+    {
+        int[] along = HoleOrder.along(mesh, order, shell, most);
+        CutRest rest = mesh.cut(Arrays.stream(along).map((each) -> GeometryDriver.partsOf(1, each, most)).toArray(), false);
         CutBlocks blocks = shell == null ? rest.blocks(along) : CutBlocks.of(mesh, rest.cut(), along, shell);
         float[] orders = new float[blocks.all().size()];
         Vector3f[] places = box != null || order.isPlaced() ? new Vector3f[orders.length] : null;
@@ -246,15 +270,10 @@ public final class HolePicture
 
     /**
      * @param block gives the one of a row and a column
-     * @return one with a tile for all of a grid, or {@code null} when there are too many
+     * @return one with a tile for all of a grid, of up to {@link #MOST_ACROSS} along each side
      */
     static HolePicture ofGrid(int columns, int rows, IntFunction<GeometryBlock> block, HoleOrder order)
     {
-        if (columns + BORDER * 2 > MOST || rows + BORDER * 2 > MOST)
-        {
-            return null;
-        }
-
         float[] orders = new float[columns * rows];
         Vector3f[] places = order.isPlaced() ? new Vector3f[orders.length] : null;
 
@@ -340,6 +359,35 @@ public final class HolePicture
         return this.with(orders, parts, this.box);
     }
 
+    /**
+     * @param amounts how many of its blocks are gone
+     * @return the same with that in it, for when there is no other place to tell it: its amounts are {@link HoleAmounts#BAKED}
+     */
+    public HolePicture baked(HoleAmounts amounts)
+    {
+        HolePicture picture = new HolePicture(this.width, this.height, this.channels > 1, this.box, this.tiles, null);
+        float[] place = new float[3];
+
+        System.arraycopy(this.texels, 0, picture.texels, 0, this.texels.length);
+
+        for (int at = 0; at < this.texels.length; at += this.channels)
+        {
+            int order = this.texels[at] & 0xFFFF;
+
+            for (int axis = 0; axis < this.channels - 1; axis++)
+            {
+                place[axis] = (this.texels[at + 1 + axis] & 0xFFFF) / (float) KEPT;
+            }
+
+            /* The block is gone when its order is less than how many are */
+            float gone = amounts.at(place[0], place[1], place[2]);
+
+            picture.texels[at] = (short) (order == KEPT || gone <= 0F ? KEPT : (int) Math.min(KEPT, order / gone));
+        }
+
+        return picture;
+    }
+
     private HolePicture with(float[] orders, Vector3f[] parts, HoleBox box)
     {
         HolePicture picture = new HolePicture(this.width, this.height, parts != null, box, this.tiles, this.blocks);
@@ -408,6 +456,12 @@ public final class HolePicture
         int column = Math.min(grid.columns() - 1, (int) (along * grid.columns()));
 
         return first + row * grid.columns() + column;
+    }
+
+    /** The most blocks along an edge of its faces: with too many they are bigger. */
+    public int most()
+    {
+        return this.most;
     }
 
     public int width()

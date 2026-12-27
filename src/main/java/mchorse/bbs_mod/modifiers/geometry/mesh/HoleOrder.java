@@ -6,6 +6,7 @@ import mchorse.bbs_mod.utils.AABB;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -18,15 +19,15 @@ public final class HoleOrder
     private final List<HoleSource> sources;
     private final GeometryKey key;
     private final boolean joined;
+    private GeometryKey jointed;
     /** The last ones that were asked for: all the passes of a draw ask for the same. */
     private HoleBox box;
     private HoleAmounts amounts;
 
-    /** @return {@code null} when no blocks are left out, or which ones they are cannot be told by an order */
+    /** @return {@code null} when no blocks are left out. The faces are given as the joint of their bone has them */
     public static HoleOrder of(BoneDeform bone)
     {
-        /* Something that hangs from a limb goes back with its joint, which only the pose tells */
-        return bone.body().rest() == null ? of(bone, false) : null;
+        return of(bone, true);
     }
 
     /** @param bent whether the faces are given as the joint of their bone has them, and not with it straight */
@@ -39,20 +40,15 @@ public final class HoleOrder
 
         for (GeometryDeform deform : bone.chain().deforms())
         {
-            if (deform instanceof MeshDeform mesh && mesh.choosesBlocks() && !mesh.addHoles(bone, bent, sources))
+            if (deform instanceof MeshDeform mesh && mesh.choosesBlocks())
             {
-                return null;
+                mesh.addHoles(bone, bent, sources);
             }
         }
 
         for (HoleSource source : sources)
         {
             GeometryKey order = source.key();
-
-            if (order == null)
-            {
-                return null;
-            }
 
             if (first == null)
             {
@@ -67,6 +63,16 @@ public final class HoleOrder
         }
 
         return sources.isEmpty() ? null : new HoleOrder(sources, key, joined);
+    }
+
+    /**
+     * @param shell where the edges are around their bone, or {@code null} when they are its own
+     * @param most  the most there can be along one
+     * @return how many blocks there are along each edge of a mesh
+     */
+    static int[] along(GeometryMesh mesh, HoleOrder order, ShellSpace shell, int most)
+    {
+        return mesh.edges().stream().mapToInt((edge) -> Math.min(order.blocks(shell == null ? edge : shell.inside(edge)), most)).toArray();
     }
 
     private HoleOrder(List<HoleSource> sources, GeometryKey key, boolean joined)
@@ -89,10 +95,50 @@ public final class HoleOrder
         key.add(this.isPlaced());
     }
 
-    /** What the order depends on: with the same one, the picture of it is the same. */
+    /** What the order depends on: with the same one, the picture of some faces is the same. */
     public GeometryKey key()
     {
+        if (this.jointed == null)
+        {
+            this.jointed = new GeometryKey().add(this.key);
+
+            for (HoleSource each : this.sources)
+            {
+                GeometryKey joint = each.joint();
+
+                this.jointed = joint == null ? this.jointed : this.jointed.add(joint);
+            }
+        }
+
+        return this.jointed;
+    }
+
+    /** The same without how the joints have the faces, for who knows where each place of them is without that ({@link #straight}). */
+    GeometryKey pattern()
+    {
         return this.key;
+    }
+
+    /** @return some places of the faces, three numbers for each one, and after them where they are with each joint that bends them straight */
+    float[] straight(float[] places)
+    {
+        int bent = (int) this.sources.stream().filter((each) -> each.joint() != null).count();
+        float[] all = Arrays.copyOf(places, places.length * (bent + 1));
+        Vector3f place = new Vector3f();
+        int at = places.length;
+
+        for (HoleSource each : bent == 0 ? List.<HoleSource>of() : this.sources)
+        {
+            for (int i = 0; each.joint() != null && i < places.length; i += 3, at += 3)
+            {
+                each.straighten(place.set(places[i], places[i + 1], places[i + 2]), null);
+                all[at] = place.x;
+                all[at + 1] = place.y;
+                all[at + 2] = place.z;
+            }
+        }
+
+        return all;
     }
 
     /** Whether as many blocks are gone as in another one, wherever they are. */
@@ -193,7 +239,7 @@ public final class HoleOrder
         if (this.amounts == null || !box.equals(this.box))
         {
             this.box = box;
-            this.amounts = this.joined ? new HoleAmounts(1F, 0F, null) : this.measure(box);
+            this.amounts = this.joined ? HoleAmounts.BAKED : this.measure(box);
         }
 
         return this.amounts;

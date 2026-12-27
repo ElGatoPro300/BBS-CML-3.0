@@ -3,7 +3,6 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
-import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.cubic.render.vao.DeformedVaos;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
@@ -315,9 +314,9 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             Supplier<ShaderProgram> used = effect == null ? shader : () -> effect;
             /* The one of the game for an image with no light has no room for the holes */
             Supplier<ShaderProgram> able = used.get() != null && used.get().getFormat() == VertexFormats.POSITION_TEXTURE_COLOR ? BBSShaders::getFlatImage : used;
-            ModelVAO holed = Holes.areSupportedBy(able.get()) ? DeformedVaos.holed(data, PieceReach.FORM, deform) : null;
+            ModelVAO shown = shown(data, deform);
 
-            this.drawModel(holed == null ? used : able, holed == null ? shown(data, deform) : holed, drawStack, shade.r, shade.g, shade.b, shade.a, illumination, overlay);
+            this.drawModel(shown == null || shown.getHoles() == null ? used : able, shown, drawStack, shade.r, shade.g, shade.b, shade.a, illumination, overlay);
         });
     }
 
@@ -328,8 +327,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         {
             GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
 
-            ModelVAO holed = !GlintModelPass.isFormUv() && Holes.areSupportedBy(program.get()) ? DeformedVaos.holed(data, PieceReach.FORM, deform) : null;
-            ModelVAO shown = holed == null ? shown(data, deform) : holed;
+            ModelVAO shown = shown(data, deform);
 
             gameRenderer.getLightmapTextureManager().enable();
             ModelVAORenderer.render(program.get(), GlintModelPass.isFormUv() ? shown.formUv() : shown, drawStack, 1F, 1F, 1F, 1F, illumination, overlay);

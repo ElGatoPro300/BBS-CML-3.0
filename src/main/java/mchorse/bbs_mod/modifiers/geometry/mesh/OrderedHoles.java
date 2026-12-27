@@ -5,12 +5,19 @@ import org.joml.Vector3f;
 
 /**
  * A deform that moves nothing and leaves blocks out one after another, always in the same order: the bigger its {@link #amount} is, the more of them are gone. The order alone is enough to draw them
- * ({@link HolePicture}), so all the copies of a form can share it. Zero-UI.
+ * ({@link HolePicture}), so all the copies of a form can share it. Nobody cuts the faces for it: who draws them leaves out the pixels. Zero-UI.
  */
 public interface OrderedHoles extends MeshDeform
 {
     /** Nothing is moved. It is never changed. */
     Matrix4f STILL = new Matrix4f();
+
+    /**
+     * How many blocks there are along an edge. It may only look at the edge, so the faces that share it have the same ones.
+     *
+     * @return from 1 to {@link GeometryMesh#MAX_PARTS}
+     */
+    int blocks(GeometryEdge edge);
 
     /** How many of the blocks are gone where most of them are, 0 to 1. */
     float amount();
@@ -33,13 +40,8 @@ public interface OrderedHoles extends MeshDeform
     /** @return the block is gone when more than this are, 0 to 1 */
     float order(GeometryBlock block, BoneDeform bone);
 
-    /** @return what the order depends on, besides the block and how the joint of the bone is; {@code null} when it changes with the pose */
+    /** @return what the order depends on, besides the block and how the joint of the bone is */
     GeometryKey orderKey(BoneDeform bone);
-
-    default float goneAt(GeometryBlock block, BoneDeform bone)
-    {
-        return this.isEven() ? this.amount() : Math.min(this.amount(), this.amountAt(bone.toRoot().transformPosition(block.centre(), new Vector3f())));
-    }
 
     @Override
     default Matrix4f matrix()
@@ -63,22 +65,5 @@ public interface OrderedHoles extends MeshDeform
     default MeshDeform shape()
     {
         return null;
-    }
-
-    @Override
-    default boolean keeps(GeometryBlock block, BoneDeform bone)
-    {
-        float gone = this.goneAt(block, bone);
-
-        return !(gone > 0F) || this.order(block, bone) >= gone;
-    }
-
-    @Override
-    default GeometryKey pattern(BoneDeform bone)
-    {
-        /* Where a bent limb has them is somewhere else on its faces */
-        GeometryKey order = this.isEven() ? this.orderKey(bone) : null;
-
-        return order == null ? null : order.add(this.amount());
     }
 }

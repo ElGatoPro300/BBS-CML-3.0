@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.modifiers.geometry;
 
+import mchorse.bbs_mod.modifiers.geometry.mesh.MeshDeform;
+
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
@@ -107,6 +109,12 @@ public final class GeometryChain
         }
 
         return false;
+    }
+
+    /** Whether some of them leaves blocks out. */
+    public boolean choosesBlocks()
+    {
+        return this.deforms.stream().anyMatch((deform) -> deform instanceof MeshDeform mesh && mesh.choosesBlocks());
     }
 
     /**

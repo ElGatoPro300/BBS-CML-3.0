@@ -15,19 +15,13 @@ import java.util.Map;
 import java.util.function.Function;
 
 /**
- * Runs the deforms of a chain over the faces of a mesh: cuts them, moves their points in the order of the stack, turns the normals once at the end, and
- * leaves out the blocks somebody does not keep. It is the only one that does any of it, whatever the faces are of. Zero-UI.
+ * Runs the deforms of a chain over the faces of a mesh: cuts them as much as their shape needs, moves their points in the order of the stack, and turns the normals once at the end. It is the only
+ * one that does any of it, whatever the faces are of. What a dissolve leaves out is told apart ({@link HoleOrder}), and the faces are not cut for it. Zero-UI.
  */
 public final class GeometryDriver
 {
     /** How far from a point the space around it is looked at, in blocks. */
     private static final float NEAR = 0.01F;
-    /** With fewer cells than this what they share is not worth finding out. */
-    private static final int FEW = 256;
-    /** The same for keeping which ones are left out. */
-    private static final int FEW_KEPT = 32;
-    /** How many times fewer cells the coarse cut needs to be worth it. */
-    private static final int COARSER = 2;
     /** How many times further a corner of a shell may be from the bone than it was: on a very sharp edge it would be a spike. */
     private static final float SPIKE = 4F;
 
@@ -54,80 +48,27 @@ public final class GeometryDriver
         }
     }
 
-    /**
-     * A mesh once it was run: how it is cut, and where its points are now.
-     *
-     * @param left     the cells that are drawn, or {@code null} for all of them
-     * @param blocks   the ones the cells are of, or {@code null} when none is left out or they are the ones of a shell
-     * @param complete finds where the points of the other ones are, which are not known until then
-     */
-    record Moved(CutRest rest, float[] positions, float[] normals, CutKept left, CutBlocks blocks, Runnable complete)
+    /** A mesh once it was run: how it is cut, and where its points are now. */
+    record Moved(CutRest rest, float[] positions, float[] normals)
     {
-        /** @return whether each cell is drawn, or {@code null} when all of them are */
-        boolean[] kept()
-        {
-            return this.left == null ? null : this.left.cells();
-        }
-
         DeformedMesh write()
         {
-            if (this.left == null)
-            {
-                return this.rest.write(this.positions, this.normals, (boolean[]) null);
-            }
-
-            return this.rest.write(this.positions, this.normals, this.left).holed(() ->
-            {
-                this.complete.run();
-
-                return this.rest.writeWhole(this.positions, this.normals, this.kept(), this.blocks);
-            });
-        }
-
-        /** @return the faces that can be the closest ones to something in a box, as {@link GeometrySurface.Source} wants them */
-        DeformedMesh near(GeometryMesh mesh, Vector3f min, Vector3f max)
-        {
-            List<GeometryFace> faces = mesh.faces();
-            SurfaceReach reach = new SurfaceReach(min, max, faces.size());
-            Vector3f corner = new Vector3f();
-
-            for (int i = 0; i < faces.size(); i++)
-            {
-                Vector3f low = new Vector3f(Float.MAX_VALUE);
-                Vector3f high = new Vector3f(-Float.MAX_VALUE);
-
-                for (int each : faces.get(i).corners())
-                {
-                    corner.set(mesh.positions()[each * 3], mesh.positions()[each * 3 + 1], mesh.positions()[each * 3 + 2]);
-                    low.min(corner);
-                    high.max(corner);
-                }
-
-                /* Flat along two axes is a line */
-                Vector3f size = new Vector3f(high).sub(low);
-
-                reach.add(i, low, high, size.x * size.y + size.y * size.z + size.z * size.x <= 0F);
-            }
-
-            this.complete.run();
-
-            return this.rest.writeFaces(this.positions, this.kept(), this.blocks, reach::has);
+            return this.rest.write(this.positions, this.normals);
         }
 
         void writeQuads(QuadSink sink)
         {
-            this.rest.writeQuads(this.positions, this.normals, this.kept(), sink);
+            this.rest.writeQuads(this.positions, this.normals, 0, this.rest.cut().cellCount(), sink);
         }
-
     }
 
     private GeometryDriver()
     {}
 
-    /** A mesh of only one bone. */
+    /** @param deform what moves the points of a mesh of only one bone, or {@code null} for nothing */
     public static DeformedMesh run(GeometryMesh mesh, BoneDeform deform)
     {
-        return run(mesh, Chains.of(mesh.bones(), (bone) -> deform), null).write();
+        return move(mesh, deform).write();
     }
 
     /** @param deforms what is done to each bone, {@code null} for nothing */
@@ -190,120 +131,26 @@ public final class GeometryDriver
     /** @param shell where the mesh is around its bones, or {@code null} when it is theirs */
     static Moved run(GeometryMesh mesh, Chains chains, ShellSpace shell)
     {
-        int[] blocks = blocks(mesh, chains, shell);
-        CutRest rest = mesh.cut(parts(mesh, chains, blocks), chains.splits());
-        CutKept kept = blocks == null ? null : kept(mesh, rest, chains, blocks, shell);
-        CutBlocks all = blocks == null || shell != null ? null : rest.blocks(blocks);
+        CutRest rest = mesh.cut(parts(mesh, chains), chains.splits());
 
         if (!chains.moves())
         {
-            return new Moved(rest, rest.positions(), rest.normals(), kept, all, () -> {});
+            return new Moved(rest, rest.positions(), rest.normals());
         }
 
-        CutRest coarse = kept == null || chains.splits() ? null : coarse(mesh, rest, chains);
-        float[] positions = move(coarse == null ? rest : coarse, chains.bones(), chains.deforms(), shell);
+        float[] positions = move(rest, chains.bones(), chains.deforms(), shell);
 
-        return coarse == null ? new Moved(rest, positions, rest.normals(positions), kept, all, () -> {}) : refined(rest, coarse, positions, kept, all);
+        return new Moved(rest, positions, rest.normals(positions));
     }
 
-    /**
-     * The cut the shape needs, without the blocks. The number of parts goes by the length of each edge, so there are only a few cuts and what is known of them serves for other poses.
-     *
-     * @return {@code null} when it is not much coarser than the whole one
-     */
-    private static CutRest coarse(GeometryMesh mesh, CutRest rest, Chains chains)
+    /** The faces of a mesh of only one bone, for who writes them by itself. */
+    static Moved move(GeometryMesh mesh, BoneDeform deform)
     {
-        if (rest.cut().cellCount() < FEW)
-        {
-            return null;
-        }
-
-        List<GeometryEdge> edges = mesh.edges();
-        float most = 0F;
-
-        for (GeometryEdge edge : edges)
-        {
-            int cuts = Math.max(shapeCuts(edge, chains, edge.boneA()), edge.boneB().equals(edge.boneA()) ? 1 : shapeCuts(edge, chains, edge.boneB()));
-
-            most = cuts > 1 && edge.length() > 0F ? Math.max(most, cuts / edge.length()) : most;
-        }
-
-        double each = most > 0F ? Math.pow(2D, Math.ceil(Math.log(most) / Math.log(2D) - 0.001D)) : 0D;
-        int[] parts = new int[edges.size()];
-
-        for (int i = 0; i < parts.length; i++)
-        {
-            parts[i] = partsOf((int) Math.ceil(Math.min(edges.get(i).length() * each, mesh.mostParts()) - 0.01D), 0, mesh.mostParts());
-        }
-
-        CutRest coarse = mesh.cut(parts, false);
-
-        return coarse.cut().cellCount() * COARSER > rest.cut().cellCount() ? null : coarse;
-    }
-
-    private static int shapeCuts(GeometryEdge edge, Chains chains, String bone)
-    {
-        int most = 1;
-
-        for (MeshDeform each : chains.asked().get(bone))
-        {
-            most = Math.max(most, each.shapeCuts(edge, chains.deforms().apply(bone)));
-        }
-
-        return most;
-    }
-
-    /** @param moved the places of the coarse cut */
-    private static Moved refined(CutRest rest, CutRest coarse, float[] moved, CutKept kept, CutBlocks blocks)
-    {
-        CutRefine refine = rest.cut().over(coarse.cut());
-        float[] lit = coarse.normals(moved);
-        float[] positions = new float[rest.positions().length];
-        float[] normals = new float[rest.normals().length];
-        boolean[] complete = {false};
-
-        refine.places(moved, positions, kept.places());
-        refine.normals(lit, normals, kept.normals());
-
-        return new Moved(rest, positions, normals, kept, blocks, () ->
-        {
-            if (!complete[0])
-            {
-                refine.places(moved, positions, null);
-                refine.normals(lit, normals, null);
-                complete[0] = true;
-            }
-        });
-    }
-
-    /** @return the blocks along each edge, 0 where nobody says, or {@code null} when no block is left out */
-    private static int[] blocks(GeometryMesh mesh, Chains chains, ShellSpace shell)
-    {
-        if (chains.asked().values().stream().noneMatch((each) -> each.stream().anyMatch(MeshDeform::choosesBlocks)))
-        {
-            return null;
-        }
-
-        int[] blocks = new int[mesh.edges().size()];
-
-        for (int i = 0; i < blocks.length; i++)
-        {
-            GeometryEdge edge = shell == null ? mesh.edges().get(i) : shell.inside(mesh.edges().get(i));
-
-            for (String bone : List.of(edge.boneA(), edge.boneB()))
-            {
-                for (MeshDeform each : chains.asked().get(bone))
-                {
-                    blocks[i] = Math.max(blocks[i], each.choosesBlocks() ? Math.min(each.blocks(edge), mesh.mostParts()) : 0);
-                }
-            }
-        }
-
-        return blocks;
+        return run(mesh, Chains.of(mesh.bones(), (bone) -> deform), null);
     }
 
     /** The parts each edge is cut into: the most that anything that reaches one of its ends asks for. */
-    private static int[] parts(GeometryMesh mesh, Chains chains, int[] blocks)
+    private static int[] parts(GeometryMesh mesh, Chains chains)
     {
         int[] parts = new int[mesh.edges().size()];
 
@@ -317,7 +164,7 @@ public final class GeometryDriver
                 most = Math.max(most, parts(edge, chains, edge.boneB()));
             }
 
-            parts[i] = partsOf(most, blocks == null ? 0 : blocks[i], mesh.mostParts());
+            parts[i] = partsOf(most, 0, mesh.mostParts());
         }
 
         return parts;
@@ -330,7 +177,7 @@ public final class GeometryDriver
      */
     static int partsOf(int asked, int blocks, int most)
     {
-        /* Powers of 2, so the points of a coarse cut are among the ones of a fine one */
+        /* Powers of 2: with each little change of the pose the cut would be another one */
         int parts = asked <= 1 ? 1 : Math.min(Integer.highestOneBit(asked - 1) * 2, most);
 
         /* Whole parts in each block, and never too many */
@@ -568,53 +415,5 @@ public final class GeometryDriver
             positions[i + 1] = point.y;
             positions[i + 2] = point.z;
         }
-    }
-
-    /** Finds the cells that are drawn: the ones of a block are, or are not, together. */
-    private static CutKept kept(GeometryMesh mesh, CutRest rest, Chains chains, int[] parts, ShellSpace shell)
-    {
-        GeometryKey pattern = shell == null && rest.cut().cellCount() >= FEW_KEPT ? patternOf(chains) : null;
-
-        return pattern == null ? new CutKept(rest.cut(), choose(mesh, rest, chains, parts, shell), false) : rest.kept(pattern, () -> choose(mesh, rest, chains, parts, null));
-    }
-
-    /** @return what the blocks that are left out depend on, or {@code null} when they are others in each pose */
-    private static GeometryKey patternOf(Chains chains)
-    {
-        BoneDeform deform = chains.bones().size() == 1 ? chains.deforms().apply(chains.bones().get(0)) : null;
-
-        return deform == null || deform.body().rest() != null ? null : deform.pattern();
-    }
-
-    private static boolean[] choose(GeometryMesh mesh, CutRest rest, Chains chains, int[] parts, ShellSpace shell)
-    {
-        CutBlocks blocks = shell == null ? rest.blocks(parts) : CutBlocks.of(mesh, rest.cut(), parts, shell);
-        boolean[] chosen = new boolean[blocks.all().size()];
-        boolean[] kept = new boolean[blocks.ofCell().length];
-
-        for (int i = 0; i < chosen.length; i++)
-        {
-            chosen[i] = keeps(chains, blocks.all().get(i));
-        }
-
-        for (int cell = 0; cell < kept.length; cell++)
-        {
-            kept[cell] = chosen[blocks.ofCell()[cell]];
-        }
-
-        return kept;
-    }
-
-    private static boolean keeps(Chains chains, GeometryBlock block)
-    {
-        for (MeshDeform deform : chains.asked().get(block.bone()))
-        {
-            if (deform.choosesBlocks() && !deform.keeps(block, chains.deforms().apply(block.bone())))
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 }
