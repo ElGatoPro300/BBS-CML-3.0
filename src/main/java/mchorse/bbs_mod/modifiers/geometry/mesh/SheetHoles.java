@@ -16,7 +16,7 @@ public record SheetHoles(float[] xs, float[] ys, boolean[] kept)
     /** Keeps the last ones of a form: the pattern is stuck to it, or to what it is stuck to, and is the same in all the poses. */
     public static final class Known
     {
-        private static final int MOST = 32;
+        private static final int MOST = 128;
 
         private final Map<GeometryKey, SheetHoles> known = new LinkedHashMap<>(MOST, 0.75F, true)
         {

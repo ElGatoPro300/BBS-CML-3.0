@@ -26,6 +26,8 @@ import java.util.function.UnaryOperator;
 public final class LimbMeshes
 {
     private static final int MAX_SHAPES = 16;
+    /** The same for the ones that serve for every pose: there is one for each copy of a form. */
+    private static final int MAX_LASTING = 64;
 
     private final BentLimbCache bends = new BentLimbCache();
     private final UnaryOperator<String> names;
@@ -89,6 +91,24 @@ public final class LimbMeshes
             return faces;
         }
 
+        /** @return a new shape, or the one of its kind used longest ago when there are too many: the ones of a pose do not take the place of the ones that last */
+        private DeformedLimb free(boolean lasting)
+        {
+            int count = 0;
+            int last = -1;
+
+            for (int i = 0; i < this.shapes.size(); i++)
+            {
+                if (this.shapes.get(i).isLasting() == lasting)
+                {
+                    count += 1;
+                    last = i;
+                }
+            }
+
+            return count < (lasting ? MAX_LASTING : MAX_SHAPES) ? new DeformedLimb() : this.shapes.remove(last);
+        }
+
         private LimbMesh shape(GeometryMesh faces, BoneDeform deform)
         {
             /* The faces say how the joint is */
@@ -106,7 +126,7 @@ public final class LimbMeshes
                 }
             }
 
-            DeformedLimb shape = this.shapes.size() < MAX_SHAPES ? new DeformedLimb() : this.shapes.remove(this.shapes.size() - 1);
+            DeformedLimb shape = this.free(deform.isStill());
 
             shape.deform(faces, key, deform);
             this.shapes.add(0, shape);

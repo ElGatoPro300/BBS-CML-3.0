@@ -17,8 +17,13 @@ public final class GeometryQuadMesh
     private static final int TRIANGLES = CORNERS.length;
     /** How many cuts are kept: the copies of a form are drawn one after another, each one with the cut of its own moment. */
     public static final int MAX_CUTS = 8;
-    /** The same for what a deform leaves of them, which serves for the next frame when the pose has nothing to do with it. */
-    public static final int MAX_RUNS = 8;
+    /** The same for what a deform leaves of them in one pose, which only serves for the other passes of the frame. */
+    private static final int MAX_POSED = 8;
+    /**
+     * How many cells there can be in all the ones that serve for every pose (128 bytes each). There is one for each copy of the form, and they go by their size and not by their number: with one
+     * less than the copies, each one would take the place of the next and none would ever be found.
+     */
+    private static final int MAX_CELLS = 524288;
 
     private final int quads;
     /** Cut into as many parts as the detail of the settings lets it. */
@@ -34,13 +39,27 @@ public final class GeometryQuadMesh
         private final GeometryDriver.Moved moved;
         /** The first cell of each quad, and the end of the last one. */
         private final int[] cells;
+        /** Whether it serves for every pose. */
+        private final boolean lasting;
+        /** How many cells are drawn. */
+        private final int size;
 
-        private Run(GeometryMesh mesh, int quads, GeometryKey key, BoneDeform deform)
+        private Run(GeometryMesh mesh, int quads, GeometryKey key, BoneDeform deform, boolean lasting)
         {
             this.mesh = mesh;
             this.key = key;
             this.moved = GeometryDriver.run(mesh, GeometryDriver.Chains.of(mesh.bones(), (bone) -> deform), null);
             this.cells = this.moved.rest().quads(quads);
+            this.lasting = lasting;
+
+            int size = this.moved.kept() == null ? this.moved.rest().cut().cellCount() : 0;
+
+            for (int cell = 0; this.moved.kept() != null && cell < this.moved.kept().length; cell++)
+            {
+                size += this.moved.kept()[cell] ? 1 : 0;
+            }
+
+            this.size = size;
         }
 
         /** Adds the quads for what is stuck to them. */
@@ -165,7 +184,8 @@ public final class GeometryQuadMesh
     public Run run(BoneDeform deform)
     {
         /* Something that hangs from a limb goes back with its joint, which only the pose tells */
-        GeometryKey key = deform.body().rest() == null ? deform.still() : deform.key();
+        boolean lasting = deform.body().rest() == null && deform.isStill();
+        GeometryKey key = lasting ? deform.still() : deform.key();
         Run run = null;
 
         for (int i = 0; i < this.runs.size() && run == null; i++)
@@ -182,16 +202,41 @@ public final class GeometryQuadMesh
                 this.mesh = create(this.mesh.bone(0), this.mesh.positions(), this.mesh.normals(), this.mesh.uvs(), mostParts);
             }
 
-            run = new Run(this.mesh, this.quads, key, deform);
+            run = new Run(this.mesh, this.quads, key, deform, lasting);
         }
 
         this.runs.add(0, run);
 
-        if (this.runs.size() > MAX_RUNS)
-        {
-            this.runs.remove(MAX_RUNS);
-        }
+        this.forget();
 
         return run;
+    }
+
+    /** Lets go the ones used longest ago, each kind by itself: the ones of a pose are others in every frame, and would take the place of the ones that last. */
+    private void forget()
+    {
+        int posed = 0;
+        int cells = 0;
+
+        for (int i = 0; i < this.runs.size(); i++)
+        {
+            Run run = this.runs.get(i);
+
+            posed += run.lasting ? 0 : 1;
+            cells += run.lasting ? run.size : 0;
+
+            if (i > 0 && (run.lasting ? cells > MAX_CELLS : posed > MAX_POSED))
+            {
+                this.runs.remove(i);
+                i -= 1;
+                cells -= run.lasting ? run.size : 0;
+            }
+        }
+    }
+
+    /** Whether a run is still kept, for who keeps something made of it. */
+    public boolean has(Run run)
+    {
+        return this.runs.contains(run);
     }
 }

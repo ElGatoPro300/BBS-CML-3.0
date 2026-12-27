@@ -12,7 +12,9 @@ import org.joml.Vector3f;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The faces of some baked buffers, for the geometry modifiers to move their points. It gives buffers of the same kind, so whoever draws them does not have to
@@ -30,8 +32,8 @@ public final class BakedFaces
     private final List<BakedBuffer> buffers;
     private final GeometryQuadMesh mesh;
     private GeometryQuadMesh.Run last;
-    /** What the last runs left, from the one used last to the one used longest ago. */
-    private final List<Kept> kept = new ArrayList<>();
+    /** What each run left, for as long as the run is kept. */
+    private final Map<GeometryQuadMesh.Run, Moved> kept = new IdentityHashMap<>();
     /** From the one used last to the one used longest ago. */
     private final List<Whole> wholes = new ArrayList<>();
 
@@ -92,9 +94,6 @@ public final class BakedFaces
      * @param normals where its normal is
      */
     private record Whole(Object cut, List<BakedBuffer> buffers, List<int[]> first, List<int[]> places, List<int[]> normals)
-    {}
-
-    private record Kept(GeometryQuadMesh.Run run, Moved moved)
     {}
 
     /** Writes the cells of the quads of a buffer, which grows as they are cut. */
@@ -231,14 +230,11 @@ public final class BakedFaces
 
         this.last = run;
 
-        for (int i = 0; i < this.kept.size(); i++)
-        {
-            if (this.kept.get(i).run() == run)
-            {
-                this.kept.add(0, this.kept.remove(i));
+        Moved known = this.kept.get(run);
 
-                return this.kept.get(0).moved();
-            }
+        if (known != null)
+        {
+            return known;
         }
 
         Whole whole = this.wholeOf(run);
@@ -255,14 +251,12 @@ public final class BakedFaces
             quad += start.length - 1;
         }
 
-        this.kept.add(0, new Kept(run, new Moved(moved, starts)));
+        known = new Moved(moved, starts);
 
-        if (this.kept.size() > GeometryQuadMesh.MAX_RUNS)
-        {
-            this.kept.remove(GeometryQuadMesh.MAX_RUNS);
-        }
+        this.kept.keySet().removeIf((each) -> !this.mesh.has(each));
+        this.kept.put(run, known);
 
-        return this.kept.get(0).moved();
+        return known;
     }
 
     private Whole wholeOf(GeometryQuadMesh.Run run)

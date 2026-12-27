@@ -15,6 +15,8 @@ final class DeformedLimb extends LimbMesh
     /** What it was made of. The faces are the ones of an angle of the joint and of some shape keys, so they say both. */
     private GeometryMesh source;
     private GeometryKey key;
+    /** Whether it serves for every pose. */
+    private boolean lasting;
     private DeformedMesh mesh;
     private final List<int[]> pieces = new ArrayList<>();
 
@@ -23,10 +25,16 @@ final class DeformedLimb extends LimbMesh
         return this.source == source && this.key.equals(key);
     }
 
+    boolean isLasting()
+    {
+        return this.lasting;
+    }
+
     void deform(GeometryMesh source, GeometryKey key, BoneDeform deform)
     {
         this.source = source;
         this.key = key;
+        this.lasting = deform.isStill();
         this.mesh = GeometryDriver.run(source, deform);
         this.positions = this.mesh.positions();
         this.normals = this.mesh.normals();

@@ -2308,7 +2308,7 @@ Measured out of the game with the values of the film of the user, 6 copies, in e
 
 **Checked:** the same holes in 1.4 million places of the image and in all the faces; in Simple the points are the same, and in Curved they are 0.009 blocks away on average and 0.036 at most, as the curve is the one of the form with no dissolve. 700 random meshes with triangles: no point of an edge is more than 0.000005 blocks away from the line both faces have.
 
-**Limits:** a curved structure that dissolves is still written twice by the processor for each see-through copy (its cells are some 38,000 vertices for each one), as it is another in each frame. A dissolve of the end of the smear chooses its blocks again in each frame. The limbs of few cells and the skinned models (BOBJ) go as before.
+**Limits:** a curved structure that dissolves is still written twice by the processor for each see-through copy (its cells are some 38,000 vertices for each one), as it is another in each frame. That is most of what is left in Curved, and it is not in the table (57.9). A dissolve of the end of the smear chooses its blocks again in each frame. The limbs of few cells and the skinned models (BOBJ) go as before.
 
 **To see in the game**
 
@@ -2316,3 +2316,35 @@ Measured out of the game with the values of the film of the user, 6 copies, in e
 - [ ] The image on the face in a copy that dissolves: its holes are over the ones of the face, also with the image turned.
 - [ ] Curved with holes on a body and on a tree: nothing opens between two faces. The same with a joint that bends, and with the ragged end.
 - [ ] A text, a billboard with a curve and a fluid, with copies that dissolve.
+
+### 57.9 More than 8 copies ✅, and the dissolve as a texture (looked into) (2026-12-27)
+
+The user: with 16 copies it is still slow. Would it be better to dissolve the pixels of the texture, as the Texture Transition does, and not to leave faces out?
+
+**Why 16 copies were slow: a limit of 57.7.** Only 8 results of a structure were kept, so from 9 copies on each one took the place of the next, and all of them were worked out again in each frame. As none lasted for two frames, none got to the graphics card either.
+
+- The ones that serve for every pose are kept by their size (`GeometryQuadMesh.MAX_CELLS`, 64 MB of vertices for each structure) and apart from the ones of a pose, which are others in each frame. A limb keeps 64 of them (16 before, with the ones of a pose among them), and an image 128.
+- Simple, 16 copies, the tree: 9.0 ms before, 0.14 now, with the same points. 32 copies: 0.28 ms.
+
+**The dissolve as a texture.** D-SF33 left it out because the direction of a smear changes in each frame, so it needs a new texture each time. That goes for the end of a smear. **It does not go for the dissolve of the copies**, whose holes are always the same: one texture for each copy would do. Measured by drawing 16 copies of a tree of 60 blocks, see-through and with their depth, in a hidden window (RTX 3060):
+
+| | Each frame |
+|---|---|
+| Holes written by the processor (Simple with more than 8 copies until now, and Curved always) | 62 ms |
+| Holes kept in the graphics card (Simple now) | 1.7 ms |
+| The whole tree with a texture that has the holes | 0.7 ms |
+| The same, written in each frame, as a curve needs | 2.9 ms |
+
+| Where | Is it worth it? |
+|---|---|
+| **Structures in Curved** | **Yes.** With 16 copies, 62 to 2.9 ms to draw, and near 9 to 1 ms to work out |
+| Structures in Simple | No: 1 ms less |
+| Models | No. The holes leave out the clear cubes of the skin too: `steve_bends_3d` has 9,000 vertices for each copy, and 59,000 whole. Two limbs that share a part of the skin would have the same holes |
+| An image that changes (a framebuffer, a video) | No: it would need a new texture in each frame |
+| Items, armor, mobs | No: each one shares its texture with others |
+
+**What it would take (not written):** the blocks share the atlas of the game, so a structure needs a texture of its own with the tile of each of its faces, and the holes of each copy on it: some 370 KB for each copy of that tree with tiles of 16 pixels. To be decided then: the animated tiles, the packs with bigger tiles, the normal and specular maps of a shader pack, and from which size on it goes back to the faces.
+
+**To see in the game**
+
+- [ ] The film of the user with 9, 16 and 30 copies that dissolve, in Simple.

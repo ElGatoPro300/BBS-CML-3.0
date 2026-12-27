@@ -11,8 +11,8 @@ import java.util.function.Supplier;
 /** A mesh with one of its cuts, before anything is moved: where its points are, how they are lit and where they are on the texture. Zero-UI. */
 final class CutRest
 {
-    /** As many as copies of a form there usually are. */
-    private static final int MOST_KEPT = 16;
+    /** More than the copies of a form there usually are: with fewer, each one would take the place of the next. */
+    private static final int MOST_KEPT = 64;
 
     private final GeometryMesh mesh;
     private final CutMesh cut;
