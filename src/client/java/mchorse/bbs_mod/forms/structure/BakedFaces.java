@@ -34,6 +34,8 @@ public final class BakedFaces
     private GeometryQuadMesh.Run last;
     /** What each run left, for as long as the run is kept. */
     private final Map<GeometryQuadMesh.Run, Moved> kept = new IdentityHashMap<>();
+    /** The holes of the runs that only leave out blocks, the same. */
+    private final Map<GeometryQuadMesh.Run, HoleMask> masks = new IdentityHashMap<>();
     /** From the one used last to the one used longest ago. */
     private final List<Whole> wholes = new ArrayList<>();
 
@@ -48,11 +50,32 @@ public final class BakedFaces
         private final List<int[]> starts;
         /** The structure as if it was baked like this, once somebody asks for it ({@link BakedStructure#cut}). */
         BakedStructure.Cut cut;
+        /** Where each vertex is on the mask of its holes, for each buffer, or {@code null} when they have none. */
+        private final List<int[]> spots;
+        private final HoleMask mask;
 
         private Moved(List<BakedBuffer> buffers, List<int[]> starts)
         {
+            this(buffers, starts, null, null);
+        }
+
+        private Moved(List<BakedBuffer> buffers, List<int[]> starts, List<int[]> spots, HoleMask mask)
+        {
             this.buffers = buffers;
             this.starts = starts;
+            this.spots = spots;
+            this.mask = mask;
+        }
+
+        /** @return the holes to draw it with, which are not left out of the buffers, or {@code null} */
+        HoleMask mask()
+        {
+            return this.mask;
+        }
+
+        int[] spotsOf(int buffer)
+        {
+            return this.spots == null ? null : this.spots.get(buffer);
         }
 
         public List<BakedBuffer> buffers()
@@ -92,8 +115,9 @@ public final class BakedFaces
      * @param first the first vertex of each cell in its buffer, and after them the end of the last one; two cells have the same when the first of them has no area
      * @param places  where the place of each vertex is among the ones of a run
      * @param normals where its normal is
+     * @param along   where each vertex is on its quad, from the first corner to the second one and from that to the third: two numbers from 0 to 1
      */
-    private record Whole(Object cut, List<BakedBuffer> buffers, List<int[]> first, List<int[]> places, List<int[]> normals)
+    private record Whole(Object cut, List<BakedBuffer> buffers, List<int[]> first, List<int[]> places, List<int[]> normals, List<float[]> along)
     {}
 
     /** Writes the cells of the quads of a buffer, which grows as they are cut. */
@@ -259,6 +283,72 @@ public final class BakedFaces
         return known;
     }
 
+    /**
+     * The same with the holes apart: the faces are only cut as much as their shape needs, and what is left out of them is on a mask.
+     *
+     * @return {@code null} when the holes are not the same ones in every pose, or nothing moves the points
+     */
+    Moved masked(GeometryStream stream, BoneDeform deform)
+    {
+        BoneDeform holes = deform.holes();
+        BoneDeform shape = holes == null ? null : deform.shape();
+
+        if (shape == null || !shape.moves())
+        {
+            return null;
+        }
+
+        GeometryQuadMesh.Run left = this.mesh.run(holes);
+
+        if (left.holes() == null)
+        {
+            return null;
+        }
+
+        Moved moved = this.run(shape);
+        Whole whole = this.wholeOf(this.last);
+        List<int[]> spots = new ArrayList<>();
+        int quad = 0;
+
+        for (int i = 0; i < this.buffers.size(); i++)
+        {
+            int[] starts = moved.starts.get(i);
+            int[] spot = new int[starts[starts.length - 1]];
+
+            for (int each = 0; each < starts.length - 1; each++, quad++)
+            {
+                for (int vertex = starts[each]; vertex < starts[each + 1]; vertex++)
+                {
+                    spot[vertex] = left.holes().spot(quad, whole.along().get(i)[vertex * 2], whole.along().get(i)[vertex * 2 + 1]);
+                }
+            }
+
+            spots.add(spot);
+        }
+
+        /* What is stuck to them needs to know which faces are there, and only then they are cut */
+        stream.note(this, (surface) -> this.mesh.run(deform).addTo(surface, deform.toRoot()));
+
+        return new Moved(moved.buffers, moved.starts, spots, this.maskOf(left));
+    }
+
+    private HoleMask maskOf(GeometryQuadMesh.Run holes)
+    {
+        this.masks.entrySet().removeIf((entry) ->
+        {
+            boolean gone = !this.mesh.has(entry.getKey());
+
+            if (gone)
+            {
+                entry.getValue().delete();
+            }
+
+            return gone;
+        });
+
+        return this.masks.computeIfAbsent(holes, (run) -> new HoleMask(run.holes()));
+    }
+
     private Whole wholeOf(GeometryQuadMesh.Run run)
     {
         Whole known = null;
@@ -284,6 +374,7 @@ public final class BakedFaces
         List<int[]> first = new ArrayList<>();
         List<int[]> places = new ArrayList<>();
         List<int[]> normals = new ArrayList<>();
+        List<float[]> alongs = new ArrayList<>();
         int before = 0;
 
         for (BakedBuffer buffer : this.buffers)
@@ -294,6 +385,13 @@ public final class BakedFaces
             Writer writer = buffer == null ? null : new Writer(buffer);
             int[] place = new int[(at.length - 1) * 4];
             int[] normal = new int[place.length];
+            float[] along = new float[place.length * 2];
+            QuadSink sink = (x, y, z, normalX, normalY, normalZ, weights) ->
+            {
+                along[writer.count * 2] = weights[1] + weights[2];
+                along[writer.count * 2 + 1] = weights[2] + weights[3];
+                writer.corner(x, y, z, normalX, normalY, normalZ, weights);
+            };
 
             for (int quad = 0; quad < quads; quad++)
             {
@@ -301,7 +399,7 @@ public final class BakedFaces
 
                 for (int cell = run.cell(before + quad); cell < run.cell(before + quad + 1); cell++)
                 {
-                    run.writeRest(cell, writer, place, normal, writer.count);
+                    run.writeRest(cell, sink, place, normal, writer.count);
                     at[cell - cells + 1] = writer.count;
                 }
             }
@@ -310,10 +408,11 @@ public final class BakedFaces
             first.add(at);
             places.add(place);
             normals.add(normal);
+            alongs.add(along);
             before += quads;
         }
 
-        return new Whole(run.cut(), whole, first, places, normals);
+        return new Whole(run.cut(), whole, first, places, normals, alongs);
     }
 
     /** Writes where a corner is, in a vertex that has everything else. */

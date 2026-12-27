@@ -24,6 +24,8 @@ uniform vec3 Light1_Direction;
 uniform float Unlit;
 /* 1 for geometry whose vertex colors already carry the diffuse shade of the block (a structure): the lightmap stays, the diffuse is not applied a second time */
 uniform float NoDiffuse;
+/* 1 for a structure whose holes are on a picture (see HoleMask): the overlay is where the vertex is on it, in sixteenths of a texel */
+uniform int HoleMask;
 
 out vec3 bbsColorViewPosition;
 /* The normal of the vertex in the space the model is drawn in; in the fill of a framebuffer form that is the view space of its buffer (see FramebufferEmission) */
@@ -34,6 +36,7 @@ out vec4 lightMapColor;
 out vec4 overlayColor;
 out vec2 texCoord0;
 out vec4 normal;
+out vec2 bbsHoleSpot;
 
 void main()
 {
@@ -62,7 +65,9 @@ void main()
         lightMapColor = texelFetch(Sampler2, UV2 / 16, 0);
     }
 
-    overlayColor = texelFetch(Sampler1, UV1, 0);
+    /* With no overlay of its own it has the one that changes nothing */
+    overlayColor = texelFetch(Sampler1, HoleMask != 0 ? ivec2(0, 10) : UV1, 0);
+    bbsHoleSpot = vec2(UV1) / 16.0;
     texCoord0 = UV0;
     normal = ProjMat * ModelViewMat * vec4(Normal, 0.0);
 }

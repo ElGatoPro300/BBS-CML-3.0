@@ -43,6 +43,7 @@ public final class GeometryQuadMesh
         private final boolean lasting;
         /** How many cells are drawn. */
         private final int size;
+        private QuadHoles holes;
 
         private Run(GeometryMesh mesh, int quads, GeometryKey key, BoneDeform deform, boolean lasting)
         {
@@ -84,6 +85,17 @@ public final class GeometryQuadMesh
         public int cell(int quad)
         {
             return this.cells[quad];
+        }
+
+        /** @return what is left out as a picture, or {@code null} when nothing is or there are too many quads */
+        public QuadHoles holes()
+        {
+            if (this.holes == null && this.moved.kept() != null)
+            {
+                this.holes = QuadHoles.of(this.moved.rest().cut(), this.cells, this.moved.kept());
+            }
+
+            return this.holes;
         }
 
         /** Whether a cell is not left out. */

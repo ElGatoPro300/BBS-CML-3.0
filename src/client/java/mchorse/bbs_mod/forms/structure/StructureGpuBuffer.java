@@ -263,7 +263,13 @@ public class StructureGpuBuffer
     /** Whether what is drawn now goes as the game draws it: a shader pack has vertices of its own, and what moves the points, fills a framebuffer or takes an outline needs to see them. */
     public static boolean canBeUsed()
     {
-        return FormUtilsClient.getProvider().getStream() == null && !BBSRendering.isIrisShadersEnabled() && !FramebufferEmission.filling() && !ModelOutlineRenderer.get().isActive();
+        return FormUtilsClient.getProvider().getStream() == null && isPlain();
+    }
+
+    /** The same, also for what moves the points. */
+    static boolean isPlain()
+    {
+        return !BBSRendering.isIrisShadersEnabled() && !FramebufferEmission.filling() && !ModelOutlineRenderer.get().isActive();
     }
 
     /** The program of the mod turns the normals by itself. */

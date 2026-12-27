@@ -261,6 +261,14 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             return;
         }
 
+        GlintTable glint = plain ? GlintModifierPlans.bodyTableOf(this.form) : null;
+
+        /* The glint is drawn over the same faces later, so with one they are the ones that are left */
+        if (plain && (glint == null || glint.isEmpty()) && this.baked.drawMasked(stack.peek(), consumers, illumination, shade.getARGBColor(), filter))
+        {
+            return;
+        }
+
         /* A glow inside a framebuffer form: its brightness past 1 does not fit in the color of a vertex (a byte a channel), so the vertices carry the unit color and the program multiplies the gain back */
         float effectGain = effect != null && FramebufferEmission.filling() ? MobPackColorPass.gainOf(shade) : 1F;
 

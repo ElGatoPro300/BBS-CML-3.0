@@ -48,6 +48,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * BakedStructure
@@ -409,18 +410,76 @@ public class BakedStructure
         }
     }
 
-    private BakedFaces.Moved move(GeometryStream stream, BoneDeform deform)
+    /** The same for one that is not see-through. */
+    public boolean drawMasked(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, int contextLight, int tint, StructureFilter filter)
+    {
+        return this.masking(entry, consumers, (mask) ->
+        {
+            CustomVertexConsumerProvider.hijackVertexFormat((layer) -> mask.begin());
+
+            try
+            {
+                this.render(entry, consumers, contextLight, tint, false, filter);
+                consumers.draw();
+            }
+            finally
+            {
+                CustomVertexConsumerProvider.clearRunnables();
+            }
+        });
+    }
+
+    private BakedFaces faces()
     {
         if (this.faces == null)
         {
             this.faces = new BakedFaces(this.layers.stream().map((baked) -> baked.layer().getDrawMode() == VertexFormat.DrawMode.QUADS ? new BakedBuffer(baked.data(), baked.vertexCount()) : null).toList());
         }
 
-        BakedFaces.Moved moved = this.faces.run(deform);
+        return this.faces;
+    }
+
+    private BakedFaces.Moved move(GeometryStream stream, BoneDeform deform)
+    {
+        BakedFaces.Moved moved = this.faces().run(deform);
 
         this.faces.note(stream, deform);
 
         return moved;
+    }
+
+    /**
+     * Runs a draw of the structure with its points where the geometry modifiers leave them and the holes of a dissolve on a mask, which is much less to write than the blocks that are left.
+     *
+     * @param draw draws it, with the mask set for all its layers
+     * @return whether it was run: not when something needs the blocks themselves, or the holes change with the pose
+     */
+    boolean masking(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, Consumer<HoleMask> draw)
+    {
+        GeometryStream stream = consumers.getStream();
+        BoneDeform deform = stream == null || !this.isMadeOfQuads() || !StructureGpuBuffer.isPlain() ? null : stream.within(entry.getPositionMatrix());
+        BakedFaces.Moved masked = deform == null ? null : this.faces().masked(stream, deform);
+
+        if (masked == null)
+        {
+            return false;
+        }
+
+        BakedFaces.Moved previous = this.moved;
+
+        this.moved = masked;
+
+        try
+        {
+            consumers.deforming(null, () -> draw.accept(masked.mask()));
+        }
+        finally
+        {
+            this.moved = previous;
+            masked.mask().finish();
+        }
+
+        return true;
     }
 
     /** @return what a stream leaves of the structure, to be drawn without it, or {@code null} when it does more than leaving out blocks that are always the same */
@@ -766,10 +825,11 @@ public class BakedStructure
             cuts.pieces((this.moved.startOf(layer, quad + 4) - this.moved.startOf(layer, quad)) / 4);
         }
 
-        replay(out, now == null ? this.layers.get(layer).data() : now.data(), pose, normalMatrix, contextBlock, contextSky, tint, picking, skyOccluded, start, end - start);
+        replay(out, now == null ? this.layers.get(layer).data() : now.data(), pose, normalMatrix, contextBlock, contextSky, tint, picking, skyOccluded, now == null ? null : this.moved.spotsOf(layer), start, end - start);
     }
 
-    private static void replay(VertexConsumer out, ByteBuffer buf, Matrix4f pose, Matrix3f normalMatrix, int contextBlock, int contextSky, int tint, boolean picking, boolean skyOccluded, int first, int count)
+    /** @param spots where each vertex is on the mask of its holes ({@link HoleMask}), or {@code null} for none */
+    private static void replay(VertexConsumer out, ByteBuffer buf, Matrix4f pose, Matrix3f normalMatrix, int contextBlock, int contextSky, int tint, boolean picking, boolean skyOccluded, int[] spots, int first, int count)
     {
         Vector4f position = new Vector4f();
         Vector3f normal = new Vector3f();
@@ -805,7 +865,7 @@ public class BakedStructure
             int lightV = picking ? 0 : (skyOccluded ? Math.min(bakedSky, contextSky) : contextSky);
 
             emitVertex(out, position.x, position.y, position.z, r, g, b, a, u, v,
-                OverlayTexture.DEFAULT_UV, lightU, lightV, normal.x, normal.y, normal.z);
+                spots == null ? OverlayTexture.DEFAULT_UV : spots[i], lightU, lightV, normal.x, normal.y, normal.z);
         }
     }
 

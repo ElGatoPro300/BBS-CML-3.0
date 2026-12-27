@@ -120,7 +120,7 @@ Motion Lines reads the shared source instead and gives the same picture when scr
 | D-SF30 | **The pivot of a limb that turns does not move**, in Simple nor in Curved: a smear never takes a limb off its joint. |
 | D-SF31 | **Each limb can have its own values**, as variables by limb (`limb.<bone>.amount`), as the Shake and the Array have. Until then only its weight is its own (section 25). |
 | D-SF32 | **A guided menu makes a Smear by limb**: the author marks bones, and it creates or changes the Smear, the Variables modifier and its rules. What it makes are ordinary modifiers, so it also shows how Variables works. It starts in Simple (section 25). |
-| D-SF33 | **The dissolve leaves faces out in every form**, and does not paint the texture as the Texture Transition does. Looked at again on 2026-12-24: painting would give finer pixels in HD textures and a glowing edge, but a texture for each copy and frame, and nothing in the items, the armor and the outline. With it the glowing edge stays out too. |
+| D-SF33 | **The dissolve leaves faces out in every form**, and does not paint the texture as the Texture Transition does. Looked at again on 2026-12-24: painting would give finer pixels in HD textures and a glowing edge, but a texture for each copy and frame, and nothing in the items, the armor and the outline. With it the glowing edge stays out too. **One exception:** the dissolve of the copies on a structure in Curved, whose holes never change (57.10). |
 | D-SF34 | **The bigger a form is, the bigger the pixels it dissolves in**: as many as fit in about 32,768 cells. A block goes texel by texel; from some 8,000 faces on, whole faces go. |
 | D-SF35 | **The copies of a smear are a Trail made by a guided menu**, *Smear with copies*, with ordinary modifiers linked by variables. The Smear draws no copies itself. It was left out on 2026-12-23, as it was not clear how it would fit, and asked for again on 2026-12-25 (section 47). |
 | D-SF36 | **Smear by limb becomes an icon in the header of the Smear, as an experiment.** Its use is real but uncommon, so it gives its place in the panel to the copies. If it proves useful, other modifiers can have it; if not, it goes (section 47.1). |
@@ -2343,8 +2343,45 @@ The user: with 16 copies it is still slow. Would it be better to dissolve the pi
 | An image that changes (a framebuffer, a video) | No: it would need a new texture in each frame |
 | Items, armor, mobs | No: each one shares its texture with others |
 
-**What it would take (not written):** the blocks share the atlas of the game, so a structure needs a texture of its own with the tile of each of its faces, and the holes of each copy on it: some 370 KB for each copy of that tree with tiles of 16 pixels. To be decided then: the animated tiles, the packs with bigger tiles, the normal and specular maps of a shader pack, and from which size on it goes back to the faces.
+**What a texture of its own would take** (57.10 does it in another way): the blocks share the atlas of the game, so a structure needs a texture of its own with the tile of each of its faces, and the holes of each copy on it: some 370 KB for each copy of that tree with tiles of 16 pixels. To be decided then: the animated tiles, the packs with bigger tiles, the normal and specular maps of a shader pack, and from which size on it goes back to the faces.
 
 **To see in the game**
 
 - [ ] The film of the user with 9, 16 and 30 copies that dissolve, in Simple.
+
+### 57.10 The holes of a curved structure on a mask ✅ (2026-12-27)
+
+The idea of the user from 57.9, where it was worth it: a structure in Curved with copies that dissolve is drawn whole, and its holes are pixels that are not painted.
+
+**A mask, and not a texture of its own.** The blocks keep the atlas of the game, and a second small picture says where the holes are, with one texel for each block of the dissolve. So the animated tiles and the packs with bigger tiles have nothing to be solved, and it takes less memory.
+
+- `QuadHoles` makes the picture out of the very cells that were left out before, so the holes are the same ones. Each face has a tile; a sloped one (water) goes as two triangles, whose blocks do not follow its sides, and has 64 texels along each side.
+- `HoleMask` has it in the graphics card, one for each copy, for as long as its cells are kept. A vertex says where it is on it in the place of the overlay, which a structure does not use. `model.fsh` leaves out the pixel.
+- `BoneDeform#holes` and `#shape` take apart what dissolves from what moves. The faces are the ones of the copy with no dissolve (`BakedFaces#masked`).
+- What is stuck to the structure still sees which faces are there. The cells are only worked out for it if it asks.
+
+16 copies of a tree of 60 blocks in Curved, see-through and with their depth, in a hidden window (RTX 3060), in each frame:
+
+| | Work out | Draw | Vertices |
+|---|---|---|---|
+| Before | 10.5 ms | 56.4 ms | 683,804 |
+| Now | 1.2 ms | 7.0 ms | 92,160 |
+| With no dissolve | 0 ms (kept) | 6.6 ms | 92,160 |
+
+**Checked:** 921,414 cells of straight faces, all the same on the mask; in sloped faces 587 of 391,610 are not (0.15 %, the thinnest ones next to a corner). With hardly any curve the picture is the same but for 0.2 % of its pixels. With a strong one the edges of the shape move a little (up to 8 % of the pixels with straight blocks), as it is now the one of the copy with no dissolve.
+
+**Where it goes as before,** with the faces cut and left out:
+
+- **With a shader pack on.** The pack has its own programs, which know nothing of the mask.
+- With an outline, a glint, a colour effect, a filter of blocks, or inside a framebuffer form.
+- With the dissolve or the ragged end of the smear itself, whose holes change in each frame.
+- With so many faces that the picture would pass 2,047 texels along a side.
+
+A structure keeps up to 524,288 cells among all its copies: near 48 copies of that tree, or 16 of one three times as big. From there on they are worked out again in each frame.
+
+**To see in the game**
+
+- [ ] The film of the user in Curved with 6, 16 and 30 copies that dissolve, with no shader pack.
+- [ ] The light and the colours of the tree are the same with the dissolve at 0 and just over it, in an opaque copy and in a see-through one.
+- [ ] A structure with water, glass, a chest and a sign, in Curved with copies that dissolve.
+- [ ] A shader pack turned on and off while it is there.

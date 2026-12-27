@@ -140,6 +140,29 @@ public record BoneDeform(GeometryChain chain, Matrix4f toRoot, Matrix4f toBody, 
         return pattern == null ? this.key : pattern;
     }
 
+    private static boolean isHoles(GeometryDeform deform)
+    {
+        return deform instanceof MeshDeform mesh && mesh.choosesBlocks() && mesh.matrix() != null && (mesh.matrix().properties() & Matrix4f.PROPERTY_IDENTITY) != 0;
+    }
+
+    /**
+     * The part of it that only leaves out blocks, the same ones in every pose, for who can do that apart from moving the faces ({@link #shape}).
+     *
+     * @return {@code null} when there is none, or something else leaves out blocks too
+     */
+    public BoneDeform holes()
+    {
+        boolean apart = this.body.rest() == null && this.chain.deforms().stream().allMatch((deform) -> !(deform instanceof MeshDeform mesh) || !mesh.choosesBlocks() || isHoles(deform));
+
+        return apart && this.pattern() != null ? of(this.chain.only(BoneDeform::isHoles), this.toRoot, this.body) : null;
+    }
+
+    /** @return the same without {@link #holes}, or {@code null} when nothing is left that needs the faces */
+    public BoneDeform shape()
+    {
+        return of(this.chain.only((deform) -> !isHoles(deform)), this.toRoot, this.body);
+    }
+
     /** Whether the points are moved. If not, only some cells are left out, and the matrix of the chain does the rest when it is drawn. */
     public boolean moves()
     {

@@ -9,6 +9,9 @@
 
 uniform sampler2D Sampler0;
 uniform int UseBodyMask;
+/* What a dissolve leaves out of a structure, and whether there is something (see HoleMask) */
+uniform sampler2D Sampler6;
+uniform int HoleMask;
 uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;
@@ -21,6 +24,7 @@ in vec4 overlayColor;
 in vec2 texCoord0;
 in vec4 normal;
 in vec3 bbsFillNormal;
+in vec2 bbsHoleSpot;
 
 layout(location = 0) out vec4 fragColor;
 /* The second attachment of a framebuffer form (see FramebufferEmission): the color of the albedo times its emission, and the emission as alpha (premultiplied, so a luminous paint or a glow drawn over it
@@ -49,6 +53,11 @@ uniform sampler2D Sampler4;
 
 void main()
 {
+    if (HoleMask != 0 && texelFetch(Sampler6, ivec2(bbsHoleSpot), 0).r < 0.5)
+    {
+        discard;
+    }
+
     float shown = bbsBodyMaskShown(UseBodyMask);
 
     if (shown <= 0.0)
