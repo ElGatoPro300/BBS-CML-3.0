@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.modifiers.geometry.CutQuads;
 
 import net.minecraft.client.renderer.rendertype.RenderType;
 
@@ -60,10 +61,12 @@ public class RenderLayerMixin
         GlintLayers.beginDraw(self);
         CustomVertexConsumerProvider.drawLayer(self);
 
+        CutQuads cuts = CutQuads.take((RenderType) (Object) this);
+
         /* The glint redraws are not part of the silhouette: their layers hold the glint of the form, not its geometry */
         if (!GlintContext.isActive())
         {
-            ModelOutlineRenderer.get().captureLayer(buffer);
+            ModelOutlineRenderer.get().captureLayer(buffer, cuts);
         }
     }
 

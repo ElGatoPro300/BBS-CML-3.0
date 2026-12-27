@@ -55,6 +55,13 @@ public final class RecordingTakes
         }
     }
 
+    /** The player is gone, and so is any take they had running. */
+    public synchronized void endAll(UUID player)
+    {
+        this.takes.values().forEach((film) -> film.remove(player));
+        this.takes.values().removeIf(Map::isEmpty);
+    }
+
     public synchronized void clear()
     {
         this.takes.clear();

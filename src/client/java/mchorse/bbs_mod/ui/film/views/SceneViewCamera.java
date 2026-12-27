@@ -6,11 +6,17 @@ import mchorse.bbs_mod.mixin.client.SecondaryCameraAccessor;
 
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 
 import org.joml.Matrix4f;
 
 final class SceneViewCamera extends Camera
 {
+    private static final float NEAR = 0.05F;
+
+    /** The projection of an orthographic view, or {@code null} for the one with perspective the game makes. */
+    private Matrix4f flat;
+
     void configure(Position pose)
     {
         Minecraft client = Minecraft.getInstance();
@@ -24,7 +30,8 @@ final class SceneViewCamera extends Camera
         this.setRotation(pose.angle.yaw - 180F, pose.angle.pitch);
     }
 
-    void configure(Position pose, int width, int height)
+    /** @param flat the distance of an orthographic view, 0 for one with perspective */
+    void configure(Position pose, int width, int height, float flat)
     {
         this.configure(pose);
         Minecraft client = Minecraft.getInstance();
@@ -35,9 +42,37 @@ final class SceneViewCamera extends Camera
             client.options.cloudRange().get() * 16F);
         access.bbs$setFov(pose.angle.fov);
         access.bbs$setDepthFar(far);
-        access.bbs$setupPerspective(0.05F, far, pose.angle.fov, width, height);
+        access.bbs$setupPerspective(NEAR, far, pose.angle.fov, width, height);
         Matrix4f projection = new Matrix4f();
-        access.bbs$getProjection().getMatrix(projection);
+
+        if (flat > 0F)
+        {
+            projection.set(FlatView.getProjection(pose.angle.fov, (float) width / height, flat, NEAR, far));
+            this.flat = projection;
+        }
+        else
+        {
+            access.bbs$getProjection().getMatrix(projection);
+            this.flat = null;
+        }
+
         access.bbs$prepareCullFrustum(SceneRenderBackend.cameraView(this, 0F), projection, this.position());
+    }
+
+    @Override
+    public void extractRenderState(CameraRenderState state, float delta)
+    {
+        super.extractRenderState(state, delta);
+
+        if (this.flat != null)
+        {
+            state.projectionMatrix.set(this.flat);
+        }
+    }
+
+    @Override
+    public Matrix4f getViewRotationProjectionMatrix(Matrix4f matrix)
+    {
+        return this.flat == null ? super.getViewRotationProjectionMatrix(matrix) : matrix.set(this.flat).mul(this.getViewRotationMatrix(new Matrix4f()));
     }
 }

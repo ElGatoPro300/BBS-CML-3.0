@@ -12,6 +12,8 @@ import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
+import mchorse.bbs_mod.utils.keyframes.curves.TransformChannelSampler;
+import mchorse.bbs_mod.utils.keyframes.curves.TransformKeys;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.keyframes.factories.Vector3fKeyframeFactory;
@@ -181,6 +183,13 @@ final class KeyframesOperations
             int existingIndex = channel.getKeyframes().indexOf(keyframe);
             int index = MathUtils.cycler(existingIndex + direction, channel.getAll());
             Keyframe nextKeyframe = channel.get(index);
+
+            /* The ones that are not on the graph are passed over */
+            for (int i = 0; i < channel.getKeyframes().size() && !graph.isShown(nextKeyframe); i++)
+            {
+                index = MathUtils.cycler(index + direction, channel.getAll());
+                nextKeyframe = channel.get(index);
+            }
 
             graph.clearSelection();
             graph.selectKeyframe(nextKeyframe);
@@ -358,6 +367,8 @@ final class KeyframesOperations
         this.scaleTicks.clear();
         this.scalingAnchor = Integer.MAX_VALUE;
         this.keyframes.setDragOrigin(context.mouseX, context.mouseY);
+        this.keyframes.cacheKeyframes();
+        this.keyframes.getGraph().beginMove();
 
         for (UIKeyframeSheet sheet : this.keyframes.getGraph().getSheets())
         {
@@ -367,8 +378,6 @@ final class KeyframesOperations
                 this.scalingAnchor = Math.min(this.scalingAnchor, keyframe.getTick());
             }
         }
-
-        this.keyframes.cacheKeyframes();
     }
 
     void finishScaling(boolean cancel)
@@ -387,11 +396,13 @@ final class KeyframesOperations
                 entry.getKey().setTick(entry.getValue(), false);
             }
 
+            this.keyframes.getGraph().finishMove();
             this.keyframes.discardKeyframeCache();
 
             return;
         }
 
+        this.keyframes.getGraph().finishMove();
         this.keyframes.notifyAfterBulkTickMutation();
         this.keyframes.submitKeyframes();
     }
@@ -456,27 +467,21 @@ final class KeyframesOperations
                         int times = (int) Math.max(1, Math.ceil((currentTick - mMax) / length));
                         float x = 0;
 
-                        current.selection.clear();
+                        List<Keyframe> stacked = new ArrayList<>();
 
                         for (int i = 0; i < times; i++)
                         {
                             for (Keyframe keyframe : selected)
                             {
                                 float tick = mMax + this.stackOffset + (keyframe.getTick() - mMin) + x;
-                                int index = current.channel.insert(
-                                    tick,
-                                    keyframe.getFactory().copy(keyframe.getValue()),
-                                    false
-                                );
-                                Keyframe kf = current.channel.get(index);
 
-                                kf.copy(keyframe);
-                                kf.setTick(tick);
-                                current.selection.add(index);
+                                stacked.add(TransformKeys.insertCopy(current.channel, this.keyframes.getGraph().toCopy(keyframe), tick));
                             }
 
                             x += length;
                         }
+
+                        current.rebindSelection(stacked);
                     }
                 });
             }
@@ -495,6 +500,8 @@ final class KeyframesOperations
     {
         this.runBulkTickMutation(() ->
         {
+            this.keyframes.getGraph().beginMove();
+
             for (UIKeyframeSheet sheet : this.keyframes.getGraph().getSheets())
             {
                 List<Keyframe> selected = sheet.selection.getSelected();
@@ -562,6 +569,44 @@ final class KeyframesOperations
         });
     }
 
+    /** Whether the selection has two keyframes or more of a track with rotations. */
+    @SuppressWarnings("rawtypes")
+    boolean canShortenRotations()
+    {
+        for (UIKeyframeSheet sheet : this.keyframes.getGraph().getSheets())
+        {
+            List<Keyframe> selected = sheet.selection.getSelected();
+
+            if (selected.size() >= 2 && TransformChannelSampler.isTransform(selected.get(0)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    void shortenRotations()
+    {
+        this.keyframes.cacheKeyframes();
+
+        for (UIKeyframeSheet sheet : this.keyframes.getGraph().getSheets())
+        {
+            List<Keyframe> selected = sheet.selection.getSelected();
+
+            if (selected.size() >= 2 && TransformChannelSampler.isTransform(selected.get(0)))
+            {
+                selected.sort((a, b) -> Float.compare(a.getTick(), b.getTick()));
+                TransformKeys.shortenRotations((List) selected);
+            }
+        }
+
+        this.keyframes.submitKeyframes();
+        this.keyframes.getGraph().pickSelected();
+        this.keyframes.triggerChange();
+    }
+
     private void runBulkTickMutation(Runnable mutation)
     {
         this.keyframes.cacheKeyframes();
@@ -570,6 +615,8 @@ final class KeyframesOperations
         {
             mutation.run();
         }
+
+        this.keyframes.getGraph().finishMove();
 
         this.keyframes.notifyAfterBulkTickMutation();
         this.keyframes.submitKeyframes();

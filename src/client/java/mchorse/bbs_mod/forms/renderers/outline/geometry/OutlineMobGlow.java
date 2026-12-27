@@ -10,6 +10,7 @@ import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -269,14 +270,15 @@ final class OutlineMobGlow
 
             for (OutlineMobCuboid.FlatFace face : cuboid.flat)
             {
-                OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, face.quadXY(), face.uvXY(), grow, alpha < 0.999F);
-                Matrix4f matrix = new Matrix4f(cuboid.matrix).mul(face.plane());
+                FlatMesh surface = cuboid.surface(face);
+                OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, surface, grow, OutlineMobWalls.isRing(surface, alpha));
+                Matrix4f matrix = cuboid.flatMatrix(face);
 
-                OutlineMobWalls.drawSheet(program, matrix, scope.toForm, shape.rects(), OutlineMobShells.SLAB, color, LightTexture.FULL_BRIGHT, true, false, null);
+                OutlineMobWalls.drawSheet(program, matrix, scope.toForm, surface.sheet(), shape.rects(), OutlineMobShells.SLAB, color, LightTexture.FULL_BRIGHT, true, false, null);
 
                 if (style.walls())
                 {
-                    OutlineMobWalls.draw(program, matrix, scope.toForm, shape.segments(), grow, color, LightTexture.FULL_BRIGHT, true, false, null);
+                    OutlineMobWalls.draw(program, matrix, scope.toForm, surface.sheet(), shape.segments(), surface.growZ(grow), color, LightTexture.FULL_BRIGHT, true, false, null);
                 }
             }
         }

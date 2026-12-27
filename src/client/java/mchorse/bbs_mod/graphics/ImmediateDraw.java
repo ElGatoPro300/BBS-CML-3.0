@@ -23,10 +23,15 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
+import org.lwjgl.system.MemoryUtil;
+
+import java.nio.IntBuffer;
 
 /** Immediate BBS geometry keeps the caller's framebuffer, viewport and texture bindings. */
 public final class ImmediateDraw
 {
+    private static final int[] QUAD = {0, 1, 2, 2, 3, 0};
+
     public static void draw(MeshData buffer, RenderPipeline pipeline)
     {
         draw(buffer, pipeline, BBSRendering.getImmediateProgram(pipeline));
@@ -128,6 +133,14 @@ public final class ImmediateDraw
     /** Retained layer geometry keeps the layer's atlas sampler as well as its texture. */
     public static void draw(Mesh mesh, RenderPipeline pipeline, GlProgram shader, Matrix4f modelView, RenderType layer)
     {
+        draw(mesh, pipeline, shader, modelView, layer, null);
+    }
+
+    /**
+     * @param runs for a mesh of quads, the order they are drawn in: the first vertex of each group and how many it has, one group after another. {@code null} leaves them in the one they have
+     */
+    public static void draw(Mesh mesh, RenderPipeline pipeline, GlProgram shader, Matrix4f modelView, RenderType layer, int[] runs)
+    {
         if (mesh.buffer == 0 || shader == null || shader == GlProgram.INVALID_PROGRAM)
         {
             return;
@@ -146,12 +159,59 @@ public final class ImmediateDraw
                 GL30.glBindVertexArray(vao);
                 GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, mesh.buffer);
                 bindAttributes(shader, mesh.parameters.format());
-                drawElements(mesh.parameters);
+
+                if (runs == null)
+                {
+                    drawElements(mesh.parameters);
+                }
+                else
+                {
+                    drawRuns(runs);
+                }
             }
             finally
             {
                 GL30.glDeleteVertexArrays(vao);
             }
+        }
+    }
+
+    private static void drawRuns(int[] runs)
+    {
+        int vertices = 0;
+
+        for (int run = 1; run < runs.length; run += 2)
+        {
+            vertices += runs[run];
+        }
+
+        IntBuffer indices = MemoryUtil.memAllocInt(vertices / 4 * QUAD.length);
+        int buffer = GL15.glGenBuffers();
+        int[] glintBlend = GlintModelPass.beforeDraw();
+
+        try
+        {
+            for (int run = 0; run < runs.length; run += 2)
+            {
+                for (int quad = runs[run]; quad < runs[run] + runs[run + 1]; quad += 4)
+                {
+                    for (int corner : QUAD)
+                    {
+                        indices.put(quad + corner);
+                    }
+                }
+            }
+
+            indices.flip();
+            GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, buffer);
+            GL15.glBufferData(GL15.GL_ELEMENT_ARRAY_BUFFER, indices, GL15.GL_STREAM_DRAW);
+            GL11.glDrawElements(GL11.GL_TRIANGLES, indices.limit(), GL11.GL_UNSIGNED_INT, 0L);
+        }
+        finally
+        {
+            GlintModelPass.afterDraw(glintBlend);
+            GL15.glDeleteBuffers(buffer);
+            MemoryUtil.memFree(indices);
         }
     }
 

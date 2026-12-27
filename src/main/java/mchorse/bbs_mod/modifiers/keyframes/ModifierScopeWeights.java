@@ -91,6 +91,22 @@ public final class ModifierScopeWeights
         return clamp01(ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, fallback));
     }
 
+    /** @return the scope of what works in one at a time: the stored one, or the one the keyed weights give when only one of them acts */
+    public static ModifierScope scope(ModifierKeyframeContext context, ModifierKeyframeMaps maps, String instanceId, float tick, ModifierTargetFilter filter)
+    {
+        ModifierScope stored = filter.getScope();
+
+        if (maps == null || context == ModifierKeyframeContext.FORM_DEFAULTS || stored != ModifierScope.FORM && stored != ModifierScope.LIMB)
+        {
+            return stored;
+        }
+
+        boolean form = resolveForm(context, maps, instanceId, tick, filter) > APPLY_EPSILON;
+        boolean limb = resolveLimb(context, maps, instanceId, tick, filter) > APPLY_EPSILON;
+
+        return form != limb ? limb ? ModifierScope.LIMB : ModifierScope.FORM : stored;
+    }
+
     public static float defaultFormWeight(ModifierTargetFilter filter)
     {
         if (filter == null)

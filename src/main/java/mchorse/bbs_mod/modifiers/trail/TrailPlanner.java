@@ -63,7 +63,7 @@ public final class TrailPlanner
         int count = copies + 1;
         List<CopyInstance> instances = new ArrayList<>(count);
 
-        instances.add(original(parent, count, tick));
+        instances.add(original(host == null ? "" : host.generatorId(), parent, count, tick));
 
         for (int k = 1; k <= copies; k++)
         {
@@ -108,11 +108,17 @@ public final class TrailPlanner
         return Math.max(0D, tick - time);
     }
 
-    private static CopyInstance original(InstanceContext parent, int count, double tick)
+    /** @return how far behind a copy is, in ticks, once it comes closer because what it follows goes too fast */
+    private static double lagOf(CopySeparation separation, double tick, double lag, int copy)
+    {
+        return separation == null ? lag : separation.within(tick, lag, copy);
+    }
+
+    private static CopyInstance original(String generator, InstanceContext parent, int count, double tick)
     {
         return new CopyInstance(
             0, false, tick, true, 1D, true, 0, 0D, 0D, 0D, 1D, 1D, 1D,
-            InstanceContext.builder(parent, 0, count).build()
+            InstanceContext.builder(parent, 0, count).generator(generator).build()
         );
     }
 
@@ -153,6 +159,8 @@ public final class TrailPlanner
         double found = axis.timeAt(target, notBefore, tick);
         boolean exists = !Double.isNaN(found);
         double offset = tick - (exists ? found : axis.fallbackTime(target, tick));
+        /* A stamp stays where it was left; only what follows the form comes closer to it */
+        CopySeparation separation = frozen || settings.distanceSpacing() ? null : host.separation();
 
         /*
          * No rule targets this Trail, so the values of a copy are its settings. When the copy is not drawn (no past, or an opacity at or
@@ -161,10 +169,11 @@ public final class TrailPlanner
          */
         if (!host.hasRules())
         {
-            double plainTime = tick - offset;
+            double lag = lagOf(separation, tick, offset, k);
+            double plainTime = tick - lag;
             double plain = 0D;
 
-            if (exists && plainTime >= first)
+            if ((exists || lag < offset) && plainTime >= first)
             {
                 TrailThreshold limit = settings.threshold();
                 TrailThreshold plainThreshold = new TrailThreshold(Math.max(0D, limit.minDistance()), Math.max(0D, limit.fade()), limit.hideWhenStill(), limit.separation());
@@ -176,22 +185,22 @@ public final class TrailPlanner
                     : 1D;
                 double travel = plainThreshold.separation() && plainThreshold.isOn()
                     ? 1D
-                    : plainThreshold.factor(host.pathAxis(), first, tick, plainTime, frozen ? 0D : 1D, settings.entryCurve(), settings.exitCurve());
+                    : plainThreshold.factor(pathOf(plainThreshold, host), first, tick, plainTime, frozen ? 0D : 1D, settings.entryCurve(), settings.exitCurve());
 
-                plain = clamp(opacity(settings, u)) * ramp * fadeOut * settings.master() * travel * lifeFactor(settings, offset);
+                plain = clamp(opacity(settings, u)) * ramp * fadeOut * settings.master() * travel * lifeFactor(settings, lag);
             }
 
             if (plain <= 0.001D)
             {
                 return new CopyInstance(
                     k, frozen, plainTime, false, 0D, false, 0, 0D, 0D, 0D, 1D, 1D, 1D,
-                    InstanceContext.builder(parent, k, count).timeOffset(offset).life(life(frozen, tick, parent, offset, first)).alpha(0D).build()
+                    InstanceContext.builder(parent, k, count).generator(host.generatorId()).timeOffset(lag).life(life(frozen, tick, parent, lag, first)).alpha(0D).build()
                 );
             }
         }
 
         double alpha = opacity(settings, u);
-        InstanceContext base = InstanceContext.builder(parent, k, count)
+        InstanceContext base = InstanceContext.builder(parent, k, count).generator(host.generatorId())
             .timeOffset(offset)
             .life(life(frozen, tick, parent, offset, first))
             .alpha(alpha)
@@ -207,9 +216,10 @@ public final class TrailPlanner
         ModifierOverrides overrides = host.hasRules() ? host.overrides(base, tick) : null;
         String generator = host.generatorId();
         double opacity = clamp(value(base, overrides, generator, TrailVariables.OPACITY));
-        double finalDelay = value(base, overrides, generator, TrailVariables.DELAY);
+        double asked = value(base, overrides, generator, TrailVariables.DELAY);
+        double finalDelay = lagOf(separation, tick, asked, k);
         double time = tick - finalDelay;
-        boolean visible = exists && time >= first;
+        boolean visible = (exists || finalDelay < asked) && time >= first;
         double ramp = settings.distanceSpacing() || settings.fadeIn() <= 0D
             ? (visible ? 1D : 0D)
             : TrailTransition.shape(settings.entryCurve(), (time - first) / settings.fadeIn());
@@ -224,9 +234,9 @@ public final class TrailPlanner
         );
         /* A Trail that counts the separation leaves this factor to the nesting, which knows the offsets the other generators give the copy */
         CopyFade fade = threshold.separation() && threshold.isOn()
-            ? new CopyFade(threshold, host.pathAxis(), first, tick, time, frozen ? 0D : 1D, settings.entryCurve(), settings.exitCurve())
+            ? new CopyFade(threshold, pathOf(threshold, host), first, tick, time, frozen ? 0D : 1D, settings.entryCurve(), settings.exitCurve())
             : null;
-        double travel = fade != null ? 1D : threshold.factor(host.pathAxis(), first, tick, time, frozen ? 0D : 1D, settings.entryCurve(), settings.exitCurve());
+        double travel = fade != null ? 1D : threshold.factor(pathOf(threshold, host), first, tick, time, frozen ? 0D : 1D, settings.entryCurve(), settings.exitCurve());
         double lived = lifeFactor(settings, finalDelay);
         double finalAlpha = visible ? opacity * ramp * transition * settings.master() * travel * lived : 0D;
         boolean shadow = value(base, overrides, generator, TrailVariables.SHADOW) != 0D;
@@ -248,7 +258,7 @@ public final class TrailPlanner
         );
         Map<String, Double> limbValues = new LinkedHashMap<>();
         CopyLimbDeltas limbs = CopyLimbDeltas.read(overrides, generator, limbValues);
-        InstanceContext.Builder builder = InstanceContext.builder(parent, k, count)
+        InstanceContext.Builder builder = InstanceContext.builder(parent, k, count).generator(host.generatorId())
             .timeOffset(finalDelay)
             .life(life(frozen, tick, parent, finalDelay, first))
             .alpha(finalAlpha)
@@ -305,6 +315,11 @@ public final class TrailPlanner
         double fade = Math.min(max, settings.lifeFade());
 
         return fade > 0D ? clamp((max - age) / fade) : (age < max ? 1D : 0D);
+    }
+
+    private static TrailAxis pathOf(TrailThreshold threshold, TrailHost host)
+    {
+        return threshold.hideWhenStill() ? host.travelAxis() : host.pathAxis();
     }
 
     private static double value(InstanceContext base, ModifierOverrides overrides, String generator, ExposedVariable variable)

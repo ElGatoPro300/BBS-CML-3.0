@@ -3,10 +3,13 @@ package mchorse.bbs_mod.forms.renderers.block;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.forms.utils.BlockGridLayout;
 import mchorse.bbs_mod.forms.structure.BakedBuffer;
+import mchorse.bbs_mod.forms.structure.BakedFaces;
 import mchorse.bbs_mod.forms.structure.BakedStructure;
 import mchorse.bbs_mod.forms.structure.StructureLighting;
 import mchorse.bbs_mod.forms.structure.StructureRenderWorld;
 import mchorse.bbs_mod.forms.structure.TransformingVertexConsumer;
+import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
+import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
@@ -48,6 +51,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -67,6 +72,7 @@ public class BakedBlockGrid
     private BakedBuffer blockMesh;
     private BakedBuffer fluidMesh;
     private RenderType blockLayer;
+    private BakedFaces faces;
 
     public void draw(
         BlockState state,
@@ -81,20 +87,52 @@ public class BakedBlockGrid
     {
         this.ensureBaked(state, biomeId, renderFluid, layout);
 
-        PoseStack.Pose entry = matrices.last();
+        GeometryStream stream = consumers.getStream();
+        BoneDeform deform = stream == null ? null : stream.within(matrices.last().pose());
+
+        if (deform == null)
+        {
+            this.draw(this.blockMesh, this.fluidMesh, matrices.last(), consumers, light, overlay);
+
+            return;
+        }
+
+        if (this.faces == null)
+        {
+            this.faces = new BakedFaces(Arrays.asList(this.blockMesh, this.fluidMesh));
+        }
+
+        /* All of them are moved at once, and not one face after another by the provider */
+        List<BakedBuffer> moved = this.faces.run(deform).buffers();
+
+        this.faces.note(stream, deform);
+
+        consumers.deforming(null, () -> this.draw(moved.get(0), moved.get(1), matrices.last(), consumers, light, overlay));
+    }
+
+    /** @return how many faces the blocks have */
+    public int faceCount(BlockState state, String biomeId, boolean renderFluid, BlockGridLayout layout)
+    {
+        this.ensureBaked(state, biomeId, renderFluid, layout);
+
+        return ((this.blockMesh == null ? 0 : this.blockMesh.vertexCount()) + (this.fluidMesh == null ? 0 : this.fluidMesh.vertexCount())) / 4;
+    }
+
+    private void draw(BakedBuffer blocks, BakedBuffer fluids, PoseStack.Pose entry, CustomVertexConsumerProvider consumers, int light, int overlay)
+    {
         Matrix4f pose = entry.pose();
         Matrix3f normalMatrix = entry.normal();
         int blockLight = light & 0xFFFF;
         int skyLight = (light >>> 16) & 0xFFFF;
 
-        if (this.blockMesh != null && this.blockMesh.data() != null && this.blockMesh.vertexCount() > 0)
+        if (blocks != null && blocks.data() != null && blocks.vertexCount() > 0)
         {
-            replay(consumers.getBuffer(this.blockLayer), this.blockMesh, pose, normalMatrix, blockLight, skyLight, overlay);
+            replay(consumers.getBuffer(this.blockLayer), blocks, pose, normalMatrix, blockLight, skyLight, overlay);
         }
 
-        if (this.fluidMesh != null && this.fluidMesh.data() != null && this.fluidMesh.vertexCount() > 0)
+        if (fluids != null && fluids.data() != null && fluids.vertexCount() > 0)
         {
-            replay(consumers.getBuffer(Sheets.translucentItemSheet()), this.fluidMesh, pose, normalMatrix, blockLight, skyLight, overlay);
+            replay(consumers.getBuffer(Sheets.translucentItemSheet()), fluids, pose, normalMatrix, blockLight, skyLight, overlay);
         }
     }
 
@@ -105,6 +143,7 @@ public class BakedBlockGrid
         this.cachedLayout = null;
         this.blockMesh = null;
         this.fluidMesh = null;
+        this.faces = null;
         this.blockLayer = null;
     }
 
@@ -124,6 +163,7 @@ public class BakedBlockGrid
         this.cachedLayout = layout;
         this.blockMesh = null;
         this.fluidMesh = null;
+        this.faces = null;
         this.blockLayer = this.mesh.layer(state);
 
         BlockMeshAdapter manager = this.mesh;

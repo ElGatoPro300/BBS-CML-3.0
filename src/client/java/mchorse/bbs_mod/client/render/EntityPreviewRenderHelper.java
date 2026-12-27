@@ -2,6 +2,7 @@ package mchorse.bbs_mod.client.render;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -16,6 +17,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
+
+import java.util.function.Consumer;
 
 public class EntityPreviewRenderHelper
 {
@@ -58,6 +61,13 @@ public class EntityPreviewRenderHelper
 
         state.lightCoords = light;
 
+        renderTo(target, (queue) -> renderer.submit(state, matrices, queue, new CameraRenderState()));
+    }
+
+    /** Runs now what is put in a queue of the game, and writes it to a target. */
+    public static void renderTo(MultiBufferSource target, Consumer<SubmitNodeCollector> draw)
+    {
+        Minecraft mc = Minecraft.getInstance();
         MultiBufferSource.BufferSource immediate = new MultiBufferSource.BufferSource(new ByteBufferBuilder(256), new Object2ObjectLinkedOpenHashMap<>())
         {
             @Override
@@ -76,7 +86,7 @@ public class EntityPreviewRenderHelper
             mc.renderBuffers().outlineBufferSource(), mc.renderBuffers().crumblingBufferSource(), mc.font,
             mc.gameRenderer.getGameRenderState()))
         {
-            renderer.submit(state, matrices, dispatcher.getSubmitNodeStorage(), new CameraRenderState());
+            draw.accept(dispatcher.getSubmitNodeStorage());
             dispatcher.renderAllFeatures();
             dispatcher.endFrame();
         }

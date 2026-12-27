@@ -7,6 +7,7 @@ import org.joml.Matrix3fc;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.buffers.Std140Builder;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -82,6 +83,25 @@ public final class FormLighting implements AutoCloseable
         this.apply(new Vector3f(0.85F, 0.85F, -1F).normalize(), new Vector3f(-0.85F, 0.85F, 1F).normalize());
     }
 
+    /**
+     * Turns the lights there are now, for a mesh whose normals stay in its own space.
+     *
+     * @return {@code false} when nobody knows where the lights point, and nothing was changed
+     */
+    public boolean turned(Matrix3fc matrix)
+    {
+        Vector3f[] lights = LightDirections.get(RenderSystem.getShaderLights());
+
+        if (lights == null)
+        {
+            return false;
+        }
+
+        this.apply(matrix.transform(lights[0]), matrix.transform(lights[1]));
+
+        return true;
+    }
+
     private void apply(Vector3f first, Vector3f second)
     {
         if (this.storage == null)
@@ -89,7 +109,10 @@ public final class FormLighting implements AutoCloseable
             this.storage = new DynamicUniformStorage<>("BBS preview lighting", Lighting.UBO_SIZE, 16);
         }
 
-        RenderSystem.setShaderLights(this.storage.writeUniform(new Lights(first, second)));
+        GpuBufferSlice slice = this.storage.writeUniform(new Lights(first, second));
+
+        LightDirections.recordTransient(slice, first, second);
+        RenderSystem.setShaderLights(slice);
     }
 
     public void endFrame()

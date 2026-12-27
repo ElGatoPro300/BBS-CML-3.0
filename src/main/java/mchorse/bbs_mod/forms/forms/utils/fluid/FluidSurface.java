@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.forms.utils.fluid;
 
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySheet;
+
 import java.util.List;
 
 /** Reusable indexed geometry; positions and normals are evaluated once per unique grid vertex. */
@@ -226,6 +228,19 @@ public final class FluidSurface
                 this.normals[i + 2] = nz / Math.max(0.000000000001F, length);
             }
         }
+    }
+
+    /** @return the surface over its UV, for something that moves its points. It has the ones of this one, so it lasts until the next {@link #evaluate} */
+    public GeometrySheet sheet()
+    {
+        float[] lines = new float[this.uv.length == 0 ? 0 : (int) Math.round(Math.sqrt(this.uv.length / 2D))];
+
+        for (int i = 0; i < lines.length; i++)
+        {
+            lines[i] = this.uv[i * 2];
+        }
+
+        return new GeometrySheet(lines, lines, this.positions, this.normals);
     }
 
     public float[] positions()

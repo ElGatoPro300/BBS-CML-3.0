@@ -1,15 +1,15 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.bobj.ArmorHinge;
+import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.bobj.BOBJLoader;
 import mchorse.bbs_mod.rendering.armor.ArmorTrimShells;
+import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 
 import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL15;
 
 import java.util.List;
 import java.util.function.Supplier;
@@ -18,6 +18,9 @@ import java.util.function.Supplier;
 public final class EmoticonArmorVAO extends BOBJModelVAO
 {
     private final List<ArmorHinge> hinges;
+    /** The opacity of the form for a bone that asks for it on its own; see {@link #setOpacity}. */
+    private float formOpacity = 1F;
+    private boolean formApplies;
 
     public EmoticonArmorVAO(BOBJLoader.CompiledData data, boolean bend)
     {
@@ -29,25 +32,54 @@ public final class EmoticonArmorVAO extends BOBJModelVAO
             new ArmorHinge(data, "body", "low_body", 1.125F)) : List.of();
     }
 
+    /**
+     * The armor follows the opacity of what it dresses only where the form or the bone asks for it.
+     *
+     * @param formApplies whether the form asks for it; the draw then has the opacity of the form already
+     * @return the opacity to draw the armor with, before the one of the bones
+     */
+    public float setOpacity(boolean formApplies, float formOpacity)
+    {
+        this.formApplies = formApplies;
+        this.formOpacity = formOpacity;
+
+        return formApplies ? formOpacity : 1F;
+    }
+
+    @Override
+    protected float[] readBoneAlphas(float[] into)
+    {
+        float[] alphas = super.readBoneAlphas(into);
+
+        for (BOBJBone bone : this.armature.orderedBones)
+        {
+            if (!this.formApplies && bone.index >= 0 && bone.index < alphas.length)
+            {
+                alphas[bone.index] = SoftArmorPolicy.armorAlpha(false, bone.armorOpacity, this.formOpacity, bone.alpha);
+            }
+        }
+
+        return alphas;
+    }
+
     /** Renders the armor template over the sidecar with the exact trim-atlas UV transform. */
     public void renderTrim(TextureAtlasSprite sprite, PoseStack stack, Supplier<GlProgram> shader, float red, float green, float blue, float alpha, int light, int overlay)
     {
-        float[] originalUvs = this.data.texData;
-        float[] trimUvs = originalUvs.clone();
-        for (int index = 0; index < trimUvs.length; index += 2)
+        this.withTexCoords((uvs) ->
         {
-            trimUvs[index] = sprite.getU(trimUvs[index]);
-            trimUvs[index + 1] = sprite.getV(trimUvs[index + 1]);
-        }
+            for (int index = 0; index < uvs.length; index += 2)
+            {
+                uvs[index] = sprite.getU(uvs[index]);
+                uvs[index + 1] = sprite.getV(uvs[index + 1]);
+            }
 
-        int originalBuffer = GL15.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
-        try
+            return uvs;
+        }, () ->
         {
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.texCoordBuffer);
-            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, trimUvs, GL15.GL_DYNAMIC_DRAW);
             for (float scale : ArmorTrimShells.scales())
             {
                 stack.pushPose();
+
                 try
                 {
                     stack.scale(scale, scale, scale);
@@ -58,13 +90,7 @@ public final class EmoticonArmorVAO extends BOBJModelVAO
                     stack.popPose();
                 }
             }
-        }
-        finally
-        {
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.texCoordBuffer);
-            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, originalUvs, GL15.GL_STATIC_DRAW);
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, originalBuffer);
-        }
+        });
     }
 
     @Override

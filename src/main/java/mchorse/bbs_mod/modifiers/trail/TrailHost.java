@@ -25,4 +25,16 @@ public interface TrailHost extends CopyHost
         return null;
     }
 
+    /** What the copies that hide when nothing moves go by: the path of the form, or the way of its limbs. Only the way between two times is known. */
+    default TrailAxis travelAxis()
+    {
+        return this.pathAxis();
+    }
+
+
+    /** The most the copies that follow the form get apart from each other, or {@code null} for no limit. Not for Distance spacing, nor for frozen copies. */
+    default CopySeparation separation()
+    {
+        return null;
+    }
 }

@@ -27,8 +27,15 @@ public final class CameraClipMigrator
             case "subtitle" -> SubtitleClipMigrator.migrate(clip, context);
             case "audio" -> AudioClipMigrator.migrate(clip, context);
             case "curve" -> CurveClipMigrator.migrate(clip, context);
+            case "path" -> PathClipMigrator.migrate(clip, context);
             default -> GenericModifierMigrator.migrate(clip, context);
         };
+
+        /* 3.0 has no graph of nodes for the screen */
+        if (baseType.equals("screen_node"))
+        {
+            context.issue("unsupported_type", "bbs:screen_node");
+        }
 
         context.addCameraClip();
 

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.client.level;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.world.ServerCommandGuard;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -18,7 +19,8 @@ import java.util.function.IntConsumer;
  * weather, mob spawning/killing, and brightness/gamma overrides).
  *
  * <p>Executes operations directly on the integrated server when available to eliminate
- * chat spam and command lag, falling back to silent network commands on multiplayer.</p>
+ * chat spam and command lag, falling back to silent network commands on the multiplayer
+ * servers that have BBS.</p>
  */
 public class WorldControlHelper
 {
@@ -309,7 +311,7 @@ public class WorldControlHelper
     {
         LocalPlayer player = Minecraft.getInstance().player;
 
-        if (player != null)
+        if (player != null && ServerCommandGuard.allow())
         {
             player.connection.sendCommand(command);
         }

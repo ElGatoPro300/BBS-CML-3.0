@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.cubic.render;
 
+import mchorse.bbs_mod.cubic.data.model.GroupShape;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -68,6 +69,27 @@ public interface ICubicRenderer
         {
             MatrixStackUtils.multiply(stack, bend);
         }
+    }
+
+    public static void applyShape(PoseStack stack, GroupShape shape)
+    {
+        if (shape != null)
+        {
+            stack.last().pose().mul(shape.position());
+            stack.last().normal().mul(shape.normal());
+        }
+    }
+
+    /** Whether it goes through the groups that are not shown too, as something that measures the whole model does. */
+    public default boolean takesHidden()
+    {
+        return false;
+    }
+
+    /** Whether it shows the faces of a group, so they are given as the geometry modifiers leave them ({@link ModelGroup#shape}). */
+    public default boolean takesShape()
+    {
+        return false;
     }
 
     /** Moves a bone with the bent half of its parent. The walkers call it before the transformations of the bone. */

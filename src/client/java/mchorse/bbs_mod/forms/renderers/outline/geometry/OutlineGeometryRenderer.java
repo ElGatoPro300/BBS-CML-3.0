@@ -12,6 +12,7 @@ import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
 import mchorse.bbs_mod.cubic.render.ICubicRenderer;
 import mchorse.bbs_mod.cubic.render.vao.BentVaos;
+import mchorse.bbs_mod.cubic.render.vao.DeformedVaos;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.effects.color.render.ModelColorBounds;
@@ -23,11 +24,14 @@ import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.modifiers.geometry.mesh.ShellSpace;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.renderer.RenderPipelines;
@@ -325,6 +329,19 @@ public final class OutlineGeometryRenderer
     /** A group that the walk found and that is drawn when it is over: the group, the matrices it is drawn with and its size for the order. */
     private record PendingGroup(ModelGroup group, Matrix4f position, Matrix3f normal, float size)
     {
+        /** Puts the stack where a shell of the group is drawn: around it as the geometry modifiers leave it, and as thick as without them. */
+        private void place(PoseStack stack, ModelInstance instance, float inflate)
+        {
+            stack.last().pose().set(this.position);
+            stack.last().normal().set(this.normal);
+
+            AABB box = this.group.shape == null ? null : instance.getLimbBox(this.group);
+
+            if (box != null)
+            {
+                ICubicRenderer.applyShape(stack, this.group.shape.around(box, inflate / 16F));
+            }
+        }
     }
 
     /** The layers of every limb of a cubic model, each once, the outermost first (the order a limb draws its own layers in). */
@@ -501,7 +518,8 @@ public final class OutlineGeometryRenderer
         /* Under a shader pack only a vanilla program goes through the pipeline of the pack (the one the body of the model uses),
          * with a white texture for its color; the own program would draw outside of it, and nothing would show */
         boolean pack = usesPackProgram();
-        GlProgram program = pack ? BBSShaders.program(RenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
+        boolean opaque = !color || OutlineGeometryPaint.isOpaque(table, opacity, only);
+        GlProgram program = pack ? OutlineGeometryPaint.packProgram(opaque) : BBSShaders.getOutlineGeometry();
 
         if (program == null)
         {
@@ -604,6 +622,11 @@ public final class OutlineGeometryRenderer
             Matrix4f position = new Matrix4f(stack.last().pose());
             float volume = Math.max(volumeOf(group), hull == null ? 0F : hull.volume());
 
+            if (group.shape != null)
+            {
+                volume *= Math.abs(group.shape.position().determinant());
+            }
+
             this.pending.add(new PendingGroup(group, position, new Matrix3f(stack.last().normal()), (float) Math.abs(position.determinant()) * volume));
 
             return false;
@@ -624,9 +647,7 @@ public final class OutlineGeometryRenderer
 
             for (PendingGroup pending : this.pending)
             {
-                drawing.last().pose().set(pending.position());
-                drawing.last().normal().set(pending.normal());
-                this.drawGroup(drawing, pending.group());
+                this.drawGroup(drawing, pending);
             }
 
             this.pending.clear();
@@ -647,8 +668,19 @@ public final class OutlineGeometryRenderer
             return biggest;
         }
 
-        private void drawGroup(PoseStack stack, ModelGroup group)
+        /** @return a shell as it goes around its limb now, bent by its joint and with the points the geometry modifiers move */
+        private ModelVAO follow(ModelVAO shell, ModelGroup group, float inflate)
         {
+            BoneDeform deform = group.shape == null ? null : group.shape.faces();
+            AABB box = deform == null ? null : this.instance.getLimbBox(group);
+            ModelVAO bent = BentVaos.of(shell, group);
+
+            return box == null ? bent : DeformedVaos.of(bent, this.instance.limbOf(group.id), deform, new ShellSpace(box, inflate / 16F));
+        }
+
+        private void drawGroup(PoseStack stack, PendingGroup pending)
+        {
+            ModelGroup group = pending.group();
             /* A group of a material of an OBJ part takes the layers of the bone it came from */
             String limb = LimbTarget.boneId(OutlineMeshShellDraw.limbOf(this.instance, group));
             OutlineMeshHull hull = this.instance == null ? null : this.instance.getMeshHull(group);
@@ -676,10 +708,12 @@ public final class OutlineGeometryRenderer
                     continue;
                 }
 
+                pending.place(stack, this.instance, layer.inflate());
+
                 Map<ModelGroup, ModelVAO> shells = this.instance.getOutlineShells().get(this.model, layer.inflate(), this.filtersOf(layer.style()));
                 ModelVAO straight = shells.get(group);
-                ModelVAO shell = BentVaos.of(straight, group);
-                ModelVAO shellWalls = straight == null ? null : BentVaos.of(straight.getWalls(), group);
+                ModelVAO shell = this.follow(straight, group, layer.inflate());
+                ModelVAO shellWalls = straight == null ? null : this.follow(straight.getWalls(), group, layer.inflate());
 
                 if (shell != null)
                 {
@@ -732,7 +766,7 @@ public final class OutlineGeometryRenderer
                     Link image = this.redraw == Redraw.PLAIN ? OutlineMeshShellDraw.imageOf(this.instance, group, this.texture) : null;
 
                     paint.drawLayer(stack, (program, matrices, r, g, b, a, light, overlay, faces) ->
-                        OutlineMeshShellDraw.glintMasked(program, image, () -> GlintModelPass.fadedByLimb(opacity, () -> OutlineMeshShellDraw.draw(hull, group, layer.inflate(), layer.style().walls(), paint.vertices(), program, matrices, r, g, b, a, light, overlay, faces))), true, layer.style(), layer.inflate(), opacity);
+                        OutlineMeshShellDraw.glintMasked(program, image, () -> GlintModelPass.fadedByLimb(opacity, () -> OutlineMeshShellDraw.draw(hull, (vao) -> this.follow(vao, group, layer.inflate()), layer.inflate(), layer.style().walls(), paint.vertices(), program, matrices, r, g, b, a, light, overlay, faces))), true, layer.style(), layer.inflate(), opacity);
                 }
             }
         }
@@ -744,6 +778,7 @@ public final class OutlineGeometryRenderer
         private void renderBobj(PoseStack stack, BOBJModel bobj)
         {
             OutlineBobjHull hull = this.instance.getBobjHull(bobj);
+            OutlineHullImages images = OutlineHullImages.current();
             List<BOBJBone> bones = bobj.getArmature().orderedBones;
             Map<OutlineGeometryLayer, boolean[]> reached = new LinkedHashMap<>();
 
@@ -758,6 +793,7 @@ public final class OutlineGeometryRenderer
             List<Map.Entry<OutlineGeometryLayer, boolean[]>> order = new ArrayList<>(reached.entrySet());
 
             order.sort((a, b) -> Float.compare(b.getKey().inflate(), a.getKey().inflate()));
+            this.painter.setImages(images);
 
             for (Map.Entry<OutlineGeometryLayer, boolean[]> entry : order)
             {
@@ -770,7 +806,7 @@ public final class OutlineGeometryRenderer
 
                 boolean[] filter = entry.getValue();
 
-                this.painter.drawLayer(stack, (program, matrices, r, g, b, a, light, overlay, faces) -> hull.draw(program, matrices, layer.inflate(), filter, r, g, b, a, light, overlay, faces, faces == null ? this.painter.vertices() : null, layer.style().walls()), true, layer.style(), layer.inflate(), ShellOpacity.of(layer.membership(), this.opacity));
+                this.painter.drawLayer(stack, (program, matrices, r, g, b, a, light, overlay, faces) -> hull.draw(program, matrices, layer.inflate(), filter, r, g, b, a, light, overlay, faces, faces == null ? this.painter.vertices() : null, layer.style().walls(), images), true, layer.style(), layer.inflate(), ShellOpacity.of(layer.membership(), this.opacity));
             }
         }
 

@@ -3,6 +3,8 @@ package mchorse.bbs_mod.forms.renderers.rope;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.forms.renderers.strip.RenderStrip;
+import mchorse.bbs_mod.forms.renderers.strip.StripPaint;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.rope.BobberSettings;
@@ -18,7 +20,6 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.Tesselator;
 
@@ -42,7 +43,7 @@ final class RopeBobber
      * @param dip   how far down the bite has it, in blocks
      * @return where the line is tied to the bobber
      */
-    static Vector3f draw(BobberSettings bobbers, Vector3f end, float dip, float opacity, int light, RopeMesh.Space space, RopePaint paint)
+    static Vector3f draw(BobberSettings bobbers, Vector3f end, float dip, float opacity, int light, RopeMesh.Space space, StripPaint paint)
     {
         float faded = paint.alpha(opacity);
         Vector3f center = new Vector3f(end).add(bobbers.x(), bobbers.y() - dip, bobbers.z());
@@ -64,7 +65,7 @@ final class RopeBobber
 
     private static double distanceSq(Vector3f center, RopeMesh.Space space)
     {
-        Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrix());
+        Matrix4f view = new Matrix4f(BBSRendering.getModelViewMatrix());
 
         if (space.vertices() != null)
         {
@@ -74,7 +75,7 @@ final class RopeBobber
         return view.transformPosition(new Vector3f(center)).lengthSquared();
     }
 
-    private static void emit(BobberSettings bobbers, Vector3f center, float half, float alpha, int light, RopeMesh.Space space, RopePaint paint)
+    private static void emit(BobberSettings bobbers, Vector3f center, float half, float alpha, int light, RopeMesh.Space space, StripPaint paint)
     {
         Vector3f right = new Vector3f(1F, 0F, 0F);
         Vector3f up = new Vector3f(0F, 1F, 0F);
@@ -97,7 +98,7 @@ final class RopeBobber
         /* A picture of the user is not one the layers of the game can take: that bobber goes through the program that draws a strip over a texture */
         if (paint.paints() || bobbers.texture() != null)
         {
-            RopeStrip strip = new RopeStrip();
+            RenderStrip strip = new RenderStrip();
 
             corner(strip, center, right, up, -1F, -1F, color, light);
             corner(strip, center, right, up, 1F, -1F, color, light);
@@ -123,7 +124,7 @@ final class RopeBobber
         Draw.flush(builder, layer);
     }
 
-    private static void corner(RopeStrip strip, Vector3f center, Vector3f right, Vector3f up, float x, float y, int color, int light)
+    private static void corner(RenderStrip strip, Vector3f center, Vector3f right, Vector3f up, float x, float y, int color, int light)
     {
         strip.add(center.x + right.x * x + up.x * y, center.y + right.y * x + up.y * y, center.z + right.z * x + up.z * y,
             (x + 1F) / 2F, (1F - y) / 2F, color, light == 0 ? LightCoordsUtil.pack(0, 0) : light);

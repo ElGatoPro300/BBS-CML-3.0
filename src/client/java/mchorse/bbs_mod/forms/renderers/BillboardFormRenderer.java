@@ -4,11 +4,17 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.renderer.LightTexture;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.utils.CurvedPlaneGeometry;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
+import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.forms.renderers.utils.TexturedQuadPass;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -28,10 +34,14 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
+import java.util.List;
 import java.util.function.Supplier;
 
 public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer<T>
 {
+    /** Around what was drawn last, in the space of the root of the form. */
+    private ColorBounds drawn = VanillaFormColorPass.CUBE;
+
     public BillboardFormRenderer(T form)
     {
         super(form);
@@ -57,10 +67,35 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         this.renderModel(format, BBSShaders::getModel,
             stack,
             OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, Colors.WHITE,
-            context.getTransition(), true, false
+            context.getTransition(), true, false, () -> MatrixStackUtils.billboard(stack)
         );
 
         stack.popPose();
+    }
+
+    @Override
+    protected boolean facesCamera()
+    {
+        return this.form.billboard.get();
+    }
+
+    /** Its two sides. */
+    @Override
+    public int faceCount()
+    {
+        return 2;
+    }
+
+    @Override
+    public int averageColor()
+    {
+        return AverageColors.texture(this.form.texture.get(), this.form.color.get());
+    }
+
+    @Override
+    protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
+    {
+        DrawnParts.add(out, bone, this.drawn, root);
     }
 
     @Override
@@ -94,7 +129,18 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         }
 
         int light = context.isPicking() ? context.getPickingIndex() : context.light;
-        this.renderModel(format, shader, context.stack, context.overlay, light, context.color, context.getTransition(), context.ui, context.isPicking());
+        this.renderModel(format, shader, context.stack, context.overlay, light, context.color, context.getTransition(), context.ui, context.isPicking(), context::faceCamera);
+    }
+
+    @Override
+    protected void renderHidden(FormRenderingContext context)
+    {
+        Texture texture = this.getTexture(context.getTransition());
+
+        if (this.form.billboard.get() && texture != null && texture.width > 0 && texture.height > 0)
+        {
+            context.faceCamera();
+        }
     }
 
     /** Whether the image never changes, so the field of its silhouette for the outline is kept (a video overrides it: its frames change). */
@@ -110,7 +156,8 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         return link == null ? null : BBSModClient.getTextures().getTexture(link);
     }
 
-    private void renderModel(VertexFormat format, Supplier<GlProgram> shader, PoseStack matrices, int overlay, int light, int overlayColor, float transition, boolean ui, boolean picking)
+    /** @param face turns the stack to the camera */
+    private void renderModel(VertexFormat format, Supplier<GlProgram> shader, PoseStack matrices, int overlay, int light, int overlayColor, float transition, boolean ui, boolean picking, Runnable face)
     {
         Texture texture = this.getTexture(transition);
 
@@ -185,10 +232,11 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
 
         if (this.form.billboard.get())
         {
-            MatrixStackUtils.billboard(matrices);
+            face.run();
         }
 
         float[] quadXY = {TLx, TLy, BRx, TLy, TLx, BRy, BRx, BRy};
+
         float[] uvXY = {uvQuad.p1.x, uvQuad.p1.y, uvQuad.p2.x, uvQuad.p2.y, uvQuad.p3.x, uvQuad.p3.y, uvQuad.p4.x, uvQuad.p4.y};
 
         if (FramebufferEmission.filling() && this.form.texture.get() != null)
@@ -199,6 +247,8 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         CurvedPlaneGeometry.CurveConfig curve = new CurvedPlaneGeometry.CurveConfig(
             this.form.curve.get(), this.form.curveAxis.get(), this.form.curveSegments.get()
         );
+
+        this.drawn = FlatMesh.bounds(quadXY, uvXY, curve);
 
         TexturedQuadPass.submit(new TexturedQuadPass.Spec(
             this.form, format, texture, shader, matrices, color, quadXY, uvXY, overlay, light,

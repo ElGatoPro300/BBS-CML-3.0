@@ -1,12 +1,12 @@
 package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.camera.CameraUtils;
+import mchorse.bbs_mod.client.BBSRendering;
 
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector4f;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 /**
  * Uniform gizmo distance scale (2.2 {@code Gizmo#computeScale}) plus FOV compensation.
@@ -42,6 +42,12 @@ public final class GizmoSize
         if (BBSSettings.gizmoKeepScreenSize != null && !BBSSettings.gizmoKeepScreenSize.get())
         {
             return BASE * FIXED_DISTANCE_FACTOR;
+        }
+
+        if (projection != null && CameraUtils.isParallel(projection))
+        {
+            /* The height of the view stands for the distance, as nothing gets smaller with it */
+            return BASE * DISTANCE_FACTOR / Math.max(1.0E-6F, Math.abs(projection.m11())) / REF_HALF_FOV_TAN;
         }
 
         float dist = depthToCamera(modelView);
@@ -99,7 +105,7 @@ public final class GizmoSize
         }
 
         /* The placement may or may not hold the view yet (see Gizmo#composeVisualMatrix), the depth is read from the one that does */
-        Matrix4f view = Gizmo.composeVisualMatrix(new Matrix4f(modelView), new Matrix4f(RenderSystem.getModelViewMatrix()), new Matrix4f());
+        Matrix4f view = Gizmo.composeVisualMatrix(new Matrix4f(modelView), new Matrix4f(BBSRendering.getModelViewMatrix()), new Matrix4f());
         float length = (float) Math.sqrt(view.m30() * view.m30() + view.m31() * view.m31() + view.m32() * view.m32());
 
         if (length <= 1.0E-6F)

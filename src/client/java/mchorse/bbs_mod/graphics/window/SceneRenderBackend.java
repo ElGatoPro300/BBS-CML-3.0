@@ -2,6 +2,7 @@ package mchorse.bbs_mod.graphics.window;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.InverseView;
+import mchorse.bbs_mod.utils.sodium.SodiumUtils;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
 
@@ -36,6 +37,30 @@ public final class SceneRenderBackend
     public static void renderWorld(Camera camera)
     {
         ((WorldHost) Minecraft.getInstance().gameRenderer).bbs$renderSecondaryWorld(camera);
+    }
+
+    /** Draws the world where things look the same from anywhere, so nothing can be left out by where the camera is. */
+    public static void renderParallelWorld(Camera camera)
+    {
+        Minecraft client = Minecraft.getInstance();
+        boolean culling = client.smartCull;
+        boolean faces = BBSRendering.isSodiumLoaded() && SodiumUtils.setBlockFaceCulling(false);
+
+        client.smartCull = false;
+
+        try
+        {
+            renderWorld(camera);
+        }
+        finally
+        {
+            client.smartCull = culling;
+
+            if (faces)
+            {
+                SodiumUtils.setBlockFaceCulling(true);
+            }
+        }
     }
 
     public static final class CameraState implements AutoCloseable

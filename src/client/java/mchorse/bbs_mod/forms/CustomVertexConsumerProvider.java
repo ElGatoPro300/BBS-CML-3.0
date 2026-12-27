@@ -13,6 +13,8 @@ import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.PipelineVariants;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.modifiers.geometry.CutQuads;
+import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -23,6 +25,7 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 
 import org.lwjgl.opengl.GL11;
@@ -45,6 +48,7 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
 
     private Function<VertexConsumer, VertexConsumer> substitute;
     private Function<RenderType, RenderType> layerSubstitute;
+    private GeometryStream stream;
     private boolean ui;
     private boolean doubleSided;
     private RenderPassState drawState;
@@ -53,6 +57,8 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
     private Boolean depthTestOverride;
     private Boolean colorWriteOverride;
     private boolean blendOverride;
+    /** Whether the draw in progress only says where its points go ({@link #foresee}). */
+    private boolean tracing;
 
     public final class LayerScope implements AutoCloseable
     {
@@ -200,6 +206,75 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
         this.layerSubstitute = layerSubstitute;
     }
 
+    /**
+     * Runs a draw whose points the geometry modifiers move. It has a place of its own and not the one of the tint, which many draws set and take away.
+     *
+     * @param stream what is done to them, or {@code null} for nothing
+     */
+    public void deforming(GeometryStream stream, Runnable draw)
+    {
+        GeometryStream previous = this.stream;
+
+        if (previous != null)
+        {
+            previous.flush();
+        }
+
+        this.stream = stream;
+
+        try
+        {
+            draw.run();
+
+            if (stream != null)
+            {
+                stream.close();
+            }
+        }
+        finally
+        {
+            this.stream = previous;
+        }
+    }
+
+    /**
+     * For a draw that went to a queue: what is stuck to it is drawn before, and has to know where its points are going to be. The draw is made with nothing written, and only when something asks;
+     * what is worked out serves for the one that waits too.
+     *
+     * @param draw writes the same points to this provider, with no state of its own
+     */
+    public void foresee(Runnable draw)
+    {
+        GeometryStream stream = this.stream;
+
+        if (stream != null)
+        {
+            stream.foresee(() -> this.trace(stream, draw));
+        }
+    }
+
+    private void trace(GeometryStream stream, Runnable draw)
+    {
+        boolean previous = this.tracing;
+
+        this.tracing = true;
+
+        try
+        {
+            OutlineMobShells.without(() -> this.deforming(stream, draw));
+        }
+        finally
+        {
+            this.tracing = previous;
+        }
+    }
+
+    /** @return what is done to the points of the draw in progress, for one that is going to wait in a queue, or {@code null} */
+    public GeometryStream getStream()
+    {
+        return this.stream;
+    }
+
     public void setUI(boolean ui)
     {
         this.ui = ui;
@@ -235,11 +310,21 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
     {
         if (MobPoseRenderContext.isCollecting())
         {
-            return DiscardingVertexConsumer.INSTANCE;
+            return DiscardingVertexConsumer.create();
+        }
+
+        if (this.tracing)
+        {
+            return this.stream == null || renderLayer.mode() != VertexFormat.Mode.QUADS ? DiscardingVertexConsumer.create() : this.stream.wrap(DiscardingVertexConsumer.create());
         }
 
         /* Asking for another layer closes (draws) the buffer of the previous one: what a translucent mob has recorded for it must be written first. */
         MobQuadSorter.flushActive();
+
+        if (this.stream != null)
+        {
+            this.stream.flush();
+        }
 
         if (this.layerSubstitute != null)
         {
@@ -247,7 +332,7 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
 
             if (mapped == null)
             {
-                return DiscardingVertexConsumer.INSTANCE;
+                return DiscardingVertexConsumer.create();
             }
 
             renderLayer = mapped;
@@ -262,11 +347,12 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
 
             if (apply != null)
             {
-                return apply;
+                buffer = apply;
             }
         }
 
-        return buffer;
+        /* Only faces can be cut: a layer of lines goes as it is */
+        return this.stream == null || renderLayer.mode() != VertexFormat.Mode.QUADS ? buffer : this.stream.wrap(buffer, CutQuads.of(renderLayer));
     }
 
     public void drawBuffer(RenderType layer, MeshData buffer)
@@ -303,6 +389,16 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
 
     public void endBatch()
     {
+        if (this.stream != null)
+        {
+            this.stream.close();
+        }
+
+        if (this.tracing)
+        {
+            return;
+        }
+
         super.endBatch();
 
         if (this.ui)
