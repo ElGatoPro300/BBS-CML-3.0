@@ -20,6 +20,9 @@ import java.util.function.Consumer;
 /** Immediate BBS geometry keeps the caller's framebuffer, viewport and texture bindings. */
 public final class ImmediateDraw
 {
+    /** The corners of a quad in the order its two triangles are drawn. */
+    private static final int[] QUAD = {0, 1, 2, 2, 3, 0};
+
     public static void draw(MeshData buffer, RenderPipeline pipeline)
     {
         draw(buffer, pipeline, false);
@@ -91,6 +94,14 @@ public final class ImmediateDraw
     /** Draws retained geometry without re-uploading vertices; it keeps the layer's atlas sampler as well as its texture. */
     public static void draw(Mesh mesh, RenderPipeline pipeline, Matrix4f modelView, RenderType layer)
     {
+        draw(mesh, pipeline, modelView, layer, null);
+    }
+
+    /**
+     * @param runs for a mesh of quads, the order they are drawn in: the first vertex of each group and how many it has, one group after another. {@code null} leaves them in the one they have
+     */
+    public static void draw(Mesh mesh, RenderPipeline pipeline, Matrix4f modelView, RenderType layer, int[] runs)
+    {
         if (mesh.buffer == null || pipeline == null)
         {
             return;
@@ -98,7 +109,40 @@ public final class ImmediateDraw
 
         List<PreparedRenderType.Texture> layerTextures = layer != null ? LayerTextures.of(layer) : List.of();
 
+        if (runs != null)
+        {
+            RenderPearlDraw.drawIndexed(mesh.buffer.slice(), indicesOf(runs), pipeline, layerTextures, modelView, null, false);
+
+            return;
+        }
+
         RenderPearlDraw.drawRetained(mesh.buffer.slice(), mesh.parameters, pipeline, layerTextures, modelView, null);
     }
 
+    private static int[] indicesOf(int[] runs)
+    {
+        int vertices = 0;
+
+        for (int run = 1; run < runs.length; run += 2)
+        {
+            vertices += runs[run];
+        }
+
+        int[] indices = new int[vertices / 4 * QUAD.length];
+        int index = 0;
+
+        for (int run = 0; run < runs.length; run += 2)
+        {
+            for (int quad = runs[run]; quad < runs[run] + runs[run + 1]; quad += 4)
+            {
+                for (int corner : QUAD)
+                {
+                    indices[index] = quad + corner;
+                    index += 1;
+                }
+            }
+        }
+
+        return indices;
+    }
 }

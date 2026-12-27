@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.utils;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.utils.resources.StructureIds;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -25,7 +26,7 @@ import java.util.List;
  */
 public class StructureSaver
 {
-    public static final String ASSETS_FOLDER = "structures";
+    public static final String ASSETS_FOLDER = StructureIds.FOLDER;
 
     public static boolean save(ServerLevel world, String path, BlockPos from, BlockPos to)
     {

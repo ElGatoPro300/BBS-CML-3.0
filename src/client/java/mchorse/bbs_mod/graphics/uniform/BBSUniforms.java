@@ -112,6 +112,7 @@ public final class BBSUniforms
         .intField("TextureAlpha")
         .intField("Lit")
         .floatField("EmissionOut")
+        .intField("PlainUv")
         .build();
 
     /** bbs_outline_flat_pass.glsl: outline_tiles, outline_seed, outline_flood, outline_range. */

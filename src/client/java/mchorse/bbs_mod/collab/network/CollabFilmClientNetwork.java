@@ -561,6 +561,11 @@ public final class CollabFilmClientNetwork
 
     static void send(Identifier channel, FriendlyByteBuf buf)
     {
+        if (!isConnected())
+        {
+            return;
+        }
+
         ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(channel)));
     }
 

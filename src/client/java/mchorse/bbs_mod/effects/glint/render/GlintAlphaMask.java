@@ -29,6 +29,7 @@ public final class GlintAlphaMask implements AutoCloseable
     /** The scope of the draw that is in progress (the innermost one), see {@link #withoutMask}. */
     private static GlintAlphaMask scoped;
 
+    private final int texture;
     private final boolean active;
     private final boolean form;
     private final Matrix4f toFormMatrix;
@@ -96,6 +97,23 @@ public final class GlintAlphaMask implements AutoCloseable
         }
     }
 
+    /**
+     * Cuts what the draw in progress draws from now on by another texture: a part of the model may have an image of its own.
+     *
+     * @param texture its id, or 0 for the one the mask was opened with
+     */
+    public static void cutBy(int texture)
+    {
+        GlintAlphaMask target = scoped;
+
+        if (target == null)
+        {
+            return;
+        }
+
+        ShaderDrawScope.setGlintMaskTexture(GpuTextureRegistry.getHandle(texture > 0 ? texture : target.texture));
+    }
+
     /** Opens the mask for the layer that starts to draw (its render phase): the texture it binds is the mask. */
     static void begin(GlintFamily family, int texture)
     {
@@ -126,6 +144,7 @@ public final class GlintAlphaMask implements AutoCloseable
     public GlintAlphaMask(RenderPipeline shader, int texture, Matrix4f toForm)
     {
         this.active = texture > 0 && supports(shader);
+        this.texture = texture;
         this.form = this.active && toForm != null;
         this.toFormMatrix = toForm;
         this.outer = scoped;

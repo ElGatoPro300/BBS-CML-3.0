@@ -13,6 +13,7 @@ import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.device.GpuDevice;
 
 import java.nio.ByteBuffer;
+import java.util.List;
 
 /**
  * The packed vertices of a model kept on the GPU between draws: a draw
@@ -31,7 +32,7 @@ public final class RetainedModelMesh implements AutoCloseable
 
     /** Draws a run of the mesh, packing it again first when no variant was packed from the same inputs. */
     void draw(RenderPearlModelMesh.MeshArrays arrays, int version, VertexFormat format, RenderPipeline pipeline, Matrix4f modelView,
-        float r, float g, float b, float a, int light, int overlay, int first, int count)
+        float r, float g, float b, float a, int light, int overlay, int first, int count, int[] order)
     {
         int color = RenderPearlModelMesh.toColorByte(a) << 24 | RenderPearlModelMesh.toColorByte(r) << 16
             | RenderPearlModelMesh.toColorByte(g) << 8 | RenderPearlModelMesh.toColorByte(b);
@@ -49,6 +50,13 @@ public final class RetainedModelMesh implements AutoCloseable
         }
 
         variant.lastUse = ++this.uses;
+
+        if (order != null)
+        {
+            RenderPearlDraw.drawIndexed(variant.buffer.slice(0L, variant.bytes), order, pipeline, List.of(), modelView, null, true);
+
+            return;
+        }
 
         RenderPearlDraw.drawVertices(variant.buffer.slice(0L, variant.bytes), first, count, pipeline, modelView, null, true);
     }

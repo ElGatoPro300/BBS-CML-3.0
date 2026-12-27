@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.ItemUseRenderState;
 import mchorse.bbs_mod.entity.ActorAnimationAdapter;
 import mchorse.bbs_mod.entity.ActorEntity;
+import mchorse.bbs_mod.film.pov.PovAnchorPlayback;
 import mchorse.bbs_mod.film.pov.PovParticlePlayback;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.Replay;
@@ -38,7 +39,6 @@ import net.minecraft.world.phys.Vec3;
 
 import org.joml.Matrix4f;
 
-import io.netty.util.collection.IntObjectHashMap;
 import io.netty.util.collection.IntObjectMap;
 
 import java.util.List;
@@ -49,10 +49,13 @@ public abstract class BaseFilmController
 {
     public final Film film;
 
-    protected IntObjectMap<IEntity> entities = new IntObjectHashMap<>();
+    protected final FilmEntities entities = new FilmEntities();
 
     public boolean paused;
     public int exception = -1;
+
+    /** The tick the entities were last moved to. */
+    private int entityTick;
 
     private final FilmReplayMotionFx motionFx = new FilmReplayMotionFx();
     private final FilmRopeSounds ropeSounds = new FilmRopeSounds();
@@ -169,8 +172,22 @@ public abstract class BaseFilmController
         this.updateEntities(this.getTick());
     }
 
+    /** The time of the film the entities are shown at. */
+    protected double getEntityTime(float transition)
+    {
+        return this.entityTick - 1D + transition;
+    }
+
+    /** Whether the keyframes tell where the entity was. */
+    protected boolean hasActorHistory(IEntity entity)
+    {
+        return true;
+    }
+
     protected void updateEntities(int ticks)
     {
+        this.entityTick = ticks;
+
         FilmEvents.TICK_BEFORE.invoker().onFilmTick(this, ticks);
         MorphMountSync.assignMountTargets(this.entities, this.film.replays.getList(), ticks);
 
@@ -434,6 +451,8 @@ public abstract class BaseFilmController
     {
         Map<String, Integer> actors = this.getActors();
 
+        this.entities.startFrame();
+
         /* 4k-a: clear-all-then-rearm so skipped/paused replays leave no stale
          * FILM_REPLAY frame (including nested body-part forms). */
         for (Map.Entry<Integer, IEntity> entry : this.entities.entrySet())
@@ -442,6 +461,7 @@ public abstract class BaseFilmController
             IEntity entity = entry.getValue();
             Replay replay = this.film.replays.getList().get(i);
 
+            this.entities.setGroupTransform(i, GroupApplication.transform(replay, replay.getTick(this.getTick()) + this.getTransition(entity, transition)));
             FilmModifierPlayback.clearTree(entity.getForm());
             this.clearActorOrMorphPlayback(actors, replay);
         }
@@ -660,7 +680,11 @@ public abstract class BaseFilmController
 
     public void renderShadowCasters(AbstractLevelRenderContext context)
     {
+        this.entities.drawPass(() -> this.renderEntities(context));
+    }
 
+    private void renderEntities(AbstractLevelRenderContext context)
+    {
         for (Map.Entry<Integer, IEntity> entry : this.entities.entrySet())
         {
             int i = entry.getKey();
@@ -674,22 +698,28 @@ public abstract class BaseFilmController
 
             this.renderEntity(context, replay, entity);
         }
-
     }
 
     protected void renderEntity(AbstractLevelRenderContext context, Replay replay, IEntity entity)
     {
         PovPlaybackFrame pov = PovPlaybackFrame.current(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
 
-        if (pov != null && pov.film() == this.film && pov.hides(replay)
-            && !BBSRendering.isIrisShadowPass())
+        if (pov != null && pov.film() == this.film && !BBSRendering.isIrisShadowPass())
         {
-            if (pov.ropes())
+            if (pov.hides(replay))
             {
-                this.renderFirstPersonRopes(context, replay, entity);
+                if (pov.ropes())
+                {
+                    this.renderFirstPersonRopes(context, replay, entity);
+                }
+
+                return;
             }
 
-            return;
+            if (PovAnchorPlayback.shouldRenderInHandPass(pov, this.entities, replay))
+            {
+                return;
+            }
         }
 
         if (!replay.actor.get())

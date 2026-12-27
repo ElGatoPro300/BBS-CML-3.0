@@ -16,6 +16,7 @@ import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
 import mchorse.bbs_mod.modifiers.overrides.SetOp;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerReach;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
+import mchorse.bbs_mod.modifiers.runtime.ModifierGate;
 
 import java.util.HashSet;
 import java.util.List;
@@ -188,12 +189,7 @@ public class OutlineCheck
         check(whole.coversForm(), "the base transform of a form (self) outlines the whole form");
 
         byForm.muted.set(true);
-
-        OutlineTable muted = new OutlineTable();
-
-        byForm.contributeOutline(new OutlineTarget(null, muted, ""), env);
-
-        check(muted.isEmpty(), "a muted modifier contributes nothing");
+        check(!ModifierGate.open(byForm, env), "a muted modifier is not called");
 
         /* Variables rules: they reach the parameters and the limb set of the modifier, and only of that modifier */
         ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
@@ -236,11 +232,7 @@ public class OutlineCheck
 
         rules.add(ruledId, "enabled", OverrideOp.SET, 0D);
 
-        OutlineTable off = new OutlineTable();
-
-        ruled.contributeOutline(new OutlineTarget(null, off, ""), film);
-
-        check(off.isEmpty(), "a rule can switch the modifier off");
+        check(!ModifierGate.open(ruled, film), "a rule can switch the modifier off");
 
         OutlineTable unruled = new OutlineTable();
 

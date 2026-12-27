@@ -2,12 +2,15 @@ import mchorse.bbs_mod.data.DataParser;
 import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.project.FilmProjectArchive;
+import mchorse.bbs_mod.film.project.ProjectDependencies;
 import mchorse.bbs_mod.film.project.ProjectImport;
 import mchorse.bbs_mod.film.project.ProjectPaths;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -92,12 +95,84 @@ public final class FilmProjectCheck
         }
         catch (IOException expected) {}
         film.putString("texture", "assets:textures/missing.png");
-        try
+        film.putString("font", "Nowhere");
+        film.putString("structure", "assets:../escape");
+        require(FilmProjectArchive.write(root.resolve("missing.bbsproject"), film, assets, "fixture").equals(List.of("Nowhere", "structures/../escape.nbt", "textures/missing.png")),
+            "Missing files were not reported");
+        checkReferences(root);
+        System.out.println("PASS: archive round trip, metadata, transitive references, re-export, rollback, collisions, unsafe paths, missing files and every kind of reference");
+    }
+
+    /** Every kind of reference of a film, fixed and in keyframes: exported, imported in both modes and exported again. */
+    private static void checkReferences(Path root) throws Exception
+    {
+        Path assets = root.resolve("all");
+        List<String> files = List.of("structures/house.nbt", "structures/a/tower.schem", "fonts/Comic.TTF", "fonts/Track.otf", "models/hero/model.bbs", "models/set/villain/model.bbs",
+            "models/arm/model.bbs", "particles/spark.json", "particles/smoke/dark.json", "textures/t.png", "textures/t_n.png", "textures/t_s.png", "textures/t.png.mcmeta", "textures/t_s.png.mcmeta",
+            "textures/skins/one.png", "audio/a.wav");
+        for (String file : files)
         {
-            FilmProjectArchive.write(root.resolve("missing.bbsproject"), film, assets, "fixture");
-            throw new AssertionError("Missing dependency was silently ignored");
+            Files.createDirectories(assets.resolve(file).getParent());
+            Files.writeString(assets.resolve(file), "{}");
         }
-        catch (IOException expected) {}
-        System.out.println("PASS: archive round trip, metadata, transitive references, re-export, rollback, collisions and unsafe paths");
+        Files.writeString(assets.resolve("textures/unused.png"), "{}");
+        Files.writeString(assets.resolve("fonts/Unused.ttf"), "{}");
+        MapType film = DataParser.parse("""
+            {
+                "form": {"model": "hero", "texture": [{"path": "assets:textures/t.png"}], "font": "comic", "structure": "assets:house", "name": "hero"},
+                "game": {"structure": "minecraft:igloo/top", "font": "minecraft:alt", "effect": "minecraft:flame"},
+                "properties": {
+                    "0/1/model": {"type": "string", "keyframes": [{"tick": 0, "value": "set/villain"}, {"tick": 5, "value": "hero"}]},
+                    "structure": {"type": "string", "keyframes": [{"tick": 0, "value": "assets:a/tower.schem"}]},
+                    "texture": {"type": "link", "keyframes": [{"tick": 0, "value": "assets:textures/skins"}]},
+                    "name": {"type": "string", "keyframes": [{"tick": 0, "value": "hero"}]}
+                },
+                "hand": {"model": {"type": "string", "keyframes": [{"tick": 0, "value": "arm"}]}},
+                "subtitle": {"font": {"value": "Comic", "font": {"type": "string", "keyframes": [{"tick": 0, "value": "Track"}]}}, "text": {"value": "hero"}},
+                "particles": [{"effect": "spark"}, {"effect": "smoke/dark"}],
+                "audio": "assets:audio/a.wav"
+            }
+            """).asMap();
+        MapType original = (MapType) film.copy();
+        Path archive = root.resolve("all.bbsproject");
+        require(FilmProjectArchive.write(archive, film, assets, "all").isEmpty(), "Files that exist were reported as missing");
+        require(film.equals(original), "The export changed the film");
+        require(new ProjectDependencies(assets).collect(film).equals(Set.copyOf(files)), "The project does not have exactly the files of the film");
+
+        Path same = Files.createDirectories(root.resolve("same"));
+        try (ProjectImport staged = FilmProjectArchive.read(archive))
+        {
+            require(staged.install(same, "ns", true).equals(original), "The original paths mode changed the film");
+            staged.commit();
+        }
+        for (String file : files) require(Files.exists(same.resolve(file)), "The original paths mode lost " + file);
+
+        Path target = Files.createDirectories(root.resolve("safe"));
+        MapType safe;
+        try (ProjectImport staged = FilmProjectArchive.read(archive))
+        {
+            safe = staged.install(target, "ns");
+            staged.commit();
+        }
+        MapType form = safe.getMap("form");
+        MapType tracks = safe.getMap("properties");
+        require(form.getString("font").equals("ns_Comic") && Files.exists(target.resolve("fonts/ns_Comic.TTF")), "Font was not relocated");
+        require(form.getString("structure").equals("assets:imported_projects/ns/house"), "Structure was not relocated");
+        require(form.getString("name").equals("hero"), "The name of a form was taken as a reference");
+        require(value(tracks, "0/1/model", 0).equals("imported_projects/ns/set/villain") && value(tracks, "0/1/model", 1).equals("imported_projects/ns/hero"), "Models in keyframes were not relocated");
+        require(value(tracks, "structure", 0).equals("assets:imported_projects/ns/a/tower.schem"), "Structures in keyframes were not relocated");
+        require(value(tracks, "texture", 0).equals("assets:textures/imported_projects/ns/skins"), "The link to a folder was not relocated");
+        require(value(tracks, "name", 0).equals("hero"), "The name track was taken as a reference");
+        require(value(safe.getMap("hand"), "model", 0).equals("imported_projects/ns/arm"), "The model of the hand was not relocated");
+        require(safe.getMap("subtitle").getMap("font").getString("value").equals("ns_Comic") && value(safe.getMap("subtitle").getMap("font"), "font", 0).equals("ns_Track"), "The font of a subtitle was not relocated");
+        require(safe.getMap("subtitle").getMap("text").getString("value").equals("hero"), "The text of a subtitle was changed");
+        require(safe.get("game").equals(film.get("game")), "References of the game were changed");
+        require(Files.exists(target.resolve("textures/imported_projects/ns/t_n.png")) && Files.exists(target.resolve("textures/imported_projects/ns/t.png.mcmeta")), "The companions of a texture were lost");
+        require(new ProjectDependencies(target).collect(safe).size() == files.size(), "Exporting an imported film again loses files");
+    }
+
+    private static String value(MapType owner, String track, int keyframe)
+    {
+        return owner.getMap(track).getList("keyframes").getMap(keyframe).getString("value");
     }
 }

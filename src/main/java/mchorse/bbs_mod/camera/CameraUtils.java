@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.camera;
 
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
@@ -20,8 +21,19 @@ public class CameraUtils
         return getMouseDirection(projection, view, x, y);
     }
 
+    /** Whether nothing gets smaller with the distance, so each point of the screen looks from its own place. */
+    public static boolean isParallel(Matrix4fc projection)
+    {
+        return projection.m23() == 0F && projection.m33() == 1F;
+    }
+
     public static Vector3f getMouseDirection(Matrix4f projection, Matrix4f view, float mx, float my)
     {
+        if (isParallel(projection))
+        {
+            return getMouseRay(projection, view, mx, my, new Vector3f());
+        }
+
         Matrix4f matrix4f = new Matrix4f(projection);
 
         matrix4f.mul(view);

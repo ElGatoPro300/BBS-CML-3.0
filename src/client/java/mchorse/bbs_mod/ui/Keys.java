@@ -41,6 +41,16 @@ public class Keys
     public static final KeyCombo CLIP_SELECT_AFTER = new KeyCombo("clip_select_after", UIKeys.CAMERA_EDITOR_KEYS_EDITOR_SELECT_AFTER, InputCodes.KEY_PERIOD, InputCodes.KEY_LEFT_CONTROL).categoryKey("camera");
     public static final KeyCombo CLIP_SELECT_BEFORE = new KeyCombo("clip_select_before", UIKeys.CAMERA_EDITOR_KEYS_EDITOR_SELECT_BEFORE, InputCodes.KEY_COMMA, InputCodes.KEY_LEFT_CONTROL).categoryKey("camera");
     public static final KeyCombo FLIGHT = new KeyCombo("flight", UIKeys.CAMERA_EDITOR_KEYS_MODES_FLIGHT, InputCodes.KEY_F).categoryKey("camera");
+    public static final KeyCombo CAMERA_ALIGN = new KeyCombo("camera_align", UIKeys.FILM_CAMERA_ALIGN, InputCodes.KEY_KP_0, InputCodes.KEY_LEFT_CONTROL, InputCodes.KEY_LEFT_ALT).categoryKey("camera");
+    public static final KeyCombo VIEW_CAMERA = new KeyCombo("view_camera", UIKeys.FILM_VIEW_CAMERA, InputCodes.KEY_KP_0).categoryKey("camera");
+    public static final KeyCombo VIEW_FRAME = new KeyCombo("view_frame", UIKeys.FILM_VIEW_FRAME, InputCodes.KEY_KP_DECIMAL).categoryKey("camera");
+    public static final KeyCombo VIEW_ORTHOGRAPHIC = new KeyCombo("view_orthographic", UIKeys.FILM_VIEW_ORTHOGRAPHIC, InputCodes.KEY_KP_5).categoryKey("camera");
+    public static final KeyCombo VIEW_FRONT = new KeyCombo("view_front", UIKeys.FILM_VIEW_FRONT, InputCodes.KEY_KP_1).categoryKey("camera");
+    public static final KeyCombo VIEW_BACK = new KeyCombo("view_back", UIKeys.FILM_VIEW_BACK, InputCodes.KEY_KP_1, InputCodes.KEY_LEFT_CONTROL).categoryKey("camera");
+    public static final KeyCombo VIEW_RIGHT = new KeyCombo("view_right", UIKeys.FILM_VIEW_RIGHT, InputCodes.KEY_KP_3).categoryKey("camera");
+    public static final KeyCombo VIEW_LEFT = new KeyCombo("view_left", UIKeys.FILM_VIEW_LEFT, InputCodes.KEY_KP_3, InputCodes.KEY_LEFT_CONTROL).categoryKey("camera");
+    public static final KeyCombo VIEW_TOP = new KeyCombo("view_top", UIKeys.FILM_VIEW_TOP, InputCodes.KEY_KP_7).categoryKey("camera");
+    public static final KeyCombo VIEW_BOTTOM = new KeyCombo("view_bottom", UIKeys.FILM_VIEW_BOTTOM, InputCodes.KEY_KP_7, InputCodes.KEY_LEFT_CONTROL).categoryKey("camera");
     public static final KeyCombo LOOPING = new KeyCombo("looping", UIKeys.CAMERA_EDITOR_KEYS_MODES_LOOPING, InputCodes.KEY_L).categoryKey("camera");
     public static final KeyCombo LOOPING_SET_MAX = new KeyCombo("looping_set_max", UIKeys.CAMERA_EDITOR_KEYS_LOOPING_SET_MAX, InputCodes.KEY_RIGHT_BRACKET).categoryKey("camera");
     public static final KeyCombo LOOPING_SET_MIN = new KeyCombo("looping_set_min", UIKeys.CAMERA_EDITOR_KEYS_LOOPING_SET_MIN, InputCodes.KEY_LEFT_BRACKET).categoryKey("camera");

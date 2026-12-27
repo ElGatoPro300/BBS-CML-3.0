@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.render.MultiBufferSource;
 import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.client.rendering.RenderStateGuard;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
@@ -29,6 +30,7 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
+import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -42,7 +44,9 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -138,12 +142,32 @@ public final class MobEffectDraw
         MobDrawSpec silhouette = new MobDrawSpec(
             SoftFlatDraw.copyOf(draw.stack()), draw.light(), draw.overlay(), draw.target(), null, draw.baked(), draw.delta(),
             null, false, draw.ui(), draw.values(), draw.pose().copy(), draw.poseOverlay().copy(), draw.texture(),
-            draw.only(), draw.dragon(), null, ColorPassPlan.EMPTY, draw.bounds(), null, -1, draw.limbs(), draw.motion()
+            draw.only(), draw.dragon(), null, ColorPassPlan.EMPTY, draw.bounds(), null, -1, draw.limbs(), draw.motion(), draw.shape()
         );
 
         try (RenderStateGuard guard = new RenderStateGuard(); GlState.WriteScope writes = GlState.overrideWrites(false, false))
         {
             outline.opacity(opacity, () -> this.drawMob(silhouette));
+        }
+    }
+
+    /** Works out where the points of a mob that is drawn later are, for what is stuck to it. The later draw does not have to do it again. A mob can be drawn in several, with some bones each. */
+    public void prepareShape(MobDrawSpec draw)
+    {
+        Runnable pass = () -> OutlineMobShells.without(() -> this.withEntityState(draw, () -> this.dispatch(draw, (layer) -> DiscardingVertexConsumer.create(), draw.light())));
+
+        if (draw.shape() == null || !draw.shape().movesPoints())
+        {
+            return;
+        }
+
+        if (draw.limbs() == null)
+        {
+            pass.run();
+        }
+        else
+        {
+            MobLimbFilter.during(draw.limbs(), pass);
         }
     }
 
@@ -161,11 +185,7 @@ public final class MobEffectDraw
 
         try (MobCapture ignored = capture.open())
         {
-            Runnable record = () -> this.withEntityState(draw, () ->
-                MobDispatch.draw(
-                    this.host.entity(), MobVisualStateApplier.deathDelta(draw.values().visual(), draw.delta()), draw.stack(),
-                    MobDefaultTextureResolver.filterProvider(capture.provider(), draw.texture(), draw.only()), draw.light()
-                ));
+            Runnable record = () -> this.withEntityState(draw, () -> this.dispatch(draw, capture.provider(), draw.light()));
 
             if (draw.limbs() == null)
             {
@@ -240,6 +260,43 @@ public final class MobEffectDraw
         {
             capture.release();
         }
+    }
+
+    /** The bones of the mob and what is drawn with each one, as a draw would place them; nothing is drawn. */
+    public MobMeasure measure(MobDrawSpec draw)
+    {
+        MobMeasure measure = new MobMeasure((layer, cuboid, tint) -> this.colorOf(draw, layer, cuboid, tint));
+        Runnable pass = () -> measure.during(() -> this.withEntityState(draw, measure, () -> MobDispatch.draw(
+            this.host.entity(), MobVisualStateApplier.deathDelta(draw.values().visual(), draw.delta()), draw.stack(),
+            (layer) ->
+            {
+                measure.setLayer(layer);
+
+                return DiscardingVertexConsumer.create();
+            }, draw.light()
+        )));
+
+        if (draw.limbs() == null)
+        {
+            pass.run();
+        }
+        else
+        {
+            MobLimbFilter.during(draw.limbs(), pass);
+        }
+
+        return measure;
+    }
+
+    /** What is seen on a cube of the mob, with the texture of the form where it takes the place of the one of its layer. */
+    private int colorOf(MobDrawSpec draw, RenderType layer, ModelPart.Cube cuboid, int tint)
+    {
+        Identifier texture = layer == null ? null : GlintLayers.textureOf(layer).orElse(null);
+        Link own = texture == null ? null : new Link(texture.getNamespace(), texture.getPath());
+        Link shown = draw.texture() != null && (draw.only() == null || draw.only().equals(own)) ? draw.texture() : own;
+        int color = shown == null ? -1 : AverageColors.tinted(AverageColors.cuboid(shown, cuboid, tint), this.host.form().color.get().getRGBColor());
+
+        return color < 0 ? FormUtilsClient.getRenderer(this.host.form()).averageColor() : color;
     }
 
     public void drawMob(MobDrawSpec draw)
@@ -407,6 +464,12 @@ public final class MobEffectDraw
 
     private void withEntityState(MobDrawSpec draw, Runnable body)
     {
+        MobShape.during(draw.shape(), draw.stack().last().pose(), () -> this.withEntityState(draw, null, body));
+    }
+
+    /** @param measure what takes the bones when the draw is only measured, or {@code null} */
+    private void withEntityState(MobDrawSpec draw, MobMeasure measure, Runnable body)
+    {
         if (draw.capture() != null)
         {
             draw.stack().pushPose();
@@ -481,6 +544,10 @@ public final class MobEffectDraw
             {
                 MobPoseRenderContext.enterPicking(this.host.skeleton(), draw.pose(), draw.poseOverlay(), picking.stencilMap);
             }
+            else if (measure != null)
+            {
+                MobPoseRenderContext.enterMeasuring(this.host.skeleton(), draw.pose(), draw.poseOverlay(), measure);
+            }
             else
             {
                 MobPoseRenderContext.enter(this.host.skeleton(), draw.pose(), draw.poseOverlay());
@@ -532,10 +599,17 @@ public final class MobEffectDraw
             return;
         }
 
-        MobDispatch.draw(
-            this.host.entity(), MobVisualStateApplier.deathDelta(draw.values().visual(), draw.delta()), draw.stack(),
-            MobDefaultTextureResolver.filterProvider(consumers, draw.texture(), draw.only()), light
-        );
+        this.dispatch(draw, consumers, light);
+    }
+
+    /** Has the renderer of the game draw the mob, with the points of its faces where the geometry modifiers leave them. */
+    private void dispatch(MobDrawSpec draw, MultiBufferSource consumers, int light)
+    {
+        boolean live = consumers instanceof CustomVertexConsumerProvider && !MobQuadSorter.isActive();
+
+        MobShape.moving(MobDefaultTextureResolver.filterProvider(consumers, draw.texture(), draw.only()), live, (provider) -> MobDispatch.draw(
+            this.host.entity(), MobVisualStateApplier.deathDelta(draw.values().visual(), draw.delta()), draw.stack(), provider, light
+        ));
     }
 
     private boolean isPlain(MobDrawSpec draw)
@@ -602,7 +676,10 @@ public final class MobEffectDraw
     {
         Color base = draw.tint() == null ? Color.white() : draw.tint();
 
-        this.drawPackPass(draw, consumers, bound, sorted, MobPackColorPass.shaderSteps(plan.shaderSteps(), draw.bounds(), draw.stack()), null, draw.light());
+        if (!plan.isHaloOnly())
+        {
+            this.drawPackPass(draw, consumers, bound, sorted, MobPackColorPass.shaderSteps(plan.shaderSteps(), draw.bounds(), draw.stack()), null, draw.light());
+        }
 
         for (ColorPassPlan.Step step : plan.passes(ColorPassPlan.Kind.GLOW))
         {
@@ -617,6 +694,11 @@ public final class MobEffectDraw
 
             ModelGlowRenderer.get().capture(glow, layers, draw.bounds(), draw.stack(), ColorShaders.ENTITY, base,
                 (selected, shade, illumination) -> this.drawShaded(draw, consumers, bound, program, sorted, selected, shade, illumination));
+
+            if (layers.isHaloOnly())
+            {
+                continue;
+            }
 
             Color emission = base.copy();
             float magnitude = Math.min(65504F, Math.max(1F, Math.abs(glow.intensity())));

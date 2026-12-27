@@ -136,11 +136,16 @@ final class OutlineSilhouette
 
     static int upload(ByteBuffer data, int width, int height)
     {
+        return upload(data, width, height, AddressMode.CLAMP_TO_EDGE);
+    }
+
+    private static int upload(ByteBuffer data, int width, int height, AddressMode wrap)
+    {
         Texture texture = new Texture();
 
         texture.setFormat(TextureFormat.RGBA_U8);
         texture.setFilter(FilterMode.NEAREST);
-        texture.setWrap(AddressMode.CLAMP_TO_EDGE);
+        texture.setWrap(wrap);
         texture.uploadRawBytes(data, width, height);
         GPU_TEXTURES.put(texture.id, texture);
 
@@ -150,7 +155,7 @@ final class OutlineSilhouette
     /** @return the id of the silhouette of the image, or 0 when it has no transparent texel (or cannot be read) and the white texture does the same */
     static int of(Link image)
     {
-        if (image == null || image instanceof MultiLink)
+        if (image == null)
         {
             return 0;
         }
@@ -160,6 +165,16 @@ final class OutlineSilhouette
         if (source == null)
         {
             return 0;
+        }
+
+        if (image instanceof MultiLink)
+        {
+            if (source.id <= 0 || source.width <= 0 || source.height <= 0)
+            {
+                return 0;
+            }
+
+            return ofGame(source.id);
         }
 
         Integer cached = CACHE.get(source);
@@ -215,7 +230,8 @@ final class OutlineSilhouette
 
             data.flip();
 
-            return upload(data, pixels.width, pixels.height);
+            /* It tiles as the image it is made of */
+            return upload(data, pixels.width, pixels.height, AddressMode.REPEAT);
         }
         finally
         {

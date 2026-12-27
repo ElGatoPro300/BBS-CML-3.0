@@ -10,6 +10,7 @@ import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
+import mchorse.bbs_mod.cubic.model.scene.SceneModel;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.ColorLimbDraw;
@@ -20,12 +21,14 @@ import mchorse.bbs_mod.effects.glint.render.GlintElementViews;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatShellRoutes;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBoneTextures;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellOpacity;
 import mchorse.bbs_mod.graphics.BbsRenderPipelines;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
@@ -157,7 +160,7 @@ final class ModelFormShellPass
             return false;
         }
 
-        return model.model instanceof BOBJModel bobj && bobj.getVao() != null && bobj.getVao().updateVertexAlpha() < 1F;
+        return model.model instanceof BOBJModel bobj && bobj.getVaos().stream().anyMatch((vao) -> vao.updateVertexAlpha() < 1F);
     }
 
     /** @return whether the model has geometry and every limb that has it has no opacity (the form alpha times the one of the limb) */
@@ -165,17 +168,12 @@ final class ModelFormShellPass
     {
         if (model.model instanceof BOBJModel bobj)
         {
-            BOBJModelVAO vao = bobj.getVao();
-
-            if (vao == null)
-            {
-                return false;
-            }
+            List<BOBJModelVAO> vaos = bobj.getVaos();
 
             /* The alphas of the bones are in the vertices: the update reads the pose of now */
-            vao.updateVertexAlpha();
+            vaos.forEach(BOBJModelVAO::updateVertexAlpha);
 
-            return vao.isEveryVertexHidden();
+            return !vaos.isEmpty() && vaos.stream().allMatch(BOBJModelVAO::isEveryVertexHidden);
         }
 
         if (!(model.model instanceof Model cubic))
@@ -221,7 +219,7 @@ final class ModelFormShellPass
 
         int[] silhouette = {0};
         Runnable draw = () -> silhouette[0] = OutlineBodyMask.render(() -> withCulling(model, () ->
-            model.render(stack, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightTexture.FULL_BRIGHT, overlay, null, keys, textures, originalMaterials)), depth);
+            model.render(stack, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightTexture.FULL_BRIGHT, overlay, null, keys, textures, originalMaterials, silhouetteMaterials())), depth);
 
         if (!VanillaFormColorPass.usesPack())
         {
@@ -284,7 +282,7 @@ final class ModelFormShellPass
 
     /**
      * The pose a draw made later (the queue after the shader pack) has to put back before it draws, as a function that runs the draw with it: the groups of a cubic model, the bones of a
-     * BOBJ one (the armature is shared by every form that uses the model); {@code null} for another kind of model.
+     * BOBJ one (the armature is shared by every form that uses the model); {@code null} for another kind of model. The shape keys and the images of the form go with it, for its outline.
      */
     static Consumer<Runnable> poseOf(ModelInstance model)
     {
@@ -292,17 +290,40 @@ final class ModelFormShellPass
         {
             ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());
 
-            return pose::during;
+            return withForm(model, pose::during);
         }
 
         if (model.model instanceof BOBJModel bobj)
         {
             BobjPoseSnapshot pose = BobjPoseSnapshot.capture(bobj.getArmature());
 
-            return pose::during;
+            if (bobj instanceof SceneModel scene)
+            {
+                Consumer<Runnable> morphs = scene.captureMorphs();
+
+                return withForm(model, (draw) -> pose.during(() -> morphs.accept(draw)));
+            }
+
+            return withForm(model, pose::during);
         }
 
         return null;
+    }
+
+    private static Consumer<Runnable> withForm(ModelInstance model, Consumer<Runnable> pose)
+    {
+        OutlineBoneTextures.Images images = OutlineBoneTextures.images();
+        Consumer<Runnable> keys = model.captureHullKeys();
+
+        return (draw) -> pose.accept(() -> OutlineBoneTextures.with(images, () -> keys.accept(draw)));
+    }
+
+    /** What the form does to the materials of its model, for the silhouette of the body: it is cut by the images the body has, with none of what the Material modifier does to their relief. */
+    private static MaterialDrawSettings silhouetteMaterials()
+    {
+        MaterialDrawSettings materials = OutlineBoneTextures.materials();
+
+        return materials.withTable(materials.baseTexture(), null, 0);
     }
 
     /**
@@ -332,7 +353,7 @@ final class ModelFormShellPass
 
         if (solidLimbs && model.model instanceof BOBJModel bobj && bobj.getVao() != null)
         {
-            bobj.getVao().setSolidAlpha(true);
+            bobj.getVaos().forEach((vao) -> vao.setSolidAlpha(true));
 
             try
             {
@@ -340,7 +361,7 @@ final class ModelFormShellPass
             }
             finally
             {
-                bobj.getVao().setSolidAlpha(false);
+                bobj.getVaos().forEach((vao) -> vao.setSolidAlpha(false));
             }
 
             return;
@@ -572,7 +593,7 @@ final class ModelFormShellPass
 
                     /* The silhouette of the body, drawn flat with the matrices of this entry: the alpha of the texture cuts out its holes */
                     int mask = OutlineBodyMask.render(() -> withCulling(model, () ->
-                        model.render(copy, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightTexture.FULL_BRIGHT, overlay, null, frozen, textures, originalMaterials)));
+                        model.render(copy, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightTexture.FULL_BRIGHT, overlay, null, frozen, textures, originalMaterials, silhouetteMaterials())));
 
                     OutlineGeometryRenderer.drawColor(model, copy, shells, opacity, light, texture, later, mask);
 

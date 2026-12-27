@@ -5,6 +5,7 @@ import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
 import mchorse.bbs_mod.settings.values.ui.PanelPlacement;
 import mchorse.bbs_mod.ui.dock.DockStackCollector;
+import mchorse.bbs_mod.ui.film.views.FreeViews;
 import mchorse.bbs_mod.ui.film.views.UIFreeCameraPanel;
 
 import java.util.HashSet;
@@ -30,7 +31,6 @@ public final class FilmDockRequiredPanels
         "actionTimeline",
         UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID,
         UIFilmPanel.PANEL_VARIABLES_ID,
-        UIFreeCameraPanel.ID,
         UIFilmCommitsView.ID
     );
 
@@ -184,7 +184,7 @@ public final class FilmDockRequiredPanels
 
         for (String id : present)
         {
-            if (!KNOWN_PANELS.contains(id) && !id.startsWith(FilmVideoWindows.PREFIX))
+            if (!KNOWN_PANELS.contains(id) && !FreeViews.isView(id) && !id.startsWith(FilmVideoWindows.PREFIX))
             {
                 out = EditorLayoutNode.copyWithRemovedPanel(out, id);
             }

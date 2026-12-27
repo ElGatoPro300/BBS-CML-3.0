@@ -32,13 +32,13 @@ public abstract class CameraMixin
 
     /* Camera extraction precedes renderLevel, where the virtual window becomes active.
      * Both the draw projection and culling frustum must use the preview aspect already. */
-    @WrapOperation(method = {"update", "createProjectionMatrixForCulling"}, at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/Window;getWidth()I"))
+    @WrapOperation(method = {"update", "createCullFrustum"}, at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/Window;getWidth()I"))
     private int bbs$projectionWidth(Window window, Operation<Integer> original)
     {
         return BBSRendering.isCustomSize() ? BBSRendering.getVideoWidth() : original.call(window);
     }
 
-    @WrapOperation(method = {"update", "createProjectionMatrixForCulling"}, at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/Window;getHeight()I"))
+    @WrapOperation(method = {"update", "createCullFrustum"}, at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/Window;getHeight()I"))
     private int bbs$projectionHeight(Window window, Operation<Integer> original)
     {
         return BBSRendering.isCustomSize() ? BBSRendering.getVideoHeight() : original.call(window);

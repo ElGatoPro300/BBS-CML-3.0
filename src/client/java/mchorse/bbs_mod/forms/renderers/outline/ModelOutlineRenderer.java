@@ -10,6 +10,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryRenderer;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
+import mchorse.bbs_mod.modifiers.geometry.CutQuads;
 import mchorse.bbs_mod.modifiers.outline.OutlineTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
@@ -450,8 +451,11 @@ public final class ModelOutlineRenderer implements AutoCloseable
         }
     }
 
-    /** @param format the layout of the vertices of the buffer, with what a shader pack adds to it */
-    public void captureLayer(MeshData buffer, VertexFormat format)
+    /**
+     * @param format the layout of the vertices of the buffer, with what a shader pack adds to it
+     * @param cuts   the quads that were cut to make the ones of the buffer, or {@code null}
+     */
+    public void captureLayer(MeshData buffer, VertexFormat format, CutQuads cuts)
     {
         OutlineCaptureGroup group = this.active;
 
@@ -480,7 +484,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
             /* A mob drawn bone by bone sends the layer to every style that reaches the bones of the group */
             if (entry.reach.reaches(RenderLayerSet.BASE) && (this.routed ? entry.reaches(this.routedLimb) : entry.layers))
             {
-                this.capture(group, entry, () -> this.drawLayer(entry, buffer, format));
+                this.capture(group, entry, () -> this.drawLayer(entry, buffer, format, cuts));
 
                 if (!this.routed)
                 {
@@ -493,10 +497,10 @@ public final class ModelOutlineRenderer implements AutoCloseable
     }
 
     /** Draws a layer of the game into the mask, with the marks of its cubes when the outline goes around them. */
-    private void drawLayer(OutlineCaptureGroup.Entry entry, MeshData buffer, VertexFormat format)
+    private void drawLayer(OutlineCaptureGroup.Entry entry, MeshData buffer, VertexFormat format, CutQuads cuts)
     {
         RenderPipeline mask = BBSShaders.getOutlineMask();
-        OutlineLayerCubes.Marks marks = entry.cubes.isVisible() ? this.layerCubes.of(entry, buffer, format) : null;
+        OutlineLayerCubes.Marks marks = entry.cubes.isVisible() ? this.layerCubes.of(entry, buffer, format, cuts) : null;
 
         if (marks == null)
         {

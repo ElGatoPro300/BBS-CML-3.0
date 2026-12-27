@@ -49,6 +49,16 @@ public final class PostProcessPipelines
         .floatField("u_underwaterFog")
         .build();
 
+    public static final UniformBlock CAMERA_FOCUS = UniformBlock.builder("BBSPostCameraFocus")
+        .vec2("u_texelSize")
+        .vec2("u_projection")
+        .floatField("u_strength")
+        .floatField("u_distance")
+        .floatField("u_autofocus")
+        .floatField("u_focalLength")
+        .floatField("u_aperture")
+        .build();
+
     public static final UniformBlock OPTICAL_DISTORTION = UniformBlock.builder("BBSPostOpticalDistortion")
         .vec2("u_aberrationCenter")
         .floatField("u_time")
@@ -145,6 +155,7 @@ public final class PostProcessPipelines
     public static RenderPipeline bloomPipeline;
     public static RenderPipeline screenBlurPipeline;
     public static RenderPipeline cinematicDepthPipeline;
+    public static RenderPipeline cameraFocusPipeline;
     public static RenderPipeline opticalDistortionPipeline;
     public static RenderPipeline colorGradePipeline;
     public static RenderPipeline stylizedPipeline;
@@ -155,6 +166,7 @@ public final class PostProcessPipelines
         BBSUniforms.register(BLOOM);
         BBSUniforms.register(SCREEN_BLUR);
         BBSUniforms.register(CINEMATIC_DEPTH);
+        BBSUniforms.register(CAMERA_FOCUS);
         BBSUniforms.register(OPTICAL_DISTORTION);
         BBSUniforms.register(COLOR_GRADE);
         BBSUniforms.register(STYLIZED);
@@ -169,6 +181,7 @@ public final class PostProcessPipelines
         bloomPipeline = register("post_bloom", "core/bloom", BLOOM, BindGroupLayouts.SAMPLER0_SAMPLER1);
         screenBlurPipeline = register("post_screen_blur", "core/screen_blur", SCREEN_BLUR, BindGroupLayouts.SAMPLER0_SAMPLER1);
         cinematicDepthPipeline = register("post_cinematic_depth", "core/cinematic_depth", CINEMATIC_DEPTH, BindGroupLayouts.SAMPLER0_SAMPLER1);
+        cameraFocusPipeline = register("post_camera_focus", "core/camera_focus", CAMERA_FOCUS, BindGroupLayouts.SAMPLER0_SAMPLER1);
         opticalDistortionPipeline = register("post_optical_distortion", "core/optical_distortion", OPTICAL_DISTORTION, BindGroupLayouts.SAMPLER0);
         colorGradePipeline = register("post_color_grade", "core/color_grade", COLOR_GRADE, BindGroupLayouts.SAMPLER0);
         stylizedPipeline = register("post_stylized", "core/stylized", STYLIZED, BindGroupLayouts.SAMPLER0_SAMPLER1);

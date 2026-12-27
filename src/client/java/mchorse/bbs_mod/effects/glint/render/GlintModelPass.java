@@ -1,14 +1,12 @@
 package mchorse.bbs_mod.effects.glint.render;
 
 import mchorse.bbs_mod.BBSModClient;
-import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
-import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.forms.renderers.model.ModelPoseSnapshot;
@@ -26,6 +24,7 @@ import mchorse.bbs_mod.modifiers.glint.GlintStyle;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.renderer.feature.ItemFeatureRenderer;
@@ -98,6 +97,10 @@ public final class GlintModelPass
     private static boolean beforeBody;
     /* The texture of the silhouette of the body that the own program discards by, or 0: the glint of an outline drawn after the pack */
     private static int bodyMask;
+    /* The texture whose alpha cuts what is being drawn (see withCut), and the program of the glint that is being drawn ({@code null} for none), which may be the own one */
+    private static int cut;
+    private static Supplier<RenderPipeline> drawing;
+    private static boolean drawingOwn;
 
     private GlintModelPass()
     {}
@@ -362,6 +365,82 @@ public final class GlintModelPass
         }
     }
 
+    /**
+     * @param program the one a geometry is drawn with. Other things may be drawn while a glint is: the silhouette of a group of forms is made when a draw first reads it
+     * @return whether it is the one of the glint that is being drawn: the first texture is its pattern and must stay
+     */
+    public static boolean isDrawing(Supplier<RenderPipeline> program)
+    {
+        return drawing != null && drawing.get() == program.get();
+    }
+
+    /**
+     * Runs a draw of a part of the model whose glint is cut by another image than the texture of the form (a material, a bone).
+     *
+     * @param image the image of the part, or {@code null} for the one there is
+     */
+    public static void withCut(Link image, Runnable draw)
+    {
+        Texture texture = drawing == null || image == null ? null : BBSModClient.getTextures().getTexture(image);
+
+        if (texture == null)
+        {
+            draw.run();
+
+            return;
+        }
+
+        int previous = cut;
+
+        cutBy(texture.id);
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            cutBy(previous);
+        }
+    }
+
+    private static void cutBy(int texture)
+    {
+        cut = texture;
+
+        if (drawingOwn)
+        {
+            ShaderDrawScope.setShaderTexture(1, texture);
+        }
+        else
+        {
+            GlintAlphaMask.cutBy(texture);
+        }
+    }
+
+    /** Draws the geometry of a glint, cut by the texture of the model until a part of it says otherwise. */
+    private static void drawGeometry(Supplier<RenderPipeline> program, boolean own, int modelTexture, Runnable draw)
+    {
+        int previousCut = cut;
+        Supplier<RenderPipeline> previous = drawing;
+        boolean previousOwn = drawingOwn;
+
+        cut = modelTexture;
+        drawing = program;
+        drawingOwn = own;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            cut = previousCut;
+            drawing = previous;
+            drawingOwn = previousOwn;
+        }
+    }
+
     public static boolean isFormUv()
     {
         return formUv;
@@ -468,27 +547,7 @@ public final class GlintModelPass
         }
         else if (model instanceof BOBJModel bobj && bobj.getVao() != null)
         {
-            BOBJModelVAO vao = bobj.getVao();
-            boolean[] previous = vao.getBoneFilter();
-            boolean[] bones = new boolean[bobj.getArmature().orderedBones.size()];
-
-            for (BOBJBone bone : bobj.getArmature().orderedBones)
-            {
-                if (bone.index >= 0 && bone.index < bones.length && limbs.contains(LimbTarget.boneId(bone.name)))
-                {
-                    bones[bone.index] = true;
-                }
-            }
-
-            try
-            {
-                vao.setBoneFilter(bones);
-                draw.run();
-            }
-            finally
-            {
-                vao.setBoneFilter(previous);
-            }
+            bobj.withBones(bobj.selectBones((bone) -> limbs.contains(LimbTarget.boneId(bone.name))), draw);
         }
     }
 
@@ -576,7 +635,7 @@ public final class GlintModelPass
 
             try
             {
-                ModelSurfaceColorPass.redraw(() -> draw.render(program, new Color().set(1F, 1F, 1F, 1F), light), false);
+                drawGeometry(program, false, modelTexture, () -> ModelSurfaceColorPass.redraw(() -> draw.render(program, new Color().set(1F, 1F, 1F, 1F), light), false));
             }
             finally
             {
@@ -653,14 +712,14 @@ public final class GlintModelPass
             /* The glint tests less or equal against the depth the body wrote with another program, which rounds a vertex differently: on a flat bone (two coplanar faces) that left the glint at
              * random pixels, as a z-fighting. A little pull toward the viewer, as the glint of a label has, makes it pass where the body is */
             GlState._enablePolygonOffset();
-            DepthConvention.pullTowardCamera(OWN_PULL_SLOPE, OWN_PULL_UNITS);
+            DepthConvention.polygonOffset(-OWN_PULL_SLOPE, -OWN_PULL_UNITS);
 
             try
             {
                 RenderPipeline glintPipeline = PipelineVariants.withBlend(BBSShaders.enchantGlintPipeline, blendFunctionOf(style.blend()));
                 Supplier<RenderPipeline> supplier = () -> BBSShaders.program(glintPipeline);
 
-                ModelSurfaceColorPass.redraw(() -> draw.render(supplier, new Color().set(1F, 1F, 1F, 1F), light));
+                drawGeometry(supplier, true, modelTexture, () -> ModelSurfaceColorPass.redraw(() -> draw.render(supplier, new Color().set(1F, 1F, 1F, 1F), light)));
             }
             finally
             {

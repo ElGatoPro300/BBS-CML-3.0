@@ -61,7 +61,19 @@ public final class ModelSurfaceColorPass
     {
         if (picking || BBSRendering.isIrisShadowPass())
         {
+            if (!picking && plan.isHaloOnly())
+            {
+                return;
+            }
+
             draw.render(program, color, light);
+
+            return;
+        }
+
+        if (plan.isHaloOnly())
+        {
+            renderAddedPasses(plan.glowOnly(), bounds, root, program, shaders, color, added);
 
             return;
         }
@@ -108,6 +120,11 @@ public final class ModelSurfaceColorPass
         }
 
         ModelGlowRenderer.get().capture(glow, layers, bounds, root, shaders, color, draw);
+
+        if (layers.isHaloOnly())
+        {
+            return;
+        }
 
         Color emission = color.copy();
         /* Half-float HDR targets cannot represent brighter finite colors. */
@@ -239,7 +256,7 @@ public final class ModelSurfaceColorPass
 
         if (pull)
         {
-            GlState._polygonOffset(-1F, -1F);
+            DepthConvention.polygonOffset(-1F, -1F);
             GlState._enablePolygonOffset();
         }
 

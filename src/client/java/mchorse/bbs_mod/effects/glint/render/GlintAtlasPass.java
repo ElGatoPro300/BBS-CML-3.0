@@ -220,7 +220,7 @@ public final class GlintAtlasPass
         GlState._enableCull();
         /* The own program does not give the exact depth of the first draw: pulled toward the camera, so the glint of a face does not fight with the one of a face under it */
         GlState._enablePolygonOffset();
-        DepthConvention.pullTowardCamera(1F, 5F);
+        DepthConvention.polygonOffset(-1F, -5F);
         ShaderDrawScope.setShaderTexture(0, glint);
         ShaderDrawScope.setShaderTexture(1, mask);
         BBSShaders.uniformMatrix3("NormalMat", new Matrix3f());

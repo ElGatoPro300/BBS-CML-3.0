@@ -43,6 +43,10 @@ public final class BbsRenderPipelines
         new GuiParameters(GuiRenderPipelineVariant.DEFAULT)
     );
 
+    public static final RenderPipeline ENTITY_CUTOUT = RenderPipelines.entity(
+        new EntityParameters(EntityRenderPipelineVariant.CUTOUT, null)
+    );
+
     public static final RenderPipeline ENTITY_TRANSLUCENT = RenderPipelines.entity(
         new EntityParameters(EntityRenderPipelineVariant.TRANSLUCENT, null)
     );

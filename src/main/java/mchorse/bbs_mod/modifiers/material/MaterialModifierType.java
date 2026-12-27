@@ -22,7 +22,6 @@ import java.util.List;
 public class MaterialModifierType implements IModifierType
 {
     public static final Link ID = Link.bbs("material");
-    public static final String MODEL_FORM_TYPE_ID = "bbs:model";
 
     @Override
     public Link getId()
@@ -111,7 +110,7 @@ public class MaterialModifierType implements IModifierType
     @Override
     public ModifierCompatibility evaluateFormSupport(FormCapabilities form)
     {
-        if (form != null && MODEL_FORM_TYPE_ID.equals(form.formTypeId))
+        if (form != null && FormCapabilities.MODEL_FORM_TYPE_ID.equals(form.formTypeId))
         {
             return ModifierCompatibility.OK;
         }

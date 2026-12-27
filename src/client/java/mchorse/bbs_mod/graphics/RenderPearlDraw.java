@@ -44,6 +44,8 @@ import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.renderpearl.util.ScissorState;
 
+import org.lwjgl.system.MemoryUtil;
+
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
@@ -183,6 +185,56 @@ public final class RenderPearlDraw
         else
         {
             executePass(device, vertices, null, null, 0, vertexCount, firstVertex, pipeline, List.of(), modelView, textureMatrix, preserveBlend);
+        }
+    }
+
+    /**
+     * Draws the triangles of some vertices that live in a GPU buffer in an order of its own.
+     *
+     * @param order the vertices, three for each triangle
+     */
+    public static void drawIndexed(GpuBufferSlice vertices, int[] order, RenderPipeline pipeline, List<PreparedRenderType.Texture> layerTextures, Matrix4f modelView, Matrix4f textureMatrix, boolean preserveBlend)
+    {
+        GpuDevice device = RenderSystem.tryGetDevice();
+
+        if (vertices == null || order.length == 0 || pipeline == null || device == null)
+        {
+            return;
+        }
+
+        ByteBuffer indices = MemoryUtil.memAlloc(order.length * Integer.BYTES);
+
+        try
+        {
+            for (int vertex : order)
+            {
+                indices.putInt(vertex);
+            }
+
+            indices.flip();
+
+            if (FrontFaceWinding.active(pipeline))
+            {
+                FrontFaceWinding.reverse(indices, IndexType.INT);
+            }
+
+            GpuBufferSlice slice = TransientBufferRing.uploadIndices(device, indices);
+
+            if (slice != null)
+            {
+                executePass(device, vertices, slice.buffer(), IndexType.INT, FrontFaceWinding.firstIndex(slice), order.length, 0, pipeline, layerTextures, modelView, textureMatrix, preserveBlend);
+
+                return;
+            }
+
+            try (GpuBuffer owned = device.createBuffer(() -> "bbs:ordered_ib", GpuBuffer.USAGE_INDEX, indices))
+            {
+                executePass(device, vertices, owned, IndexType.INT, 0, order.length, 0, pipeline, layerTextures, modelView, textureMatrix, preserveBlend);
+            }
+        }
+        finally
+        {
+            MemoryUtil.memFree(indices);
         }
     }
 

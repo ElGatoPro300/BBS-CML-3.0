@@ -14,6 +14,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.forms.renderers.strip.StripPaint;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.modifiers.ModifierFrameTables;
 import mchorse.bbs_mod.modifiers.rope.BobberSettings;
@@ -39,7 +40,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import io.netty.util.collection.IntObjectMap;
@@ -101,7 +101,7 @@ public final class RopeRenderer
             if (inWorld)
             {
                 /* The stack has the view of the camera in it with a shader pack and not without one: it is taken out */
-                Matrix4f fromCamera = new Matrix4f(InverseView.getView()).invert().mul(RenderSystem.getModelViewMatrixCopy()).mul(local);
+                Matrix4f fromCamera = new Matrix4f(InverseView.getView()).invert().mul(BBSRendering.getModelViewMatrix()).mul(local);
                 List<Vector3f> holders = origins.stream().map((origin) -> fromCamera.transformPosition(origin, new Vector3f())).toList();
 
                 drawInWorld(form, entry, holders, fromCamera, context);
@@ -238,10 +238,10 @@ public final class RopeRenderer
 
         BobberSettings bobbers = settings.bobbers();
         Vector3f lineEnd = destination;
-        RopePaint paint = ropePaint(form, entry);
-        RopePaint bobberPaint = bobbers == null ? null : bobberPaint(form, entry, bobbers);
+        StripPaint paint = ropePaint(form, entry);
+        StripPaint bobberPaint = bobbers == null ? null : bobberPaint(form, entry, bobbers);
         /* The points are measured from the camera: this takes them to where the model view of now expects them */
-        Matrix4f place = new Matrix4f(RenderSystem.getModelViewMatrixCopy()).invert().mul(InverseView.getView());
+        Matrix4f place = new Matrix4f(BBSRendering.getModelViewMatrix()).invert().mul(InverseView.getView());
 
         /* One bobber at the destination, however many ropes reach it */
         if (bobbers != null && bobbers.destination())
@@ -263,14 +263,14 @@ public final class RopeRenderer
     }
 
     /** What the effects of the render layers of a rope paint it with. */
-    private static RopePaint ropePaint(Form form, RopeTable.Entry entry)
+    private static StripPaint ropePaint(Form form, RopeTable.Entry entry)
     {
-        return RopePaint.of(form, entry.layers().included(), entry.settings().style() == RopeStyle.THREAD);
+        return StripPaint.of(form, entry.layers().included(), entry.settings().style() == RopeStyle.THREAD);
     }
 
-    private static RopePaint bobberPaint(Form form, RopeTable.Entry entry, BobberSettings bobbers)
+    private static StripPaint bobberPaint(Form form, RopeTable.Entry entry, BobberSettings bobbers)
     {
-        return RopePaint.of(form, bobbers.layers() == null ? entry.layers().included() : bobbers.layers(), false);
+        return StripPaint.of(form, bobbers.layers() == null ? entry.layers().included() : bobbers.layers(), false);
     }
 
     /** Where the rope goes, measured from the camera; {@code null} when it cannot be reached. */
@@ -414,8 +414,8 @@ public final class RopeRenderer
 
         BobberSettings bobbers = settings.bobbers();
         Vector3f lineEnd = destination;
-        RopePaint paint = ropePaint(form, entry);
-        RopePaint bobberPaint = bobbers == null ? null : bobberPaint(form, entry, bobbers);
+        StripPaint paint = ropePaint(form, entry);
+        StripPaint bobberPaint = bobbers == null ? null : bobberPaint(form, entry, bobbers);
 
         if (bobbers != null && bobbers.destination())
         {

@@ -11,6 +11,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.renderers.motionlines.MotionLinesRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
 import mchorse.bbs_mod.forms.renderers.particleeffects.ParticleEffectsPreview;
@@ -24,13 +25,28 @@ import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.modifiers.LiveModifierClock;
 import mchorse.bbs_mod.modifiers.ModifierFrameTables;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.geometry.GeometryAbove;
+import mchorse.bbs_mod.modifiers.geometry.GeometryChain;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
+import mchorse.bbs_mod.modifiers.geometry.PaintedMatter;
+import mchorse.bbs_mod.modifiers.geometry.ShapedStack;
+import mchorse.bbs_mod.modifiers.geometry.mesh.CarriedDeform;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.motion.MotionBake;
+import mchorse.bbs_mod.modifiers.motion.MotionBakes;
+import mchorse.bbs_mod.modifiers.motionlines.MotionLines;
+import mchorse.bbs_mod.modifiers.motionlines.MotionLinesAbove;
 import mchorse.bbs_mod.modifiers.overlay.OverlayMath;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
+import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 import mchorse.bbs_mod.modifiers.step.StepLiveHold;
+import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
 import mchorse.bbs_mod.modifiers.trail.CopyPhases;
+import mchorse.bbs_mod.modifiers.trail.CopyReach;
+import mchorse.bbs_mod.modifiers.trail.CopyRenderer;
 import mchorse.bbs_mod.modifiers.trail.TrailLiveState;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -54,9 +70,11 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -69,10 +87,15 @@ public abstract class FormRenderer <T extends Form>
     public final TrailLiveState trailLive = new TrailLiveState();
     /** What a Step Interpolation holds of a live entity wearing this form (see StepLiveHold). */
     public final StepLiveHold.State stepLive = new StepLiveHold.State();
+    /** Where the form was drawn, for the modifiers that follow its motion (see MotionBakes). */
+    public final MotionBake motion = new MotionBake();
+    /** What the geometry modifiers do to the form in its draw; a model has its own (see ModelFormGeometry). */
+    protected final FormGeometry geometry;
 
     public FormRenderer(T form)
     {
         this.form = form;
+        this.geometry = new FormGeometry(form);
     }
 
     public T getForm()
@@ -218,10 +241,12 @@ public abstract class FormRenderer <T extends Form>
             StencilMap map = new StencilMap();
 
             mask.stencilMap = map;
-            preBody = () ->
+            /* A queue can ask for it once the draw of the actor is over: it has the same smear anyway */
+            preBody = MotionBakes.carry(this.form, () ->
             {
-                /* The silhouette is made in the middle of the draw of this form, and it draws the form and its parts again: what those draws leave in the state they share (the pose of a model that a part uses too) is put back */
-                Runnable keep = this.keepDrawState();
+                /* The silhouette is made in the middle of the draw of this form or of one of its parts, and it draws all of them again: what those draws leave in the state they share (the pose of a
+                 * model that a part uses too, the bones the parts that are still to be drawn hang from) is put back */
+                Runnable keep = this.keepTreeState();
 
                 try
                 {
@@ -232,18 +257,30 @@ public abstract class FormRenderer <T extends Form>
                 {
                     keep.run();
                 }
-            };
+            });
         }
+
+        /* A copy can show only some of the forms, and the ones they hang from are still there to hold them */
+        CopyReach.Shown shown = context.shown(this.form);
+        boolean hidden = shown != null && shown.isHidden();
+        int color = context.color;
 
         ShadowCasters shadowCasters = BBSModClient.getShadowCasters();
         boolean shadowCaster = BBSRendering.isIrisShadowPass();
 
         context.stack.pushPose();
         context.world.pushPose();
+        CopyRenderer.placeBodyPart(context, this.form);
         this.applyTransforms(context.stack, false, context.getTransition());
         this.applyTransforms(context.world, false, context.getTransition());
+        this.applyCopyDelta(context);
 
-        if (!context.ui && !isPicking && !shadowCaster && !context.maskPass && BBSDynamicLights.isCollecting())
+        if (this.motion.isArmed())
+        {
+            this.motion.draw(this.motionRoot(this.motion.hanging()), this.motionRest());
+        }
+
+        if (!context.ui && !isPicking && !shadowCaster && !context.maskPass && !hidden && BBSDynamicLights.isCollecting())
         {
             if (context.entity instanceof MCEntity mcEntity && mcEntity.getMcEntity() != null)
             {
@@ -254,7 +291,7 @@ public abstract class FormRenderer <T extends Form>
         }
 
         /* Taken now: the draw of some forms (models) turns the stack and leaves it turned for their parts */
-        Matrix4f formSpace = new Matrix4f(context.stack.last().pose());
+        Matrix4f formSpace = context.posedMatrix();
 
         if (this.form.lightFixed.get())
         {
@@ -276,7 +313,15 @@ public abstract class FormRenderer <T extends Form>
             shadowCasters.enter();
         }
 
+        context.partsColor = color;
+
+        if (shown != null)
+        {
+            context.color = Colors.mulA(color, shown.opacity());
+        }
+
         boolean groupShells = !isPicking && !shadowCaster && !this.form.parts.getAllTyped().isEmpty();
+        MotionLines lines;
 
         try
         {
@@ -288,26 +333,49 @@ public abstract class FormRenderer <T extends Form>
                     OutlineGroupShells.note(this.form);
                 }
 
-                this.render3D(context);
+                this.prepareGeometry(context);
 
-                if (isPicking)
+                Matrix4f undeformed = context.deform(this.geometry.whole());
+
+                FormUtilsClient.getProvider().deforming(this.geometry.stream(context.stack.last().pose()), () -> this.renderShaped(context, hidden));
+                context.straighten(undeformed);
+
+                /* The opacity is only its own: what hangs from it has another */
+                context.color = color;
+
+                if (isPicking && !hidden)
                 {
                     this.updateStencilMap(context);
                 }
 
+                /* A model forgets its geometry with its body parts, and the lines are drawn after them */
+                lines = this.partsGeometry().getLines();
                 this.renderBodyParts(context);
             }
 
             /* The ropes of the modifiers leave from this form: after it and outside its outlines */
-            RopeRenderer.render(this.form, context, formSpace);
+            if (!hidden)
+            {
+                RopeRenderer.render(this.form, context, formSpace);
+            }
 
-            if (context.modelRenderer && !isPicking && !shadowCaster)
+            if (!isPicking)
+            {
+                MotionLinesRenderer.render(this, context, lines, new Matrix4f(formSpace).mul(this.motionRest().invert()));
+            }
+
+            if (context.modelRenderer && !isPicking && !shadowCaster && !hidden)
             {
                 this.renderParticleEffectsPreview(context, formSpace);
             }
         }
         finally
         {
+            context.color = color;
+
+            /* The previews draw the body parts by themselves, and there nothing is done to the form */
+            this.geometry.clear();
+
             if (shadowCaster)
             {
                 shadowCasters.exit();
@@ -343,7 +411,27 @@ public abstract class FormRenderer <T extends Form>
      */
     protected Runnable keepDrawState()
     {
-        return () -> {};
+        return this.geometry.keep();
+    }
+
+    /** The same for the form and everything that hangs from it. */
+    private Runnable keepTreeState()
+    {
+        List<Runnable> kept = new ArrayList<>();
+
+        kept.add(this.keepDrawState());
+
+        for (BodyPart part : this.form.parts.getAllTyped())
+        {
+            FormRenderer<?> renderer = part.getForm() == null ? null : FormUtilsClient.getRenderer(part.getForm());
+
+            if (renderer != null)
+            {
+                kept.add(renderer.keepTreeState());
+            }
+        }
+
+        return () -> kept.forEach(Runnable::run);
     }
 
     protected void applyTransforms(PoseStack stack, boolean origin, float transition)
@@ -506,8 +594,97 @@ public abstract class FormRenderer <T extends Form>
         context.stencilMap.addPicking(this.form);
     }
 
+    /** Draws the form with a stack that knows what the geometry modifiers did to it, and leaves the one of the draw where the form leaves it. */
+    private void renderShaped(FormRenderingContext context, boolean hidden)
+    {
+        PoseStack stack = context.stack;
+        Matrix4f undeformed = context.getUndeformed();
+
+        if (undeformed == null)
+        {
+            this.renderBody(context, hidden);
+
+            return;
+        }
+
+        context.stack = ShapedStack.of(stack, new Matrix4f(undeformed).invert());
+
+        try
+        {
+            this.renderBody(context, hidden);
+        }
+        finally
+        {
+            stack.last().pose().set(context.stack.last().pose());
+            stack.last().normal().set(context.stack.last().normal());
+            context.stack = stack;
+        }
+    }
+
+    /** Works out what the geometry modifiers do in the draw that comes next. A form without bones is one thing. */
+    protected void prepareGeometry(FormRenderingContext context)
+    {
+        this.geometry.clear();
+
+        if (this.geometry.isAsked(context))
+        {
+            Matrix4f drawn = this.facesCamera() ? context.facing() : new Matrix4f();
+
+            this.geometry.prepare(new WholeGeometrySource(this, context, this.faceCount(), drawn), context, this.facesCamera());
+        }
+    }
+
+    /** How many faces the form is drawn with, more or less, when all of them go through the provider of the mod and their points can be moved there; 0 when they do not. */
+    public int faceCount()
+    {
+        return 0;
+    }
+
+    /** @return the average of what the form is painted with, packed RGB, or -1 when it cannot be told. Render thread only. */
+    public int averageColor()
+    {
+        return -1;
+    }
+
+    /** Whether the form always faces the camera, whatever it hangs from. */
+    protected boolean facesCamera()
+    {
+        return false;
+    }
+
     protected void render3D(FormRenderingContext context)
     {}
+
+    private void renderBody(FormRenderingContext context, boolean hidden)
+    {
+        if (hidden)
+        {
+            this.renderHidden(context);
+        }
+        else
+        {
+            this.render3D(context);
+        }
+    }
+
+    /** Draws nothing of the form, but leaves the draw as {@link #render3D} does for its body parts: a copy does not show it, and shows some of them. */
+    protected void renderHidden(FormRenderingContext context)
+    {}
+
+    /** What the rules do to the base transform of a body part in a copy: it moves as what it hangs from is turned, and turns and grows around its own origin. */
+    private void applyCopyDelta(FormRenderingContext context)
+    {
+        CopyLimbDeltas deltas = context.limbDeltas == null ? null : context.limbDeltas.get(this.form);
+        CopyLimbDeltas.Bone base = deltas == null ? null : deltas.base();
+
+        if (base == null)
+        {
+            return;
+        }
+
+        MatrixStackUtils.multiply(context.stack, base.around(this.createTransform().createMatrix()));
+        MatrixStackUtils.multiply(context.world, base.around(this.createTransform().createMatrix()));
+    }
 
     public void renderBodyParts(FormRenderingContext context)
     {
@@ -516,10 +693,54 @@ public abstract class FormRenderer <T extends Form>
             return;
         }
 
-        for (BodyPart part : this.form.parts.getAllTyped())
+        this.eachBodyPart(context, (part) ->
         {
+            Matrix4f matrix = this.geometry.bodyParts(PieceReach.FORM, this.isOver(part, context));
+
+            if (matrix == null)
+            {
+                this.renderBodyPart(part, context);
+
+                return;
+            }
+
+            Matrix4f undeformed = context.getUndeformed();
+
+            context.stack.pushPose();
+            context.deform(matrix);
             this.renderBodyPart(part, context);
+            context.undeform(undeformed);
+            context.stack.popPose();
+        });
+    }
+
+    /** Goes through the body parts a draw shows: a copy can leave some of them out. */
+    protected final void eachBodyPart(FormRenderingContext context, Consumer<BodyPart> draw)
+    {
+        for (BodyPart part : BodyPartHoles.inDrawOrder(this.form))
+        {
+            if (context.reach == null || context.shown(part.getForm()) != null)
+            {
+                draw.accept(part);
+            }
         }
+    }
+
+    /** Whether a body part is over the surface it hangs from, for what sticks it there. */
+    protected final boolean isOver(BodyPart part, FormRenderingContext context)
+    {
+        FormGeometry geometry = this.partsGeometry();
+
+        if (!geometry.isShaped())
+        {
+            return false;
+        }
+
+        List<GeometryPiece.Part> parts = new ArrayList<>();
+
+        this.measureBodyPart(part, part.bone.get(), this.holdOf(part, context), parts);
+
+        return geometry.isOver(part.bone.get(), parts);
     }
 
     /**
@@ -573,6 +794,9 @@ public abstract class FormRenderer <T extends Form>
     public void renderBodyPart(BodyPart part, FormRenderingContext context)
     {
         IEntity oldEntity = context.entity;
+        GeometryAbove above = context.geometryAbove;
+        MotionLinesAbove linesAbove = context.motionLinesAbove;
+        Matrix4f undeformed = context.getUndeformed();
 
         try
         {
@@ -582,10 +806,13 @@ public abstract class FormRenderer <T extends Form>
             {
                 Transform transform = this.bodyPartTransform(part);
 
+                context.geometryAbove = this.geometryAbove(part, transform, context);
+                context.motionLinesAbove = this.linesAbove(part, linesAbove);
                 context.stack.pushPose();
                 context.world.pushPose();
                 MatrixStackUtils.applyTransform(context.stack, transform);
                 MatrixStackUtils.applyTransform(context.world, transform);
+                MotionBakes.hang(part.getForm(), transform);
 
                 context.bodyPartNesting += 1;
 
@@ -604,6 +831,162 @@ public abstract class FormRenderer <T extends Form>
         finally
         {
             context.entity = oldEntity;
+            context.geometryAbove = above;
+            context.motionLinesAbove = linesAbove;
+            context.undeform(undeformed);
+        }
+    }
+
+    /**
+     * What a body part has to know of the geometry modifiers of the forms above it.
+     *
+     * @param transform what places it on what it hangs from
+     * @param context   the draw, with the stack at what the body part hangs from and what this form was told itself
+     */
+    protected GeometryAbove geometryAbove(BodyPart part, Transform transform, FormRenderingContext context)
+    {
+        GeometryAbove above = context.geometryAbove;
+        boolean over = this.isOver(part, context);
+        GeometryAbove own = this.partsGeometry().above(part.bone.get(), over);
+        GeometryChain along = this.partsGeometry().along(part.bone.get(), over);
+        GeometryPiece.Part skin = along == null || !over ? null : this.partsGeometry().skinOf(part.bone.get());
+        GeometrySurface surface = skin == null ? null : this.partsGeometry().surfaceOf(part.bone.get());
+
+        if (own == null)
+        {
+            /* A form that is not drawn does nothing by itself, but it hangs too */
+            own = above.apart().isEmpty() ? above : new GeometryAbove(above.handled(), List.of(), above.along(), above.carrier(), above.stuck());
+            along = above.along() == null ? null : GeometryChain.of(above.along());
+        }
+
+        FormRenderer<?> renderer = along == null ? null : FormUtilsClient.getRenderer(part.getForm());
+
+        return own.with(renderer == null ? null : CarriedDeform.of(along, renderer.motionRoot(this.holdOf(part, context).mul(transform.createMatrix())), skin, surface));
+    }
+
+    /** The same for the lines of the forms above it. */
+    protected MotionLinesAbove linesAbove(BodyPart part, MotionLinesAbove above)
+    {
+        return this.partsGeometry().linesAbove(part.bone.get(), above);
+    }
+
+    /** What the geometry modifiers do in the draw in course to what the body parts hang from. */
+    protected FormGeometry partsGeometry()
+    {
+        return this.geometry;
+    }
+
+    /** @return from what a body part hangs from to the root of the form, a new one */
+    protected Matrix4f holdOf(BodyPart part, FormRenderingContext context)
+    {
+        return this.geometry.hold(context);
+    }
+
+    /**
+     * Adds everything the form is drawn with, for the geometry modifiers of a form it hangs from: a model at rest, and the rest as they were drawn last.
+     *
+     * @param bone    the bone of that form it goes along with
+     * @param hanging what places it on the space of the root of that form; it is changed
+     */
+    public final void measure(String bone, Matrix4f hanging, List<GeometryPiece.Part> out)
+    {
+        Matrix4f root = this.motionRoot(hanging);
+
+        int first = out.size();
+
+        this.measureShape(bone, root, out);
+
+        /* The form it hangs from is painted in another way */
+        for (int i = first; i < out.size(); i++)
+        {
+            if (out.get(i).matter() == null)
+            {
+                out.set(i, out.get(i).of(new PaintedMatter(this::averageColor)));
+            }
+        }
+
+        this.measureBodyParts(bone, root, out);
+    }
+
+    /** Adds the form alone; nothing for one that has no shape (a light, an anchor). */
+    protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
+    {}
+
+    protected void measureBodyParts(String bone, Matrix4f root, List<GeometryPiece.Part> out)
+    {
+        for (BodyPart part : this.form.parts.getAllTyped())
+        {
+            this.measureBodyPart(part, bone, new Matrix4f(root).mul(MotionBakes.hold(this.form, part.bone.get())), out);
+        }
+    }
+
+    /** @return the body parts of a form that has no bones to hang them from, as they are going to be drawn */
+    protected final List<GeometryPiece.Part> measureBodyParts(FormRenderingContext context)
+    {
+        List<GeometryPiece.Part> parts = new ArrayList<>();
+
+        if (!context.skipBodyParts)
+        {
+            this.measureBodyParts(PieceReach.FORM, new Matrix4f(), parts);
+        }
+
+        return parts;
+    }
+
+    /** @param hold from the bone of this form the body part hangs from to where it is measured; it is changed */
+    protected final void measureBodyPart(BodyPart part, String bone, Matrix4f hold, List<GeometryPiece.Part> out)
+    {
+        FormRenderer<?> renderer = part.getForm() == null || !part.getForm().visible.get() ? null : FormUtilsClient.getRenderer(part.getForm());
+
+        if (renderer != null)
+        {
+            renderer.measure(bone, hold.mul(this.bodyPartTransform(part).createMatrix()), out);
+        }
+    }
+
+    /**
+     * From the root of the form (the space its bones are in) to what the form hangs from.
+     *
+     * @param hanging what places it there; it is changed and returned
+     */
+    protected Matrix4f motionRoot(Matrix4f hanging)
+    {
+        this.applyTransforms(hanging, 0F);
+
+        return hanging;
+    }
+
+    /** From a body part that hangs from no bone to the root of the form. */
+    protected Matrix4f motionRest()
+    {
+        return new Matrix4f();
+    }
+
+    /** The bones of the form as they would be drawn, for a moment that is not; {@code null} for a form without them. */
+    protected MatrixCache motionBones(IEntity entity, float transition)
+    {
+        return null;
+    }
+
+    /**
+     * Works out where the form and its body parts would be drawn, without drawing them. The properties, the modifiers and the entity have to be the
+     * ones of that moment.
+     *
+     * @param time       the moment
+     * @param transition the partial tick for the animations, from the tick they are at now: under 0 for a moment before it
+     */
+    public final void evaluateMotion(IEntity entity, double time, float transition, Matrix4f hanging)
+    {
+        this.motion.evaluate(time, this.motionRoot(hanging), this.motionRest(), this.motionBones(entity, transition));
+
+        for (BodyPart part : this.form.parts.getAllTyped())
+        {
+            FormRenderer<?> renderer = part.getForm() == null ? null : FormUtilsClient.getRenderer(part.getForm());
+
+            if (renderer != null)
+            {
+                renderer.evaluateMotion(part.useTarget.get() ? entity : part.getEntity(), time, transition, this.bodyPartTransform(part).createMatrix());
+            }
         }
     }
 

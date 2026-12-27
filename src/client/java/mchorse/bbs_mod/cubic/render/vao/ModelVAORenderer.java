@@ -31,7 +31,6 @@ public class ModelVAORenderer
 
         RenderPipeline pipeline = resolveEntityPipeline(shader);
 
-
         VertexFormat format = DefaultVertexFormat.ENTITY;
 
         try (ShaderDrawScope scope = new ShaderDrawScope(pipeline,
@@ -100,7 +99,6 @@ public class ModelVAORenderer
 
         RenderPipeline pipeline = resolveEntityPipeline(shader);
 
-
         VertexFormat format = DefaultVertexFormat.ENTITY;
 
         try (ShaderDrawScope scope = new ShaderDrawScope(pipeline,
@@ -109,6 +107,25 @@ public class ModelVAORenderer
             setupUniforms(stack);
 
             limb.renderRange(format, r, g, b, a, light, overlay, first, count);
+        }
+    }
+
+    /** Draws all the pieces of a limb in some order (see {@link ModelVAO#renderOrdered}) with the same state as {@link #render}. */
+    public static void renderOrdered(RenderPipeline shader, ModelVAO limb, PoseStack stack, float r, float g, float b, float a, int light, int overlay, int[] order)
+    {
+        if (limb == null)
+        {
+            return;
+        }
+
+        RenderPipeline pipeline = resolveEntityPipeline(shader);
+
+        try (ShaderDrawScope scope = new ShaderDrawScope(pipeline,
+            new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose())))
+        {
+            setupUniforms(stack);
+
+            limb.renderOrdered(DefaultVertexFormat.ENTITY, r, g, b, a, light, overlay, order);
         }
     }
 

@@ -12,6 +12,8 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.pose.Transform;
 
+import org.joml.Matrix4f;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.List;
@@ -79,6 +81,21 @@ public final class GroupApplication
                 }
             }
         }
+    }
+
+    /** The transforms of the groups as one matrix, or {@code null} for a replay at the root. */
+    public static Matrix4f transform(Replay replay, float tick)
+    {
+        if (ancestors(replay).isEmpty())
+        {
+            return null;
+        }
+
+        PoseStack stack = new PoseStack();
+
+        applyTransforms(stack, replay, tick);
+
+        return stack.last().pose();
     }
 
     /** Combines ancestor group {@code shadow_size} keyframes onto a member's shadow radius along X. */

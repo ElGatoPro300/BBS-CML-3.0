@@ -20,6 +20,7 @@ import mchorse.bbs_mod.forms.renderers.mob.MobBoneFrame;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 import mchorse.bbs_mod.ui.film.controller.ReplayGizmoRenderer;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
@@ -164,13 +165,16 @@ final class FilmEntityRenderer
             ? new FilmReplayPlaces(replays.getList(), entities, transition)
             : null;
 
+        boolean drawn = !(context.replayGizmo && context.replay.actor.get() && context.map == null);
+        FilmMotion motion = drawn ? FilmMotion.prepare(context, form, target, cx, cy, cz, relative, groupTick) : null;
+
         if (!(context.replayGizmo && context.replay != null && context.replay.actor.get()))
         {
             double copyX = cx;
             double copyY = cy;
             double copyZ = cz;
 
-            ColorReplayView.during(places, () -> CopyFilmRenderer.renderCopies(context, form, copyX, copyY, copyZ, relative));
+            ColorReplayView.during(places, () -> CopyFilmRenderer.renderCopies(context, form, motion, copyX, copyY, copyZ, relative));
         }
 
         stack.pushPose();
@@ -184,9 +188,24 @@ final class FilmEntityRenderer
         MatrixStackUtils.multiply(stack, target);
         GroupApplication.applyTransforms(stack, context.replay, groupTick);
 
-        if (!(context.replayGizmo && context.replay.actor.get() && context.map == null))
+        if (drawn)
         {
-            ColorReplayView.during(places, () -> FormUtilsClient.render(form, formContext));
+            if (motion != null)
+            {
+                motion.begin();
+            }
+
+            try
+            {
+                ColorReplayView.during(places, () -> FormUtilsClient.render(form, formContext));
+            }
+            finally
+            {
+                if (motion != null)
+                {
+                    MotionBakes.end(form);
+                }
+            }
         }
 
         if (UIBaseMenu.renderAxes)

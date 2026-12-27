@@ -69,6 +69,8 @@ A modifier that draws an effect (a Glint, a colour tint, a paint, a mask, an alp
 | Colour: mask | effect | yes (D-RL14) | Own lists; where it does not reach an element the effect is drawn in full |
 | Outline (Geometry) | source | yes (included only) | Its shell is the element |
 | Outline (Visual) | effect (P-RL2) | yes (RL7) | Its lists choose the elements in its silhouette |
+| Leash, Fishing line | source | yes (included only) | The rope and its bobbers, in layer 1 by default (RP6) |
+| Motion Lines | source | yes (included only) | The lines, in layer 1 by default. Effects of the Limb scope reach the ones of those bones (ML3, ML3b) |
 | Trail, Array | none | no (D-RL13) | |
 | Shake, Step, Overlay Pose/Transform, Variables | none | no (D-RL3) | |
 

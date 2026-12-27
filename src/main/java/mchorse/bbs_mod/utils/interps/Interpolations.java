@@ -2,6 +2,7 @@ package mchorse.bbs_mod.utils.interps;
 
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.easings.Easings;
+import mchorse.bbs_mod.utils.interps.types.AutoInterp;
 import mchorse.bbs_mod.utils.interps.types.BaseInterp;
 import mchorse.bbs_mod.utils.interps.types.EasingInterp;
 import mchorse.bbs_mod.utils.interps.types.SplineInterp;
@@ -150,6 +151,8 @@ public class Interpolations
     public static final IInterp NURBS = new SplineInterp("nurbs", 'V');
     public static final IInterp MAKIMA = new SplineInterp("makima", 'D');
     public static final IInterp MONOTONE = new SplineInterp("monotone", 'W');
+    public static final IInterp AUTO = new AutoInterp("auto", 'X', false);
+    public static final IInterp AUTO_CLAMPED = new AutoInterp("auto_clamped", 'Y', true);
 
     static
     {
@@ -197,6 +200,8 @@ public class Interpolations
         MAP.put(NURBS.getKey(), NURBS);
         MAP.put(MAKIMA.getKey(), MAKIMA);
         MAP.put(MONOTONE.getKey(), MONOTONE);
+        MAP.put(AUTO.getKey(), AUTO);
+        MAP.put(AUTO_CLAMPED.getKey(), AUTO_CLAMPED);
     }
 
     public static IInterp get(String name)

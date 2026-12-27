@@ -58,7 +58,7 @@ public final class LabelGlowPass
 
         if (units > 0F)
         {
-            GlState._polygonOffset(1F, units);
+            DepthConvention.polygonOffset(1F, units);
             GlState._enablePolygonOffset();
         }
     }

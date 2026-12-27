@@ -14,6 +14,7 @@ import mchorse.bbs_mod.settings.values.ui.PanelPlacement;
 import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dock.DockStackCollector;
+import mchorse.bbs_mod.ui.film.views.FreeViews;
 import mchorse.bbs_mod.ui.film.views.UIFreeCameraPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
@@ -234,31 +235,31 @@ final class FilmLayoutController
         {
             hidden.remove(id);
 
-            if (UIFreeCameraPanel.ID.equals(id) || UIFilmCommitsView.ID.equals(id))
+            if (FreeViews.isView(id) || UIFilmCommitsView.ID.equals(id))
             {
                 PanelPlacement placement = this.settings.getPlacement(ValueEditorLayout.FILM, id);
 
                 if (placement == null)
                 {
-                    placement = UIFreeCameraPanel.ID.equals(id)
+                    placement = FreeViews.isView(id)
                         ? new PanelPlacement(List.of("preview"), EditorLayoutNode.EDGE_RIGHT, 0.5F, false)
                         : new PanelPlacement(List.of("editArea"), -1, 0.5F, false);
                 }
 
-                String anchor = UIFreeCameraPanel.ID.equals(id) ? "preview" : "editArea";
+                String anchor = FreeViews.isView(id) ? "preview" : "editArea";
 
                 root = PanelPlacement.apply(root, id, placement, anchor);
             }
         }
         else
         {
-            if (UIFreeCameraPanel.ID.equals(id) || UIFilmCommitsView.ID.equals(id))
+            if (FreeViews.isView(id) || UIFilmCommitsView.ID.equals(id))
             {
                 this.settings.setPlacement(ValueEditorLayout.FILM, id, PanelPlacement.describe(root, id));
 
-                if (UIFreeCameraPanel.ID.equals(id))
+                if (this.panel.getDockPanels().get(id) instanceof UIFreeCameraPanel view)
                 {
-                    this.panel.freeCamera.setActive(false);
+                    view.setActive(false);
                 }
             }
 

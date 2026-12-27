@@ -5,6 +5,8 @@ import mchorse.bbs_mod.data.MatrixData;
 import mchorse.bbs_mod.data.types.MapType;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3d;
+import org.joml.Vector3f;
 
 public class Anchor implements IMapSerializable
 {
@@ -18,6 +20,12 @@ public class Anchor implements IMapSerializable
     public boolean instant = false;
 
     public final Matrix4f offset = new Matrix4f();
+
+    /**
+     * Where a form fixed in the world stands, as the offset loses its place far from the origin. The offset has it too, for the
+     * films saved before and for the versions that only read that.
+     */
+    public final Vector3d position = new Vector3d();
 
     /* Interpolation data */
     public Anchor previous;
@@ -44,10 +52,21 @@ public class Anchor implements IMapSerializable
         return this.previous != null && this.replay == Anchor.NO_ATTACHMENT && this.previous.replay != Anchor.NO_ATTACHMENT;
     }
 
+    /** Fixes the anchor in the world, with the rotation and scale of the matrix. */
+    public void fix(Matrix4f basis, Vector3d position)
+    {
+        this.replay = NO_ATTACHMENT;
+        this.attachment = "";
+        this.world = true;
+        this.offset.set(basis).setTranslation((float) position.x, (float) position.y, (float) position.z);
+        this.position.set(position);
+    }
+
     public Anchor copy()
     {
         Anchor copy = new Anchor(this.replay, this.attachment, this.translate, this.scale);
         copy.offset.set(this.offset);
+        copy.position.set(this.position);
         copy.world = this.world;
         copy.instant = this.instant;
         return copy;
@@ -69,6 +88,7 @@ public class Anchor implements IMapSerializable
                 && this.scale == anchor.scale
                 && this.offset.equals(anchor.offset)
                 && this.world == anchor.world
+                && this.position.equals(anchor.position)
                 && this.instant == anchor.instant;
         }
 
@@ -85,10 +105,13 @@ public class Anchor implements IMapSerializable
         this.offset.set(MatrixData.fromData(data.getList("offset")));
         this.world = data.getBool("world", false);
         this.instant = data.getBool("instant", false);
+        this.position.zero();
         if (this.world)
         {
+            Vector3d position = MatrixData.positionFromData(data.getList("position"));
             this.replay = NO_ATTACHMENT;
             this.attachment = "";
+            this.position.set(position == null ? new Vector3d(this.offset.getTranslation(new Vector3f())) : position);
         }
         this.previous = null;
         this.x = 0F;
@@ -104,6 +127,7 @@ public class Anchor implements IMapSerializable
         if (this.world)
         {
             data.putBool("world", true);
+            data.put("position", MatrixData.positionToData(this.position));
         }
         if (this.instant)
         {

@@ -89,7 +89,7 @@ public final class RenderPearlModelMesh
     )
     {
         drawTriangles(new MeshArrays(vertices, normals, texCoords, perVertexRgba, perVertexAlpha, perVertexLight), null, 0,
-            requestedFormat, requestedPipeline, modelView, r, g, b, a, light, overlay, first, count);
+            requestedFormat, requestedPipeline, modelView, r, g, b, a, light, overlay, first, count, null);
     }
 
     /**
@@ -97,6 +97,7 @@ public final class RenderPearlModelMesh
      * arrays, {@code version}, the format, the color, the light or the overlay); a null {@code retained} packs every draw.
      *
      * @param version what the owner bumps whenever it writes into one of the arrays in place
+     * @param order   the vertices to draw of a retained mesh, three for each triangle, or {@code null} for the run as it comes
      */
     public static void drawTriangles(
         MeshArrays arrays,
@@ -112,7 +113,8 @@ public final class RenderPearlModelMesh
         int light,
         int overlay,
         int first,
-        int count
+        int count,
+        int[] order
     )
     {
         float[] vertices = arrays.vertices();
@@ -153,7 +155,7 @@ public final class RenderPearlModelMesh
 
         VertexFormat format = formatOf(pipeline, requestedFormat);
         Runnable draw = retained != null
-            ? () -> retained.draw(arrays, version, format, pipeline, modelView, r, g, b, a, light, overlay, first, drawCount)
+            ? () -> retained.draw(arrays, version, format, pipeline, modelView, r, g, b, a, light, overlay, first, drawCount, order)
             : () -> packAndDraw(arrays, format, pipeline, modelView, r, g, b, a, light, overlay, first, drawCount);
 
         if (!useIris && BBSRendering.isIrisLoaded())

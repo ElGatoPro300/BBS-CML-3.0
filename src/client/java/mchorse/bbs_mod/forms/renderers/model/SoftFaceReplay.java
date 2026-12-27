@@ -11,13 +11,22 @@ import org.joml.Matrix4f;
  * the winding is flipped for mirrored transforms so GL's "back" stays the face
  * that points away from the camera.
  */
-final class SoftFaceReplay
+public final class SoftFaceReplay
 {
+    /** Whether the draw that is running is one of a far and near pair of passes. */
+    private static boolean sorting;
+
     private SoftFaceReplay()
     {}
 
+    /** Whether the culling set now is the one of a pass of the far or the near faces: a mesh that turned it off would be drawn whole in both. */
+    public static boolean isSorting()
+    {
+        return sorting;
+    }
+
     /** Whether the transform mirrors the model, which inverts the winding. */
-    static boolean flipsWinding(Matrix4f modelView, Matrix4f position)
+    public static boolean flipsWinding(Matrix4f modelView, Matrix4f position)
     {
         return new Matrix4f(modelView).mul(position).determinant() < 0F;
     }
@@ -55,34 +64,37 @@ final class SoftFaceReplay
 
     static void run(SoftFaceMode mode, boolean flipWinding, Runnable draw)
     {
-        cull(mode == SoftFaceMode.TWO_SIDED, true, flipWinding, draw);
+        cull(mode == SoftFaceMode.TWO_SIDED, true, mode == SoftFaceMode.TWO_SIDED, flipWinding, draw);
     }
 
     /** One pass of the faces: the ones that point away from the camera, or the ones that point toward it. */
-    static void single(boolean back, boolean flipWinding, Runnable draw)
+    public static void single(boolean back, boolean flipWinding, Runnable draw)
     {
-        cull(back, !back, flipWinding, draw);
+        cull(back, !back, true, flipWinding, draw);
     }
 
     /** Only the faces that point away from the camera: what a camera inside a piece sees of it. */
     static void runBack(boolean flipWinding, Runnable draw)
     {
-        cull(true, false, flipWinding, draw);
+        cull(true, false, true, flipWinding, draw);
     }
 
-    private static void cull(boolean back, boolean front, boolean flipWinding, Runnable draw)
+    private static void cull(boolean back, boolean front, boolean sorted, boolean flipWinding, Runnable draw)
     {
-        cullOverrides(back, front, flipWinding, draw);
+        cullOverrides(back, front, sorted, flipWinding, draw);
     }
 
     /**
      * Culling is an override of {@link GlState}: there is no front-face winding
      * to set, so a mirrored transform swaps the face that is culled instead.
      */
-    private static void cullOverrides(boolean back, boolean front, boolean flipWinding, Runnable draw)
+    private static void cullOverrides(boolean back, boolean front, boolean sorted, boolean flipWinding, Runnable draw)
     {
         boolean cullWasEnabled = GlState.isCullEnabled();
         boolean savedCullFace = GlState.isFrontFaceCulled();
+        boolean savedSorting = sorting;
+
+        sorting = sorted;
 
         GlState._enableCull();
 
@@ -102,6 +114,7 @@ final class SoftFaceReplay
         }
         finally
         {
+            sorting = savedSorting;
             GlState.setFrontFaceCulled(savedCullFace);
 
             if (cullWasEnabled)

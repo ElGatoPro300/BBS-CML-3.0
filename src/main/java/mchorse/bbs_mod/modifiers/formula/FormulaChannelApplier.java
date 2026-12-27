@@ -8,7 +8,6 @@ import mchorse.bbs_mod.modifiers.model.ModifierClipBindingEligibility;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
-import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.runtime.ModifierChannelOverlay;
 import mchorse.bbs_mod.modifiers.runtime.ModifierClipOverlay;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
@@ -31,7 +30,7 @@ public final class FormulaChannelApplier
     }
 
     /**
-     * The envelope (zero when the modifier is muted or off) times the strength of the scope of the walk; {@code 0} when it applies
+     * The envelope times the strength of the scope of the walk; {@code 0} when it applies
      * to nothing. {@code scope} is the scope the walk belongs to: a replay walk reads the replay weight, a clip walk takes 1 for a
      * modifier of the clip scope and 0 for any other.
      */
@@ -42,17 +41,12 @@ public final class FormulaChannelApplier
         float tick = env.tick();
         String instanceId = modifier.instanceId.get();
 
-        if (modifier.isMuted() || !ModifierParamResolver.resolveBooleanHost(context, maps, instanceId, "enabled", tick, modifier.enabled.get()))
-        {
-            return 0F;
-        }
-
         if (scope == ModifierScope.CLIP && modifier.targetFilter.getScope() != ModifierScope.CLIP)
         {
             return 0F;
         }
 
-        float envelope = Math.min(1F, ModifierParamResolver.resolveFloatHost(context, maps, instanceId, "envelope", tick, modifier.envelope.get()));
+        float envelope = modifier.strengthAt(env);
 
         if (envelope <= 0F)
         {

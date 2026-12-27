@@ -13,6 +13,7 @@ import mchorse.bbs_mod.ui.film.clips.modules.UIPointsModule;
 import mchorse.bbs_mod.ui.film.utils.UICameraUtils;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.context.UIInterpolationContextMenu;
 import mchorse.bbs_mod.ui.framework.tooltips.InterpolationTooltip;
 import mchorse.bbs_mod.ui.utils.UI;
@@ -24,6 +25,7 @@ public class UIPathClip extends UIClip<PathClip>
     public UIAngleModule angle;
     public UIButton interpPoint;
     public UIButton interpAngle;
+    public UIToggle shortestTurn;
     public UISection pointsSection;
 
     public UIPointsModule points;
@@ -53,6 +55,9 @@ public class UIPathClip extends UIClip<PathClip>
         });
         this.interpAngle.tooltip(new InterpolationTooltip(1F, 0.5F, () -> this.clip.interpolationAngle));
 
+        this.shortestTurn = new UIToggle(UIKeys.CAMERA_PANELS_SHORTEST_TURN, (b) -> this.clip.shortestTurn.set(b.getValue()));
+        this.shortestTurn.tooltip(UIKeys.CAMERA_PANELS_SHORTEST_TURN_TOOLTIP);
+
         this.points = new UIPointsModule(this.editor, this::pickPoint);
         this.points.h(20);
     }
@@ -62,7 +67,7 @@ public class UIPathClip extends UIClip<PathClip>
     {
         super.registerPanels();
 
-        this.pointsSection = new UISection(UIKeys.CAMERA_PANELS_PATH_POINTS, this.points, UI.row(this.interpPoint, this.interpAngle));
+        this.pointsSection = new UISection(UIKeys.CAMERA_PANELS_PATH_POINTS, this.points, UI.row(this.interpPoint, this.interpAngle), this.shortestTurn);
 
         this.panels.add(this.pointsSection, this.point, this.angle);
         this.panels.context((menu) -> UICameraUtils.positionContextMenu(menu, editor, this.position));
@@ -121,6 +126,7 @@ public class UIPathClip extends UIClip<PathClip>
         index = MathUtils.clamp(index, 0, points - 1);
 
         this.points.fill(this.clip);
+        this.shortestTurn.setValue(this.clip.shortestTurn.get());
         this.position = this.getPosition(index);
         this.points.index = index;
 

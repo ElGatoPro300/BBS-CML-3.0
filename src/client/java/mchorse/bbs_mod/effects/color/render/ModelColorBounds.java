@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.effects.color.render;
 
-import mchorse.bbs_mod.bobj.BOBJLoader;
+import mchorse.bbs_mod.bobj.BOBJMeshPart;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
@@ -67,13 +67,15 @@ public final class ModelColorBounds
         }
         else if (model instanceof BOBJModel bobj)
         {
-            BOBJLoader.CompiledData data = bobj.getMeshData();
-
-            if (data != null && data.posData != null)
+            for (BOBJMeshPart part : bobj.getMeshParts())
             {
-                for (int i = 0; i + 2 < data.posData.length; i += 3)
+                float[] positions = part.atRest().positions();
+                /* The meshes of an imported scene are drawn half a turn away from its file */
+                float side = part.rest() == null ? 1F : -1F;
+
+                for (int i = 0; i + 2 < positions.length; i += 3)
                 {
-                    grow(box, data.posData[i], data.posData[i + 1], data.posData[i + 2]);
+                    grow(box, positions[i] * side, positions[i + 1], positions[i + 2] * side);
                 }
             }
         }

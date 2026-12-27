@@ -36,7 +36,7 @@ layout(location = 9) out float gradientT;
 void main()
 {
     vec3 viewPosition = (ModelViewMat * vec4(Position, 1.0)).xyz;
-    float code = floor((UV0.x + 0.5) * 0.5);
+    float code = PlainUv != 0 ? 0.0 : floor((UV0.x + 0.5) * 0.5);
     /* The side of the cube is the code up to 7, and 8 more when the face is exact */
     float exactFace = code >= 8.0 ? 1.0 : 0.0;
     float side = code - 8.0 * exactFace;

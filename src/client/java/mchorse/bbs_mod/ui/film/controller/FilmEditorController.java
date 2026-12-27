@@ -103,6 +103,19 @@ public class FilmEditorController extends BaseFilmController
     }
 
     @Override
+    protected double getEntityTime(float transition)
+    {
+        /* While the film is parked the entities are right at the tick, they don't come from the one before */
+        return super.getEntityTime(this.wasRunnerRunning ? transition : 1F);
+    }
+
+    @Override
+    protected boolean hasActorHistory(IEntity entity)
+    {
+        return entity != this.controller.getControlled();
+    }
+
+    @Override
     protected boolean isClockRunning()
     {
         return this.controller.isPlaying();
@@ -437,6 +450,7 @@ public class FilmEditorController extends BaseFilmController
             BaseFilmController.renderEntity(FilmControllerContext.instance
                 .setup(this.getEntities(), entity, replay, context)
                 .animationTick(tick)
+                .ghost()
                 .color(Colors.setA(color, alpha))
                 .transition(0F));
 

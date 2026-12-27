@@ -2,6 +2,9 @@ package mchorse.bbs_mod.client.rendering.shadow;
 
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.rendering.shadow.ShadowDitherSource;
+import mchorse.bbs_mod.utils.iris.ShadowDitherProcessor;
+
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 
 /**
  * Tells the shader pack shadow programs whether the fragment being drawn comes
@@ -11,6 +14,10 @@ import mchorse.bbs_mod.rendering.shadow.ShadowDitherSource;
  */
 public class ShadowCasters
 {
+    /** Under the first step of the dither nothing is left of a shadow. */
+    private static final float DITHERED = 1F / 16F;
+    private static final float SOLID = 0.5F;
+
     private int depth;
 
     /** A form starts drawing into the shadow map (forms nest through body parts). */
@@ -29,5 +36,21 @@ public class ShadowCasters
     public boolean isActive()
     {
         return this.depth > 0;
+    }
+
+    /**
+     * The opacity from which something thin that is drawn next to a form (a rope, some motion lines) casts a shadow.
+     *
+     * @param program the one it is going to be drawn with in the shadow pass, or {@code null}
+     * @return almost none when the program makes the shadow as faint as what casts it (the setting is on and the pack is one of the patched ones), and half when a shadow is there or not
+     */
+    public float faintest(RenderPipeline program)
+    {
+        return this.dithers(program) ? DITHERED : SOLID;
+    }
+
+    private boolean dithers(RenderPipeline program)
+    {
+        return this.isActive() && ShadowDitherProcessor.isEnabled() && ShadowDitherProcessor.hasPatched() && BBSUniforms.hasField(program, ShadowDitherSource.UNIFORM);
     }
 }

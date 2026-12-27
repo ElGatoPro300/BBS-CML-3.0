@@ -2,6 +2,7 @@ package mchorse.bbs_mod.mixin.client;
 
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.Projection;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FogType;
@@ -39,6 +40,9 @@ public interface SecondaryCameraAccessor
 
     @Invoker("prepareCullFrustum")
     void bbs$prepareCullFrustum();
+
+    @Accessor("cullFrustum")
+    void bbs$setCullFrustum(Frustum frustum);
 
     @Accessor("fogType")
     void bbs$setFogType(FogType fogType);

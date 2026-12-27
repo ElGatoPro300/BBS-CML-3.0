@@ -21,6 +21,8 @@ import com.mojang.renderpearl.api.textures.GpuTextureView;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * RenderPearl-backed texture managing a {@link GpuTexture}, {@link GpuTextureView}, and {@link GpuSampler}.
@@ -31,6 +33,11 @@ public class Texture implements TextureHandle
         | GpuTexture.USAGE_COPY_DST
         | GpuTexture.USAGE_COPY_SRC
         | GpuTexture.USAGE_RENDER_ATTACHMENT;
+
+    /** The largest image whose pixels are looked at for translucent ones, so an upload stays quick. */
+    private static final int MAX_LOOKED_AT = 4096 * 4096;
+    /** The textures known to have no translucent pixel, by id. Render thread only. */
+    private static final Set<Integer> WITHOUT_TRANSLUCENCY = new HashSet<>();
 
     public int id;
 
@@ -53,6 +60,12 @@ public class Texture implements TextureHandle
     private GpuFormat allocatedFormat;
     private int allocatedMipLevels;
     private boolean deleted;
+
+    /** @return whether no pixel of a texture is translucent; false for one that is not known */
+    public static boolean isWithoutTranslucency(int id)
+    {
+        return WITHOUT_TRANSLUCENCY.contains(id);
+    }
 
     public static Pixels pixelsFromTexture(Texture texture)
     {
@@ -279,6 +292,7 @@ public class Texture implements TextureHandle
 
         if (this.id > 0)
         {
+            WITHOUT_TRANSLUCENCY.remove(this.id);
             GpuTextureRegistry.unregister(this.id, this);
         }
 
@@ -290,6 +304,7 @@ public class Texture implements TextureHandle
     {
         this.width = Math.max(1, width);
         this.height = Math.max(1, height);
+        WITHOUT_TRANSLUCENCY.remove(this.id);
 
         this.ensureAllocated(this.width, this.height, 1);
     }
@@ -304,6 +319,11 @@ public class Texture implements TextureHandle
         this.setFormat(pixels.bits == 4 ? TextureFormat.RGBA_U8 : TextureFormat.RGB_U8);
         this.uploadTexture(0, pixels.width, pixels.height, pixels.getBuffer());
 
+        if (pixels.width * pixels.height <= MAX_LOOKED_AT && !pixels.hasTranslucency())
+        {
+            WITHOUT_TRANSLUCENCY.add(this.id);
+        }
+
         pixels.delete();
     }
 
@@ -316,6 +336,7 @@ public class Texture implements TextureHandle
         {
             this.width = safeW;
             this.height = safeH;
+            WITHOUT_TRANSLUCENCY.remove(this.id);
 
             if (!this.mipmap)
             {

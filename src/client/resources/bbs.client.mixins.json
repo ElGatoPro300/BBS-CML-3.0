@@ -70,6 +70,8 @@
         "WorldRendererMixin",
         "LightCoordsUtilMixin",
         "SkyRenderingMixin",
+        "DiffuseLightingMixin",
+        "FrustumMixin",
         "LanguageManagerMixin",
         "TranslationStorageAccessor",
         "TranslationStorageMixin",
@@ -92,6 +94,9 @@
         "EntityExtraNbtMixin",
         "ModelPartMixin",
         "ModelPartCuboidAccessor",
+        "ItemLayerRenderStateAccessor",
+        "ItemRenderStateAccessor",
+        "ItemRenderStateMixin",
         "SpriteContentsAccessor",
         "SpriteAtlasTextureAccessor",
         "ModelCommandRendererMixin",
@@ -186,7 +191,6 @@
         "CatCollarInvoker",
         "RenderSetupTextureAccessor",
         "EntityShadowInvoker",
-        "ItemRenderStateAccessor",
         "LayerRenderStateAccessor"
     ],
     "injectors": {

@@ -7,6 +7,7 @@ import org.joml.Vector3fc;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public class ModelVAO implements IModelVAO
 {
@@ -18,7 +19,7 @@ public class ModelVAO implements IModelVAO
     private int[] pieceCount = new int[0];
     private float[] pieceCenters = new float[0];
     /* The geometry with its positions as UV (the Form mapping of the glint under a shader pack), made on first use for the VAOs that keep their data */
-    private ModelVAOData formUvSource;
+    private Supplier<ModelVAOData> formUvSource;
     private ModelVAO formUv;
     /* The side (0 to 5) each vertex belongs to, for the shells that are colored by side; null for any other VAO */
     private byte[] sides;
@@ -39,6 +40,7 @@ public class ModelVAO implements IModelVAO
     /* The data of a VAO made from a limb, and its versions bent with it */
     private ModelVAOData data;
     private BentVaos bent;
+    private DeformedVaos deformed;
 
     /**
      * Computes per-face center UVs for Iris's {@code mc_midTexCoord} attribute.
@@ -131,6 +133,12 @@ public class ModelVAO implements IModelVAO
             this.bent = null;
         }
 
+        if (this.deformed != null)
+        {
+            this.deformed.delete();
+            this.deformed = null;
+        }
+
         if (this.formUv != null)
         {
             this.formUv.delete();
@@ -166,7 +174,7 @@ public class ModelVAO implements IModelVAO
         this.count = data.vertices().length / 3;
     }
 
-    /** Keeps the data the VAO has now, so it can bend with the limb it was made from (see {@link BentVaos}). */
+    /** Keeps the data the VAO has now, so it can follow the limb it was made from (see {@link BentVaos} and {@link DeformedVaos}). */
     public ModelVAO setData(ModelVAOData data)
     {
         if (this.bent != null)
@@ -174,9 +182,20 @@ public class ModelVAO implements IModelVAO
             this.bent.delete();
         }
 
+        if (this.deformed != null)
+        {
+            this.deformed.delete();
+        }
+
         this.data = data;
 
         return this;
+    }
+
+    /** Whether it can also be drawn with its positions as UV, see {@link #formUv()}. */
+    boolean hasFormUv()
+    {
+        return this.formUvSource != null;
     }
 
     ModelVAOData getData()
@@ -192,6 +211,16 @@ public class ModelVAO implements IModelVAO
         }
 
         return this.bent;
+    }
+
+    DeformedVaos getDeformed()
+    {
+        if (this.deformed == null)
+        {
+            this.deformed = new DeformedVaos(this);
+        }
+
+        return this.deformed;
     }
 
     /** Keeps the positions of the vertices (three floats each), so a color can be given to a vertex by where it is. */
@@ -317,7 +346,10 @@ public class ModelVAO implements IModelVAO
         this.cpuVertexColors = null;
     }
 
-    /** Replaces the positions and the normals of the VAO (the same number of vertices), for a mesh that changes every frame. */
+    /**
+     * Replaces the positions and the normals of the VAO, for a mesh that changes every frame. When there are more or fewer vertices, the rest of what it has of
+     * each vertex has to be replaced too.
+     */
     public void updateGeometry(float[] vertices, float[] normals)
     {
         if (this.cpuData != null)
@@ -327,6 +359,13 @@ public class ModelVAO implements IModelVAO
 
         /* The callers fill the same arrays again every frame */
         this.retainedVersion++;
+
+        if (vertices.length / 3 != this.count)
+        {
+            this.count = vertices.length / 3;
+            this.cpuVertexColors = null;
+            this.cpuUvOverride = null;
+        }
     }
 
     /** Same, with the tangents of the new shape. */
@@ -362,7 +401,19 @@ public class ModelVAO implements IModelVAO
     /** Keeps the data this VAO was made from, so {@link #formUv()} can make the variant with the Form mapping of the glint. */
     public ModelVAO keepFormUvSource(ModelVAOData data)
     {
-        this.formUvSource = data;
+        return this.keepFormUvSource(data::withFormUv);
+    }
+
+    /** @param source gives the variant itself, when somebody asks for it */
+    ModelVAO keepFormUvSource(Supplier<ModelVAOData> source)
+    {
+        this.formUvSource = source;
+
+        if (this.formUv != null)
+        {
+            this.formUv.delete();
+            this.formUv = null;
+        }
 
         return this;
     }
@@ -377,7 +428,7 @@ public class ModelVAO implements IModelVAO
 
         if (this.formUv == null)
         {
-            this.formUv = new ModelVAO(this.formUvSource.withFormUv());
+            this.formUv = new ModelVAO(this.formUvSource.get());
         }
 
         return this.formUv;
@@ -393,6 +444,12 @@ public class ModelVAO implements IModelVAO
     public int getVertexCount()
     {
         return this.count;
+    }
+
+    /** @return the first vertex of a piece, or 0 when there is no such piece */
+    int getPieceFirst(int piece)
+    {
+        return piece < this.pieceFirst.length ? this.pieceFirst[piece] : 0;
     }
 
     /** @return the vertices up to the end of a piece, or 0 when there is no such piece */
@@ -448,6 +505,37 @@ public class ModelVAO implements IModelVAO
     /** Draws a run of vertices, whatever the pieces are: the hull of a mesh joins the pieces that are drawn alike into one draw. */
     public void renderRange(VertexFormat format, float r, float g, float b, float a, int light, int overlay, int first, int count)
     {
+        this.draw(format, r, g, b, a, light, overlay, first, count, null);
+    }
+
+    /** Draws all the pieces in some order, in one draw. */
+    public void renderOrdered(VertexFormat format, float r, float g, float b, float a, int light, int overlay, int[] order)
+    {
+        int total = 0;
+
+        for (int piece : order)
+        {
+            total += this.pieceCount[piece];
+        }
+
+        int[] vertices = new int[total];
+        int index = 0;
+
+        for (int piece : order)
+        {
+            for (int i = 0; i < this.pieceCount[piece]; i++)
+            {
+                vertices[index] = this.pieceFirst[piece] + i;
+                index += 1;
+            }
+        }
+
+        this.draw(format, r, g, b, a, light, overlay, 0, this.count, vertices);
+    }
+
+    /** @param vertices the vertices to draw, three for each triangle, or {@code null} for the run as it comes */
+    private void draw(VertexFormat format, float r, float g, float b, float a, int light, int overlay, int first, int count, int[] vertices)
+    {
         if (this.cpuData != null)
         {
             float[] uv = this.cpuUvOverride != null ? this.cpuUvOverride : this.cpuData.texCoords();
@@ -460,7 +548,7 @@ public class ModelVAO implements IModelVAO
             RenderPearlModelMesh.drawTriangles(
                 new RenderPearlModelMesh.MeshArrays(this.cpuData.vertices(), this.cpuData.normals(), uv, this.cpuVertexColors, null, null, this.cpuMidTexCoords),
                 this.retained, this.retainedVersion, format, null, null,
-                r, g, b, a, light, overlay, first, count
+                r, g, b, a, light, overlay, first, count, vertices
             );
         }
     }

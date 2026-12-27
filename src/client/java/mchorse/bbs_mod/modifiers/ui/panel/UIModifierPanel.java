@@ -82,6 +82,8 @@ public abstract class UIModifierPanel extends UIElement
     final ModifierPanelScopeChrome scopeChrome;
 
     private Supplier<List<Modifier>> hostModifiers = List::of;
+    /** Changes several modifiers of the host at once; {@code null} where nobody can. */
+    protected ModifierStackEditor stackEditor;
     boolean suppressTargetSync;
     boolean commonChromeOnly;
     final List<UIElement> typeControlElements = new ArrayList<>();
@@ -351,6 +353,18 @@ public abstract class UIModifierPanel extends UIElement
     public boolean hasActorGate()
     {
         return this.hasActorGate;
+    }
+
+    /** The icons the header shows besides the common ones. */
+    final List<ModifierHeaderAction> headerActions()
+    {
+        return this.modifier == null || this.commonChromeOnly ? List.of() : this.createHeaderActions();
+    }
+
+    /** Icons of the type for the header, from left to right. They are asked for once, when the panel is filled and knows its editor. */
+    protected List<ModifierHeaderAction> createHeaderActions()
+    {
+        return List.of();
     }
 
     public boolean hasRenderLayers()
@@ -641,6 +655,11 @@ public abstract class UIModifierPanel extends UIElement
     public void setHostModifiers(Supplier<List<Modifier>> hostModifiers)
     {
         this.hostModifiers = hostModifiers == null ? List::of : hostModifiers;
+    }
+
+    public void setStackEditor(ModifierStackEditor stackEditor)
+    {
+        this.stackEditor = stackEditor;
     }
 
     public void setInstancePick(InstancePickState instancePick)

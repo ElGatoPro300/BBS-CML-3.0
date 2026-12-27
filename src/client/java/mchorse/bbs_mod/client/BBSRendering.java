@@ -222,6 +222,11 @@ public class BBSRendering
         IrisUtils.setup();
     }
 
+    public static boolean isSodiumLoaded()
+    {
+        return sodium;
+    }
+
     /* Framebuffers */
 
     public static RenderTarget getFramebuffer()

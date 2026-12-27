@@ -16,6 +16,7 @@ public class DollyToPathConverter implements IClipConverter<DollyClip, PathClip>
         dolly.applyLast(new CameraClipContext(), position);
 
         path.copy(dolly);
+        path.shortestTurn.set(true);
         path.points.reset();
         path.points.add(dolly.position.get().copy());
         path.points.add(position);

@@ -26,6 +26,7 @@ import net.minecraft.client.renderer.state.level.LevelRenderState;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
@@ -211,15 +212,27 @@ public class WorldRendererMixin
 
             info.cancel();
         }
+        else if (this.bbs$isFlatView())
+        {
+            /* The sky is a small dome around the camera, a parallel view would show a piece of it as a wall */
+            info.cancel();
+        }
     }
 
     @WrapOperation(method = "executeClassicTransparency", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/CloudRenderer;render(Lnet/minecraft/client/CloudStatus;Lcom/mojang/renderpearl/api/commands/RenderPass;)V"))
     private void bbs$chromaClouds(CloudRenderer clouds, CloudStatus status, RenderPass pass, Operation<Void> original)
     {
-        if (!BBSRendering.isChromaSkyEnabled() || BBSRendering.isChromaSkyClouds())
+        if ((!BBSRendering.isChromaSkyEnabled() || BBSRendering.isChromaSkyClouds()) && !this.bbs$isFlatView())
         {
             original.call(clouds, status, pass);
         }
+    }
+
+    /** Shader packs draw their own sky. */
+    @Unique
+    private boolean bbs$isFlatView()
+    {
+        return SecondarySceneRenderer.get().isFlat() && !BBSRendering.isIrisShadersEnabled();
     }
 
     @WrapOperation(method = {"executeSolid", "executeClassicTransparency"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/renderpearl/api/textures/GpuSampler;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender$ImprovedFogTextures;ZZ)V"))

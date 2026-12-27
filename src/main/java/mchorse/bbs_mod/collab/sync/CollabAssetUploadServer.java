@@ -310,7 +310,8 @@ final class CollabAssetUploadServer
         }
     }
 
-    private static BbsOpDomain requiredUploadDomain(String relPath)
+    /** What a player must be able to edit to upload this file, besides {@link BbsOpDomain#UPLOAD}. */
+    static BbsOpDomain requiredUploadDomain(String relPath)
     {
         if (relPath.startsWith("textures/"))
         {

@@ -1,20 +1,27 @@
 package mchorse.bbs_mod.modifiers.trail;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.cubic.BakedPose;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.modifiers.effects.ICopyModifier;
 import mchorse.bbs_mod.modifiers.effects.InstanceDrawState;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.overrides.ModifierOwnTime;
+import mchorse.bbs_mod.modifiers.motion.MotionScene;
+import mchorse.bbs_mod.modifiers.runtime.ModifierClock;
+import mchorse.bbs_mod.modifiers.runtime.ModifierGate;
+import mchorse.bbs_mod.modifiers.runtime.ModifierTimeline;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 import mchorse.bbs_mod.utils.colors.Colors;
 
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -36,6 +43,12 @@ public final class CopyRenderer
 {
     private CopyRenderer()
     {
+    }
+
+    /** Whether a copy is not part of what is drawn now: the shadow map of a shader pack only takes the ones that cast a shadow. */
+    public static boolean isLeftOut(InstanceDrawState state)
+    {
+        return !state.shadow() && BBSRendering.isIrisShadowPass();
     }
 
     /** The draw state of a copy as the Trail planned it. */
@@ -86,9 +99,7 @@ public final class CopyRenderer
             }
         }
 
-        Map<Modifier, Float> ticks = null;
-        float copyTime = (float) instance.time();
-        ModifierEnv env = new ModifierEnv(copyTime, context, maps, instance.context());
+        ModifierClock clock = null;
 
         for (int i = from + 1; from >= 0 && i < ordered.size(); i++)
         {
@@ -97,17 +108,24 @@ public final class CopyRenderer
                 continue;
             }
 
-            if (ticks == null)
+            if (clock == null)
             {
                 /* The rules are evaluated once for this copy, then every modifier reads them. */
                 ModifierRuleHost.prepareAtPresent(maps, context, (float) now, ordered, instance.context());
-                ticks = CopyTiming.modifierTicks(ordered, trails, instance, now, context, maps);
+                clock = new ModifierClock(
+                    new ModifierEnv((float) instance.time(), context, maps, instance.context()),
+                    CopyTiming.modifierTicks(ordered, trails, instance, now, context, maps),
+                    ModifierTimeline.of(ordered, context, maps),
+                    TimeTarget.MODIFIER
+                );
             }
 
-            /* A rule on the time of the modifier replaces or shifts the tick it reads its own keys at */
-            float at = ModifierOwnTime.resolveHost(maps, ordered.get(i).instanceId.get(), ticks.getOrDefault(ordered.get(i), copyTime));
+            ModifierEnv env = clock.envOf(ordered.get(i));
 
-            effect.applyToCopy(state, env.withTick(at));
+            if (ModifierGate.open(ordered.get(i), env))
+            {
+                effect.applyToCopy(state, env);
+            }
         }
 
         return state;
@@ -128,8 +146,10 @@ public final class CopyRenderer
      *
      * @param baseColor the colour the original is drawn with (opacity and tint multiply onto it)
      * @param baked     the baked poses to draw instead of solving again, or {@code null}
+     * @param source    what the copy is of; a body part takes the transform of the copy when it is drawn ({@link #placeBodyPart})
+     * @param reach     what the copy shows of each form ({@link CopyLimbFilter#reach}), or {@code null} for everything
      */
-    public static void configure(FormRenderingContext copy, int baseColor, Form form, InstanceDrawState state, Map<Form, BakedPose> baked)
+    public static void configure(FormRenderingContext copy, int baseColor, CopySource source, InstanceDrawState state, Map<Form, BakedPose> baked, CopyReach reach)
     {
         int color = Colors.mulA(baseColor, (float) state.alpha());
 
@@ -140,21 +160,36 @@ public final class CopyRenderer
 
         copy.color = color;
         copy.bakedPoses = baked;
-        copy.limbDeltas = limbDeltas(form, state);
-        copy.skipBodyParts = state.skipBodyParts();
+        copy.reach = reach;
+        copy.limbDeltas = limbDeltas(source.form(), state);
+        /* A body part without its own is told by what the copy shows */
+        copy.skipBodyParts = source.isRoot() && state.skipBodyParts();
+        copy.copied = source.isRoot() ? null : source.form();
+        copy.copiedState = source.isRoot() ? null : state;
         copy.drawEffects = state.effects().isEmpty() ? null : new ArrayList<>(state.effects());
     }
 
-    /**
-     * The same, for a Trail in the Limb scope: a copy of a mob shows only the bones the trail reaches.
-     *
-     * @param weights the weights of the bones of the root form ({@link CopyLimbFilter#weights}), or {@code null}
-     */
-    public static void configure(FormRenderingContext copy, int baseColor, Form form, InstanceDrawState state, Map<Form, BakedPose> baked, Map<String, Float> weights)
+    /** Places the copy of an actor in the stack, once it is where the actor was. The one of a body part is placed later ({@link #placeBodyPart}). */
+    public static void place(PoseStack stack, CopySource source, InstanceDrawState state)
     {
-        configure(copy, baseColor, form, state, baked);
+        if (source.isRoot())
+        {
+            applyGroupPose(stack, source.form());
+            applyLocalTransform(stack, state);
+        }
+    }
 
-        copy.limbBones = form instanceof MobForm ? CopyLimbFilter.reached(weights) : null;
+    /** The same for the copy of a body part, before its own transform: it is moved along the axes of what it hangs from, and turns and grows around its own place there. */
+    public static void placeBodyPart(FormRenderingContext context, Form form)
+    {
+        if (context.copied == form && context.copiedState != null)
+        {
+            InstanceDrawState state = context.copiedState;
+
+            context.stack.translate(state.translateX(), state.translateY(), state.translateZ());
+            applyGroupPose(context.stack, form);
+            applyLocalTransform(context.stack, state);
+        }
     }
 
     /**
@@ -186,6 +221,20 @@ public final class CopyRenderer
         stack.translate(-px, -py, -pz);
     }
 
+    /**
+     * How a copy goes with the actor it was taken from, for the modifiers that follow the motion.
+     *
+     * @param actor where the stack was for the actor at the moment of the copy
+     * @param stack where it is for the form of the copy
+     */
+    public static MotionScene.Copy motionOf(CopyInstance instance, Matrix4f actor, PoseStack stack)
+    {
+        return new MotionScene.Copy(
+            new Matrix4f(actor).invert().mul(stack.last().pose()),
+            instance.frozen() && instance.livePose() && !instance.getAnchor().followsPosition()
+        );
+    }
+
     private static Map<Form, CopyLimbDeltas> limbDeltas(Form form, InstanceDrawState state)
     {
         if (state.limbs().isEmpty())
@@ -195,9 +244,27 @@ public final class CopyRenderer
 
         Map<Form, CopyLimbDeltas> map = new IdentityHashMap<>();
 
-        map.put(form, state.limbs());
+        collectDeltas(form, "", state.limbs(), map);
 
         return map;
+    }
+
+    private static void collectDeltas(Form form, String prefix, CopyLimbDeltas all, Map<Form, CopyLimbDeltas> out)
+    {
+        CopyLimbDeltas own = all.of(prefix);
+
+        if (!own.isEmpty())
+        {
+            out.put(form, own);
+        }
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() != null)
+            {
+                collectDeltas(part.getForm(), LimbTarget.childPrefix(prefix, part.getUid()), all, out);
+            }
+        }
     }
 
     private static int tint(int color, InstanceDrawState state)

@@ -9,6 +9,8 @@ import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.items.GunProperties;
+import mchorse.bbs_mod.modifiers.motion.LiveMotion;
+import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
@@ -21,6 +23,8 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
+
+import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -43,6 +47,7 @@ public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEnt
     {
         super.extractRenderState(projectile, state, tickDelta);
 
+        state.projectile = projectile;
         state.form = projectile.getForm();
         state.entity = projectile.getWrappingEntity();
 
@@ -68,6 +73,8 @@ public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEnt
 
         GunProperties properties = state.properties;
 
+        Matrix4f place = new Matrix4f(matrices.last().pose());
+
         if (properties != null)
         {
             if (properties.yaw)
@@ -89,7 +96,7 @@ public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEnt
             int light = cameraRenderState.blockPos != null ? LightCoordsUtil.getLightCoords(Minecraft.getInstance().level, cameraRenderState.blockPos) : 0xF000F0;
 
             /* Forms draw immediately, which must happen inside the main pass since 26.2. */
-            DeferredWorldDraws.run(matrices, (stack) -> renderForm(state, stack, light));
+            DeferredWorldDraws.run(matrices, (stack) -> renderForm(state, stack, light, place));
         }
 
         matrices.popPose();
@@ -97,19 +104,32 @@ public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEnt
         super.submit(state, matrices, renderCommandQueue, cameraRenderState);
     }
 
-    private static void renderForm(GunProjectileRenderState state, PoseStack matrices, int light)
+    private static void renderForm(GunProjectileRenderState state, PoseStack matrices, int light, Matrix4f place)
     {
         GlState._enableDepthTest();
 
-        FormUtilsClient.render(state.form, new FormRenderingContext()
-            .set(FormRenderType.ENTITY, state.entity, matrices, light, OverlayTexture.NO_OVERLAY, state.tickDelta)
-            .camera(Minecraft.getInstance().gameRenderer.mainCamera()));
+        if (state.projectile != null)
+        {
+            LiveMotion.begin(state.form, state.projectile, state.tickDelta, matrices, place);
+        }
+
+        try
+        {
+            FormUtilsClient.render(state.form, new FormRenderingContext()
+                .set(FormRenderType.ENTITY, state.entity, matrices, light, OverlayTexture.NO_OVERLAY, state.tickDelta)
+                .camera(Minecraft.getInstance().gameRenderer.mainCamera()));
+        }
+        finally
+        {
+            MotionBakes.end(state.form);
+        }
 
         GlState._disableDepthTest();
     }
 
     public static class GunProjectileRenderState extends EntityRenderState
     {
+        public GunProjectileEntity projectile;
         public Form form;
         public IEntity entity;
         public GunProperties properties;
