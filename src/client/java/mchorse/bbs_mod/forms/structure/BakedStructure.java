@@ -6,6 +6,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineRecordedMesh;
 import mchorse.bbs_mod.modifiers.geometry.CutQuads;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.rendering.soft.SoftRange;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -128,7 +129,7 @@ public class BakedStructure
      * @param eye from the structure to the eye
      * @return the blocks from the farthest to the nearest: the first vertex of each one and how many it has, with the layers one after another
      */
-    int[] backToFront(Matrix4f eye)
+    int[] backToFront(Matrix4f eye, SoftRange range)
     {
         int[] starts = new int[this.layers.size()];
 
@@ -137,7 +138,7 @@ public class BakedStructure
             starts[i] = starts[i - 1] + this.layers.get(i - 1).vertexCount();
         }
 
-        List<BlockGroup> ordered = backToFront(this.groups, eye);
+        List<BlockGroup> ordered = backToFront(this.groups, eye, range);
         int[] runs = new int[ordered.size() * 2];
 
         for (int i = 0; i < ordered.size(); i++)
@@ -343,9 +344,10 @@ public class BakedStructure
     }
 
     /** Orders some blocks from the farthest to the nearest. Those at the same distance stay as they are, layer after layer, so solids come before cutouts and glass. */
-    private static List<BlockGroup> backToFront(List<BlockGroup> groups, Matrix4f eye)
+    private static List<BlockGroup> backToFront(List<BlockGroup> groups, Matrix4f eye, SoftRange range)
     {
         long[] keys = new long[groups.size()];
+        int count = 0;
         Vector3f point = new Vector3f();
 
         /* The distance once for each block, and not in every comparison: the bits of a positive number are in the order of the numbers */
@@ -354,16 +356,20 @@ public class BakedStructure
             BlockGroup group = groups.get(i);
             float distance = eye.transformPosition(point.set(group.x(), group.y(), group.z())).lengthSquared();
 
-            keys[i] = (long) (Integer.MAX_VALUE - Float.floatToIntBits(distance)) << 32 | i;
+            if (range.contains(distance))
+            {
+                keys[count] = (long) (Integer.MAX_VALUE - Float.floatToIntBits(distance)) << 32 | i;
+                count += 1;
+            }
         }
 
-        Arrays.sort(keys);
+        Arrays.sort(keys, 0, count);
 
-        List<BlockGroup> ordered = new ArrayList<>(keys.length);
+        List<BlockGroup> ordered = new ArrayList<>(count);
 
-        for (long key : keys)
+        for (int i = 0; i < count; i++)
         {
-            ordered.add(groups.get((int) key));
+            ordered.add(groups.get((int) keys[i]));
         }
 
         return ordered;
@@ -660,14 +666,16 @@ public class BakedStructure
      */
     public void renderSoft(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, int contextLight, int tint, Matrix4f view, boolean stamp)
     {
-        this.renderSoft(entry, consumers, contextLight, tint, view, stamp, StructureFilter.NONE);
+        this.renderSoft(entry, consumers, contextLight, tint, view, stamp, StructureFilter.NONE, SoftRange.ALL);
     }
 
-    public void renderSoft(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, int contextLight, int tint, Matrix4f view, boolean stamp, StructureFilter filter)
+    public void renderSoft(
+        MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, int contextLight, int tint, Matrix4f view, boolean stamp, StructureFilter filter, SoftRange range
+    )
     {
         if (consumers.getStream() != null)
         {
-            this.moving(entry, consumers, () -> this.renderSoft(entry, consumers, contextLight, tint, view, stamp, filter));
+            this.moving(entry, consumers, () -> this.renderSoft(entry, consumers, contextLight, tint, view, stamp, filter, range));
 
             return;
         }
@@ -703,7 +711,7 @@ public class BakedStructure
 
         if (!stamp)
         {
-            ordered = backToFront(ordered, new Matrix4f(view).mul(pose));
+            ordered = backToFront(ordered, new Matrix4f(view).mul(pose), range);
         }
 
         RenderLayer current = null;

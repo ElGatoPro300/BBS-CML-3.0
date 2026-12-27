@@ -5,8 +5,10 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.modifiers.runtime.ModifierFrameClock;
+import mchorse.bbs_mod.rendering.soft.SoftRange;
 import mchorse.bbs_mod.utils.colors.Color;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.gl.VertexBuffer;
@@ -234,12 +236,14 @@ public class StructureGpuBuffer
     /**
      * Changes the order the faces of a bound buffer are drawn in.
      *
-     * @param runs the first vertex of each group of faces and how many it has, one group after another; together they are all of them
+     * @param runs     the first vertex of each group of faces and how many it has, one group after another
+     * @param indices  the ones of all of those faces
+     * @param vertices how many the buffer has
      */
-    private static void order(VertexBuffer buffer, int[] runs, int vertices)
+    private static void order(VertexBuffer buffer, int[] runs, int indices, int vertices)
     {
         VertexFormat.IndexType type = VertexFormat.IndexType.smallestFor(vertices);
-        int bytes = vertices / 4 * QUAD.length * type.size;
+        int bytes = indices * type.size;
 
         try (BufferAllocator allocator = new BufferAllocator(bytes))
         {
@@ -386,15 +390,16 @@ public class StructureGpuBuffer
     /**
      * Draws all the blocks from the farthest to the nearest, or with {@code stamp} the solid ones alone and in any order, for their depth.
      *
+     * @param range   what is drawn of it, when it is not its depth
      * @param prepare sets the program of the mod and the state, once the layer has set its own
      */
-    void drawSoft(Sheet sheet, MatrixStack.Entry entry, Color shade, boolean stamp, Runnable prepare)
+    void drawSoft(Sheet sheet, MatrixStack.Entry entry, Color shade, boolean stamp, SoftRange range, Runnable prepare)
     {
         SodiumSpriteHook.markActive(this.baked.sprites());
 
         this.draw(
             stamp ? sheet.solid : sheet.whole(this.baked, this.holed), BakedStructure.getEntityLayer(false), entry, shade,
-            stamp ? null : this.baked.backToFront(new Matrix4f(RenderSystem.getModelViewMatrix()).mul(entry.getPositionMatrix())),
+            stamp ? null : this.baked.backToFront(new Matrix4f(RenderSystem.getModelViewMatrix()).mul(entry.getPositionMatrix()), range),
             () ->
             {
                 prepare.run();
@@ -407,7 +412,14 @@ public class StructureGpuBuffer
     /** @param runs the order of the faces, or {@code null} to leave them in the one they have */
     private void draw(VertexBuffer buffer, RenderLayer layer, MatrixStack.Entry entry, Color shade, int[] runs, Runnable prepare)
     {
-        if (buffer == null)
+        int indices = 0;
+
+        for (int i = 1; runs != null && i < runs.length; i += 2)
+        {
+            indices += runs[i] / 4 * QUAD.length;
+        }
+
+        if (buffer == null || (runs != null && indices == 0))
         {
             return;
         }
@@ -429,12 +441,22 @@ public class StructureGpuBuffer
             RenderSystem.setShaderColor(shade.r, shade.g, shade.b, shade.a);
             buffer.bind();
 
-            if (runs != null)
+            Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(entry.getPositionMatrix());
+
+            if (runs == null)
             {
-                order(buffer, runs, this.baked.vertexCount());
+                buffer.draw(modelView, RenderSystem.getProjectionMatrix(), shader);
+            }
+            else
+            {
+                /* As the buffer draws itself, with the faces that are asked for and not all it has */
+                order(buffer, runs, indices, this.baked.vertexCount());
+                shader.initializeUniforms(VertexFormat.DrawMode.QUADS, modelView, RenderSystem.getProjectionMatrix(), MinecraftClient.getInstance().getWindow());
+                shader.bind();
+                RenderSystem.drawElements(VertexFormat.DrawMode.QUADS.glMode, indices, VertexFormat.IndexType.smallestFor(this.baked.vertexCount()).glType);
+                shader.unbind();
             }
 
-            buffer.draw(new Matrix4f(RenderSystem.getModelViewMatrix()).mul(entry.getPositionMatrix()), RenderSystem.getProjectionMatrix(), shader);
             VertexBuffer.unbind();
             RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
         }

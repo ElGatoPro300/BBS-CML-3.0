@@ -2450,3 +2450,35 @@ What 57.11 found, written: Curved and Simple, with their shadows.
 ### 57.13 The dissolve as pixels in every form (looked into) (2026-12-27)
 
 It can be done in all of them, with the same holes as today, and the old way can be deleted at the end. What was found and the phases (HM1 to HM7) are in [dissolve-mask-blueprint.md](dissolve-mask-blueprint.md). HM1 is done: the classes of 57.10 to 57.12 (`QuadHoles`, `HoleMask`, `PackHoleMask`, `HoleMaskShaderTransformer`) are now `HolePicture`, `HoleTexture`, `HoleScope` and `HoleSourcePatch`, and the kept structures of 57.7 are gone.
+
+### 57.14 Copies that were not seen behind a see-through structure ✅ (2026-12-27)
+
+**Reported:** when a see-through copy of the tree (a structure that hangs from the body) is in front of a copy of an arm, the copy of the arm is not seen at all. The idea was that the copies are not sorted.
+
+**Cause:** the copies are sorted, limb by limb. It was the tree: all of it was one entry of the queue, sorted by its centre, and it left the depth of all its blocks right then. An arm behind the trunk but nearer to the camera than the centre of the tree was drawn later, against that depth, so it was thrown away. It happened with any see-through structure and with whatever was behind it; the copies only made it easy to see. It is older than the mask of holes.
+
+**Fix:** a see-through structure waits in slices across the view, and its depth goes last, by its nearest point (see [how-to-soft-transparency.md](how-to-soft-transparency.md), section 2). The same with No shading.
+
+**Checked outside the game:**
+
+| What | Result |
+|---|---|
+| Spots of an arm behind a trunk, in the real queue with the tree of the film (7 and 16 copies) | about 60 % lost before; 0.0 % and 0.1 % now |
+| The tree in slices against the tree at once, drawn in a hidden window (40 views, 1.4 million pixels) | not one pixel is different |
+| 800,000 places in and around the box, with slices joined by chance | each one is drawn once |
+| Draws of trees in a frame, 7 and 16 copies (7 and 16 before) | 28 and 74 (75 and 172 without joining them) |
+| Their cost, with no pack | about 0.3 and 0.7 ms more in a frame |
+
+**Limits:**
+
+- With an effect of the colour (a mask, a gradient) on the structure its blocks stay in one slice, as they are passes of all of it. Its depth still goes last, so nothing is lost; a limb inside the leaves can be drawn over some that are in front.
+- Between two copies of the same structure with nothing else there, each copy is drawn whole, as before.
+- The cost with a shader pack was not measured: there each draw is dearer.
+
+**To see in the game,** with and without a shader pack:
+
+- [ ] The film with the tree, 7 and 16 copies: the copies of the arms are seen through the trunk and the leaves, from the side and from above.
+- [ ] A see-through structure with a glint, with glass and water, and with a chest or a sign.
+- [ ] A see-through structure with *No shading* and a pack.
+- [ ] An actor at half the opacity that walks through a see-through structure.
+- [ ] The frame rate with 16 copies is about the same as before.

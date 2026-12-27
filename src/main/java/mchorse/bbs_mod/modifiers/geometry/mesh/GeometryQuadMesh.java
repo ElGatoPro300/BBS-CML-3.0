@@ -17,8 +17,12 @@ public final class GeometryQuadMesh
     private static final int TRIANGLES = CORNERS.length;
     /** How many cuts are kept: the copies of a form are drawn one after another, each one with the cut of its own moment. */
     public static final int MAX_CUTS = 8;
-    /** The same for what a deform leaves of them in one pose, which only serves for the other passes of the frame. */
+    /**
+     * The same for what a deform leaves of them in one pose, which only serves for the other passes of the frame. The copies of a see-through form take turns in a frame, a slice of each, so these many
+     * cells are kept for them besides the first ones.
+     */
     private static final int MAX_POSED = 8;
+    private static final int MAX_POSED_CELLS = 131072;
     /**
      * How many cells there can be in all the ones that serve for every pose (128 bytes each). There is one for each copy of the form, and they go by their size and not by their number: with one
      * less than the copies, each one would take the place of the next and none would ever be found.
@@ -246,6 +250,7 @@ public final class GeometryQuadMesh
     private void forget()
     {
         int posed = 0;
+        int posedCells = 0;
         int cells = 0;
 
         for (int i = 0; i < this.runs.size(); i++)
@@ -253,13 +258,15 @@ public final class GeometryQuadMesh
             Run run = this.runs.get(i);
 
             posed += run.lasting ? 0 : 1;
+            posedCells += run.lasting ? 0 : run.size;
             cells += run.lasting ? run.size : 0;
 
-            if (i > 0 && (run.lasting ? cells > MAX_CELLS : posed > MAX_POSED))
+            if (i > 0 && (run.lasting ? cells > MAX_CELLS : posed > MAX_POSED && posedCells > MAX_POSED_CELLS))
             {
                 this.runs.remove(i);
                 i -= 1;
                 cells -= run.lasting ? run.size : 0;
+                posedCells -= run.lasting ? 0 : run.size;
             }
         }
     }
