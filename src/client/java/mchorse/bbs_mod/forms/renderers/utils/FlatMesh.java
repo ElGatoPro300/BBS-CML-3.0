@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.geometry.ShapedStack;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySheet;
+import mchorse.bbs_mod.modifiers.geometry.mesh.SheetHoles;
 
 import net.minecraft.client.util.math.MatrixStack;
 
@@ -51,7 +52,7 @@ public final class FlatMesh
     {
         Matrix4f matrix = stack.peek().getPositionMatrix();
 
-        return new FlatMesh(matrix, ShapedStack.stretchOf(stack), within(matrix), quadXY, uvXY, curve, true, false);
+        return new FlatMesh(matrix, ShapedStack.stretchOf(stack), within(matrix), quadXY, uvXY, curve, true, false, holes());
     }
 
     /** The same for the image a form is, and not for its outline: what is stuck to the form is stuck to it. */
@@ -83,7 +84,14 @@ public final class FlatMesh
         Matrix4f matrix = stack.peek().getPositionMatrix();
         float[] quadXY = {x, y, x + width, y, x, y + height, x + width, y + height};
 
-        return new FlatMesh(matrix, ShapedStack.stretchOf(stack), within(matrix), quadXY, new float[quadXY.length], null, false, false);
+        return new FlatMesh(matrix, ShapedStack.stretchOf(stack), within(matrix), quadXY, new float[quadXY.length], null, false, false, holes());
+    }
+
+    private static SheetHoles.Known holes()
+    {
+        GeometryStream stream = FormUtilsClient.getProvider().getStream();
+
+        return stream == null ? null : stream.holes();
     }
 
     private static BoneDeform within(Matrix4f matrix)
@@ -101,12 +109,20 @@ public final class FlatMesh
      */
     public FlatMesh(Matrix4f matrix, Matrix4f stretch, BoneDeform deform, float[] quadXY, float[] uvXY, CurvedPlaneGeometry.CurveConfig curve, boolean whole, boolean behind)
     {
+        this(matrix, stretch, deform, quadXY, uvXY, curve, whole, behind, null);
+    }
+
+    /** @param known as in {@link GeometrySheet#moved} */
+    public FlatMesh(
+        Matrix4f matrix, Matrix4f stretch, BoneDeform deform, float[] quadXY, float[] uvXY, CurvedPlaneGeometry.CurveConfig curve, boolean whole, boolean behind, SheetHoles.Known known
+    )
+    {
         this.quadXY = quadXY;
         this.uvXY = uvXY;
 
         GeometrySheet rest = curve != null && curve.isCurved() ? curved(quadXY, uvXY, curve) : deform == null ? GeometrySheet.FLAT : straight(quadXY);
 
-        this.sheet = deform == null || rest.isFlat() ? rest : rest.moved(deform, whole, behind);
+        this.sheet = deform == null || rest.isFlat() ? rest : rest.moved(deform, whole, behind, known);
 
         Vector3f stretched = stretch == null ? new Vector3f(1F) : stretched(new Matrix4f(stretch).invert().mul(matrix), matrix);
 

@@ -2279,7 +2279,7 @@ Measured out of the game, in each frame:
 
 The vertices are the same to the last bit. A dissolved structure in the graphics card against the one of the CPU: 36 drawings, 0.3 % of the pixels at most.
 
-**Limits:** the end that dissolves in Curved on a big structure is still slow, as every point is moved. What is stuck to a limb (an image on the face) is worked out in each frame, some 0.5 ms for each copy. A `copy_dissolve` that is keyed changes in each frame, and is worked out in each one. In a structure scaled more along one axis than another, the light from the graphics card is not the one of the CPU; it was already so for the whole copies (57.3).
+**Limits:** the end that dissolves in Curved on a big structure is still slow, as every point is moved. What is stuck to a limb (an image on the face) is worked out in each frame: it was 2 ms for each copy in Simple and near 6 in Curved, and not the 0.5 ms that was written here (57.8). A `copy_dissolve` that is keyed changes in each frame, and is worked out in each one. In a structure scaled more along one axis than another, the light from the graphics card is not the one of the CPU; it was already so for the whole copies (57.3).
 
 **To see in the game**
 
@@ -2287,3 +2287,32 @@ The vertices are the same to the last bit. A dissolved structure in the graphics
 - [ ] The tree with the dissolve of the copies: no jump of light or of order when it goes from the first frame to the second one. A structure with a chest and with glass.
 - [ ] A dissolve of the end, Simple and Curved, on the body and on the tree.
 - [ ] `copy_dissolve` with keys, and more than 8 copies.
+
+### 57.8 The dissolve of the copies, with a curve and on what is stuck to a limb ✅ (2026-12-27)
+
+The user: with 4 to 6 copies all goes well, and it slows down as soon as they dissolve, more in Curved. 57.7 only solved it for what nothing moves: the image on the face (a framebuffer) and all of the Curved mode were left.
+
+- **An image stuck to a limb** was cut into 64 x 64 cells for its holes to be where the ones of the face are, and each cell looked for the face under it in every frame. `SheetHoles` keeps only the lines where something changes (16 or so), and is found once for each copy (`SheetHoles.Known`).
+- **What decides the blocks is known apart from what moves them:** `MeshDeform#pattern` (it takes the place of `followsPose`), and `BoneDeform#pattern` for all of a chain. With it the cells that are drawn are kept also when a curve moves the points (`CutKept`).
+- **The curve only moves the points it needs.** The blocks need many small cells and the shape does not: the points of the cut the shape asks for (`MeshDeform#shapeCuts`) are moved, and the small ones are where those leave the face (`CutRefine`). A form that dissolves has the very same shape as one that does not. The points of what is left out are not worked out, unless something stuck to them asks.
+- **The long loops are shared between the cores** (`MeshWork`), from 4,096 turns on.
+
+Measured out of the game with the values of the film of the user, 6 copies, in each frame:
+
+| | Before | Now | With no dissolve |
+|---|---|---|---|
+| Simple: body, tree (60 blocks) and image | 12.8 ms | 0.9 ms | 0.5 ms |
+| Curved: body | 7.7 ms | 3.9 ms | 2.4 ms |
+| Curved: tree | 36.4 ms | 3.4 ms | 0.4 ms |
+| Curved: image | 33.7 ms | 1.9 ms | 1.2 ms |
+
+**Checked:** the same holes in 1.4 million places of the image and in all the faces; in Simple the points are the same, and in Curved they are 0.009 blocks away on average and 0.036 at most, as the curve is the one of the form with no dissolve. 700 random meshes with triangles: no point of an edge is more than 0.000005 blocks away from the line both faces have.
+
+**Limits:** a curved structure that dissolves is still written twice by the processor for each see-through copy (its cells are some 38,000 vertices for each one), as it is another in each frame. A dissolve of the end of the smear chooses its blocks again in each frame. The limbs of few cells and the skinned models (BOBJ) go as before.
+
+**To see in the game**
+
+- [ ] The film of the user with 4, 5 and 6 copies that dissolve, Simple and Curved, up to the fast part of the spin.
+- [ ] The image on the face in a copy that dissolves: its holes are over the ones of the face, also with the image turned.
+- [ ] Curved with holes on a body and on a tree: nothing opens between two faces. The same with a joint that bends, and with the ragged end.
+- [ ] A text, a billboard with a curve and a fluid, with copies that dissolve.

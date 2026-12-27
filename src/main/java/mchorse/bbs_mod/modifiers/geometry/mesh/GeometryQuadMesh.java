@@ -16,7 +16,7 @@ public final class GeometryQuadMesh
     private static final int[] CORNERS = {0, 1, 2, 0, 2, 3};
     private static final int TRIANGLES = CORNERS.length;
     /** How many cuts are kept: the copies of a form are drawn one after another, each one with the cut of its own moment. */
-    public static final int MAX_CUTS = 6;
+    public static final int MAX_CUTS = 8;
     /** The same for what a deform leaves of them, which serves for the next frame when the pose has nothing to do with it. */
     public static final int MAX_RUNS = 8;
 
@@ -40,20 +40,7 @@ public final class GeometryQuadMesh
             this.mesh = mesh;
             this.key = key;
             this.moved = GeometryDriver.run(mesh, GeometryDriver.Chains.of(mesh.bones(), (bone) -> deform), null);
-            this.cells = new int[quads + 1];
-
-            CutMesh cut = this.moved.rest().cut();
-
-            /* The cells are in the order of the faces, and those in the one of the quads */
-            for (int cell = 0; cell < cut.cellCount(); cell++)
-            {
-                this.cells[mesh.faces().get(cut.faceOf(cell)).source() / 2 + 1] = cell + 1;
-            }
-
-            for (int quad = 1; quad <= quads; quad++)
-            {
-                this.cells[quad] = Math.max(this.cells[quad], this.cells[quad - 1]);
-            }
+            this.cells = this.moved.rest().quads(quads);
         }
 
         /** Adds the quads for what is stuck to them. */
@@ -87,17 +74,39 @@ public final class GeometryQuadMesh
         }
 
         /**
-         * Gives a cell as a quad, left out or not; nothing for one with no area. The weights are of the four corners of the quad it is of.
+         * Gives a cell as a quad where it is at rest, left out or not; nothing for one with no area. The weights are of the four corners of the quad it is of.
          *
-         * @param rest where it was before it was moved
+         * @param places  gets where the place of each corner is in {@link #positions}
+         * @param normals gets where its normal is in {@link #normals}
+         * @param at      where the ones of the first corner go
          */
-        public void write(int cell, boolean rest, QuadSink sink)
+        public void writeRest(int cell, QuadSink sink, int[] places, int[] normals, int at)
         {
             CutRest cut = this.moved.rest();
+            int[] points = cut.cut().pointsOf(cell);
             int[] corners = this.mesh.faces().get(cut.cut().faceOf(cell)).corners();
-            QuadSink out = corners.length == 4 ? sink : ofTriangle(corners, sink);
 
-            cut.writeQuads(rest ? cut.positions() : this.moved.positions(), rest ? cut.normals() : this.moved.normals(), null, cell, cell + 1, out);
+            cut.writeQuads(cut.positions(), cut.normals(), null, cell, cell + 1, corners.length == 4 ? sink : ofTriangle(corners, sink));
+
+            for (int i = 0; points.length > 2 && i < 4; i++)
+            {
+                int point = points[Math.min(i, points.length - 1)];
+
+                places[at + i] = cut.cut().placeOf(point) * 3;
+                normals[at + i] = cut.cut().normalOf(point) * 3;
+            }
+        }
+
+        /** Three for each place, as the deform leaves them. The ones of a cell that is left out are not known. */
+        public float[] positions()
+        {
+            return this.moved.positions();
+        }
+
+        /** Three for each normal, the same. */
+        public float[] normals()
+        {
+            return this.moved.normals();
         }
 
         /** One that is not a parallelogram is two triangles, which only know of three of its corners. */

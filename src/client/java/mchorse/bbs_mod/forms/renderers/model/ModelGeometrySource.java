@@ -224,7 +224,8 @@ final class ModelGeometrySource extends LimbGeometrySource
 
                 if (mesh != null && mesh.getDeformed() != null)
                 {
-                    surface.add(mesh.getDeformed(), limb.position(), deform.key());
+                    /* The holes of a limb that is bent are somewhere else on its faces with each angle */
+                    surface.add(mesh.getDeformed(), limb.position(), deform.key(), deform.body().rest() == null ? deform.pattern() : null);
                 }
             }
 

@@ -96,10 +96,37 @@ public record BoneDeform(GeometryChain chain, Matrix4f toRoot, Matrix4f toBody, 
         return this.toBody.transformDirection(this.toRoot.transformDirection(way)).length();
     }
 
+    /**
+     * What the blocks that are left out of its faces depend on ({@link MeshDeform#pattern}), all of them together.
+     *
+     * @return {@code null} when some change with the pose
+     */
+    public GeometryKey pattern()
+    {
+        GeometryKey all = new GeometryKey().add(GeometryDetail.times());
+
+        for (GeometryDeform deform : this.chain.deforms())
+        {
+            if (deform instanceof MeshDeform mesh && mesh.choosesBlocks())
+            {
+                GeometryKey pattern = mesh.pattern(this);
+
+                if (pattern == null)
+                {
+                    return null;
+                }
+
+                all.add(deform.getClass().getName()).add(pattern);
+            }
+        }
+
+        return all;
+    }
+
     /** Whether the faces are left the same wherever the bone is: nothing moves them, and the blocks that are left out are the ones of a pattern stuck to them. */
     public boolean isStill()
     {
-        return this.chain.matrix() != null && this.chain.deforms().stream().noneMatch((deform) -> deform instanceof MeshDeform mesh && mesh.followsPose());
+        return !this.moves() && this.pattern() != null;
     }
 
     /**
@@ -108,21 +135,9 @@ public record BoneDeform(GeometryChain chain, Matrix4f toRoot, Matrix4f toBody, 
      */
     public GeometryKey still()
     {
-        if (!this.isStill())
-        {
-            return this.key;
-        }
+        GeometryKey pattern = this.moves() ? null : this.pattern();
 
-        AABB box = this.body.box();
-        GeometryKey still = new GeometryKey().add(GeometryDetail.times()).add(new Matrix4f(this.toBody).mul(this.toRoot))
-            .add((float) box.x).add((float) box.y).add((float) box.z).add((float) box.w).add((float) box.h).add((float) box.d);
-
-        for (GeometryDeform deform : this.chain.deforms())
-        {
-            key(still, deform, false);
-        }
-
-        return still;
+        return pattern == null ? this.key : pattern;
     }
 
     /** Whether the points are moved. If not, only some cells are left out, and the matrix of the chain does the rest when it is drawn. */

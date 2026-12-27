@@ -51,9 +51,20 @@ record SmearCopyDissolve(SmearDissolve dissolve, boolean sticks) implements Geom
         }
 
         @Override
-        public boolean followsPose()
+        public GeometryKey pattern(BoneDeform bone)
         {
-            return false;
+            BoneDeform on = this.sticks && bone.limb() != null ? bone.limb() : bone;
+
+            if (on != bone && on.body().rest() != null)
+            {
+                return null;
+            }
+
+            GeometryKey pattern = new GeometryKey().add(new Matrix4f(on.toBody()).mul(on.toRoot())).add(on.body().box()).add(this.sticks);
+
+            this.dissolve.key(pattern);
+
+            return pattern;
         }
 
         @Override

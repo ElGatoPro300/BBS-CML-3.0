@@ -4,6 +4,7 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuads;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
+import mchorse.bbs_mod.modifiers.geometry.mesh.SheetHoles;
 
 import net.minecraft.client.render.VertexConsumer;
 
@@ -149,6 +150,12 @@ public final class GeometryStream
         BoneDeform deform = this.within(matrix);
 
         return deform == null ? null : of(this.source, deform, matrix, this.notes);
+    }
+
+    /** @return what keeps the holes of something flat from one draw to the next */
+    public SheetHoles.Known holes()
+    {
+        return this.source.holes();
     }
 
     /** @param drawn who draws something that is moved by itself ({@link #within}), and how it adds it to what others are stuck to */

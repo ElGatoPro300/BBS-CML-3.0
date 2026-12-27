@@ -32,8 +32,12 @@ public final class GeometrySurface
         DeformedMesh near(Vector3f min, Vector3f max);
     }
 
-    /** One of the meshes, with its way to the root of the form and back. */
-    private record Limb(Source source, Matrix4f toRoot, Matrix4f toFaces)
+    /**
+     * One of the meshes, with its way to the root of the form and back.
+     *
+     * @param pattern what its holes depend on, or {@code null} when they change with the pose
+     */
+    private record Limb(Source source, Matrix4f toRoot, Matrix4f toFaces, GeometryKey pattern)
     {}
 
     /** The faces of a mesh that can be under some points. */
@@ -672,12 +676,18 @@ public final class GeometrySurface
      */
     public void add(DeformedMesh mesh, Matrix4f toRoot, GeometryKey key)
     {
+        this.add(mesh, toRoot, key, null);
+    }
+
+    /** @param pattern the one of {@link BoneDeform#pattern}, or {@code null} when it is not known */
+    public void add(DeformedMesh mesh, Matrix4f toRoot, GeometryKey key, GeometryKey pattern)
+    {
         if (mesh.hasFaces())
         {
             DeformedMesh[] whole = {null};
 
             /* Made once for all that is stuck to it */
-            this.add((min, max) -> whole[0] = whole[0] == null ? mesh.whole() : whole[0], toRoot, key);
+            this.add((min, max) -> whole[0] = whole[0] == null ? mesh.whole() : whole[0], toRoot, key, pattern);
         }
     }
 
@@ -690,7 +700,12 @@ public final class GeometrySurface
     /** The same for one that is only made of what is near. */
     public void add(Source source, Matrix4f toRoot, GeometryKey key)
     {
-        Limb limb = new Limb(source, new Matrix4f(toRoot), new Matrix4f(toRoot).invert());
+        this.add(source, toRoot, key, null);
+    }
+
+    private void add(Source source, Matrix4f toRoot, GeometryKey key, GeometryKey pattern)
+    {
+        Limb limb = new Limb(source, new Matrix4f(toRoot), new Matrix4f(toRoot).invert(), pattern);
 
         if (limb.toFaces.isFinite())
         {
@@ -713,5 +728,26 @@ public final class GeometrySurface
     GeometryKey key()
     {
         return this.key;
+    }
+
+    /**
+     * @param toRoot from the space of something to the one of the root
+     * @return what the holes something there is over depend on, or {@code null} when they change with the pose
+     */
+    GeometryKey pattern(Matrix4f toRoot)
+    {
+        GeometryKey all = new GeometryKey();
+
+        for (Limb limb : this.limbs)
+        {
+            if (limb.pattern() == null)
+            {
+                return null;
+            }
+
+            all.add(limb.pattern()).add(new Matrix4f(limb.toFaces()).mul(toRoot));
+        }
+
+        return all;
     }
 }

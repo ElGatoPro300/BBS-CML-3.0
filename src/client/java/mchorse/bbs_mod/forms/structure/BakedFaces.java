@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.structure;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuadMesh;
+import mchorse.bbs_mod.modifiers.geometry.mesh.MeshWork;
 import mchorse.bbs_mod.modifiers.geometry.mesh.QuadSink;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 
@@ -87,8 +88,10 @@ public final class BakedFaces
      *
      * @param cut   what the quads are cut into
      * @param first the first vertex of each cell in its buffer, and after them the end of the last one; two cells have the same when the first of them has no area
+     * @param places  where the place of each vertex is among the ones of a run
+     * @param normals where its normal is
      */
-    private record Whole(Object cut, List<BakedBuffer> buffers, List<int[]> first)
+    private record Whole(Object cut, List<BakedBuffer> buffers, List<int[]> first, List<int[]> places, List<int[]> normals)
     {}
 
     private record Kept(GeometryQuadMesh.Run run, Moved moved)
@@ -126,7 +129,10 @@ public final class BakedFaces
 
             int at = this.count * BakedBuffer.STRIDE;
 
-            place(this.data, at, x, y, z, normalX, normalY, normalZ);
+            this.data.putFloat(at, x).putFloat(at + 4, y).putFloat(at + 8, z);
+            this.data.put(at + NORMAL, (byte) Math.round(normalX * NORMAL_SIZE));
+            this.data.put(at + NORMAL + 1, (byte) Math.round(normalY * NORMAL_SIZE));
+            this.data.put(at + NORMAL + 2, (byte) Math.round(normalZ * NORMAL_SIZE));
             this.count += 1;
 
             for (int offset = COLOR; offset < COLOR + 4; offset++)
@@ -166,14 +172,6 @@ public final class BakedFaces
             }
         }
 
-        /** Where a corner is, in a vertex that has everything else. */
-        private static void place(ByteBuffer data, int at, float x, float y, float z, float normalX, float normalY, float normalZ)
-        {
-            data.putFloat(at, x).putFloat(at + 4, y).putFloat(at + 8, z);
-            data.put(at + NORMAL, (byte) Math.round(normalX * NORMAL_SIZE));
-            data.put(at + NORMAL + 1, (byte) Math.round(normalY * NORMAL_SIZE));
-            data.put(at + NORMAL + 2, (byte) Math.round(normalZ * NORMAL_SIZE));
-        }
 
         /** Where a corner of the quad that is being written is in the source. */
         private int vertex(int corner)
@@ -290,6 +288,8 @@ public final class BakedFaces
     {
         List<BakedBuffer> whole = new ArrayList<>();
         List<int[]> first = new ArrayList<>();
+        List<int[]> places = new ArrayList<>();
+        List<int[]> normals = new ArrayList<>();
         int before = 0;
 
         for (BakedBuffer buffer : this.buffers)
@@ -298,6 +298,8 @@ public final class BakedFaces
             int cells = run.cell(before);
             int[] at = new int[run.cell(before + quads) - cells + 1];
             Writer writer = buffer == null ? null : new Writer(buffer);
+            int[] place = new int[(at.length - 1) * 4];
+            int[] normal = new int[place.length];
 
             for (int quad = 0; quad < quads; quad++)
             {
@@ -305,17 +307,33 @@ public final class BakedFaces
 
                 for (int cell = run.cell(before + quad); cell < run.cell(before + quad + 1); cell++)
                 {
-                    run.write(cell, true, writer);
+                    run.writeRest(cell, writer, place, normal, writer.count);
                     at[cell - cells + 1] = writer.count;
                 }
             }
 
             whole.add(buffer == null ? null : new BakedBuffer(writer.data, writer.count));
             first.add(at);
+            places.add(place);
+            normals.add(normal);
             before += quads;
         }
 
-        return new Whole(run.cut(), whole, first);
+        return new Whole(run.cut(), whole, first, places, normals);
+    }
+
+    /** Writes where a corner is, in a vertex that has everything else. */
+    private static void place(ByteBuffer data, int at, float[] positions, int place, float[] normals, int normal)
+    {
+        data.putFloat(at, positions[place]).putFloat(at + 4, positions[place + 1]).putFloat(at + 8, positions[place + 2]);
+
+        for (int axis = 0; axis < 3; axis++)
+        {
+            float value = normals[normal + axis] * NORMAL_SIZE;
+
+            /* The nearest whole number, both ways */
+            data.put(at + NORMAL + axis, (byte) (value + (value < 0F ? -0.5F : 0.5F)));
+        }
     }
 
     /**
@@ -327,56 +345,46 @@ public final class BakedFaces
         BakedBuffer whole = cells.buffers().get(index);
         int[] first = cells.first().get(index);
         int zero = run.cell(before);
-        int count = 0;
+        int[] places = cells.places().get(index);
+        int[] normals = cells.normals().get(index);
+        int[] at = new int[first.length];
+        boolean moves = run.moves();
 
         for (int i = 0; i < first.length - 1; i++)
         {
-            count += run.isKept(zero + i) ? first[i + 1] - first[i] : 0;
+            at[i + 1] = at[i] + (run.isKept(zero + i) ? first[i + 1] - first[i] : 0);
         }
 
-        ByteBuffer data = Writer.allocate(count);
-        int to = 0;
-
-        for (int quad = 0; quad < start.length - 1; quad++)
+        for (int quad = 0; quad < start.length; quad++)
         {
-            int end = run.cell(before + quad + 1);
+            start[quad] = at[run.cell(before + quad) - zero];
+        }
 
-            for (int cell = run.cell(before + quad); cell < end; cell++)
+        int count = at[first.length - 1];
+        ByteBuffer data = Writer.allocate(count);
+
+        MeshWork.run(first.length - 1, (from, end) ->
+        {
+            for (int cell = from; cell < end; cell++)
             {
-                int from = cell;
+                int initial = cell;
 
                 /* The ones that follow each other are copied at once */
-                while (cell < end && run.isKept(cell))
+                while (cell < end && run.isKept(zero + cell))
                 {
                     cell += 1;
                 }
 
-                int length = first[cell - zero] - first[from - zero];
+                int length = at[cell] - at[initial];
 
-                data.put(to * BakedBuffer.STRIDE, whole.data(), first[from - zero] * BakedBuffer.STRIDE, length * BakedBuffer.STRIDE);
-                to += length;
-            }
+                data.put(at[initial] * BakedBuffer.STRIDE, whole.data(), first[initial] * BakedBuffer.STRIDE, length * BakedBuffer.STRIDE);
 
-            start[quad + 1] = to;
-        }
-
-        if (run.moves())
-        {
-            int[] corner = {0};
-            QuadSink sink = (x, y, z, normalX, normalY, normalZ, weights) ->
-            {
-                Writer.place(data, corner[0] * BakedBuffer.STRIDE, x, y, z, normalX, normalY, normalZ);
-                corner[0] += 1;
-            };
-
-            for (int i = 0; i < first.length - 1; i++)
-            {
-                if (run.isKept(zero + i))
+                for (int i = 0; moves && i < length; i++)
                 {
-                    run.write(zero + i, false, sink);
+                    place(data, (at[initial] + i) * BakedBuffer.STRIDE, run.positions(), places[first[initial] + i], run.normals(), normals[first[initial] + i]);
                 }
             }
-        }
+        });
 
         return new BakedBuffer(data, count);
     }

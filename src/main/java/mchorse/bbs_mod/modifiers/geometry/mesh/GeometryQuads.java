@@ -19,6 +19,8 @@ public final class GeometryQuads
     private static final int[] CORNERS = {0, 1, 2, 5};
 
     private final MeshTopology topology;
+    /** The ones of the flat things that are drawn with them. */
+    private final SheetHoles.Known holes = new SheetHoles.Known();
 
     /** A quad as it was given. */
     private record Quad(float[] positions, float[] normals, float[] uvs)
@@ -145,6 +147,11 @@ public final class GeometryQuads
     public int mostParts()
     {
         return this.topology.mostParts;
+    }
+
+    public SheetHoles.Known holes()
+    {
+        return this.holes;
     }
 
     public Run run(BoneDeform deform)

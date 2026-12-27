@@ -18,6 +18,9 @@ import java.util.Map;
  */
 final class CutMesh
 {
+    /** How many coarse cuts are kept with a fine one. */
+    private static final int MOST_COARSE = 8;
+
     /** A mix of corners of the mesh. */
     record Mix(int[] corners, float[] weights)
     {
@@ -74,6 +77,10 @@ final class CutMesh
     private final List<int[]> pointPlaces = new ArrayList<>();
 
     private final List<FaceGrid> grids = new ArrayList<>();
+    /** The points of each face by their row and column, when the cells share them; -1 where the one of another spot is drawn. */
+    private final List<int[][]> gridPoints = new ArrayList<>();
+    /** This one over some coarse ones of the same faces, from the one used last to the one used longest ago. */
+    private final List<CutRefine> refines = new ArrayList<>();
     /** The face, the row and the column of each cell. */
     private final List<int[]> cells = new ArrayList<>();
     /** The points around each cell, each one once: four, three at the tip of a triangle or where an edge has fewer parts, and even fewer when nothing is left of it. */
@@ -127,6 +134,7 @@ final class CutMesh
         int[][] points = new int[grid.rows() + 1][grid.columns() + 1];
 
         this.grids.add(grid);
+        this.gridPoints.add(points);
 
         for (int[] row : points)
         {
@@ -297,6 +305,32 @@ final class CutMesh
         }
 
         return weight;
+    }
+
+    /** @param coarse another cut of the same faces, whose cells share their points */
+    CutRefine over(CutMesh coarse)
+    {
+        CutRefine known = null;
+
+        for (int i = 0; i < this.refines.size() && known == null; i++)
+        {
+            known = this.refines.get(i).coarse() == coarse ? this.refines.remove(i) : null;
+        }
+
+        this.refines.add(0, known == null ? new CutRefine(this, coarse) : known);
+
+        if (this.refines.size() > MOST_COARSE)
+        {
+            this.refines.remove(MOST_COARSE);
+        }
+
+        return this.refines.get(0);
+    }
+
+    /** @return the point of a spot of the grid of a face, one that {@link FaceGrid#pointAt} gives */
+    int pointAt(int face, int row, int column)
+    {
+        return this.gridPoints.get(face)[row][column];
     }
 
     int cellCount()

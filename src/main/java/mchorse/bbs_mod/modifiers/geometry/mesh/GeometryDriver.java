@@ -22,6 +22,12 @@ public final class GeometryDriver
 {
     /** How far from a point the space around it is looked at, in blocks. */
     private static final float NEAR = 0.01F;
+    /** With fewer cells than this what they share is not worth finding out. */
+    private static final int FEW = 256;
+    /** The same for keeping which ones are left out. */
+    private static final int FEW_KEPT = 32;
+    /** How many times fewer cells the coarse cut needs to be worth it. */
+    private static final int COARSER = 2;
     /** How many times further a corner of a shell may be from the bone than it was: on a very sharp edge it would be a spike. */
     private static final float SPIKE = 4F;
 
@@ -48,14 +54,33 @@ public final class GeometryDriver
         }
     }
 
-    /** A mesh once it was run: how it is cut, and where its points are now. */
-    record Moved(CutRest rest, float[] positions, float[] normals, boolean[] kept)
+    /**
+     * A mesh once it was run: how it is cut, and where its points are now.
+     *
+     * @param left     the cells that are drawn, or {@code null} for all of them
+     * @param complete finds where the points of the other ones are, which are not known until then
+     */
+    record Moved(CutRest rest, float[] positions, float[] normals, CutKept left, Runnable complete)
     {
+        /** @return whether each cell is drawn, or {@code null} when all of them are */
+        boolean[] kept()
+        {
+            return this.left == null ? null : this.left.cells();
+        }
+
         DeformedMesh write()
         {
-            DeformedMesh mesh = this.rest.write(this.positions, this.normals, this.kept);
+            if (this.left == null)
+            {
+                return this.rest.write(this.positions, this.normals, (boolean[]) null);
+            }
 
-            return this.kept == null ? mesh : mesh.holed(() -> this.rest.writeWhole(this.positions, this.normals, this.kept));
+            return this.rest.write(this.positions, this.normals, this.left).holed(() ->
+            {
+                this.complete.run();
+
+                return this.rest.writeWhole(this.positions, this.normals, this.kept());
+            });
         }
 
         /** @return the faces that can be the closest ones to something in a box, as {@link GeometrySurface.Source} wants them */
@@ -83,12 +108,14 @@ public final class GeometryDriver
                 reach.add(i, low, high, size.x * size.y + size.y * size.z + size.z * size.x <= 0F);
             }
 
-            return this.rest.writeFaces(this.positions, this.kept, reach::has);
+            this.complete.run();
+
+            return this.rest.writeFaces(this.positions, this.kept(), reach::has);
         }
 
         void writeQuads(QuadSink sink)
         {
-            this.rest.writeQuads(this.positions, this.normals, this.kept, sink);
+            this.rest.writeQuads(this.positions, this.normals, this.kept(), sink);
         }
 
     }
@@ -164,16 +191,87 @@ public final class GeometryDriver
     {
         int[] blocks = blocks(mesh, chains, shell);
         CutRest rest = mesh.cut(parts(mesh, chains, blocks), chains.splits());
-        boolean[] kept = blocks == null ? null : kept(mesh, rest, chains, blocks, shell);
+        CutKept kept = blocks == null ? null : kept(mesh, rest, chains, blocks, shell);
 
         if (!chains.moves())
         {
-            return new Moved(rest, rest.positions(), rest.normals(), kept);
+            return new Moved(rest, rest.positions(), rest.normals(), kept, () -> {});
         }
 
-        float[] positions = move(rest, chains.bones(), chains.deforms(), shell);
+        CutRest coarse = kept == null || chains.splits() ? null : coarse(mesh, rest, chains);
+        float[] positions = move(coarse == null ? rest : coarse, chains.bones(), chains.deforms(), shell);
 
-        return new Moved(rest, positions, rest.normals(positions), kept);
+        return coarse == null ? new Moved(rest, positions, rest.normals(positions), kept, () -> {}) : refined(rest, coarse, positions, kept);
+    }
+
+    /**
+     * The cut the shape needs, without the blocks. The number of parts goes by the length of each edge, so there are only a few cuts and what is known of them serves for other poses.
+     *
+     * @return {@code null} when it is not much coarser than the whole one
+     */
+    private static CutRest coarse(GeometryMesh mesh, CutRest rest, Chains chains)
+    {
+        if (rest.cut().cellCount() < FEW)
+        {
+            return null;
+        }
+
+        List<GeometryEdge> edges = mesh.edges();
+        float most = 0F;
+
+        for (GeometryEdge edge : edges)
+        {
+            int cuts = Math.max(shapeCuts(edge, chains, edge.boneA()), edge.boneB().equals(edge.boneA()) ? 1 : shapeCuts(edge, chains, edge.boneB()));
+
+            most = cuts > 1 && edge.length() > 0F ? Math.max(most, cuts / edge.length()) : most;
+        }
+
+        double each = most > 0F ? Math.pow(2D, Math.ceil(Math.log(most) / Math.log(2D) - 0.001D)) : 0D;
+        int[] parts = new int[edges.size()];
+
+        for (int i = 0; i < parts.length; i++)
+        {
+            parts[i] = partsOf((int) Math.ceil(Math.min(edges.get(i).length() * each, mesh.mostParts()) - 0.01D), 0, mesh.mostParts());
+        }
+
+        CutRest coarse = mesh.cut(parts, false);
+
+        return coarse.cut().cellCount() * COARSER > rest.cut().cellCount() ? null : coarse;
+    }
+
+    private static int shapeCuts(GeometryEdge edge, Chains chains, String bone)
+    {
+        int most = 1;
+
+        for (MeshDeform each : chains.asked().get(bone))
+        {
+            most = Math.max(most, each.shapeCuts(edge, chains.deforms().apply(bone)));
+        }
+
+        return most;
+    }
+
+    /** @param moved the places of the coarse cut */
+    private static Moved refined(CutRest rest, CutRest coarse, float[] moved, CutKept kept)
+    {
+        CutRefine refine = rest.cut().over(coarse.cut());
+        float[] lit = coarse.normals(moved);
+        float[] positions = new float[rest.positions().length];
+        float[] normals = new float[rest.normals().length];
+        boolean[] complete = {false};
+
+        refine.places(moved, positions, kept.places());
+        refine.normals(lit, normals, kept.normals());
+
+        return new Moved(rest, positions, normals, kept, () ->
+        {
+            if (!complete[0])
+            {
+                refine.places(moved, positions, null);
+                refine.normals(lit, normals, null);
+                complete[0] = true;
+            }
+        });
     }
 
     /** @return the blocks along each edge, 0 where nobody says, or {@code null} when no block is left out */
@@ -470,8 +568,23 @@ public final class GeometryDriver
         }
     }
 
-    /** @return whether each cell is drawn: the ones of a block are, or are not, together */
-    private static boolean[] kept(GeometryMesh mesh, CutRest rest, Chains chains, int[] parts, ShellSpace shell)
+    /** Finds the cells that are drawn: the ones of a block are, or are not, together. */
+    private static CutKept kept(GeometryMesh mesh, CutRest rest, Chains chains, int[] parts, ShellSpace shell)
+    {
+        GeometryKey pattern = shell == null && rest.cut().cellCount() >= FEW_KEPT ? patternOf(chains) : null;
+
+        return pattern == null ? new CutKept(rest.cut(), choose(mesh, rest, chains, parts, shell), false) : rest.kept(pattern, () -> choose(mesh, rest, chains, parts, null));
+    }
+
+    /** @return what the blocks that are left out depend on, or {@code null} when they are others in each pose */
+    private static GeometryKey patternOf(Chains chains)
+    {
+        BoneDeform deform = chains.bones().size() == 1 ? chains.deforms().apply(chains.bones().get(0)) : null;
+
+        return deform == null || deform.body().rest() != null ? null : deform.pattern();
+    }
+
+    private static boolean[] choose(GeometryMesh mesh, CutRest rest, Chains chains, int[] parts, ShellSpace shell)
     {
         CutBlocks blocks = shell == null ? rest.blocks(parts) : CutBlocks.of(mesh, rest.cut(), parts, shell);
         boolean[] chosen = new boolean[blocks.all().size()];

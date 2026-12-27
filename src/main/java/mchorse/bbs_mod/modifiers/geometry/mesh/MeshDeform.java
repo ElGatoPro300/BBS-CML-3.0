@@ -33,6 +33,12 @@ public interface MeshDeform extends GeometryDeform
         return 1;
     }
 
+    /** The same as {@link #cuts}, without the ones that are only for the blocks to have their edge in its place. */
+    default int shapeCuts(GeometryEdge edge, BoneDeform bone)
+    {
+        return this.cuts(edge, bone);
+    }
+
     /** Whether what hangs from a limb goes as the faces of the limb do ({@link BoneDeform#limb}). */
     default boolean sticks()
     {
@@ -78,12 +84,14 @@ public interface MeshDeform extends GeometryDeform
     }
 
     /**
-     * Whether the result changes with where the bone is. One that only leaves out blocks by where they are on the bone at rest says no, and what it leaves serves for every pose
-     * ({@link BoneDeform#still}).
+     * What the blocks that are left out depend on, for one that goes by where they are on the bone at rest and not by where the bone is: they serve for every pose then. How the joint of the
+     * bone is bent is not in it.
+     *
+     * @return {@code null} when they change with the pose
      */
-    default boolean followsPose()
+    default GeometryKey pattern(BoneDeform bone)
     {
-        return true;
+        return null;
     }
 
     /** Whether a block is drawn. */

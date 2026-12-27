@@ -142,13 +142,25 @@ public final class CarriedDeform implements MeshDeform
     @Override
     public int cuts(GeometryEdge edge, BoneDeform bone)
     {
+        int most = this.shapeCuts(edge, bone);
+
+        for (MeshDeform deform : this.asked)
+        {
+            most = this.holes != null && deform.choosesBlocks() ? Math.max(most, deform.blocks(edge) * BLOCK) : most;
+        }
+
+        return most;
+    }
+
+    @Override
+    public int shapeCuts(GeometryEdge edge, BoneDeform bone)
+    {
         BoneDeform there = this.there(bone);
         int most = 1;
 
         for (MeshDeform deform : this.asked)
         {
-            most = Math.max(most, deform.cuts(edge, there));
-            most = this.holes != null && deform.choosesBlocks() ? Math.max(most, deform.blocks(edge) * BLOCK) : most;
+            most = Math.max(most, deform.shapeCuts(edge, there));
         }
 
         return most;
@@ -252,6 +264,32 @@ public final class CarriedDeform implements MeshDeform
         }
 
         return most;
+    }
+
+    @Override
+    public GeometryKey pattern(BoneDeform bone)
+    {
+        if (this.holes != null)
+        {
+            return this.holes.pattern(new Matrix4f(this.toLimb).mul(bone.toRoot()));
+        }
+
+        BoneDeform there = this.there(bone);
+        GeometryKey all = new GeometryKey();
+
+        for (MeshDeform deform : this.asked)
+        {
+            GeometryKey pattern = deform.choosesBlocks() ? deform.pattern(there) : null;
+
+            if (deform.choosesBlocks() && pattern == null)
+            {
+                return null;
+            }
+
+            all = pattern == null ? all : all.add(pattern);
+        }
+
+        return all;
     }
 
     @Override
