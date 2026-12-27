@@ -6,6 +6,7 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -20,6 +21,8 @@ final class CutMesh
 {
     /** How many coarse cuts are kept with a fine one. */
     private static final int MOST_COARSE = 8;
+    /** The same for the pictures of holes: all the copies of a form share one. */
+    private static final int MOST_SPOTS = 8;
 
     /** A mix of corners of the mesh. */
     record Mix(int[] corners, float[] weights)
@@ -81,6 +84,15 @@ final class CutMesh
     private final List<int[][]> gridPoints = new ArrayList<>();
     /** This one over some coarse ones of the same faces, from the one used last to the one used longest ago. */
     private final List<CutRefine> refines = new ArrayList<>();
+    /** Where the corners of its triangles are on some pictures, from the one used longest ago to the last. */
+    private final Map<HolePicture, int[]> spots = new LinkedHashMap<>(MOST_SPOTS, 0.75F, true)
+    {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<HolePicture, int[]> eldest)
+        {
+            return this.size() > MOST_SPOTS;
+        }
+    };
     /** The face, the row and the column of each cell. */
     private final List<int[]> cells = new ArrayList<>();
     /** The points around each cell, each one once: four, three at the tip of a triangle or where an edge has fewer parts, and even fewer when nothing is left of it. */
@@ -336,6 +348,50 @@ final class CutMesh
     int cellCount()
     {
         return this.cells.size();
+    }
+
+    /** @return the first cell of each face, and the end of the last one */
+    int[] faceStarts()
+    {
+        int[] starts = new int[this.grids.size() + 1];
+
+        for (int cell = 0; cell < this.cells.size(); cell++)
+        {
+            starts[this.faceOf(cell) + 1] = cell + 1;
+        }
+
+        return starts;
+    }
+
+    /**
+     * @param picture one with a tile for each face
+     * @return where each corner of the triangles of all the cells is on it, in the order they are written ({@link HolePicture#spot})
+     */
+    int[] spotsOn(HolePicture picture)
+    {
+        return this.spots.computeIfAbsent(picture, (key) ->
+        {
+            int[] spots = new int[this.cells.size() * 6];
+            int count = 0;
+
+            for (int cell = 0; cell < this.cells.size(); cell++)
+            {
+                int[] around = this.pointsOf(cell);
+
+                for (int second = 1; second + 1 < around.length; second++)
+                {
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float[] weights = this.weightsOf(around[i == 0 ? 0 : second + i - 1]);
+
+                        spots[count] = picture.spot(this.faceOf(cell), weights[1] + weights[2], weights[2] + (weights.length == 4 ? weights[3] : 0F));
+                        count += 1;
+                    }
+                }
+            }
+
+            return Arrays.copyOf(spots, count);
+        });
     }
 
     int faceOf(int cell)

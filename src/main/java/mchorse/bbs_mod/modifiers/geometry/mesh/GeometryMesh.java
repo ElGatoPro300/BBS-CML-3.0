@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.geometry.mesh;
 
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -210,6 +211,25 @@ public final class GeometryMesh
     float[] uvs()
     {
         return this.uvs;
+    }
+
+    /** What does not change while a joint bends the faces or a shape key moves them: with the same one, a picture of their holes serves for both. */
+    public Object joins()
+    {
+        return this.topology;
+    }
+
+    /**
+     * @param fromRest from the space of the positions the faces were found with, without joints nor shape keys, to the one of these faces
+     * @return the blocks of the faces in the order they are left out, with a tile for each face, or {@code null} when there are too many for a picture. It is not kept here
+     */
+    public HolePicture picture(HoleOrder order, Matrix4f fromRest)
+    {
+        float[] rest = this.topology.rest().clone();
+
+        GeometryDriver.transform(rest, fromRest);
+
+        return HolePicture.of(new GeometryMesh(this.topology, rest, this.normals, this.uvs), order, 0);
     }
 
     /**

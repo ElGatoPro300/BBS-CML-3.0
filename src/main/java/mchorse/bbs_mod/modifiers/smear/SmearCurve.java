@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryPoints;
 import mchorse.bbs_mod.modifiers.geometry.mesh.MeshDeform;
+import mchorse.bbs_mod.modifiers.geometry.mesh.OrderedHoles;
 import mchorse.bbs_mod.utils.AABB;
 
 import org.joml.Matrix4f;
@@ -204,7 +205,7 @@ public final class SmearCurve implements MeshDeform
         this.nearest = nearest;
     }
 
-    private SmearCurve(SmearCurve curve, float grain)
+    private SmearCurve(SmearCurve curve, float grain, SmearTip tip)
     {
         this.ways = curve.ways;
         this.lead = curve.lead;
@@ -212,14 +213,14 @@ public final class SmearCurve implements MeshDeform
         this.noise = curve.noise.atLeast(grain);
         this.sticks = curve.sticks;
         this.grain = grain;
-        this.tip = curve.tip;
+        this.tip = tip;
         this.nearest = curve.nearest;
     }
 
     @Override
     public GeometryDeform grained(DoubleSupplier grain)
     {
-        return this.noise.isNone() ? this : new SmearCurve(this, (float) grain.getAsDouble());
+        return this.noise.isNone() ? this : new SmearCurve(this, (float) grain.getAsDouble(), this.tip);
     }
 
     @Override
@@ -279,6 +280,18 @@ public final class SmearCurve implements MeshDeform
     public boolean choosesBlocks()
     {
         return this.tip != null;
+    }
+
+    @Override
+    public OrderedHoles holes()
+    {
+        return this.tip;
+    }
+
+    @Override
+    public GeometryDeform shape()
+    {
+        return this.tip == null ? this : new SmearCurve(this, this.grain, null);
     }
 
     @Override

@@ -18,6 +18,7 @@ public final class HoleTexture
 {
     private static final Cleaner CLEANER = Cleaner.create();
 
+    private final HolePicture picture;
     private final int id;
     private final Cleaner.Cleanable cleanable;
 
@@ -38,7 +39,7 @@ public final class HoleTexture
             GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_ROWS, 0);
             GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_PIXELS, 0);
             GlStateManager._pixelStore(GL11.GL_UNPACK_ALIGNMENT, 2);
-            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_R16, picture.width(), picture.height(), 0, GL11.GL_RED, GL11.GL_UNSIGNED_SHORT, texels);
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, picture.channels() == 1 ? GL30.GL_R16 : GL11.GL_RGBA16, picture.width(), picture.height(), 0, picture.channels() == 1 ? GL11.GL_RED : GL11.GL_RGBA, GL11.GL_UNSIGNED_SHORT, texels);
         }
         finally
         {
@@ -58,8 +59,14 @@ public final class HoleTexture
 
     public HoleTexture(HolePicture picture)
     {
+        this.picture = picture;
         this.id = upload(picture);
         this.cleanable = CLEANER.register(this, release(this.id));
+    }
+
+    public HolePicture picture()
+    {
+        return this.picture;
     }
 
     int id()

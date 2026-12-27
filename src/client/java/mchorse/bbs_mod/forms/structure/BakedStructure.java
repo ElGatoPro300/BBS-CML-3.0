@@ -279,7 +279,7 @@ public class BakedStructure
     {
         GeometryStream stream = consumers.getStream();
 
-        if (stream == null || !this.isMadeOfQuads() || !StructureGpuBuffer.isPlain() || !Holes.areSupportedByBlocks())
+        if (stream == null || !this.isMadeOfQuads() || !Holes.isPlainDraw() || !Holes.areSupportedByBlocks())
         {
             return null;
         }

@@ -1,6 +1,6 @@
 # The dissolve as pixels, in every form
 
-Looked into on 2026-12-27, asked by the user after section 57.12 of [smear-frames-and-motion-lines-blueprint.md](smear-frames-and-motion-lines-blueprint.md). **HM1 is written** (section 9); the rest is not. It replaces decision D-SF33 of that document.
+Looked into on 2026-12-27, asked by the user after section 57.12 of [smear-frames-and-motion-lines-blueprint.md](smear-frames-and-motion-lines-blueprint.md). **HM1 and HM2 are written** (sections 9 and 10); the rest is not. It replaces decision D-SF33 of that document.
 
 ## 1. What is asked
 
@@ -54,9 +54,10 @@ Milliseconds in each frame, only what the processor works out (the sending to th
 
 | Form | Today | What it needs |
 |---|---|---|
-| Structure | ✅ Pixels, one picture for all the copies (HM1) | The end of a smear (HM2) |
+| Structure | ✅ Pixels, one picture for all the copies (HM1), and the end of a smear (HM2) | |
 | Block grid | Cut into blocks. It was said here that it had the pixels of 57.10, and it did not: only its faces go through `BakedFaces` | The same picture as a structure (HM3) |
-| Cubic model, its armor and what is stuck to a limb | Cut limbs, one buffer for each shape | A place for each vertex, worked out once. In Simple nothing is worked out in a frame: the buffer at rest is drawn |
+| Cubic model | ✅ Pixels (HM2). In Simple nothing is worked out in a frame: the buffer at rest is drawn | |
+| Armor | Each quad is cut as it is written, as what is held | The same as an item (HM3) |
 | Skinned model (BOBJ) | Cut into texels, and the skinning goes to the processor | The same. In Simple the skinning can stay in the graphics card, which today it cannot |
 | Item, block, mob, what they hold | Each quad is cut as it is written | A tile for each quad, kept by its order, and the overlay in the uniform |
 | Billboard, image, video, framebuffer, extruded, fluid | A sheet cut along the edges of the holes | A tile for the sheet. On a face, with the noise of what is under it |
@@ -80,8 +81,8 @@ Each one leaves the mod working: a form goes on with the old way until its phase
 | Phase | What |
 |---|---|
 | **HM1** ✅ | The base: the picture of the noise, the number in a uniform, one patch for the programs of the game, the mod and the packs. Structures go over to it |
-| **HM2** | Cubic models, their armor, and the end of a smear (the grid of 5 x 5), here and in structures |
-| **HM3** | Items, blocks, mobs and what is held |
+| **HM2** ✅ | Cubic models, and the end of a smear (a grid of 5 x 5 x 5), here and in structures |
+| **HM3** | Armor, items, blocks, mobs and what is held: all that the game writes quad by quad |
 | **HM4** | Flat forms, extruded, fluid, labels and what is stuck to a limb |
 | **HM5** | Skinned models |
 | **HM6** | Outlines, glints, colour effects and the inside of a framebuffer form |
@@ -99,7 +100,7 @@ Each one leaves the mod working: a form goes on with the old way until its phase
 
 ## 8. Not tried yet
 
-The whole way with a form other than a structure, the time of the tiles of the mobs, and anything in the game. HM2 is the first one that shows whether the numbers of section 2 come true.
+The time of the tiles of the mobs, and anything in the game.
 
 ## 9. HM1 ✅: the base and the structures, as they are in the code (2026-12-27)
 
@@ -148,3 +149,45 @@ Drawing it is as it was: 7 ms, and 6.4 with no dissolve. A picture takes 0.3 ms 
 - [ ] Opaque copies (*Copy opacity* at 1) of the tree, in Simple: its light is the same as with the dissolve at 0.
 - [ ] A mob that is hurt turns red, a creeper flashes, and the texts of signs and labels look as always: their programs are patched too.
 - [ ] A smear on the actor and another on the tree, both with copies that dissolve.
+
+## 10. HM2 ✅: cubic models and the end of a smear, as they are in the code (2026-12-27)
+
+**The end of a smear.** `SmearTip` is an `OrderedHoles` that is not even: it says how many blocks are gone at a point (`amountAt`). `HoleOrder#amounts` asks for it in a grid over the box of the picture (`HoleAmounts`), which goes with each draw in `bbsHoleEnds`. The picture has then four numbers for each block: its order and where it is in the box.
+
+- The grid is of 5 x 5 x 5 over the whole box, and not of 5 x 5 for each side as in section 3: it is smaller (125 numbers and not 150), and it also serves for what is inside of the box.
+- The end and *Copy dissolve* have the same order when they are of one modifier, so they share one picture, and a block goes when either of them takes it. Two dissolves with another pattern still have their amounts in the order; if one of them is the end of a smear, their picture is made again in each frame.
+- `MeshDeform#holes` and `#shape` tell the holes of a deform apart from the rest of it. So a curve that dissolves is now the very same as one that does not. Before, the cut of its blocks gave it some more points.
+
+**The limbs.** `GroupShape#holed` goes with the pose to the draws that wait. `LimbMeshes` gives a limb with nothing left out (only what its skin does not show), and `ModelVAO` has the place of each vertex in the overlay while it is drawn.
+
+- The picture is of the limb **with its joint straight** (`GeometryMesh#picture`), so there is one for all the angles, and also for its shape keys. The pattern goes with the texture.
+- A limb takes it when nothing goes over the form: with a glint, an outline, an effect of the color or inside of a framebuffer form it is still cut, until HM6. The holes are the same ones.
+
+**The armor goes to HM3.** The game writes it quad by quad into a buffer that several limbs share, as the items and the mobs. It needs the same as them: a tile for each quad by its order, and a draw for each limb. Until then it is cut, and loses the same blocks as the skin.
+
+`steve_bends_3d` with the skin of the user and 16 copies in his spin, drawn in a hidden window, milliseconds in each frame:
+
+| | Simple, cut | Simple, pixels | Curved, cut | Curved, pixels |
+|---|---|---|---|---|
+| No dissolve | 0.5 | | 7.6 | |
+| Fixed *Copy dissolve* | 3.9 | 3.2 | 8.9 | 8.8 |
+| **Keyed *Copy dissolve*** | **15.4** | **1.8** | **19.3** | **8.4** |
+| **The end of the smear** | **8.8** | **1.8** | **13.1** | **8.8** |
+
+**Checked out of the game:**
+
+- The way of the cuts gives the very same numbers as before, bit by bit.
+- 264,735 blocks at the end of a smear: 0.10 % in another way in Simple and 0.16 to 0.26 % in Curved, with the joints straight and bent.
+- 208 drawings of the whole model both ways, with the real renderer: from 1 to 2.5 % of the pixels show another surface, on the edges of the blocks and of the curve. There are holes in the same places.
+- 36 structures in each mode: in Simple 0.2 % of the pixels at most, in Curved 8 % in the worst one, on faces that are seen almost on their side.
+- The programs: 28 of the game and the mod in both orders, Complementary 5.9.3 and 5.10.1, with Euphoria Patches 1.11.7, and the vanilla one of IRL-CAL.
+
+**To see in the game,** with and without a shader pack:
+
+- [ ] A punch and a dash of a player with *Dissolve* at 1 and 0.5, in Simple and in Curved, with *Dissolve start* and *Pixel block*. Nothing flickers when only the camera turns.
+- [ ] The same with the elbow and the knees bent, with a joint that is a curve and with one that is a corner.
+- [ ] The film of the user: 16 copies with *Copy dissolve* keyed, and with *Dissolve* at the same time.
+- [ ] Armor over a limb that dissolves: its holes are over the ones of the skin.
+- [ ] The tree with *Dissolve*, opaque and see-through.
+- [ ] A glint, an outline or a color effect on the actor: its holes stay where they were when it is turned on and off.
+- [ ] Shadows of a shader pack, and a hurt actor (red) that dissolves.

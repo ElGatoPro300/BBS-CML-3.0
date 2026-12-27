@@ -392,7 +392,7 @@ final class CutRest
             }
         }
 
-        return writer.finish();
+        return writer.finish(kept == null ? this.cut::spotsOn : null);
     }
 
     /** Writes the cells as they are, with the last corner twice in the ones that have three. */

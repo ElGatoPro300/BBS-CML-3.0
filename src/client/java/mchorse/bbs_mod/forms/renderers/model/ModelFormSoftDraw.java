@@ -552,7 +552,7 @@ public final class ModelFormSoftDraw
 
         for (ModelGroup bone : bones)
         {
-            ModelVAO vao = request.model().getDrawVao(bone);
+            ModelVAO vao = request.model().getDrawVao(bone, true);
             Matrix4f boneMatrix = bone.index >= 0 && bone.index < matrices.matrices.size() ? matrices.matrices.get(bone.index) : null;
 
             if (boneMatrix != null && bone.shape != null)
@@ -647,7 +647,7 @@ public final class ModelFormSoftDraw
             return null;
         }
 
-        LimbMesh limb = model.getLimbMesh(bone);
+        LimbMesh limb = model.getLimbMesh(bone, true);
 
         if (limb != null)
         {

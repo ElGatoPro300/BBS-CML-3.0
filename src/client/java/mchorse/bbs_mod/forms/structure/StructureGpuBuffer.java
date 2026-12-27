@@ -1,9 +1,8 @@
 package mchorse.bbs_mod.forms.structure;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.forms.FormUtilsClient;
-import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
-import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.modifiers.runtime.ModifierFrameClock;
 import mchorse.bbs_mod.rendering.soft.SoftRange;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -276,13 +275,7 @@ public class StructureGpuBuffer
     /** Whether what is drawn now goes as the game draws it: a shader pack has vertices of its own, and what moves the points, fills a framebuffer or takes an outline needs to see them. */
     public static boolean canBeUsed()
     {
-        return FormUtilsClient.getProvider().getStream() == null && !BBSRendering.isIrisShadersEnabled() && isPlain();
-    }
-
-    /** Whether nothing asks for the vertices as the game writes them. */
-    static boolean isPlain()
-    {
-        return !FramebufferEmission.filling() && !ModelOutlineRenderer.get().isActive();
+        return FormUtilsClient.getProvider().getStream() == null && !BBSRendering.isIrisShadersEnabled() && Holes.isPlainDraw();
     }
 
     /** The program of the mod turns the normals by itself. */

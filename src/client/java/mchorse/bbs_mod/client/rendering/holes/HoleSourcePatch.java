@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.client.rendering.holes;
 
+import mchorse.bbs_mod.modifiers.geometry.mesh.HoleAmounts;
+
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -12,15 +14,22 @@ import java.util.regex.Pattern;
  */
 public final class HoleSourcePatch
 {
-    /** 1 while there are holes. */
+    /** 1 while there are holes, and 2 when not as many blocks are gone everywhere. */
     public static final String HOLES = "bbsHoles";
     /** A block is gone when its noise is less than this. */
     public static final String AMOUNT = "bbsHoleAmount";
+    /** The most of {@link #ENDS} that counts. */
+    public static final String MOST = "bbsHoleMost";
+    /** How many blocks are gone in each place of the box, four in each one ({@link HoleAmounts#grid}). */
+    public static final String ENDS = "bbsHoleEnds";
+    public static final int ENDS_SIZE = (HoleAmounts.COUNT + 3) / 4;
     public static final String REST = "bbsHoleRest";
     public static final String SAMPLER = "bbsHoleNoise";
     /** The one of {@link mchorse.bbs_mod.effects.color.render.PackBodyMask}, where the program has it: some packs have hardly a texture left, and nothing asks for both yet. */
     public static final String SHARED_SAMPLER = "bbsBodyMask";
     private static final String SPOT = "bbsHoleSpot";
+    private static final String END = "bbsHoleEnd";
+    private static final String IS_HOLE = "bbsIsHole";
     private static final String SLOT = "bbsHoleSlot()";
     private static final Pattern MAIN = Pattern.compile("\\bvoid\\s+main\\s*\\(\\s*(?:void)?\\s*\\)\\s*\\{");
 
@@ -65,9 +74,29 @@ public final class HoleSourcePatch
 
         boolean shared = Pattern.compile("\\b" + SHARED_SAMPLER + "\\b").matcher(source).find();
         String sampler = shared ? SHARED_SAMPLER : SAMPLER;
-        String declaration = "uniform int " + HOLES + "; uniform float " + AMOUNT + "; " + (shared ? "" : "uniform sampler2D " + sampler + "; ") + "in vec2 " + SPOT + "; ";
+        String declaration = "uniform int " + HOLES + "; uniform float " + AMOUNT + "; " + (shared ? "" : "uniform sampler2D " + sampler + "; ")
+            + "uniform float " + MOST + "; uniform vec4 " + ENDS + "[" + ENDS_SIZE + "]; in vec2 " + SPOT + "; " + test(sampler);
 
-        return atMain(source, declaration, "if (" + HOLES + " != 0 && texelFetch(" + sampler + ", ivec2(" + SPOT + "), 0).r < " + AMOUNT + ") { discard; } ");
+        return atMain(source, declaration, "if (" + HOLES + " != 0 && " + IS_HOLE + "()) { discard; } ");
+    }
+
+    /** The functions that say whether the pixel is on a hole. */
+    private static String test(String sampler)
+    {
+        int side = HoleAmounts.SIDE;
+        String far = "ivec3(low.x + %d, low.y + %d, low.z + %d)";
+        String[] rows = new String[4];
+
+        for (int i = 0; i < rows.length; i++)
+        {
+            rows[i] = "mix(" + END + "(" + far.formatted(0, i & 1, i >> 1) + "), " + END + "(" + far.formatted(1, i & 1, i >> 1) + "), part.x)";
+        }
+
+        return "float " + END + "(ivec3 at) { int i = at.x + at.y * " + side + " + at.z * " + side * side + "; return " + ENDS + "[i / 4][i % 4]; } "
+            + "bool " + IS_HOLE + "() { vec4 block = texelFetch(" + sampler + ", ivec2(" + SPOT + "), 0); float gone = " + AMOUNT + "; "
+            + "if (" + HOLES + " > 1) { vec3 at = block.yzw * " + (side - 1) + ".0; ivec3 low = min(ivec3(at), ivec3(" + (side - 2) + ")); vec3 part = at - vec3(low); "
+            + "gone = max(gone, min(" + MOST + ", mix(mix(" + rows[0] + ", " + rows[1] + ", part.y), mix(" + rows[2] + ", " + rows[3] + ", part.y), part.z))); } "
+            + "return block.x < gone; } ";
     }
 
     private static boolean canBePatched(String source)

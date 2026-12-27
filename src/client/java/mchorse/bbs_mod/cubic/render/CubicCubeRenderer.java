@@ -132,7 +132,7 @@ public class CubicCubeRenderer implements ICubicRenderer
     @Override
     public boolean renderGroup(BufferBuilder builder, MatrixStack stack, ModelGroup group, Model model)
     {
-        LimbMesh limb = this.meshes == null ? null : this.meshes.get(group, this.shapeKeys);
+        LimbMesh limb = this.meshes == null ? null : this.meshes.get(group, this.shapeKeys, false);
 
         if (limb != null)
         {

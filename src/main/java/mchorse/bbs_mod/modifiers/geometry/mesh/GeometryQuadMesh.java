@@ -227,23 +227,7 @@ public final class GeometryQuadMesh
     {
         this.followDetail();
 
-        int[] blocks = this.mesh.edges().stream().mapToInt((edge) -> Math.min(order.blocks(edge), this.mesh.mostParts())).toArray();
-        CutRest cut = this.mesh.cut(Arrays.stream(blocks).map((each) -> GeometryDriver.partsOf(1, each, this.mesh.mostParts())).toArray(), false);
-        CutBlocks cells = cut.blocks(blocks);
-        float[] of = new float[cells.all().size()];
-        float[] orders = new float[cells.ofCell().length];
-
-        for (int i = 0; i < of.length; i++)
-        {
-            of[i] = order.of(cells.all().get(i));
-        }
-
-        for (int cell = 0; cell < orders.length; cell++)
-        {
-            orders[cell] = of[cells.ofCell()[cell]];
-        }
-
-        return HolePicture.of(cut.cut(), cut.quads(this.quads), orders);
+        return HolePicture.of(this.mesh, order, this.quads);
     }
 
     /** Lets go the ones used longest ago, each kind by itself: the ones of a pose are others in every frame, and would take the place of the ones that last. */

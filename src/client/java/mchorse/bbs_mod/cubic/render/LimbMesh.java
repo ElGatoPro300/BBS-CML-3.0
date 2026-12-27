@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.cubic.render;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAOData;
 import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
@@ -28,6 +29,18 @@ public abstract class LimbMesh
 
     /** The first corner and the number of corners of each piece. */
     protected abstract List<int[]> getPieces();
+
+    /** What is left out of it when it is drawn, or {@code null} when nothing is, or it is not in the geometry already. */
+    protected Holes getHoles()
+    {
+        return null;
+    }
+
+    /** Where each corner is on the picture of the holes. */
+    protected int[] getSpots()
+    {
+        return null;
+    }
 
     /** What the geometry modifiers left of it, or {@code null} when they do nothing to it. */
     public DeformedMesh getDeformed()
@@ -122,6 +135,8 @@ public abstract class LimbMesh
             this.stale = false;
             this.staleUvs = false;
         }
+
+        this.vao.setHoles(this.getHoles(), this.getSpots());
 
         return this.vao;
     }

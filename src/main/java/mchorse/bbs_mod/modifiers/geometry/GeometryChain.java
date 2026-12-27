@@ -5,7 +5,7 @@ import org.joml.Matrix4f;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.DoubleSupplier;
-import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
 
 /**
  * Everything the stack does to the shape of a bone in one draw, in order. It belongs to a bone and not to a piece, as two modifiers can group the same
@@ -71,14 +71,19 @@ public final class GeometryChain
         return chain;
     }
 
-    /** @return the same with only some of the deforms, or {@code null} when none is left */
-    public GeometryChain only(Predicate<GeometryDeform> chosen)
+    /**
+     * @param changed gives what goes in the place of each deform, or {@code null} for nothing
+     * @return the chain of all of them, or {@code null} when none is left
+     */
+    public GeometryChain each(UnaryOperator<GeometryDeform> changed)
     {
         GeometryChain chain = null;
 
         for (GeometryDeform deform : this.deforms)
         {
-            chain = chosen.test(deform) ? new GeometryChain(chain, deform) : chain;
+            GeometryDeform given = changed.apply(deform);
+
+            chain = given == null ? chain : new GeometryChain(chain, given);
         }
 
         return chain;

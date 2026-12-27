@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.structure;
 
+import java.util.LinkedHashMap;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HoleAmounts;
 import mchorse.bbs_mod.client.rendering.holes.HoleTexture;
 import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
@@ -39,6 +41,7 @@ public final class BakedFaces
      */
     private static final int MOST_DISSOLVED = 64;
     private static final int MOST_VERTICES = 1000000;
+    private static final int MOST_POSES = 64;
 
     private final List<BakedBuffer> buffers;
     private final GeometryQuadMesh mesh;
@@ -122,6 +125,15 @@ public final class BakedFaces
         /** The buffers as they are. */
         private final Moved still;
         private final StructureGpuBuffer buffer;
+        /** How many blocks are gone in the last poses: a see-through form asks once for each of its slices. */
+        private final Map<GeometryKey, HoleAmounts> amounts = new LinkedHashMap<>(MOST_POSES, 0.75F, true)
+        {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<GeometryKey, HoleAmounts> eldest)
+            {
+                return this.size() > MOST_POSES;
+            }
+        };
         /** Where the vertices are on the picture, for each way the quads are cut. */
         private final Map<Whole, List<int[]>> spots = new IdentityHashMap<>();
 
@@ -334,7 +346,7 @@ public final class BakedFaces
         /* What is stuck to them needs to know which faces are there, and only then they are cut */
         stream.note(this, (surface) -> this.mesh.run(deform).addTo(surface, deform.toRoot()));
 
-        Holes holes = new Holes(dissolved.texture, order.amount());
+        Holes holes = new Holes(dissolved.texture, dissolved.amounts.computeIfAbsent(deform.key(), (key) -> order.amounts(dissolved.picture)));
         BoneDeform shape = deform.shape();
 
         if (shape == null || !shape.moves())

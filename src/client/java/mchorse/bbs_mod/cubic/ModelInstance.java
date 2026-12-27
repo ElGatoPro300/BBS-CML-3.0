@@ -292,10 +292,10 @@ public class ModelInstance implements IModelInstance
         });
     }
 
-    /** The geometry of a limb as its joint and the geometry modifiers leave it now, or {@code null} when it is the one it has at rest. */
-    public LimbMesh getLimbMesh(ModelGroup group)
+    /** The geometry of a limb as its joint and the geometry modifiers leave it now, {@code null} when it is as at rest. What it loses can be there if {@code holes}: who draws it leaves it out. */
+    public LimbMesh getLimbMesh(ModelGroup group, boolean holes)
     {
-        return this.limbMeshes.get(group, null);
+        return this.limbMeshes.get(group, null, holes);
     }
 
     /**
@@ -322,11 +322,11 @@ public class ModelInstance implements IModelInstance
         return box == null ? null : AABB.fromTwoPoints(box[0], box[1], box[2], box[3], box[4], box[5]);
     }
 
-    /** The buffer to draw a limb from, as it is now. {@code null} for a group without geometry, or with none of it left. */
-    public ModelVAO getDrawVao(ModelGroup group)
+    /** The buffer to draw a limb from, as it is now ({@link #getLimbMesh}). {@code null} for a group without geometry, or with none of it left. */
+    public ModelVAO getDrawVao(ModelGroup group, boolean holes)
     {
         ModelVAO vao = this.vaos.get(group);
-        LimbMesh limb = vao == null ? null : this.getLimbMesh(group);
+        LimbMesh limb = vao == null ? null : this.getLimbMesh(group, holes);
 
         return limb == null ? vao : limb.getVertexCount() == 0 ? null : limb.getVao();
     }

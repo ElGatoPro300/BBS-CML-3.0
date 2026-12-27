@@ -10,8 +10,6 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryEdge;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
 import mchorse.bbs_mod.modifiers.geometry.mesh.OrderedHoles;
 
-import org.joml.Matrix4f;
-
 /**
  * Leaves out blocks of all that a copy of a Smear Frames shows, and not only of the end of its smear: also where nothing moves, or where the smear does not reach. They are the ones
  * {@link SmearTip} would leave out, so the two add up and each copy loses the blocks of the one before and some more. Zero-UI.
@@ -50,18 +48,7 @@ record SmearCopyDissolve(SmearDissolve dissolve, boolean sticks) implements Geom
         @Override
         public GeometryKey orderKey(BoneDeform bone)
         {
-            BoneDeform on = this.sticks && bone.limb() != null ? bone.limb() : bone;
-
-            if (on != bone && on.body().rest() != null)
-            {
-                return null;
-            }
-
-            GeometryKey order = new GeometryKey().add(new Matrix4f(on.toBody()).mul(on.toRoot())).add(on.body().box()).add(this.sticks);
-
-            this.dissolve.orderKey(order);
-
-            return order;
+            return this.dissolve.orderKey(bone, this.sticks);
         }
 
         @Override

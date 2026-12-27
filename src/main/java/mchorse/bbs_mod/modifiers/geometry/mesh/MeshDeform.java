@@ -94,6 +94,22 @@ public interface MeshDeform extends GeometryDeform
         return null;
     }
 
+    /**
+     * What it leaves out, for who leaves the pixels out when it draws the faces and does not cut them ({@link HoledFaces}).
+     *
+     * @return {@code null} when it leaves nothing out, or that cannot be told by an order
+     */
+    default OrderedHoles holes()
+    {
+        return null;
+    }
+
+    /** @return the same without its {@link #holes}, which are told apart, or {@code null} when it does nothing else */
+    default GeometryDeform shape()
+    {
+        return this;
+    }
+
     /** Whether a block is drawn. */
     default boolean keeps(GeometryBlock block, BoneDeform bone)
     {

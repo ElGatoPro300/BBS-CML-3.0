@@ -219,6 +219,11 @@ final class MeshTopology
         }
     }
 
+    float[] rest()
+    {
+        return this.rest;
+    }
+
     /**
      * Whether other positions of the same corners are still these faces: what was one place, one light or one parallelogram has to go on being so, and what was
      * twisted too. With another rest they would be cut in another way, so they are not the same either. The cells of a pose cannot depend on the ones

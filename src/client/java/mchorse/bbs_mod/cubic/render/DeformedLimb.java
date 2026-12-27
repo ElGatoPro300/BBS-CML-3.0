@@ -1,10 +1,13 @@
 package mchorse.bbs_mod.cubic.render;
 
+import mchorse.bbs_mod.client.rendering.holes.HoleTexture;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryDriver;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryMesh;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HoleAmounts;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,6 +21,9 @@ final class DeformedLimb extends LimbMesh
     /** Whether it serves for every pose. */
     private boolean lasting;
     private DeformedMesh mesh;
+    /** The ones of the draw that asked for it last, as all the copies of a form share it. */
+    private Holes holes;
+    private int[] spots;
     private final List<int[]> pieces = new ArrayList<>();
 
     boolean matches(GeometryMesh source, GeometryKey key)
@@ -30,11 +36,34 @@ final class DeformedLimb extends LimbMesh
         return this.lasting;
     }
 
+    /**
+     * @param texture the picture of the holes of its faces, or {@code null} when they are not told apart
+     * @param amounts how many of them there are
+     */
+    void hole(HoleTexture texture, HoleAmounts amounts)
+    {
+        this.holes = texture == null ? null : new Holes(texture, amounts);
+        this.spots = texture == null ? null : this.mesh.spots().apply(texture.picture());
+    }
+
+    @Override
+    protected Holes getHoles()
+    {
+        return this.holes;
+    }
+
+    @Override
+    protected int[] getSpots()
+    {
+        return this.spots;
+    }
+
+    /** @param deform what is done to the faces, or {@code null} for nothing: they are drawn as they are, without the ones nobody can see */
     void deform(GeometryMesh source, GeometryKey key, BoneDeform deform)
     {
         this.source = source;
         this.key = key;
-        this.lasting = deform.isStill();
+        this.lasting = deform == null || deform.isStill();
         this.mesh = GeometryDriver.run(source, deform);
         this.positions = this.mesh.positions();
         this.normals = this.mesh.normals();

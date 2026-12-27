@@ -8,6 +8,7 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryMesh;
 import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMask;
 
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
@@ -56,11 +57,11 @@ public record SmearDissolve(float amount, float start, float size, int seed)
 
     /**
      * @param behind how far to the end of the smear a block is, 0 to 1
-     * @return how many of the blocks there are gone; none up to 0
+     * @return how many of the blocks there are gone: none up to 0, and {@link #amount} at most
      */
     float part(float behind)
     {
-        return Math.min(1F, (behind - this.start) / (1F - this.start)) * this.amount;
+        return (behind - this.start) / (1F - this.start) * this.amount;
     }
 
     /**
@@ -79,12 +80,6 @@ public record SmearDissolve(float amount, float start, float size, int seed)
         int side = across * 2 + (normal.get(across) < 0F && thickness > THIN ? 1 : 0);
 
         return TextureTweenMask.blockNoise(this.place(point, (across + 1) % 3) + side * APART, this.place(point, (across + 2) % 3), this.seed);
-    }
-
-    /** @param part how many of the blocks there are gone, 0 to 1 */
-    boolean keeps(GeometryBlock block, BoneDeform bone, boolean sticks, float part)
-    {
-        return this.order(block, bone, sticks) >= part;
     }
 
     /**
@@ -123,9 +118,33 @@ public record SmearDissolve(float amount, float start, float size, int seed)
         key.add(this.amount).add(this.start);
     }
 
-    /** Writes what the order of the blocks depends on. */
-    void orderKey(GeometryKey key)
+    /** Writes what the pattern depends on, whatever it is on. */
+    private void orderKey(GeometryKey key)
     {
         key.add(this.size).add(this.seed);
+    }
+
+    /**
+     * @param sticks as in {@link #order}
+     * @return what the order of the blocks of something depends on, or {@code null} when it changes with the pose
+     */
+    GeometryKey orderKey(BoneDeform bone, boolean sticks)
+    {
+        BoneDeform on = sticks && bone.limb() != null ? bone.limb() : bone;
+
+        /* Where something is on a limb that bends */
+        if (on != bone && on.body().rest() != null)
+        {
+            return null;
+        }
+
+        GeometryKey key = new GeometryKey().add(new Matrix4f(on.toBody()).mul(on.toRoot())).add(on != bone);
+        AABB box = on.body().box();
+
+        /* All that counts of the box, which is another one with each angle of a joint */
+        key.add(box.w > THIN).add(box.h > THIN).add(box.d > THIN);
+        this.orderKey(key);
+
+        return key;
     }
 }

@@ -48,12 +48,15 @@ final class ModelGeometrySource extends LimbGeometrySource
     private final Map<String, GeometryPiece.Part> faces = new HashMap<>();
     private final LimbSkins skins;
     private final Map<String, GeometrySurface> surfaces = new HashMap<>();
+    /** Whether the draw leaves out by itself what the limbs lose. */
+    private final boolean holesApart;
 
-    ModelGeometrySource(ModelInstance model, Model cubic, LimbSkins skins, BiConsumer<String, List<GeometryPiece.Part>> equipment, BiConsumer<String, List<GeometryPiece.Part>> bodyParts)
+    ModelGeometrySource(ModelInstance model, Model cubic, LimbSkins skins, BiConsumer<String, List<GeometryPiece.Part>> equipment, BiConsumer<String, List<GeometryPiece.Part>> bodyParts, boolean holesApart)
     {
         super(model, equipment, bodyParts);
 
         this.skins = skins;
+        this.holesApart = holesApart;
 
         for (ModelGroup group : cubic.topGroups)
         {
@@ -157,7 +160,7 @@ final class ModelGeometrySource extends LimbGeometrySource
         ModelGroup limb = group.getLimb();
         BendDeformer deformer = limb.createDeformer();
 
-        return deformer == null ? null : new BendRest(limb.joint, deformer, limb.initial.pivot)::restore;
+        return deformer == null ? null : new BendRest(limb.joint, deformer, limb.initial.pivot);
     }
 
     /** All the groups of a limb are one thing, in the space of the first of them. */
@@ -220,7 +223,7 @@ final class ModelGeometrySource extends LimbGeometrySource
             for (Drawn limb : this.drawn.getOrDefault(name, List.of()))
             {
                 BoneDeform deform = limb.group().shape == null ? null : limb.group().shape.faces();
-                LimbMesh mesh = deform == null ? null : this.model.getLimbMesh(limb.group());
+                LimbMesh mesh = deform == null ? null : this.model.getLimbMesh(limb.group(), false);
 
                 if (mesh != null && mesh.getDeformed() != null)
                 {
@@ -242,7 +245,7 @@ final class ModelGeometrySource extends LimbGeometrySource
 
             if (chain != null)
             {
-                groups.forEach((limb) -> limb.group().shape = GroupShape.of(chain, limb.position(), limb.normal(), this.faces(bone), this.skins.of(limb.group())));
+                groups.forEach((limb) -> limb.group().shape = GroupShape.of(chain, limb.position(), limb.normal(), this.faces(bone), this.skins.of(limb.group()), this.holesApart));
             }
         });
     }

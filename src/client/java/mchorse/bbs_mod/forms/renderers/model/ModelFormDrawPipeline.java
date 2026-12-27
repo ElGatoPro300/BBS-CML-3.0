@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.model;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
 import mchorse.bbs_mod.cubic.data.model.Model;
@@ -154,8 +155,15 @@ public final class ModelFormDrawPipeline
                     this.equipmentPass.measure(context.entity, model, bone, context.ui, context.getTransition(), out);
                 }
             },
-            context.skipBodyParts ? (bone, out) -> {} : bodyParts
+            context.skipBodyParts ? (bone, out) -> {} : bodyParts,
+            this.isPlain()
         );
+    }
+
+    /** Whether the limbs are only drawn with their programs. What a modifier draws over them (a glint, an outline, an effect of the color) goes by their depth, so it needs the holes in the geometry. */
+    private boolean isPlain()
+    {
+        return Holes.isPlainDraw() && ColorModifierPlans.planOf(this.form).isEmpty() && GlintModifierPlans.tableOf(this.form) == null && OutlineGeometryModifiers.tableOf(this.form) == null;
     }
 
     public void captureMatrices(ModelInstance model)

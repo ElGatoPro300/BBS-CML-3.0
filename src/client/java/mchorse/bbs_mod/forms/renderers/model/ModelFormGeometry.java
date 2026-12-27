@@ -43,13 +43,14 @@ public final class ModelFormGeometry extends FormGeometry
     /**
      * Once the model has its final pose, and where it is was noted for the motion.
      *
-     * @param skins what each limb is going to be drawn with
+     * @param skins      what each limb is going to be drawn with
+     * @param holesApart whether the draw can leave out by itself what a dissolve takes from the limbs
      */
-    void prepare(ModelInstance model, FormRenderingContext context, LimbSkins skins, BiConsumer<String, List<GeometryPiece.Part>> equipment, BiConsumer<String, List<GeometryPiece.Part>> bodyParts)
+    void prepare(ModelInstance model, FormRenderingContext context, LimbSkins skins, BiConsumer<String, List<GeometryPiece.Part>> equipment, BiConsumer<String, List<GeometryPiece.Part>> bodyParts, boolean holesApart)
     {
         LimbGeometrySource source = model.model instanceof BOBJModel skinned
             ? new SkinnedGeometrySource(model, skinned, skins, equipment, bodyParts)
-            : new ModelGeometrySource(model, (Model) model.model, skins, equipment, bodyParts);
+            : new ModelGeometrySource(model, (Model) model.model, skins, equipment, bodyParts, holesApart);
 
         this.model = model;
         this.source = source;

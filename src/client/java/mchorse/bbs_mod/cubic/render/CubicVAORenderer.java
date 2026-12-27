@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.cubic.render;
 
+import mchorse.bbs_mod.client.rendering.holes.HoleScope;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
@@ -16,6 +17,7 @@ import mchorse.bbs_mod.utils.interps.Lerps;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 
 public class CubicVAORenderer extends CubicCubeRenderer
@@ -25,6 +27,8 @@ public class CubicVAORenderer extends CubicCubeRenderer
     /* Which pieces are drawn: the outer layers, everything else, or all of them when there are no layers */
     private ModelOuterLayers layers;
     private boolean outer;
+    /* Whether the program leaves out the holes of the limbs by itself */
+    private final boolean holes;
 
     public CubicVAORenderer(ShaderProgram program, ModelInstance model, int light, int overlay, StencilMap stencilMap, ShapeKeys shapeKeys)
     {
@@ -32,6 +36,7 @@ public class CubicVAORenderer extends CubicCubeRenderer
 
         this.program = program;
         this.model = model;
+        this.holes = program != null && program.getFormat() != VertexFormats.POSITION_TEXTURE && HoleScope.supports(program);
     }
 
     /** Restricts the next draws to the outer layers of the model, or to what is not one. */
@@ -44,7 +49,7 @@ public class CubicVAORenderer extends CubicCubeRenderer
     @Override
     public boolean renderGroup(BufferBuilder builder, MatrixStack stack, ModelGroup group, Model model)
     {
-        ModelVAO modelVAO = group.visible ? this.model.getDrawVao(group) : null;
+        ModelVAO modelVAO = group.visible ? this.model.getDrawVao(group, this.holes) : null;
 
         if (modelVAO != null)
         {
