@@ -2372,7 +2372,7 @@ The idea of the user from 57.9, where it was worth it: a structure in Curved wit
 
 **Where it goes as before,** with the faces cut and left out:
 
-- **With a shader pack on.** The pack has its own programs, which know nothing of the mask.
+- ~~With a shader pack on.~~ It goes there too since 57.12.
 - With an outline, a glint, a colour effect, a filter of blocks, or inside a framebuffer form.
 - With the dissolve or the ragged end of the smear itself, whose holes change in each frame.
 - With so many faces that the picture would pass 2,047 texels along a side.
@@ -2386,7 +2386,7 @@ A structure keeps up to 524,288 cells among all its copies: near 48 copies of th
 - [ ] A structure with water, glass, a chest and a sign, in Curved with copies that dissolve.
 - [ ] A shader pack turned on and off while it is there.
 
-### 57.11 The mask of holes with a shader pack (looked into, not written) (2026-12-27)
+### 57.11 The mask of holes with a shader pack: what was looked into (2026-12-27, written in 57.12)
 
 The user: with a shader pack the game is at its slowest, and 57.10 does not go there. Is there a way?
 
@@ -2418,3 +2418,31 @@ Drawn with the programs of Complementary 5.10.1: in the entity one the picture i
 - Euphoria Patches 1.11.7 with IRL-CAL gets to 16 textures in a program, which is the least a card has to allow. The sampler of `PackBodyMask` can serve for both, as an outline and the holes never go together.
 - The line at the start of `main` is in the program of every entity, off (0) for all but these draws.
 - `shader-pack-patches.md` and `PackPatchReport` get their line.
+
+### 57.12 The mask of holes with a shader pack ✅ (2026-12-27)
+
+What 57.11 found, written: Curved and Simple, with their shadows.
+
+- `HoleMaskShaderTransformer` puts the mask into the programs of the pack that can draw a structure: `entities_*`, `block_entity*`, `be_translucent`, and the shadow ones, `shadow_entities_cutout` and `shadow_block` (the one of a model block, which 57.11 did not have). It goes after the other patches (`ColorMaskTransformMixin`), by itself: if one fails the others stay.
+- `PackHoleMask` turns it on for a draw and puts everything back after. It uses the sampler of `PackBodyMask` where there is one, so it takes no texture more from the programs that are the fullest. `SpareTextureUnit` is what the two had alike.
+- `HoleMask#isSupported` asks the two programs a structure is drawn with before anything is written. One without the mask goes as before 57.10.
+- **With nothing that curves it** the structure is drawn with its faces as they were baked, not cut at all (`BakedFaces#still`). With a pack that is Simple; with none it is Simple in an opaque copy, which was written block by block too. A see-through one with no pack goes on from the graphics card (57.7).
+
+16 copies of the tree with the program of Complementary 5.10.1, in each frame. The tangents the game adds and the shadow are not in it:
+
+| | Before | Now |
+|---|---|---|
+| Curved | 73 ms, 683,804 vertices | 10 ms, 92,160 vertices |
+| Simple | 57 ms, 683,804 vertices | 8 ms, 23,040 vertices |
+
+**Checked out of the game,** with the classes of the mod: all the patches in a row compile and link in Complementary 5.8.1 with Euphoria 1.9.3, 5.10.1 alone, with IRL-CAL and with Euphoria 1.11.7, Unbound with Euphoria 1.7.8, BSL 8.2.06 and 8.2.09, Miniature 2.13.1 and Vanilla. In Simple the picture is the same but for 0.2 % of its pixels. On the shadow map a hole is at most a texel from where it was, but for 0.08 % of them: the pack bends that map vertex by vertex, as it does with any whole block.
+
+**Where it goes as before:** a pack with a geometry stage in those programs, a form held in the hand (its programs are not patched), the previews of the interface while a pack is on, and the cases of 57.10 that are left (an outline, a glint, a colour effect, a filter of blocks, a framebuffer form, *No shading*, the dissolve of the smear itself).
+
+**To see in the game,** with a shader pack (the log has a line `BBS/PackPatch` with `holes of a structure` for each program):
+
+- [ ] The film of the user with 6 and 16 copies that dissolve, in Curved and in Simple.
+- [ ] *Shadows* on: the shadow of a copy has its holes, in a film and in a model block.
+- [ ] The colour of the tree does not turn red or white (the overlay), and it is the same with the dissolve at 0 and just over it.
+- [ ] An outline that hides behind the body, before and after a copy that dissolves is on screen (they share a texture).
+- [ ] Other entities and mobs look the same.

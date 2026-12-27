@@ -457,7 +457,7 @@ public class BakedStructure
     boolean masking(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, Consumer<HoleMask> draw)
     {
         GeometryStream stream = consumers.getStream();
-        BoneDeform deform = stream == null || !this.isMadeOfQuads() || !StructureGpuBuffer.isPlain() ? null : stream.within(entry.getPositionMatrix());
+        BoneDeform deform = stream == null || !this.isMadeOfQuads() || !StructureGpuBuffer.isPlain() || !HoleMask.isSupported() ? null : stream.within(entry.getPositionMatrix());
         BakedFaces.Moved masked = deform == null ? null : this.faces().masked(stream, deform);
 
         if (masked == null)

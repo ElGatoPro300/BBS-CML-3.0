@@ -34,8 +34,8 @@ public final class BakedFaces
     private GeometryQuadMesh.Run last;
     /** What each run left, for as long as the run is kept. */
     private final Map<GeometryQuadMesh.Run, Moved> kept = new IdentityHashMap<>();
-    /** The holes of the runs that only leave out blocks, the same. */
-    private final Map<GeometryQuadMesh.Run, HoleMask> masks = new IdentityHashMap<>();
+    /** For each run that only leaves out blocks, the buffers as they are with its holes on a mask, the same. */
+    private final Map<GeometryQuadMesh.Run, Moved> masks = new IdentityHashMap<>();
     /** From the one used last to the one used longest ago. */
     private final List<Whole> wholes = new ArrayList<>();
 
@@ -286,23 +286,27 @@ public final class BakedFaces
     /**
      * The same with the holes apart: the faces are only cut as much as their shape needs, and what is left out of them is on a mask.
      *
-     * @return {@code null} when the holes are not the same ones in every pose, or nothing moves the points
+     * @return {@code null} when there are no holes, or they are not the same ones in every pose
      */
     Moved masked(GeometryStream stream, BoneDeform deform)
     {
         BoneDeform holes = deform.holes();
-        BoneDeform shape = holes == null ? null : deform.shape();
+        GeometryQuadMesh.Run left = holes == null ? null : this.mesh.run(holes);
 
-        if (shape == null || !shape.moves())
+        if (left == null || left.holes() == null)
         {
             return null;
         }
 
-        GeometryQuadMesh.Run left = this.mesh.run(holes);
+        /* What is stuck to them needs to know which faces are there, and only then they are cut */
+        stream.note(this, (surface) -> this.mesh.run(deform).addTo(surface, deform.toRoot()));
 
-        if (left.holes() == null)
+        Moved still = this.stillOf(left);
+        BoneDeform shape = deform.shape();
+
+        if (shape == null || !shape.moves())
         {
-            return null;
+            return still;
         }
 
         Moved moved = this.run(shape);
@@ -326,13 +330,11 @@ public final class BakedFaces
             spots.add(spot);
         }
 
-        /* What is stuck to them needs to know which faces are there, and only then they are cut */
-        stream.note(this, (surface) -> this.mesh.run(deform).addTo(surface, deform.toRoot()));
-
-        return new Moved(moved.buffers, moved.starts, spots, this.maskOf(left));
+        return new Moved(moved.buffers, moved.starts, spots, still.mask);
     }
 
-    private HoleMask maskOf(GeometryQuadMesh.Run holes)
+    /** @return the buffers as they are, with the holes of a run */
+    private Moved stillOf(GeometryQuadMesh.Run holes)
     {
         this.masks.entrySet().removeIf((entry) ->
         {
@@ -340,13 +342,42 @@ public final class BakedFaces
 
             if (gone)
             {
-                entry.getValue().delete();
+                entry.getValue().mask.delete();
             }
 
             return gone;
         });
 
-        return this.masks.computeIfAbsent(holes, (run) -> new HoleMask(run.holes()));
+        return this.masks.computeIfAbsent(holes, this::still);
+    }
+
+    private Moved still(GeometryQuadMesh.Run holes)
+    {
+        List<int[]> starts = new ArrayList<>();
+        List<int[]> spots = new ArrayList<>();
+        int quad = 0;
+
+        for (BakedBuffer buffer : this.buffers)
+        {
+            int[] start = new int[vertices(buffer) / 4 + 1];
+            int[] spot = new int[vertices(buffer)];
+
+            for (int each = 0; each < start.length - 1; each++, quad++)
+            {
+                int vertex = each * 4;
+
+                start[each + 1] = vertex + 4;
+                spot[vertex] = holes.holes().spot(quad, 0F, 0F);
+                spot[vertex + 1] = holes.holes().spot(quad, 1F, 0F);
+                spot[vertex + 2] = holes.holes().spot(quad, 1F, 1F);
+                spot[vertex + 3] = holes.holes().spot(quad, 0F, 1F);
+            }
+
+            starts.add(start);
+            spots.add(spot);
+        }
+
+        return new Moved(this.buffers, starts, spots, new HoleMask(holes.holes()));
     }
 
     private Whole wholeOf(GeometryQuadMesh.Run run)

@@ -16,6 +16,8 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import java.util.function.BooleanSupplier;
+
 /**
  * The replay of a soft (translucent) structure, run by the soft draw queue.
  * <ol>
@@ -46,6 +48,15 @@ public final class StructureSoftDraw
         boolean plain = gpu != null && glint == null && !noshading && !color.active() && !filter.isActive();
         CustomVertexConsumerProvider provider = FormUtilsClient.getProvider();
         GeometryStream stream = provider.getStream();
+        /* A curve moves the points in each frame, and a shader pack draws nothing that is kept: there the holes go apart. The chests and the signs still go through the stream */
+        BooleanSupplier masked = () -> plain && stream != null && baked.masking(stack.peek(), provider, (mask) ->
+            this.drawWritten(baked, stack, light, tint, false, () -> provider.deforming(stream, blockEntities), color, null, filter, mask));
+
+        if (BBSRendering.isIrisShadersEnabled() && masked.getAsBoolean())
+        {
+            return;
+        }
+
         BakedStructure.Cut cut = plain && stream != null ? baked.cut(stack.peek(), stream) : null;
 
         if (cut != null)
@@ -57,9 +68,7 @@ public final class StructureSoftDraw
             return;
         }
 
-        /* A curve moves the points in each frame: there the holes go apart. The chests and the signs still go through the stream */
-        if (plain && stream != null && baked.masking(stack.peek(), provider, (mask) ->
-            this.drawWritten(baked, stack, light, tint, false, () -> provider.deforming(stream, blockEntities), color, null, filter, mask)))
+        if (masked.getAsBoolean())
         {
             return;
         }

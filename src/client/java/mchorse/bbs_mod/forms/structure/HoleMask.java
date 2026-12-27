@@ -1,11 +1,14 @@
 package mchorse.bbs_mod.forms.structure;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.effects.color.render.PackHoleMask;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.modifiers.geometry.mesh.QuadHoles;
 
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.render.GameRenderer;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -19,7 +22,7 @@ import java.lang.ref.Cleaner;
 import java.nio.ByteBuffer;
 
 /**
- * The holes of a dissolve in the memory of the graphics card, for the program of the model to leave out the pixels that fall on them. The vertices tell where they are on it in the place of the
+ * The holes of a dissolve in the memory of the graphics card, for the program of the model, or the one of a shader pack, to leave out the pixels that fall on them. The vertices tell where they are on it in the place of the
  * overlay, which a structure does not have. Render thread only.
  */
 final class HoleMask
@@ -31,6 +34,8 @@ final class HoleMask
 
     private final int texture;
     private final Cleaner.Cleanable cleanable;
+    /** The program of the pack that has it now, or {@code null}. */
+    private PackHoleMask pack;
 
     private static int upload(QuadHoles holes)
     {
@@ -78,15 +83,36 @@ final class HoleMask
         }
     }
 
+    /** Whether the programs a structure is going to be drawn with know what to do with the holes: the one of the model does, and the ones of a shader pack when it could be patched. */
+    static boolean isSupported()
+    {
+        return !BBSRendering.isIrisShadersEnabled()
+            || (PackHoleMask.supports(GameRenderer.getRenderTypeEntityCutoutProgram()) && PackHoleMask.supports(GameRenderer.getRenderTypeEntityTranslucentCullProgram()));
+    }
+
     HoleMask(QuadHoles holes)
     {
         this.texture = upload(holes);
         this.cleanable = CLEANER.register(this, release(this.texture));
     }
 
-    /** Takes the program of the model, with these holes, for the layer that is about to be drawn; it goes after the state of the layer, and {@link #finish} after the last one. */
+    /**
+     * Gives these holes to the program of the layer that is about to be drawn, the one of the model when there is no shader pack; it goes after the state of the layer, and {@link #finish} after
+     * the last one.
+     */
     void begin()
     {
+        this.leavePack();
+
+        if (BBSRendering.isIrisShadersEnabled())
+        {
+            ShaderProgram program = RenderSystem.getShader();
+
+            this.pack = PackHoleMask.supports(program) ? new PackHoleMask(program, this.texture) : null;
+
+            return;
+        }
+
         RenderSystem.setShader(BBSShaders::getModel);
         FramebufferEmission.prepareMeshProgram(BBSShaders.getModel());
         RenderSystem.setShaderTexture(SLOT, this.texture);
@@ -95,8 +121,18 @@ final class HoleMask
 
     void finish()
     {
+        this.leavePack();
         set(false);
         RenderSystem.setShaderTexture(SLOT, 0);
+    }
+
+    private void leavePack()
+    {
+        if (this.pack != null)
+        {
+            this.pack.close();
+            this.pack = null;
+        }
     }
 
     void delete()
