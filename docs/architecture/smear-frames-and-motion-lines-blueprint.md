@@ -2196,3 +2196,25 @@ Asked for by the author: simple, as in BBSVFX, with no other modifier. In two ph
 - [ ] A structure with glass or water and copies, in front of and behind other see-through forms.
 - [ ] An Array of structures from a lit place to a dark one: each one with its light.
 - [ ] An actor with armor, a helmet, an elytra and a sword: copies of the tree alone have none of it; copies of the arm have the sword and not the armor of the rest.
+
+### 57.4 Motion Lines ✅: from real blocks, and the color of where each one leaves from (2026-12-27)
+
+Two reports of the user. **Lines out of the air of a structure:** it was measured as one box, and a line starts at any place of it. **One color for all:** *Average of the texture* was the average of the whole image, also for what hangs from the form.
+
+- `GeometryPiece.Part` has a `PieceMatter`: whether there is something at a point of its box, a place where there is, and the color there. With none it is full and painted as the form. The Smear does not read it, so its shapes are the same.
+- **Structures** (`StructureMatter`): a line starts in the box of a block that is seen (no air, barriers, nor blocks that are cut or not revealed yet), and `gap` counts from where it leaves the blocks. It has the color of that block, with the biome of the form.
+- **Limbs** (`LimbSkins#matterOf`, `PaintedFaces`): what is seen on their own faces, by how big each one is, with the texture of the bone, the one of its material, and the color of the pose. A limb where nothing is seen takes the whole image.
+- **The rest:** an item has its own, each cube of an armor or an elytra its texture and its dye (not the trim), each cube of a mob the texture of its layer, and a body part its own.
+- **An image that could not be read** was never asked for again until it was loaded again. It is tried up to 6 more times in some 30 seconds, but not one of the network, which would stop the game each time.
+- All of it is worked out once for each image, and only with the option on.
+
+**Limits:** a model or a mob that is a body part is still one box, with one color, for the lines of what it hangs from. The colors of what is held and worn do not have the color of the form.
+
+**Checked outside of the game:** 3,600 lines over 40 loose blocks, all of them from a block (before, 95 % started in the air); 400 pieces of a skin against its texels; each limb of `steve_bends_3d` with a real skin; the 2,285,710 checks of the lines, the same.
+
+**To see in the game**
+
+- [ ] The tree in the hand and alone, with and without `gap`: lines from the trunk (brown) and the leaves (green), none from the air. A structure half revealed.
+- [ ] A skin of several colors: lines of the color of each limb. Another skin, and a texture on one limb.
+- [ ] An armor, a dyed one, a sword, an elytra. A sheep of a color, a mob with a texture of the form.
+- [ ] An emoticon. A Smear on the same forms: as before.

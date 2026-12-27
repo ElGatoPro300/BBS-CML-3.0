@@ -2920,7 +2920,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_g": "Anfangsfarbe: Grün",
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_r": "Anfangsfarbe: Rot",
     "bbs.ui.forms.editors.modifiers.motion_lines.taper": "Verjüngung",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "Eigene Farben nutzt die beiden Farben unverändert. Durchschnitt der Textur multipliziert sie mit der Durchschnittsfarbe der Form.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "Eigene Farben nutzt die beiden Farben unverändert. Durchschnitt der Textur multipliziert sie mit der Durchschnittsfarbe dessen, wovon jede Linie ausgeht: Gliedmaße, Rüstung, Gegenstand oder Block.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.count": "Wie viele Linien jedes Teil hat: die ganze Form oder jedes gewählte Glied.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "Ob die Linien gezeichnet werden.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "Farbe und Deckkraft jeder Linie an ihrem fernen Ende.",

@@ -2920,7 +2920,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_g": "Màu đầu: lục",
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_r": "Màu đầu: đỏ",
     "bbs.ui.forms.editors.modifiers.motion_lines.taper": "Độ thuôn",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "Màu riêng dùng hai màu như đã đặt. Trung bình của kết cấu nhân chúng với màu trung bình của hình.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "Màu riêng dùng hai màu như đã đặt. Trung bình của kết cấu nhân chúng với màu trung bình của nơi mỗi đường xuất phát: chi, áo giáp, vật phẩm hoặc khối.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.count": "Số đường của mỗi phần: toàn bộ hình hoặc từng chi được chọn.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "Có vẽ các đường hay không.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "Màu và độ mờ đục của mỗi đường ở đầu xa.",

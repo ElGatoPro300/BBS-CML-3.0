@@ -2920,7 +2920,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_g": "Начальный цвет: зелёный",
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_r": "Начальный цвет: красный",
     "bbs.ui.forms.editors.modifiers.motion_lines.taper": "Сужение",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "«Свои цвета» использует оба цвета как есть. «Средний цвет текстуры» умножает их на средний цвет формы.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "«Свои цвета» использует оба цвета как есть. «Средний цвет текстуры» умножает их на средний цвет того, откуда выходит каждая линия: конечности, брони, предмета или блока.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.count": "Сколько линий у каждой части: у всей формы или у каждой выбранной конечности.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "Рисуются ли линии.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "Цвет и непрозрачность каждой линии на дальнем конце.",

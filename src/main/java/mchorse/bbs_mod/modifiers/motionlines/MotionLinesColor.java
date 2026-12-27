@@ -5,7 +5,7 @@ public enum MotionLinesColor
 {
     /** The two of the modifier (default). */
     OWN("own"),
-    /** The same, multiplied by the average of the texture of the form. */
+    /** The same, multiplied by the average of what each line leaves from: a limb, an armor, an item, a block. */
     TEXTURE("texture");
 
     public final String id;

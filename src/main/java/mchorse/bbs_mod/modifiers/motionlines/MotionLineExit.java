@@ -89,7 +89,8 @@ final class MotionLineExit
 
             this.back[i].transformPosition(place, spare);
 
-            if (spare.x >= box.x - DEPTH && spare.x <= box.maxX() + DEPTH && spare.y >= box.y - DEPTH && spare.y <= box.maxY() + DEPTH && spare.z >= box.z - DEPTH && spare.z <= box.maxZ() + DEPTH)
+            if (spare.x >= box.x - DEPTH && spare.x <= box.maxX() + DEPTH && spare.y >= box.y - DEPTH && spare.y <= box.maxY() + DEPTH && spare.z >= box.z - DEPTH && spare.z <= box.maxZ() + DEPTH
+                && (this.parts.get(i).matter() == null || this.parts.get(i).matter().isAt(spare)))
             {
                 return true;
             }

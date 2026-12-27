@@ -24,6 +24,7 @@ import mchorse.bbs_mod.forms.structure.StructureDecorEntities;
 import mchorse.bbs_mod.forms.structure.StructureFilter;
 import mchorse.bbs_mod.forms.structure.StructureGpuBuffer;
 import mchorse.bbs_mod.forms.structure.StructureManager;
+import mchorse.bbs_mod.forms.structure.StructureMatter;
 import mchorse.bbs_mod.forms.structure.StructureRenderData;
 import mchorse.bbs_mod.forms.structure.StructureRenderWorld;
 import mchorse.bbs_mod.forms.structure.StructureSoftDraw;
@@ -85,6 +86,8 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
     /** The average color of the blocks, and which ones it is of. */
     private StructureRenderData averagedData;
     private int average;
+
+    private StructureMatter matter;
 
     private final Vector3f offset = new Vector3f();
     private final StructureSoftDraw softDraw = new StructureSoftDraw();
@@ -540,8 +543,22 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
         if (this.data != null)
         {
-            DrawnParts.add(out, bone, this.surfaceBounds(), new Matrix4f(root).translate(this.getOffset()));
+            DrawnParts.add(out, bone, this.surfaceBounds(), new Matrix4f(root).translate(this.getOffset()), this.getMatter());
         }
+    }
+
+    private StructureMatter getMatter()
+    {
+        Vec3i size = this.data.size;
+        StructureFilter filter = StructureFilter.from(this.form, size.getX(), size.getY(), size.getZ());
+        boolean fluids = this.form.renderFluid.get();
+
+        if (this.matter == null || !this.matter.isOf(this.data, this.world, filter, fluids))
+        {
+            this.matter = new StructureMatter(this.data, this.world, filter, fluids, () -> this.form.color.get().getRGBColor());
+        }
+
+        return this.matter;
     }
 
     @Override

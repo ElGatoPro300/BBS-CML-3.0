@@ -2920,7 +2920,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_g": "ابتدائی رنگ: سبز",
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_r": "ابتدائی رنگ: سرخ",
     "bbs.ui.forms.editors.modifiers.motion_lines.taper": "باریک ہونا",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "«اپنے رنگ» دونوں رنگ جوں کے توں استعمال کرتا ہے۔ «بناوٹ کا اوسط» انہیں شکل کے اوسط رنگ سے ضرب دیتا ہے۔",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "«اپنے رنگ» دونوں رنگ جوں کے توں استعمال کرتا ہے۔ «بناوٹ کا اوسط» انہیں اس چیز کے اوسط رنگ سے ضرب دیتا ہے جس سے ہر لکیر نکلتی ہے: عضو، زرہ، آئٹم یا بلاک۔",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.count": "ہر حصے کی کتنی لکیریں ہیں: پوری شکل یا ہر منتخب عضو۔",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "آیا لکیریں بنائی جائیں۔",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "دور کے سرے پر ہر لکیر کا رنگ اور عدم شفافیت۔",

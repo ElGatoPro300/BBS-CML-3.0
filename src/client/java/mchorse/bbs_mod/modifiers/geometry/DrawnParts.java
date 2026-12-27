@@ -1,8 +1,10 @@
 package mchorse.bbs_mod.modifiers.geometry;
 
+import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.mixin.client.ModelPartCuboidAccessor;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.utils.AABB;
+import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.ModelPart;
@@ -23,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.ToIntFunction;
 
 /** Measures what the game draws by itself (items, the parts of its models), as the {@link GeometryPiece.Part} of a bone. Render thread only. */
 public final class DrawnParts
@@ -47,33 +50,54 @@ public final class DrawnParts
         add(out, bone, AABB.fromTwoPoints(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()), matrix);
     }
 
+    /** @param matter what there is in the box */
+    public static void add(List<GeometryPiece.Part> out, String bone, ColorBounds box, Matrix4f matrix, PieceMatter matter)
+    {
+        add(out, bone, AABB.fromTwoPoints(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()), matrix, matter);
+    }
+
+    public static void add(List<GeometryPiece.Part> out, String bone, AABB box, Matrix4f matrix, PieceMatter matter)
+    {
+        out.add(new GeometryPiece.Part(bone, box, new Matrix4f(matrix), null, matter));
+    }
+
     public static void add(List<GeometryPiece.Part> out, String bone, AABB box, Matrix4f matrix)
     {
         out.add(new GeometryPiece.Part(bone, box, new Matrix4f(matrix)));
     }
 
-    /** Every cube of a part of a model of the game, as the part is posed now. */
-    public static void cuboids(List<GeometryPiece.Part> out, String bone, ModelPart part, MatrixStack stack)
+    /**
+     * Every cube of a part of a model of the game, as the part is posed now.
+     *
+     * @param color the one of a cube, packed RGB, or -1 when it cannot be told
+     */
+    public static void cuboids(List<GeometryPiece.Part> out, String bone, ModelPart part, MatrixStack stack, ToIntFunction<ModelPart.Cuboid> color)
     {
         part.forEachCuboid(stack, (entry, path, index, cuboid) -> add(out, bone, AABB.fromTwoPoints(
             (cuboid.minX - DILATION) / 16F, (cuboid.minY - DILATION) / 16F, (cuboid.minZ - DILATION) / 16F,
             (cuboid.maxX + DILATION) / 16F, (cuboid.maxY + DILATION) / 16F, (cuboid.maxZ + DILATION) / 16F
-        ), entry.getPositionMatrix()));
+        ), entry.getPositionMatrix(), new PaintedMatter(() -> color.applyAsInt(cuboid))));
     }
 
     /** A cube of a model of the game with the size it is drawn with, dilation and all. */
-    public static void cuboid(List<GeometryPiece.Part> out, String bone, ModelPart.Cuboid cuboid, Matrix4f matrix)
+    public static void cuboid(List<GeometryPiece.Part> out, String bone, ModelPart.Cuboid cuboid, Matrix4f matrix, PieceMatter matter)
     {
         AABB box = CUBOIDS.computeIfAbsent(cuboid, DrawnParts::boxOf);
 
         if (box != EMPTY)
         {
-            add(out, bone, box, matrix);
+            add(out, bone, box, matrix, matter);
         }
     }
 
     /** @param stack placed where the item is given to the game to draw it */
     public static void item(List<GeometryPiece.Part> out, String bone, ItemStack item, World world, LivingEntity holder, ModelTransformationMode mode, boolean left, MatrixStack stack)
+    {
+        item(out, bone, item, world, holder, mode, left, stack, new PaintedMatter(() -> AverageColors.item(item, Color.white())));
+    }
+
+    /** @param matter {@code null} for an item that is the form */
+    public static void item(List<GeometryPiece.Part> out, String bone, ItemStack item, World world, LivingEntity holder, ModelTransformationMode mode, boolean left, MatrixStack stack, PieceMatter matter)
     {
         if (item.isEmpty())
         {
@@ -88,7 +112,7 @@ public final class DrawnParts
         {
             model.getTransformation().getTransformation(mode).apply(left, stack);
             stack.translate(-0.5F, -0.5F, -0.5F);
-            add(out, bone, ITEMS.computeIfAbsent(model, DrawnParts::boxOf), stack.peek().getPositionMatrix());
+            add(out, bone, ITEMS.computeIfAbsent(model, DrawnParts::boxOf), stack.peek().getPositionMatrix(), matter);
         }
         finally
         {

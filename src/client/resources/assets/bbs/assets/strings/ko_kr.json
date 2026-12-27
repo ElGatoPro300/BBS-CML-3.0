@@ -2920,7 +2920,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_g": "시작 색상: 초록",
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_r": "시작 색상: 빨강",
     "bbs.ui.forms.editors.modifiers.motion_lines.taper": "끝 가늘기",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "자체 색상은 두 색상을 그대로 사용합니다. 텍스처 평균은 형태의 평균 색상을 곱합니다.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "자체 색상은 두 색상을 그대로 사용합니다. 텍스처 평균은 각 선이 나오는 곳(부위, 갑옷, 아이템 또는 블록)의 평균 색상을 곱합니다.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.count": "각 조각의 선 개수입니다: 형태 전체 또는 선택한 각 림입니다.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "선을 그릴지 여부입니다.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "먼 쪽 끝에서의 각 선의 색상과 불투명도입니다.",

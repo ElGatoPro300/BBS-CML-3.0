@@ -23,6 +23,7 @@ import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.geometry.GeometryAbove;
 import mchorse.bbs_mod.modifiers.geometry.GeometryChain;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
+import mchorse.bbs_mod.modifiers.geometry.PaintedMatter;
 import mchorse.bbs_mod.modifiers.geometry.ShapedStack;
 import mchorse.bbs_mod.modifiers.geometry.mesh.CarriedDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
@@ -822,7 +823,19 @@ public abstract class FormRenderer <T extends Form>
     {
         Matrix4f root = this.motionRoot(hanging);
 
+        int first = out.size();
+
         this.measureShape(bone, root, out);
+
+        /* The form it hangs from is painted in another way */
+        for (int i = first; i < out.size(); i++)
+        {
+            if (out.get(i).matter() == null)
+            {
+                out.set(i, out.get(i).of(new PaintedMatter(this::averageColor)));
+            }
+        }
+
         this.measureBodyParts(bone, root, out);
     }
 

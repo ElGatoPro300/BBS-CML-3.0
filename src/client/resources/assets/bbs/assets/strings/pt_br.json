@@ -2920,7 +2920,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_g": "Cor inicial: verde",
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_r": "Cor inicial: vermelho",
     "bbs.ui.forms.editors.modifiers.motion_lines.taper": "Afinamento",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "Cores próprias usa as duas cores como estão. Média da textura as multiplica pela cor média da forma.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "Cores próprias usa as duas cores como estão. Média da textura as multiplica pela cor média de onde sai cada linha: o membro, a armadura, o item ou o bloco.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.count": "Quantas linhas cada peça tem: a forma inteira ou cada membro escolhido.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "Se as linhas são desenhadas.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "Cor e opacidade de cada linha na extremidade final.",

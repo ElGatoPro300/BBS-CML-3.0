@@ -2,11 +2,13 @@ package mchorse.bbs_mod.modifiers.motionlines;
 
 import mchorse.bbs_mod.modifiers.geometry.GeometryCarrier;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
+import mchorse.bbs_mod.modifiers.geometry.PieceMatter;
 import mchorse.bbs_mod.modifiers.motion.MotionCurve;
 import mchorse.bbs_mod.modifiers.motion.MotionHash;
 import mchorse.bbs_mod.modifiers.motion.MotionPath;
 import mchorse.bbs_mod.modifiers.motion.MotionPaths;
 import mchorse.bbs_mod.modifiers.motion.PieceMotion;
+import mchorse.bbs_mod.utils.AABB;
 
 import org.joml.Vector3f;
 
@@ -14,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntSupplier;
 
 /**
  * Works out the lines of a piece. Each one starts at a place of the piece chosen by the seed and follows the way of that very place, so in a swing they are arcs, longer
@@ -27,6 +30,9 @@ final class MotionLineTracer
     private static final int PART = 1;
     private static final int PLACE = 2;
     private static final int LENGTH = 5;
+    private static final int PICK = 6;
+    /** How many numbers a draw can give: two of them are needed to choose among many things. */
+    private static final double DRAWS = 65536D;
 
     private final MotionLinesSettings settings;
     private final GeometryPiece piece;
@@ -150,11 +156,20 @@ final class MotionLineTracer
                 continue;
             }
 
-            part.at(MotionHash.at(line, PLACE, 0, seed), MotionHash.at(line, PLACE, 1, seed), MotionHash.at(line, PLACE, 2, seed), start);
+            Vector3f place = this.placeOf(part, line, seed);
+
+            if (place == null)
+            {
+                continue;
+            }
+
+            PieceMatter matter = part.matter();
+
+            part.matrix().transformPosition(place, start);
             start.sub(centre).mul(this.settings.spread()).add(centre);
 
             float share = 1F - this.settings.lengthRandom() * MotionHash.at(line, LENGTH, 0, seed);
-            MotionLine made = this.line(way, part.bone(), start, exit, longest, share, strength * seen * way.opacity());
+            MotionLine made = this.line(way, part.bone(), start, exit, longest, share, strength * seen * way.opacity(), matter == null ? null : () -> matter.color(place));
 
             if (made != null)
             {
@@ -163,6 +178,26 @@ final class MotionLineTracer
         }
 
         return lines;
+    }
+
+    /** @return where a line starts, in the space of the box of the part, or {@code null} when there is nothing in it */
+    private Vector3f placeOf(GeometryPiece.Part part, int line, int seed)
+    {
+        float x = MotionHash.at(line, PLACE, 0, seed);
+        float y = MotionHash.at(line, PLACE, 1, seed);
+        float z = MotionHash.at(line, PLACE, 2, seed);
+        Vector3f place = new Vector3f();
+
+        if (part.matter() == null)
+        {
+            AABB box = part.box();
+
+            return place.set((float) (box.x + box.w * x), (float) (box.y + box.h * y), (float) (box.z + box.d * z));
+        }
+
+        double pick = (Math.floor(MotionHash.at(line, PICK, 0, seed) * (DRAWS - 1D)) + MotionHash.at(line, PICK, 1, seed)) / DRAWS;
+
+        return part.matter().place(part.box(), pick, x, y, z, place) ? place : null;
     }
 
     /**
@@ -188,7 +223,7 @@ final class MotionLineTracer
         return chosen;
     }
 
-    private MotionLine line(MotionLineWay way, String bone, Vector3f start, MotionLineExit exit, float longest, float share, float opacity)
+    private MotionLine line(MotionLineWay way, String bone, Vector3f start, MotionLineExit exit, float longest, float share, float opacity, IntSupplier color)
     {
         Vector3f[] places = way.places(start);
         float[] lengths = new float[places.length];
@@ -202,11 +237,11 @@ final class MotionLineTracer
         float from = exit == null ? 0F : exit.leaves(places, lengths) + this.settings.gap();
         float room = Math.min(lengths[lengths.length - 1] * Math.min(1F, this.settings.length()) - from, longest);
 
-        return room * share > NOTHING && opacity > 0F ? cut(places, lengths, from, from + room * share, bone, opacity) : null;
+        return room * share > NOTHING && opacity > 0F ? cut(places, lengths, from, from + room * share, bone, opacity, color) : null;
     }
 
     /** The part of a way between two lengths of it. */
-    private static MotionLine cut(Vector3f[] places, float[] lengths, float from, float to, String bone, float opacity)
+    private static MotionLine cut(Vector3f[] places, float[] lengths, float from, float to, String bone, float opacity, IntSupplier color)
     {
         List<Vector3f> kept = new ArrayList<>();
         List<Float> along = new ArrayList<>();
@@ -257,6 +292,6 @@ final class MotionLineTracer
             parts[i] = along.get(i);
         }
 
-        return new MotionLine(points, parts, bone, Math.min(1F, opacity));
+        return new MotionLine(points, parts, bone, Math.min(1F, opacity), color);
     }
 }

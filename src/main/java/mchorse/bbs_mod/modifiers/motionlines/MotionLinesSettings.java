@@ -15,7 +15,7 @@ import mchorse.bbs_mod.modifiers.motion.MotionSettings;
  * @param gap          blocks between the form and the start of a line; at 0 they start inside of it
  * @param startColor   ARGB, next to the form
  * @param endColor     ARGB, at the far end
- * @param textured     whether both are multiplied by the average of the texture of the form
+ * @param textured     whether both are multiplied by the average color of what each line leaves from
  * @param strength     how strong the modifier is, 0 to 1: their opacity
  */
 public record MotionLinesSettings(

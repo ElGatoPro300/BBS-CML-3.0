@@ -4,9 +4,11 @@ import mchorse.bbs_mod.client.rendering.armor.ArmorPiece;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
+import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
+import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
@@ -94,11 +96,11 @@ public final class ElytraRenderer
     }
 
     /** Adds the wings as they were drawn last, for the geometry modifiers; the stack is placed as for their draw. */
-    public void measure(MatrixStack matrices, String limb, List<GeometryPiece.Part> out)
+    public void measure(MatrixStack matrices, IEntity target, String limb, List<GeometryPiece.Part> out)
     {
         matrices.push();
         matrices.translate(0D, 0D, BACK);
-        DrawnParts.cuboids(out, limb, this.root, matrices);
+        DrawnParts.cuboids(out, limb, this.root, matrices, (cuboid) -> AverageColors.cuboid(this.getTexture(target), cuboid, Colors.WHITE));
         matrices.pop();
     }
 

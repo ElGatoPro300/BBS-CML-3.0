@@ -13,6 +13,7 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
 import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.MathUtils;
+import mchorse.bbs_mod.utils.colors.Colors;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -34,15 +35,17 @@ final class SkinnedGeometrySource extends LimbGeometrySource
     private static final Matrix4f TURN = new Matrix4f().rotateY(MathUtils.PI);
 
     private final BOBJModel skinned;
+    private final LimbSkins skins;
     /** The faces of each bone before anything is done to it: the matrices of the mesh have it once the model is drawn. */
     private final Map<String, List<GeometryPiece.Part>> posed = new HashMap<>();
     private final Map<String, GeometrySurface> surfaces = new HashMap<>();
 
-    SkinnedGeometrySource(ModelInstance model, BOBJModel skinned, BiConsumer<String, List<GeometryPiece.Part>> equipment, BiConsumer<String, List<GeometryPiece.Part>> bodyParts)
+    SkinnedGeometrySource(ModelInstance model, BOBJModel skinned, LimbSkins skins, BiConsumer<String, List<GeometryPiece.Part>> equipment, BiConsumer<String, List<GeometryPiece.Part>> bodyParts)
     {
         super(model, equipment, bodyParts);
 
         this.skinned = skinned;
+        this.skins = skins;
         this.skinned.poseMeshes();
 
         for (BOBJBone bone : skinned.getArmature().orderedBones)
@@ -105,7 +108,8 @@ final class SkinnedGeometrySource extends LimbGeometrySource
 
                 DrawnParts.add(
                     faces, bone.name, new AABB((-box.x - box.w) * unit, box.y * unit, (-box.z - box.d) * unit, box.w * unit, box.h * unit, box.d * unit),
-                    new Matrix4f(TURN).mul(mesh.armature.matrices[index]).mul(TURN).scale(1F / unit)
+                    new Matrix4f(TURN).mul(mesh.armature.matrices[index]).mul(TURN).scale(1F / unit),
+                    this.skins.matterOf(List.of(new LimbSkins.Painted(bone.name, () -> mesh.getPaintedFaces(index), Colors.WHITE)))
                 );
             }
         }

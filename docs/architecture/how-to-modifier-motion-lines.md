@@ -34,7 +34,7 @@ For several limbs with values of their own, use the limb icon in the header of t
 | **Spread** | How big the place they start from is: 1 is the form, 0 a point in its middle. |
 | **Gap** | Blocks between the form and the start of a line. At 0 they start inside of the form. |
 | **Start color**, **End color** | With their opacity. The end is see-through by default. |
-| **Color source** | *Average of the texture* multiplies both by the average color of the form: leave them white to have exactly that one. |
+| **Color source** | *Average of the texture* multiplies both by the average color of what each line leaves from (the limb, the armor, the item, the block of a structure): leave them white to have exactly that one. |
 | **Luminous** | They do not take the light of the place. With a shader pack they are drawn after it, so they are as bright as their color and do not glow by themselves: add a Glow in their layer for that. |
 
 ## When there are lines

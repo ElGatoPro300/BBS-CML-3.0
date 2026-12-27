@@ -2920,7 +2920,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_g": "Kolor początkowy: zielony",
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_r": "Kolor początkowy: czerwony",
     "bbs.ui.forms.editors.modifiers.motion_lines.taper": "Zwężenie",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "Własne kolory używa obu kolorów bez zmian. Średnia z tekstury mnoży je przez średni kolor formy.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "Własne kolory używa obu kolorów bez zmian. Średnia z tekstury mnoży je przez średni kolor tego, z czego wychodzi każda linia: kończyny, zbroi, przedmiotu lub bloku.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.count": "Ile linii ma każda część: cała forma albo każda wybrana kończyna.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "Czy linie są rysowane.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "Kolor i krycie każdej linii na jej dalekim końcu.",

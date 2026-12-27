@@ -26,6 +26,7 @@ import mchorse.bbs_mod.cubic.render.CubicVAORenderer;
 import mchorse.bbs_mod.cubic.render.LimbBoxes;
 import mchorse.bbs_mod.cubic.render.LimbMesh;
 import mchorse.bbs_mod.cubic.render.LimbMeshes;
+import mchorse.bbs_mod.cubic.render.LimbTriangles;
 import mchorse.bbs_mod.cubic.render.OuterLayerPasses;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
@@ -42,6 +43,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMeshHull;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineShellSet;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
+import mchorse.bbs_mod.graphics.texture.tween.PaintedFaces;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.resources.Link;
@@ -124,6 +126,7 @@ public class ModelInstance implements IModelInstance
     /** The shells of the Outline (Geometry): made when a form of this model is drawn with one, deleted with the model. */
     private final OutlineShellSet outlineShells = new OutlineShellSet();
     private final LimbBoxes limbBoxes = new LimbBoxes();
+    private final Map<ModelGroup, PaintedFaces> paintedFaces = new HashMap<>();
     private OutlineBobjHull bobjHull;
     /** The hulls of the meshes of the groups (the OBJ parts), made on the first request; a group with no mesh keeps {@code null} (see OutlineMeshHull). */
     private final Map<ModelGroup, OutlineMeshHull> meshHulls = new HashMap<>();
@@ -276,6 +279,17 @@ public class ModelInstance implements IModelInstance
         }
 
         return this.model.getBone(bone) == null ? "" : bone;
+    }
+
+    /** The faces of a group at rest with where they are on their image, always the same ones. */
+    public PaintedFaces getPaintedFaces(ModelGroup group)
+    {
+        return this.paintedFaces.computeIfAbsent(group, (key) ->
+        {
+            LimbTriangles faces = LimbTriangles.of(key, key.owner, null);
+
+            return new PaintedFaces(faces.positions(), faces.uvs());
+        });
     }
 
     /** The geometry of a limb as its joint and the geometry modifiers leave it now, or {@code null} when it is the one it has at rest. */

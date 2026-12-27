@@ -2920,7 +2920,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_g": "رنگ آغاز: سبز",
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_r": "رنگ آغاز: قرمز",
     "bbs.ui.forms.editors.modifiers.motion_lines.taper": "باریک‌شدن",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "«رنگ‌های خود خط» دو رنگ را همان‌گونه که هستند به کار می‌برد. «میانگین بافت» آن‌ها را در رنگ میانگین شکل ضرب می‌کند.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "«رنگ‌های خود خط» دو رنگ را همان‌گونه که هستند به کار می‌برد. «میانگین بافت» آن‌ها را در رنگ میانگینِ جایی که هر خط از آن بیرون می‌آید ضرب می‌کند: عضو، زره، آیتم یا بلوک.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.count": "تعداد خط‌های هر قطعه: کل شکل یا هر اندام انتخاب‌شده.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "اینکه خط‌ها کشیده شوند یا نه.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "رنگ و ماتی هر خط در انتهای دور آن.",

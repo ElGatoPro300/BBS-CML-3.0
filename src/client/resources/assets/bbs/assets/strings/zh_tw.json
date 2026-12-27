@@ -2920,7 +2920,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_g": "起始顏色：綠",
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_r": "起始顏色：紅",
     "bbs.ui.forms.editors.modifiers.motion_lines.taper": "收尖",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "「自身顏色」按原樣使用兩種顏色。「紋理平均色」會將它們乘以形態的平均顏色。",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "「自身顏色」按原樣使用兩種顏色。「紋理平均色」會將它們乘以每條線起點處的平均顏色：肢體、盔甲、物品或方塊。",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.count": "每個部分的線條數量：整個形態或每個所選肢體。",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "是否繪製線條。",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "每條線遠端的顏色和不透明度。",

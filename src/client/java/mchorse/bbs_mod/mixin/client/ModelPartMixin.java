@@ -124,7 +124,7 @@ public class ModelPartMixin implements MobModelPart
     {
         if (MobMeasure.isActive())
         {
-            MobMeasure.cuboid((ModelPart) (Object) this, cuboid, entry);
+            MobMeasure.cuboid((ModelPart) (Object) this, cuboid, entry, color);
 
             return;
         }

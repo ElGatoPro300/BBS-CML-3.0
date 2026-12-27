@@ -2920,7 +2920,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_g": "สีเริ่มต้น: เขียว",
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_r": "สีเริ่มต้น: แดง",
     "bbs.ui.forms.editors.modifiers.motion_lines.taper": "การเรียวปลาย",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "สีของเส้นเองใช้ทั้งสองสีตามที่ตั้งไว้ ค่าเฉลี่ยของพื้นผิวจะคูณสีเหล่านั้นด้วยสีเฉลี่ยของฟอร์ม",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "สีของเส้นเองใช้ทั้งสองสีตามที่ตั้งไว้ ค่าเฉลี่ยของพื้นผิวจะคูณสีเหล่านั้นด้วยสีเฉลี่ยของส่วนที่แต่ละเส้นออกมา ได้แก่ อวัยวะ เกราะ ไอเทม หรือบล็อก",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.count": "จำนวนเส้นของแต่ละชิ้น: ทั้งฟอร์มหรือแต่ละแขนขาที่เลือก",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "กำหนดว่าจะวาดเส้นหรือไม่",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "สีและความทึบของแต่ละเส้นที่ปลายด้านไกล",

@@ -2920,7 +2920,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_g": "צבע התחלה: ירוק",
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_r": "צבע התחלה: אדום",
     "bbs.ui.forms.editors.modifiers.motion_lines.taper": "היצרות",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "\"צבעים משלהם\" משתמש בשני הצבעים כמו שהם. \"ממוצע המרקם\" מכפיל אותם בצבע הממוצע של הצורה.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "\"צבעים משלהם\" משתמש בשני הצבעים כמו שהם. \"ממוצע המרקם\" מכפיל אותם בצבע הממוצע של מה שכל קו יוצא ממנו: האיבר, השריון, הפריט או הבלוק.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.count": "כמה קווים יש לכל חלק: הצורה כולה או כל איבר שנבחר.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "האם הקווים מצוירים.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "הצבע והאטימות של כל קו בקצה הרחוק.",

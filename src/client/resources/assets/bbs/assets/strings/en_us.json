@@ -2920,7 +2920,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_g": "Start color: green",
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_r": "Start color: red",
     "bbs.ui.forms.editors.modifiers.motion_lines.taper": "Taper",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "Own colors uses the two colors as they are. Average of the texture multiplies them by the average color of the form.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "Own colors uses the two colors as they are. Average of the texture multiplies them by the average color of what each line leaves from: the limb, the armor, the item or the block.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.count": "How many lines each piece has: the whole form, or each chosen limb.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "Whether the lines are drawn.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "Color and opacity of each line at its far end.",

@@ -143,7 +143,7 @@ final class ModelFormEquipmentPass
 
             if (elytra)
             {
-                this.elytra.measure(stack, limb, out);
+                this.elytra.measure(stack, target, limb, out);
             }
             else
             {

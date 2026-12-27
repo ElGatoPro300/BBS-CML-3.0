@@ -2920,7 +2920,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_g": "Warna awal: hijau",
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_r": "Warna awal: merah",
     "bbs.ui.forms.editors.modifiers.motion_lines.taper": "Peruncingan",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "Warna sendiri memakai kedua warna apa adanya. Rata-rata tekstur mengalikannya dengan warna rata-rata bentuk.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "Warna sendiri memakai kedua warna apa adanya. Rata-rata tekstur mengalikannya dengan warna rata-rata asal setiap garis: anggota tubuh, zirah, item, atau blok.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.count": "Jumlah garis tiap bagian: seluruh bentuk, atau tiap anggota tubuh yang dipilih.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "Apakah garis digambar.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "Warna dan opasitas tiap garis di ujung jauhnya.",

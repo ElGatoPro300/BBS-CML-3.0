@@ -2920,7 +2920,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_g": "Başlangıç rengi: yeşil",
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_r": "Başlangıç rengi: kırmızı",
     "bbs.ui.forms.editors.modifiers.motion_lines.taper": "İncelme",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "Kendi renkleri iki rengi olduğu gibi kullanır. Dokunun ortalaması onları formun ortalama rengiyle çarpar.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "Kendi renkleri iki rengi olduğu gibi kullanır. Dokunun ortalaması onları her çizginin çıktığı yerin ortalama rengiyle çarpar: uzuv, zırh, eşya veya blok.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.count": "Her parçanın kaç çizgisi olduğu: formun tamamı veya seçilen her uzuv.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "Çizgilerin çizilip çizilmeyeceği.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "Her çizginin uzak ucundaki rengi ve opaklığı.",

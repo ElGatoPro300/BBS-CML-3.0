@@ -4,8 +4,10 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
+import mchorse.bbs_mod.modifiers.geometry.PaintedMatter;
 
 import net.minecraft.client.model.ModelPart;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.model.json.ModelTransformationMode;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
@@ -27,8 +29,17 @@ public final class MobMeasure
 {
     private static MobMeasure active;
 
+    /** What a cube is painted with. */
+    interface Colors
+    {
+        /** @return packed RGB, or -1 when it cannot be told */
+        int of(RenderLayer layer, ModelPart.Cuboid cuboid, int tint);
+    }
+
+    private final Colors colors;
     private final MatrixCache bones = new MatrixCache();
     private final Map<String, List<GeometryPiece.Part>> parts = new HashMap<>();
+    private RenderLayer layer;
 
     /** @return whether what the mob draws now is only being measured */
     public static boolean isActive()
@@ -36,11 +47,14 @@ public final class MobMeasure
         return active != null;
     }
 
-    public static void cuboid(ModelPart part, ModelPart.Cuboid cuboid, MatrixStack.Entry entry)
+    /** @param tint the color its layer gives it */
+    public static void cuboid(ModelPart part, ModelPart.Cuboid cuboid, MatrixStack.Entry entry, int tint)
     {
         String bone = MobPoseRenderContext.limbOf(part);
+        MobMeasure measure = active;
+        RenderLayer layer = measure.layer;
 
-        DrawnParts.cuboid(active.partsOf(bone), bone, cuboid, entry.getPositionMatrix());
+        DrawnParts.cuboid(measure.partsOf(bone), bone, cuboid, entry.getPositionMatrix(), new PaintedMatter(() -> measure.colors.of(layer, cuboid, tint)));
     }
 
     public static void item(LivingEntity holder, ItemStack item, ModelTransformationMode mode, boolean left, MatrixStack stack)
@@ -51,6 +65,17 @@ public final class MobMeasure
     public static void item(LivingEntity holder, ItemStack item, ModelTransformationMode mode, boolean left, MatrixStack stack, List<GeometryPiece.Part> out)
     {
         DrawnParts.item(out, MobPoseRenderContext.limbOf(null), item, holder.getWorld(), holder, mode, left, stack);
+    }
+
+    MobMeasure(Colors colors)
+    {
+        this.colors = colors;
+    }
+
+    /** What is drawn next goes in a layer. */
+    void setLayer(RenderLayer layer)
+    {
+        this.layer = layer;
     }
 
     /** Runs a draw of the mob that is only measured. */

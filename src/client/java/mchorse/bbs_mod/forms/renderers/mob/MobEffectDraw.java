@@ -29,6 +29,7 @@ import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
+import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
@@ -39,11 +40,13 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
 
 import org.joml.Matrix3f;
@@ -267,10 +270,15 @@ public final class MobEffectDraw
     /** The bones of the mob and what is drawn with each one, as a draw would place them; nothing is drawn. */
     public MobMeasure measure(MobDrawSpec draw)
     {
-        MobMeasure measure = new MobMeasure();
+        MobMeasure measure = new MobMeasure((layer, cuboid, tint) -> this.colorOf(draw, layer, cuboid, tint));
         Runnable pass = () -> measure.during(() -> this.withEntityState(draw, measure, () -> MobDispatch.draw(
             this.host.entity(), MobVisualStateApplier.deathDelta(draw.values().visual(), draw.delta()), draw.stack(),
-            (layer) -> DiscardingVertexConsumer.create(), draw.light()
+            (layer) ->
+            {
+                measure.setLayer(layer);
+
+                return DiscardingVertexConsumer.create();
+            }, draw.light()
         )));
 
         if (draw.limbs() == null)
@@ -283,6 +291,17 @@ public final class MobEffectDraw
         }
 
         return measure;
+    }
+
+    /** What is seen on a cube of the mob, with the texture of the form where it takes the place of the one of its layer. */
+    private int colorOf(MobDrawSpec draw, RenderLayer layer, ModelPart.Cuboid cuboid, int tint)
+    {
+        Identifier texture = layer == null ? null : GlintLayers.textureOf(layer).orElse(null);
+        Link own = texture == null ? null : new Link(texture.getNamespace(), texture.getPath());
+        Link shown = draw.texture() != null && (draw.only() == null || draw.only().equals(own)) ? draw.texture() : own;
+        int color = shown == null ? -1 : AverageColors.tinted(AverageColors.cuboid(shown, cuboid, tint), this.host.form().color.get().getRGBColor());
+
+        return color < 0 ? FormUtilsClient.getRenderer(this.host.form()).averageColor() : color;
     }
 
     public void drawMob(MobDrawSpec draw)

@@ -28,8 +28,9 @@ public record GeometryPiece(List<String> bones, List<Part> parts, float weight, 
      * @param box    the box around its faces at rest, in a space of its own
      * @param matrix from that space to the one of the root of the form, as it is posed
      * @param rest   where its points are when its joint does not bend it, or {@code null} for something without one
+     * @param matter what there is in the box, or {@code null} when it is full, and painted as the form is
      */
-    public record Part(String bone, AABB box, Matrix4f matrix, Rest rest)
+    public record Part(String bone, AABB box, Matrix4f matrix, Rest rest, PieceMatter matter)
     {
         /** Takes a point, and the direction the surface faces there ({@code null} when nobody asks), back to where they are at rest, in place and in the space of the box. */
         @FunctionalInterface
@@ -40,7 +41,17 @@ public record GeometryPiece(List<String> bones, List<Part> parts, float weight, 
 
         public Part(String bone, AABB box, Matrix4f matrix)
         {
-            this(bone, box, matrix, null);
+            this(bone, box, matrix, null, null);
+        }
+
+        public Part(String bone, AABB box, Matrix4f matrix, Rest rest)
+        {
+            this(bone, box, matrix, rest, null);
+        }
+
+        public Part of(PieceMatter matter)
+        {
+            return new Part(this.bone, this.box, this.matrix, this.rest, matter);
         }
 
         /** One of the eight corners, in the space of the root. */

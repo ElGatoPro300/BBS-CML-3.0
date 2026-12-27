@@ -145,7 +145,7 @@ public final class ModelFormDrawPipeline
         /* What is worn and held is measured where it is going to be drawn */
         this.captureMatrices(model);
         this.geometry.prepare(
-            model, context, new LimbSkins(model, this.form, this.pose.get())::of,
+            model, context, new LimbSkins(model, this.form, this.pose.get()),
             (bone, out) ->
             {
                 if (context.renderEquipment)

@@ -222,9 +222,15 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
     /** @return the average of what is seen of an image, packed RGB, or -1 when it cannot be read; one made at run time gives the one of the image it is made from */
     public int getAverageColor(Link link)
     {
+        return this.getAverageColor(link, null);
+    }
+
+    /** @param faces what shows the image, for the average of what is seen on them, or {@code null} for all of it */
+    public int getAverageColor(Link link, PaintedFaces faces)
+    {
         Link source = this.persistent(link);
 
-        return source == null ? -1 : this.averages.of(source);
+        return source == null ? -1 : this.averages.of(source, faces);
     }
 
     public Pixels getSourcePixels(Link link)

@@ -2920,7 +2920,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_g": "Початковий колір: зелений",
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_r": "Початковий колір: червоний",
     "bbs.ui.forms.editors.modifiers.motion_lines.taper": "Звуження",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "«Власні кольори» використовує обидва кольори як є. «Середній колір текстури» множить їх на середній колір форми.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "«Власні кольори» використовує обидва кольори як є. «Середній колір текстури» множить їх на середній колір того, звідки виходить кожна лінія: кінцівки, броні, предмета або блока.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.count": "Скільки ліній має кожна частина: уся форма або кожна вибрана кінцівка.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "Чи малюються лінії.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "Колір і непрозорість кожної лінії на дальньому кінці.",

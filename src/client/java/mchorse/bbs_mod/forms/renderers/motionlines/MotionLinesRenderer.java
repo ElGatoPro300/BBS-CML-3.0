@@ -84,8 +84,6 @@ public final class MotionLinesRenderer
             MotionLinesSettings settings = group.settings();
             StripPaint.Limbs limbs = StripPaint.limbsOf(renderer.getForm(), group.entry().layers().included(), true);
             int average = settings.textured() ? renderer.averageColor() : -1;
-            int start = average < 0 ? settings.startColor() : StripDraw.tinted(settings.startColor(), 1F, Colors.opaque(average));
-            int end = average < 0 ? settings.endColor() : StripDraw.tinted(settings.endColor(), 1F, Colors.opaque(average));
             int light = settings.luminous() ? LightmapTextureManager.MAX_LIGHT_COORDINATE : context.light;
             List<Painted> meshes = new ArrayList<>();
             ColorBounds bounds = null;
@@ -94,7 +92,7 @@ public final class MotionLinesRenderer
             for (Map.Entry<String, List<MotionLine>> entry : byLimb(group.lines(), limbs).entrySet())
             {
                 StripPaint paint = limbs.paint(entry.getKey());
-                Mesh mesh = mesh(settings, entry.getValue(), root, eye, start, end, paint.alpha(1F), context.color, light, faintest);
+                Mesh mesh = mesh(settings, entry.getValue(), root, eye, average, paint.alpha(1F), context.color, light, faintest);
 
                 if (mesh.strip().size() > 0)
                 {
@@ -176,11 +174,18 @@ public final class MotionLinesRenderer
         paint.draw(mesh.strip(), StripDraw.white(), mesh.matrix(), light, opacity, bounds, program, true);
     }
 
+    /** @param average packed RGB, or -1 for none */
+    private static int painted(int color, int average)
+    {
+        return average < 0 ? color : StripDraw.tinted(color, 1F, Colors.opaque(average));
+    }
+
     /**
+     * @param average  the color of the form, for the lines that leave from something painted as it is, or -1
      * @param opacity  what the effects that reach them leave of their opacity
      * @param faintest what has less opacity than this is left out, 0 to 255
      */
-    private static Mesh mesh(MotionLinesSettings settings, List<MotionLine> lines, Matrix4f root, Eye eye, int start, int end, float opacity, int tint, int light, int faintest)
+    private static Mesh mesh(MotionLinesSettings settings, List<MotionLine> lines, Matrix4f root, Eye eye, int average, float opacity, int tint, int light, int faintest)
     {
         RenderStrip strip = new RenderStrip();
         Vector3f point = new Vector3f();
@@ -195,6 +200,9 @@ public final class MotionLinesRenderer
         for (MotionLine line : lines)
         {
             float length = 0F;
+            int from = !settings.textured() ? -1 : line.color() == null ? average : line.color().getAsInt();
+            int start = painted(settings.startColor(), from);
+            int end = painted(settings.endColor(), from);
 
             strip.cut();
 

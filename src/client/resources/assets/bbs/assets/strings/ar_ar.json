@@ -2920,7 +2920,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_g": "لون البداية: أخضر",
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_r": "لون البداية: أحمر",
     "bbs.ui.forms.editors.modifiers.motion_lines.taper": "الاستدقاق",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "«ألوان خاصة» يستخدم اللونين كما هما. «متوسط الخامة» يضربهما في متوسط لون الشكل.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "«ألوان خاصة» يستخدم اللونين كما هما. «متوسط الخامة» يضربهما في متوسط لون ما يخرج منه كل خط: الطرف أو الدرع أو العنصر أو الكتلة.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.count": "عدد خطوط كل قطعة: الشكل كله أو كل طرف مختار.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "هل تُرسم الخطوط.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "لون كل خط وعتامته عند طرفه البعيد.",

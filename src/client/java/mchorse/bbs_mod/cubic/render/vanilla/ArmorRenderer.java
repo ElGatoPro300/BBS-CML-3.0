@@ -4,12 +4,14 @@ import mchorse.bbs_mod.client.rendering.armor.ArmorPiece;
 import mchorse.bbs_mod.cubic.bend.BendStrips;
 import mchorse.bbs_mod.cubic.model.ArmorType;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.rendering.armor.ArmorTrimShells;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
 
 import net.minecraft.client.model.ModelPart;
@@ -184,8 +186,19 @@ public class ArmorRenderer
 
         if (itemStack != null && itemStack.getItem() instanceof ArmorItem armorItem && armorItem.getSlotType() == type.slot)
         {
-            DrawnParts.cuboids(out, limb, this.getRestPart(this.getModel(type.slot), type), matrices);
+            DrawnParts.cuboids(out, limb, this.getRestPart(this.getModel(type.slot), type), matrices, (cuboid) -> this.colorOf(itemStack, armorItem, this.usesInnerModel(type.slot), cuboid));
         }
+    }
+
+    /** What is seen on a cube of a piece, without its trim. */
+    private int colorOf(ItemStack stack, ArmorItem item, boolean leggings, ModelPart.Cuboid cuboid)
+    {
+        DyedColorComponent dyed = stack.get(DataComponentTypes.DYED_COLOR);
+        Identifier base = this.getArmorTexture(item, leggings, null);
+
+        return dyed == null ? AverageColors.cuboid(base, cuboid, Colors.WHITE) : AverageColors.together(
+            new int[] {AverageColors.cuboid(base, cuboid, dyed.rgb()), AverageColors.cuboid(this.getArmorTexture(item, leggings, "overlay"), cuboid, Colors.WHITE)}, new float[] {1F, 1F}
+        );
     }
 
     /** The part of a slot, where the slot of the model says and not where the game would pose it. */

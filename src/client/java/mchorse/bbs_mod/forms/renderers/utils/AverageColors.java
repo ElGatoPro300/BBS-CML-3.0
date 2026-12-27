@@ -1,24 +1,29 @@
 package mchorse.bbs_mod.forms.renderers.utils;
 
+import mchorse.bbs_mod.graphics.texture.tween.PaintedFaces;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
+import mchorse.bbs_mod.mixin.client.ModelPartCuboidAccessor;
 import mchorse.bbs_mod.mixin.client.SpriteContentsAccessor;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.block.BlockState;
 import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 
+import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.color.item.ItemColorProvider;
+import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.model.BakedModel;
 import net.minecraft.client.render.model.BakedQuad;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.texture.Sprite;
 import net.minecraft.client.texture.SpriteContents;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.random.Random;
+import net.minecraft.world.BlockRenderView;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -29,6 +34,7 @@ public final class AverageColors
 {
     /** The sprites are made again when the resources are loaded. */
     private static final Map<SpriteContents, Integer> SPRITES = new WeakHashMap<>();
+    private static final Map<ModelPart.Cuboid, PaintedFaces> CUBOIDS = new WeakHashMap<>();
     private static final int WHITE = 0xFFFFFF;
 
     /** Some colors that are mixed, each by how much there is of it. */
@@ -65,6 +71,41 @@ public final class AverageColors
         return texture == null ? -1 : tinted(TextureTweenManager.get().getAverageColor(texture), tint.getRGBColor());
     }
 
+    /** @param tint packed RGB */
+    public static int faces(Link texture, PaintedFaces faces, int tint)
+    {
+        return texture == null ? -1 : tinted(TextureTweenManager.get().getAverageColor(texture, faces), tint);
+    }
+
+    /** What is seen on a cube of a model of the game. */
+    public static int cuboid(Identifier texture, ModelPart.Cuboid cuboid, int tint)
+    {
+        return cuboid(new Link(texture.getNamespace(), texture.getPath()), cuboid, tint);
+    }
+
+    public static int cuboid(Link texture, ModelPart.Cuboid cuboid, int tint)
+    {
+        return faces(texture, CUBOIDS.computeIfAbsent(cuboid, AverageColors::facesOf), tint);
+    }
+
+    /**
+     * What is seen on several groups of faces.
+     *
+     * @param colors the average of each one, or -1
+     * @param areas  how big each one is
+     */
+    public static int together(int[] colors, float[] areas)
+    {
+        Mix mix = new Mix();
+
+        for (int i = 0; i < colors.length; i++)
+        {
+            mix.add(colors[i], areas[i]);
+        }
+
+        return mix.color();
+    }
+
     public static int item(ItemStack stack, Color tint)
     {
         if (stack.isEmpty())
@@ -82,7 +123,15 @@ public final class AverageColors
     {
         MinecraftClient client = MinecraftClient.getInstance();
 
-        return tinted(model(client.getBlockRenderManager().getModel(state), state, (index) -> client.getBlockColors().getColor(state, client.world, client.player == null ? BlockPos.ORIGIN : client.player.getBlockPos(), index)), tint.getRGBColor());
+        return tinted(block(state, client.world, client.player == null ? BlockPos.ORIGIN : client.player.getBlockPos()), tint.getRGBColor());
+    }
+
+    /** @param world where the block is, for the ones that take a color from there */
+    public static int block(BlockState state, BlockRenderView world, BlockPos pos)
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        return model(client.getBlockRenderManager().getModel(state), state, (index) -> client.getBlockColors().getColor(state, world, pos, index));
     }
 
     /** @param blocks how many there are of each one */
@@ -103,6 +152,31 @@ public final class AverageColors
         }
 
         return (rgb >> 16 & 0xFF) * (tint >> 16 & 0xFF) / 0xFF << 16 | (rgb >> 8 & 0xFF) * (tint >> 8 & 0xFF) / 0xFF << 8 | (rgb & 0xFF) * (tint & 0xFF) / 0xFF;
+    }
+
+    private static PaintedFaces facesOf(ModelPart.Cuboid cuboid)
+    {
+        ModelPart.Quad[] quads = ((ModelPartCuboidAccessor) cuboid).bbs$sides();
+        float[] positions = new float[quads.length * 18];
+        float[] uvs = new float[quads.length * 12];
+        int at = 0;
+
+        for (ModelPart.Quad quad : quads)
+        {
+            for (int corner : new int[] {0, 1, 2, 0, 2, 3})
+            {
+                ModelPart.Vertex vertex = quad.vertices[corner];
+
+                positions[at * 3] = vertex.pos.x;
+                positions[at * 3 + 1] = vertex.pos.y;
+                positions[at * 3 + 2] = vertex.pos.z;
+                uvs[at * 2] = vertex.u;
+                uvs[at * 2 + 1] = vertex.v;
+                at += 1;
+            }
+        }
+
+        return new PaintedFaces(positions, uvs);
     }
 
     private static int itemTint(ItemStack stack, int index)

@@ -2920,7 +2920,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_g": "Kezdő szín: zöld",
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_r": "Kezdő szín: piros",
     "bbs.ui.forms.editors.modifiers.motion_lines.taper": "Elvékonyodás",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "A Saját színek változatlanul használja a két színt. A textúra átlaga megszorozza őket az alak átlagos színével.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "A Saját színek változatlanul használja a két színt. A textúra átlaga megszorozza őket annak az átlagos színével, amiből az egyes vonalak indulnak: a végtag, a páncél, a tárgy vagy a blokk.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.count": "Hány vonala van minden darabnak: a teljes alaknak vagy minden kiválasztott végtagnak.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "Megrajzolja-e a vonalakat.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "Minden vonal színe és átlátszatlansága a távoli végén.",

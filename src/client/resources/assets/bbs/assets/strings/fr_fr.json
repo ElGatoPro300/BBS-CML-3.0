@@ -2920,7 +2920,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_g": "Couleur de début : vert",
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_r": "Couleur de début : rouge",
     "bbs.ui.forms.editors.modifiers.motion_lines.taper": "Effilement",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "Couleurs propres utilise les deux couleurs telles quelles. Moyenne de la texture les multiplie par la couleur moyenne de la forme.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "Couleurs propres utilise les deux couleurs telles quelles. Moyenne de la texture les multiplie par la couleur moyenne de ce dont part chaque ligne : le membre, l'armure, l'objet ou le bloc.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.count": "Nombre de lignes de chaque pièce : la forme entière ou chaque membre choisi.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "Si les lignes sont dessinées.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "Couleur et opacité de chaque ligne à son extrémité.",

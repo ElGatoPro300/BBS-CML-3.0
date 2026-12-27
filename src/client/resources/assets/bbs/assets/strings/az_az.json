@@ -2920,7 +2920,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_g": "Başlanğıc rəngi: yaşıl",
     "bbs.ui.forms.editors.modifiers.motion_lines.start_color_r": "Başlanğıc rəngi: qırmızı",
     "bbs.ui.forms.editors.modifiers.motion_lines.taper": "İncəlmə",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "Öz rəngləri iki rəngi olduğu kimi işlədir. Teksturanın ortalaması onları formanın orta rənginə vurur.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.color_source": "Öz rəngləri iki rəngi olduğu kimi işlədir. Teksturanın ortalaması onları hər xəttin çıxdığı yerin orta rənginə vurur: əzanın, zirehin, əşyanın və ya blokun.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.count": "Hər parçanın neçə xətti var: bütün forma və ya seçilmiş hər əza.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "Xətlərin çəkilib-çəkilmədiyi.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "Hər xəttin uzaq ucundakı rəngi və qeyri-şəffaflığı.",

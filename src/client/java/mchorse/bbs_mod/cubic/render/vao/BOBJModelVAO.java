@@ -12,6 +12,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
+import mchorse.bbs_mod.graphics.texture.tween.PaintedFaces;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
@@ -43,10 +44,12 @@ import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL30;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.UnaryOperator;
+import java.util.stream.IntStream;
 
 public class BOBJModelVAO
 {
@@ -96,6 +99,7 @@ public class BOBJModelVAO
     /* The bones a draw is restricted to (the back faces a camera inside them sees), and the rest-pose box of every bone */
     private boolean[] boneFilter;
     private float[] boneBoxes;
+    private final Map<Integer, PaintedFaces> paintedFaces = new HashMap<>();
     /* The vertices the pass that is running draws */
     private int passFirst;
     private int passEnd;
@@ -523,6 +527,43 @@ public class BOBJModelVAO
             : AABB.fromTwoPoints(boxes[box], boxes[box + 1], boxes[box + 2], boxes[box + 3], boxes[box + 4], boxes[box + 5]);
     }
 
+    /** @return the bone that moves a vertex the most, or -1 */
+    private int mainBone(int vertex)
+    {
+        int main = -1;
+        float best = 0F;
+
+        for (int slot = vertex * BOBJVertexAlpha.SLOTS; slot < vertex * BOBJVertexAlpha.SLOTS + BOBJVertexAlpha.SLOTS; slot++)
+        {
+            if (this.data.weightData[slot] > best)
+            {
+                best = this.data.weightData[slot];
+                main = this.data.boneIndexData[slot];
+            }
+        }
+
+        return main;
+    }
+
+    /** @return the faces of the mesh that go with a bone, at rest, with where they are on their image: always the same ones */
+    public PaintedFaces getPaintedFaces(int bone)
+    {
+        return this.paintedFaces.computeIfAbsent(bone, (key) ->
+        {
+            int[] corners = IntStream.range(0, this.count / 3).filter((face) -> this.mainBone(face * 3) == key).flatMap((face) -> IntStream.range(face * 3, face * 3 + 3)).toArray();
+            float[] positions = new float[corners.length * 3];
+            float[] uvs = new float[corners.length * 2];
+
+            for (int i = 0; i < corners.length; i++)
+            {
+                System.arraycopy(this.data.posData, corners[i] * 3, positions, i * 3, 3);
+                System.arraycopy(this.data.texData, corners[i] * 2, uvs, i * 2, 2);
+            }
+
+            return new PaintedFaces(positions, uvs);
+        });
+    }
+
     private float[] boneBoxes()
     {
         if (this.boneBoxes == null)
@@ -550,17 +591,7 @@ public class BOBJModelVAO
 
         for (int vertex = 0; vertex < this.count; vertex++)
         {
-            int dominant = -1;
-            float best = 0F;
-
-            for (int slot = vertex * BOBJVertexAlpha.SLOTS; slot < vertex * BOBJVertexAlpha.SLOTS + BOBJVertexAlpha.SLOTS; slot++)
-            {
-                if (this.data.weightData[slot] > best)
-                {
-                    best = this.data.weightData[slot];
-                    dominant = this.data.boneIndexData[slot];
-                }
-            }
+            int dominant = this.mainBone(vertex);
 
             if (dominant < 0 || dominant >= bones)
             {

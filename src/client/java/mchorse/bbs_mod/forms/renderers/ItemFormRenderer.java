@@ -89,7 +89,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
         ModelTransformationMode mode = this.form.modelTransform.get();
 
         stack.peek().getPositionMatrix().set(root);
-        DrawnParts.item(out, bone, this.stateAdapter.prepareStack(this.form), MinecraftClient.getInstance().world, null, mode, false, stack);
+        DrawnParts.item(out, bone, this.stateAdapter.prepareStack(this.form), MinecraftClient.getInstance().world, null, mode, false, stack, null);
     }
 
     @Override
