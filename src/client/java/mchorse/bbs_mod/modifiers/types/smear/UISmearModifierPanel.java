@@ -133,7 +133,7 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
                 this.syncRows();
             }
         });
-        this.copies.limit(0D, 1000D, true);
+        this.copies.limit(0D, 1000D, true).withoutSlider();
         this.copies.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_COPIES_TOOLTIP);
         this.copyDelay = this.number("copy_delay", (smear) -> smear.copyDelay).limit(0D);
         this.copyOpacity = this.number("copy_opacity", (smear) -> smear.copyOpacity).limit(0D, 1D);

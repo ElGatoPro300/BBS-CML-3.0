@@ -47,7 +47,7 @@ final class UISmearCopiesOverlayPanel extends UIOverlayPanel
         this.callback = callback;
         /* What hangs from a marked bone goes along with it, and comes back when it is applied */
         this.chooser = new ModifierLimbChooser(form, ModifierLimbTreeFiller.outermost(form, edit.limbs()), () -> {});
-        this.copies.limit(1D, MAX_COPIES, true);
+        this.copies.limit(1D, MAX_COPIES, true).withoutSlider();
         this.copies.setValue(edit.copies());
         this.separation.limit(0D);
         this.separation.setValue(edit.separation());

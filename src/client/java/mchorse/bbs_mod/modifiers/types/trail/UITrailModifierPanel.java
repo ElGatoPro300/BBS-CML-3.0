@@ -256,7 +256,7 @@ public class UITrailModifierPanel extends UIModifierPanel
     /** The limits, tips and key markers of the controls the constructor made. */
     private void configureControls()
     {
-        this.copies.limit(0D, 1000D).integer();
+        this.copies.limit(0D, 1000D).integer().withoutSlider();
         this.copies.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_COPIES_TOOLTIP, Direction.BOTTOM);
         this.spacing.option(Icons.TIME, UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SPACING_TIME);
         this.spacing.option(Icons.SCALE, UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SPACING_DISTANCE);
