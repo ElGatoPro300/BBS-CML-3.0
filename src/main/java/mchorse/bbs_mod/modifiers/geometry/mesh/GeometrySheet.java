@@ -6,6 +6,7 @@ import org.joml.Vector3f;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.ToIntBiFunction;
+import java.util.function.ToIntFunction;
 
 /**
  * Something that is flat, or was once (an image, a text, the surface of a fluid), as a grid of points: it says where each place of its plane is now. Whatever is
@@ -41,6 +42,8 @@ public final class GeometrySheet
     private final float stretchY;
     /** The same grid before it was moved, or {@code null} when it was not. */
     private GeometrySheet before;
+    /** What its cells are left out by, or {@code null}. */
+    private SheetBlocks blocks;
 
     /** Takes what a quad of the plane is now, one quad at a time. */
     @FunctionalInterface
@@ -107,7 +110,7 @@ public final class GeometrySheet
     }
 
     /** @return the cell a place is in: the first or the last one for what is out of the grid */
-    private static int cell(float[] lines, float at)
+    static int cell(float[] lines, float at)
     {
         int low = 0;
         int high = lines.length - 2;
@@ -220,14 +223,73 @@ public final class GeometrySheet
         GeometrySheet rest = new GeometrySheet(xs, ys, points, normals);
         boolean[] kept = holes == null ? null : kept(xs, ys, holes.xs(), holes.ys(), holes.kept());
 
+        SheetBlocks blocks = holes == null ? null : this.blocks(deform, asked, whole, behind);
+
         if (!deform.moves())
         {
-            return new GeometrySheet(xs, ys, points, normals, kept, 1F, 1F).after(rest);
+            return new GeometrySheet(xs, ys, points, normals, kept, 1F, 1F).after(rest, blocks);
         }
 
         float[] moved = GeometryDriver.move(deform.body().bone(), points, deform);
 
-        return new GeometrySheet(xs, ys, moved, rest.turned(moved), kept, rest.stretched(moved, true), rest.stretched(moved, false)).after(rest);
+        return new GeometrySheet(xs, ys, moved, rest.turned(moved), kept, rest.stretched(moved, true), rest.stretched(moved, false)).after(rest, blocks);
+    }
+
+    /** @return the same with nothing left out, for who draws it with its {@link #picture}. It is this one when nothing else is done to it */
+    public GeometrySheet shaped(BoneDeform deform)
+    {
+        BoneDeform shape = deform.shape();
+
+        return shape == null || !shape.moves() ? this : this.moved(shape, true, false);
+    }
+
+    /**
+     * @param known keeps the ones of the form
+     * @return what {@link #moved} would leave out, told apart, or {@code null} when that is nothing or cannot be told
+     */
+    public SheetPicture picture(BoneDeform deform, boolean whole, boolean behind, HolePictures known)
+    {
+        HoleOrder order = this.isFlat() ? null : HoleOrder.of(deform);
+
+        if (order == null)
+        {
+            return null;
+        }
+
+        boolean stuck = order.isStuck();
+        int most = stuck ? CarriedDeform.FINE : GeometryMesh.MAX_PARTS;
+        int[] blocks = fewer(this.blocks(deform, order::blocks, whole && !stuck, true, most), this.blocks(deform, order::blocks, whole && !stuck, false, most));
+
+        if (blocks[0] == 0 || blocks[1] == 0)
+        {
+            return null;
+        }
+
+        GeometryKey key = new GeometryKey().add(order.key()).add(blocks[0]).add(blocks[1]).add(behind);
+
+        for (float[] values : new float[][] {this.xs, this.ys, this.points})
+        {
+            key.add(Arrays.hashCode(values));
+        }
+
+        SheetBlocks grid = new SheetBlocks(this, deform.body().bone(), ends(this.xs, blocks[0]), ends(this.ys, blocks[1]), behind);
+        HolePicture picture = known.get(key, () -> HolePicture.ofGrid(blocks[0], blocks[1], grid::get, order));
+
+        return picture == null ? null : new SheetPicture(picture, order, this.xs[0], this.ys[0], this.xs[this.xs.length - 1] - this.xs[0], this.ys[this.ys.length - 1] - this.ys[0]);
+    }
+
+    /** They grow until there are not too many. */
+    private static int[] fewer(int across, int down)
+    {
+        int cells = GeometryDetail.cells(MAX_CELLS);
+
+        while ((long) across * down > cells)
+        {
+            across = (across + 1) / 2;
+            down = (down + 1) / 2;
+        }
+
+        return new int[] {across, down};
     }
 
     /** @return where the lines of the grid have to be along both sides, for some number of cuts of each edge */
@@ -267,26 +329,28 @@ public final class GeometrySheet
 
     private SheetHoles holes(BoneDeform deform, List<MeshDeform> asked, boolean whole, boolean behind)
     {
-        int across = this.blocks(deform, asked, whole, true);
-        int down = this.blocks(deform, asked, whole, false);
-        int cells = GeometryDetail.cells(MAX_CELLS);
+        SheetBlocks blocks = this.blocks(deform, asked, whole, behind);
 
-        while ((long) across * down > cells)
-        {
-            across = (across + 1) / 2;
-            down = (down + 1) / 2;
-        }
+        return SheetHoles.of(blocks.xs(), blocks.ys(), chosen(deform, asked, blocks));
+    }
 
+    private SheetBlocks blocks(BoneDeform deform, List<MeshDeform> asked, boolean whole, boolean behind)
+    {
+        ToIntFunction<GeometryEdge> along = (edge) -> asked.stream().filter(MeshDeform::choosesBlocks).mapToInt((each) -> each.blocks(edge)).max().orElse(0);
+        int[] blocks = fewer(this.blocks(deform, along, whole, true, GeometryMesh.MAX_PARTS), this.blocks(deform, along, whole, false, GeometryMesh.MAX_PARTS));
+        int across = blocks[0];
+        int down = blocks[1];
         float[][] parts = across > 0 && down > 0 ? null : this.lines(deform, asked, (each, edge) -> each.cuts(edge, deform));
         float[] xs = across > 0 ? ends(this.xs, across) : parts[0];
         float[] ys = down > 0 ? ends(this.ys, down) : parts[1];
 
-        return SheetHoles.of(xs, ys, this.chosen(deform, asked, xs, ys, behind));
+        return new SheetBlocks(this, deform.body().bone(), xs, ys, behind);
     }
 
-    private GeometrySheet after(GeometrySheet before)
+    private GeometrySheet after(GeometrySheet before, SheetBlocks blocks)
     {
         this.before = before;
+        this.blocks = blocks;
 
         return this;
     }
@@ -314,9 +378,11 @@ public final class GeometrySheet
         float[] rest = new float[moved.length];
         int[] sources = new int[cells * 2];
         boolean[] drawn = new boolean[sources.length];
+        GeometryBlock[] blocks = this.blocks == null ? null : new GeometryBlock[sources.length];
 
         for (int cell = 0; cell < cells; cell++)
         {
+            GeometryBlock block = blocks == null ? null : this.blocks.at(mix(this.xs[cell % columns], this.xs[cell % columns + 1], 0.5F), mix(this.ys[cell / columns], this.ys[cell / columns + 1], 0.5F));
             int first = cell / columns * this.xs.length + cell % columns;
             int next = first + this.xs.length;
             int[] corners = across ? new int[] {first, first + 1, next, first + 1, next + 1, next} : new int[] {first, first + 1, next + 1, first, next + 1, next};
@@ -332,10 +398,15 @@ public final class GeometrySheet
                 /* Each triangle by itself, as the surface can be curved */
                 sources[i] = i;
                 drawn[i] = this.kept == null || this.kept[cell];
+
+                if (blocks != null)
+                {
+                    blocks[i] = block;
+                }
             }
         }
 
-        return DeformedMesh.surface(moved, rest, sources, drawn);
+        return DeformedMesh.surface(moved, rest, sources, this.kept == null ? null : drawn, blocks);
     }
 
     /** @return the normals once the points are somewhere else: each one turns as the surface does around it */
@@ -447,7 +518,7 @@ public final class GeometrySheet
         return Arrays.copyOf(parts, count + 1);
     }
 
-    private static float mix(float a, float b, float part)
+    static float mix(float a, float b, float part)
     {
         return a * (1F - part) + b * part;
     }
@@ -470,8 +541,12 @@ public final class GeometrySheet
         return Math.min(cuts <= 1 ? 1 : Integer.highestOneBit(cuts - 1) * 2, most);
     }
 
-    /** @return how many blocks there are along a side, or 0 when each cell is one */
-    private int blocks(BoneDeform deform, List<MeshDeform> asked, boolean whole, boolean x)
+    /**
+     * @param along how many there are along an edge
+     * @param most  the most of them in one block of length
+     * @return how many blocks there are along a side, or 0 when each cell is one
+     */
+    private int blocks(BoneDeform deform, ToIntFunction<GeometryEdge> along, boolean whole, boolean x, int most)
     {
         float[] lines = x ? this.xs : this.ys;
         float length = 0F;
@@ -485,14 +560,8 @@ public final class GeometrySheet
         float times = whole ? 1F : Math.max(1F, length);
         GeometryEdge edge = this.edge(deform, lines[0], mix(lines[0], lines[lines.length - 1], 1F / times), this.across(x)[1], x);
         GeometryEdge asks = new GeometryEdge(edge.boneA(), edge.boneB(), edge.a(), edge.b(), edge.length(), length / times * GeometryEdge.TEXELS);
-        int blocks = 0;
 
-        for (MeshDeform each : asked)
-        {
-            blocks = Math.max(blocks, each.choosesBlocks() ? Math.min(each.blocks(asks), GeometryMesh.MAX_PARTS) : 0);
-        }
-
-        return Math.min(GeometryDetail.cells(MAX_CELLS), Math.round(blocks * times));
+        return Math.min(GeometryDetail.cells(MAX_CELLS), Math.round(Math.min(along.applyAsInt(asks), most) * times));
     }
 
     /** @return where each one of some equal parts of a side starts, and where the last one ends */
@@ -508,23 +577,14 @@ public final class GeometrySheet
         return ends;
     }
 
-    /** @return whether each cell of a grid is drawn, by what is in the middle of it */
-    private boolean[] chosen(BoneDeform deform, List<MeshDeform> asked, float[] xs, float[] ys, boolean behind)
+    /** @return whether each block is drawn */
+    private static boolean[] chosen(BoneDeform deform, List<MeshDeform> asked, SheetBlocks blocks)
     {
-        int columns = xs.length - 1;
-        boolean[] chosen = new boolean[columns * (ys.length - 1)];
-        Vector3f centre = new Vector3f();
-        Vector3f normal = new Vector3f();
+        boolean[] chosen = new boolean[blocks.count()];
 
         for (int i = 0; i < chosen.length; i++)
         {
-            int row = i / columns;
-            int column = i % columns;
-
-            this.at(mix(xs[column], xs[column + 1], 0.5F), mix(ys[row], ys[row + 1], 0.5F), centre, normal);
-            normal.mul(behind ? -1F : 1F);
-
-            GeometryBlock block = new GeometryBlock(deform.body().bone(), 0, 0, row, column, centre, normal);
+            GeometryBlock block = blocks.get(i);
 
             chosen[i] = asked.stream().allMatch((each) -> !each.choosesBlocks() || each.keeps(block, deform));
         }

@@ -17,7 +17,7 @@ public final class HoleSources
 {
     /** The names the attributes have in the programs. */
     static final String OVERLAY = "UV1";
-    private static final String LIGHT = "UV2";
+    static final String LIGHT = "UV2";
     /** What Iris makes of a shader pack is full of names of its own; it is patched where its other stages are known. */
     private static final String IRIS = "iris_";
 

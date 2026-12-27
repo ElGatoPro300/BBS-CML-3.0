@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.utils;
 
+import mchorse.bbs_mod.client.rendering.holes.HoleTextures;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.utils.CurvedPlaneGeometry;
@@ -9,12 +11,16 @@ import mchorse.bbs_mod.modifiers.geometry.ShapedStack;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySheet;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HolePictures;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SheetHoles;
+import mchorse.bbs_mod.modifiers.geometry.mesh.SheetPicture;
 
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+
+import java.util.function.Supplier;
 
 /**
  * What a flat form is drawn on: a rectangle, with the curve of a billboard and what the geometry modifiers do to it. The image, its glint and both outlines are
@@ -41,6 +47,11 @@ public final class FlatMesh
     private final float stretchX;
     private final float stretchY;
     private final float stretchZ;
+    /** What is left out of it when it is drawn, or {@code null}, and the same with that cut. */
+    private SheetPicture picture;
+    private Holes holes;
+    private Supplier<FlatMesh> cutter;
+    private FlatMesh cut;
 
     /**
      * @param stack  where it is drawn, with what a geometry modifier does to all of it alike
@@ -52,30 +63,68 @@ public final class FlatMesh
     {
         Matrix4f matrix = stack.peek().getPositionMatrix();
 
-        return new FlatMesh(matrix, ShapedStack.stretchOf(stack), within(matrix), quadXY, uvXY, curve, true, false, holes());
+        return new FlatMesh(matrix, ShapedStack.stretchOf(stack), within(matrix), quadXY, uvXY, curve, true, false, known());
     }
 
     /** The same for the image a form is, and not for its outline: what is stuck to the form is stuck to it. */
     public static FlatMesh ofForm(MatrixStack stack, float[] quadXY, float[] uvXY, CurvedPlaneGeometry.CurveConfig curve)
     {
-        FlatMesh mesh = of(stack, quadXY, uvXY, curve);
+        Matrix4f matrix = stack.peek().getPositionMatrix();
         GeometryStream stream = FormUtilsClient.getProvider().getStream();
-        BoneDeform deform = within(stack.peek().getPositionMatrix());
+        BoneDeform deform = within(matrix);
 
-        if (deform != null)
+        if (deform == null)
         {
-            stream.note(FlatMesh.class, (surface) ->
-            {
-                DeformedMesh faces = mesh.sheet.faces();
-
-                if (faces != null)
-                {
-                    surface.add(faces, deform.toRoot());
-                }
-            });
+            return of(stack, quadXY, uvXY, curve);
         }
 
+        Matrix4f stretch = ShapedStack.stretchOf(stack);
+        Matrix4f placed = new Matrix4f(matrix);
+        FlatMesh holed = !stream.leavesOut() ? null : holed(matrix, stretch, deform, quadXY, uvXY, curve, stream.pictures());
+        SheetHoles.Known known = stream.holes();
+        Supplier<FlatMesh> cutter = () -> new FlatMesh(placed, stretch, deform, quadXY, uvXY, curve, true, false, known);
+        FlatMesh mesh = holed == null ? cutter.get() : holed;
+
+        if (holed != null)
+        {
+            holed.cutter = cutter;
+        }
+
+        stream.note(FlatMesh.class, (surface) ->
+        {
+            DeformedMesh faces = mesh.cut().sheet.faces();
+
+            if (faces != null)
+            {
+                surface.add(faces, deform.toRoot());
+            }
+        });
+
         return mesh;
+    }
+
+    /** @return the image with what it loses told apart, or {@code null} when it loses nothing, or that cannot be told */
+    private static FlatMesh holed(Matrix4f matrix, Matrix4f stretch, BoneDeform deform, float[] quadXY, float[] uvXY, CurvedPlaneGeometry.CurveConfig curve, HolePictures known)
+    {
+        GeometrySheet rest = rest(quadXY, uvXY, curve);
+        SheetPicture picture = rest.picture(deform, true, false, known);
+
+        if (picture == null)
+        {
+            return null;
+        }
+
+        FlatMesh mesh = new FlatMesh(matrix, stretch, quadXY, uvXY, rest.shaped(deform));
+
+        mesh.picture = picture;
+        mesh.holes = new Holes(HoleTextures.of(picture.picture()), picture.amounts());
+
+        return mesh;
+    }
+
+    private static GeometrySheet rest(float[] quadXY, float[] uvXY, CurvedPlaneGeometry.CurveConfig curve)
+    {
+        return curve != null && curve.isCurved() ? curved(quadXY, uvXY, curve) : straight(quadXY);
     }
 
     /** The same for what a text is on, in pixels of the font: it is not one image, so its blocks are as small as the ones of each letter. */
@@ -84,10 +133,10 @@ public final class FlatMesh
         Matrix4f matrix = stack.peek().getPositionMatrix();
         float[] quadXY = {x, y, x + width, y, x, y + height, x + width, y + height};
 
-        return new FlatMesh(matrix, ShapedStack.stretchOf(stack), within(matrix), quadXY, new float[quadXY.length], null, false, false, holes());
+        return new FlatMesh(matrix, ShapedStack.stretchOf(stack), within(matrix), quadXY, new float[quadXY.length], null, false, false, known());
     }
 
-    private static SheetHoles.Known holes()
+    private static SheetHoles.Known known()
     {
         GeometryStream stream = FormUtilsClient.getProvider().getStream();
 
@@ -117,18 +166,27 @@ public final class FlatMesh
         Matrix4f matrix, Matrix4f stretch, BoneDeform deform, float[] quadXY, float[] uvXY, CurvedPlaneGeometry.CurveConfig curve, boolean whole, boolean behind, SheetHoles.Known known
     )
     {
+        this(matrix, stretch, quadXY, uvXY, sheetOf(deform, quadXY, uvXY, curve, whole, behind, known));
+    }
+
+    private FlatMesh(Matrix4f matrix, Matrix4f stretch, float[] quadXY, float[] uvXY, GeometrySheet sheet)
+    {
         this.quadXY = quadXY;
         this.uvXY = uvXY;
-
-        GeometrySheet rest = curve != null && curve.isCurved() ? curved(quadXY, uvXY, curve) : deform == null ? GeometrySheet.FLAT : straight(quadXY);
-
-        this.sheet = deform == null || rest.isFlat() ? rest : rest.moved(deform, whole, behind, known);
+        this.sheet = sheet;
 
         Vector3f stretched = stretch == null ? new Vector3f(1F) : stretched(new Matrix4f(stretch).invert().mul(matrix), matrix);
 
         this.stretchX = step(stretched.x * this.sheet.stretchX());
         this.stretchY = step(stretched.y * this.sheet.stretchY());
         this.stretchZ = Math.max(LEAST_STRETCH, stretched.z);
+    }
+
+    private static GeometrySheet sheetOf(BoneDeform deform, float[] quadXY, float[] uvXY, CurvedPlaneGeometry.CurveConfig curve, boolean whole, boolean behind, SheetHoles.Known known)
+    {
+        GeometrySheet rest = deform == null && (curve == null || !curve.isCurved()) ? GeometrySheet.FLAT : rest(quadXY, uvXY, curve);
+
+        return deform == null || rest.isFlat() ? rest : rest.moved(deform, whole, behind, known);
     }
 
     private static GeometrySheet straight(float[] quadXY)
@@ -251,6 +309,31 @@ public final class FlatMesh
     public float[] uvXY()
     {
         return this.uvXY;
+    }
+
+    /** What is left out of it by who draws it with a program that knows of them, or {@code null}. Who does not has to draw the one that is {@link #cut}. */
+    public Holes holes()
+    {
+        return this.holes;
+    }
+
+    /** @return where a place of the rectangle is on the picture of the holes */
+    public int spot(float x, float y)
+    {
+        return this.picture.spot(x, y);
+    }
+
+    /** @return the same with nothing to leave out: what is lost is not in it */
+    public FlatMesh cut()
+    {
+        if (this.cutter == null)
+        {
+            return this;
+        }
+
+        this.cut = this.cut == null ? this.cutter.get() : this.cut;
+
+        return this.cut;
     }
 
     public GeometrySheet sheet()

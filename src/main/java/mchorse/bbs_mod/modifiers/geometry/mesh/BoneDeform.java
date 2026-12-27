@@ -143,7 +143,7 @@ public record BoneDeform(GeometryChain chain, Matrix4f toRoot, Matrix4f toBody, 
     /** @return the same without the blocks that are left out in an order ({@link HoleOrder}), or {@code null} when nothing is left that needs the faces */
     public BoneDeform shape()
     {
-        return of(this.chain.each((deform) -> deform instanceof MeshDeform mesh && mesh.holes() != null ? mesh.shape() : deform), this.toRoot, this.body);
+        return of(this.chain.each((deform) -> deform instanceof MeshDeform mesh && mesh.choosesBlocks() ? mesh.shape() : deform), this.toRoot, this.body);
     }
 
     /** Whether the points are moved. If not, only some cells are left out, and the matrix of the chain does the rest when it is drawn. */

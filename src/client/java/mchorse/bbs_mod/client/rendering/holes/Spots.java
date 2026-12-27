@@ -1,19 +1,21 @@
 package mchorse.bbs_mod.client.rendering.holes;
 
-/** Where the vertices of a quad are on a {@link HolePage}, as they are told in the place of the overlay. */
+import mchorse.bbs_mod.modifiers.geometry.mesh.HolePicture;
+
+/** Where the vertices of a quad are on a {@link HolePage}, as they are told in the place of the overlay, or of the light of a text. */
 public final class Spots
 {
     private static final int PLACE = 0x3FFF;
-    /** A real overlay is under it, and no quad is on the texels a page keeps for them. */
-    private static final int OVERLAY = 16;
+    /** A real overlay and a real light are under it, and no quad is on the texels a page keeps for them. */
+    private static final int REAL = HolePage.SOLID * HolePicture.PARTS;
 
     private final HolePage.Tile tile;
     private final int group;
 
-    /** @return whether one half of an overlay with the other one is a place on a page, and not a real overlay */
+    /** @return whether one half of an overlay with the other one is a place on a page, and not a real one */
     public static boolean isSpot(int u, int v)
     {
-        return (u & PLACE) >= OVERLAY || (v & PLACE) >= OVERLAY;
+        return (u & PLACE) >= REAL || (v & PLACE) >= REAL;
     }
 
     /** @return which one of the groups of its batch a place is of */

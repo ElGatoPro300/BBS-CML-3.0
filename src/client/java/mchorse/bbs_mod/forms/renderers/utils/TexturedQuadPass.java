@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers.utils;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.FlatQuadGlow;
@@ -278,9 +279,12 @@ public final class TexturedQuadPass
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
         boolean formUv = GlintModelPass.isFormUv();
 
-        fill(format, builder, matrix, surface, color, formUv, overlay, light, entry, 1F);
+        /* It goes by the shape of what is under it */
+        FlatMesh cut = surface.cut();
 
-        draw(builder.endNullable());
+        fill(format, builder, matrix, cut, color, formUv, overlay, light, entry, 1F);
+
+        draw(builder.endNullable(), cut, overlay);
         gameRenderer.getLightmapTextureManager().disable();
     }
 
@@ -334,6 +338,7 @@ public final class TexturedQuadPass
         GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
         ShaderProgram program = GameRenderer.getRenderTypeEntityTranslucentProgram();
         boolean boosted = PackEmission.supports(program);
+        FlatMesh shown = Holes.areSupportedBy(program) ? surface : surface.cut();
 
         gameRenderer.getLightmapTextureManager().enable();
         gameRenderer.getOverlayTexture().setupOverlayColor();
@@ -356,7 +361,7 @@ public final class TexturedQuadPass
             RenderSystem.enablePolygonOffset();
             RenderSystem.polygonOffset(-1F, -1F);
 
-            draw(buildQuad(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, matrices, new Color().set(1F, 1F, 1F, opacity), surface, OverlayTexture.DEFAULT_UV, LightmapTextureManager.MAX_LIGHT_COORDINATE, frontNz));
+            draw(buildQuad(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, matrices, new Color().set(1F, 1F, 1F, opacity), shown, OverlayTexture.DEFAULT_UV, LightmapTextureManager.MAX_LIGHT_COORDINATE, frontNz), shown, OverlayTexture.DEFAULT_UV);
         }
         finally
         {
@@ -404,6 +409,18 @@ public final class TexturedQuadPass
 
             format = VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL;
             shader = () -> BBSShaders.getSurfaceEmission(darkening);
+        }
+
+        if (surface.holes() != null)
+        {
+            /* The one of the game for an image with no light has no room for them */
+            if (format == VertexFormats.POSITION_TEXTURE_COLOR)
+            {
+                format = VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL;
+                shader = BBSShaders::getFlatImage;
+            }
+
+            surface = format == VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL && Holes.areSupportedBy(shader.get()) ? surface : surface.cut();
         }
 
         RenderSystem.setShader(shader);
@@ -488,7 +505,7 @@ public final class TexturedQuadPass
                 FramebufferEmission.coverOpacity(color.a);
                 FramebufferEmission.onProgram(drawn);
 
-                draw(buildQuad(format, matrices, shade, surface, spec.overlay(), light, spec.frontNz()));
+                draw(buildQuad(format, matrices, shade, surface, spec.overlay(), light, spec.frontNz()), surface, spec.overlay());
 
                 FramebufferEmission.afterDraw();
             }
@@ -522,11 +539,30 @@ public final class TexturedQuadPass
         }
     }
 
-    private static void draw(BuiltBuffer built)
+    /** @param surface what the buffer was written from; the program takes the holes if it has them */
+    private static void draw(BuiltBuffer built, FlatMesh surface, int overlay)
     {
-        if (built != null)
+        if (built == null)
+        {
+            return;
+        }
+
+        if (surface.holes() == null)
         {
             BufferRenderer.drawWithGlobalProgram(built);
+
+            return;
+        }
+
+        surface.holes().begin(RenderSystem.getShader(), overlay);
+
+        try
+        {
+            BufferRenderer.drawWithGlobalProgram(built);
+        }
+        finally
+        {
+            surface.holes().finish();
         }
     }
 
@@ -556,7 +592,7 @@ public final class TexturedQuadPass
                     float x = quad[at + 6];
                     float y = quad[at + 7];
 
-                    fill(format, consumer, matrix, quad, at, color, formUv ? x * 2F : surface.u(x, y), formUv ? y * 2F : surface.v(x, y), overlay, light, entry);
+                    fill(format, consumer, matrix, quad, at, color, formUv ? x * 2F : surface.u(x, y), formUv ? y * 2F : surface.v(x, y), surface.holes() == null ? overlay : surface.spot(x, y), light, entry);
                 }
             });
         }

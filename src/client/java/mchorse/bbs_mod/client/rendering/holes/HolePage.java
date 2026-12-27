@@ -16,8 +16,8 @@ final class HolePage
 {
     /** Texels along a side. A place on it leaves two bits free in each half of the overlay ({@link HoleSourcePatch}). */
     static final int SIDE = 1024;
-    /** The first texels say that nothing is left out: a quad with its real overlay is there. */
-    private static final int SOLID = 2;
+    /** The first texels say that nothing is left out: a quad with its real overlay, or its real light, is there. */
+    static final int SOLID = 16;
     private static final int CHANNELS = 4;
 
     private static HolePage current;

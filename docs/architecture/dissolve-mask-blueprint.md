@@ -1,6 +1,6 @@
 # The dissolve as pixels, in every form
 
-Looked into on 2026-12-27, asked by the user after section 57.12 of [smear-frames-and-motion-lines-blueprint.md](smear-frames-and-motion-lines-blueprint.md). **HM1 to HM3 are written** (sections 9 to 11); the rest is not. It replaces decision D-SF33 of that document.
+Looked into on 2026-12-27, asked by the user after section 57.12 of [smear-frames-and-motion-lines-blueprint.md](smear-frames-and-motion-lines-blueprint.md). **HM1 to HM4 are written** (sections 9 to 12); the rest is not. It replaces decision D-SF33 of that document.
 
 ## 1. What is asked
 
@@ -60,8 +60,8 @@ Milliseconds in each frame, only what the processor works out (the sending to th
 | Armor | ✅ Pixels, as an item (HM3) | |
 | Skinned model (BOBJ) | Cut into texels, and the skinning goes to the processor | The same. In Simple the skinning can stay in the graphics card, which today it cannot |
 | Item, block, mob, what they hold | ✅ Pixels (HM3): a tile for each quad, found by where it is at rest | |
-| Billboard, image, video, framebuffer, extruded, fluid | A sheet cut along the edges of the holes | A tile for the sheet. On a face, with the noise of what is under it |
-| Label | Each letter is cut | A tile for each letter, made again when the text changes |
+| Billboard, image, video, framebuffer, extruded, fluid | ✅ Pixels (HM4): a picture for the sheet. On a face, with the order of the blocks under it | |
+| Label | ✅ Pixels (HM4): each letter is a quad as the ones of section 11, with its place in the light | |
 | Geometry outline | Its shells are cut as the form | The same picture, by the place of the limb each shell is in front of |
 | Visual outline | Made from what is drawn | Its mask program is one of the patched ones |
 
@@ -83,7 +83,7 @@ Each one leaves the mod working: a form goes on with the old way until its phase
 | **HM1** ✅ | The base: the picture of the noise, the number in a uniform, one patch for the programs of the game, the mod and the packs. Structures go over to it |
 | **HM2** ✅ | Cubic models, and the end of a smear (a grid of 5 x 5 x 5), here and in structures |
 | **HM3** ✅ | Armor, items, blocks, mobs and what is held: all that the game writes quad by quad |
-| **HM4** | Flat forms, extruded, fluid, labels and what is stuck to a limb |
+| **HM4** ✅ | Flat forms, extruded, fluid, labels and what is stuck to a limb |
 | **HM5** | Skinned models |
 | **HM6** | Outlines, glints, colour effects and the inside of a framebuffer form |
 | **HM7** | The old way is deleted, with the review of the limits, the guides and the checklist |
@@ -239,3 +239,55 @@ In Curved it can cost a little more when most of the blocks are gone: before, wh
 - [ ] A mob that is hurt (red) while it dissolves, and one that is in the air with its legs moving.
 - [ ] A mob of another mod with a program of its own.
 - [ ] Shadows of a shader pack. Turn the pack on and off, and change to another one: in 5 seconds at most the holes are right.
+
+## 12. HM4 ✅: flat forms, extruded, fluid, labels and what hangs from a limb, as it is in the code (2026-12-27)
+
+**What hangs from a limb.** Until now every body part that takes a modifier from the limb it hangs from was cut, whatever form it is, also a tree or an actor. `CarriedDeform` says now which holes it carries (`MeshDeform#addHoles`), and `HoleOrder` goes by a list of them (`HoleSource`), each one with its bone.
+
+- What hangs and is not on a face (a tree in a hand) has its own blocks, as one more limb of the other form.
+- **What is on a face** (an image on the chest, some glasses) loses the blocks of that face. The faces of a limb say now which block each of their triangles is of (`DeformedMesh#blocks`), and not only whether it is drawn. So the picture has the *order* of the block under each part, with 8 parts for each block, and it is the same for any amount and for all the copies. Before, each copy looked for what was under it in each frame.
+- On a skinned model it is still cut: its faces do not say their blocks until HM5.
+
+**What is flat.** `GeometrySheet#picture` gives one picture for all the sheet (`SheetPicture`), and `#shaped` the sheet with only the cuts its shape needs. `FlatMesh` has both, and `FlatMesh#cut` is the old one, for who draws it with a program that does not take the holes.
+
+- **An image with no shading** is drawn by the game with vertices that have no room for the holes. With holes it goes with `flat_image`, a program of the mod that gives the same pixels. So does the background of a label.
+- **A fluid** makes its picture with no waves when as many blocks are gone everywhere. The pattern stays still while the waves go under it; before, a steep wave changed it. The end of a smear goes by the waves, as it can be the top of one.
+- **Extruded:** `DeformedVaos#holed`.
+- **A text** has no overlay, so its letters tell their place in the light (`Lane.LIT`). The text programs of the shader packs take the holes too (`PackHolePrograms`).
+
+**Mended from HM3:** whether a quad fits in the box its amounts are told in was looked at in the space of the quad, and not in the one of the body. What a limb holds could get a box bigger than it needs, and its end dissolved with less detail.
+
+**When it is still cut,** besides what section 11 says: the background of a label with a shader pack (the pack draws a color, and that has no room), and what is on a face of a skinned model.
+
+16 copies, milliseconds of the processor with the drawing, in a hidden window:
+
+| | Simple, cut | Simple, pixels | Curved, cut | Curved, pixels |
+|---|---|---|---|---|
+| **An image on a face,** the end of the smear | **73.5** | **4.5** | **102.4** | **14.6** |
+| **The same,** *Copy dissolve* | **14.7** | **5.9** | **69.9** | **14.5** |
+| A fluid of 24 x 24, the end | 8.2 | 5.8 | 9.1 | 9.3 |
+| An image, the end | 2.9 | 3.0 | 3.3 | 3.8 |
+| Extruded, the end | 2.3 | 2.6 | 2.5 | 3.0 |
+| 24 letters, the end | 3.2 | 3.1 | 3.7 | 4.1 |
+
+So the gain is in what is on a face. The rest was cheap already, and costs about the same.
+
+**Checked out of the game:**
+
+- The way of the cuts gives the very same numbers as before, bit by bit.
+- 672 drawings both ways: 7 % of the pixels at most show another surface, on the edges of the blocks. A fluid with steep waves 31 %, for what is said above; with soft ones, 1 %.
+- `flat_image` gives the very same pixels as `position_tex_color`, with any alpha.
+- The programs of the game and the mod in both orders, Complementary 5.10.1, with Euphoria Patches 1.11.7, and the vanilla one of IRL-CAL, with their text programs.
+
+**Not checked out of the game:** the renderers themselves (images, videos, framebuffers, labels), and models, structures and mobs that hang from a limb; what was drawn is their geometry, by the same classes.
+
+**To see in the game,** with and without a shader pack:
+
+- [ ] An image on the chest and on the back of an actor that dissolves, in Simple and in Curved, and with a Trail of 16 copies: its holes are the ones of the skin.
+- [ ] A tree, a block, a mob and a label as body parts of a limb that dissolves.
+- [ ] A billboard with *Shading* on and off, curved, cropped, and one that looks at the camera; a video.
+- [ ] A framebuffer form with *Dissolve* on itself.
+- [ ] An extruded item with *Shading* on and off, and see-through.
+- [ ] A fluid of each kind, with waves and with *Dissolve*.
+- [ ] A label with a shadow and a background, with several lines, and while its text changes.
+- [ ] Something that dissolves and has another thing stuck to it, which hangs from a limb itself.

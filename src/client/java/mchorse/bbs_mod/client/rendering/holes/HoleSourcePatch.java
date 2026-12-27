@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.client.rendering.holes;
 
 import mchorse.bbs_mod.modifiers.geometry.mesh.HoleAmounts;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HolePicture;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -52,7 +53,7 @@ public final class HoleSourcePatch
         Matcher declared = Pattern.compile("(layout\\s*\\([^)]*\\)\\s*)?\\bin\\s+(i?)vec2\\s+" + slot + "\\s*;").matcher(source);
         String declaration = "in ivec2 " + slot + "; uniform int " + HOLES + "; uniform ivec2 " + REST + "[" + HoleBatch.MOST_GROUPS + "]; out vec2 " + SPOT + "; flat out int " + GROUP + "; "
             + "int " + GROUP_OF + "() { return " + HOLES + " > 1 ? (" + slot + ".x >> 14 & 3) | (" + slot + ".y >> 14 & 3) << 2 : 0; } "
-            + "ivec2 " + SLOT + " { bool own = " + HOLES + " == 0 || " + HOLES + " > 1 && all(lessThan(" + slot + " & 16383, ivec2(16))); return own ? " + slot + " : " + REST + "[" + GROUP_OF + "()]; } ";
+            + "ivec2 " + SLOT + " { bool own = " + HOLES + " == 0 || " + HOLES + " > 1 && all(lessThan(" + slot + " & 16383, ivec2(" + HolePage.SOLID * HolePicture.PARTS + "))); return own ? " + slot + " : " + REST + "[" + GROUP_OF + "()]; } ";
         String start = GROUP + " = " + GROUP_OF + "(); " + SPOT + " = vec2(" + HOLES + " > 1 ? " + slot + " & 16383 : " + slot + ") / 16.0; ";
 
         if (!declared.find())

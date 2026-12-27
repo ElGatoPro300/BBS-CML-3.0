@@ -5,6 +5,7 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuads;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HolePictures;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SheetHoles;
 
 import net.minecraft.client.render.VertexConsumer;
@@ -202,6 +203,12 @@ public final class GeometryStream
         {
             surface.add(faces, this.deform.toRoot());
         }
+    }
+
+    /** The same for who leaves them out when it draws them. */
+    public HolePictures pictures()
+    {
+        return this.source.pictures();
     }
 
     /** Whether the draw can leave out by itself what is lost. */

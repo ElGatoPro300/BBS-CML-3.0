@@ -35,6 +35,8 @@ public final class DeformingVertexConsumer implements VertexConsumer
     private final HoleTarget target;
     /** Where the quad that is being written is on the picture of its holes, or {@code null}. */
     private Spots spots;
+    /** What tells it, of {@link #has}. */
+    private int slot;
     private int written;
     /** The ones of the quad that is being written. */
     private GeometryStream stream;
@@ -117,7 +119,10 @@ public final class DeformingVertexConsumer implements VertexConsumer
         /* When nothing is drawn it is only to know where the quads are */
         HoleBatch.Lane lane = apart == null ? HoleBatch.Lane.CUT : this.consumer instanceof DiscardingVertexConsumer ? HoleBatch.Lane.OVER : this.target == null ? HoleBatch.Lane.CUT : this.target.lane();
 
-        this.spots = lane == HoleBatch.Lane.HOLED ? this.target.open().spotsOf(apart.fitting(), this.numbers[4] & 0xFFFF | this.numbers[5] << 16) : null;
+        int first = lane == HoleBatch.Lane.LIT ? 6 : 4;
+
+        this.slot = lane == HoleBatch.Lane.LIT ? LIGHT : OVERLAY;
+        this.spots = lane == HoleBatch.Lane.HOLED || lane == HoleBatch.Lane.LIT ? this.target.open().spotsOf(apart.fitting(), this.numbers[first] & 0xFFFF | this.numbers[first + 1] << 16) : null;
 
         if (lane == HoleBatch.Lane.OVER || this.spots != null)
         {
@@ -155,14 +160,18 @@ public final class DeformingVertexConsumer implements VertexConsumer
 
         if ((this.has & OVERLAY) != 0)
         {
-            int spot = this.spots == null ? 0 : this.spots.at(weights);
+            boolean told = this.spots != null && this.slot == OVERLAY;
+            int spot = told ? this.spots.at(weights) : 0;
 
-            this.buffer.overlay(this.spots == null ? this.mix(4, weights) : spot & 0xFFFF, this.spots == null ? this.mix(5, weights) : spot >>> 16);
+            this.buffer.overlay(told ? spot & 0xFFFF : this.mix(4, weights), told ? spot >>> 16 : this.mix(5, weights));
         }
 
         if ((this.has & LIGHT) != 0)
         {
-            this.buffer.light(this.mix(6, weights), this.mix(7, weights));
+            boolean told = this.spots != null && this.slot == LIGHT;
+            int spot = told ? this.spots.at(weights) : 0;
+
+            this.buffer.light(told ? spot & 0xFFFF : this.mix(6, weights), told ? spot >>> 16 : this.mix(7, weights));
         }
 
         if ((this.has & NORMAL) != 0)

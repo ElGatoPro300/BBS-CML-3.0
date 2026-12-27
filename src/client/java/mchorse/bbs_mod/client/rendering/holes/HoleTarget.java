@@ -5,7 +5,7 @@ import net.minecraft.client.render.RenderLayer;
 /**
  * Where some quads are written to, for them to have their holes there. Whoever gives a buffer notes it, as what is between that and who moves the quads only knows of the buffer. Render thread only.
  *
- * @param layer what it is drawn with
+ * @param layer what it is drawn with, or {@code null} for something whose program is known to take the holes
  * @param batch the one of what keeps the quads to draw them later, or {@code null} for the buffer of the layer
  */
 public record HoleTarget(RenderLayer layer, HoleBatch batch)
@@ -29,7 +29,10 @@ public record HoleTarget(RenderLayer layer, HoleBatch batch)
 
     public HoleBatch.Lane lane()
     {
-        return HoleBatch.laneOf(this.layer);
+        HoleBatch.Lane lane = this.layer == null ? HoleBatch.Lane.HOLED : HoleBatch.laneOf(this.layer);
+
+        /* Who keeps the quads for later only knows of their overlay */
+        return this.batch != null && lane == HoleBatch.Lane.LIT ? HoleBatch.Lane.CUT : lane;
     }
 
     /** Only asked for once there is something to write in it. */

@@ -8,25 +8,29 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-/** Puts the holes of a dissolve into the programs of a shader pack that draw the blocks of a form, its shadow too, as {@link HoleSourcePatch} does with the ones of the game. */
+/** Puts the holes of a dissolve into the programs of a shader pack that draw the blocks of a form and its texts, their shadows too, as {@link HoleSourcePatch} does with the ones of the game. */
 public final class PackHolePrograms
 {
     private static final List<String> NAMES = List.of("entities_", "block_entity", "be_translucent", "shadow_entities_cutout", "shadow_block");
-    /** What Iris calls the overlay of a vertex. */
+    private static final List<String> TEXTS = List.of("text", "text_intensity", "text_be", "text_intensity_be", "shadow_text", "shadow_text_intensity");
+    /** What Iris calls the overlay of a vertex, and its light. */
     private static final String OVERLAY = "iris_UV1";
+    private static final String LIGHT = "iris_UV2";
 
     private PackHolePrograms()
     {}
 
     public static Map<PatchShaderType, String> patch(String name, Map<PatchShaderType, String> sources)
     {
-        if (sources == null || name == null || NAMES.stream().noneMatch(name::startsWith) || !isPlain(sources))
+        boolean text = TEXTS.contains(name);
+
+        if (sources == null || name == null || !text && NAMES.stream().noneMatch(name::startsWith) || !isPlain(sources))
         {
             return sources;
         }
 
         String vertex = sources.get(PatchShaderType.VERTEX);
-        String patched = HoleSourcePatch.vertex(vertex, OVERLAY);
+        String patched = HoleSourcePatch.vertex(vertex, text ? LIGHT : OVERLAY);
 
         if (patched.equals(vertex))
         {

@@ -472,7 +472,7 @@ public final class SkinnedMesh
             }
         }
 
-        return DeformedMesh.surface(Arrays.copyOf(moved, count * 9), Arrays.copyOf(rest, count * 9), Arrays.copyOf(sources, count), Arrays.copyOf(drawn, count));
+        return DeformedMesh.surface(Arrays.copyOf(moved, count * 9), Arrays.copyOf(rest, count * 9), Arrays.copyOf(sources, count), Arrays.copyOf(drawn, count), null);
     }
 
     private SkinnedCutter cutter()

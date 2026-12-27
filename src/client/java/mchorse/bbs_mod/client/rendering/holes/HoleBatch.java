@@ -44,6 +44,8 @@ public final class HoleBatch
         CUT,
         /** They say where they are on the page. */
         HOLED,
+        /** The same, in the place of their light: a text has no overlay. */
+        LIT,
         /** They are only seen right over what was drawn before (a glint), so what matters is that they have the same shape. */
         OVER
     }
@@ -74,7 +76,9 @@ public final class HoleBatch
 
     private static Lane look(RenderLayer layer)
     {
-        if (!layer.getVertexFormat().getAttributeNames().contains(HoleSources.OVERLAY))
+        String slot = HoleSources.slotOf(layer.getVertexFormat());
+
+        if (slot == null)
         {
             /* A glint tests that its depth is the same: the holes left none. When what is under it had to be cut, so has it */
             boolean over = layer.getVertexFormat().equals(VertexFormats.POSITION_TEXTURE) && layer.toString().contains("depth_test[==]");
@@ -86,7 +90,7 @@ public final class HoleBatch
 
         try
         {
-            return HoleScope.supports(RenderSystem.getShader()) ? Lane.HOLED : Lane.CUT;
+            return !HoleScope.supports(RenderSystem.getShader()) ? Lane.CUT : slot.equals(HoleSources.LIGHT) ? Lane.LIT : Lane.HOLED;
         }
         finally
         {
@@ -158,6 +162,30 @@ public final class HoleBatch
         }
     }
 
+    /** Draws what was written with it, for one that is not of a layer. */
+    public void during(ShaderProgram program, Runnable draw)
+    {
+        Holes holes = this.groups.isEmpty() ? null : this.holes();
+
+        if (holes == null)
+        {
+            draw.run();
+
+            return;
+        }
+
+        holes.begin(program, OverlayTexture.DEFAULT_UV);
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            holes.finish();
+        }
+    }
+
     private Holes holes()
     {
         List<HoleAmounts> amounts = new ArrayList<>();
@@ -205,7 +233,7 @@ public final class HoleBatch
 
     /**
      * @param quads   what is done to some quads, with the next one of them set
-     * @param overlay the one of the quad, whose place in the vertices is taken
+     * @param overlay the one of the quad, or the light of a text, whose place in the vertices is taken
      * @return where the vertices of the quad are, or {@code null} when it has to be cut, as there is no room for it
      */
     public Spots spotsOf(GeometryQuads.Apart quads, int overlay)

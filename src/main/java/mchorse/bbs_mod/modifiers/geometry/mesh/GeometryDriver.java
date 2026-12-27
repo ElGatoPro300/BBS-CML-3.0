@@ -58,9 +58,10 @@ public final class GeometryDriver
      * A mesh once it was run: how it is cut, and where its points are now.
      *
      * @param left     the cells that are drawn, or {@code null} for all of them
+     * @param blocks   the ones the cells are of, or {@code null} when none is left out or they are the ones of a shell
      * @param complete finds where the points of the other ones are, which are not known until then
      */
-    record Moved(CutRest rest, float[] positions, float[] normals, CutKept left, Runnable complete)
+    record Moved(CutRest rest, float[] positions, float[] normals, CutKept left, CutBlocks blocks, Runnable complete)
     {
         /** @return whether each cell is drawn, or {@code null} when all of them are */
         boolean[] kept()
@@ -79,7 +80,7 @@ public final class GeometryDriver
             {
                 this.complete.run();
 
-                return this.rest.writeWhole(this.positions, this.normals, this.kept());
+                return this.rest.writeWhole(this.positions, this.normals, this.kept(), this.blocks);
             });
         }
 
@@ -87,7 +88,7 @@ public final class GeometryDriver
         DeformedMesh near(GeometryMesh mesh, Vector3f min, Vector3f max)
         {
             List<GeometryFace> faces = mesh.faces();
-            GeometrySurface.Reach reach = new GeometrySurface.Reach(min, max, faces.size());
+            SurfaceReach reach = new SurfaceReach(min, max, faces.size());
             Vector3f corner = new Vector3f();
 
             for (int i = 0; i < faces.size(); i++)
@@ -110,7 +111,7 @@ public final class GeometryDriver
 
             this.complete.run();
 
-            return this.rest.writeFaces(this.positions, this.kept(), reach::has);
+            return this.rest.writeFaces(this.positions, this.kept(), this.blocks, reach::has);
         }
 
         void writeQuads(QuadSink sink)
@@ -192,16 +193,17 @@ public final class GeometryDriver
         int[] blocks = blocks(mesh, chains, shell);
         CutRest rest = mesh.cut(parts(mesh, chains, blocks), chains.splits());
         CutKept kept = blocks == null ? null : kept(mesh, rest, chains, blocks, shell);
+        CutBlocks all = blocks == null || shell != null ? null : rest.blocks(blocks);
 
         if (!chains.moves())
         {
-            return new Moved(rest, rest.positions(), rest.normals(), kept, () -> {});
+            return new Moved(rest, rest.positions(), rest.normals(), kept, all, () -> {});
         }
 
         CutRest coarse = kept == null || chains.splits() ? null : coarse(mesh, rest, chains);
         float[] positions = move(coarse == null ? rest : coarse, chains.bones(), chains.deforms(), shell);
 
-        return coarse == null ? new Moved(rest, positions, rest.normals(positions), kept, () -> {}) : refined(rest, coarse, positions, kept);
+        return coarse == null ? new Moved(rest, positions, rest.normals(positions), kept, all, () -> {}) : refined(rest, coarse, positions, kept, all);
     }
 
     /**
@@ -252,7 +254,7 @@ public final class GeometryDriver
     }
 
     /** @param moved the places of the coarse cut */
-    private static Moved refined(CutRest rest, CutRest coarse, float[] moved, CutKept kept)
+    private static Moved refined(CutRest rest, CutRest coarse, float[] moved, CutKept kept, CutBlocks blocks)
     {
         CutRefine refine = rest.cut().over(coarse.cut());
         float[] lit = coarse.normals(moved);
@@ -263,7 +265,7 @@ public final class GeometryDriver
         refine.places(moved, positions, kept.places());
         refine.normals(lit, normals, kept.normals());
 
-        return new Moved(rest, positions, normals, kept, () ->
+        return new Moved(rest, positions, normals, kept, blocks, () ->
         {
             if (!complete[0])
             {

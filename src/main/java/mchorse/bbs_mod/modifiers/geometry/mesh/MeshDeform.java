@@ -4,6 +4,8 @@ import mchorse.bbs_mod.modifiers.geometry.GeometryDeform;
 
 import org.joml.Matrix4f;
 
+import java.util.List;
+
 /**
  * A deform that needs the points of the faces, or to leave parts of them out. With a {@link #matrix} it only chooses blocks, and {@link #move} is not called.
  * It belongs to one piece and one draw, and it is asked about every bone of the piece. Zero-UI.
@@ -102,6 +104,24 @@ public interface MeshDeform extends GeometryDeform
     default OrderedHoles holes()
     {
         return null;
+    }
+
+    /**
+     * The same with the bone they go by, for the ones of all that is done to some faces ({@link HoleOrder}).
+     *
+     * @param bent whether the faces are given as the joint of the bone has them, and not with it straight
+     * @return whether they can be told by an order
+     */
+    default boolean addHoles(BoneDeform bone, boolean bent, List<HoleSource> out)
+    {
+        if (this.holes() == null)
+        {
+            return false;
+        }
+
+        out.add(HoleSource.of(this.holes(), bone, bent, null));
+
+        return true;
     }
 
     /** @return the same without its {@link #holes}, which are told apart, or {@code null} when it does nothing else */

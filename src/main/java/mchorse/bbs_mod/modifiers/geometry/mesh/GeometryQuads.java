@@ -25,6 +25,7 @@ public final class GeometryQuads
     private final MeshTopology topology;
     /** The ones of the flat things that are drawn with them. */
     private final SheetHoles.Known holes = new SheetHoles.Known();
+    private final HolePictures pictures = new HolePictures();
 
     /** A quad as it was given. */
     private record Quad(float[] positions, float[] normals, float[] uvs)
@@ -100,7 +101,7 @@ public final class GeometryQuads
 
         private Apart(HoledFaces holed, Run run, int wide)
         {
-            AABB body = run.deform.body().box();
+            AABB body = holed.order().body();
 
             this.holed = holed;
             this.run = run;
@@ -124,7 +125,7 @@ public final class GeometryQuads
         /** @return the same with a box the quad that was set fits in */
         public Apart fitting()
         {
-            if (this.wide == MOST_WIDE || !this.order().isPlaced() || this.fits())
+            if (this.wide == MOST_WIDE || !this.order().isPlaced() || this.order().isStuck() || this.fits())
             {
                 return this;
             }
@@ -136,9 +137,11 @@ public final class GeometryQuads
 
         private boolean fits()
         {
+            Vector3f place = new Vector3f();
+
             for (int corner : CORNERS)
             {
-                if (!this.box.has(this.run.positions[corner * 3], this.run.positions[corner * 3 + 1], this.run.positions[corner * 3 + 2]))
+                if (!this.order().isIn(this.box, place.set(this.run.positions[corner * 3], this.run.positions[corner * 3 + 1], this.run.positions[corner * 3 + 2])))
                 {
                     return false;
                 }
@@ -289,6 +292,7 @@ public final class GeometryQuads
             float[] rest = new float[corners * 3];
             int[] sources = new int[corners / 3];
             boolean[] drawn = new boolean[sources.length];
+            GeometryBlock[] blocks = new GeometryBlock[sources.length];
             int at = 0;
 
             for (int i = 0; i < meshes.size(); i++)
@@ -306,10 +310,15 @@ public final class GeometryQuads
                     System.arraycopy(mesh.drawn(), 0, drawn, at / 3, mesh.drawn().length);
                 }
 
+                if (mesh.blocks() != null)
+                {
+                    System.arraycopy(mesh.blocks(), 0, blocks, at / 3, mesh.blocks().length);
+                }
+
                 at += mesh.corners();
             }
 
-            return corners == 0 ? null : DeformedMesh.surface(positions, rest, sources, drawn);
+            return corners == 0 ? null : DeformedMesh.surface(positions, rest, sources, drawn, blocks);
         }
 
         /** @return the matrix that does the most alike around a point of the space of the faces */
@@ -338,6 +347,12 @@ public final class GeometryQuads
     public int mostParts()
     {
         return this.topology.mostParts;
+    }
+
+    /** The ones of the same, for who leaves the holes out when it draws them. */
+    public HolePictures pictures()
+    {
+        return this.pictures;
     }
 
     public SheetHoles.Known holes()

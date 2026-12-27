@@ -92,7 +92,7 @@ public final class GeometrySurface
 
             firsts[count] = sources.length * 3;
 
-            Reach reach = new Reach(min, max, count);
+            SurfaceReach reach = new SurfaceReach(min, max, count);
 
             for (int face = 0; face < count; face++)
             {
@@ -147,60 +147,6 @@ public final class GeometrySurface
             this.last = closest == null ? this.last : closest;
 
             return closest;
-        }
-    }
-
-    /** Tells the faces that can be the closest one to something in a box: no closer than all of the box is from another. */
-    static final class Reach
-    {
-        private final Vector3f min;
-        private final Vector3f max;
-        private final float[] nearest;
-        private float reach = Float.MAX_VALUE;
-
-        Reach(Vector3f min, Vector3f max, int faces)
-        {
-            this.min = min;
-            this.max = max;
-            this.nearest = new float[faces];
-        }
-
-        /** Adds a face made of triangles, from one corner to another that is not of it. One without area is nowhere. */
-        void add(int face, float[] corners, int first, int end)
-        {
-            Vector3f low = new Vector3f(Float.MAX_VALUE);
-            Vector3f high = new Vector3f(-Float.MAX_VALUE);
-            Vector3f corner = new Vector3f();
-            boolean empty = true;
-
-            for (int i = first; i < end; i++)
-            {
-                low.min(point(corners, i, corner));
-                high.max(corner);
-                empty &= (i - first) % 3 != 0 || !hasArea(corners, i);
-            }
-
-            this.add(face, low, high, empty);
-        }
-
-        void add(int face, Vector3f low, Vector3f high, boolean empty)
-        {
-            this.nearest[face] = empty ? Float.MAX_VALUE : apart(this.min, this.max, low, high, false);
-            this.reach = empty ? this.reach : Math.min(this.reach, apart(this.min, this.max, low, high, true));
-        }
-
-        boolean has(int face)
-        {
-            return this.nearest[face] <= this.reach && this.nearest[face] < Float.MAX_VALUE;
-        }
-
-        private static boolean hasArea(float[] corners, int i)
-        {
-            Vector3f from = point(corners, i, new Vector3f());
-            Vector3f a = point(corners, i + 1, new Vector3f()).sub(from);
-            Vector3f normal = a.cross(point(corners, i + 2, new Vector3f()).sub(from)).normalize();
-
-            return normal.isFinite();
         }
     }
 
@@ -602,6 +548,67 @@ public final class GeometrySurface
             return drawn;
         }
 
+        /** Whether it is known which block each triangle is of, where some are left out. */
+        boolean hasBlocks()
+        {
+            return this.near.stream().allMatch((each) -> each.mesh == null || each.mesh.drawn() == null || each.mesh.blocks() != null);
+        }
+
+        /** What the blocks are, wherever the limb is. */
+        GeometryKey blocksKey()
+        {
+            GeometryKey key = new GeometryKey();
+            GeometryBlock last = null;
+
+            for (Near each : this.near)
+            {
+                for (Face face : each.faces)
+                {
+                    for (int triangle = face.first / 3; each.mesh.blocks() != null && triangle < face.end / 3; triangle++)
+                    {
+                        GeometryBlock block = each.mesh.blocks()[triangle];
+
+                        if (block != null && block != last)
+                        {
+                            key.add(block.centre());
+                            last = block;
+                        }
+                    }
+                }
+            }
+
+            /* A long list, for something that is asked about over and over */
+            return new GeometryKey().add(key.hashCode());
+        }
+
+        /** @return the block under a point, both in the space of the root; {@code null} for one that is never left out */
+        GeometryBlock blockAt(Vector3f point)
+        {
+            Vector3f there = new Vector3f();
+            float nearest = Float.MAX_VALUE;
+            GeometryBlock block = null;
+            Limb limb = null;
+
+            for (Near each : this.near)
+            {
+                each.limb.toFaces.transformPosition(point, there);
+
+                Face face = each.closest(there, nearest);
+
+                if (face != null)
+                {
+                    nearest = face.distance(there);
+                    block = each.mesh.blocks() == null ? null : each.mesh.blocks()[face.at(there) / 3];
+                    limb = each.limb;
+                }
+            }
+
+            return block == null ? null : new GeometryBlock(
+                block.bone(), block.piece(), block.face(), block.row(), block.column(),
+                limb.toRoot.transformPosition(block.centre(), new Vector3f()), limb.toRoot.transformDirection(block.normal(), new Vector3f()), block.rest()
+            );
+        }
+
         /**
          * @param points three for each point, in the space of the root, with nothing done to the limb. Each one goes to the closest one of the faces
          * @return where those are now
@@ -639,7 +646,7 @@ public final class GeometrySurface
         }
     }
 
-    private static Vector3f point(float[] values, int corner, Vector3f dest)
+    static Vector3f point(float[] values, int corner, Vector3f dest)
     {
         return dest.set(values[corner * 3], values[corner * 3 + 1], values[corner * 3 + 2]);
     }
@@ -649,23 +656,6 @@ public final class GeometrySurface
         values[at * 3] = value.x;
         values[at * 3 + 1] = value.y;
         values[at * 3 + 2] = value.z;
-    }
-
-    /** The square of the least, or of the most, two boxes can be apart. */
-    private static float apart(Vector3f minA, Vector3f maxA, Vector3f minB, Vector3f maxB, boolean most)
-    {
-        float all = 0F;
-
-        for (int axis = 0; axis < 3; axis++)
-        {
-            float before = minA.get(axis) - maxB.get(axis);
-            float after = minB.get(axis) - maxA.get(axis);
-            float way = most ? Math.max(Math.abs(before), Math.abs(after)) : Math.max(0F, Math.max(before, after));
-
-            all += way * way;
-        }
-
-        return all;
     }
 
     /**

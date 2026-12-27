@@ -36,6 +36,12 @@ public final class Holes
             && (BBSRendering.isIrisShadersEnabled() || HoleScope.supports(BBSShaders.getModel()));
     }
 
+    /** Whether a program leaves out what falls on the holes. */
+    public static boolean areSupportedBy(ShaderProgram program)
+    {
+        return HoleScope.supports(program);
+    }
+
     /** Whether nothing asks for the vertices as they are written: what fills a framebuffer or takes an outline draws them again with programs of its own. */
     public static boolean isPlainDraw()
     {

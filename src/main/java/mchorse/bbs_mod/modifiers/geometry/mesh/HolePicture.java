@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.geometry.mesh;
 import org.joml.Vector3f;
 
 import java.util.Arrays;
+import java.util.function.IntFunction;
 
 /**
  * In which order a dissolve leaves out the blocks of many faces ({@link HoleOrder}), as a picture: each face has a tile of its own, with a texel for each of its blocks. With it the faces do not
@@ -149,14 +150,58 @@ public final class HolePicture
         return width;
     }
 
-    private HolePicture(Cells all, int[] tiles, int width, int height)
+    /**
+     * @param block gives the one of a row and a column
+     * @return one with a tile for all of a grid, or {@code null} when there are too many
+     */
+    static HolePicture ofGrid(int columns, int rows, IntFunction<GeometryBlock> block, HoleOrder order)
+    {
+        if (columns + BORDER * 2 > MOST || rows + BORDER * 2 > MOST)
+        {
+            return null;
+        }
+
+        float[] orders = new float[columns * rows];
+        Vector3f[] places = order.isPlaced() ? new Vector3f[orders.length] : null;
+
+        for (int i = 0; i < orders.length; i++)
+        {
+            GeometryBlock each = block.apply(i);
+
+            orders[i] = Math.min(1F, order.of(each));
+
+            if (places != null)
+            {
+                places[i] = order.placeOf(each, new Vector3f());
+            }
+        }
+
+        HolePicture picture = new HolePicture(columns + BORDER * 2, rows + BORDER * 2, places != null, HoleBox.around(places), new int[] {BORDER, BORDER, columns, rows});
+
+        for (int i = 0; i < picture.width * picture.height; i++)
+        {
+            int column = Math.max(0, Math.min(columns - 1, i % picture.width - BORDER));
+            int row = Math.max(0, Math.min(rows - 1, i / picture.width - BORDER));
+
+            picture.write(i * picture.channels, orders, places, row * columns + column);
+        }
+
+        return picture;
+    }
+
+    private HolePicture(int width, int height, boolean placed, HoleBox box, int[] tiles)
     {
         this.width = width;
         this.height = height;
-        this.channels = all.places() == null ? 1 : 4;
+        this.channels = placed ? 4 : 1;
         this.texels = new short[width * height * this.channels];
         this.tiles = tiles;
-        this.box = all.box();
+        this.box = box;
+    }
+
+    private HolePicture(Cells all, int[] tiles, int width, int height)
+    {
+        this(width, height, all.places() != null, all.box(), tiles);
 
         for (int face = 0; face < all.first().length - 1; face++)
         {
@@ -173,20 +218,20 @@ public final class HolePicture
                     float t = (Math.max(0, Math.min(down - 1, y)) + 0.5F) / down;
                     int cell = cellAt(all.cut(), all.first()[face], all.first()[face + 1], s, t);
 
-                    this.write(((top + y) * width + left + x) * this.channels, all, cell < 0 ? -1 : all.blocks()[cell]);
+                    this.write(((top + y) * width + left + x) * this.channels, all.orders(), all.places(), cell < 0 ? -1 : all.blocks()[cell]);
                 }
             }
         }
     }
 
     /** @param block the one of the texel, or -1 for none */
-    private void write(int at, Cells all, int block)
+    private void write(int at, float[] orders, Vector3f[] places, int block)
     {
-        this.texels[at] = (short) (block < 0 ? KEPT : (int) (all.orders()[block] * KEPT));
+        this.texels[at] = (short) (block < 0 ? KEPT : (int) (orders[block] * KEPT));
 
         for (int axis = 0; block >= 0 && axis < this.channels - 1; axis++)
         {
-            this.texels[at + 1 + axis] = (short) Math.round(this.box.partOf(all.places()[block], axis) * KEPT);
+            this.texels[at + 1 + axis] = (short) Math.round(this.box.partOf(places[block], axis) * KEPT);
         }
     }
 

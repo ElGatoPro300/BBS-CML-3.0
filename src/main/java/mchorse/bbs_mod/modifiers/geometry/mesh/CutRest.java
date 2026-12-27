@@ -261,25 +261,32 @@ final class CutRest
     }
 
     /** @return the same mesh with nothing left out, which says what would be */
-    DeformedMesh writeWhole(float[] positions, float[] normals, boolean[] kept)
+    DeformedMesh writeWhole(float[] positions, float[] normals, boolean[] kept, CutBlocks blocks)
     {
         DeformedMesh mesh = this.write(positions, normals, (boolean[]) null);
         boolean[] drawn = new boolean[mesh.sources().length];
+        GeometryBlock[] of = blocks == null ? null : new GeometryBlock[drawn.length];
 
         for (int cell = 0, triangle = 0; cell < this.cut.cellCount(); cell++)
         {
             for (int second = 1; second + 1 < this.cut.pointsOf(cell).length; second++)
             {
                 drawn[triangle] = kept[cell];
+
+                if (of != null)
+                {
+                    of[triangle] = blocks.all().get(blocks.ofCell()[cell]);
+                }
+
                 triangle += 1;
             }
         }
 
-        return mesh.drawn(drawn);
+        return mesh.drawn(drawn, of);
     }
 
     /** @return only where the triangles of some faces were and are, with nothing left out, or {@code null} for none */
-    DeformedMesh writeFaces(float[] positions, boolean[] kept, IntPredicate faces)
+    DeformedMesh writeFaces(float[] positions, boolean[] kept, CutBlocks blocks, IntPredicate faces)
     {
         int count = 0;
 
@@ -292,6 +299,7 @@ final class CutRest
         float[] rest = new float[count * 9];
         int[] sources = new int[count];
         boolean[] drawn = new boolean[count];
+        GeometryBlock[] of = blocks == null ? null : new GeometryBlock[count];
         int triangle = 0;
 
         for (int cell = 0; cell < this.cut.cellCount() && triangle < count; cell++)
@@ -317,11 +325,17 @@ final class CutRest
 
                 sources[triangle] = face;
                 drawn[triangle] = kept == null || kept[cell];
+
+                if (of != null)
+                {
+                    of[triangle] = blocks.all().get(blocks.ofCell()[cell]);
+                }
+
                 triangle += 1;
             }
         }
 
-        return count == 0 ? null : DeformedMesh.surface(moved, rest, sources, drawn);
+        return count == 0 ? null : DeformedMesh.surface(moved, rest, sources, kept == null ? null : drawn, of);
     }
 
     /** @param kept the cells it was written with, or {@code null} for all of them */

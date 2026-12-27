@@ -1,11 +1,17 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.rendering.holes.HoleTextures;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryDriver;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryMesh;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HoleOrder;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HolePicture;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HolePictures;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HoledFaces;
 import mchorse.bbs_mod.modifiers.geometry.mesh.ShellSpace;
 
 import org.joml.Matrix3f;
@@ -29,6 +35,7 @@ public final class DeformedVaos
 
     private final ModelVAO source;
     private final List<Shape> shapes = new ArrayList<>();
+    private final HolePictures pictures = new HolePictures();
     private GeometryMesh faces;
     /** The triangles of the source in the order they are given to the engine, so each piece is together. */
     private int[] order;
@@ -41,7 +48,11 @@ public final class DeformedVaos
     {
         private GeometryKey key;
         private ModelVAO vao;
+        private DeformedMesh mesh;
     }
+
+    /** What is known of one nothing is done to. */
+    private static final GeometryKey STILL = new GeometryKey();
 
     /**
      * @param deform what is done to the limb, or {@code null}
@@ -51,6 +62,18 @@ public final class DeformedVaos
     public static ModelVAO of(ModelVAO vao, String bone, BoneDeform deform, ShellSpace shell)
     {
         return vao == null || vao.getData() == null || deform == null ? vao : vao.getDeformed().get(bone, deform, shell);
+    }
+
+    /**
+     * The same with what it loses told apart, to be drawn right away with a program that knows of the holes: all the copies of a form can share it.
+     *
+     * @return {@code null} when it loses nothing, or that cannot be told
+     */
+    public static ModelVAO holed(ModelVAO vao, String bone, BoneDeform deform)
+    {
+        HoledFaces holed = vao == null || vao.getData() == null ? null : HoledFaces.of(deform);
+
+        return holed == null ? null : vao.getDeformed().getHoled(bone, holed);
     }
 
     private static float[] reorder(float[] values, int[] order, int perTriangle)
@@ -82,6 +105,29 @@ public final class DeformedVaos
         this.source = source;
     }
 
+    private ModelVAO getHoled(String bone, HoledFaces holed)
+    {
+        if (this.faces == null)
+        {
+            this.gather(bone);
+        }
+
+        HoleOrder order = holed.order();
+        HolePicture picture = this.pictures.get(order.key(), () -> this.faces.picture(order, new Matrix4f()));
+
+        if (picture == null)
+        {
+            return null;
+        }
+
+        BoneDeform deform = holed.shape() != null && holed.shape().moves() ? holed.shape() : null;
+        Shape shape = this.shapeOf(bone, deform, deform == null ? STILL : deform.key(), null);
+
+        shape.vao.setHoles(new Holes(HoleTextures.of(picture), order.amounts(picture.box())), shape.mesh.spots().apply(picture));
+
+        return shape.vao;
+    }
+
     private ModelVAO get(String bone, BoneDeform deform, ShellSpace shell)
     {
         if (this.faces == null)
@@ -89,25 +135,35 @@ public final class DeformedVaos
             this.gather(bone);
         }
 
+        Shape shape = this.shapeOf(bone, deform, deform.key(), shell);
+
+        /* It may have been one with its holes apart before */
+        shape.vao.setHoles(null, null);
+
+        return shape.vao;
+    }
+
+    private Shape shapeOf(String bone, BoneDeform deform, GeometryKey key, ShellSpace shell)
+    {
         for (int i = 0; i < this.shapes.size(); i++)
         {
             Shape shape = this.shapes.get(i);
 
-            if (shape.key.equals(deform.key()))
+            if (shape.key.equals(key))
             {
                 this.shapes.add(0, this.shapes.remove(i));
 
-                return shape.vao;
+                return shape;
             }
         }
 
         Shape shape = this.shapes.size() < MAX_SHAPES ? new Shape() : this.shapes.remove(this.shapes.size() - 1);
 
-        shape.key = deform.key();
+        shape.key = key;
         this.deform(shape, bone, deform, shell);
         this.shapes.add(0, shape);
 
-        return shape.vao;
+        return shape;
     }
 
     private void gather(String bone)
@@ -195,6 +251,9 @@ public final class DeformedVaos
     private void deform(Shape shape, String bone, BoneDeform deform, ShellSpace shell)
     {
         DeformedMesh mesh = GeometryDriver.runShell(this.faces, deform, shell);
+
+        shape.mesh = mesh;
+
         /* A shell has no relief of a shader pack and no glint of its own; a form that is only a VAO (an extruded image) has both */
         boolean whole = this.source.hasFormUv();
         float[] tangents = whole ? BBSRendering.calculateTangents(mesh.positions(), mesh.normals(), mesh.uvs()) : new float[mesh.corners() * 4];
@@ -222,7 +281,7 @@ public final class DeformedVaos
         /* The colors of a gradient are measured at rest, or it would slide over the limb */
         shape.vao.setPositions(mesh.rest());
 
-        if (this.source.getPlanes() != null)
+        if (this.source.getPlanes() != null && deform != null)
         {
             shape.vao.setPlanes(this.planesOf(bone, deform));
         }
