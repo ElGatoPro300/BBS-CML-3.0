@@ -20,6 +20,7 @@ import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureWaveShape;
 import mchorse.bbs_mod.utils.keyframes.texture.WaveSilhouette;
 import mchorse.bbs_mod.utils.resources.Pixels;
+import mchorse.bbs_mod.utils.resources.TextureOpacity;
 
 import org.joml.Vector3f;
 
@@ -42,6 +43,8 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
     private final TextureRuntimeSlots slots = new TextureRuntimeSlots();
     private final TextureFrames frames = new TextureFrames(this.sourceCache, this.slots);
     private final WaveSilhouettes silhouettes = new WaveSilhouettes(this.sourceCache, this.frames);
+    private final TextureAverages averages = new TextureAverages(this.sourceCache);
+    private final TextureOpacities opacities = new TextureOpacities(this.sourceCache, this.frames, this.slots);
     private final MobGeometries mobs = new MobGeometries();
     private final ModelTextureCoordinateCache coordinateCache = new ModelTextureCoordinateCache(this.mobs);
     private final TextureWaveSpaces spaces = new TextureWaveSpaces(this.mobs);
@@ -214,6 +217,20 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
     private Link persistent(Link link)
     {
         return link != null && isRuntimeLink(link) ? this.recoverPersistentSource(link, null, null) : link;
+    }
+
+    /** @return the average of what is seen of an image, packed RGB, or -1 when it cannot be read; one made at run time gives the one of the image it is made from */
+    public int getAverageColor(Link link)
+    {
+        return this.getAverageColor(link, null);
+    }
+
+    /** @param faces what shows the image, for the average of what is seen on them, or {@code null} for all of it */
+    public int getAverageColor(Link link, PaintedFaces faces)
+    {
+        Link source = this.persistent(link);
+
+        return source == null ? -1 : this.averages.of(source, faces);
     }
 
     public Pixels getSourcePixels(Link link)
@@ -391,6 +408,16 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
         return this.silhouettes.of(image);
     }
 
+    /**
+     * Which texels of a texture can be seen. A transition gives the ones of its images, so they do not change from one step to the next.
+     *
+     * @return one for each image it shows, or an empty list when it cannot be told
+     */
+    public List<TextureOpacity> getOpacities(Link texture)
+    {
+        return this.opacities.of(texture);
+    }
+
     private Pixels nothing()
     {
         if (this.nothing == null)
@@ -410,6 +437,8 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
 
         this.sourceCache.invalidate(link);
         this.silhouettes.invalidate(link);
+        this.opacities.invalidate(link);
+        this.averages.invalidate(link);
         this.sourceCache.invalidate(TextureTweenPbr.companionLink(link, "_n"));
         this.sourceCache.invalidate(TextureTweenPbr.companionLink(link, "_s"));
         this.composer.invalidate(link);
@@ -430,6 +459,8 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
         this.composer.clear();
         this.frames.clear();
         this.silhouettes.clear();
+        this.opacities.clear();
+        this.averages.clear();
         this.slots.clear();
     }
 }

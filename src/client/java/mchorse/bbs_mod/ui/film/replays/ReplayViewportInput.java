@@ -25,6 +25,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
 import org.joml.Vector3d;
+import org.joml.Vector3f;
 
 /**
  * Package-private viewport picking, raytracing context menu, and player
@@ -125,7 +126,11 @@ final class ReplayViewportInput
         float pitch = replay.keyframes.pitch.interpolate(tick).floatValue();
         LocalPlayer player = Minecraft.getInstance().player;
 
-        PlayerUtils.teleport(x, y, z, headYaw, pitch);
+        if (!PlayerUtils.teleport(x, y, z, headYaw, pitch))
+        {
+            return;
+        }
+
         player.setYRot(yaw);
         player.setYHeadRot(headYaw);
         player.setYBodyRot(bodyYaw);
@@ -207,23 +212,9 @@ final class ReplayViewportInput
         Level world = Minecraft.getInstance().level;
         Camera camera = filmPanel.getCamera();
 
-        BlockHitResult blockHitResult = RayTracing.rayTrace(
-            world,
-            RayTracing.fromVector3d(camera.position),
-            RayTracing.fromVector3f(
-                CameraUtils.getMouseDirection(
-                    camera.projection,
-                    camera.view,
-                    context.mouseX,
-                    context.mouseY,
-                    area.x,
-                    area.y,
-                    area.w,
-                    area.h
-                )
-            ),
-            256F
-        );
+        Vector3f offset = new Vector3f();
+        Vector3f direction = CameraUtils.getMouseRay(camera.projection, camera.view, context.mouseX, context.mouseY, area.x, area.y, area.w, area.h, offset);
+        BlockHitResult blockHitResult = RayTracing.rayTrace(world, RayTracing.fromVector3d(new Vector3d(camera.position).add(offset)), RayTracing.fromVector3f(direction), 256F);
 
         if (blockHitResult.getType() == HitResult.Type.MISS)
         {

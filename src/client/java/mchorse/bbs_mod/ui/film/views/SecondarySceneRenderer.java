@@ -100,6 +100,12 @@ public final class SecondarySceneRenderer implements AutoCloseable
         return this.active != null;
     }
 
+    /** Whether an orthographic view is being drawn. */
+    public boolean isFlat()
+    {
+        return this.active != null && this.active.flat > 0F;
+    }
+
     public RenderTarget getActiveTarget()
     {
         return this.active == null ? null : this.active.framebuffer;
@@ -109,8 +115,6 @@ public final class SecondarySceneRenderer implements AutoCloseable
     {
         return this.active == null ? null : this.camera;
     }
-
-
 
     public Object getActiveShaderPipeline()
     {
@@ -235,8 +239,7 @@ public final class SecondarySceneRenderer implements AutoCloseable
             this.shaderPipeline = view.shaders.prepare();
         }
 
-        this.camera.configure(view.pose, view.width, view.height);
-
+        this.camera.configure(view.pose, view.width, view.height, view.flat);
         RenderBackend.disableScissor();
         RenderBackend.clear(view.framebuffer, 0.1F, 0.15F, 0.2F, 1F);
         RenderBackend.bindFramebuffer(view.framebuffer);
@@ -244,7 +247,15 @@ public final class SecondarySceneRenderer implements AutoCloseable
         RenderBackend.applyModelView();
         try (SceneWorldPass pass = new SceneWorldPass())
         {
-            SceneRenderBackend.renderWorld(this.camera);
+            if (view.flat > 0F)
+            {
+                SceneRenderBackend.renderParallelWorld(this.camera);
+            }
+            else
+            {
+                SceneRenderBackend.renderWorld(this.camera);
+            }
+
             pass.finish();
         }
 

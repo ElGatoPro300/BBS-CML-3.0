@@ -1,13 +1,13 @@
 package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
-import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3d;
 
 import io.netty.util.collection.IntObjectMap;
 
@@ -35,9 +35,9 @@ public final class FilmAnchorResolver implements AnchorResolver.Source
     }
 
     @Override
-    public Matrix4f worldToRender(Matrix4f world)
+    public Vector3d origin()
     {
-        return new Matrix4f().translation((float) -this.cameraX, (float) -this.cameraY, (float) -this.cameraZ).mul(world);
+        return new Vector3d(this.cameraX, this.cameraY, this.cameraZ);
     }
 
     @Override
@@ -57,6 +57,12 @@ public final class FilmAnchorResolver implements AnchorResolver.Source
     }
 
     @Override
+    public Matrix4f groupTransform(int replay)
+    {
+        return FilmEntities.groupTransform(this.entities, replay);
+    }
+
+    @Override
     public Matrix4f attachment(int replay, String path)
     {
         IEntity entity = this.entities.get(replay);
@@ -66,6 +72,6 @@ public final class FilmAnchorResolver implements AnchorResolver.Source
             return null;
         }
         return this.attachments.computeIfAbsent(replay, key ->
-            FormUtilsClient.collectMatrices(form, entity, this.transition)).get(path).attachment();
+            FilmEntities.matrices(this.entities, replay, this.transition)).get(path).attachment();
     }
 }

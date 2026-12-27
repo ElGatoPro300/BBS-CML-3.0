@@ -9,7 +9,6 @@ import net.minecraft.client.renderer.block.FluidRenderer;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
-import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
@@ -58,15 +57,15 @@ public final class BlockMeshAdapter
             {
                 for (BakedQuad quad : part.getQuads(direction))
                 {
-                    return BakedStructure.getEntityLayer(quad.materialInfo().layer());
+                    return BakedStructure.getEntityLayer(quad.materialInfo().layer().translucent());
                 }
             }
             for (BakedQuad quad : part.getQuads(null))
             {
-                return BakedStructure.getEntityLayer(quad.materialInfo().layer());
+                return BakedStructure.getEntityLayer(quad.materialInfo().layer().translucent());
             }
         }
-        return BakedStructure.getEntityLayer(ChunkSectionLayer.SOLID);
+        return BakedStructure.getEntityLayer(false);
     }
 
     public void render(BlockAndTintGetter view, BlockState state, BlockPos pos, PoseStack stack, VertexConsumer consumer, boolean cull, int overlay)

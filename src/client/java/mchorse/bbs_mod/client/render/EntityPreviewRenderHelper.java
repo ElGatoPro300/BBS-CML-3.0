@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.client.render;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -8,6 +9,8 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.entity.Entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+
+import java.util.function.Consumer;
 
 public class EntityPreviewRenderHelper
 {
@@ -49,6 +52,12 @@ public class EntityPreviewRenderHelper
         EntityRenderState state = renderer.createRenderState(entity, tickDelta);
 
         state.lightCoords = light;
-        FormRenderCommands.get().renderTo(target, queue -> renderer.submit(state, matrices, queue, new CameraRenderState()));
+        renderTo(target, (queue) -> renderer.submit(state, matrices, queue, new CameraRenderState()));
+    }
+
+    /** Runs now what is put in a queue of the game, and writes it to a target. */
+    public static void renderTo(MultiBufferSource target, Consumer<SubmitNodeCollector> draw)
+    {
+        FormRenderCommands.get().renderTo(target, draw::accept);
     }
 }

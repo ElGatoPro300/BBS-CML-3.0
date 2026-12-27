@@ -1,9 +1,11 @@
 package mchorse.bbs_mod.forms.structure;
 
-import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineRecordedMesh;
+import mchorse.bbs_mod.modifiers.geometry.CutQuads;
+import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
+import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.utils.MathUtils;
 
 import net.minecraft.client.Minecraft;
@@ -15,7 +17,6 @@ import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
@@ -43,7 +44,7 @@ import com.mojang.renderpearl.api.vertex.VertexFormatElement;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
-import java.util.Comparator;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -76,9 +77,17 @@ public class BakedStructure
     private final Set<TextureAtlasSprite> sprites = new HashSet<>();
     private final StructureRenderWorld world;
     private final int generation;
+    private BakedFaces faces;
+    /** What is drawn instead of the layers while the geometry modifiers move their points, or {@code null}. */
+    private BakedFaces.Moved moved;
 
     record BakedLayer(ChunkSectionLayer layer, ByteBuffer data, int vertexCount)
-    {}
+    {
+        boolean isTranslucent()
+        {
+            return this.layer.translucent();
+        }
+    }
 
     /**
      * The vertices of one block cell inside one layer, used to draw a soft
@@ -93,6 +102,14 @@ public class BakedStructure
     private record BlockGroup(int layer, int first, int count, boolean translucent, float x, float y, float z)
     {}
 
+    /**
+     * The structure without the blocks a dissolve that does not follow the pose leaves out.
+     *
+     * @param buffer to have it in the graphics card, as it is the same in the next frame
+     */
+    record Cut(BakedStructure structure, StructureGpuBuffer buffer)
+    {}
+
     private BakedStructure(StructureRenderWorld world)
     {
         this.world = world;
@@ -102,6 +119,52 @@ public class BakedStructure
     public static void invalidateAll()
     {
         globalGeneration += 1;
+    }
+
+    /** How many vertices all the layers have. */
+    int vertexCount()
+    {
+        int vertices = 0;
+
+        for (BakedLayer baked : this.layers)
+        {
+            vertices += baked.vertexCount();
+        }
+
+        return vertices;
+    }
+
+    /** Whether there is something, and all of it is faces, as the blocks of the game are. */
+    boolean isMadeOfQuads()
+    {
+        return !this.layers.isEmpty() && this.layers.stream().allMatch((baked) -> getEntityLayer(baked.isTranslucent()).primitiveTopology() == PrimitiveTopology.QUADS);
+    }
+
+    /**
+     * @param eye from the structure to the eye
+     * @return the blocks from the farthest to the nearest: the first vertex of each one and how many it has, with the layers one after another
+     */
+    int[] backToFront(Matrix4f eye)
+    {
+        int[] starts = new int[this.layers.size()];
+
+        for (int i = 1; i < starts.length; i++)
+        {
+            starts[i] = starts[i - 1] + this.layers.get(i - 1).vertexCount();
+        }
+
+        List<BlockGroup> ordered = backToFront(this.groups, eye);
+        int[] runs = new int[ordered.size() * 2];
+
+        for (int i = 0; i < ordered.size(); i++)
+        {
+            BlockGroup group = ordered.get(i);
+
+            runs[i * 2] = starts[group.layer()] + group.first();
+            runs[i * 2 + 1] = group.count();
+        }
+
+        return runs;
     }
 
     /** @return the number of quads of the layers that are made of quads: the faces of the surface of the structure (the faces between two blocks are not baked) */
@@ -300,19 +363,40 @@ public class BakedStructure
         }
     }
 
-    public static boolean usesEntityLayers()
+    /**
+     * The layer a block layer is drawn with. The baked colors carry no shade of the faces (see {@link StructureLighting}): the layers of the entities shade them by their normal, and the ones of the
+     * terrain do not.
+     */
+    public static RenderType getEntityLayer(boolean translucent)
     {
-        return BBSRendering.isIrisShadersEnabled();
+        return translucent ? Sheets.translucentItemSheet() : Sheets.cutoutBlockItemSheet();
     }
 
-    public static RenderType getEntityLayer(ChunkSectionLayer blockLayer)
+    /** Orders some blocks from the farthest to the nearest. Those at the same distance stay as they are, layer after layer, so solids come before cutouts and glass. */
+    private static List<BlockGroup> backToFront(List<BlockGroup> groups, Matrix4f eye)
     {
-        if (blockLayer.translucent())
+        long[] keys = new long[groups.size()];
+        Vector3f point = new Vector3f();
+
+        /* The distance once for each block, and not in every comparison: the bits of a positive number are in the order of the numbers */
+        for (int i = 0; i < keys.length; i++)
         {
-            return Sheets.translucentItemSheet();
+            BlockGroup group = groups.get(i);
+            float distance = eye.transformPosition(point.set(group.x(), group.y(), group.z())).lengthSquared();
+
+            keys[i] = (long) (Integer.MAX_VALUE - Float.floatToIntBits(distance)) << 32 | i;
         }
 
-        return Sheets.cutoutBlockItemSheet();
+        Arrays.sort(keys);
+
+        List<BlockGroup> ordered = new ArrayList<>(keys.length);
+
+        for (long key : keys)
+        {
+            ordered.add(groups.get((int) key));
+        }
+
+        return ordered;
     }
 
     public void render(PoseStack.Pose entry, CustomVertexConsumerProvider consumers, int contextLight, int tint)
@@ -322,7 +406,7 @@ public class BakedStructure
 
     public void render(PoseStack.Pose entry, CustomVertexConsumerProvider consumers, int contextLight, int tint, boolean picking)
     {
-        this.render(entry, consumers, contextLight, tint, picking, false);
+        this.render(entry, consumers, contextLight, tint, picking, StructureFilter.NONE);
     }
 
     List<BakedLayer> layers()
@@ -340,19 +424,105 @@ public class BakedStructure
         return this.world != null && this.world.hasSkyOcclusion();
     }
 
-    static boolean isTranslucentLayer(ChunkSectionLayer layer)
+    /** Says where the faces go for a draw that comes later, see {@link CustomVertexConsumerProvider#foresee}. */
+    public void trace(PoseStack.Pose entry, CustomVertexConsumerProvider consumers)
     {
-        return layer.translucent();
+        if (consumers.getStream() != null)
+        {
+            this.moving(entry, consumers, () -> {});
+        }
     }
 
-    /** @param entityLayers whether the entity layers are used even without a shader pack, which the BBS model shader of the colour effects takes */
-    public void render(PoseStack.Pose entry, CustomVertexConsumerProvider consumers, int contextLight, int tint, boolean picking, boolean entityLayers)
+    private BakedFaces.Moved move(GeometryStream stream, BoneDeform deform)
     {
-        this.render(entry, consumers, contextLight, tint, picking, entityLayers, StructureFilter.NONE);
+        if (this.faces == null)
+        {
+            this.faces = new BakedFaces(this.layers.stream().map((baked) -> getEntityLayer(baked.isTranslucent()).primitiveTopology() == PrimitiveTopology.QUADS ? new BakedBuffer(baked.data(), baked.vertexCount()) : null).toList());
+        }
+
+        BakedFaces.Moved moved = this.faces.run(deform);
+
+        this.faces.note(stream, deform);
+
+        return moved;
     }
 
-    public void render(PoseStack.Pose entry, CustomVertexConsumerProvider consumers, int contextLight, int tint, boolean picking, boolean entityLayers, StructureFilter filter)
+    /** @return what a stream leaves of the structure, to be drawn without it, or {@code null} when it does more than leaving out blocks that are always the same */
+    Cut cut(PoseStack.Pose entry, GeometryStream stream)
     {
+        BoneDeform deform = this.isMadeOfQuads() ? stream.within(entry.pose()) : null;
+
+        if (deform == null || !deform.isStill())
+        {
+            return null;
+        }
+
+        BakedFaces.Moved moved = this.move(stream, deform);
+
+        if (moved.cut == null)
+        {
+            moved.cut = new Cut(this.with(moved), new StructureGpuBuffer());
+        }
+
+        return moved.cut;
+    }
+
+    private BakedStructure with(BakedFaces.Moved moved)
+    {
+        BakedStructure cut = new BakedStructure(this.world);
+
+        cut.sprites.addAll(this.sprites);
+
+        for (int i = 0; i < this.layers.size(); i++)
+        {
+            BakedBuffer left = moved.buffers().get(i);
+
+            cut.layers.add(new BakedLayer(this.layers.get(i).layer(), left.data(), left.vertexCount()));
+        }
+
+        for (BlockGroup group : this.groups)
+        {
+            int first = moved.startOf(group.layer(), group.first());
+            int count = moved.startOf(group.layer(), group.first() + group.count()) - first;
+
+            if (count > 0)
+            {
+                Vector3f middle = moved.middle(group.layer(), group.first(), group.count());
+
+                cut.groups.add(new BlockGroup(group.layer(), first, count, group.translucent(), middle.x, middle.y, middle.z));
+            }
+        }
+
+        return cut;
+    }
+
+    /** Runs a draw of the structure with its points where the geometry modifiers leave them. All of them are moved at once here, and not one face after another by the provider. */
+    private void moving(PoseStack.Pose entry, CustomVertexConsumerProvider consumers, Runnable draw)
+    {
+        BoneDeform deform = consumers.getStream().within(entry.pose());
+        BakedFaces.Moved previous = this.moved;
+
+        this.moved = deform == null ? null : this.move(consumers.getStream(), deform);
+
+        try
+        {
+            consumers.deforming(null, draw);
+        }
+        finally
+        {
+            this.moved = previous;
+        }
+    }
+
+    public void render(PoseStack.Pose entry, CustomVertexConsumerProvider consumers, int contextLight, int tint, boolean picking, StructureFilter filter)
+    {
+        if (consumers.getStream() != null)
+        {
+            this.moving(entry, consumers, () -> this.render(entry, consumers, contextLight, tint, picking, filter));
+
+            return;
+        }
+
         SodiumSpriteHook.markActive(this.sprites);
 
         if (filter != null && filter.isEmpty())
@@ -364,7 +534,6 @@ public class BakedStructure
         Matrix3f normalMatrix = entry.normal();
         int contextBlock = contextLight & 0xFFFF;
         int contextSky = (contextLight >> 16) & 0xFFFF;
-        boolean shaders = usesEntityLayers() || entityLayers;
         boolean skyOccluded = this.hasSkyOcclusion();
 
         if (filter != null && filter.isActive())
@@ -387,43 +556,22 @@ public class BakedStructure
 
                 if (out == null)
                 {
-                    out = consumers.getBuffer(resolveTargetLayer(baked.layer(), shaders, picking));
+                    out = consumers.getBuffer(getEntityLayer(baked.isTranslucent()));
                     layerConsumers[li] = out;
                 }
 
-                replay(out, baked, pose, normalMatrix, contextBlock, contextSky, tint, picking, skyOccluded, group.first(), group.count());
+                this.replay(out, li, pose, normalMatrix, contextBlock, contextSky, tint, picking, skyOccluded, group.first(), group.count());
             }
 
             return;
         }
 
-        for (BakedLayer baked : this.layers)
+        for (int i = 0; i < this.layers.size(); i++)
         {
-            RenderType target = resolveTargetLayer(baked.layer(), shaders, picking);
+            BakedLayer baked = this.layers.get(i);
 
-            replay(consumers.getBuffer(target), baked, pose, normalMatrix, contextBlock, contextSky, tint, picking, skyOccluded, 0, baked.vertexCount());
+            this.replay(consumers.getBuffer(getEntityLayer(baked.isTranslucent())), i, pose, normalMatrix, contextBlock, contextSky, tint, picking, skyOccluded, 0, baked.vertexCount());
         }
-    }
-
-    private static RenderType resolveTargetLayer(ChunkSectionLayer blockLayer, boolean shaders, boolean picking)
-    {
-        if (shaders || picking)
-        {
-            return getEntityLayer(blockLayer);
-        }
-
-        return getBlockLayer(blockLayer);
-    }
-
-    /** Baked vertex colors already contain face shading; vanilla block layers only add the lightmap. */
-    static RenderType getBlockLayer(ChunkSectionLayer blockLayer)
-    {
-        if (blockLayer.translucent())
-        {
-            return RenderTypes.translucentMovingBlock();
-        }
-
-        return blockLayer == ChunkSectionLayer.SOLID ? RenderTypes.solidMovingBlock() : RenderTypes.cutoutMovingBlock();
     }
 
     /**
@@ -507,8 +655,8 @@ public class BakedStructure
     }
 
     /**
-     * Draws the structure for the soft transparency queue: the layers are chosen by
-     * {@link #softTarget} (a hijack hook turns blending on for all of them), the
+     * Draws the structure for the soft transparency queue: the layers are the ones of
+     * the opaque structure (a hijack hook turns blending on for all of them), the
      * blocks are sorted back to front by their eye-space distance, and with
      * {@code stamp} only the solid blocks are drawn, unsorted, for the depth stamp.
      *
@@ -516,17 +664,18 @@ public class BakedStructure
      */
     public void renderSoft(PoseStack.Pose entry, CustomVertexConsumerProvider consumers, int contextLight, int tint, Matrix4f view, boolean stamp)
     {
-        this.renderSoft(entry, consumers, contextLight, tint, view, stamp, false);
+        this.renderSoft(entry, consumers, contextLight, tint, view, stamp, StructureFilter.NONE);
     }
 
-    /** @param entityLayers whether the entity layers are used even without a shader pack (see {@link #render}) */
-    public void renderSoft(PoseStack.Pose entry, CustomVertexConsumerProvider consumers, int contextLight, int tint, Matrix4f view, boolean stamp, boolean entityLayers)
+    public void renderSoft(PoseStack.Pose entry, CustomVertexConsumerProvider consumers, int contextLight, int tint, Matrix4f view, boolean stamp, StructureFilter filter)
     {
-        this.renderSoft(entry, consumers, contextLight, tint, view, stamp, entityLayers, StructureFilter.NONE);
-    }
+        if (consumers.getStream() != null)
+        {
+            this.moving(entry, consumers, () -> this.renderSoft(entry, consumers, contextLight, tint, view, stamp, filter));
 
-    public void renderSoft(PoseStack.Pose entry, CustomVertexConsumerProvider consumers, int contextLight, int tint, Matrix4f view, boolean stamp, boolean entityLayers, StructureFilter filter)
-    {
+            return;
+        }
+
         SodiumSpriteHook.markActive(this.sprites);
 
         if (filter != null && filter.isEmpty())
@@ -551,18 +700,14 @@ public class BakedStructure
                 continue;
             }
 
-            ordered.add(group);
+            Vector3f middle = this.moved == null || stamp || this.moved.buffers().get(group.layer()) == null ? null : this.moved.middle(group.layer(), group.first(), group.count());
+
+            ordered.add(middle == null ? group : new BlockGroup(group.layer(), group.first(), group.count(), group.translucent(), middle.x, middle.y, middle.z));
         }
 
         if (!stamp)
         {
-            Matrix4f eye = new Matrix4f(view).mul(pose);
-            Vector3f point = new Vector3f();
-
-            /* Farther first; equal distances keep the layer order, so solids come before cutouts and glass. */
-            ordered.sort(Comparator
-                .comparingDouble((BlockGroup group) -> -eye.transformPosition(point.set(group.x(), group.y(), group.z())).lengthSquared())
-                .thenComparingInt(BlockGroup::layer));
+            ordered = backToFront(ordered, new Matrix4f(view).mul(pose));
         }
 
         RenderType current = null;
@@ -570,7 +715,7 @@ public class BakedStructure
 
         for (BlockGroup group : ordered)
         {
-            RenderType target = softTarget(this.layers.get(group.layer()).layer(), entityLayers);
+            RenderType target = getEntityLayer(group.translucent());
 
             /* The sorted order crosses layers, so a buffer is drawn before the next layer starts. */
             if (target != current)
@@ -584,35 +729,19 @@ public class BakedStructure
                 current = target;
             }
 
-            replay(out, this.layers.get(group.layer()), pose, normalMatrix, contextBlock, contextSky, tint, false, skyOccluded, group.first(), group.count());
+            this.replay(out, group.layer(), pose, normalMatrix, contextBlock, contextSky, tint, false, skyOccluded, group.first(), group.count());
         }
-    }
-
-    /**
-     * The layer a block layer is drawn with while the structure is soft. The lighting must stay the one of the
-     * opaque structure, so only the alpha changes: the entity translucent layer would shade a block by its normal
-     * on top of the shade its vertex colours already carry, and darken it.
-     * <ul>
-     *     <li>With Iris, solid and cutout blocks use the entity cutout layer the opaque structure uses (it only
-     *     discards below 10 % alpha, and blending is turned on by the draw).</li>
-     *     <li>Without Iris, solid blocks keep the terrain solid layer; cutout blocks (leaves) use the terrain
-     *     translucent layer, because the terrain cutout one discards them below half opacity.</li>
-     *     <li>Translucent blocks (glass) use the entity translucent layer, as the opaque structure does.</li>
-     * </ul>
-     */
-    private static RenderType softTarget(ChunkSectionLayer blockLayer, boolean entityLayers)
-    {
-        if (usesEntityLayers() || entityLayers)
-        {
-            return getEntityLayer(blockLayer);
-        }
-
-        /* Fading cutout blocks must keep their baked lighting without the cutout alpha threshold. */
-        return blockLayer == ChunkSectionLayer.SOLID ? RenderTypes.solidMovingBlock() : RenderTypes.translucentMovingBlock();
     }
 
     public void renderOverlay(PoseStack.Pose entry, CustomVertexConsumerProvider consumers, int contextLight, float strength)
     {
+        if (consumers.getStream() != null)
+        {
+            this.moving(entry, consumers, () -> this.renderOverlay(entry, consumers, contextLight, strength));
+
+            return;
+        }
+
         int alpha = (int) (MathUtils.clamp(strength, 0F, 1F) * 255F);
 
         if (alpha <= 0)
@@ -632,17 +761,42 @@ public class BakedStructure
 
         boolean skyOccluded = this.hasSkyOcclusion();
 
-        for (BakedLayer baked : this.layers)
+        for (int i = 0; i < this.layers.size(); i++)
         {
-            replay(out, baked, pose, normalMatrix, contextBlock, contextSky, tint, false, skyOccluded, 0, baked.vertexCount());
+            this.replay(out, i, pose, normalMatrix, contextBlock, contextSky, tint, false, skyOccluded, 0, this.layers.get(i).vertexCount());
         }
     }
 
-    private static void replay(VertexConsumer out, BakedLayer baked, Matrix4f pose, Matrix3f normalMatrix, int contextBlock, int contextSky, int tint, boolean picking, boolean skyOccluded, int first, int count)
+    /** Where a vertex would be drawn if nothing moved it. */
+    private Vector3f corner(int layer, int vertex, Matrix4f pose)
+    {
+        ByteBuffer data = this.layers.get(layer).data();
+        int at = vertex * BakedBuffer.STRIDE;
+
+        return pose.transformPosition(new Vector3f(data.getFloat(at), data.getFloat(at + 4), data.getFloat(at + 8)));
+    }
+
+    /** Draws some whole quads of a layer. */
+    private void replay(VertexConsumer out, int layer, Matrix4f pose, Matrix3f normalMatrix, int contextBlock, int contextSky, int tint, boolean picking, boolean skyOccluded, int first, int count)
+    {
+        BakedBuffer now = this.moved == null ? null : this.moved.buffers().get(layer);
+        int start = now == null ? first : this.moved.startOf(layer, first);
+        int end = now == null ? first + count : this.moved.startOf(layer, first + count);
+        CutQuads cuts = now == null ? null : CutQuads.of(CustomVertexConsumerProvider.lastLayer());
+
+        for (int quad = first; cuts != null && quad < first + count; quad += 4)
+        {
+            cuts.quad(this.corner(layer, quad, pose), this.corner(layer, quad + 1, pose), this.corner(layer, quad + 2, pose), this.corner(layer, quad + 3, pose));
+            cuts.pieces((this.moved.startOf(layer, quad + 4) - this.moved.startOf(layer, quad)) / 4);
+        }
+
+        replay(out, now == null ? this.layers.get(layer).data() : now.data(), pose, normalMatrix, contextBlock, contextSky, tint, picking, skyOccluded, start, end - start);
+    }
+
+    private static void replay(VertexConsumer out, ByteBuffer buf, Matrix4f pose, Matrix3f normalMatrix, int contextBlock, int contextSky, int tint, boolean picking, boolean skyOccluded, int first, int count)
     {
         Vector4f position = new Vector4f();
         Vector3f normal = new Vector3f();
-        ByteBuffer buf = baked.data();
 
         int tintA = tint >>> 24;
         int tintR = (tint >> 16) & 0xFF;

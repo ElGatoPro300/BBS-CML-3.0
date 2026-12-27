@@ -24,9 +24,12 @@ final class MineimatorValues
 
     static boolean flag(JsonObject object, String key, boolean fallback)
     {
-        if (!object.has(key)) return fallback;
-        JsonElement value = object.get(key);
+        return object.has(key) ? flag(object.get(key)) : fallback;
+    }
 
+    /** Files write a flag as a boolean or as a number. */
+    static boolean flag(JsonElement value)
+    {
         return value.getAsJsonPrimitive().isBoolean() ? value.getAsBoolean() : value.getAsFloat() != 0F;
     }
 

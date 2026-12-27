@@ -1,5 +1,6 @@
 package mchorse.bbs_mod;
 
+import mchorse.bbs_mod.camera.CameraLens;
 import mchorse.bbs_mod.collab.values.ValueKeyframeInterpolation;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.resources.Link;
@@ -122,6 +123,10 @@ public class BBSSettings {
 	public static ValueBoolean modifiersParentInspectorOnTracks;
 	public static ValueBoolean glintFollowPlayerOptions;
 	public static ValueFloat modifiersGeometryMinWeight;
+	/** The most vertices of a structure (or of many blocks) whose points the geometry modifiers move; a bigger one is moved as one thing. */
+	public static ValueInt modifiersGeometryMaxVertices;
+	/** How many times the usual cells a form with many faces can be cut into by a geometry modifier. */
+	public static ValueFloat modifiersGeometryDetail;
 	public static ValueInt colorEffectLimit;
 	/** The most copies an Array modifier may draw, the original included; there is no upper limit. */
 	public static ValueInt arrayMaxCopies;
@@ -259,6 +264,9 @@ public class BBSSettings {
 	public static ValueBoolean editorCenterLines;
 	public static ValueBoolean editorCrosshair;
 	public static ValueBoolean editorSafeMargins;
+	public static ValueFloat editorSensorWidth;
+	public static ValueFloat editorPassepartoutOpacity;
+	public static ValueFloat editorFrameMask;
 	public static ValueInt editorSafeMarginsColor;
 	public static ValueInt editorDisplayTime;
 	public static ValueInt editorPeriodicSave;
@@ -285,7 +293,6 @@ public class BBSSettings {
 	public static ValueBoolean usingInMemoryClipboard;
 	public static ValueBoolean editorClipPreview;
 	public static ValueBoolean editorRewind;
-	public static ValueBoolean editorHorizontalClipEditor;
 	public static ValueBoolean editorMinutesBackup;
 	public static ValueInt editorMaxBackups;
 	public static ValueBoolean editorMergeReplayProperties;
@@ -307,6 +314,11 @@ public class BBSSettings {
 	public static ValueBoolean editorClipAutoName;
 	public static ValueBoolean editorClipTypeLabels;
 	public static ValueBoolean editorShowBlueCamera;
+	public static ValueInt editorFreeViewSize;
+	public static ValueString editorFreeViewShape;
+	public static ValueInt editorFreeViewWidth;
+	public static ValueInt editorFreeViewHeight;
+	public static ValueInt editorFreeViewFps;
 	public static ValueString editorCml2Migration;
 	public static ValueBoolean modelDiskCache;
 	public static ValueBoolean preloadModels;
@@ -628,10 +640,6 @@ public class BBSSettings {
 
 	public static float getFov() {
 		return BBSSettings.fov == null ? MathUtils.toRad(50) : MathUtils.toRad(BBSSettings.fov.get());
-	}
-
-	public static boolean isHorizontalClipEditorEffective() {
-		return editorHorizontalClipEditor.get();
 	}
 
 	/**
@@ -963,6 +971,10 @@ public class BBSSettings {
 		editorCrosshair = builder.getBoolean("crosshair", false);
 		editorSafeMargins = builder.getBoolean("safe_margins", false);
 		editorSafeMarginsColor = builder.getInt("safe_margins_color", 0xcccc0000).colorAlpha();
+		editorSensorWidth = builder.getFloat("sensor_width", CameraLens.DEFAULT_SENSOR, 1F, 100F);
+		editorPassepartoutOpacity = builder.getFloat("passepartout_opacity", 0.5F, 0F, 1F);
+		editorFrameMask = builder.getFloat("frame_mask", 0F, 0F, 10F);
+		editorFrameMask.invisible();
 		editorDisplayTime = builder.getInt("display_time", 0, 0, 2);
 		editorPeriodicSave = builder.getInt("periodic_save", 60, 0, 3600);
 		editorHorizontalFlight = builder.getBoolean("horizontal_flight", false);
@@ -985,7 +997,6 @@ public class BBSSettings {
 		editorSnapToMarkers = builder.getBoolean("snap_to_markers", false);
 		editorClipPreview = builder.getBoolean("clip_preview", true);
 		editorRewind = builder.getBoolean("rewind", true);
-		editorHorizontalClipEditor = builder.getBoolean("horizontal_clip_editor", true);
 		editorMinutesBackup = builder.getBoolean("minutes_backup", true);
 		editorMaxBackups = builder.getInt("max_backups", 20, 0, 500);
 		editorMergeReplayProperties = builder.getBoolean("merge_replay_properties", false);
@@ -996,6 +1007,16 @@ public class BBSSettings {
 		editorPreviewResolutionScale = builder.getFloat("preview_resolution_scale", 2F, 1F, 3F);
 		editorShowBlueCamera = builder.getBoolean("show_blue_camera", false);
 		editorShowBlueCamera.invisible();
+		editorFreeViewSize = builder.getInt("free_view_size", 640, 160, 1280);
+		editorFreeViewSize.invisible();
+		editorFreeViewShape = builder.getString("free_view_shape", "16:9");
+		editorFreeViewShape.invisible();
+		editorFreeViewWidth = builder.getInt("free_view_width", 1280, 160, 3840);
+		editorFreeViewWidth.invisible();
+		editorFreeViewHeight = builder.getInt("free_view_height", 720, 90, 3840);
+		editorFreeViewHeight.invisible();
+		editorFreeViewFps = builder.getInt("free_view_fps", 30, 1, 60);
+		editorFreeViewFps.invisible();
 		editorCml2Migration = builder.getString("cml2_migration", "");
 		modelDiskCache = builder.getBoolean("model_disk_cache", true);
 		preloadModels = builder.getBoolean("preload_models", true);
@@ -1037,6 +1058,8 @@ public class BBSSettings {
 		modifiersParentInspectorOnTracks = builder.getBoolean("parent_inspector_on_tracks", false);
 		glintFollowPlayerOptions = builder.getBoolean("glint_follow_player_options", true);
 		modifiersGeometryMinWeight = builder.getFloat("geometry_min_weight", 0.05F, 0F, 1F);
+		modifiersGeometryMaxVertices = builder.getInt("geometry_max_vertices", 100000, 0, 4000000);
+		modifiersGeometryDetail = builder.getFloat("geometry_detail", 1F, 0.125F, 8F);
 		colorEffectLimit = builder.getInt("color_effect_limit", 4, 4, 16);
 		arrayMaxCopies = builder.getInt("array_max_copies", 1000, 1, Integer.MAX_VALUE);
 		outlineClipRects = builder.getInt("outline_clip_rects", 1024, 1, 65536);

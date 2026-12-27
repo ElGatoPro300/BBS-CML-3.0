@@ -31,6 +31,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 
+import org.joml.Matrix4f;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
@@ -56,7 +58,8 @@ public final class PovHandPlayback
         boolean invisible = avatar.isInvisible;
         matrices.pushPose();
 
-        try (PovItemUseScope scope = new PovItemUseScope(player))
+        try (PovItemUseScope scope = new PovItemUseScope(player);
+            PovAnchorPlayback.Capture capture = PovAnchorPlayback.beginCapture(frame))
         {
             scope.apply(tracks, frame.tick(), main, off);
             FirstPersonHandsAndItemsRenderState handState = extractHands(player, main, off);
@@ -76,9 +79,10 @@ public final class PovHandPlayback
                 MatrixStackUtils.applyTransform(matrices, offset);
             }
 
-            renderHand(frame, renderer, playerState, handState, matrices, consumers, light, InteractionHand.MAIN_HAND, main);
-            renderHand(frame, renderer, playerState, handState, matrices, consumers, light, InteractionHand.OFF_HAND, off);
+            renderHand(frame, capture, renderer, playerState, handState, matrices, consumers, light, InteractionHand.MAIN_HAND, main);
+            renderHand(frame, capture, renderer, playerState, handState, matrices, consumers, light, InteractionHand.OFF_HAND, off);
             PovBodyPartPlayback.render(frame, matrices, light);
+            PovAnchorPlayback.render(frame, capture, light);
         }
         finally
         {
@@ -111,8 +115,8 @@ public final class PovHandPlayback
         return state;
     }
 
-    private static void renderHand(PovPlaybackFrame frame, PovHandSubmitAccessor renderer, PlayerRenderState playerState,
-        FirstPersonHandsAndItemsRenderState handState, PoseStack matrices, SubmitNodeCollector consumers, int light,
+    private static void renderHand(PovPlaybackFrame frame, PovAnchorPlayback.Capture capture, PovHandSubmitAccessor renderer,
+        PlayerRenderState playerState, FirstPersonHandsAndItemsRenderState handState, PoseStack matrices, SubmitNodeCollector consumers, int light,
         InteractionHand hand, ItemStack item)
     {
         PovHandTracks tracks = frame.replay().pov.hand;
@@ -144,6 +148,8 @@ public final class PovHandPlayback
                 MatrixStackUtils.applyTransform(matrices, transform);
             }
 
+            Matrix4f preHand = new Matrix4f(matrices.last().pose());
+
             if (item.isEmpty())
             {
                 renderer.bbs$submitPovEmptyArm(matrices, consumers, light, equip, swing, arm, playerState);
@@ -156,6 +162,8 @@ public final class PovHandPlayback
                 CastRod.during(CastRod.of(form, item, main ? RopeHand.MAIN : RopeHand.OFF), () ->
                     renderer.bbs$submitPovHand(playerState, handState, 0F, pitch, hand, swing, item, equip, matrices, consumers, light));
             }
+
+            capture.captureFallbackIfMissing(preHand, equip, swing, right);
         }
         finally
         {

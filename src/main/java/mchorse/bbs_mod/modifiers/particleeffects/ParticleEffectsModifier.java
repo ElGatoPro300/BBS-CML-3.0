@@ -8,6 +8,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 import mchorse.bbs_mod.modifiers.runtime.LimbReach;
+import mchorse.bbs_mod.modifiers.runtime.ModifierGate;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
@@ -99,18 +100,13 @@ public class ParticleEffectsModifier extends Modifier implements IParticleEffect
     {
         LimbReach reach = LimbReach.of(this, env, target.prefix());
 
-        if (this.isMuted() || !this.isOn(env) || reach.isNone())
+        if (reach.isNone())
         {
             return;
         }
 
         target.table().contribute(this.settings(env), reach.places(this), this.disableOnActors.get(), this.freezeAtBirth.get(), this.ageGradient.get() ? AgeGradient.parse(this.ageGradientStops.get()) : null, this.renderLayers.reach(), this.instanceId.get(), env.tick(),
-            (tick) -> this.isOn(env.withTick(tick)) ? this.settings(env.withTick(tick)) : null);
-    }
-
-    private boolean isOn(ModifierEnv env)
-    {
-        return this.keyedFlag(env, "enabled", this.enabled.get());
+            (tick) -> ModifierGate.open(this, env.withTick(tick)) ? this.settings(env.withTick(tick)) : null);
     }
 
     /** Every parameter at the tick of the evaluation: the keyed value, or the stored one. */

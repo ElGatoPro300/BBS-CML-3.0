@@ -5,7 +5,6 @@ import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
-import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.forms.renderers.model.ModelPoseSnapshot;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
@@ -72,8 +71,6 @@ public final class ColorLimbDraw
         }
         else if (model instanceof BOBJModel bobj && bobj.getVao() != null)
         {
-            BOBJModelVAO vao = bobj.getVao();
-            boolean[] previous = vao.getBoneFilter();
             Map<ColorPassPlan, boolean[]> bones = new LinkedHashMap<>();
             int count = bobj.getArmature().orderedBones.size();
 
@@ -87,17 +84,9 @@ public final class ColorLimbDraw
                 }
             }
 
-            try
+            for (Map.Entry<ColorPassPlan, boolean[]> entry : bones.entrySet())
             {
-                for (Map.Entry<ColorPassPlan, boolean[]> entry : bones.entrySet())
-                {
-                    vao.setBoneFilter(entry.getValue());
-                    draw.accept(entry.getKey());
-                }
-            }
-            finally
-            {
-                vao.setBoneFilter(previous);
+                bobj.withBones(entry.getValue(), () -> draw.accept(entry.getKey()));
             }
         }
         else

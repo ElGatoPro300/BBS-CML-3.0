@@ -667,6 +667,7 @@ public class FormProperties extends ValueGroup
 
                     newKf.getInterpolation().copy(kf.getInterpolation());
                     newKf.curves.copy(kf.curves);
+                    newKf.keys.copy(kf.keys);
                     newChannel.add(newKf);
                 }
 

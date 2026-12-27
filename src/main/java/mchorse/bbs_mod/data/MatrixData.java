@@ -3,6 +3,7 @@ package mchorse.bbs_mod.data;
 import mchorse.bbs_mod.data.types.ListType;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3d;
 
 /** Engine-independent affine matrix data used by Value-backed anchor configurations. */
 public final class MatrixData
@@ -43,4 +44,23 @@ public final class MatrixData
         return matrix;
     }
 
+    public static ListType positionToData(Vector3d position)
+    {
+        ListType list = new ListType();
+        list.addDouble(position.x);
+        list.addDouble(position.y);
+        list.addDouble(position.z);
+        return list;
+    }
+
+    /** Returns null when the data does not have a finite position. */
+    public static Vector3d positionFromData(ListType list)
+    {
+        if (list == null || list.size() != 3)
+        {
+            return null;
+        }
+        Vector3d position = new Vector3d(list.getDouble(0), list.getDouble(1), list.getDouble(2));
+        return position.isFinite() ? position : null;
+    }
 }

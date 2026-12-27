@@ -13,6 +13,8 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.WorldRenderScope;
+import mchorse.bbs_mod.modifiers.motion.LiveMotion;
+import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
@@ -27,6 +29,8 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Pose;
+
+import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -117,6 +121,8 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
         {
             matrices.pushPose();
 
+            Matrix4f place = new Matrix4f(matrices.last().pose());
+
             this.setupTransforms(state, matrices);
 
             GlStateManager._enableBlend(0);
@@ -129,14 +135,26 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
                     .camera(Minecraft.getInstance().gameRenderer.mainCamera());
                 FilmReplayPlaces places = FilmReplayPlaces.ofActor(state.actor == null ? -1 : state.actor.getId(), state.tickDelta);
 
-                if (places == null)
+                if (state.actor != null)
                 {
-                    FormUtilsClient.render(state.form, formContext);
+                    LiveMotion.begin(state.form, state.actor, state.tickDelta, matrices, place);
                 }
-                else
+
+                try
                 {
-                    /* What follows a replay of the film (a rope, a color mask) finds it from an actor too */
-                    ColorReplayView.during(places, () -> FormUtilsClient.render(state.form, formContext));
+                    if (places == null)
+                    {
+                        FormUtilsClient.render(state.form, formContext);
+                    }
+                    else
+                    {
+                        /* What follows a replay of the film (a rope, a color mask) finds it from an actor too */
+                        ColorReplayView.during(places, () -> FormUtilsClient.render(state.form, formContext));
+                    }
+                }
+                finally
+                {
+                    MotionBakes.end(state.form);
                 }
             }
 

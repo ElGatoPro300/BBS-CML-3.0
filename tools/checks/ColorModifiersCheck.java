@@ -36,6 +36,7 @@ import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.runtime.ModifierGate;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -444,13 +445,13 @@ public class ColorModifiersCheck
         off.enabled.set(false);
         muted.muted.set(true);
         limb.targetFilter.scope.set(ModifierScope.LIMB.id);
-        off.contributeColor(skippedTarget, env);
-        muted.contributeColor(skippedTarget, env);
+        /* Being on is asked by the walk, before it calls the modifier */
+        check(!ModifierGate.open(off, env) && !ModifierGate.open(muted, env) && ModifierGate.open(limb, env), "a disabled or muted modifier is not called");
         limb.contributeColor(skippedTarget, env);
         /* A nested form is only reached when the modifier includes the body parts (the default) */
         nested.targetFilter.includeBodyParts.set(false);
         nested.contributeColor(new ColorTarget(null, skipped, "bp/1/"), env);
-        check(skipped.plan().isEmpty(), "a disabled, muted, Limb-scope (no limb chosen) or nested-form (body parts excluded) modifier does not colour the form");
+        check(skipped.plan().isEmpty(), "a Limb-scope (no limb chosen) or nested-form (body parts excluded) modifier does not colour the form");
 
         ColorTable included = new ColorTable();
         ColorGradeModifier reaching = new ColorGradeModifier();

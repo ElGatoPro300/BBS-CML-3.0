@@ -127,6 +127,13 @@ public final class InputCodes
     public static final int KEY_F24 = 313;
     public static final int KEY_KP_0 = 320;
     public static final int KEY_KP_1 = 321;
+    public static final int KEY_KP_2 = 322;
+    public static final int KEY_KP_3 = 323;
+    public static final int KEY_KP_4 = 324;
+    public static final int KEY_KP_5 = 325;
+    public static final int KEY_KP_6 = 326;
+    public static final int KEY_KP_7 = 327;
+    public static final int KEY_KP_8 = 328;
     public static final int KEY_KP_9 = 329;
     public static final int KEY_KP_DECIMAL = 330;
     public static final int KEY_KP_DIVIDE = 331;

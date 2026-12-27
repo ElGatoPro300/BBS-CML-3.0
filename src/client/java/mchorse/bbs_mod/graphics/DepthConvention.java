@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.graphics;
 
 import org.joml.Matrix4f;
+import org.joml.Vector2f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
@@ -40,10 +41,10 @@ public final class DepthConvention
         GlStateManager._depthFunc(CLOSER_OR_EQUAL);
     }
 
-    /** Pulls coplanar decals (glints, overlays) slightly toward the camera under reverse-Z. */
-    public static void pullTowardCamera(float slope, float units)
+    /** Sets the offset of the drawn faces with the signs of classic GL depth: negative values bring them closer. */
+    public static void polygonOffset(float factor, float units)
     {
-        GlStateManager._polygonOffset(slope, units);
+        GlStateManager._polygonOffset(-factor, -units);
     }
 
     /** Clears the bound depth buffer to the farthest depth. */
@@ -99,6 +100,17 @@ public final class DepthConvention
         result.m32(classic.m32() * scale + classic.m33() * wScale);
 
         return result;
+    }
+
+    /**
+     * The two terms of a projection with perspective that turn what a depth texture holds into the distance along
+     * the look of the camera: {@code y / (depth + x)}. The farther something is, the closer to 0 the sum gets.
+     */
+    public static Vector2f distanceTerms(Matrix4f projection)
+    {
+        return isZeroToOne()
+            ? new Vector2f(projection.m22(), projection.m32())
+            : new Vector2f((projection.m22() - 1F) / 2F, projection.m32() / 2F);
     }
 
     private static boolean isZeroToOne()

@@ -40,13 +40,7 @@ public final class OverlayTextureApplier
         float tick = env.tick();
         String instanceId = overlay.instanceId.get();
 
-        if (overlay.isMuted() || !ModifierParamResolver.resolveBooleanHost(context, maps, instanceId, "enabled", tick, overlay.enabled.get()))
-        {
-            return;
-        }
-
-        float envelope = Math.min(1F, ModifierParamResolver.resolveFloatHost(context, maps, instanceId, "envelope", tick, overlay.envelope.get()))
-            * form.modifierPlayback.getBlend();
+        float envelope = overlay.strengthAt(env);
 
         if (envelope <= 0F)
         {

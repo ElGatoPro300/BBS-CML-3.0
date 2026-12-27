@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.mixin.client.iris;
 
+import mchorse.bbs_mod.rendering.shadow.ShadowDitherSource;
+
 import net.irisshaders.iris.opengl.GlLooseUniforms;
 import net.irisshaders.iris.pipeline.transform.Std140Type;
 
@@ -28,11 +30,14 @@ public abstract class IrisGlLooseUniformsMixin
         "bbsFormOn",
         "bbsFxLate",
         "bbsMaskOn",
+        "bbsMaskedOpacity",
         "bbsMaterialActive",
         "bbsMaterialIntensity",
         "bbsPaintTint",
         "bbsSurfaceMode",
-        "bbsUseMask"
+        "bbsToForm",
+        "bbsUseMask",
+        ShadowDitherSource.UNIFORM
     );
 
     @Inject(method = "upload(Ljava/lang/String;Lnet/irisshaders/iris/pipeline/transform/Std140Type;IILjava/nio/ByteBuffer;Lorg/lwjgl/system/MemoryStack;)V", at = @At("HEAD"), cancellable = true, remap = false)

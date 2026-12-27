@@ -12,6 +12,9 @@ public abstract class CameraWorkCameraController implements ICameraController
     protected CameraClipContext context;
     protected Position position = new Position();
 
+    /** What the clips started from the last time there was a camera. */
+    private Position base;
+
     public CameraWorkCameraController()
     {
         this.context = new CameraClipContext();
@@ -43,6 +46,11 @@ public abstract class CameraWorkCameraController implements ICameraController
         if (camera != null)
         {
             this.position.set(camera);
+            this.base = this.position.copy();
+        }
+        else if (this.base != null)
+        {
+            this.position.copy(this.base);
         }
 
         this.context.clipData.clear();

@@ -1,27 +1,25 @@
 package mchorse.bbs_mod.cubic.render;
 
-import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.cubic.bend.BendDeformer;
 import mchorse.bbs_mod.cubic.bend.BendMesh;
-import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
-import mchorse.bbs_mod.cubic.render.vao.ModelVAOData;
+import mchorse.bbs_mod.cubic.data.model.LimbSkin;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryMesh;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 
 import org.joml.Vector3f;
 
-/** The geometry of a limb bent by one angle, with the buffer it is drawn from (made on the first draw that needs it). */
-public final class BentLimb
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/** The geometry of a limb bent by one angle. */
+public final class BentLimb extends LimbMesh
 {
     private final Vector3f angle = new Vector3f();
     private ShapeKeys keys;
     private BendMesh mesh;
-    private float[] positions = new float[0];
-    private float[] normals = new float[0];
-    private float[] uvs = new float[0];
-    private float[] box;
-    private ModelVAO vao;
-    /** Whether the buffer still has the shape of a former angle. */
-    private boolean stale;
+    /** For the geometry modifiers, by what the limb is drawn with. */
+    private final Map<LimbSkin, GeometryMesh> faces = new HashMap<>();
 
     boolean matches(Vector3f angle, ShapeKeys keys)
     {
@@ -41,85 +39,49 @@ public final class BentLimb
 
         this.angle.set(angle);
         this.keys = keys == null ? null : keys.copy();
-        this.stale = true;
-        this.box = null;
+        this.faces.clear();
+        this.change();
 
         mesh.deform(deformer, this.positions, this.normals, this.uvs);
     }
 
-    public int getVertexCount()
+    /**
+     * The same geometry for the geometry modifiers, made when one asks for it, with only the faces that can be seen.
+     *
+     * @param last the one of another angle with the same skin, which most of the time has the same faces, or {@code null}
+     */
+    GeometryMesh getFaces(String bone, GeometryMesh last, LimbSkin skin, int textureWidth, int textureHeight)
     {
-        return this.mesh.getVertexCount();
-    }
-
-    /** Three per vertex, in the space of the vertices of the model (blocks). */
-    public float[] getPositions()
-    {
-        return this.positions;
-    }
-
-    public float[] getNormals()
-    {
-        return this.normals;
-    }
-
-    public float[] getUvs()
-    {
-        return this.uvs;
-    }
-
-    /** The box around the limb as min x, y, z then max x, y, z, in the space of its vertices. */
-    public float[] getBox()
-    {
-        if (this.box == null)
+        return this.faces.computeIfAbsent(skin, (key) ->
         {
-            this.box = new float[] {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+            boolean[] seen = SeenFaces.of(this.mesh.getBounds(), skin);
+            LimbTriangles bent = new LimbTriangles(this.positions, this.normals, this.uvs, this.getPieces()).only(seen);
+            float[] rest = LimbTriangles.pick(this.mesh.createRest(), seen);
+            GeometryMesh faces = last == null ? null : last.reshape(bent.positions(), bent.normals(), bent.uvs(), rest);
 
-            for (int i = 0; i < this.positions.length; i++)
-            {
-                this.box[i % 3] = Math.min(this.box[i % 3], this.positions[i]);
-                this.box[i % 3 + 3] = Math.max(this.box[i % 3 + 3], this.positions[i]);
-            }
-        }
-
-        return this.box;
+            return faces == null ? GeometryMesh.ofTriangles(bone, bent.positions(), bent.normals(), bent.uvs(), bent.pieces(), rest, textureWidth, textureHeight) : faces;
+        });
     }
 
-    /** Render thread only. */
-    public ModelVAO getVao()
+    @Override
+    protected float[] getMiddles()
     {
-        if (this.vao == null || this.stale)
-        {
-            float[] tangents = BBSRendering.calculateTangents(this.positions, this.normals, this.uvs);
-
-            if (this.vao == null)
-            {
-                this.vao = new ModelVAO(new ModelVAOData(this.positions, this.normals, tangents, this.uvs));
-                this.vao.setMidTexCoords(this.mesh.getMiddles());
-            }
-            else
-            {
-                this.vao.updateGeometry(this.positions, this.normals, tangents);
-                this.vao.setTexCoords(this.uvs);
-            }
-
-            CubicVAOBuilderRenderer.setPieces(this.vao, this.mesh.getPieces(), this.positions);
-
-            this.stale = false;
-        }
-
-        return this.vao;
+        return this.mesh.getMiddles();
     }
 
+    @Override
+    protected List<int[]> getPieces()
+    {
+        return this.mesh.getPieces();
+    }
+
+    @Override
     void delete()
     {
-        if (this.vao != null)
-        {
-            this.vao.delete();
-            this.vao = null;
-        }
+        super.delete();
 
         this.mesh = null;
+        this.faces.clear();
         this.keys = null;
     }
 }

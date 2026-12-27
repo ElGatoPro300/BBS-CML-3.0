@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.utils.AABB;
+
 /**
  * The hull of a mesh that does not move (a block, an item, a structure): the geometry of the hull at any width, made from the triangles that were recorded once. It is the BOBJ hull without
  * the skinning: the same welding of the vertices ({@link OutlineWeld}), the same push along the miter directions of each corner ({@link OutlineBobjMiter}), the same copies of the sheets
@@ -11,6 +13,21 @@ public final class OutlineRecordedHull
     private final OutlineHullLayout layout;
     private final float[] positions;
     private final boolean seeThrough;
+    private final AABB box;
+
+    private static AABB boxOf(float[] positions)
+    {
+        float[] min = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE};
+        float[] max = {-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+
+        for (int i = 0; i < positions.length; i++)
+        {
+            min[i % 3] = Math.min(min[i % 3], positions[i]);
+            max[i % 3] = Math.max(max[i % 3], positions[i]);
+        }
+
+        return positions.length == 0 ? null : AABB.fromTwoPoints(min[0], min[1], min[2], max[0], max[1], max[2]);
+    }
 
     /** @param mesh the triangles, with the normals that say which side of each one is outside */
     public OutlineRecordedHull(OutlineRecordedMesh mesh)
@@ -20,6 +37,13 @@ public final class OutlineRecordedHull
         this.layout = new OutlineHullLayout(this.positions, mesh.normals(), mesh.texCoords(), null, null);
         this.layout.pose(this.positions);
         this.layout.light(OutlineWeld.smooth(this.positions, mesh.normals()));
+        this.box = boxOf(this.positions);
+    }
+
+    /** @return the box around the mesh, in the units it was recorded in, or {@code null} for one with no vertices */
+    public AABB box()
+    {
+        return this.box;
     }
 
     /**

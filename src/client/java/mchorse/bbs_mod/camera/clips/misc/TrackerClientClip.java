@@ -1,11 +1,13 @@
 package mchorse.bbs_mod.camera.clips.misc;
 
+import mchorse.bbs_mod.camera.clips.ActorPose;
 import mchorse.bbs_mod.camera.clips.CameraClipContext;
 import mchorse.bbs_mod.camera.clips.modifiers.TrackerClip;
 import mchorse.bbs_mod.camera.data.Angle;
 import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.interps.Lerps;
@@ -13,7 +15,9 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 
 import org.joml.Vector3d;
 
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 public class TrackerClientClip extends TrackerClip
@@ -115,8 +119,11 @@ public class TrackerClientClip extends TrackerClip
             return;
         }
 
-        this.underneath.copy(position);
-        this.evaluated = true;
+        if (!cameraContext.isPast())
+        {
+            this.underneath.copy(position);
+            this.evaluated = true;
+        }
 
         position.point.x = this.isActive(0) ? tracked.point.x : position.point.x;
         position.point.y = this.isActive(1) ? tracked.point.y : position.point.y;
@@ -198,21 +205,21 @@ public class TrackerClientClip extends TrackerClip
      */
     private boolean track(CameraClipContext context, int selector, String group, Point offset, Point angle, float fov, Position base, Position out)
     {
-        IEntity entity = selector >= 0 ? context.entities.get(selector) : null;
+        ActorPose actor = context.getActor(selector);
 
-        if (entity == null)
+        if (actor == null)
         {
             return false;
         }
 
         TrackerFrame frame = TrackerFrame.resolve(
             context.entities,
-            entity,
+            actor,
+            (pose) -> this.collectBones(context, pose),
             group == null ? "" : group,
             base.point.x,
             base.point.y,
-            base.point.z,
-            context.transition
+            base.point.z
         );
 
         if (frame == null)
@@ -245,6 +252,19 @@ public class TrackerClientClip extends TrackerClip
         out.angle.fov = fov;
 
         return true;
+    }
+
+    /** The bones are the same for all the past times of a frame, so they are collected once for them. */
+    private MatrixCache collectBones(CameraClipContext context, ActorPose actor)
+    {
+        if (!actor.isPast())
+        {
+            return TrackerFrame.collectBones(actor);
+        }
+
+        Map<IEntity, MatrixCache> bones = context.clipData.get("tracker_past_bones", IdentityHashMap::new);
+
+        return bones.computeIfAbsent(actor.live(), (entity) -> TrackerFrame.collectBones(actor));
     }
 
     public boolean isActive(int bit)

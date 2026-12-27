@@ -26,6 +26,9 @@ import mchorse.bbs_mod.forms.renderers.fluid.FluidLiveManager;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.WorldRenderScope;
+import mchorse.bbs_mod.modifiers.LiveModifierClock;
+import mchorse.bbs_mod.modifiers.motion.LiveMotion;
+import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
@@ -47,6 +50,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -55,6 +59,21 @@ import com.mojang.renderpearl.backend.opengl.GlStateManager;
 public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockEntity, ModelBlockEntityRenderState>
 {
     private static ActorEntity entity;
+
+    /** Draws the form of a block, which only moves by its transform, its look and what it does by itself. */
+    private static void renderForm(Form form, BlockPos pos, Transform placed, FormRenderingContext context)
+    {
+        LiveMotion.begin(form, LiveModifierClock.now(), new Vector3d(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D), placed.createMatrix());
+
+        try
+        {
+            FormUtilsClient.render(form, context);
+        }
+        finally
+        {
+            MotionBakes.end(form);
+        }
+    }
 
     public static void renderShadow(MultiBufferSource provider, PoseStack matrices, float tickDelta, double x, double y, double z, float tx, float ty, float tz)
     {
@@ -206,7 +225,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
 
                 if (properties.isLookAt())
                 {
-                    applied = this.applyLookingAnimation(mc, entity, properties, tickDelta);
+                    applied = applyLookingAnimation(mc, entity, properties, tickDelta);
                 }
                 else
                 {
@@ -230,7 +249,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
                     .set(FormRenderType.MODEL_BLOCK, entity.getEntity(), matrices, lightAbove, OverlayTexture.NO_OVERLAY, tickDelta)
                     .camera(camera);
                 MatrixStackUtils.applyTransform(formContext.world, applied);
-                FormUtilsClient.render(properties.getForm(), formContext);
+                renderForm(properties.getForm(), pos, applied, formContext);
                 GlStateManager._disableDepthTest();
 
                 if (this.canRenderAxes(entity) && UIBaseMenu.renderAxes && !BBSSettings.gizmos.get())
@@ -269,7 +288,20 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         }
     }
 
-    private Transform applyLookingAnimation(Minecraft mc, ModelBlockEntity entity, ModelProperties properties, float tickDelta)
+    /** What the block is drawn with at this frame. One that looks at the camera also turns the head of its entity. */
+    public static Transform getDrawnTransform(ModelBlockEntity entity, float tickDelta)
+    {
+        ModelProperties properties = entity.getProperties();
+
+        if (!properties.isLookAt() || properties.getForm() == null)
+        {
+            return properties.getTransform();
+        }
+
+        return applyLookingAnimation(Minecraft.getInstance(), entity, properties, tickDelta);
+    }
+
+    private static Transform applyLookingAnimation(Minecraft mc, ModelBlockEntity entity, ModelProperties properties, float tickDelta)
     {
         Transform transform = properties.getTransform();
         Camera camera = mc.gameRenderer.mainCamera();

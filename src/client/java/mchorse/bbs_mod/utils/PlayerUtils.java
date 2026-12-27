@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.utils;
 
+import mchorse.bbs_mod.client.world.ServerCommandGuard;
 import mchorse.bbs_mod.network.ClientNetwork;
 
 import net.minecraft.client.Minecraft;
@@ -7,13 +8,20 @@ import net.minecraft.client.player.LocalPlayer;
 
 public class PlayerUtils
 {
-    public static void teleport(double x, double y, double z, float yaw, float pitch)
+    /** @return false if the server has no BBS, where the player is never moved */
+    public static boolean teleport(double x, double y, double z, float yaw, float pitch)
     {
-        teleport(x, y, z, yaw, yaw, pitch);
+        return teleport(x, y, z, yaw, yaw, pitch);
     }
 
-    public static void teleport(double x, double y, double z, float yaw, float bodyYaw, float pitch)
+    /** @return false if the server has no BBS, where the player is never moved */
+    public static boolean teleport(double x, double y, double z, float yaw, float bodyYaw, float pitch)
     {
+        if (!ServerCommandGuard.allow())
+        {
+            return false;
+        }
+
         LocalPlayer player = Minecraft.getInstance().player;
 
         if (!ClientNetwork.isIsBBSModOnServer())
@@ -37,10 +45,17 @@ public class PlayerUtils
             player.yBodyRotO = bodyYaw;
             player.xRotO = pitch;
         }
+
+        return true;
     }
 
     public static void teleport(double x, double y, double z)
     {
+        if (!ServerCommandGuard.allow())
+        {
+            return;
+        }
+
         LocalPlayer player = Minecraft.getInstance().player;
 
         if (!ClientNetwork.isIsBBSModOnServer())

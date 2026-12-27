@@ -563,8 +563,8 @@ remain on the same menu as implemented for other timelines.
 * On film/state timelines the list is form-owned tracks then context-owned
   tracks, interleaved by context anchors. Dragging never changes ownership: it
   re-anchors film tracks (*Move to form* / *Move to film* change the owner
-  explicitly; keyframes stay keyed by `instanceId`). The list remains
-  form-then-context after commit (no interleaved persistence).
+  explicitly; keyframes stay keyed by `instanceId`). The two stacks are saved
+  apart; the anchors (`runs_before`) are what keeps the interleaved order.
 * Dragging should not steal focus from keyframe editing on the right side of the
   panel when the gesture starts on the handle only.
 
@@ -676,8 +676,8 @@ compose or fork the same target.
 **Visual ↔ evaluation mapping**
 
 * The track list order is the **stack order**.
-* **Bottom track = applied first** (index 0 in `ModifierStack`).
-* **Top track = applied last** (closest to the final result the user sees).
+* **Top track = applied first** (index 0 in `ModifierStack`).
+* **Bottom track = applied last** (closest to the final result the user sees), as in Blender.
 * Reordering tracks in the Modifiers timeline (or in the form editor stack list)
   must change evaluation order 1:1.
 
@@ -705,7 +705,7 @@ differ visually.
 
 When multiple **DATA** modifiers affect the same scoped target/components:
 
-* They run in stack order; each sees the context produced by modifiers below
+* They run in stack order; each sees the context produced by the modifiers above
   (Blender-style sequential pipeline — see
   [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md)).
 * Transform DATA (e.g. Shake) **composes** onto the running transform/pose

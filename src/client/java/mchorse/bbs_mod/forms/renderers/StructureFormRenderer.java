@@ -17,6 +17,7 @@ import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineStructureHull;
+import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.structure.BakedStructure;
 import mchorse.bbs_mod.forms.structure.StructureBlockEntities;
 import mchorse.bbs_mod.forms.structure.StructureColor;
@@ -24,12 +25,15 @@ import mchorse.bbs_mod.forms.structure.StructureDecorEntities;
 import mchorse.bbs_mod.forms.structure.StructureFilter;
 import mchorse.bbs_mod.forms.structure.StructureGpuBuffer;
 import mchorse.bbs_mod.forms.structure.StructureManager;
+import mchorse.bbs_mod.forms.structure.StructureMatter;
 import mchorse.bbs_mod.forms.structure.StructureRenderData;
 import mchorse.bbs_mod.forms.structure.StructureRenderWorld;
 import mchorse.bbs_mod.forms.structure.StructureSoftDraw;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
@@ -41,6 +45,7 @@ import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.Vec3i;
+import net.minecraft.world.level.block.state.BlockState;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -50,6 +55,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
@@ -75,6 +83,11 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
     private StructureRenderWorld world;
     private StructureRenderWorld bakeWorld;
     private BakedStructure baked;
+    /** The average color of the blocks, and which ones it is of. */
+    private StructureRenderData averagedData;
+    private int average;
+
+    private StructureMatter matter;
 
     private final Vector3f offset = new Vector3f();
     private final StructureSoftDraw softDraw = new StructureSoftDraw();
@@ -239,7 +252,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
     {
         GlintAtlasPass.render(table, opacity, stack, false, light, () ->
         {
-            baked.render(stack.last(), consumers, light, tint, false, true, filter);
+            baked.render(stack.last(), consumers, light, tint, false, filter);
             consumers.endBatch();
         }, (program, style, glint, mask) ->
         {
@@ -247,7 +260,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
             try
             {
-                baked.render(stack.last(), consumers, light, tint, false, true, filter);
+                baked.render(stack.last(), consumers, light, tint, false, filter);
                 consumers.endBatch();
             }
             finally
@@ -260,17 +273,11 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
     private void drawBlocks(Color shade, int illumination, GlProgram effect, Consumer<RenderType> hook, PoseStack stack, CustomVertexConsumerProvider consumers, boolean picking, boolean active, StructureFilter filter)
     {
-        /* Fast GPU VBO path for opaque unfiltered vanilla draws without shader effects or Iris hijack. */
-        boolean canUseGpu = shade.a >= 0.999F && !picking && !active && effect == null && hook == null
-            && (filter == null || !filter.isActive())
-            && !BakedStructure.usesEntityLayers()
-            && !FramebufferEmission.filling();
-
         /* An outline (Visual) is made from the layers the game draws, and the buffer is not one: with it the same layers are drawn from the CPU */
         ModelOutlineRenderer outline = ModelOutlineRenderer.get();
-        boolean outlined = canUseGpu && outline.isActive();
+        boolean plain = !picking && !active && effect == null && hook == null && (filter == null || !filter.isActive());
 
-        if (canUseGpu && !outlined && this.gpuBuffer.draw(this.baked, stack, illumination, shade))
+        if (plain && StructureGpuBuffer.canBeUsed() && this.gpuBuffer.draw(this.baked, stack, illumination, shade))
         {
             return;
         }
@@ -311,7 +318,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
             outline.withMesh(filtered ? null : this.baked, stack.last().pose().determinant() < 0F, () ->
             {
-                this.baked.render(stack.last(), consumers, illumination, color, picking, active || outlined, filter);
+                this.baked.render(stack.last(), consumers, illumination, color, picking, filter);
                 consumers.endBatch();
             });
         }
@@ -334,6 +341,12 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                 CustomVertexConsumerProvider.clearRunnables();
             }
         }
+    }
+
+    /** From its origin to its size, or {@code null} while it is not loaded. */
+    public ColorBounds getBounds()
+    {
+        return this.data == null ? null : this.surfaceBounds();
     }
 
     private ColorBounds surfaceBounds()
@@ -402,13 +415,13 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
             if (opacity == SoftClass.SOFT)
             {
-                this.softDraw.draw(this.baked, matrices, LightTexture.FULL_BRIGHT, tint, false,
+                this.softDraw.draw(this.baked, null, matrices, LightTexture.FULL_BRIGHT, tint, false,
                     () -> this.renderBlockEntities(matrices, consumers, LightTexture.FULL_BRIGHT, set, set.a, true, null, tickDelta, filter),
-                    new StructureColor(ColorPassPlan.EMPTY, ColorBounds.UNIT, null, set), () -> {}, meshFilter);
+                    new StructureColor(ColorPassPlan.EMPTY, ColorBounds.UNIT, null, set), null, meshFilter);
             }
             else if (opacity == SoftClass.OPAQUE)
             {
-                this.baked.render(matrices.last(), consumers, LightTexture.FULL_BRIGHT, tint, false, false, meshFilter);
+                this.baked.render(matrices.last(), consumers, LightTexture.FULL_BRIGHT, tint, false, meshFilter);
                 this.renderBlockEntities(matrices, consumers, LightTexture.FULL_BRIGHT, set, set.a, true, null, tickDelta, filter);
                 consumers.endBatch();
             }
@@ -450,22 +463,101 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             this.outlineHull.draw(this.form, baked, this.surfaceBounds(), drawStack, tintColor.a, formOpacity, light, false, false);
             this.renderBlockEntities(drawStack, FormUtilsClient.getProvider(), light, tintColor, formOpacity, false, color, tickDelta, entityFilter);
         };
+        CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+        Runnable trace = () -> baked.trace(drawStack.last(), consumers);
         DoubleSupplier distance = () -> SoftFlatDraw.eyeDistanceSq(drawStack, size.getX() / 2F, size.getY() / 2F, size.getZ() / 2F);
 
         if (SoftFlatDraw.tryDeferPostComposite(tintColor.a, this.form.noshadingOpacity.get(), context.ui, false, false, true, distance,
-            () -> VanillaFormColorPass.forcingNativePrograms(() -> this.softDraw.draw(baked, drawStack, light, tint, true,
-                () -> this.outlineHull.draw(this.form, baked, this.surfaceBounds(), drawStack, tintColor.a, formOpacity, light, false, false), color, () -> {}, meshFilter))))
+            () -> VanillaFormColorPass.forcingNativePrograms(() -> this.softDraw.draw(baked, null, drawStack, light, tint, true,
+                () -> this.outlineHull.draw(this.form, baked, this.surfaceBounds(), drawStack, tintColor.a, formOpacity, light, false, false), color, null, meshFilter))))
         {
-            CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-
+            consumers.foresee(trace);
             this.renderBlockEntities(context.stack, consumers, light, tintColor, formOpacity, false, color, tickDelta, entityFilter);
             consumers.endBatch();
 
             return true;
         }
 
-        return SoftFlatDraw.tryDefer(tintColor.a, context.ui, false, false, distance,
-            () -> this.softDraw.draw(baked, drawStack, light, tint, false, entities, color, this.glintOf(drawStack, baked, tintColor, light, tint, meshFilter), meshFilter));
+        boolean deferred = SoftFlatDraw.tryDefer(tintColor.a, context.ui, false, false, distance,
+            () -> this.softDraw.draw(baked, this.gpuBuffer, drawStack, light, tint, false, entities, color, this.glintOf(drawStack, baked, tintColor, light, tint, meshFilter), meshFilter));
+
+        if (deferred)
+        {
+            consumers.foresee(trace);
+        }
+
+        return deferred;
+    }
+
+    @Override
+    public int faceCount()
+    {
+        this.ensureData();
+
+        if (this.data == null || this.data.isEmpty())
+        {
+            return 0;
+        }
+
+        Vec3i size = this.data.size;
+        StructureFilter filter = StructureFilter.from(this.form, size.getX(), size.getY(), size.getZ());
+
+        if (filter.isEmpty())
+        {
+            return 0;
+        }
+
+        this.ensureBaked(filter);
+
+        return this.baked.quadCount();
+    }
+
+    @Override
+    public int averageColor()
+    {
+        this.ensureData();
+
+        if (this.data == null)
+        {
+            return -1;
+        }
+
+        if (this.averagedData != this.data)
+        {
+            Map<BlockState, Integer> blocks = new HashMap<>();
+
+            this.data.getBlocks().values().forEach((state) -> blocks.merge(state, 1, Integer::sum));
+            this.average = AverageColors.blocks(blocks);
+            this.averagedData = this.data;
+        }
+
+        return AverageColors.tinted(this.average, this.form.color.get().getRGBColor());
+    }
+
+    @Override
+    protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
+    {
+        /* It is measured before its first draw, and one without a size would be taken for something small */
+        this.ensureData();
+
+        if (this.data != null)
+        {
+            DrawnParts.add(out, bone, this.surfaceBounds(), new Matrix4f(root).translate(this.getOffset()), this.getMatter());
+        }
+    }
+
+    private StructureMatter getMatter()
+    {
+        Vec3i size = this.data.size;
+        StructureFilter filter = StructureFilter.from(this.form, size.getX(), size.getY(), size.getZ());
+        boolean fluids = this.form.renderFluid.get();
+
+        if (this.matter == null || !this.matter.isOf(this.data, this.world, filter, fluids))
+        {
+            this.matter = new StructureMatter(this.data, this.world, filter, fluids, () -> this.form.color.get().getRGBColor());
+        }
+
+        return this.matter;
     }
 
     @Override

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.forms.editors.panels.widgets;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.world.ServerCommandGuard;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -122,8 +123,8 @@ public class UIItemStack extends UIElement
     /**
      * Delivers {@code stack} to the local player via the vanilla {@code /give} command,
      * preserving count and NBT (custom name, enchantments, etc.). Silently ignored if the
-     * stack is empty or the player has no active network connection. Requires the player
-     * to have sufficient permissions for {@code /give}.
+     * stack is empty or the player has no active network connection, and refused on a server
+     * without BBS. Requires the player to have sufficient permissions for {@code /give}.
      */
     static void giveToPlayer(ItemStack stack)
     {
@@ -134,7 +135,7 @@ public class UIItemStack extends UIElement
 
         Minecraft mc = Minecraft.getInstance();
 
-        if (mc.player == null || mc.player.connection == null)
+        if (mc.player == null || mc.player.connection == null || !ServerCommandGuard.allow())
         {
             return;
         }

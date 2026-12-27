@@ -19,7 +19,10 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
-/** Cached pipeline policies for scoped form draws; shader contracts and Iris mappings remain intact. */
+/**
+ * Cached pipeline policies for scoped form draws; shader contracts and Iris mappings remain intact. Each variant has a
+ * program of its own: the uniforms are in blocks that all the programs read, so they need not share one.
+ */
 public final class PipelineVariants
 {
     private static final String SCOPED_PATH = "pipeline/scoped_";

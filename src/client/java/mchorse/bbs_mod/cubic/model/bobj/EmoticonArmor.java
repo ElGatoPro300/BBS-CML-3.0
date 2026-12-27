@@ -1,12 +1,21 @@
 package mchorse.bbs_mod.cubic.model.bobj;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.bobj.BOBJArmature;
 import mchorse.bbs_mod.bobj.BOBJLoader;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
+import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.cubic.model.ModelManager;
 import mchorse.bbs_mod.cubic.render.vao.EmoticonArmorVAO;
+import mchorse.bbs_mod.effects.glint.render.GlintContext;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.renderers.model.BobjPoseSnapshot;
+import mchorse.bbs_mod.forms.renderers.model.SoftFaceReplay;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
+import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
@@ -18,19 +27,18 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.equipment.EquipmentAsset;
+import net.minecraft.world.item.equipment.EquipmentAssets;
 import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
 
-import org.joml.Matrix4f;
-
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import com.mojang.renderpearl.backend.opengl.GlTexture;
-
-import org.lwjgl.opengl.GL11;
 
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -53,7 +61,12 @@ public final class EmoticonArmor
         {
             GlStateManager._enableBlend(0);
             GlStateManager._blendFuncSeparate(770, 771, 1, 0);
-            GlStateManager._depthMask(alpha >= 0.99F);
+
+            if (alpha * vao.updateVertexAlpha() < 0.99F)
+            {
+                GlStateManager._depthMask(false);
+            }
+
             this.bindTexture(texture.textureLocation());
             IrisArmorHooks.beginTrim(trim);
             try
@@ -128,49 +141,113 @@ public final class EmoticonArmor
         this.vaos.clear();
     }
 
-    public void render(IEntity target, PoseStack stack, Supplier<GlProgram> shader, Color color, float alpha, int light, int overlay)
+    /** @param formApplies whether the form asks its armor to follow its opacity ({@code color.a}) */
+    public void render(IEntity target, PoseStack stack, Supplier<GlProgram> shader, Color color, boolean formApplies, boolean ui, int light, int overlay)
     {
-        if (target == null || alpha <= 0F) return;
-        int original = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-            stack.pushPose();
-        try
+        /* A glint redraw replaces the layers of the vertex consumers, which this armor does not use: it would only be drawn again */
+        if (target == null || GlintContext.isActive())
         {
-            stack.mulPose(new Matrix4f().rotationY((float) Math.PI));
-            for (int index = 0; index < this.vaos.size(); index++)
+            return;
+        }
+
+        /* The same distance as the body, which is one entry too: the far faces go before it and the near ones after it */
+        double distance = SoftFlatDraw.eyeDistanceSq(stack);
+        PoseStack turned = SoftFlatDraw.copyOf(stack);
+
+        turned.rotate(Axis.YP.rotationDegrees(180F));
+
+        for (int index = 0; index < this.vaos.size(); index++)
+        {
+            Piece piece = this.pieces.get(index);
+            ItemStack equipped = target.getEquipmentStack(piece.slot());
+
+            Equippable equippable = equipped == null || equipped.isEmpty() || equipped.is(Items.ELYTRA) ? null : equipped.get(DataComponents.EQUIPPABLE);
+
+            if (equippable == null || equippable.slot() != piece.slot() || equippable.assetId().isEmpty())
             {
-                Piece piece = this.pieces.get(index);
-                ItemStack equipped = target.getEquipmentStack(piece.slot());
-                if (equipped == null || equipped.isEmpty()) continue;
-                Equippable equippable = equipped.get(DataComponents.EQUIPPABLE);
-                if (equippable == null || equippable.slot() != piece.slot() || equippable.assetId().isEmpty()) continue;
-                EmoticonArmorVAO vao = this.vaos.get(index);
-                vao.armature.setupMatrices();
-                vao.updateMesh(null);
-                try (IrisArmorHooks.Scope scope = IrisArmorHooks.beginEquippedItem(target, equipped))
-                {
-                    ResourceKey<EquipmentAsset> assetKey = equippable.assetId().get();
-                    String materialName = assetKey.identifier().getPath();
-                    boolean leggings = piece.slot() == EquipmentSlot.LEGS;
-                    DyedItemColor dyed = equipped.get(DataComponents.DYED_COLOR);
-                    int tint = dyed == null ? -1 : dyed.rgb();
-                    this.bindTexture(this.armorTexture(materialName, leggings, null));
-                    vao.render(shader.get(), stack, color.r * ((tint >> 16) & 255) / 255F, color.g * ((tint >> 8) & 255) / 255F,
-                        color.b * (tint & 255) / 255F, alpha, null, light, overlay, Map.of());
-                    this.bindTexture(this.armorTexture(materialName, leggings, "overlay"));
-                    vao.render(shader.get(), stack, color.r, color.g, color.b, alpha, null, light, overlay, Map.of());
-                    ArmorTrim trim = equipped.get(DataComponents.TRIM);
-                    if (trim != null && ActorEntityRenderer.armorRenderer != null)
-                    {
-                        PalettedTextureManager.Handle texture = ActorEntityRenderer.armorRenderer.getTrimTexture(assetKey, trim, leggings);
-                        this.renderTrim(vao, texture, stack, shader, color, alpha, light, overlay, trim);
-                    }
-                }
+                continue;
+            }
+
+            EmoticonArmorVAO vao = this.vaos.get(index);
+            Color tint = new Color(color.r, color.g, color.b, color.a);
+            float alpha = vao.setOpacity(formApplies, color.a) * vao.updateVertexAlpha();
+
+            if (SoftArmorPolicy.isVisible(alpha) && !vao.isEveryVertexHidden())
+            {
+                this.submit(vao, turned, distance, alpha, ui, () -> this.renderPiece(target, equipped, equippable, vao, turned, shader, tint, formApplies, light, overlay));
+            }
+        }
+    }
+
+    /** Queues a translucent piece with the pose the armature has now, or draws it. */
+    private void submit(EmoticonArmorVAO vao, PoseStack stack, double distance, float alpha, boolean ui, Runnable draw)
+    {
+        if (!BBSModClient.getSoftTransparency().getGate().shouldDefer(alpha, ui, false))
+        {
+            draw.run();
+
+            return;
+        }
+
+        BobjPoseSnapshot pose = BobjPoseSnapshot.capture(vao.armature);
+        SoftSortKey key = SoftSortKey.of(0D, distance);
+
+        if (SoftArmorPolicy.writesDepth(alpha))
+        {
+            SoftFlatDraw.tryDefer(alpha, ui, false, true, key.withTieBreak(1), () -> pose.during(draw));
+
+            return;
+        }
+
+        boolean flip = SoftFaceReplay.flipsWinding(BBSRendering.getModelViewMatrix(), stack.last().pose());
+
+        SoftFlatDraw.tryDefer(alpha, ui, false, false, key.withTieBreak(-1), () -> pose.during(() -> SoftFaceReplay.single(true, flip, draw)));
+        SoftFlatDraw.tryDefer(alpha, ui, false, false, key.withTieBreak(1), () -> pose.during(() -> SoftFaceReplay.single(false, flip, draw)));
+    }
+
+    private void renderPiece(IEntity target, ItemStack equipped, Equippable equippable, EmoticonArmorVAO vao, PoseStack stack, Supplier<GlProgram> shader, Color color, boolean formApplies, int light, int overlay)
+    {
+        int original = ShaderDrawScope.getShaderTexture(0);
+        ResourceKey<EquipmentAsset> assetKey = equippable.assetId().get();
+        String materialName = assetKey.identifier().getPath();
+        boolean leggings = equippable.slot() == EquipmentSlot.LEGS;
+        boolean dyeable = assetKey == EquipmentAssets.LEATHER;
+        float alpha = vao.setOpacity(formApplies, color.a);
+
+        vao.armature.setupMatrices();
+        vao.updateMesh(null);
+
+        GlStateManager._enableBlend(0);
+        GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+
+        try (IrisArmorHooks.Scope scope = IrisArmorHooks.beginEquippedItem(target, equipped))
+        {
+            int tint = dyeable ? DyedItemColor.getOrDefault(equipped, -6265536) : -1;
+
+            this.bindTexture(this.armorTexture(materialName, leggings, null));
+            vao.render(shader.get(), stack, color.r * ((tint >> 16) & 255) / 255F, color.g * ((tint >> 8) & 255) / 255F,
+                color.b * (tint & 255) / 255F, alpha, null, light, overlay, Map.of());
+
+            /* Only what can be dyed has a picture over it that keeps its own color */
+            if (dyeable)
+            {
+                this.bindTexture(this.armorTexture(materialName, leggings, "overlay"));
+                vao.render(shader.get(), stack, color.r, color.g, color.b, alpha, null, light, overlay, Map.of());
+            }
+
+            ArmorTrim trim = equipped.get(DataComponents.TRIM);
+
+            if (trim != null && ActorEntityRenderer.armorRenderer != null)
+            {
+                PalettedTextureManager.Handle texture = ActorEntityRenderer.armorRenderer.getTrimTexture(assetKey, trim, leggings);
+
+                this.renderTrim(vao, texture, stack, shader, color, alpha, light, overlay, trim);
             }
         }
         finally
         {
-            stack.popPose();
-            GlStateManager._bindTexture(original);
+            ShaderDrawScope.setShaderTexture(0, original);
+            GlStateManager._disableBlend(0);
         }
     }
 

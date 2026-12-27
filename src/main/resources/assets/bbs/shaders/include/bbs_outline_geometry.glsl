@@ -31,6 +31,8 @@ layout(std140) uniform BBSOutlineGeometry {
     int TextureAlpha;
     int Lit;
     float EmissionOut;
+    /* 1: the UV is the one of a mesh as it is, which may go past 1 where the texture repeats; 0: its x carries the side of a cube (see outline_geometry.vsh) */
+    int PlainUv;
 };
 
 #endif

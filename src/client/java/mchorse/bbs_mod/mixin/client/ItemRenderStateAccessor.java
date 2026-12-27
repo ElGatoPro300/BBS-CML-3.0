@@ -1,17 +1,21 @@
 package mchorse.bbs_mod.mixin.client;
 
 import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.world.item.ItemDisplayContext;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-/** The layers of an item as the game filled them, which the model of a resource pack decides. */
+/** The layers an item is drawn in, as the game filled them, which are measured without drawing them. Only the first {@link #bbs$layerCount} are of the item. */
 @Mixin(ItemStackRenderState.class)
 public interface ItemRenderStateAccessor
 {
-    @Accessor("layers")
-    ItemStackRenderState.LayerRenderState[] bbs$getLayers();
+    @Accessor("displayContext")
+    ItemDisplayContext bbs$mode();
 
     @Accessor("activeLayerCount")
-    int bbs$getLayerCount();
+    int bbs$layerCount();
+
+    @Accessor("layers")
+    ItemStackRenderState.LayerRenderState[] bbs$layers();
 }

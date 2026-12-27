@@ -95,6 +95,35 @@ public class MatrixStackUtils
         }
     }
 
+    /** Same, for a matrix that stretches: the normals are turned as the faces are, and whoever writes them is told that they do not keep their length. */
+    public static void deform(PoseStack stack, Matrix4f matrix)
+    {
+        Matrix3f normals = new Matrix3f(stack.last().normal()).mul(matrix.normal(new Matrix3f()));
+
+        stack.mulPose(matrix);
+        /* The stack makes them again from all its matrix, without the turns that are only in the ones of the normals */
+        stack.last().normal().set(normals);
+    }
+
+    /**
+     * Changes the shape of what is drawn next, from outside of all that placed it.
+     *
+     * @param matrix in the space the stack started in; {@code null} for nothing
+     */
+    public static void stretch(PoseStack stack, Matrix4f matrix)
+    {
+        if (matrix != null)
+        {
+            Matrix4f position = new Matrix4f(matrix).mul(stack.last().pose());
+            Matrix3f normals = matrix.normal(new Matrix3f()).mul(stack.last().normal());
+
+            /* The stack has to know that its normals do not keep their length any more */
+            stack.mulPose(matrix);
+            stack.last().pose().set(position);
+            stack.last().normal().set(normals);
+        }
+    }
+
     public static void multiply(PoseStack stack, Matrix4f matrix)
     {
         normal.set(matrix);

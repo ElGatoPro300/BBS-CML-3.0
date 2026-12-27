@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -11,7 +12,6 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
@@ -53,7 +53,7 @@ final class GlowView implements AutoCloseable
                 GlStateManager._activeTexture(GL13.GL_TEXTURE0);
                 GL11.glBindTexture(GL11.GL_TEXTURE_2D, sourceTexture);
                 GlProgram shader = shaders.capture();
-                Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrixCopy()).mul(root.last().pose());
+                Matrix4f rootView = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(root.last().pose());
                 Color radiance = color.copy();
                 /* Compress radiance before half-float storage; high intensities remain finite. */
                 float strength = (float) Math.log1p(surface.intensity());
@@ -64,10 +64,38 @@ final class GlowView implements AutoCloseable
                     new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), rootView, surface, 2);
                     ColorLayerUniformScope masks = layers.isEmpty() ? null : new ColorLayerUniformScope(shader, layers, bounds, rootView, ColorWorldView::current))
                 {
-                    FlatQuadGlow.capturing(() -> draw.render(() -> shader, radiance, LightTexture.FULL_BRIGHT));
+                    Runnable render = () -> FlatQuadGlow.capturing(() -> draw.render(() -> shader, radiance, LightTexture.FULL_BRIGHT));
+
+                    if (layers.isHaloOnly())
+                    {
+                        addHalo(render);
+                    }
+                    else
+                    {
+                        render.run();
+                    }
                 }
             }
         });
+    }
+
+    /**
+     * Adds the light of a halo with no surface to the ones that are there, which it does not cover. The depth of the nearest one decides what
+     * hides them all where they overlap.
+     */
+    private static void addHalo(Runnable render)
+    {
+        GlStateManager._enableBlend(0);
+        GlStateManager._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE);
+        GlStateManager._depthMask(false);
+        GlStateManager._depthFunc(GL11.GL_ALWAYS);
+        render.run();
+
+        GlStateManager._depthMask(true);
+        GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+        GlStateManager._colorMask(0);
+        render.run();
+        GlStateManager._colorMask(15);
     }
 
     @Override

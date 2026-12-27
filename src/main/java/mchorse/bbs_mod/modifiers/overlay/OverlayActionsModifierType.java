@@ -23,9 +23,6 @@ public class OverlayActionsModifierType implements IModifierType
 {
     public static final Link ID = Link.bbs("overlay_actions");
 
-    /** The id of the form type that has an {@code actions} property. */
-    public static final String MODEL_FORM_TYPE_ID = "bbs:model";
-
     private static final List<String> ANIMATABLE = List.of("enabled", OverlayActionsTrack.PARAM);
     private static final List<String> DOPE_TRACKS = List.of(OverlayActionsTrack.PARAM);
 
@@ -106,7 +103,7 @@ public class OverlayActionsModifierType implements IModifierType
     @Override
     public ModifierCompatibility evaluateFormSupport(FormCapabilities form)
     {
-        if (form != null && MODEL_FORM_TYPE_ID.equals(form.formTypeId))
+        if (form != null && FormCapabilities.MODEL_FORM_TYPE_ID.equals(form.formTypeId))
         {
             return ModifierCompatibility.OK;
         }
