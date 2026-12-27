@@ -41,6 +41,8 @@ public class FormRenderingContext
     public StencilMap stencilMap;
     public boolean ui;
     public int color;
+    /** The one for what hangs from the form that is drawn, when it is drawn before it: the opacity a copy gives to a form is only its own. */
+    public int partsColor;
     public boolean modelRenderer;
     /** Whether the armor, the held items and the other pieces worn by a model are drawn: an editor preview can leave them out. */
     public boolean renderEquipment = true;
@@ -196,6 +198,7 @@ public class FormRenderingContext
         copy.camera.copy(this.camera);
         copy.ui = this.ui;
         copy.color = this.color;
+        copy.partsColor = this.partsColor;
         copy.modelRenderer = this.modelRenderer;
         copy.cameraRelative = this.cameraRelative;
         copy.renderEquipment = this.renderEquipment;

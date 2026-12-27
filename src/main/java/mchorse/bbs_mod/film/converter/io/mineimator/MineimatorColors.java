@@ -44,17 +44,21 @@ final class MineimatorColors
         this.add(node, new ColorPaintModifier(), node::getMix, new double[] {Double.NaN, Double.NaN, Double.NaN, 0D}, COLOR, "color_r", "color_g", "color_b", "intensity");
         this.add(node, new ColorGlowModifier(), () -> new double[] {node.getEmission()}, new double[] {0D}, COLOR, "intensity");
 
-        if (MineimatorProjectReader.flag(node.timeline.data(), "glow", false) && MineimatorProjectReader.flag(project.render(), "render_glow", true))
+        boolean shines = MineimatorProjectReader.flag(project.render(), "render_glow", true);
+        boolean haloOnly = MineimatorProjectReader.flag(node.timeline.data(), "only_render_glow", false);
+
+        /* An object that is only its glow is not seen either when the project has none */
+        if (MineimatorProjectReader.flag(node.timeline.data(), "glow", false) && (shines || haloOnly))
         {
-            this.addGlow(node, project.render());
+            this.addGlow(node, project.render(), shines, haloOnly);
         }
     }
 
-    private void addGlow(MineimatorNode node, JsonObject render)
+    private void addGlow(MineimatorNode node, JsonObject render, boolean shines, boolean haloOnly)
     {
         ColorGlowModifier glow = new ColorGlowModifier();
         double radius = MineimatorProjectReader.number(render, "render_glow_radius", 1D);
-        double strength = MineimatorProjectReader.number(render, "render_glow_intensity", 1D);
+        double strength = shines ? MineimatorProjectReader.number(render, "render_glow_intensity", 1D) : 0D;
 
         if (MineimatorProjectReader.flag(render, "render_glow_falloff", false))
         {
@@ -64,8 +68,10 @@ final class MineimatorColors
 
         glow.radius.set((float) Math.min(MAX_GLOW, radius * GLOW));
         glow.colorMix.set(MineimatorProjectReader.flag(node.timeline.data(), "glow_texture", true) ? 0F : 1F);
-        /* A black glow is none */
+        glow.haloOnly.set(haloOnly);
+        /* A black glow is none, but it still hides an object that is only its glow */
         this.add(node, glow, () -> node.getGlow(strength), new double[] {0D, 0D, 0D, Double.NaN}, COLOR, "color_r", "color_g", "color_b", "intensity");
+        this.effects.getLast().used = haloOnly;
     }
 
     /** @param neutral the numbers that do nothing, or {@code NaN} for the ones that do not matter */

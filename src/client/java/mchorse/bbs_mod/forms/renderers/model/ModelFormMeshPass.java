@@ -195,6 +195,16 @@ final class ModelFormMeshPass
             }
         }).run();
 
+        if (stencilMap == null && colorPlan.isHaloOnly())
+        {
+            if (!BBSRendering.isIrisShadowPass())
+            {
+                ColorLimbDraw.run(model, colorPlan.glowOnly(), (plan) -> ModelSurfaceColorPass.renderAddedPasses(plan, colorBounds, newStack, program, color, draw));
+            }
+
+            return;
+        }
+
         if (stencilMap != null || BBSRendering.isIrisShadowPass())
         {
             ModelSurfaceColorPass.render(colorPlan, colorBounds, stencilMap != null, newStack, program, color, light, draw);

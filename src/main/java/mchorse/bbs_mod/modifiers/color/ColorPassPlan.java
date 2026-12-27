@@ -79,7 +79,7 @@ public record ColorPassPlan(List<Step> steps)
      * contrast, hue (degrees) and saturation.
      *
      * An alpha holds the opacity in {@code a}; its mode is multiply or replace (set). A glow also holds in {@code flatMix} how much of its color is drawn
-     * flat (1) instead of multiplying the colors of the form (0).
+     * flat (1) instead of multiplying the colors of the form (0), and its mode is replace when its halo is drawn instead of the form.
      *
      * @param masks the masks that restrict it, in stack order; empty means everything it reaches
      * @param limbs the limbs it reaches ({@code limb/<bone>}); empty means the whole form
@@ -122,6 +122,12 @@ public record ColorPassPlan(List<Step> steps)
         public Step(Kind kind, float a, float b, float c, float d, TintMode mode, List<ColorMaskLayer> masks)
         {
             this(kind, a, b, c, d, 0F, mode, masks, List.of());
+        }
+
+        /** Whether it is a glow that is only its halo: neither what it reaches nor the redraw over it is drawn. */
+        public boolean isHaloOnly()
+        {
+            return this.kind == Kind.GLOW && this.mode == TintMode.REPLACE;
         }
 
         /** Whether it applies to the limb ({@code null}: asking about the part of the form no limb effect reaches). */
@@ -204,6 +210,20 @@ public record ColorPassPlan(List<Step> steps)
         return this.steps.isEmpty();
     }
 
+    /** @return whether a halo is drawn instead of the whole form; one that reaches some limbs only takes the place of them */
+    public boolean isHaloOnly()
+    {
+        for (Step step : this.steps)
+        {
+            if (step.isHaloOnly() && step.limbs().isEmpty())
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** @return the plan with only its luminous paints, which a shader pack draws after the frame is composed */
     public ColorPassPlan luminousOnly()
     {
@@ -240,10 +260,12 @@ public record ColorPassPlan(List<Step> steps)
     public ColorPassPlan glowOnly()
     {
         List<Step> out = new ArrayList<>();
+        /* The other glows shine on the form, which is not drawn */
+        boolean haloOnly = this.isHaloOnly();
 
         for (Step step : this.steps)
         {
-            if (step.kind() == Kind.GLOW)
+            if (step.kind() == Kind.GLOW && (!haloOnly || step.isHaloOnly()))
             {
                 out.add(step);
             }

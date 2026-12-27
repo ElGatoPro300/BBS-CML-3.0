@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftOwnerStamp;
 import mchorse.bbs_mod.cubic.ModelInstance;
@@ -82,6 +83,8 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
     private final MatrixCache bones = new MatrixCache();
     private final ModelFormDrawPipeline drawPipeline;
+    /** Whether the body parts of the draw in progress went before the model. */
+    private boolean partsDrawn;
     private final ModelFormUiPreview uiPreview;
     private final ModelFormWorldDraw worldDraw;
     /** Baked poses for Trail copies (memory only, see TrailPoseBake). */
@@ -507,9 +510,47 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         ModelPhysicsDebug.renderStencil(context.stack, model.model, this.form, context.stencilMap, this.form);
     }
 
+    /**
+     * Draws the body parts before the model, which is posed already, when some of them open a hole in it (see {@link BodyPartHoles}).
+     *
+     * @param draw draws them, in the space they have after the model
+     */
+    private void renderPartsFirst(Runnable draw)
+    {
+        this.partsDrawn = false;
+
+        if (!BodyPartHoles.drawsPartsFirst(this.form) || BBSRendering.isIrisShadowPass())
+        {
+            return;
+        }
+
+        Runnable keep = this.keepDrawState();
+
+        try
+        {
+            this.drawPipeline.captureMatrices(this.getModel());
+            draw.run();
+        }
+        finally
+        {
+            keep.run();
+        }
+
+        this.partsDrawn = true;
+    }
+
     @Override
     public void renderBodyParts(FormRenderingContext context)
     {
+        if (this.partsDrawn)
+        {
+            this.partsDrawn = false;
+            this.bones.clear();
+            this.drawPipeline.getGeometry().clear();
+
+            return;
+        }
+
         double[][] floor = SoftOwnerStamp.enter();
 
         try
@@ -639,6 +680,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         ModelPoseSnapshot groups = ModelPoseSnapshot.capture(model.model.getAllGroups());
         Runnable bones = this.bones.keep();
         Runnable geometry = this.drawPipeline.getGeometry().keep();
+        boolean partsDrawn = this.partsDrawn;
 
         return () ->
         {
@@ -650,6 +692,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             groups.restore();
             bones.run();
             geometry.run();
+            this.partsDrawn = partsDrawn;
         };
     }
 
@@ -859,10 +902,33 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         {
             ModelFormRenderer.this.renderBodyParts(context);
         }
+
+        @Override
+        public void renderPartsFirst(Runnable draw)
+        {
+            ModelFormRenderer.this.renderPartsFirst(draw);
+        }
     }
 
     private final class WorldDrawHost implements ModelFormWorldDraw.Host
     {
+        @Override
+        public void renderPartsFirst(FormRenderingContext context)
+        {
+            int color = context.color;
+
+            context.color = context.partsColor;
+
+            try
+            {
+                ModelFormRenderer.this.renderPartsFirst(() -> ModelFormRenderer.this.renderBodyParts(context));
+            }
+            finally
+            {
+                context.color = color;
+            }
+        }
+
         @Override
         public TrailPoseBake getPoseBake()
         {

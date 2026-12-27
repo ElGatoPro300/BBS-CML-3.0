@@ -28,6 +28,8 @@ void main()
     if (source.a < 0.1) discard;
     vec4 emission = bbsApplyColorMask(source) * vertexColor * ColorModulator;
     emission.a *= shown;
+    /* What is not seen gives no light, and must not cover the glows behind it */
+    if (emission.a <= 0.0) discard;
     float visibility = FogEnd > FogStart ? 1.0 - smoothstep(FogStart, FogEnd, vertexDistance) : float(vertexDistance <= FogEnd);
     fragColor = vec4(emission.rgb * emission.a * visibility, emission.a * visibility);
 }

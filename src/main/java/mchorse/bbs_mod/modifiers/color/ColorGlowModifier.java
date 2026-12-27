@@ -5,6 +5,7 @@ import mchorse.bbs_mod.modifiers.effects.IColorModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.runtime.LimbReach;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 
 /** Glow: a fullbright redraw with a halo; a negative intensity darkens. Data only. */
@@ -20,6 +21,8 @@ public class ColorGlowModifier extends ColorModifier implements IColorModifier
      * itself, whatever the form is. Stored, not keyed.
      */
     public final ValueFloat colorMix = new ValueFloat("color_mix", 0F, 0F, 1F);
+    /** Whether the halo is all that is drawn of the form. Stored, not keyed. */
+    public final ValueBoolean haloOnly = new ValueBoolean("halo_only", false);
 
     public ColorGlowModifier()
     {
@@ -29,6 +32,7 @@ public class ColorGlowModifier extends ColorModifier implements IColorModifier
         this.add(this.intensity);
         this.add(this.radius);
         this.add(this.colorMix);
+        this.add(this.haloOnly);
     }
 
     @Override
@@ -49,6 +53,7 @@ public class ColorGlowModifier extends ColorModifier implements IColorModifier
             this.keyedFloat(env, "intensity", this.intensity.get()),
             this.keyedFloat(env, "radius", this.radius.get()),
             this.colorMix.get(),
+            this.haloOnly.get(),
             limbsOf(reach),
             this.renderLayers.reach()
         );

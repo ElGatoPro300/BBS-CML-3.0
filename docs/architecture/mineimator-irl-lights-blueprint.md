@@ -78,7 +78,8 @@ With IRL CAL a light is **only** the one of IRL CAL. Two would light twice.
 | Fade | `fade` |
 | `LIGHT_SPOT_RADIUS` (whole angle) | `radius` of the spotlight, the same |
 | Sharpness `s` | `inner_radius` = 2·atan(s·tan(angle / 2)) |
-| Strength | `intensity` × 0.2, as IRL CAL lights a surface with 5 times it. To be compared with a render |
+| Strength | `intensity` × 0.2, as IRL CAL lights a surface with 5 times it. Measured in game, see below |
+| Color | Each channel squared, see below |
 | `LIGHT_SIZE` / 16 | `bulb_size` |
 | `LIGHT_VOLUME_STRENGTH` | `beam_strength`; 0 when the project has no light volumes |
 | Gobo of a spotlight | `cookie` |
@@ -105,7 +106,13 @@ Checked without the game, on 1.21.1:
 - The library of lights of the 8 patches compiles on the GPU with no error that it did not have before. The whole packs were not compiled.
 - The lights of the 6 real projects (8 points in `bobicraft end`, a spotlight in `Genesis`) and of a made one with everything animated: the numbers at every frame are the ones of the project within the tolerance of the keyframes, and the spotlight points at the same place within 0.5 degrees. Without IRL CAL they are the same `LightForm` as before.
 
-Not checked: anything in game, so neither the brightness, the beams nor which way up a gobo is.
+Checked in game with Complementary Reimagined (1.21.1, at night, a floor of end stone):
+
+- **Strength.** A white point light 3 blocks over the floor gives it 0.9 of the light of the formula of Mine-imator at strength 0.5, 0.95 at 1 and 0.7 at 2, where the tone mapping of the pack holds it back. So the 0.2 stays.
+- **Color.** The pack adds a light to the one that is there before it makes both linear, so colors were washed out: `#FF8CE2` was nearly white. With each channel squared the floor is 9 levels of 255 from the formula on average (13 before), and most of that is the same in the three channels. The picker of an imported light shows the deeper color.
+- **`bobicraft end`.** The floor is on average (210, 202, 203) at frame 2 and (198, 168, 191) at frame 102. By the formula, with the exposure, gamma and color correction of its camera, Mine-imator gives (215, 190, 174) and (225, 146, 181), and burns more of it.
+
+Not checked: the other packs, a real render of Mine-imator, the beams, and which way up a gobo is.
 
 ## 5. Risks
 

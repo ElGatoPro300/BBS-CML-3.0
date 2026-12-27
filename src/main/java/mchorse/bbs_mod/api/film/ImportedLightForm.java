@@ -3,6 +3,7 @@ package mchorse.bbs_mod.api.film;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.settings.values.core.ValueColor;
+import mchorse.bbs_mod.utils.colors.Color;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,7 +23,7 @@ public final class ImportedLightForm
     {}
 
     /** A color that goes from one keyframe to the next one. */
-    public record Tint(ValueColor property)
+    public record Tint(ValueColor property, Function<ImportedLight, Color> source)
     {}
 
     /** A value that jumps at each keyframe. */
@@ -49,7 +50,13 @@ public final class ImportedLightForm
 
     public ImportedLightForm color(ValueColor property)
     {
-        this.tints.add(new Tint(property));
+        return this.color(property, ImportedLight::color);
+    }
+
+    /** @param source what the color of the property is, for a form that lights with it in another way */
+    public ImportedLightForm color(ValueColor property, Function<ImportedLight, Color> source)
+    {
+        this.tints.add(new Tint(property, source));
 
         return this;
     }

@@ -257,6 +257,8 @@ public abstract class FormRenderer <T extends Form>
             shadowCasters.enter();
         }
 
+        context.partsColor = color;
+
         if (shown != null)
         {
             context.color = Colors.mulA(color, shown.opacity());
@@ -652,7 +654,7 @@ public abstract class FormRenderer <T extends Form>
     /** Goes through the body parts a draw shows: a copy can leave some of them out. */
     protected final void eachBodyPart(FormRenderingContext context, Consumer<BodyPart> draw)
     {
-        for (BodyPart part : this.form.parts.getAllTyped())
+        for (BodyPart part : BodyPartHoles.inDrawOrder(this.form))
         {
             if (context.reach == null || context.shown(part.getForm()) != null)
             {

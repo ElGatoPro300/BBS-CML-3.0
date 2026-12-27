@@ -224,6 +224,7 @@ ImportedLights.register((light) ->
 });
 ```
 
+- `color` takes the color of the light as it is, or the one a function gives when the form lights with it in another way.
 - `amount` and `color` go from one keyframe to the next; `choice` jumps. The importer reads the light at every frame and writes keyframes only for what changes.
 - A spotlight points along the Z axis of the form. Distances are in blocks.
 - The importer sets the place, the visibility and the name. Only the kind of a light is the same in the whole project.

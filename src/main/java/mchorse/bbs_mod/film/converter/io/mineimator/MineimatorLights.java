@@ -91,7 +91,7 @@ final class MineimatorLights
         {
             tracks.add(new Track<>(tint.property(), MineimatorRecording.ofTint(node), () ->
             {
-                Color color = source.get().color();
+                Color color = tint.source().apply(source.get());
 
                 return new double[] {color.r, color.g, color.b, 1D};
             }, (value) -> MineimatorTracks.createColor(value, 0)));
