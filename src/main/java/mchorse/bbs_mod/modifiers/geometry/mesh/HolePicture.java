@@ -27,28 +27,27 @@ public final class HolePicture
     /** The numbers of a texel: the order alone, or also where its block is in the box, along its three axes. */
     private final int channels;
     private final short[] texels;
-    /** The box the blocks are in, on the body with its joint straight. */
-    private final Vector3f min;
-    private final Vector3f size;
+    private final HoleBox box;
     /** For each face, where its tile is, without the border, and how many blocks it has: four numbers. */
     private final int[] tiles;
 
     /** The blocks of the faces, as each cell of them needs it. */
-    private record Cells(CutMesh cut, int[] first, int[] blocks, float[] orders, Vector3f[] places)
+    private record Cells(CutMesh cut, int[] first, int[] blocks, float[] orders, Vector3f[] places, HoleBox box)
     {}
 
     /**
      * @param mesh  the faces with the joint of their bone straight
      * @param quads how many quads the faces were made of, for a tile for each one; 0 for one for each face
+     * @param box   the one the places of the blocks are told in, always; {@code null} for the one around them, and only when they have to be known
      * @return {@code null} when there are too many for a picture
      */
-    static HolePicture of(GeometryMesh mesh, HoleOrder order, int quads)
+    static HolePicture of(GeometryMesh mesh, HoleOrder order, int quads, HoleBox box)
     {
         int[] along = mesh.edges().stream().mapToInt((edge) -> Math.min(order.blocks(edge), mesh.mostParts())).toArray();
         CutRest rest = mesh.cut(Arrays.stream(along).map((each) -> GeometryDriver.partsOf(1, each, mesh.mostParts())).toArray(), false);
         CutBlocks blocks = rest.blocks(along);
         float[] orders = new float[blocks.all().size()];
-        Vector3f[] places = order.isPlaced() ? new Vector3f[orders.length] : null;
+        Vector3f[] places = box != null || order.isPlaced() ? new Vector3f[orders.length] : null;
 
         for (int i = 0; i < orders.length; i++)
         {
@@ -60,7 +59,7 @@ public final class HolePicture
             }
         }
 
-        return of(new Cells(rest.cut(), quads > 0 ? rest.quads(quads) : rest.cut().faceStarts(), blocks.ofCell(), orders, places));
+        return of(new Cells(rest.cut(), quads > 0 ? rest.quads(quads) : rest.cut().faceStarts(), blocks.ofCell(), orders, places, box == null ? HoleBox.around(places) : box));
     }
 
     private static int loose(FaceGrid grid)
@@ -83,7 +82,7 @@ public final class HolePicture
 
             tiles[quad * 4 + 2] = grid == null ? 1 : grid.isTriangle() ? loose(grid) : grid.columns();
             tiles[quad * 4 + 3] = grid == null ? 1 : grid.isTriangle() ? loose(grid) : grid.rows();
-            widest = Math.max(widest, Math.max(tiles[quad * 4 + 2], tiles[quad * 4 + 3]));
+            widest = Math.max(widest, tiles[quad * 4 + 2]);
             area += (tiles[quad * 4 + 2] + BORDER * 2L) * (tiles[quad * 4 + 3] + BORDER * 2L);
         }
 
@@ -157,22 +156,7 @@ public final class HolePicture
         this.channels = all.places() == null ? 1 : 4;
         this.texels = new short[width * height * this.channels];
         this.tiles = tiles;
-        this.min = new Vector3f();
-        this.size = new Vector3f();
-
-        if (all.places() != null && all.places().length > 0)
-        {
-            this.min.set(Float.MAX_VALUE);
-            this.size.set(-Float.MAX_VALUE);
-
-            for (Vector3f place : all.places())
-            {
-                this.min.min(place);
-                this.size.max(place);
-            }
-
-            this.size.sub(this.min);
-        }
+        this.box = all.box();
 
         for (int face = 0; face < all.first().length - 1; face++)
         {
@@ -202,9 +186,7 @@ public final class HolePicture
 
         for (int axis = 0; block >= 0 && axis < this.channels - 1; axis++)
         {
-            float length = this.size.get(axis);
-
-            this.texels[at + 1 + axis] = (short) (length > 0F ? Math.round((all.places()[block].get(axis) - this.min.get(axis)) / length * KEPT) : 0);
+            this.texels[at + 1 + axis] = (short) Math.round(this.box.partOf(all.places()[block], axis) * KEPT);
         }
     }
 
@@ -265,10 +247,15 @@ public final class HolePicture
         return this.channels;
     }
 
-    /** @return the place of a part of the box the blocks are in, 0 to 1 along each axis, on the body with its joint straight */
-    Vector3f at(float x, float y, float z, Vector3f dest)
+    public HoleBox box()
     {
-        return dest.set(x, y, z).mul(this.size).add(this.min);
+        return this.box;
+    }
+
+    /** @return how many texels across the tile of a face is, with its border */
+    public int across(int face)
+    {
+        return this.tiles[face * 4 + 2] + BORDER * 2;
     }
 
     /**

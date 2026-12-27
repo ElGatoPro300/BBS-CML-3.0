@@ -1,13 +1,12 @@
 package mchorse.bbs_mod.forms.structure;
 
-import java.util.LinkedHashMap;
-import mchorse.bbs_mod.modifiers.geometry.mesh.HoleAmounts;
 import mchorse.bbs_mod.client.rendering.holes.HoleTexture;
 import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuadMesh;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HoleAmounts;
 import mchorse.bbs_mod.modifiers.geometry.mesh.HoleOrder;
 import mchorse.bbs_mod.modifiers.geometry.mesh.HolePicture;
 import mchorse.bbs_mod.modifiers.geometry.mesh.MeshWork;
@@ -20,6 +19,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -72,7 +72,7 @@ public final class BakedFaces
             this.spots = spots;
         }
 
-        int[] spotsOf(int buffer)
+        public int[] spotsOf(int buffer)
         {
             return this.spots == null ? null : this.spots.get(buffer);
         }
@@ -113,7 +113,7 @@ public final class BakedFaces
      * @param holes  what they have to be drawn with
      * @param buffer keeps them in the graphics card, for all the copies alike; {@code null} when something moves their points
      */
-    record Holed(Moved faces, Holes holes, StructureGpuBuffer buffer)
+    public record Holed(Moved faces, Holes holes, StructureGpuBuffer buffer)
     {}
 
     /** What does not change with how much is dissolved, so one of these is for all the copies of a form. */
@@ -333,7 +333,7 @@ public final class BakedFaces
      *
      * @return {@code null} when there are no holes, or they are others in each pose
      */
-    Holed holed(GeometryStream stream, BoneDeform deform)
+    public Holed holed(GeometryStream stream, BoneDeform deform)
     {
         HoleOrder order = HoleOrder.of(deform);
         Dissolved dissolved = order == null ? null : this.dissolved(order);
@@ -346,7 +346,7 @@ public final class BakedFaces
         /* What is stuck to them needs to know which faces are there, and only then they are cut */
         stream.note(this, (surface) -> this.mesh.run(deform).addTo(surface, deform.toRoot()));
 
-        Holes holes = new Holes(dissolved.texture, dissolved.amounts.computeIfAbsent(deform.key(), (key) -> order.amounts(dissolved.picture)));
+        Holes holes = new Holes(dissolved.texture, dissolved.amounts.computeIfAbsent(deform.key(), (key) -> order.amounts(dissolved.picture.box())));
         BoneDeform shape = deform.shape();
 
         if (shape == null || !shape.moves())

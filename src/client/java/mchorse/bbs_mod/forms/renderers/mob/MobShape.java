@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
+import mchorse.bbs_mod.client.rendering.holes.HoleTarget;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.renderers.FormGeometry;
 import mchorse.bbs_mod.modifiers.geometry.CutQuads;
@@ -49,16 +50,17 @@ public final class MobShape
     /**
      * What is done to the points of a bone.
      *
-     * @param faces what the faces are of
+     * @param faces      what the faces are of
+     * @param holesApart whether the draw can leave out by itself what they lose
      */
-    private record Points(GeometryChain chain, GeometryPiece.Part faces, GeometryQuads quads)
+    private record Points(GeometryChain chain, GeometryPiece.Part faces, GeometryQuads quads, boolean holesApart)
     {
         /** @param toDraw from the space of the root of the form to the one of the draw, with the matrix of the bone */
         private GeometryStream stream(GeometryPiece.Part faces, Matrix4f toDraw)
         {
             BoneDeform deform = BoneDeform.of(this.chain, new Matrix4f(), faces);
 
-            return deform == null ? null : GeometryStream.of(this.quads, deform, toDraw);
+            return deform == null ? null : GeometryStream.of(this.quads, deform, toDraw, this.holesApart);
         }
     }
 
@@ -104,14 +106,17 @@ public final class MobShape
         {
             this.flush();
 
+            HoleTarget.take();
+
             VertexConsumer buffer = provider.getBuffer(layer);
+            HoleTarget target = HoleTarget.take();
 
             if (layer.getDrawMode() != VertexFormat.DrawMode.QUADS)
             {
                 return buffer;
             }
 
-            DeformingVertexConsumer consumer = new DeformingVertexConsumer(buffer, this, this.noted ? CutQuads.of(CustomVertexConsumerProvider.lastLayer()) : null);
+            DeformingVertexConsumer consumer = new DeformingVertexConsumer(buffer, this, this.noted ? CutQuads.of(CustomVertexConsumerProvider.lastLayer()) : null, target);
 
             this.writing.add(consumer);
 
@@ -188,10 +193,11 @@ public final class MobShape
     private static Scope current;
 
     /**
-     * @param quads what was needed to cut the faces of each bone in other draws, which is added to
+     * @param quads      what was needed to cut the faces of each bone in other draws, which is added to
+     * @param holesApart whether the draw can leave out by itself what the mob loses
      * @return what is done to a mob, or {@code null} for nothing
      */
-    public static MobShape of(FormGeometry geometry, MobGeometrySource source, Map<String, GeometryQuads> quads)
+    public static MobShape of(FormGeometry geometry, MobGeometrySource source, Map<String, GeometryQuads> quads, boolean holesApart)
     {
         Matrix4f whole = geometry.whole();
         Map<String, Matrix4f> bones = new HashMap<>();
@@ -209,7 +215,7 @@ public final class MobShape
 
             if (chain != null && chain.needsMesh())
             {
-                points.put(bone, new Points(chain, source.faces(bone), quads.computeIfAbsent(bone, GeometryQuads::new)));
+                points.put(bone, new Points(chain, source.faces(bone), quads.computeIfAbsent(bone, GeometryQuads::new), holesApart));
             }
         }
 

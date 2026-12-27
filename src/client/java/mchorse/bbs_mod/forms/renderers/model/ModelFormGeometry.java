@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.model;
 
+import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
@@ -126,6 +127,6 @@ public final class ModelFormGeometry extends FormGeometry
             MatrixStackUtils.deform(stack, matrix);
         }
 
-        return faces == null ? null : GeometryStream.of(this.quads.computeIfAbsent(limb, GeometryQuads::new), faces, new Matrix4f(stack.peek().getPositionMatrix()).mul(placed));
+        return faces == null ? null : GeometryStream.of(this.quads.computeIfAbsent(limb, GeometryQuads::new), faces, new Matrix4f(stack.peek().getPositionMatrix()).mul(placed), Holes.canBeApart(this.form));
     }
 }

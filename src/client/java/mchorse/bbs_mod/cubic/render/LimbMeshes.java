@@ -146,7 +146,7 @@ public final class LimbMeshes
 
             DeformedLimb shape = this.find(faces, holed.shape() != null && holed.shape().moves() ? holed.shape() : null);
 
-            shape.hole(texture, order.amounts(texture.picture()));
+            shape.hole(texture, order.amounts(texture.picture().box()));
 
             return shape;
         }

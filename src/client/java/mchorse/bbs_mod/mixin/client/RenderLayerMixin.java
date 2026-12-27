@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.client.rendering.holes.HoleBatch;
 import mchorse.bbs_mod.effects.glint.render.GlintContext;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
@@ -31,5 +32,13 @@ public class RenderLayerMixin
         {
             ModelOutlineRenderer.get().captureLayer(buffer, cuts);
         }
+
+        HoleBatch.begin((RenderLayer) (Object) this);
+    }
+
+    @Inject(method = "draw(Lnet/minecraft/client/render/BuiltBuffer;)V", at = @At("RETURN"))
+    private void bbs$afterDraw(BuiltBuffer buffer, CallbackInfo info)
+    {
+        HoleBatch.end();
     }
 }

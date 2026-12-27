@@ -7,8 +7,9 @@ import net.minecraft.client.gl.ShaderProgram;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
+import org.lwjgl.opengl.GL30;
 
-import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -22,7 +23,7 @@ public final class HoleScope implements AutoCloseable
     private final SpareTextureUnit unit;
 
     /** Where a program has what it needs, which is asked for in every draw; -1 for what it does not have. */
-    private record Places(int program, int sampler, int holes, int amount, int most, int ends, int rest)
+    private record Places(int program, int sampler, int holes, int amounts, int ends, int rest)
     {
         private static Places of(int program)
         {
@@ -30,7 +31,7 @@ public final class HoleScope implements AutoCloseable
 
             return new Places(
                 program, own >= 0 ? own : GL20.glGetUniformLocation(program, HoleSourcePatch.SHARED_SAMPLER), GL20.glGetUniformLocation(program, HoleSourcePatch.HOLES),
-                GL20.glGetUniformLocation(program, HoleSourcePatch.AMOUNT), GL20.glGetUniformLocation(program, HoleSourcePatch.MOST), GL20.glGetUniformLocation(program, HoleSourcePatch.ENDS),
+                GL20.glGetUniformLocation(program, HoleSourcePatch.AMOUNTS), GL20.glGetUniformLocation(program, HoleSourcePatch.ENDS),
                 GL20.glGetUniformLocation(program, HoleSourcePatch.REST)
             );
         }
@@ -63,19 +64,20 @@ public final class HoleScope implements AutoCloseable
     /**
      * @param shader  one that {@link #supports} it
      * @param texture the picture of the holes
-     * @param amounts how many of the blocks are gone
-     * @param rest    the overlay (or the light of a text) of the draw, whose place in the vertices is taken
+     * @param amounts how many of the blocks are gone, for each group
+     * @param rests   the overlay (or the light of a text) of each group, whose place in the vertices is taken
+     * @param grouped whether the vertices say which group they are of
      */
-    HoleScope(ShaderProgram shader, int texture, HoleAmounts amounts, int rest)
+    HoleScope(ShaderProgram shader, int texture, List<HoleAmounts> amounts, int[] rests, boolean grouped)
     {
         this.places = placesOf(shader);
         this.previousSampler = GL20.glGetUniformi(this.places.program(), this.places.sampler());
         this.unit = new SpareTextureUnit(texture, 0);
-        this.set(this.unit.unit(), amounts, rest);
+        this.set(this.unit.unit(), amounts, rests, grouped);
     }
 
     /** @param amounts {@code null} for no holes */
-    private void set(int sampler, HoleAmounts amounts, int rest)
+    private void set(int sampler, List<HoleAmounts> amounts, int[] rests, boolean grouped)
     {
         int current = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
 
@@ -83,18 +85,11 @@ public final class HoleScope implements AutoCloseable
         {
             GL20.glUseProgram(this.places.program());
             GL20.glUniform1i(this.places.sampler(), sampler);
-            GL20.glUniform1i(this.places.holes(), amounts == null ? 0 : amounts.grid() == null ? 1 : 2);
+            GL20.glUniform1i(this.places.holes(), amounts == null ? 0 : grouped ? 2 : 1);
 
             if (amounts != null)
             {
-                GL20.glUniform1f(this.places.amount(), amounts.even());
-                GL20.glUniform2i(this.places.rest(), rest & 0xFFFF, rest >> 16 & 0xFFFF);
-
-                if (amounts.grid() != null)
-                {
-                    GL20.glUniform1f(this.places.most(), amounts.most());
-                    GL20.glUniform4fv(this.places.ends(), Arrays.copyOf(amounts.grid(), HoleSourcePatch.ENDS_SIZE * 4));
-                }
+                this.send(amounts, rests);
             }
         }
         finally
@@ -103,10 +98,68 @@ public final class HoleScope implements AutoCloseable
         }
     }
 
+    private void send(List<HoleAmounts> amounts, int[] rests)
+    {
+        int[] overlays = new int[rests.length * 2];
+        float[] gone = new float[rests.length * 4];
+        int[] ends = null;
+
+        for (int i = 0; i < rests.length; i++)
+        {
+            HoleAmounts group = amounts.get(i);
+
+            overlays[i * 2] = rests[i] & 0xFFFF;
+            overlays[i * 2 + 1] = rests[i] >> 16 & 0xFFFF;
+            gone[i * 4] = group.even();
+
+            if (group.grid() != null)
+            {
+                ends = ends == null ? new int[HoleSourcePatch.ENDS_WORDS * rests.length] : ends;
+                gone[i * 4 + 1] = group.most();
+                pack(group.grid(), ends, i * HoleSourcePatch.ENDS_WORDS, gone, i * 4 + 2);
+            }
+        }
+
+        GL20.glUniform2iv(this.places.rest(), overlays);
+        GL20.glUniform4fv(this.places.amounts(), gone);
+
+        if (ends != null)
+        {
+            GL30.glUniform4uiv(this.places.ends(), ends);
+        }
+    }
+
+    /**
+     * Writes a number in each byte, from the least of them to the most. When they are far from each other they change fast, so what is lost is never more than a small part of a block.
+     *
+     * @param range gets the least, and how much further the most is
+     */
+    private static void pack(float[] grid, int[] ends, int at, float[] range, int rangeAt)
+    {
+        float least = Float.MAX_VALUE;
+        float most = -Float.MAX_VALUE;
+
+        for (float value : grid)
+        {
+            least = Math.min(least, value);
+            most = Math.max(most, value);
+        }
+
+        range[rangeAt] = least;
+        range[rangeAt + 1] = most - least;
+
+        for (int i = 0; i < grid.length; i++)
+        {
+            int part = most > least ? Math.round((grid[i] - least) / (most - least) * 255F) : 0;
+
+            ends[at + i / 4] |= part << i % 4 * 8;
+        }
+    }
+
     @Override
     public void close()
     {
-        this.set(this.previousSampler, null, 0);
+        this.set(this.previousSampler, null, null, false);
         this.unit.close();
     }
 }

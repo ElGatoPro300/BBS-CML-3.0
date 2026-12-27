@@ -10,24 +10,26 @@ import java.util.regex.Pattern;
  * alike for the ones of the game, of the mod, of other mods and of the shader packs. With no holes ({@link #HOLES} at 0) the program does what it did.
  *
  * <p>A vertex tells where it is on the picture of the noise in the place of something that is the same for a whole draw (the overlay, or the light of a text), in sixteenths of a texel. That goes in
- * {@link #REST} in the meantime.</p>
+ * {@link #REST} in the meantime. A draw can have several groups, each one with its own, and then the two highest bits of each half say which one a vertex is of ({@link HoleBatch}).</p>
  */
 public final class HoleSourcePatch
 {
-    /** 1 while there are holes, and 2 when not as many blocks are gone everywhere. */
+    /** 1 while there are holes, and 2 when the vertices say which group they are of too. */
     public static final String HOLES = "bbsHoles";
-    /** A block is gone when its noise is less than this. */
-    public static final String AMOUNT = "bbsHoleAmount";
-    /** The most of {@link #ENDS} that counts. */
-    public static final String MOST = "bbsHoleMost";
-    /** How many blocks are gone in each place of the box, four in each one ({@link HoleAmounts#grid}). */
+    /** For each group: a block is gone when its noise is less than the first number. The other ones are the most of {@link #ENDS} that counts, the least there is in them, and how much further they go. */
+    public static final String AMOUNTS = "bbsHoleAmounts";
+    /** How many blocks are gone in each place of the box of each group, one in each byte ({@link HoleAmounts#grid}). */
     public static final String ENDS = "bbsHoleEnds";
-    public static final int ENDS_SIZE = (HoleAmounts.COUNT + 3) / 4;
+    /** The whole numbers each group takes of them. */
+    public static final int ENDS_WORDS = (HoleAmounts.COUNT + 3) / 4;
     public static final String REST = "bbsHoleRest";
     public static final String SAMPLER = "bbsHoleNoise";
     /** The one of {@link mchorse.bbs_mod.effects.color.render.PackBodyMask}, where the program has it: some packs have hardly a texture left, and nothing asks for both yet. */
     public static final String SHARED_SAMPLER = "bbsBodyMask";
     private static final String SPOT = "bbsHoleSpot";
+    private static final String GROUP = "bbsHoleGroup";
+    private static final String GROUP_OF = "bbsHoleGroupOf";
+    private static final int ENDS_SIZE = ENDS_WORDS * HoleBatch.MOST_GROUPS / 4;
     private static final String END = "bbsHoleEnd";
     private static final String IS_HOLE = "bbsIsHole";
     private static final String SLOT = "bbsHoleSlot()";
@@ -48,8 +50,10 @@ public final class HoleSourcePatch
         }
 
         Matcher declared = Pattern.compile("(layout\\s*\\([^)]*\\)\\s*)?\\bin\\s+(i?)vec2\\s+" + slot + "\\s*;").matcher(source);
-        String declaration = "in ivec2 " + slot + "; uniform int " + HOLES + "; uniform ivec2 " + REST + "; out vec2 " + SPOT + "; ivec2 " + SLOT + " { return " + HOLES + " != 0 ? " + REST + " : " + slot + "; } ";
-        String start = SPOT + " = vec2(" + slot + ") / 16.0; ";
+        String declaration = "in ivec2 " + slot + "; uniform int " + HOLES + "; uniform ivec2 " + REST + "[" + HoleBatch.MOST_GROUPS + "]; out vec2 " + SPOT + "; flat out int " + GROUP + "; "
+            + "int " + GROUP_OF + "() { return " + HOLES + " > 1 ? (" + slot + ".x >> 14 & 3) | (" + slot + ".y >> 14 & 3) << 2 : 0; } "
+            + "ivec2 " + SLOT + " { bool own = " + HOLES + " == 0 || " + HOLES + " > 1 && all(lessThan(" + slot + " & 16383, ivec2(16))); return own ? " + slot + " : " + REST + "[" + GROUP_OF + "()]; } ";
+        String start = GROUP + " = " + GROUP_OF + "(); " + SPOT + " = vec2(" + HOLES + " > 1 ? " + slot + " & 16383 : " + slot + ") / 16.0; ";
 
         if (!declared.find())
         {
@@ -74,8 +78,8 @@ public final class HoleSourcePatch
 
         boolean shared = Pattern.compile("\\b" + SHARED_SAMPLER + "\\b").matcher(source).find();
         String sampler = shared ? SHARED_SAMPLER : SAMPLER;
-        String declaration = "uniform int " + HOLES + "; uniform float " + AMOUNT + "; " + (shared ? "" : "uniform sampler2D " + sampler + "; ")
-            + "uniform float " + MOST + "; uniform vec4 " + ENDS + "[" + ENDS_SIZE + "]; in vec2 " + SPOT + "; " + test(sampler);
+        String declaration = "uniform int " + HOLES + "; uniform vec4 " + AMOUNTS + "[" + HoleBatch.MOST_GROUPS + "]; " + (shared ? "" : "uniform sampler2D " + sampler + "; ")
+            + "uniform uvec4 " + ENDS + "[" + ENDS_SIZE + "]; in vec2 " + SPOT + "; flat in int " + GROUP + "; " + test(sampler);
 
         return atMain(source, declaration, "if (" + HOLES + " != 0 && " + IS_HOLE + "()) { discard; } ");
     }
@@ -83,7 +87,6 @@ public final class HoleSourcePatch
     /** The functions that say whether the pixel is on a hole. */
     private static String test(String sampler)
     {
-        int side = HoleAmounts.SIDE;
         String far = "ivec3(low.x + %d, low.y + %d, low.z + %d)";
         String[] rows = new String[4];
 
@@ -92,10 +95,13 @@ public final class HoleSourcePatch
             rows[i] = "mix(" + END + "(" + far.formatted(0, i & 1, i >> 1) + "), " + END + "(" + far.formatted(1, i & 1, i >> 1) + "), part.x)";
         }
 
-        return "float " + END + "(ivec3 at) { int i = at.x + at.y * " + side + " + at.z * " + side * side + "; return " + ENDS + "[i / 4][i % 4]; } "
-            + "bool " + IS_HOLE + "() { vec4 block = texelFetch(" + sampler + ", ivec2(" + SPOT + "), 0); float gone = " + AMOUNT + "; "
-            + "if (" + HOLES + " > 1) { vec3 at = block.yzw * " + (side - 1) + ".0; ivec3 low = min(ivec3(at), ivec3(" + (side - 2) + ")); vec3 part = at - vec3(low); "
-            + "gone = max(gone, min(" + MOST + ", mix(mix(" + rows[0] + ", " + rows[1] + ", part.y), mix(" + rows[2] + ", " + rows[3] + ", part.y), part.z))); } "
+        int side = HoleAmounts.SIDE;
+
+        return "float " + END + "(ivec3 at) { int i = at.x + at.y * " + side + " + at.z * " + side * side + "; int word = " + GROUP + " * " + ENDS_WORDS + " + i / 4; "
+            + "return float(" + ENDS + "[word / 4][word % 4] >> uint(i % 4 * 8) & 255u) / 255.0; } "
+            + "bool " + IS_HOLE + "() { vec4 block = texelFetch(" + sampler + ", ivec2(" + SPOT + "), 0); vec4 amounts = " + AMOUNTS + "[" + GROUP + "]; float gone = amounts.x; "
+            + "if (amounts.y > 0.0) { vec3 at = block.yzw * " + (side - 1) + ".0; ivec3 low = min(ivec3(at), ivec3(" + (side - 2) + ")); vec3 part = at - vec3(low); "
+            + "gone = max(gone, min(amounts.y, amounts.z + amounts.w * mix(mix(" + rows[0] + ", " + rows[1] + ", part.y), mix(" + rows[2] + ", " + rows[3] + ", part.y), part.z))); } "
             + "return block.x < gone; } ";
     }
 

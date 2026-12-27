@@ -1,0 +1,40 @@
+package mchorse.bbs_mod.client.rendering.holes;
+
+import net.minecraft.client.render.RenderLayer;
+
+/**
+ * Where some quads are written to, for them to have their holes there. Whoever gives a buffer notes it, as what is between that and who moves the quads only knows of the buffer. Render thread only.
+ *
+ * @param layer what it is drawn with
+ * @param batch the one of what keeps the quads to draw them later, or {@code null} for the buffer of the layer
+ */
+public record HoleTarget(RenderLayer layer, HoleBatch batch)
+{
+    private static HoleTarget last;
+
+    public static void note(RenderLayer layer, HoleBatch batch)
+    {
+        last = new HoleTarget(layer, batch);
+    }
+
+    /** @return the one of the buffer that was given last, or {@code null} for one that was not noted. It is forgotten */
+    public static HoleTarget take()
+    {
+        HoleTarget taken = last;
+
+        last = null;
+
+        return taken;
+    }
+
+    public HoleBatch.Lane lane()
+    {
+        return HoleBatch.laneOf(this.layer);
+    }
+
+    /** Only asked for once there is something to write in it. */
+    public HoleBatch open()
+    {
+        return this.batch == null ? HoleBatch.of(this.layer) : this.batch;
+    }
+}

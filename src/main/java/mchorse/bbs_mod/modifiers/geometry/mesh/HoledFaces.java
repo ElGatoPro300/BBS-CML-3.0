@@ -15,7 +15,18 @@ public record HoledFaces(HoleOrder order, BoneDeform shape)
      */
     public static HoledFaces of(BoneDeform deform)
     {
-        HoleOrder order = deform == null ? null : HoleOrder.ofStraight(deform);
+        return of(deform, false);
+    }
+
+    /** The same for faces that are given as the joint has them, as the game writes the ones of an armor. */
+    public static HoledFaces ofBent(BoneDeform deform)
+    {
+        return of(deform, true);
+    }
+
+    private static HoledFaces of(BoneDeform deform, boolean bent)
+    {
+        HoleOrder order = deform == null ? null : HoleOrder.of(deform, bent);
 
         return order == null ? null : new HoledFaces(order, deform.shape());
     }

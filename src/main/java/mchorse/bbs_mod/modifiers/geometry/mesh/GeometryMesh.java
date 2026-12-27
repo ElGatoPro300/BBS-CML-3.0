@@ -229,7 +229,7 @@ public final class GeometryMesh
 
         GeometryDriver.transform(rest, fromRest);
 
-        return HolePicture.of(new GeometryMesh(this.topology, rest, this.normals, this.uvs), order, 0);
+        return HolePicture.of(new GeometryMesh(this.topology, rest, this.normals, this.uvs), order, 0, null);
     }
 
     /**

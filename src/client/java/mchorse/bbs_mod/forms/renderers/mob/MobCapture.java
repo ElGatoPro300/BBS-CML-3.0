@@ -1,5 +1,9 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
+import mchorse.bbs_mod.client.rendering.holes.HoleBatch;
+import mchorse.bbs_mod.client.rendering.holes.HoleTarget;
+import mchorse.bbs_mod.client.rendering.holes.Spots;
+
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
@@ -102,6 +106,7 @@ public final class MobCapture implements AutoCloseable
 
             segment.start(this, layer);
             this.segments.add(segment);
+            HoleTarget.note(layer, segment.holes);
 
             return segment;
         };
@@ -195,9 +200,12 @@ public final class MobCapture implements AutoCloseable
                 continue;
             }
 
+            HoleTarget.take();
+
             VertexConsumer buffer = consumers.getBuffer(segment.layer);
             VertexConsumer target = sorted && piece >= 0 ? MobQuadSorter.intercept(buffer) : buffer;
 
+            segment.group(HoleTarget.take());
             segment.write(target, piece, baseLight, light);
         }
     }
@@ -241,6 +249,9 @@ public final class MobCapture implements AutoCloseable
         private int runs;
         private int count;
         private int seen;
+        /** The holes of its quads, and what the bits of their groups are in the buffer they are going to; {@code null} when they cannot have them there. */
+        private HoleBatch holes;
+        private int[] bits;
 
         private void start(MobCapture capture, RenderLayer layer)
         {
@@ -249,6 +260,32 @@ public final class MobCapture implements AutoCloseable
             this.runs = 0;
             this.count = 0;
             this.seen = 0;
+            this.holes = new HoleBatch();
+            this.bits = null;
+        }
+
+        /** Gives the holes to the buffer the quads are going to. */
+        private void group(HoleTarget target)
+        {
+            this.bits = this.holes.isEmpty() || target == null || target.lane() != HoleBatch.Lane.HOLED ? null : target.open().take(this.holes);
+        }
+
+        private void overlay(VertexConsumer target, int u, int v)
+        {
+            if (this.holes.isEmpty() || !Spots.isSpot(u, v))
+            {
+                target.overlay(u, v);
+
+                return;
+            }
+
+            int group = Spots.groupOf(u, v);
+            int overlay = this.holes.overlayOf(group);
+
+            target.overlay(
+                this.bits == null ? overlay & 0xFFFF : Spots.regroup(u, this.bits[group] & 0xFFFF),
+                this.bits == null ? overlay >> 16 & 0xFFFF : Spots.regroup(v, this.bits[group] >>> 16)
+            );
         }
 
         private boolean has(int piece)
@@ -298,7 +335,7 @@ public final class MobCapture implements AutoCloseable
 
                     if ((this.seen & OVERLAY) != 0)
                     {
-                        target.overlay(this.ints[i + 4], this.ints[i + 5]);
+                        this.overlay(target, this.ints[i + 4], this.ints[i + 5]);
                     }
 
                     if ((this.seen & LIGHT) != 0)

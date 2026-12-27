@@ -22,19 +22,21 @@ public final class HoleOrder
     private final boolean joined;
     /** From the space of the faces to the one of the body. */
     private final Matrix4f toBody;
+    /** Whether the faces are given as the joint of their bone has them, and not with it straight. */
+    private final boolean bent;
     /** The last ones that were asked for: all the passes of a draw ask for the same. */
-    private HolePicture picture;
+    private HoleBox box;
     private HoleAmounts amounts;
 
     /** @return {@code null} when no blocks are left out, or which ones they are cannot be told by an order */
     public static HoleOrder of(BoneDeform bone)
     {
         /* Something that hangs from a limb goes back with its joint, which only the pose tells */
-        return bone.body().rest() == null ? ofStraight(bone) : null;
+        return bone.body().rest() == null ? of(bone, false) : null;
     }
 
-    /** The same for who gives the faces with the joint of their bone straight. */
-    static HoleOrder ofStraight(BoneDeform bone)
+    /** @param bent whether the faces are given as the joint of their bone has them, and not with it straight */
+    static HoleOrder of(BoneDeform bone, boolean bent)
     {
         List<OrderedHoles> holes = new ArrayList<>();
         GeometryKey first = null;
@@ -70,15 +72,16 @@ public final class HoleOrder
             }
         }
 
-        return holes.isEmpty() ? null : new HoleOrder(holes, bone, key, joined);
+        return holes.isEmpty() ? null : new HoleOrder(holes, bone, key, joined, bent && bone.body().rest() != null);
     }
 
-    private HoleOrder(List<OrderedHoles> holes, BoneDeform bone, GeometryKey key, boolean joined)
+    private HoleOrder(List<OrderedHoles> holes, BoneDeform bone, GeometryKey key, boolean joined, boolean bent)
     {
         this.holes = holes;
         this.bone = bone;
         this.key = key;
         this.joined = joined;
+        this.bent = bent;
         this.toBody = new Matrix4f(bone.toBody()).mul(bone.toRoot());
 
         for (OrderedHoles each : joined ? holes : List.<OrderedHoles>of())
@@ -101,6 +104,25 @@ public final class HoleOrder
         return this.key;
     }
 
+    /** Whether as many blocks are gone as in another one, wherever they are. */
+    public boolean isAsMany(HoleOrder other)
+    {
+        return !this.isPlaced() && !other.isPlaced() && this.even() == other.even();
+    }
+
+    /** How many are gone everywhere. */
+    private float even()
+    {
+        float even = this.joined ? 1F : 0F;
+
+        for (OrderedHoles each : this.holes)
+        {
+            even = !this.joined && each.isEven() ? Math.max(even, each.amount()) : even;
+        }
+
+        return even;
+    }
+
     /** Whether it has to be known where each block is, as not as many are gone everywhere. */
     boolean isPlaced()
     {
@@ -110,7 +132,25 @@ public final class HoleOrder
     /** Where a block is on the body, with its joint straight. */
     Vector3f placeOf(GeometryBlock block, Vector3f dest)
     {
-        return this.toBody.transformPosition(block.centre(), dest);
+        return this.straighten(block, dest, null);
+    }
+
+    /** @param normal gets where the block looks there, or {@code null} */
+    private Vector3f straighten(GeometryBlock block, Vector3f place, Vector3f normal)
+    {
+        this.toBody.transformPosition(block.centre(), place);
+
+        if (normal != null)
+        {
+            this.toBody.transformDirection(block.normal(), normal);
+        }
+
+        if (this.bent)
+        {
+            this.bone.body().rest().apply(place, normal);
+        }
+
+        return place;
     }
 
     /** Takes a place on the body with its joint straight to where it is now, in the space of the root of the form. It is changed in place. */
@@ -128,7 +168,8 @@ public final class HoleOrder
 
     float of(GeometryBlock block)
     {
-        GeometryBlock.Rest rest = new GeometryBlock.Rest(this.placeOf(block, new Vector3f()), this.toBody.transformDirection(block.normal(), new Vector3f()));
+        Vector3f normal = new Vector3f();
+        GeometryBlock.Rest rest = new GeometryBlock.Rest(this.straighten(block, new Vector3f(), normal), normal);
         GeometryBlock straight = new GeometryBlock(block.bone(), block.piece(), block.face(), block.row(), block.column(), block.centre(), block.normal(), rest);
 
         if (!this.joined)
@@ -161,27 +202,26 @@ public final class HoleOrder
         return most;
     }
 
-    /** @param picture the one of this order: a block is gone when how many are gone there is more than its order */
-    public HoleAmounts amounts(HolePicture picture)
+    /**
+     * A block is gone when how many are gone there is more than its order.
+     *
+     * @param box the one of the picture they are for
+     */
+    public HoleAmounts amounts(HoleBox box)
     {
-        if (this.amounts == null || this.picture != picture)
+        if (this.amounts == null || !box.equals(this.box))
         {
-            this.picture = picture;
-            this.amounts = this.joined ? new HoleAmounts(1F, 0F, null) : this.measure(picture);
+            this.box = box;
+            this.amounts = this.joined ? new HoleAmounts(1F, 0F, null) : this.measure(box);
         }
 
         return this.amounts;
     }
 
-    private HoleAmounts measure(HolePicture picture)
+    private HoleAmounts measure(HoleBox box)
     {
         List<OrderedHoles> uneven = this.holes.stream().filter((each) -> !each.isEven()).toList();
-        float even = 0F;
-
-        for (OrderedHoles each : this.holes)
-        {
-            even = each.isEven() ? Math.max(even, each.amount()) : even;
-        }
+        float even = this.even();
 
         if (uneven.isEmpty())
         {
@@ -194,7 +234,7 @@ public final class HoleOrder
 
         for (int i = 0; i < grid.length; i++)
         {
-            picture.at(i % HoleAmounts.SIDE / last, i / HoleAmounts.SIDE % HoleAmounts.SIDE / last, i / HoleAmounts.SIDE / HoleAmounts.SIDE / last, point);
+            box.at(i % HoleAmounts.SIDE / last, i / HoleAmounts.SIDE % HoleAmounts.SIDE / last, i / HoleAmounts.SIDE / HoleAmounts.SIDE / last, point);
             this.pose(point);
             grid[i] = Float.NEGATIVE_INFINITY;
 

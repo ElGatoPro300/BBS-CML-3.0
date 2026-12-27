@@ -1,6 +1,6 @@
 # The dissolve as pixels, in every form
 
-Looked into on 2026-12-27, asked by the user after section 57.12 of [smear-frames-and-motion-lines-blueprint.md](smear-frames-and-motion-lines-blueprint.md). **HM1 and HM2 are written** (sections 9 and 10); the rest is not. It replaces decision D-SF33 of that document.
+Looked into on 2026-12-27, asked by the user after section 57.12 of [smear-frames-and-motion-lines-blueprint.md](smear-frames-and-motion-lines-blueprint.md). **HM1 to HM3 are written** (sections 9 to 11); the rest is not. It replaces decision D-SF33 of that document.
 
 ## 1. What is asked
 
@@ -55,11 +55,11 @@ Milliseconds in each frame, only what the processor works out (the sending to th
 | Form | Today | What it needs |
 |---|---|---|
 | Structure | ✅ Pixels, one picture for all the copies (HM1), and the end of a smear (HM2) | |
-| Block grid | Cut into blocks. It was said here that it had the pixels of 57.10, and it did not: only its faces go through `BakedFaces` | The same picture as a structure (HM3) |
+| Block grid | ✅ Pixels, with the same picture as a structure (HM3) | |
 | Cubic model | ✅ Pixels (HM2). In Simple nothing is worked out in a frame: the buffer at rest is drawn | |
-| Armor | Each quad is cut as it is written, as what is held | The same as an item (HM3) |
+| Armor | ✅ Pixels, as an item (HM3) | |
 | Skinned model (BOBJ) | Cut into texels, and the skinning goes to the processor | The same. In Simple the skinning can stay in the graphics card, which today it cannot |
-| Item, block, mob, what they hold | Each quad is cut as it is written | A tile for each quad, kept by its order, and the overlay in the uniform |
+| Item, block, mob, what they hold | ✅ Pixels (HM3): a tile for each quad, found by where it is at rest | |
 | Billboard, image, video, framebuffer, extruded, fluid | A sheet cut along the edges of the holes | A tile for the sheet. On a face, with the noise of what is under it |
 | Label | Each letter is cut | A tile for each letter, made again when the text changes |
 | Geometry outline | Its shells are cut as the form | The same picture, by the place of the limb each shell is in front of |
@@ -82,7 +82,7 @@ Each one leaves the mod working: a form goes on with the old way until its phase
 |---|---|
 | **HM1** ✅ | The base: the picture of the noise, the number in a uniform, one patch for the programs of the game, the mod and the packs. Structures go over to it |
 | **HM2** ✅ | Cubic models, and the end of a smear (a grid of 5 x 5 x 5), here and in structures |
-| **HM3** | Armor, items, blocks, mobs and what is held: all that the game writes quad by quad |
+| **HM3** ✅ | Armor, items, blocks, mobs and what is held: all that the game writes quad by quad |
 | **HM4** | Flat forms, extruded, fluid, labels and what is stuck to a limb |
 | **HM5** | Skinned models |
 | **HM6** | Outlines, glints, colour effects and the inside of a framebuffer form |
@@ -163,7 +163,7 @@ Drawing it is as it was: 7 ms, and 6.4 with no dissolve. A picture takes 0.3 ms 
 - The picture is of the limb **with its joint straight** (`GeometryMesh#picture`), so there is one for all the angles, and also for its shape keys. The pattern goes with the texture.
 - A limb takes it when nothing goes over the form: with a glint, an outline, an effect of the color or inside of a framebuffer form it is still cut, until HM6. The holes are the same ones.
 
-**The armor goes to HM3.** The game writes it quad by quad into a buffer that several limbs share, as the items and the mobs. It needs the same as them: a tile for each quad by its order, and a draw for each limb. Until then it is cut, and loses the same blocks as the skin.
+**The armor went to HM3** (section 11): the game writes it quad by quad into a buffer that several limbs share, as the items and the mobs.
 
 `steve_bends_3d` with the skin of the user and 16 copies in his spin, drawn in a hidden window, milliseconds in each frame:
 
@@ -191,3 +191,51 @@ Drawing it is as it was: 7 ms, and 6.4 with no dissolve. A picture takes 0.3 ms 
 - [ ] The tree with *Dissolve*, opaque and see-through.
 - [ ] A glint, an outline or a color effect on the actor: its holes stay where they were when it is turned on and off.
 - [ ] Shadows of a shader pack, and a hurt actor (red) that dissolves.
+
+## 11. HM3 ✅: what the game writes quad by quad, as it is in the code (2026-12-27)
+
+Armor, elytra, skulls, items, blocks, mobs and what they hold. The game gives their quads one by one and `DeformingVertexConsumer` writes each one as the geometry modifiers leave it. Now a quad is only cut as much as its **shape** needs (in Simple, not at all), and its vertices say where they are on a picture.
+
+- **The picture** (`HolePage`) is one texture of 1024 x 1024 for the quads of everything. A quad is found again by **where it is at rest** and what its holes depend on (`GeometryQuads.Place`, `Apart#key`), and not by its order as section 4 said: the order changes when a mob hides a part. A full page is left and another one starts; what was on it does not have to be worked out again.
+- **Several limbs in one draw** (`HoleBatch`). The parts of a mob go into one buffer, and as many blocks are not gone in all of them. Each vertex says which of 16 groups it is of, in two bits that are free in each half of the overlay. Each group has its amounts and its real overlay. So there is no draw for each limb, as section 10 thought.
+- The grid of 5 x 5 x 5 of the 16 groups fits because each number is a byte (`HoleScope#pack`). A grid of 3 x 3 x 3 was tried for many groups, and it was not enough: 7 % of the pixels were another surface at the end of a smear, and 3.4 % with this.
+- **What goes far out of its limb** (wings, a skull) is told in a bigger box, the smallest one that it fits in (`Apart#fitting`). With a bigger box the places of the grid are further from each other.
+- **The glint of the game** tests that its depth is the same as the one under it. A hole leaves none, so it is enough to write it with the same shape (`Lane.OVER`). When the programs do not take the holes, both are cut.
+- **See-through mobs** are recorded and written later, sorted. The groups go with the record (`HoleBatch#take`).
+- **The block grid** goes through `BakedFaces#holed`, as a structure.
+- What is stuck to a limb asks for the faces as they are cut; that is only worked out when somebody asks.
+
+**When it is still cut:** with a glint, an outline or an effect of the color of a modifier, or inside of a framebuffer form (HM6); when a program does not take the holes; for a 17th group in one draw; and for a quad with more than 1020 texels of blocks along a side. The holes are the same ones.
+
+16 copies of 12 limbs with a cube over each one (72 quads in each copy), milliseconds of the processor to write them, in a hidden window:
+
+| | Simple, cut | Simple, pixels | Curved, cut | Curved, pixels |
+|---|---|---|---|---|
+| *Copy dissolve* | 17.9 | 1.7 | 18.1 | 15.1 |
+| The end of the smear | 16.7 | 1.3 | 33.2 | 21.5 |
+| Both | 4.5 | 1.0 | 29.6 | 8.6 |
+| *Copy dissolve*, joints bent | | | 34.9 | **40.3** |
+| Both, joints bent | | | 37.8 | **41.8** |
+
+In Curved it can cost a little more when most of the blocks are gone: before, what was gone was not curved, and now the whole quad is. The first time that some quads are seen their pictures take about 0.02 ms for each one.
+
+**Checked out of the game:**
+
+- The way of the cuts gives the very same numbers as before, bit by bit.
+- 176 drawings both ways with the real renderer: from 1.2 to 4.9 % of the pixels show another surface, on the edges of the blocks and of the curve. With cubes 0.75 blocks bigger than their limb it goes from 1.8 to 15 %, at the end of a smear with the joints bent.
+- The same recorded and sorted as a see-through mob: the very same surfaces.
+- With the camera in other places no picture is made again.
+- 28 programs of the game and the mod in both orders, Complementary 5.10.1, with Euphoria Patches 1.11.7, and the vanilla one of IRL-CAL.
+
+**Not checked out of the game,** as they need it running: the renderers of the mobs, the items and the armor themselves, the glint of the game, and the block grid.
+
+**To see in the game,** with and without a shader pack:
+
+- [ ] An actor with full armor (one with a trim, one enchanted, one dyed) that dissolves in Simple and in Curved. The glint has the same holes.
+- [ ] The same with elytra, a skull or a carved pumpkin on the head, and see-through.
+- [ ] A sword, a block, a shield and a trident in the hand, and as an Item form.
+- [ ] A Block form alone, and repeated (with *touching* blocks too), and a fluid.
+- [ ] A zombie with armor, a slime, an enderman with a block and the dragon (more than 16 parts), opaque and at half opacity.
+- [ ] A mob that is hurt (red) while it dissolves, and one that is in the air with its legs moving.
+- [ ] A mob of another mod with a program of its own.
+- [ ] Shadows of a shader pack. Turn the pack on and off, and change to another one: in 5 seconds at most the holes are right.

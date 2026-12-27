@@ -156,15 +156,10 @@ public final class ModelFormDrawPipeline
                 }
             },
             context.skipBodyParts ? (bone, out) -> {} : bodyParts,
-            this.isPlain()
+            Holes.canBeApart(this.form)
         );
     }
 
-    /** Whether the limbs are only drawn with their programs. What a modifier draws over them (a glint, an outline, an effect of the color) goes by their depth, so it needs the holes in the geometry. */
-    private boolean isPlain()
-    {
-        return Holes.isPlainDraw() && ColorModifierPlans.planOf(this.form).isEmpty() && GlintModifierPlans.tableOf(this.form) == null && OutlineGeometryModifiers.tableOf(this.form) == null;
-    }
 
     public void captureMatrices(ModelInstance model)
     {

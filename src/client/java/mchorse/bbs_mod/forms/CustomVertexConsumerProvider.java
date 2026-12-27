@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms;
 
+import mchorse.bbs_mod.client.rendering.holes.HoleTarget;
 import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
 import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
@@ -209,6 +210,8 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
 
         VertexConsumer buffer = super.getBuffer(renderLayer);
 
+        HoleTarget.note(renderLayer, null);
+
         if (this.substitute != null)
         {
             VertexConsumer apply = this.substitute.apply(buffer);
@@ -220,7 +223,7 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         }
 
         /* Only faces can be cut: a layer of lines goes as it is */
-        return this.stream == null || renderLayer.getDrawMode() != VertexFormat.DrawMode.QUADS ? buffer : this.stream.wrap(buffer, CutQuads.of(renderLayer));
+        return this.stream == null || renderLayer.getDrawMode() != VertexFormat.DrawMode.QUADS ? buffer : this.stream.wrap(buffer, CutQuads.of(renderLayer), HoleTarget.take());
     }
 
     public void draw()
