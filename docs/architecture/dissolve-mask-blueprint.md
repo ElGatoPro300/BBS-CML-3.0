@@ -119,6 +119,8 @@ something. With one dissolve the amount stays apart; with several (a smear insid
 - An opaque one that nothing moves is drawn from there too. It was written in each frame.
 - The pictures are let go by their size: up to 64 of them, and a million vertices together. Only a smear inside of another needs more than one.
 
+**`BakedStructure` in pieces (2026-12-27).** It had 913 lines and is now 528, with the same code and the same result: `StructureBaker` bakes the blocks and the fluids, `BlockGroup` splits a layer into blocks and orders them from the farthest, `BakedLayer` is one layer, and `BakedVertices` writes its vertices. `BakedStructure` keeps them, moves them and draws them.
+
 16 copies of a tree of 60 blocks in Curved, in each frame, what the processor works out besides the curve (which is the same with no dissolve):
 
 | | Before HM1 | Now |

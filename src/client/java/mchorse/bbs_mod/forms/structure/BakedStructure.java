@@ -10,94 +10,50 @@ import mchorse.bbs_mod.rendering.soft.SoftRange;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandler;
-import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry;
-
-import net.minecraft.block.BlockRenderType;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderLayers;
-import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.TexturedRenderLayers;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormatElement;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.render.block.BlockRenderManager;
-import net.minecraft.client.render.model.BakedModel;
-import net.minecraft.client.render.model.BakedQuad;
 import net.minecraft.client.texture.Sprite;
 import net.minecraft.client.texture.SpriteAtlasTexture;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.random.Random;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
-import org.joml.Vector4f;
 
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**
  * BakedStructure
  *
- * Pre-tesselated structure mesh holding vertex buffers partitioned by RenderLayer.
+ * Pre-tesselated structure mesh holding vertex buffers partitioned by RenderLayer, as {@link StructureBaker} leaves them.
  * Replayed efficiently each frame with custom matrix transformations and color tinting.
  */
 public class BakedStructure
 {
     public static final RenderLayer OVERLAY_LAYER = RenderLayer.getEntityCutoutNoCull(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE, false);
 
-    private static final Direction[] DIRECTIONS = Direction.values();
     private static int globalGeneration;
 
-    private final List<BakedLayer> layers = new ArrayList<>();
-    private final List<BlockGroup> groups = new ArrayList<>();
-    private final Set<Sprite> sprites = new HashSet<>();
+    private final List<BakedLayer> layers;
+    private final List<BlockGroup> groups;
+    private final Set<Sprite> sprites;
     private final StructureRenderWorld world;
     private final int generation;
     private BakedFaces faces;
     /** What is drawn instead of the layers while the geometry modifiers move their points, or {@code null}. */
     private BakedFaces.Moved moved;
 
-    record BakedLayer(RenderLayer layer, ByteBuffer data, int vertexCount)
-    {
-        boolean isTranslucent()
-        {
-            return BakedStructure.isTranslucent(this.layer);
-        }
-    }
-
-    /**
-     * The vertices of one block cell inside one layer, used to draw a soft
-     * structure back to front: the sort unit is the block, not the face.
-     *
-     * @param layer       index in {@link #layers}
-     * @param first       first vertex in the layer buffer
-     * @param count       vertex count
-     * @param translucent whether the layer is a translucent one (glass, ...), which does not stamp depth
-     * @param x           block center, structure space
-     */
-    private record BlockGroup(int layer, int first, int count, boolean translucent, float x, float y, float z)
-    {}
-
-    private BakedStructure(StructureRenderWorld world)
+    BakedStructure(StructureRenderWorld world, List<BakedLayer> layers, List<BlockGroup> groups, Set<Sprite> sprites)
     {
         this.world = world;
+        this.layers = layers;
+        this.groups = groups;
+        this.sprites = sprites;
         this.generation = globalGeneration;
     }
 
@@ -138,7 +94,7 @@ public class BakedStructure
             starts[i] = starts[i - 1] + this.layers.get(i - 1).vertexCount();
         }
 
-        List<BlockGroup> ordered = backToFront(this.groups, eye, range);
+        List<BlockGroup> ordered = BlockGroup.backToFront(this.groups, eye, range);
         int[] runs = new int[ordered.size() * 2];
 
         for (int i = 0; i < ordered.size(); i++)
@@ -219,121 +175,6 @@ public class BakedStructure
         return this.world == world && this.generation == globalGeneration;
     }
 
-    public static BakedStructure bake(StructureRenderData data, StructureRenderWorld world, boolean renderFluid)
-    {
-        BakedStructure result = new BakedStructure(world);
-
-        BlockRenderManager manager = MinecraftClient.getInstance().getBlockRenderManager();
-        Random random = Random.create();
-        MatrixStack matrices = new MatrixStack();
-        TransformingVertexConsumer fluidConsumer = new TransformingVertexConsumer(new Matrix4f(), new Matrix3f());
-
-        for (Map.Entry<BlockPos, BlockState> e : data.getBlocks().entrySet())
-        {
-            result.collectSprites(manager, world, e.getKey(), e.getValue(), random);
-        }
-
-        for (RenderLayer layer : RenderLayer.getBlockLayers())
-        {
-            BufferBuilder builder = beginBuffer(layer.getDrawMode(), layer.getVertexFormat());
-
-            for (Map.Entry<BlockPos, BlockState> e : data.getBlocks().entrySet())
-            {
-                BlockPos pos = e.getKey();
-                BlockState state = e.getValue();
-                FluidState fluid = state.getFluidState();
-
-                if (renderFluid && !fluid.isEmpty() && RenderLayers.getFluidLayer(fluid) == layer)
-                {
-                    fluidConsumer.target(builder, pos.getX() & ~15, pos.getY() & ~15, pos.getZ() & ~15);
-                    manager.renderFluid(pos, world, fluidConsumer, state, fluid);
-                }
-
-                if (state.getRenderType() == BlockRenderType.MODEL && RenderLayers.getBlockLayer(state) == layer)
-                {
-                    matrices.push();
-                    matrices.translate(pos.getX(), pos.getY(), pos.getZ());
-                    manager.renderBlock(state, pos, world, matrices, builder, true, random);
-                    matrices.pop();
-                }
-            }
-
-            BakedBuffer baked = endAndNormalize(builder);
-
-            if (baked == null || baked.data() == null)
-            {
-                continue;
-            }
-
-            ByteBuffer copy = baked.data();
-            int vertexCount = baked.vertexCount();
-
-            if (!isTranslucent(layer))
-            {
-                forceOpaque(copy, vertexCount);
-            }
-
-            result.groups.addAll(groupByBlock(result.layers.size(), copy, vertexCount, layer.getDrawMode(), isTranslucent(layer)));
-            result.layers.add(new BakedLayer(layer, copy, vertexCount));
-        }
-
-        return result;
-    }
-
-    private void collectSprites(BlockRenderManager manager, StructureRenderWorld world, BlockPos pos, BlockState state, Random random)
-    {
-        if (state.getRenderType() == BlockRenderType.MODEL)
-        {
-            BakedModel model = manager.getModel(state);
-
-            random.setSeed(state.getRenderingSeed(pos));
-
-            for (Direction direction : DIRECTIONS)
-            {
-                for (BakedQuad quad : model.getQuads(state, direction, random))
-                {
-                    this.sprites.add(quad.getSprite());
-                }
-            }
-
-            for (BakedQuad quad : model.getQuads(state, null, random))
-            {
-                this.sprites.add(quad.getSprite());
-            }
-        }
-
-        FluidState fluid = state.getFluidState();
-
-        if (!fluid.isEmpty())
-        {
-            FluidRenderHandler handler = FluidRenderHandlerRegistry.INSTANCE.get(fluid.getFluid());
-
-            if (handler != null)
-            {
-                for (Sprite sprite : handler.getFluidSprites(world, pos, fluid))
-                {
-                    if (sprite != null)
-                    {
-                        this.sprites.add(sprite);
-                    }
-                }
-            }
-        }
-    }
-
-    private static void forceOpaque(ByteBuffer copy, int count)
-    {
-        for (int i = 0; i < count; i++)
-        {
-            copy.put(i * BakedBuffer.STRIDE + 15, (byte) 0xFF);
-        }
-    }
-
-    private static boolean isTranslucent(RenderLayer layer)
-    {
-        return layer == RenderLayer.getTranslucent() || layer == RenderLayer.getTripwire();
-    }
-
     /**
      * The layer a block layer is drawn with. The baked colors carry no shade of the faces (see {@link StructureLighting}): the layers of the entities shade them by their normal, and the ones of the
      * terrain do not.
@@ -341,38 +182,6 @@ public class BakedStructure
     static RenderLayer getEntityLayer(boolean translucent)
     {
         return translucent ? TexturedRenderLayers.getEntityTranslucentCull() : TexturedRenderLayers.getEntityCutout();
-    }
-
-    /** Orders some blocks from the farthest to the nearest. Those at the same distance stay as they are, layer after layer, so solids come before cutouts and glass. */
-    private static List<BlockGroup> backToFront(List<BlockGroup> groups, Matrix4f eye, SoftRange range)
-    {
-        long[] keys = new long[groups.size()];
-        int count = 0;
-        Vector3f point = new Vector3f();
-
-        /* The distance once for each block, and not in every comparison: the bits of a positive number are in the order of the numbers */
-        for (int i = 0; i < keys.length; i++)
-        {
-            BlockGroup group = groups.get(i);
-            float distance = eye.transformPosition(point.set(group.x(), group.y(), group.z())).lengthSquared();
-
-            if (range.contains(distance))
-            {
-                keys[count] = (long) (Integer.MAX_VALUE - Float.floatToIntBits(distance)) << 32 | i;
-                count += 1;
-            }
-        }
-
-        Arrays.sort(keys, 0, count);
-
-        List<BlockGroup> ordered = new ArrayList<>(count);
-
-        for (int i = 0; i < count; i++)
-        {
-            ordered.add(groups.get((int) keys[i]));
-        }
-
-        return ordered;
     }
 
     public void render(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, int contextLight, int tint)
@@ -577,86 +386,6 @@ public class BakedStructure
     }
 
     /**
-     * Splits a layer buffer into the runs of quads that belong to one block cell.
-     * A quad belongs to the cell its center is in, nudged against its normal so a
-     * face on the cell boundary stays in its own block. Layers that are not made
-     * of quads become one group around their center.
-     */
-    private static List<BlockGroup> groupByBlock(int layerIndex, ByteBuffer buf, int count, VertexFormat.DrawMode mode, boolean translucent)
-    {
-        List<BlockGroup> out = new ArrayList<>();
-
-        if (mode != VertexFormat.DrawMode.QUADS)
-        {
-            float x = 0F;
-            float y = 0F;
-            float z = 0F;
-
-            for (int i = 0; i < count; i++)
-            {
-                x += buf.getFloat(i * BakedBuffer.STRIDE);
-                y += buf.getFloat(i * BakedBuffer.STRIDE + 4);
-                z += buf.getFloat(i * BakedBuffer.STRIDE + 8);
-            }
-
-            out.add(new BlockGroup(layerIndex, 0, count, translucent, x / count, y / count, z / count));
-
-            return out;
-        }
-
-        int firstOfGroup = 0;
-        long currentCell = Long.MIN_VALUE;
-        float cx = 0F;
-        float cy = 0F;
-        float cz = 0F;
-
-        for (int quad = 0; quad < count / 4; quad++)
-        {
-            int base = quad * 4 * BakedBuffer.STRIDE;
-            float x = 0F;
-            float y = 0F;
-            float z = 0F;
-
-            for (int v = 0; v < 4; v++)
-            {
-                x += buf.getFloat(base + v * BakedBuffer.STRIDE) / 4F;
-                y += buf.getFloat(base + v * BakedBuffer.STRIDE + 4) / 4F;
-                z += buf.getFloat(base + v * BakedBuffer.STRIDE + 8) / 4F;
-            }
-
-            x -= buf.get(base + 28) / 127F * 0.01F;
-            y -= buf.get(base + 29) / 127F * 0.01F;
-            z -= buf.get(base + 30) / 127F * 0.01F;
-
-            int bx = (int) Math.floor(x);
-            int by = (int) Math.floor(y);
-            int bz = (int) Math.floor(z);
-            long cell = BlockPos.asLong(bx, by, bz);
-
-            if (cell != currentCell)
-            {
-                if (currentCell != Long.MIN_VALUE)
-                {
-                    out.add(new BlockGroup(layerIndex, firstOfGroup, quad * 4 - firstOfGroup, translucent, cx, cy, cz));
-                }
-
-                firstOfGroup = quad * 4;
-                currentCell = cell;
-                cx = bx + 0.5F;
-                cy = by + 0.5F;
-                cz = bz + 0.5F;
-            }
-        }
-
-        if (currentCell != Long.MIN_VALUE)
-        {
-            out.add(new BlockGroup(layerIndex, firstOfGroup, count - firstOfGroup, translucent, cx, cy, cz));
-        }
-
-        return out;
-    }
-
-    /**
      * Draws the structure for the soft transparency queue: the layers are the ones of
      * the opaque structure (a hijack hook turns blending on for all of them), the
      * blocks are sorted back to front by their eye-space distance, and with
@@ -711,7 +440,7 @@ public class BakedStructure
 
         if (!stamp)
         {
-            ordered = backToFront(ordered, new Matrix4f(view).mul(pose), range);
+            ordered = BlockGroup.backToFront(ordered, new Matrix4f(view).mul(pose), range);
         }
 
         RenderLayer current = null;
@@ -794,120 +523,6 @@ public class BakedStructure
             cuts.pieces((this.moved.startOf(layer, quad + 4) - this.moved.startOf(layer, quad)) / 4);
         }
 
-        replay(out, now == null ? this.layers.get(layer).data() : now.data(), pose, normalMatrix, contextBlock, contextSky, tint, picking, skyOccluded, now == null ? null : this.moved.spotsOf(layer), start, end - start);
-    }
-
-    /** @param spots where each vertex is on the picture of its holes ({@link Holes}), which goes in the place of the overlay, or {@code null} for none */
-    private static void replay(VertexConsumer out, ByteBuffer buf, Matrix4f pose, Matrix3f normalMatrix, int contextBlock, int contextSky, int tint, boolean picking, boolean skyOccluded, int[] spots, int first, int count)
-    {
-        Vector4f position = new Vector4f();
-        Vector3f normal = new Vector3f();
-
-        int tintA = tint >>> 24;
-        int tintR = (tint >> 16) & 0xFF;
-        int tintG = (tint >> 8) & 0xFF;
-        int tintB = tint & 0xFF;
-
-        for (int i = first; i < first + count; i++)
-        {
-            int base = i * BakedBuffer.STRIDE;
-
-            position.set(buf.getFloat(base), buf.getFloat(base + 4), buf.getFloat(base + 8), 1F);
-            pose.transform(position);
-
-            int r = (buf.get(base + 12) & 0xFF) * tintR / 255;
-            int g = (buf.get(base + 13) & 0xFF) * tintG / 255;
-            int b = (buf.get(base + 14) & 0xFF) * tintB / 255;
-            int a = (buf.get(base + 15) & 0xFF) * tintA / 255;
-
-            float u = buf.getFloat(base + 16);
-            float v = buf.getFloat(base + 20);
-
-            int bakedLight = buf.getInt(base + 24);
-            int bakedBlock = bakedLight & 0xFFFF;
-            int bakedSky = (bakedLight >>> 16) & 0xFFFF;
-
-            normal.set(buf.get(base + 28) / 127F, buf.get(base + 29) / 127F, buf.get(base + 30) / 127F);
-            normalMatrix.transform(normal);
-
-            int lightU = picking ? 0 : Math.max(bakedBlock, contextBlock);
-            int lightV = picking ? 0 : (skyOccluded ? Math.min(bakedSky, contextSky) : contextSky);
-
-            emitVertex(out, position.x, position.y, position.z, r, g, b, a, u, v,
-                spots == null ? OverlayTexture.DEFAULT_UV : spots[i], lightU, lightV, normal.x, normal.y, normal.z);
-        }
-    }
-
-    private static BufferBuilder beginBuffer(VertexFormat.DrawMode mode, VertexFormat format)
-    {
-        return Tessellator.getInstance().begin(mode, format);
-    }
-
-    private static BakedBuffer endAndNormalize(BufferBuilder builder)
-    {
-        BuiltBuffer built = builder.endNullable();
-
-        if (built == null)
-        {
-            return null;
-        }
-
-        BuiltBuffer.DrawParameters parameters = built.getDrawParameters();
-        int count = parameters.vertexCount();
-        ByteBuffer copy = normalize(built.getBuffer(), parameters.format(), count);
-
-        built.close();
-
-        return new BakedBuffer(copy, count);
-    }
-
-    private static ByteBuffer normalize(ByteBuffer source, VertexFormat format, int count)
-    {
-        int stride = format.getVertexSizeByte();
-        int base = source.position();
-        ByteBuffer copy = ByteBuffer.allocate(count * BakedBuffer.STRIDE).order(ByteOrder.nativeOrder());
-
-        if (stride == BakedBuffer.STRIDE && VertexFormats.POSITION_COLOR_TEXTURE_LIGHT_NORMAL.equals(format))
-        {
-            copy.put(0, source, base, count * BakedBuffer.STRIDE);
-
-            return copy;
-        }
-
-        int posOffset = format.getOffset(VertexFormatElement.POSITION);
-        int colorOffset = format.getOffset(VertexFormatElement.COLOR);
-        int uvOffset = format.getOffset(VertexFormatElement.UV_0);
-        int lightOffset = format.getOffset(VertexFormatElement.UV_2);
-        int normalOffset = format.getOffset(VertexFormatElement.NORMAL);
-
-        if (posOffset < 0 || colorOffset < 0 || uvOffset < 0 || lightOffset < 0 || normalOffset < 0)
-        {
-            return null;
-        }
-
-        for (int i = 0; i < count; i++)
-        {
-            int src = base + i * stride;
-            int dst = i * BakedBuffer.STRIDE;
-
-            copy.put(dst, source, src + posOffset, 12);
-            copy.put(dst + 12, source, src + colorOffset, 4);
-            copy.put(dst + 16, source, src + uvOffset, 8);
-            copy.put(dst + 24, source, src + lightOffset, 4);
-            copy.put(dst + 28, source, src + normalOffset, 3);
-        }
-
-        return copy;
-    }
-
-    private static void emitVertex(VertexConsumer out, float x, float y, float z, int r, int g, int b, int a,
-        float u, float v, int overlay, int blockLight, int skyLight, float nx, float ny, float nz)
-    {
-        out.vertex(x, y, z)
-            .color(r, g, b, a)
-            .texture(u, v)
-            .overlay(overlay)
-            .light(blockLight, skyLight)
-            .normal(nx, ny, nz);
+        BakedVertices.write(out, now == null ? this.layers.get(layer).data() : now.data(), pose, normalMatrix, contextBlock, contextSky, tint, picking, skyOccluded, now == null ? null : this.moved.spotsOf(layer), start, end - start);
     }
 }

@@ -1008,7 +1008,7 @@ nothing to sort.
 - The order of the pieces and the clock of each one, in pure Java, shared by the two modes.
 - A tick per limb. Today a modifier is evaluated with **one tick for all its limbs** (`ModifierEnv`). The stack would run once per group of limbs that share their time, as `ProceduralSplit` groups the bones of a mob.
 - The index and the life of each limb as context variables, so the rules of a Variables modifier reach them.
-- `BakedStructure.groupByBlock` already knows which faces belong to each block.
+- `BlockGroup.split` already knows which faces belong to each block.
 
 ## 19. SF0d: the references read again ✅ (read-only, December 2026)
 

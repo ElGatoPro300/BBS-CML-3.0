@@ -19,6 +19,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineStructureHull;
 import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.structure.BakedStructure;
+import mchorse.bbs_mod.forms.structure.StructureBaker;
 import mchorse.bbs_mod.forms.structure.StructureBlockEntities;
 import mchorse.bbs_mod.forms.structure.StructureColor;
 import mchorse.bbs_mod.forms.structure.StructureDecorEntities;
@@ -211,12 +212,12 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                 StructureRenderWorld slicedWorld = new StructureRenderWorld(sliced, this.form.biome.get(), this.form.skyOcclusion.get());
 
                 this.bakeWorld = slicedWorld;
-                this.baked = BakedStructure.bake(sliced, slicedWorld, this.form.renderFluid.get());
+                this.baked = StructureBaker.bake(sliced, slicedWorld, this.form.renderFluid.get());
             }
             else
             {
                 this.bakeWorld = this.world;
-                this.baked = BakedStructure.bake(this.data, this.world, this.form.renderFluid.get());
+                this.baked = StructureBaker.bake(this.data, this.world, this.form.renderFluid.get());
             }
         }
 

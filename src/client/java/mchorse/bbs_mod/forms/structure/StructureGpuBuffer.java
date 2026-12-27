@@ -82,7 +82,7 @@ public class StructureGpuBuffer
         {
             this.uploaded = true;
             this.solid = StructureGpuBuffer.upload(baked, holed, (layer) -> !layer.isTranslucent(), this.light);
-            this.translucent = StructureGpuBuffer.upload(baked, holed, BakedStructure.BakedLayer::isTranslucent, this.light);
+            this.translucent = StructureGpuBuffer.upload(baked, holed, BakedLayer::isTranslucent, this.light);
         }
 
         private VertexBuffer whole(BakedStructure baked, BakedFaces.Moved holed)
@@ -175,7 +175,7 @@ public class StructureGpuBuffer
         }
     }
 
-    private static VertexBuffer upload(BakedStructure baked, BakedFaces.Moved holed, Predicate<BakedStructure.BakedLayer> chosen, int contextLight)
+    private static VertexBuffer upload(BakedStructure baked, BakedFaces.Moved holed, Predicate<BakedLayer> chosen, int contextLight)
     {
         if (baked.layers().stream().noneMatch(chosen))
         {
@@ -187,7 +187,7 @@ public class StructureGpuBuffer
 
         for (int i = 0; i < baked.layers().size(); i++)
         {
-            BakedStructure.BakedLayer layer = baked.layers().get(i);
+            BakedLayer layer = baked.layers().get(i);
 
             if (chosen.test(layer))
             {
@@ -212,7 +212,7 @@ public class StructureGpuBuffer
     }
 
     /** @param spots where each vertex is on the picture of its holes, which goes in the place of the overlay, or {@code null} for none */
-    private static void write(BufferBuilder builder, BakedStructure.BakedLayer layer, int[] spots, int contextBlock, int contextSky, boolean skyOccluded)
+    private static void write(BufferBuilder builder, BakedLayer layer, int[] spots, int contextBlock, int contextSky, boolean skyOccluded)
     {
         ByteBuffer buf = layer.data();
         int count = layer.vertexCount();
