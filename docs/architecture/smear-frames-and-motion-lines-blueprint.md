@@ -2187,11 +2187,12 @@ Asked for by the author: simple, as in BBSVFX, with no other modifier. In two ph
 
 **Checked outside of the game:** 36 drawings compared pixel by pixel with the ones from before, in a hidden window (up to 81,120 faces, scales, tints, lights and glass): at most 0.2 % of the pixels differ, on edges. 484,745 checks of the lights that are kept, 124,050 of the separation against the version before, and the ones of 57.1 and 57.2.
 
-**Open:** with a shader pack the copies are drawn in the shadow map also with *Shadows* off, so they cast its shadows and are drawn once more.
+**Shadows with a shader pack** (decided by the user, 2026-12-26). The copies were drawn in the shadow map also with *Shadows* off, so they cast its shadows and were drawn once more. The option counts there too now, in a film and on a live form (`CopyRenderer#isLeftOut`), also when a rule or a modifier after the generator asks for the shadow. It is off by default, so the copies of a scene from before (an Array of soldiers) have no shadows of the pack until it is turned on.
 
 **To see in the game**
 
 - [ ] The tree on the player with 3 copies, with no shader pack: it looks the same as before and goes faster. With a shader pack: the same as before.
+- [ ] With a shader pack, a Trail, an Array and a Smear with copies: *Shadows* off leaves only the shadow of the actor, and on each copy has its own. A rule on `shadow` for one of them. The same as a morph.
 - [ ] A structure with glass or water and copies, in front of and behind other see-through forms.
 - [ ] An Array of structures from a lit place to a dark one: each one with its light.
 - [ ] An actor with armor, a helmet, an elytra and a sword: copies of the tree alone have none of it; copies of the arm have the sword and not the armor of the rest.

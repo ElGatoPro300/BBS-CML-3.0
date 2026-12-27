@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.trail;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.cubic.BakedPose;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.BodyPart;
@@ -42,6 +43,12 @@ public final class CopyRenderer
 {
     private CopyRenderer()
     {
+    }
+
+    /** Whether a copy is not part of what is drawn now: the shadow map of a shader pack only takes the ones that cast a shadow. */
+    public static boolean isLeftOut(InstanceDrawState state)
+    {
+        return !state.shadow() && BBSRendering.isIrisShadowPass();
     }
 
     /** The draw state of a copy as the Trail planned it. */
