@@ -1,0 +1,101 @@
+# The dissolve as pixels, in every form
+
+Looked into on 2026-12-27, asked by the user after section 57.12 of [smear-frames-and-motion-lines-blueprint.md](smear-frames-and-motion-lines-blueprint.md). **Nothing of this is written yet.** It replaces decision D-SF33 of that document.
+
+## 1. What is asked
+
+The holes of a Smear Frames were made by cutting the faces into blocks and leaving some out. Structures leave out **pixels** since 57.10. The user wants that in every form a smear acts on, as the only way: with a shader pack that does not take it there are no holes, and the old way is deleted at the end.
+
+**Answer: it can be done, in all of them.** No form is blocked, and the holes can be the very same ones as today.
+
+## 2. What it costs today
+
+Milliseconds in each frame, only what the processor works out (the sending to the graphics card is apart), `steve_bends_3d` with a tree of 60 blocks and an image on its face. *None* is the same without a dissolve, which is what the pixels would cost.
+
+| | Simple | None | Curved | None |
+|---|---|---|---|---|
+| Copies, 16, a fixed *Copy dissolve* | 1.6 | 0.8 | 31 | 13 |
+| **Copies, 16, a keyed *Copy dissolve*** | **69** | 0.8 | **97** | 15 |
+| **The end of the smear, a single draw** | **4.1** | 0.3 | **5.4** | 1.6 |
+
+- The tree is counted in the old way in all of them, and it is 14, 21, 37, 1.7 and 2.6 of those numbers. Since 57.10 its copies have a mask, which is made again too when the value is keyed; the end of a smear still goes in the old way.
+- A fixed dissolve of the copies of a model is cheap already. What is slow is a dissolve that **changes**: it is keyed, or it follows the smear. All is cut, chosen and sent again.
+- The end of a smear counts once for the actor and once for each of its copies.
+
+## 3. How it would be
+
+**One picture for a form, and not one for each copy.** Whether a block is drawn is `noise of the block >= how many are gone`. The noise never changes: only the second number does. So the picture keeps the **noise** of each block and not whether there is a hole, and the number goes in a uniform. All the copies share it, and a keyed value costs nothing.
+
+**The end of a smear** needs that number for each block. It changes softly over a limb, so a grid of 5 x 5 for each of its six sides is enough, sent with each draw. The picture says for each block, next to its noise, where it is on that grid. Tried with 224,000 blocks of random swings:
+
+| Grid | Blocks decided in another way |
+|---|---|
+| 2 x 2 | 1.84 % |
+| 3 x 3 | 0.39 % |
+| **5 x 5** | **0.09 %** |
+| 9 x 9 | 0.02 % |
+
+**The blocks stay the ones of each face.** It was tried to find the noise by the place on the limb alone, which needs no picture for the faces. Only 16 % of the blocks of `steve_bends_3d` are on that grid, as its skin is made of cubes that stand a little apart: it would cut its pixels in two. So each face keeps its tile, as in `QuadHoles`.
+
+**Where a vertex says its place.** In the overlay, as in 57.10. It is the same number for a whole draw (the red of a hurt mob), so it goes in a uniform while there are holes. A text has no overlay: there it goes in the light, which is the same for all of it too.
+
+**Who leaves the pixels out.** A patch of the programs, by text and with no parser, so it does not need Iris:
+
+| Programs | Tried (compiled and linked) |
+|---|---|
+| The game: entities, armor, items, eyes, breeze, swirl | 17 of 17 |
+| The mod: emission, darkening, glow, outlines, glints | 8 of 9; `model` has the one of 57.10, to be replaced |
+| Texts, of the game and of the mod | 9 of 9 |
+| Shader packs: eyes and hand, besides the ones of 57.12 | Complementary 5.10.1 and BSL 8.2.09, all |
+
+**A shader pack that does not take it** shows the form whole. Of the packs of the user there is none. It would be one with a geometry stage in those programs.
+
+## 4. Form by form
+
+| Form | Today | What it needs |
+|---|---|---|
+| Structure, block grid | Pixels (57.10), a mask for each copy | The noise in the mask: one for all the copies, and the limit of 57.10 on how many are kept goes away |
+| Cubic model, its armor and what is stuck to a limb | Cut limbs, one buffer for each shape | A place for each vertex, worked out once. In Simple nothing is worked out in a frame: the buffer at rest is drawn |
+| Skinned model (BOBJ) | Cut into texels, and the skinning goes to the processor | The same. In Simple the skinning can stay in the graphics card, which today it cannot |
+| Item, block, mob, what they hold | Each quad is cut as it is written | A tile for each quad, kept by its order, and the overlay in the uniform |
+| Billboard, image, video, framebuffer, extruded, fluid | A sheet cut along the edges of the holes | A tile for the sheet. On a face, with the noise of what is under it |
+| Label | Each letter is cut | A tile for each letter, made again when the text changes |
+| Geometry outline | Its shells are cut as the form | The same picture, by the place of the limb each shell is in front of |
+| Visual outline | Made from what is drawn | Its mask program is one of the patched ones |
+
+**What does not change:** *Noise* (the ragged end) moves the points and is not a dissolve. The curve goes on cutting what its shape needs.
+
+## 5. What would be better, the same and worse
+
+- **Better:** a keyed dissolve and the end of a smear cost what a smear without them does. Copies do not fill the memory.
+- **The same:** the look, block by block. The fixed dissolve of the copies of a model.
+- **Worse, a little:** in Simple a model with a fixed dissolve is drawn whole (59,000 vertices for `steve_bends_3d`, and 9,000 with its holes left out). That is what its copies with no dissolve cost today: about 2 ms for 16, by the speed measured in 57.9. The clear cubes of a skin can be left out of the buffer at rest (`SeenFaces`), which takes it down to 8,600 for any copy, dissolved or not.
+- **A texture more** in each program. Euphoria Patches with IRL-CAL has 17 already; a graphics card of today allows 32. The body mask and the holes can go together here (an outline of something that dissolves), so they cannot share one as in 57.12. A card with less has no holes in that pack.
+
+## 6. Phases
+
+Each one leaves the mod working: a form goes on with the old way until its phase.
+
+| Phase | What |
+|---|---|
+| **HM1** | The base: the picture of the noise, the number in a uniform, one patch for the programs of the game, the mod and the packs. Structures go over to it |
+| **HM2** | Cubic models, their armor, and the end of a smear (the grid of 5 x 5), here and in structures |
+| **HM3** | Items, blocks, mobs and what is held |
+| **HM4** | Flat forms, extruded, fluid, labels and what is stuck to a limb |
+| **HM5** | Skinned models |
+| **HM6** | Outlines, glints, colour effects and the inside of a framebuffer form |
+| **HM7** | The old way is deleted, with the review of the limits, the guides and the checklist |
+
+**What HM7 deletes:** `CutKept`, `CutRefine`, `SheetHoles`, `SmearCells`, the choosing in `GeometryDriver`, `CutRest` and `SkinnedCutter`, the kept structures of 57.7 (`BakedStructure#cut`), and the fallback of 57.12. `CutBlocks` and `BlockGrid` stay: they say which blocks a face has, once, when its picture is made.
+
+## 7. Risks
+
+- **Many programs.** One that is missed shows a form whole in one of its passes (a glint, a glow). HM6 has a list to go through, and a program that was not patched is said in the log.
+- **Resource packs that replace the programs of the game.** They are patched too, as it is done when they load. One that is written in an unusual way has no holes.
+- **Mobs of other mods** with programs of their own. They load through the same place as the ones of the game (`ShaderProgram#loadShader`), so the patch goes by what the vertices of a program have and not by its name, and most of them take it too. Tried with the one *Effective* 2.2.0 gives to a glow squid named `jeb_` (the hue of its texture turns with the time): it compiles with the holes.
+  The ones with no holes are those whose vertices have neither an overlay nor a light to put the place in, as the starry layer of the end portal (only positions), and what a mod draws with OpenGL by itself. Today the first ones have holes.
+- **Quads that change in number** between two frames (a label being written, an animated mob of another mod) make their picture again.
+
+## 8. Not tried yet
+
+The whole way with a form other than a structure, the time of the tiles of the mobs, and anything in the game. HM2 is the first one that shows whether the numbers of section 2 come true.

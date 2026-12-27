@@ -2446,3 +2446,7 @@ What 57.11 found, written: Curved and Simple, with their shadows.
 - [ ] The colour of the tree does not turn red or white (the overlay), and it is the same with the dissolve at 0 and just over it.
 - [ ] An outline that hides behind the body, before and after a copy that dissolves is on screen (they share a texture).
 - [ ] Other entities and mobs look the same.
+
+### 57.13 The dissolve as pixels in every form (looked into) (2026-12-27)
+
+It can be done in all of them, with the same holes as today, and the old way can be deleted at the end. What was found and the phases (HM1 to HM7) are in [dissolve-mask-blueprint.md](dissolve-mask-blueprint.md).
