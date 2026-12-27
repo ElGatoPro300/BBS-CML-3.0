@@ -2385,3 +2385,36 @@ A structure keeps up to 524,288 cells among all its copies: near 48 copies of th
 - [ ] The light and the colours of the tree are the same with the dissolve at 0 and just over it, in an opaque copy and in a see-through one.
 - [ ] A structure with water, glass, a chest and a sign, in Curved with copies that dissolve.
 - [ ] A shader pack turned on and off while it is there.
+
+### 57.11 The mask of holes with a shader pack (looked into, not written) (2026-12-27)
+
+The user: with a shader pack the game is at its slowest, and 57.10 does not go there. Is there a way?
+
+**Yes: the same mask, put into the programs of the pack.** The mod does it already for the silhouette of an outline (`PackBodyMask`, `ColorMaskShaderTransformer`): Iris hands over each program before it is compiled, and a line that leaves out a pixel goes at the start of its `main`. The holes need two things more:
+
+- **The place on the mask,** which goes in the overlay as in 57.10. The vertex program that Iris makes reads it as `iris_UV1`, so it is handed on from there, and the overlay reads the one that changes nothing.
+- **The shadow program** (`shadow_entities_cutout`) and the ones of a block entity (`block_entity*`, `be_translucent`), which the patches of today do not touch: they go by the name `entities_`.
+
+It does not need the program to be recognized, as the colour effects do: it only adds to the start of both.
+
+**Tried out of the game:** Iris 1.8.8 over the packs of the user, the patch, and the graphics card compiling and linking what came out.
+
+| Pack | Programs that take it |
+|---|---|
+| Complementary Reimagined 5.8.1, 5.9.3, 5.10.1 (and with IRL-CAL) | 5 of 5 |
+| Euphoria Patches 1.7.8 (Unbound), 1.9.3 and 1.11.7 | 5 of 5 |
+| BSL 8.2.09, Miniature 2.13.1 | 5 of 5 |
+| Vanilla (IRL-CAL) | 4 of 4, it has no shadow |
+
+Drawn with the programs of Complementary 5.10.1: in the entity one the picture is as near to the one of today as with no pack (57.10). In the shadow one the holes are the same and only the outlines differ, by a pixel, as the pack bends the shadow map vertex by vertex. 16 copies of the tree in Curved, in each frame: 72 ms with the faces left out, 12 with the mask, and 5 with no dissolve. The game does more for each vertex with a pack (the tangents, and the shadow when *Shadows* is on), which is not in those numbers.
+
+**Simple needs it too.** With a pack a structure is always written by the processor (57.7), so in Simple the 683,804 vertices of those 16 copies are written again in each frame. The mask goes there the same.
+
+**A texture for each copy, with the holes on it,** would need no patch, but it is worse: the tiles of the game would have to be copied for each copy, with their normal and specular maps, and the animated ones in each frame.
+
+**To be minded when it is written**
+
+- The program that is going to be drawn with is asked before anything is written (as `PackBodyMask#supports`): one without the mask (a geometry stage, a pack that Iris rewrites in another way) goes as before.
+- Euphoria Patches 1.11.7 with IRL-CAL gets to 16 textures in a program, which is the least a card has to allow. The sampler of `PackBodyMask` can serve for both, as an outline and the holes never go together.
+- The line at the start of `main` is in the program of every entity, off (0) for all but these draws.
+- `shader-pack-patches.md` and `PackPatchReport` get their line.
