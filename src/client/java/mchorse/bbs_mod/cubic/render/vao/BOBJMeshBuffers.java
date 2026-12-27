@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.rendering.holes.HoleSourcePatch;
 import mchorse.bbs_mod.utils.iris.IrisVertexAttributes;
 
 import org.lwjgl.BufferUtils;
@@ -206,7 +207,7 @@ final class BOBJMeshBuffers
         keepBuffer(() -> upload(this.formUv, values, GL15.GL_STATIC_DRAW));
     }
 
-    /** The same ones are not sent again. The slot of the overlay reads them while it is enabled. */
+    /** The same ones are not sent again. The slot of the overlay, or the one that is only for them, reads them while it is enabled. */
     void uploadSpots(int[] values)
     {
         if (this.spotValues == values)
@@ -225,6 +226,7 @@ final class BOBJMeshBuffers
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.spots);
             GL15.glBufferData(GL15.GL_ARRAY_BUFFER, values, GL15.GL_DYNAMIC_DRAW);
             GL30.glVertexAttribIPointer(Attributes.OVERLAY_UV, 2, GL11.GL_UNSIGNED_SHORT, 0, 0);
+            GL30.glVertexAttribIPointer(HoleSourcePatch.PLACE_LOCATION, 2, GL11.GL_UNSIGNED_SHORT, 0, 0);
             GL30.glBindVertexArray(previous);
         });
     }

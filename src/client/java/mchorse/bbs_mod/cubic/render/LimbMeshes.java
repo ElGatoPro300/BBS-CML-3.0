@@ -54,6 +54,8 @@ public final class LimbMeshes
         private final Map<LimbSkin, GeometryMesh> bent = limited(MAX_SHAPES);
         /** The pictures of its holes. One is enough for all the copies of a form, but with two dissolves of a different pattern there is one for each. */
         private final Map<HolesOf, HoleTexture> holes = limited(MAX_LASTING);
+        /** The last picture that was made: the next one usually has the same tiles. */
+        private HolePicture lastHoles;
         /** The limb with no shape keys. */
         private LimbTriangles own;
 
@@ -133,13 +135,14 @@ public final class LimbMeshes
 
             if (texture == null)
             {
-                HolePicture picture = faces.picture(order, fromRest);
+                HolePicture picture = faces.picture(order, fromRest, this.lastHoles);
 
                 if (picture == null)
                 {
                     return null;
                 }
 
+                this.lastHoles = picture;
                 texture = new HoleTexture(picture);
                 this.holes.put(key, texture);
             }

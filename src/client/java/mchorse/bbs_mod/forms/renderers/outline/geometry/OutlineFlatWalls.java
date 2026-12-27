@@ -16,6 +16,7 @@ import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix3f;
@@ -220,14 +221,14 @@ final class OutlineFlatWalls
      * The glint over the layers: their meshes again with the program the glint hands out (its own, or the one of the game under a pack), the coverage of the slot 1 being white for the
      * exact shape (which is all of it) and the silhouette of the shell for the others. It tests less or equal, pulled toward the viewer, as the one of a label.
      */
-    static void glint(GlintTable table, List<OutlineGeometryLayer> layers, MatrixStack drawStack, FlatMesh surface, OutlineFlatImage image, boolean still, float opacity, int light, FlatGlintSpace space)
+    static void glint(GlintTable table, List<OutlineGeometryLayer> layers, MatrixStack drawStack, FlatMesh whole, OutlineFlatImage image, boolean still, float opacity, int light, FlatGlintSpace space)
     {
         Matrix4f matrix = new Matrix4f(drawStack.peek().getPositionMatrix());
         /* A form that faces the camera measures the pattern in the space it had before: the program is given that space and the normals that go with it */
         Matrix3f toStack = space != null ? space.fromPosition() : normalsToStack(matrix, drawStack.peek().getNormalMatrix());
         Matrix4f toForm = space != null ? space.toForm() : new Matrix4f(matrix).invert();
         Runnable draw = () -> GlintModelPass.withDerivedNormals(() -> GlintModelPass.supportingFormUv(() -> GlintModelPass.mirroringFormUv(() -> GlintModelPass.render(table, opacity, GlintFamily.ENTITY, null, drawStack, 0, light, (selected, tint, illumination) ->
-            glintLayers(selected.get(), layers, matrix, toForm, toStack, surface, image, still, tint.r, tint.g, tint.b, illumination, opacity)))));
+            glintLayers(selected.get(), layers, matrix, toForm, toStack, whole, image, still, tint.r, tint.g, tint.b, illumination, opacity)))));
 
         OutlineGeometryPaint.prepareGroup(layers);
 
@@ -286,12 +287,15 @@ final class OutlineFlatWalls
         }
     }
 
-    private static void glintLayers(ShaderProgram program, List<OutlineGeometryLayer> layers, Matrix4f matrix, Matrix4f toForm, Matrix3f toStack, FlatMesh surface, OutlineFlatImage image, boolean still, float r, float g, float b, int light, float opacity)
+    private static void glintLayers(ShaderProgram program, List<OutlineGeometryLayer> layers, Matrix4f matrix, Matrix4f toForm, Matrix3f toStack, FlatMesh whole, OutlineFlatImage image, boolean still, float r, float g, float b, int light, float opacity)
     {
-        if (program == null)
+        if (program == null || layers.isEmpty())
         {
             return;
         }
+
+        /* The one of the game has no room for the holes */
+        FlatMesh surface = program.getFormat() == VertexFormats.POSITION_TEXTURE ? whole.cut() : whole.outlined();
 
         OutlineGlState saved = OutlineGlState.capture();
         int white = MinecraftClient.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getGlId();
@@ -324,21 +328,21 @@ final class OutlineFlatWalls
                         /* Both layers of the sheet are made, wound as the ones of the color are, and drawn with the culling on: only the one that faces the viewer is seen, which is the one the color shows (the
                          * other one is not, and the glint over it is what fought). Choosing the layer by where the plane looks left the sheet of an item without glint */
                         FlatMesh.Placed behind = behind(matrix, surface);
-                        float[][] sheet = OutlineMobWalls.sheetMesh(behind.matrix(), behind.sheet(), shape.rects(), SHEET, 1F);
+                        OutlineMobShells.Scope.Mesh sheet = OutlineMobWalls.sheetMesh(behind.matrix(), behind.sheet(), shape.rects(), SHEET, 1F);
 
-                        toStack(sheet[1], toStack);
+                        toStack(sheet.normals(), toStack);
                         RenderSystem.setShaderTexture(1, white);
                         RenderSystem.enableCull();
-                        mesh(program, sheet, r, g, b, flat[3], light);
+                        OutlineMobGlint.draw(program, sheet, r, g, b, flat[3], light);
                         RenderSystem.disableCull();
 
                         /* The walls are the ones of the option "Walls in flat parts": with it off the exact shape is made for the sheet alone (the sprites of the items) and there is no glint over them */
                         if (style.walls())
                         {
-                            float[][] walls = OutlineMobWalls.wallMesh(matrix, surface.sheet(), shape.segments(), surface.growZ(grow) / 2F, 1F, true);
+                            OutlineMobShells.Scope.Mesh walls = OutlineMobWalls.wallMesh(matrix, surface.sheet(), shape.segments(), surface.growZ(grow) / 2F, 1F, true);
 
-                            toStack(walls[1], toStack);
-                            mesh(program, walls, r, g, b, flat[3], light);
+                            toStack(walls.normals(), toStack);
+                            OutlineMobGlint.draw(program, walls, r, g, b, flat[3], light);
                         }
                     }
                     else if (image != null)
@@ -355,7 +359,7 @@ final class OutlineFlatWalls
                          * texel, and the glint showed over the transparent ones */
                         try (GlintAlphaMask mask = new GlintAlphaMask(program, sheet.texture(), GlintModelPass.isFormUv() ? toForm : null))
                         {
-                            OutlineMobGlint.draw(program, new OutlineMobShells.Scope.Mesh(sheet.positions(), sheet.uvs(), sheet.normals(), new int[sheet.count()], null, sheet.count()), r, g, b, flat[3], light);
+                            OutlineMobGlint.draw(program, new OutlineMobShells.Scope.Mesh(sheet.positions(), sheet.uvs(), sheet.normals(), new int[sheet.count()], null, sheet.count(), sheet.holes()), r, g, b, flat[3], light);
                         }
 
                         RenderSystem.disableCull();
@@ -368,16 +372,6 @@ final class OutlineFlatWalls
             RenderSystem.disablePolygonOffset();
             RenderSystem.polygonOffset(0F, 0F);
             saved.restore();
-        }
-    }
-
-    private static void mesh(ShaderProgram program, float[][] mesh, float r, float g, float b, float alpha, int light)
-    {
-        int count = mesh[0].length / 3;
-
-        if (count > 0)
-        {
-            OutlineMobGlint.draw(program, new OutlineMobShells.Scope.Mesh(mesh[0], mesh[2], mesh[1], new int[count], null, count), r, g, b, alpha, light);
         }
     }
 

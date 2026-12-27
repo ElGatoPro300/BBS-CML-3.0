@@ -235,7 +235,7 @@ final class OutlineMobGlow
                 Color weighted = single ? FlatQuadGlow.scaled(shade, factor) : FlatQuadGlow.pass(shade, factor, pass);
                 float[] color = {base[0] * tr * weighted.r, base[1] * tg * weighted.g, base[2] * tb * weighted.b, base[3]};
 
-                OutlineMobMesh.submit(used, true, mesh.drawn(), mesh.uvs(), mesh.faceOf(), mesh.at(), null, color, mesh.normals(), LightmapTextureManager.MAX_LIGHT_COORDINATE);
+                OutlineMobMesh.submit(used, true, mesh.drawn(), mesh.uvs(), mesh.faceOf(), mesh.at(), null, color, mesh.normals(), LightmapTextureManager.MAX_LIGHT_COORDINATE, mesh.holes());
                 glowFlat(scope, used, style, grow, flat, color);
             }
         }

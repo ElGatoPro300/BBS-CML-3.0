@@ -265,10 +265,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             return;
         }
 
-        GlintTable glint = plain ? GlintModifierPlans.bodyTableOf(this.form) : null;
-
-        /* The glint is drawn over the same faces later, so with one they are the ones that are left */
-        if (plain && (glint == null || glint.isEmpty()) && this.baked.drawHoled(stack, consumers, illumination, shade))
+        if (plain && this.baked.drawHoled(stack, consumers, illumination, shade))
         {
             return;
         }

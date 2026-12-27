@@ -2,12 +2,8 @@ package mchorse.bbs_mod.client.rendering.holes;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
-import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
-import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
-import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
-import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
 import mchorse.bbs_mod.modifiers.geometry.mesh.HoleAmounts;
 
 import net.minecraft.client.gl.ShaderProgram;
@@ -27,6 +23,7 @@ public final class Holes
     private final int[] overlays;
     /** The program that has them now, or {@code null}. */
     private HoleScope scope;
+    private ShaderProgram program;
 
     /** Whether all the programs that blocks are drawn with leave the holes out. One of a shader pack or of a resource pack may not have taken them. */
     public static boolean areSupportedByBlocks()
@@ -42,7 +39,13 @@ public final class Holes
         return HoleScope.supports(program);
     }
 
-    /** Whether nothing asks for the vertices as they are written: what fills a framebuffer or takes an outline draws them again with programs of its own. */
+    /** @return the attribute to give the places of the vertices in, for a program that takes the holes */
+    public static int slotOf(ShaderProgram program)
+    {
+        return HoleScope.slotOf(program);
+    }
+
+    /** Whether nothing asks for the vertices as they are written: what fills a framebuffer or takes an outline draws them again with programs of its own, and cannot do it with the ones that stay in the graphics card. */
     public static boolean isPlainDraw()
     {
         return !FramebufferEmission.filling() && !ModelOutlineRenderer.get().isActive();
@@ -61,15 +64,6 @@ public final class Holes
         this.overlays = overlays;
     }
 
-    /**
-     * Whether what a geometry modifier takes from a form can be left out when it is drawn. What a modifier draws over it (a glint, an outline, an effect of the color) goes by its depth, so it needs
-     * the holes in the geometry.
-     */
-    public static boolean canBeApart(Form form)
-    {
-        return isPlainDraw() && ColorModifierPlans.planOf(form).isEmpty() && GlintModifierPlans.tableOf(form) == null && OutlineGeometryModifiers.tableOf(form) == null;
-    }
-
     /** Gives them to the program that is about to draw; it goes after the state of its layer, and {@link #finish} after the last one. */
     public void begin()
     {
@@ -80,7 +74,26 @@ public final class Holes
     public void begin(ShaderProgram program, int overlay)
     {
         this.finish();
-        this.scope = HoleScope.supports(program) ? new HoleScope(program, this.texture.id(), this.amounts, this.overlays == null ? new int[] {overlay} : this.overlays, this.overlays != null) : null;
+        this.program = program;
+        this.scope = HoleScope.supports(program) && !HoleScope.isTaken(program) ? new HoleScope(program, this.texture.id(), this.amounts, this.overlays == null ? new int[] {overlay} : this.overlays, this.overlays != null) : null;
+    }
+
+    /** @return the same ones, for another draw while these are still in a program */
+    public Holes again()
+    {
+        return new Holes(this.texture, this.amounts, this.overlays);
+    }
+
+    /** @return the program that has them now, or {@code null} */
+    public ShaderProgram program()
+    {
+        return this.scope == null ? null : this.program;
+    }
+
+    /** Whether a program has them now. */
+    public boolean areDrawn()
+    {
+        return this.scope != null;
     }
 
     public void finish()

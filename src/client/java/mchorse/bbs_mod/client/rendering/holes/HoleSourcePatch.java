@@ -25,8 +25,17 @@ public final class HoleSourcePatch
     public static final int ENDS_WORDS = (HoleAmounts.COUNT + 3) / 4;
     public static final String REST = "bbsHoleRest";
     public static final String SAMPLER = "bbsHoleNoise";
-    /** The one of {@link mchorse.bbs_mod.effects.color.render.PackBodyMask}, where the program has it: some packs have hardly a texture left, and nothing asks for both yet. */
+    /**
+     * The one of {@link mchorse.bbs_mod.effects.color.render.PackBodyMask}. A graphics card with few textures ({@link #limitTextures}) has only one for both, as some packs have hardly any left: there
+     * what needs the two at once has no holes.
+     */
     public static final String SHARED_SAMPLER = "bbsBodyMask";
+    /** An attribute only for the place, for the programs whose vertices have nothing that can give it theirs: who draws with them has to give it. */
+    public static final String PLACE = "bbsHolePlace";
+    /** The last one every graphics card has: the game, Iris and the mod use the ones before. */
+    public static final int PLACE_LOCATION = 15;
+    private static final int ENOUGH_TEXTURES = 32;
+    private static final Pattern VERSION = Pattern.compile("(?m)^\\s*#version\\s+(\\d+).*$");
     private static final String SPOT = "bbsHoleSpot";
     private static final String GROUP = "bbsHoleGroup";
     private static final String GROUP_OF = "bbsHoleGroupOf";
@@ -35,6 +44,14 @@ public final class HoleSourcePatch
     private static final String IS_HOLE = "bbsIsHole";
     private static final String SLOT = "bbsHoleSlot()";
     private static final Pattern MAIN = Pattern.compile("\\bvoid\\s+main\\s*\\(\\s*(?:void)?\\s*\\)\\s*\\{");
+
+    private static boolean few;
+
+    /** @param textures how many textures a program can read at once */
+    static void limitTextures(int textures)
+    {
+        few = textures < ENOUGH_TEXTURES;
+    }
 
     private HoleSourcePatch()
     {}
@@ -56,6 +73,11 @@ public final class HoleSourcePatch
             + "ivec2 " + SLOT + " { bool own = " + HOLES + " == 0 || " + HOLES + " > 1 && all(lessThan(" + slot + " & 16383, ivec2(" + HolePicture.SOLID * HolePicture.PARTS + "))); return own ? " + slot + " : " + REST + "[" + GROUP_OF + "()]; } ";
         String start = GROUP + " = " + GROUP_OF + "(); " + SPOT + " = vec2(" + HOLES + " > 1 ? " + slot + " & 16383 : " + slot + ") / 16.0; ";
 
+        if (slot.equals(PLACE))
+        {
+            return atMain(placed(source), "layout(location = " + PLACE_LOCATION + ") " + declaration, start);
+        }
+
         if (!declared.find())
         {
             return atMain(source, declaration, start);
@@ -69,6 +91,14 @@ public final class HoleSourcePatch
         return source.substring(0, declared.start()) + layout + declaration + atMain(rest, "", start);
     }
 
+    /** An old version of the language has to be told that an attribute says where it is. */
+    private static String placed(String source)
+    {
+        Matcher version = VERSION.matcher(source);
+
+        return version.find() && Integer.parseInt(version.group(1)) < 330 ? source.substring(0, version.end()) + "\n#extension GL_ARB_explicit_attrib_location : enable" + source.substring(version.end()) : source;
+    }
+
     /** @return the same source when it cannot be told where it starts, or it has the holes already */
     public static String fragment(String source)
     {
@@ -77,7 +107,7 @@ public final class HoleSourcePatch
             return source;
         }
 
-        boolean shared = Pattern.compile("\\b" + SHARED_SAMPLER + "\\b").matcher(source).find();
+        boolean shared = few && Pattern.compile("\\b" + SHARED_SAMPLER + "\\b").matcher(source).find();
         String sampler = shared ? SHARED_SAMPLER : SAMPLER;
         String declaration = "uniform int " + HOLES + "; uniform vec4 " + AMOUNTS + "[" + HolePicture.MOST_GROUPS + "]; " + (shared ? "" : "uniform sampler2D " + sampler + "; ")
             + "uniform uvec4 " + ENDS + "[" + ENDS_SIZE + "]; in vec2 " + SPOT + "; flat in int " + GROUP + "; " + test(sampler);

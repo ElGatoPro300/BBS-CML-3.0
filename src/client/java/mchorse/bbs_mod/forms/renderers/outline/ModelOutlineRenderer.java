@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.outline;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
@@ -314,8 +315,9 @@ public final class ModelOutlineRenderer implements AutoCloseable
      * The entries that cover the form (a flat form has no limbs) are the ones that take them, each group of shells under an id of its own, as {@link #captureShells} does for a model.
      *
      * @param geometry the buffer of the shells of a group (the render layers they belong to), or {@code null} when it draws nothing; it is made when it is captured
+     * @param holes    what is left out of them, or {@code null}
      */
-    public void captureFlatShells(OutlineGeometryTable shells, Function<RenderLayerSet, Supplier<BuiltBuffer>> geometry)
+    public void captureFlatShells(OutlineGeometryTable shells, Function<RenderLayerSet, Supplier<BuiltBuffer>> geometry, Holes holes)
     {
         for (RenderLayerSet membership : shells == null ? List.<RenderLayerSet>of() : shells.memberships())
         {
@@ -332,7 +334,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
             try
             {
-                this.captureShellGroup(membership, () -> this.drawShared(made, cache, texture));
+                this.captureShellGroup(membership, () -> this.drawShared(made, cache, texture, holes));
             }
             finally
             {
@@ -396,7 +398,13 @@ public final class ModelOutlineRenderer implements AutoCloseable
     /** Draws a buffer into the mask of the contour that is being captured (from inside a draw given to {@link #captureShellGroup}). */
     public void drawIntoMask(BuiltBuffer buffer)
     {
-        this.layers.draw(buffer, BBSShaders.getOutlineMask());
+        this.drawIntoMask(buffer, null);
+    }
+
+    /** @param holes what is left out of it, or {@code null} */
+    public void drawIntoMask(BuiltBuffer buffer, Holes holes)
+    {
+        this.layers.draw(buffer, BBSShaders.getOutlineMask(), null, holes);
     }
 
     /**
@@ -451,8 +459,11 @@ public final class ModelOutlineRenderer implements AutoCloseable
         }
     }
 
-    /** @param cuts the quads that were cut to make the ones of the buffer, or {@code null} */
-    public void captureLayer(BuiltBuffer buffer, CutQuads cuts)
+    /**
+     * @param cuts  the quads that were cut to make the ones of the buffer, or {@code null}
+     * @param holes what is left out of the buffer, whose vertices say where they are on the picture of it, or {@code null}
+     */
+    public void captureLayer(BuiltBuffer buffer, CutQuads cuts, Holes holes)
     {
         OutlineCaptureGroup group = this.active;
 
@@ -469,7 +480,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
             {
                 if (entry.layers && entry.reach.reaches(scope))
                 {
-                    this.capture(group, entry, entry.idOf(scope, group), group.elements.shells().getOrDefault(scope, 1F), () -> this.layers.draw(buffer, BBSShaders.getOutlineMask()));
+                    this.capture(group, entry, entry.idOf(scope, group), group.elements.shells().getOrDefault(scope, 1F), () -> this.layers.draw(buffer, BBSShaders.getOutlineMask(), null, holes));
                 }
             }
 
@@ -481,7 +492,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
             /* A mob drawn bone by bone sends the layer to every style that reaches the bones of the group */
             if (entry.reach.reaches(RenderLayerSet.BASE) && (this.routed ? entry.reaches(this.routedLimb) : entry.layers))
             {
-                this.capture(group, entry, () -> this.drawLayer(entry, buffer, cuts));
+                this.capture(group, entry, () -> this.drawLayer(entry, buffer, cuts, holes));
 
                 if (!this.routed)
                 {
@@ -494,14 +505,14 @@ public final class ModelOutlineRenderer implements AutoCloseable
     }
 
     /** Draws a layer of the game into the mask, with the marks of its cubes when the outline goes around them. */
-    private void drawLayer(OutlineCaptureGroup.Entry entry, BuiltBuffer buffer, CutQuads cuts)
+    private void drawLayer(OutlineCaptureGroup.Entry entry, BuiltBuffer buffer, CutQuads cuts, Holes holes)
     {
         ShaderProgram mask = BBSShaders.getOutlineMask();
         OutlineLayerCubes.Marks marks = entry.cubes.isVisible() ? this.layerCubes.of(entry, buffer, cuts) : null;
 
         if (marks == null)
         {
-            this.layers.draw(buffer, mask);
+            this.layers.draw(buffer, mask, null, holes);
 
             return;
         }
@@ -512,7 +523,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
         try
         {
-            this.layers.draw(buffer, mask, marks.quads());
+            this.layers.draw(buffer, mask, marks.quads(), holes);
         }
         finally
         {
@@ -625,6 +636,12 @@ public final class ModelOutlineRenderer implements AutoCloseable
     /** The same, with the geometry built only when the capture runs (a draw that is deferred or skipped never builds it). */
     public void captureLayer(Supplier<BuiltBuffer> geometry)
     {
+        this.captureLayer(geometry, null);
+    }
+
+    /** @param holes what is left out of it, or {@code null} */
+    public void captureLayer(Supplier<BuiltBuffer> geometry, Holes holes)
+    {
         OutlineCaptureGroup group = this.active;
 
         if (group == null)
@@ -642,7 +659,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
             {
                 if (entry.layers && entry.reach.reaches(RenderLayerSet.BASE))
                 {
-                    this.capture(group, entry, () -> this.drawShared(geometry, made, texture));
+                    this.capture(group, entry, () -> this.drawShared(geometry, made, texture, holes));
                 }
             }
         }
@@ -656,7 +673,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
     }
 
     /** Draws a buffer that several captures share: it is made the first time (with the texture it binds) and drawn again with that texture. */
-    private void drawShared(Supplier<BuiltBuffer> geometry, BuiltBuffer[] made, int[] texture)
+    private void drawShared(Supplier<BuiltBuffer> geometry, BuiltBuffer[] made, int[] texture, Holes holes)
     {
         int bound = RenderSystem.getShaderTexture(0);
 
@@ -674,7 +691,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
             if (made[0] != null)
             {
-                this.layers.draw(made[0], BBSShaders.getOutlineMask());
+                this.layers.draw(made[0], BBSShaders.getOutlineMask(), null, holes == null ? null : holes.again());
             }
         }
         finally

@@ -40,7 +40,6 @@ public final class GeometryStream
     private final List<DeformingVertexConsumer> writing = new ArrayList<>();
     private final Notes notes;
     /** Whether the draw can leave out by itself what the quads lose, and what is done to them then once somebody asks. */
-    private final boolean leavesOut;
     private GeometryQuads.Apart apart;
     private boolean asked;
 
@@ -55,24 +54,22 @@ public final class GeometryStream
 
     /**
      * @param toDraw    from the space of the faces of the limb to the one the vertices are written in
-     * @param leavesOut whether the draw can leave out by itself what the quads lose ({@code Holes#canBeApart})
      * @return the stream, or {@code null} when there is no way back from there
      */
-    public static GeometryStream of(GeometryQuads quads, BoneDeform deform, Matrix4f toDraw, boolean leavesOut)
+    public static GeometryStream of(GeometryQuads quads, BoneDeform deform, Matrix4f toDraw)
     {
-        return of(quads, deform, toDraw, leavesOut, new Notes(new LinkedHashMap<>(), new ArrayList<>()));
+        return of(quads, deform, toDraw, new Notes(new LinkedHashMap<>(), new ArrayList<>()));
     }
 
-    private static GeometryStream of(GeometryQuads quads, BoneDeform deform, Matrix4f toDraw, boolean leavesOut, Notes notes)
+    private static GeometryStream of(GeometryQuads quads, BoneDeform deform, Matrix4f toDraw, Notes notes)
     {
         Matrix4f toFaces = new Matrix4f(toDraw).invert();
 
-        return toFaces.isFinite() ? new GeometryStream(deform, quads, toDraw, toFaces, leavesOut, notes) : null;
+        return toFaces.isFinite() ? new GeometryStream(deform, quads, toDraw, toFaces, notes) : null;
     }
 
-    private GeometryStream(BoneDeform deform, GeometryQuads quads, Matrix4f toDraw, Matrix4f toFaces, boolean leavesOut, Notes notes)
+    private GeometryStream(BoneDeform deform, GeometryQuads quads, Matrix4f toDraw, Matrix4f toFaces, Notes notes)
     {
-        this.leavesOut = leavesOut;
         this.notes = notes;
         this.notes.drawn.put(this, this::addTo);
         this.deform = deform;
@@ -160,7 +157,7 @@ public final class GeometryStream
     {
         BoneDeform deform = this.within(matrix);
 
-        return deform == null ? null : of(this.source, deform, matrix, this.leavesOut, this.notes);
+        return deform == null ? null : of(this.source, deform, matrix, this.notes);
     }
 
     /** @return what keeps the holes of something flat from one draw to the next */
@@ -211,19 +208,13 @@ public final class GeometryStream
         return this.source.pictures();
     }
 
-    /** Whether the draw can leave out by itself what is lost. */
-    public boolean leavesOut()
-    {
-        return this.leavesOut;
-    }
-
     /** @return what is done to the quads when what they lose is left out by the draw, or {@code null} when they have to be cut */
     GeometryQuads.Apart apart()
     {
         if (!this.asked)
         {
             this.asked = true;
-            this.apart = this.leavesOut ? this.quads.apart() : null;
+            this.apart = this.quads.apart();
         }
 
         return this.apart;

@@ -59,9 +59,6 @@ public class BOBJBone implements RigBone
     /** What is done to the points of what the bone deforms once they are posed, or {@code null} for nothing. It is read and never changed, as {@link #shape}. */
     public BoneDeform deform;
 
-    /** Whether the draw can leave out by itself the pixels {@link #deform} takes from the mesh. */
-    public boolean holesApart;
-
     public BOBJBone(int index, String name, String parent, Matrix4f boneMat)
     {
         this.index = index;
@@ -249,7 +246,6 @@ public class BOBJBone implements RigBone
         this.offset = null;
         this.shape = null;
         this.deform = null;
-        this.holesApart = false;
     }
 
     /** Puts the shape of the bone on a matrix that takes the mesh to the armature. */

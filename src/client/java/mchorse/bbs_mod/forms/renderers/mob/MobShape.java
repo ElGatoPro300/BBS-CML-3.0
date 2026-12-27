@@ -51,16 +51,15 @@ public final class MobShape
      * What is done to the points of a bone.
      *
      * @param faces      what the faces are of
-     * @param holesApart whether the draw can leave out by itself what they lose
      */
-    private record Points(GeometryChain chain, GeometryPiece.Part faces, GeometryQuads quads, boolean holesApart)
+    private record Points(GeometryChain chain, GeometryPiece.Part faces, GeometryQuads quads)
     {
         /** @param toDraw from the space of the root of the form to the one of the draw, with the matrix of the bone */
         private GeometryStream stream(GeometryPiece.Part faces, Matrix4f toDraw)
         {
             BoneDeform deform = BoneDeform.of(this.chain, new Matrix4f(), faces);
 
-            return deform == null ? null : GeometryStream.of(this.quads, deform, toDraw, this.holesApart);
+            return deform == null ? null : GeometryStream.of(this.quads, deform, toDraw);
         }
     }
 
@@ -194,10 +193,9 @@ public final class MobShape
 
     /**
      * @param quads      what was needed to cut the faces of each bone in other draws, which is added to
-     * @param holesApart whether the draw can leave out by itself what the mob loses
      * @return what is done to a mob, or {@code null} for nothing
      */
-    public static MobShape of(FormGeometry geometry, MobGeometrySource source, Map<String, GeometryQuads> quads, boolean holesApart)
+    public static MobShape of(FormGeometry geometry, MobGeometrySource source, Map<String, GeometryQuads> quads)
     {
         Matrix4f whole = geometry.whole();
         Map<String, Matrix4f> bones = new HashMap<>();
@@ -215,7 +213,7 @@ public final class MobShape
 
             if (chain != null && chain.needsMesh())
             {
-                points.put(bone, new Points(chain, source.faces(bone), quads.computeIfAbsent(bone, GeometryQuads::new), holesApart));
+                points.put(bone, new Points(chain, source.faces(bone), quads.computeIfAbsent(bone, GeometryQuads::new)));
             }
         }
 

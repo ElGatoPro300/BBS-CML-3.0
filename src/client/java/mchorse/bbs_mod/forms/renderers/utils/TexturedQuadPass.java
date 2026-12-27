@@ -16,7 +16,6 @@ import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.utils.CurvedPlaneGeometry;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
-import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatGlintSpace;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatShellRoutes;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
@@ -181,22 +180,12 @@ public final class TexturedQuadPass
     {
         if (spec.framebufferMode())
         {
-            ModelOutlineRenderer.get().captureLayer(() ->
-            {
-                RenderSystem.setShaderTexture(0, spec.texture().id);
-
-                return buildQuad(spec.format(), drawStack, color, surface, spec.overlay(), spec.light(), spec.frontNz());
-            });
+            OutlineFlatContour.capture(drawStack, surface, color, spec.texture().id);
             OutlineFlatContour.captureShells(spec.form(), drawStack, surface, spec.texture(), false);
         }
         else if (!spec.picking())
         {
-            ModelOutlineRenderer.get().captureLayer(() ->
-            {
-                RenderSystem.setShaderTexture(0, spec.texture().id);
-
-                return OutlineFlatContour.quad(drawStack, surface, color);
-            });
+            OutlineFlatContour.capture(drawStack, surface, color, spec.texture().id);
             OutlineFlatContour.captureShells(spec.form(), drawStack, surface, spec.texture(), spec.still());
         }
     }
@@ -279,12 +268,12 @@ public final class TexturedQuadPass
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
         boolean formUv = GlintModelPass.isFormUv();
 
-        /* It goes by the shape of what is under it */
-        FlatMesh cut = surface.cut();
+        /* The one of the game has no room for the holes, so it goes by the shape of what is left */
+        FlatMesh shown = format == VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL && Holes.areSupportedBy(program.get()) ? surface : surface.cut();
 
-        fill(format, builder, matrix, cut, color, formUv, overlay, light, entry, 1F);
+        fill(format, builder, matrix, shown, color, formUv, overlay, light, entry, 1F);
 
-        draw(builder.endNullable(), cut, overlay);
+        draw(builder.endNullable(), shown, overlay);
         gameRenderer.getLightmapTextureManager().disable();
     }
 

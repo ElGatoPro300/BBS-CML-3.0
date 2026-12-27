@@ -30,7 +30,7 @@ public class RenderLayerMixin
         /* The glint redraws are not part of the silhouette: their layers hold the glint of the form, not its geometry */
         if (!GlintContext.isActive())
         {
-            ModelOutlineRenderer.get().captureLayer(buffer, cuts);
+            ModelOutlineRenderer.get().captureLayer(buffer, cuts, HoleBatch.holesOf((RenderLayer) (Object) this));
         }
 
         HoleBatch.begin((RenderLayer) (Object) this);

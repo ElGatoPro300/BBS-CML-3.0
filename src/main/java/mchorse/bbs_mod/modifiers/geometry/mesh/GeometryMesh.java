@@ -221,15 +221,22 @@ public final class GeometryMesh
 
     /**
      * @param fromRest from the space of the positions the faces were found with, without joints nor shape keys, to the one of these faces
+     * @param last     another one of these faces, or {@code null}
      * @return the blocks of the faces in the order they are left out, with a tile for each face, or {@code null} when there are too many for a picture. It is not kept here
      */
-    public HolePicture picture(HoleOrder order, Matrix4f fromRest)
+    public HolePicture picture(HoleOrder order, Matrix4f fromRest, HolePicture last)
     {
         float[] rest = this.topology.rest().clone();
 
         GeometryDriver.transform(rest, fromRest);
 
-        return HolePicture.of(new GeometryMesh(this.topology, rest, this.normals, this.uvs), order, 0, null);
+        return HolePicture.again(new GeometryMesh(this.topology, rest, this.normals, this.uvs), order, null, last);
+    }
+
+    /** The same for a shell that goes around a bone. */
+    public HolePicture picture(HoleOrder order, ShellSpace shell, HolePicture last)
+    {
+        return HolePicture.again(this, order, shell, last);
     }
 
     /**

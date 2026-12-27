@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedCut;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedHoles;
 
 import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.render.OverlayTexture;
 
 import org.lwjgl.opengl.GL30;
 
@@ -17,7 +18,7 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 /** Draws a skinned mesh with its holes. A program only takes the amounts of some groups at a time, so a mesh with many bones that lose blocks takes several draws. Render thread only. */
-final class SkinnedHoleDraw
+public final class SkinnedHoleDraw
 {
     private final HoleTexture texture;
     private final SkinnedHoles.Placed placed;
@@ -25,7 +26,7 @@ final class SkinnedHoleDraw
     private final List<List<HoleAmounts>> amounts;
 
     /** @param cut how the faces of the mesh that is drawn are cut, or {@code null} when they are not */
-    SkinnedHoleDraw(SkinnedHoles.Told told, SkinnedCut cut)
+    public SkinnedHoleDraw(SkinnedHoles.Told told, SkinnedCut cut)
     {
         int groups = told.amounts().size();
 
@@ -46,9 +47,45 @@ final class SkinnedHoleDraw
     }
 
     /** Where the vertices are on the picture. */
-    int[] spots()
+    public int[] spots()
     {
         return this.placed.spots();
+    }
+
+    /** @return the holes each triangle has to be drawn with, for who draws them in another order; the ones of a group of bones are the same object */
+    public Holes[] holesOfTriangles()
+    {
+        Holes[] triangles = new Holes[this.placed.spots().length / 3];
+
+        for (int batch = 0; batch < this.amounts.size(); batch++)
+        {
+            Holes holes = this.holesOf(batch, OverlayTexture.DEFAULT_UV);
+
+            if (this.amounts.size() == 1)
+            {
+                Arrays.fill(triangles, holes);
+
+                break;
+            }
+
+            int[] runs = this.placed.runs().get(batch);
+
+            for (int i = 0; i < runs.length; i += 2)
+            {
+                Arrays.fill(triangles, runs[i] / 3, (runs[i] + runs[i + 1]) / 3, holes);
+            }
+        }
+
+        return triangles;
+    }
+
+    private Holes holesOf(int batch, int overlay)
+    {
+        int[] overlays = new int[this.amounts.get(batch).size()];
+
+        Arrays.fill(overlays, overlay);
+
+        return new Holes(this.texture, this.amounts.get(batch), overlays);
     }
 
     /** Draws some vertices, with the program and the vertices already bound. */
@@ -56,12 +93,7 @@ final class SkinnedHoleDraw
     {
         for (int batch = 0; batch < this.amounts.size(); batch++)
         {
-            List<HoleAmounts> amounts = this.amounts.get(batch);
-            int[] overlays = new int[amounts.size()];
-
-            Arrays.fill(overlays, overlay);
-
-            Holes holes = new Holes(this.texture, amounts, overlays);
+            Holes holes = this.holesOf(batch, overlay);
 
             holes.begin(program, overlay);
 

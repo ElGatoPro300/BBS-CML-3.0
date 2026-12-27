@@ -578,7 +578,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         GeometryStream stream = FormUtilsClient.getProvider().getStream();
         /* With a shader pack it is the pack that draws a color, and that has no room for the holes */
-        HoleBatch batch = stream != null && stream.leavesOut() && !BBSRendering.isIrisShadersEnabled() && Holes.areSupportedBy(BBSShaders.getFlatImage()) ? new HoleBatch() : null;
+        HoleBatch batch = stream != null && !BBSRendering.isIrisShadersEnabled() && Holes.areSupportedBy(BBSShaders.getFlatImage()) ? new HoleBatch() : null;
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, batch == null ? VertexFormats.POSITION_COLOR : VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
         VertexConsumer consumer = stream == null ? builder : stream.wrap(builder, null, batch == null ? null : new HoleTarget(null, batch));
 

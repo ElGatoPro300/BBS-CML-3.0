@@ -28,10 +28,9 @@ public record GroupShape(Matrix4f position, Matrix3f normal, BoneDeform faces, L
      * @param normal   the same for its normals
      * @param body     its faces, as they were measured
      * @param skin     what it is drawn with
-     * @param apart    whether the holes can be left out when it is drawn
      * @return the shape, or {@code null} for nothing
      */
-    public static GroupShape of(GeometryChain chain, Matrix4f position, Matrix3f normal, GeometryPiece.Part body, LimbSkin skin, boolean apart)
+    public static GroupShape of(GeometryChain chain, Matrix4f position, Matrix3f normal, GeometryPiece.Part body, LimbSkin skin)
     {
         BoneDeform faces = BoneDeform.of(chain, position, body);
         GroupShape shape = chain == null || chain.matrix() == null ? null : of(chain.matrix(), position, normal);
@@ -41,7 +40,7 @@ public record GroupShape(Matrix4f position, Matrix3f normal, BoneDeform faces, L
             return shape;
         }
 
-        HoledFaces holed = apart ? HoledFaces.of(faces) : null;
+        HoledFaces holed = HoledFaces.of(faces);
 
         return shape == null ? new GroupShape(new Matrix4f(), new Matrix3f(), faces, skin, holed) : new GroupShape(shape.position, shape.normal, faces, skin, holed);
     }

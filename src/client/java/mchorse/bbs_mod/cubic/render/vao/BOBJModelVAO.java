@@ -157,7 +157,7 @@ public class BOBJModelVAO
         Matrix4f[] shapes = this.armature.shapes();
         BoneDeform[] deforms = this.armature.deforms();
         GeometryKey deformKey = SkinnedMesh.key(deforms);
-        boolean holesApart = deforms != null && this.armature.areHolesApart() && Holes.areSupportedByBlocks();
+        boolean holesApart = deforms != null && Holes.areSupportedByBlocks();
         boolean poseChanged = this.skinning.updatePose(this.armature.matrices, shapes) | !Objects.equals(this.deformKey, deformKey) | this.holesApart != holesApart;
         boolean needsTangents = BBSRendering.isIrisShadersEnabled();
         /* The triangles that are left out have no tangents: they are only worked out while the mesh is whole */
@@ -358,6 +358,18 @@ public class BOBJModelVAO
         return skin.deform(deforms, shapes, positions, normals, this.facesToCut());
     }
 
+    /** @return what the mesh loses, for something that goes around it to lose the same when it is drawn; {@code null} when it loses nothing, or that has to be cut */
+    public SkinnedHoles.Told tell(BoneDeform[] deforms)
+    {
+        return deforms != null && Holes.areSupportedByBlocks() ? this.skin().holes(deforms, this.facesToCut()) : null;
+    }
+
+    /** The same as {@link #deform} with what is lost still there, as it was told apart. */
+    public SkinnedMesh.Shape shaped(SkinnedMesh skin, BoneDeform[] deforms, SkinnedHoles.Told told, Matrix4f[] shapes, float[] positions, float[] normals)
+    {
+        return skin.shaped(deforms, told, shapes, positions, normals, this.facesToCut());
+    }
+
     /** How many faces are cut in all that is drawn with this mesh, see {@link SkinnedMesh#facesToCut}. */
     protected int facesToCut()
     {
@@ -552,11 +564,13 @@ public class BOBJModelVAO
 
         if (perVertexColor) GL30.glEnableVertexAttribArray(Attributes.COLOR);
 
-        /* The place on the picture takes the one of the overlay, which goes to the program by itself */
-        this.passHoled = this.holes != null && !positionTexture && Holes.areSupportedBy(shader);
+        /* The place on the picture usually takes the one of the overlay, which goes to the program by itself */
+        int slot = Holes.slotOf(shader);
+
+        this.passHoled = this.holes != null && Holes.areSupportedBy(shader) && (!positionTexture || slot != Attributes.OVERLAY_UV);
         this.passOverlay = overlay;
 
-        if (this.passHoled) GL30.glEnableVertexAttribArray(Attributes.OVERLAY_UV);
+        if (this.passHoled) GL30.glEnableVertexAttribArray(slot);
         if (bonePicking) GL30.glEnableVertexAttribArray(Attributes.LIGHTMAP_UV);
         if (hasShaders) GL30.glEnableVertexAttribArray(IrisVertexAttributes.TANGENTS);
         if (hasShaders) GL30.glEnableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
@@ -570,7 +584,7 @@ public class BOBJModelVAO
         GL30.glDisableVertexAttribArray(Attributes.NORMAL);
 
         if (perVertexColor || positionTexture) GL30.glDisableVertexAttribArray(Attributes.COLOR);
-        if (this.passHoled) GL30.glDisableVertexAttribArray(Attributes.OVERLAY_UV);
+        if (this.passHoled) GL30.glDisableVertexAttribArray(slot);
 
         if (positionTexture)
         {

@@ -12,6 +12,28 @@ import org.joml.Vector3f;
  */
 public record ShellSpace(AABB box, float distance)
 {
+    /**
+     * What the blocks a shell goes by depend on, besides their order.
+     *
+     * @param bone what is done to the bone: its joint says where a place of the shell is on the body
+     */
+    public GeometryKey key(BoneDeform bone)
+    {
+        GeometryKey key = new GeometryKey().add(this.box).add(this.distance);
+
+        for (int corner = 0; corner < 8 && bone.body().rest() != null; corner++)
+        {
+            Vector3f place = new Vector3f(
+                (float) (this.box.x + (corner & 1) * this.box.w), (float) (this.box.y + (corner >> 1 & 1) * this.box.h), (float) (this.box.z + (corner >> 2) * this.box.d)
+            );
+
+            bone.body().rest().apply(place, null);
+            key.add(place);
+        }
+
+        return key;
+    }
+
     private static float inside(float value, double min, double size, float distance)
     {
         float half = (float) size * 0.5F;

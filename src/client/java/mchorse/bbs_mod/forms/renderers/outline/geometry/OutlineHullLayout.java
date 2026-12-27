@@ -232,6 +232,14 @@ public final class OutlineHullLayout
         }
     }
 
+    /** @return the vertex of the mesh one of the hull was made from */
+    public int vertexOf(int vertex)
+    {
+        int back = vertex - this.count;
+
+        return back < 0 ? vertex : vertex < this.base ? this.backs[back / 3] * 3 + BACK_ORDER[back % 3] : this.wallSource[vertex - this.base];
+    }
+
     /** @return the triangle of the mesh a triangle of the hull goes around: itself, the one it is a copy of, or the one its wall stands on */
     public int triangleOf(int triangle)
     {

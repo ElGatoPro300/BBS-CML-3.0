@@ -227,7 +227,7 @@ public final class GeometryQuadMesh
     {
         this.followDetail();
 
-        return HolePicture.of(this.mesh, order, this.quads, null);
+        return HolePicture.of(this.mesh, order, this.quads, null, null);
     }
 
     /** Lets go the ones used longest ago, each kind by itself: the ones of a pose are others in every frame, and would take the place of the ones that last. */

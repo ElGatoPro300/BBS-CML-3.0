@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.block;
 
 import mchorse.bbs_mod.client.rendering.holes.HoleBatch;
 import mchorse.bbs_mod.client.rendering.holes.Holes;
+import mchorse.bbs_mod.effects.glint.render.GlintContext;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.forms.utils.BlockGridLayout;
 import mchorse.bbs_mod.forms.structure.BakedBuffer;
@@ -103,7 +104,7 @@ public class BakedBlockGrid
             this.faces = new BakedFaces(Arrays.asList(this.blockMesh, this.fluidMesh));
         }
 
-        BakedFaces.Holed holed = stream.leavesOut() && Holes.areSupportedByBlocks() ? this.faces.holed(stream, deform) : null;
+        BakedFaces.Holed holed = !GlintContext.isActive() && Holes.areSupportedByBlocks() ? this.faces.holed(stream, deform) : null;
 
         if (holed != null)
         {
@@ -152,7 +153,7 @@ public class BakedBlockGrid
 
         VertexConsumer out = consumers.getBuffer(layer);
 
-        if (spots != null)
+        if (spots != null && !consumers.isTracing())
         {
             HoleBatch.hold(layer, holes);
         }

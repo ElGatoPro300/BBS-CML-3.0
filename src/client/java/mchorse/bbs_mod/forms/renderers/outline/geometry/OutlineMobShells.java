@@ -810,7 +810,13 @@ public final class OutlineMobShells
 
         Mesh build(List<OutlineMobCuboid> cuboids, float grow, Map<OutlineMobCuboid, boolean[]> keep, boolean inFormToo, boolean luminous)
         {
-            return OutlineMobMesh.build(this.toForm, cuboids, grow, keep, inFormToo, luminous);
+            return this.build(cuboids, grow, keep, inFormToo, luminous, true);
+        }
+
+        /** @param apart as in {@link OutlineMobMesh#build} */
+        Mesh build(List<OutlineMobCuboid> cuboids, float grow, Map<OutlineMobCuboid, boolean[]> keep, boolean inFormToo, boolean luminous, boolean apart)
+        {
+            return OutlineMobMesh.build(this.toForm, cuboids, grow, keep, inFormToo, luminous, apart);
         }
 
         record Batch(int texture, float alpha, ColorPassPlan steps)
@@ -821,7 +827,13 @@ public final class OutlineMobShells
             }
         }
 
-        record Mesh(float[] drawn, float[] uvs, float[] normals, int[] faceOf, float[] inForm, int at)
-        {}
+        /** @param holes what is left out of it when it is drawn, or {@code null} */
+        record Mesh(float[] drawn, float[] uvs, float[] normals, int[] faceOf, float[] inForm, int at, ShellHoles holes)
+        {
+            Mesh(float[] drawn, float[] uvs, float[] normals, int[] faceOf, float[] inForm, int at)
+            {
+                this(drawn, uvs, normals, faceOf, inForm, at, null);
+            }
+        }
     }
 }

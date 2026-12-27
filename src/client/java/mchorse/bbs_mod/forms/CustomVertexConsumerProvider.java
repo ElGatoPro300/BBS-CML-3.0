@@ -162,6 +162,12 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         }
     }
 
+    /** Whether nothing of what is written now is drawn: it only says where its points go. */
+    public boolean isTracing()
+    {
+        return this.tracing;
+    }
+
     /** @return what is done to the points of the draw in progress, for one that is going to wait in a queue, or {@code null} */
     public GeometryStream getStream()
     {

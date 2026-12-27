@@ -48,15 +48,12 @@ final class ModelGeometrySource extends LimbGeometrySource
     private final Map<String, GeometryPiece.Part> faces = new HashMap<>();
     private final LimbSkins skins;
     private final Map<String, GeometrySurface> surfaces = new HashMap<>();
-    /** Whether the draw leaves out by itself what the limbs lose. */
-    private final boolean holesApart;
 
-    ModelGeometrySource(ModelInstance model, Model cubic, LimbSkins skins, BiConsumer<String, List<GeometryPiece.Part>> equipment, BiConsumer<String, List<GeometryPiece.Part>> bodyParts, boolean holesApart)
+    ModelGeometrySource(ModelInstance model, Model cubic, LimbSkins skins, BiConsumer<String, List<GeometryPiece.Part>> equipment, BiConsumer<String, List<GeometryPiece.Part>> bodyParts)
     {
         super(model, equipment, bodyParts);
 
         this.skins = skins;
-        this.holesApart = holesApart;
 
         for (ModelGroup group : cubic.topGroups)
         {
@@ -245,7 +242,7 @@ final class ModelGeometrySource extends LimbGeometrySource
 
             if (chain != null)
             {
-                groups.forEach((limb) -> limb.group().shape = GroupShape.of(chain, limb.position(), limb.normal(), this.faces(bone), this.skins.of(limb.group()), this.holesApart));
+                groups.forEach((limb) -> limb.group().shape = GroupShape.of(chain, limb.position(), limb.normal(), this.faces(bone), this.skins.of(limb.group())));
             }
         });
     }

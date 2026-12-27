@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.forms.renderers.model;
 
-import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
@@ -45,13 +44,12 @@ public final class ModelFormGeometry extends FormGeometry
      * Once the model has its final pose, and where it is was noted for the motion.
      *
      * @param skins      what each limb is going to be drawn with
-     * @param holesApart whether the draw can leave out by itself what a dissolve takes from the limbs
      */
-    void prepare(ModelInstance model, FormRenderingContext context, LimbSkins skins, BiConsumer<String, List<GeometryPiece.Part>> equipment, BiConsumer<String, List<GeometryPiece.Part>> bodyParts, boolean holesApart)
+    void prepare(ModelInstance model, FormRenderingContext context, LimbSkins skins, BiConsumer<String, List<GeometryPiece.Part>> equipment, BiConsumer<String, List<GeometryPiece.Part>> bodyParts)
     {
         LimbGeometrySource source = model.model instanceof BOBJModel skinned
-            ? new SkinnedGeometrySource(model, skinned, skins, equipment, bodyParts, holesApart)
-            : new ModelGeometrySource(model, (Model) model.model, skins, equipment, bodyParts, holesApart);
+            ? new SkinnedGeometrySource(model, skinned, skins, equipment, bodyParts)
+            : new ModelGeometrySource(model, (Model) model.model, skins, equipment, bodyParts);
 
         this.model = model;
         this.source = source;
@@ -127,6 +125,6 @@ public final class ModelFormGeometry extends FormGeometry
             MatrixStackUtils.deform(stack, matrix);
         }
 
-        return faces == null ? null : GeometryStream.of(this.quads.computeIfAbsent(limb, GeometryQuads::new), faces, new Matrix4f(stack.peek().getPositionMatrix()).mul(placed), Holes.canBeApart(this.form));
+        return faces == null ? null : GeometryStream.of(this.quads.computeIfAbsent(limb, GeometryQuads::new), faces, new Matrix4f(stack.peek().getPositionMatrix()).mul(placed));
     }
 }

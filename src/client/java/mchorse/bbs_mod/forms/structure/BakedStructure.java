@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.forms.structure;
 
+import mchorse.bbs_mod.client.rendering.holes.HoleBatch;
 import mchorse.bbs_mod.client.rendering.holes.Holes;
+import mchorse.bbs_mod.effects.glint.render.GlintContext;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineRecordedMesh;
 import mchorse.bbs_mod.modifiers.geometry.CutQuads;
@@ -47,6 +49,8 @@ public class BakedStructure
     private BakedFaces faces;
     /** What is drawn instead of the layers while the geometry modifiers move their points, or {@code null}. */
     private BakedFaces.Moved moved;
+    /** What is left out of them when they are drawn, or {@code null}. */
+    private Holes holes;
 
     BakedStructure(StructureRenderWorld world, List<BakedLayer> layers, List<BlockGroup> groups, Set<Sprite> sprites)
     {
@@ -214,41 +218,26 @@ public class BakedStructure
     {
         if (consumers.getStream() != null)
         {
-            this.moving(entry, consumers, () -> {});
+            this.moving(entry, consumers, false, () -> {});
         }
     }
 
-    /** Draws one that is not see-through with its holes apart. */
+    /** Draws one that is not see-through with its holes apart, from the graphics card. @return whether it did: something may need its vertices, or move them */
     public boolean drawHoled(MatrixStack stack, CustomVertexConsumerProvider consumers, int contextLight, Color shade)
     {
         BakedFaces.Holed holed = this.holed(stack.peek(), consumers);
 
-        if (holed == null)
+        if (holed == null || holed.buffer() == null)
         {
             return false;
         }
 
-        this.with(holed, consumers, () ->
-        {
-            if (holed.buffer() != null && StructureGpuBuffer.canBeUsed() && holed.buffer().draw(this, stack, contextLight, shade, holed.holes()::begin))
-            {
-                return;
-            }
+        boolean[] drawn = {false};
 
-            CustomVertexConsumerProvider.hijackVertexFormat((layer) -> holed.holes().begin());
+        this.with(holed, consumers, () -> drawn[0] = StructureGpuBuffer.canBeUsed() && holed.buffer().draw(this, stack, contextLight, shade, holed.holes()::begin));
+        holed.holes().finish();
 
-            try
-            {
-                this.render(stack.peek(), consumers, contextLight, shade.getARGBColor(), false);
-                consumers.draw();
-            }
-            finally
-            {
-                CustomVertexConsumerProvider.clearRunnables();
-            }
-        });
-
-        return true;
+        return drawn[0];
     }
 
     private BakedFaces faces()
@@ -273,13 +262,14 @@ public class BakedStructure
     /**
      * The structure with its points where the geometry modifiers leave them and the holes of a dissolve apart, which is much less to write than the blocks that are left.
      *
-     * @return {@code null} when something needs the blocks themselves, or the holes change with the pose
+     * @return {@code null} when it cannot be drawn so, or the holes change with the pose
      */
     BakedFaces.Holed holed(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers)
     {
         GeometryStream stream = consumers.getStream();
 
-        if (stream == null || !this.isMadeOfQuads() || !Holes.isPlainDraw() || !Holes.areSupportedByBlocks())
+        /* The glint of the game has no room for the places, and it may not test that the depth is the same */
+        if (stream == null || !this.isMadeOfQuads() || GlintContext.isActive() || !Holes.areSupportedByBlocks())
         {
             return null;
         }
@@ -289,12 +279,14 @@ public class BakedStructure
         return deform == null ? null : this.faces().holed(stream, deform);
     }
 
-    /** Runs a draw of the structure with its holes apart; it gives them to each layer ({@link Holes#begin}). */
+    /** Runs a draw of the structure with its holes apart. The layers that are written get them by themselves. */
     void with(BakedFaces.Holed holed, CustomVertexConsumerProvider consumers, Runnable draw)
     {
         BakedFaces.Moved previous = this.moved;
+        Holes previousHoles = this.holes;
 
         this.moved = holed.faces();
+        this.holes = holed.holes();
 
         try
         {
@@ -303,13 +295,26 @@ public class BakedStructure
         finally
         {
             this.moved = previous;
-            holed.holes().finish();
+            this.holes = previousHoles;
         }
     }
 
-    /** Runs a draw of the structure with its points where the geometry modifiers leave them. All of them are moved at once here, and not one face after another by the provider. */
-    private void moving(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, Runnable draw)
+    /**
+     * Runs a draw of the structure with its points where the geometry modifiers leave them. All of them are moved at once here, and not one face after another by the provider.
+     *
+     * @param holes whether its holes can be apart
+     */
+    private void moving(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, boolean holes, Runnable draw)
     {
+        BakedFaces.Holed holed = holes && !consumers.isTracing() ? this.holed(entry, consumers) : null;
+
+        if (holed != null)
+        {
+            this.with(holed, consumers, draw);
+
+            return;
+        }
+
         BoneDeform deform = consumers.getStream().within(entry.getPositionMatrix());
         BakedFaces.Moved previous = this.moved;
 
@@ -329,7 +334,7 @@ public class BakedStructure
     {
         if (consumers.getStream() != null)
         {
-            this.moving(entry, consumers, () -> this.render(entry, consumers, contextLight, tint, picking, filter));
+            this.moving(entry, consumers, !picking, () -> this.render(entry, consumers, contextLight, tint, picking, filter));
 
             return;
         }
@@ -404,7 +409,7 @@ public class BakedStructure
     {
         if (consumers.getStream() != null)
         {
-            this.moving(entry, consumers, () -> this.renderSoft(entry, consumers, contextLight, tint, view, stamp, filter, range));
+            this.moving(entry, consumers, true, () -> this.renderSoft(entry, consumers, contextLight, tint, view, stamp, filter, range));
 
             return;
         }
@@ -470,7 +475,7 @@ public class BakedStructure
     {
         if (consumers.getStream() != null)
         {
-            this.moving(entry, consumers, () -> this.renderOverlay(entry, consumers, contextLight, strength));
+            this.moving(entry, consumers, false, () -> this.renderOverlay(entry, consumers, contextLight, strength));
 
             return;
         }
@@ -521,6 +526,11 @@ public class BakedStructure
         {
             cuts.quad(this.corner(layer, quad, pose), this.corner(layer, quad + 1, pose), this.corner(layer, quad + 2, pose), this.corner(layer, quad + 3, pose));
             cuts.pieces((this.moved.startOf(layer, quad + 4) - this.moved.startOf(layer, quad)) / 4);
+        }
+
+        if (this.holes != null && now != null && end > start)
+        {
+            HoleBatch.hold(CustomVertexConsumerProvider.lastLayer(), this.holes);
         }
 
         BakedVertices.write(out, now == null ? this.layers.get(layer).data() : now.data(), pose, normalMatrix, contextBlock, contextSky, tint, picking, skyOccluded, now == null ? null : this.moved.spotsOf(layer), start, end - start);

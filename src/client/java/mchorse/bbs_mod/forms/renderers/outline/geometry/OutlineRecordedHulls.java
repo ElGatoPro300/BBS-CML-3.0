@@ -3,6 +3,8 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.holes.HoleTextures;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.cubic.render.vao.DeformedVaos;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
@@ -22,6 +24,9 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryDriver;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryMesh;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HolePicture;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HolePictures;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HoledFaces;
 import mchorse.bbs_mod.modifiers.geometry.mesh.ShellSpace;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
@@ -95,6 +100,7 @@ public final class OutlineRecordedHulls
         private boolean masked;
         /* The same faces for the geometry modifiers to move their points */
         private GeometryMesh faces;
+        private final HolePictures pictures = new HolePictures();
 
         private Handle(OutlineRecordedHull hull, OutlineFlatQuad flat)
         {
@@ -641,7 +647,10 @@ public final class OutlineRecordedHulls
             );
         }
 
-        DeformedMesh mesh = GeometryDriver.run(handle.faces, deform);
+        HoledFaces holed = Holes.areSupportedByBlocks() ? HoledFaces.of(deform) : null;
+        HolePicture picture = holed == null ? null : handle.pictures.get(holed.order().key(), (last) -> handle.faces.picture(holed.order(), new Matrix4f(), last));
+        DeformedMesh mesh = picture == null ? GeometryDriver.run(handle.faces, deform) : GeometryDriver.runShell(handle.faces, holed.shape(), null);
+        ShellHoles holes = picture == null ? null : new ShellHoles(mesh.spots().apply(picture), new Holes(HoleTextures.of(picture), holed.order().amounts(picture.box())));
         Vector3f position = new Vector3f();
         float[] drawn = mesh.positions();
 
@@ -653,7 +662,7 @@ public final class OutlineRecordedHulls
             drawn[i + 2] = position.z;
         }
 
-        return new OutlineMobMask.Part(hull.isSeeThrough() ? 0 : atlas(), drawn, mesh.uvs(), new int[mesh.corners()], mesh.corners());
+        return new OutlineMobMask.Part(hull.isSeeThrough() ? 0 : atlas(), drawn, mesh.uvs(), new int[mesh.corners()], mesh.corners(), holes);
     }
 
     /** @return the faces of the form kept on the GPU, in the space of the mesh, or {@code null} when it has none */

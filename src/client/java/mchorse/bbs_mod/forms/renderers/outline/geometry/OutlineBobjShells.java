@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAOData;
+import mchorse.bbs_mod.cubic.render.vao.SkinnedHoleDraw;
 import mchorse.bbs_mod.utils.pose.BoneTextureRanges;
 
 import java.util.ArrayList;
@@ -36,6 +37,8 @@ final class OutlineBobjShells
     private float[] positions;
     /** The triangles of the mesh that are drawn, or {@code null} when all of them are. */
     private boolean[] kept;
+    /** What is left out of it when it is drawn, or {@code null}. */
+    private OutlineHullHoles holes;
     private int pose;
 
     /**
@@ -147,6 +150,12 @@ final class OutlineBobjShells
         return this.parts;
     }
 
+    /** @return what is left out of it when it is drawn, or {@code null} */
+    OutlineHullHoles holes()
+    {
+        return this.holes;
+    }
+
     int firstWall()
     {
         return this.firstWall;
@@ -156,11 +165,14 @@ final class OutlineBobjShells
      * @param positions the vertices of the mesh as they are posed. They are read when a width is made, until the next pose, and changed in place in a mirrored part
      * @param normals   the ones of the light. They are changed in place, also when the vertices of one place do not have the same
      * @param kept      whether each triangle of the mesh is drawn, or {@code null} when all of them are
+     * @param holes     what each mesh loses when it is drawn, or {@code null}
+     * @param counts    how many vertices each mesh has
      */
-    void pose(float[] positions, float[] normals, boolean[] kept)
+    void pose(float[] positions, float[] normals, boolean[] kept, List<SkinnedHoleDraw> holes, int[] counts)
     {
         this.positions = positions;
         this.kept = kept;
+        this.holes = holes == null ? null : new OutlineHullHoles(this.layout, holes, counts, this.mirrored);
         this.pose++;
 
         if (this.mirrored != null)

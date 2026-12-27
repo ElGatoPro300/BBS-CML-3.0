@@ -39,14 +39,10 @@ final class SkinnedGeometrySource extends LimbGeometrySource
     /** The faces of each bone before anything is done to it: the matrices of the mesh have it once the model is drawn. */
     private final Map<String, List<GeometryPiece.Part>> posed = new HashMap<>();
     private final Map<String, GeometrySurface> surfaces = new HashMap<>();
-    /** Whether the draw leaves out by itself what the mesh loses. */
-    private final boolean holesApart;
 
-    SkinnedGeometrySource(ModelInstance model, BOBJModel skinned, LimbSkins skins, BiConsumer<String, List<GeometryPiece.Part>> equipment, BiConsumer<String, List<GeometryPiece.Part>> bodyParts, boolean holesApart)
+    SkinnedGeometrySource(ModelInstance model, BOBJModel skinned, LimbSkins skins, BiConsumer<String, List<GeometryPiece.Part>> equipment, BiConsumer<String, List<GeometryPiece.Part>> bodyParts)
     {
         super(model, equipment, bodyParts);
-
-        this.holesApart = holesApart;
 
         this.skinned = skinned;
         this.skins = skins;
@@ -245,7 +241,6 @@ final class SkinnedGeometrySource extends LimbGeometrySource
             /* Half a turn is its own way back */
             bone.shape = matrix == null ? null : new Matrix4f(TURN).mul(matrix).mul(TURN);
             bone.deform = deform;
-            bone.holesApart = this.holesApart && deform != null;
         }
     }
 }

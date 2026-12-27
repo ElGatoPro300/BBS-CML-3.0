@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.client.rendering.holes;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.cubic.render.vao.Attributes;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuads;
 import mchorse.bbs_mod.modifiers.geometry.mesh.HoleAmounts;
 import mchorse.bbs_mod.modifiers.geometry.mesh.HolePicture;
@@ -137,6 +138,12 @@ public final class HoleBatch
             return;
         }
 
+        if (HoleScope.supports(program) && HoleScope.slotOf(program) != Attributes.OVERLAY_UV)
+        {
+            /* The vertices the game writes do not have the attribute this one takes the places from */
+            return;
+        }
+
         if (!HoleScope.supports(program))
         {
             /* It was another one when it was looked at */
@@ -147,6 +154,14 @@ public final class HoleBatch
 
         drawing = batch.own == null ? batch.holes() : batch.own;
         drawing.begin(program, OverlayTexture.DEFAULT_UV);
+    }
+
+    /** @return the holes of what is about to be drawn with a layer, for who draws it with another program before, or {@code null}. They stay for the layer */
+    public static Holes holesOf(RenderLayer layer)
+    {
+        HoleBatch batch = WAITING.get(layer);
+
+        return batch == null || batch.own == null && batch.groups.isEmpty() ? null : batch.own == null ? batch.holes() : batch.own.again();
     }
 
     /** Once it is drawn. */
@@ -181,6 +196,12 @@ public final class HoleBatch
         {
             holes.finish();
         }
+    }
+
+    /** @return the ones of all its groups, for what was written with it; {@code null} for none */
+    public Holes toHoles()
+    {
+        return this.groups.isEmpty() ? null : this.holes();
     }
 
     private Holes holes()

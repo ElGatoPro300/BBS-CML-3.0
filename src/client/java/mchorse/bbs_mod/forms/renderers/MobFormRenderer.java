@@ -3,7 +3,6 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.renderer.item.CastRod;
-import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparencyBrightness;
 import mchorse.bbs_mod.cubic.EntityAngleOffsets;
@@ -695,7 +694,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             MobGeometrySource source = new MobGeometrySource(this.getSkeleton(), measure, this.mobBounds(), () -> this.measureBodyParts(context));
 
             this.geometry.prepare(source, context, false);
-            this.shape = MobShape.of(this.geometry, source, this.quads, Holes.canBeApart(this.form));
+            this.shape = MobShape.of(this.geometry, source, this.quads);
         }
     }
 

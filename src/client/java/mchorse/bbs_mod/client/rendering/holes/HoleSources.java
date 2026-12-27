@@ -6,6 +6,9 @@ import net.minecraft.resource.Resource;
 import net.minecraft.resource.ResourceFactory;
 import net.minecraft.util.Identifier;
 
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL20;
+
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -18,11 +21,24 @@ public final class HoleSources
     /** The names the attributes have in the programs. */
     static final String OVERLAY = "UV1";
     static final String LIGHT = "UV2";
+    private static final String MASK = "outline_mask";
     /** What Iris makes of a shader pack is full of names of its own; it is patched where its other stages are known. */
     private static final String IRIS = "iris_";
 
+    private static boolean looked;
+
     private HoleSources()
     {}
+
+    /** Finds out what the graphics card has, before the first program is given its holes. */
+    public static void look()
+    {
+        if (!looked)
+        {
+            looked = true;
+            HoleSourcePatch.limitTextures(GL11.glGetInteger(GL20.GL_MAX_TEXTURE_IMAGE_UNITS));
+        }
+    }
 
     /**
      * @return the attribute that has room for the place of a vertex in what a program draws, or {@code null} when it does not draw forms. A text has no overlay; it takes its light, and it shares some
@@ -36,6 +52,12 @@ public final class HoleSources
         }
 
         return format.equals(VertexFormats.POSITION_COLOR_TEXTURE_LIGHT) ? LIGHT : null;
+    }
+
+    /** @return the same for a program: the one of the mask of an outline has the marks of the cubes in the overlay */
+    public static String slotOf(VertexFormat format, String program)
+    {
+        return program.endsWith(MASK) ? HoleSourcePatch.PLACE : slotOf(format);
     }
 
     /** @param slot the one of the program that is being loaded */

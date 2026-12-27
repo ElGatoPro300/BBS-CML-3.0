@@ -16,7 +16,6 @@ import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.ExtrudedForm;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
-import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatShellRoutes;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatContour;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatPass;
@@ -69,14 +68,6 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
     {
         return DeformedVaos.of(data, PieceReach.FORM, deform, null);
     }
-
-    /**
-     * What is done to the image in one draw.
-     *
-     * @param leavesOut whether the draw can leave out by itself what it loses
-     */
-    private record Shaped(BoneDeform deform, boolean leavesOut)
-    {}
 
     public ExtrudedFormRenderer(ExtrudedForm form)
     {
@@ -223,7 +214,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
 
             float[] uvXY = {0F, 0F, 1F, 0F, 0F, 1F, 1F, 1F};
             GeometryStream stream = FormUtilsClient.getProvider().getStream();
-            Shaped deform = new Shaped(stream == null ? null : stream.within(drawStack.peek().getPositionMatrix()), stream != null && stream.leavesOut());
+            BoneDeform deform = stream == null ? null : stream.within(drawStack.peek().getPositionMatrix());
             FlatMesh surface = FlatMesh.ofForm(drawStack, quadXY, uvXY, null);
 
             /* The contour of an Outline (Visual): the silhouette of the image in the middle plane, as the outline (Geometry) takes it, and the shells of that outline */
@@ -231,12 +222,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             {
                 Color silhouette = new Color().set(1F, 1F, 1F, opacity);
 
-                ModelOutlineRenderer.get().captureLayer(() ->
-                {
-                    RenderSystem.setShaderTexture(0, image.id);
-
-                    return OutlineFlatContour.quad(drawStack, surface, silhouette);
-                });
+                OutlineFlatContour.capture(drawStack, surface, silhouette, image.id);
                 OutlineFlatContour.captureShells(this.form, drawStack, surface, image, true);
             }
 
@@ -320,7 +306,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
     }
 
     /** The form once per pass of the colour effects; with none it is the one draw there always was. */
-    private void drawEffects(ColorPassPlan plan, ColorBounds bounds, Supplier<ShaderProgram> shader, ModelVAO data, Shaped deform, MatrixStack drawStack, Color tint, int light, int overlay)
+    private void drawEffects(ColorPassPlan plan, ColorBounds bounds, Supplier<ShaderProgram> shader, ModelVAO data, BoneDeform deform, MatrixStack drawStack, Color tint, int light, int overlay)
     {
         VanillaFormColorPass.run(plan, bounds, drawStack, tint, light, shader, (program, shade, illumination) ->
         {
@@ -329,20 +315,21 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             Supplier<ShaderProgram> used = effect == null ? shader : () -> effect;
             /* The one of the game for an image with no light has no room for the holes */
             Supplier<ShaderProgram> able = used.get() != null && used.get().getFormat() == VertexFormats.POSITION_TEXTURE_COLOR ? BBSShaders::getFlatImage : used;
-            ModelVAO holed = deform.leavesOut() && Holes.areSupportedBy(able.get()) ? DeformedVaos.holed(data, PieceReach.FORM, deform.deform()) : null;
+            ModelVAO holed = Holes.areSupportedBy(able.get()) ? DeformedVaos.holed(data, PieceReach.FORM, deform) : null;
 
-            this.drawModel(holed == null ? used : able, holed == null ? shown(data, deform.deform()) : holed, drawStack, shade.r, shade.g, shade.b, shade.a, illumination, overlay);
+            this.drawModel(holed == null ? used : able, holed == null ? shown(data, deform) : holed, drawStack, shade.r, shade.g, shade.b, shade.a, illumination, overlay);
         });
     }
 
     /** The glint of the modifier over the form: the geometry drawn again with the glint program, limited by the alpha of the image. */
-    private void drawGlint(GlintTable glint, float opacity, ModelVAO data, Shaped deform, MatrixStack drawStack, int maskTexture, int light, int overlay)
+    private void drawGlint(GlintTable glint, float opacity, ModelVAO data, BoneDeform deform, MatrixStack drawStack, int maskTexture, int light, int overlay)
     {
         GlintModelPass.supportingFormUv(() -> GlintModelPass.render(glint, opacity, GlintFamily.ENTITY, null, drawStack, maskTexture, light, (program, tint, illumination) ->
         {
             GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
 
-            ModelVAO shown = shown(data, deform.deform());
+            ModelVAO holed = !GlintModelPass.isFormUv() && Holes.areSupportedBy(program.get()) ? DeformedVaos.holed(data, PieceReach.FORM, deform) : null;
+            ModelVAO shown = holed == null ? shown(data, deform) : holed;
 
             gameRenderer.getLightmapTextureManager().enable();
             ModelVAORenderer.render(program.get(), GlintModelPass.isFormUv() ? shown.formUv() : shown, drawStack, 1F, 1F, 1F, 1F, illumination, overlay);

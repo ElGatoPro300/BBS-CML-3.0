@@ -209,7 +209,7 @@ public final class FluidMeshRenderer
             GeometryStream stream = FormUtilsClient.getProvider().getStream();
             BoneDeform deform = stream == null ? null : stream.within(stack.peek().getPositionMatrix());
 
-            SheetPicture picture = deform != null && stream.leavesOut() && Holes.areSupportedBy(program) ? pictureOf(surface, deform, stream.pictures()) : null;
+            SheetPicture picture = deform != null && Holes.areSupportedBy(program) ? pictureOf(surface, deform, stream.pictures()) : null;
 
             if (deform == null)
             {

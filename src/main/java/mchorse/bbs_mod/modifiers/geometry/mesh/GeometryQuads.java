@@ -105,10 +105,15 @@ public final class GeometryQuads
 
             this.holed = holed;
             this.run = run;
-            this.shape = holed.shape() == null || !holed.shape().moves() ? null : new Run(holed.shape(), null);
+            this.shape = holed.shape() == null || !holed.shape().moves() ? null : new Run(holed.shape(), run.shell);
             this.wide = wide;
             this.box = HoleBox.of(body, MARGIN * (float) Math.pow(WIDER, wide));
             this.key = new GeometryKey().add(holed.order().key()).add(wide);
+
+            if (run.shell != null)
+            {
+                this.key.add(run.shell.key(run.deform));
+            }
 
             /* It is another one with each angle of a joint, and then the same place is another one with the joint straight */
             for (double side : new double[] {body.x, body.y, body.z, body.w, body.h, body.d})
@@ -141,7 +146,9 @@ public final class GeometryQuads
 
             for (int corner : CORNERS)
             {
-                if (!this.order().isIn(this.box, place.set(this.run.positions[corner * 3], this.run.positions[corner * 3 + 1], this.run.positions[corner * 3 + 2])))
+                place.set(this.run.positions[corner * 3], this.run.positions[corner * 3 + 1], this.run.positions[corner * 3 + 2]);
+
+                if (!this.order().isIn(this.box, this.run.shell == null ? place : this.run.shell.inside(place)))
                 {
                     return false;
                 }
@@ -177,7 +184,7 @@ public final class GeometryQuads
         /** @return the blocks of the quad that was set, in the order they are left out */
         public HolePicture picture()
         {
-            return HolePicture.of(new GeometryMesh(GeometryQuads.this.topology, this.run.positions, this.run.normals, this.run.uvs, true), this.order(), 1, this.box);
+            return HolePicture.of(new GeometryMesh(GeometryQuads.this.topology, this.run.positions, this.run.normals, this.run.uvs, true), this.order(), 1, this.box, this.run.shell);
         }
 
         /** Gives the quad that was set as its shape leaves it, whole. */
@@ -250,7 +257,7 @@ public final class GeometryQuads
         {
             HoledFaces holed = HoledFaces.ofBent(this.deform);
 
-            return holed == null || this.shell != null ? null : new Apart(holed, this, 0);
+            return holed == null ? null : new Apart(holed, this, 0);
         }
 
         private void note(Quad quad)

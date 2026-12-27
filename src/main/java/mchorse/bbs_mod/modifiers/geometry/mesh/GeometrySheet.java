@@ -44,6 +44,8 @@ public final class GeometrySheet
     private GeometrySheet before;
     /** What its cells are left out by, or {@code null}. */
     private SheetBlocks blocks;
+    /** What who draws it has to leave out, or {@code null}. */
+    private SheetPicture picture;
 
     /** Takes what a quad of the plane is now, one quad at a time. */
     @FunctionalInterface
@@ -647,7 +649,35 @@ public final class GeometrySheet
             away[i] += this.normals[i] * distance;
         }
 
-        return new GeometrySheet(this.xs, this.ys, away, this.normals, this.kept, this.stretchX, this.stretchY);
+        return new GeometrySheet(this.xs, this.ys, away, this.normals, this.kept, this.stretchX, this.stretchY).with(this.picture);
+    }
+
+    private GeometrySheet with(SheetPicture picture)
+    {
+        this.picture = picture;
+
+        return this;
+    }
+
+    /** @return the same with something that has to be left out by who draws it */
+    public GeometrySheet holed(SheetPicture picture)
+    {
+        return new GeometrySheet(this.xs, this.ys, this.points, this.normals, this.kept, this.stretchX, this.stretchY).with(picture);
+    }
+
+    /** What who draws it has to leave out, or {@code null}. */
+    public SheetPicture picture()
+    {
+        return this.picture;
+    }
+
+    /**
+     * @param other for one with nothing to leave out
+     * @return where a place of the plane is on the picture of the holes. What is out of the plane is where its edge is
+     */
+    public int spot(float x, float y, int other)
+    {
+        return this.picture == null ? other : this.picture.spot(x, y);
     }
 
     /** Where a place of the plane is, and where the surface looks there. */

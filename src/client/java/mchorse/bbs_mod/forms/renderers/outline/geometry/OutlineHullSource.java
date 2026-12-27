@@ -3,11 +3,14 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.bobj.BOBJMeshPart;
 import mchorse.bbs_mod.bobj.BOBJSkinning;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
+import mchorse.bbs_mod.cubic.render.vao.SkinnedHoleDraw;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedCut;
+import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedHoles;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedMesh;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.utils.pose.BoneTextureRanges;
@@ -18,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * The mesh the hull of a skinned model ({@link OutlineBobjHull}) goes around. An imported scene has a mesh for each material, and each one has matrices of its own: they are joined into one, as
@@ -39,6 +43,8 @@ final class OutlineHullSource
         private final float[] normals;
         /** The mesh for the geometry modifiers that move its points. */
         private SkinnedMesh skin;
+        /** What it loses in the last pose, or {@code null}. */
+        private SkinnedHoleDraw holes;
         /** Which bones turn the triangles of the mesh inside out in the file, or {@code null} when none does. */
         private final boolean[] mirrored;
 
@@ -75,6 +81,7 @@ final class OutlineHullSource
         {
             this.skinning.updatePose(this.part.armature().matrices, shapes);
             this.skinning.deform(this.positions, this.normals);
+            this.holes = null;
 
             if (deforms == null || body == null)
             {
@@ -83,15 +90,28 @@ final class OutlineHullSource
 
             this.skin = this.skin == null ? body.createSkin(this.lit) : this.skin;
 
+            SkinnedHoles.Told told = body.tell(deforms);
+
+            if (told != null)
+            {
+                SkinnedMesh.Shape shape = body.shaped(this.skin, deforms, told, shapes, this.positions, this.normals);
+
+                this.holes = new SkinnedHoleDraw(told, shape.cut());
+
+                return shape;
+            }
+
             /* As the body does it, so both are cut alike and lose the same blocks */
             return body.deform(this.skin, deforms, shapes, this.positions, this.normals);
         }
     }
 
     /**
+     * @param holes what each mesh loses when it is drawn ({@code null} for one that loses nothing), or {@code null} when none does
+     * @param counts how many vertices each mesh has
      * @param cuts how the faces of each mesh are cut ({@code null} for one that is not), or {@code null} when none is
      */
-    record Posed(float[] positions, float[] normals, boolean[] kept, List<SkinnedCut> cuts)
+    record Posed(float[] positions, float[] normals, boolean[] kept, List<SkinnedHoleDraw> holes, int[] counts, List<SkinnedCut> cuts)
     {}
 
     private final BOBJModel model;
@@ -110,6 +130,8 @@ final class OutlineHullSource
     private final Matrix4f[] nodes;
     private int shapeVersion;
     private GeometryKey deformKey;
+    /** Whether what it loses is left out when it is drawn, which goes with the programs there are. */
+    private boolean apart;
 
     OutlineHullSource(BOBJModel model)
     {
@@ -176,13 +198,15 @@ final class OutlineHullSource
     {
         int version = this.model.shapeMeshes(keys);
         GeometryKey key = SkinnedMesh.key(this.model.getArmature().deforms());
+        boolean apart = key != null && Holes.areSupportedByBlocks();
 
         this.model.getArmature().setupMatrices();
 
-        boolean changed = this.tracker.updatePose(this.followed()) | version != this.shapeVersion | !Objects.equals(this.deformKey, key);
+        boolean changed = this.tracker.updatePose(this.followed()) | version != this.shapeVersion | !Objects.equals(this.deformKey, key) | this.apart != apart;
 
         this.shapeVersion = version;
         this.deformKey = key;
+        this.apart = apart;
 
         return changed;
     }
@@ -225,12 +249,15 @@ final class OutlineHullSource
 
         List<SkinnedCut> cuts = posed.stream().allMatch((shape) -> shape.cut() == null) ? null : Arrays.asList(posed.stream().map(SkinnedMesh.Shape::cut).toArray(SkinnedCut[]::new));
 
+        List<SkinnedHoleDraw> holes = this.meshes.stream().allMatch((mesh) -> mesh.holes == null) ? null : this.meshes.stream().map((mesh) -> mesh.holes).collect(Collectors.toList());
+        int[] counts = posed.stream().mapToInt((shape) -> shape.positions().length / 3).toArray();
+
         if (!this.joined)
         {
-            return new Posed(posed.getFirst().positions(), posed.getFirst().normals(), posed.getFirst().kept(), cuts);
+            return new Posed(posed.getFirst().positions(), posed.getFirst().normals(), posed.getFirst().kept(), holes, counts, cuts);
         }
 
-        return new Posed(join(posed.stream().map(SkinnedMesh.Shape::positions).toList()), join(posed.stream().map(SkinnedMesh.Shape::normals).toList()), this.kept(posed), cuts);
+        return new Posed(join(posed.stream().map(SkinnedMesh.Shape::positions).toList()), join(posed.stream().map(SkinnedMesh.Shape::normals).toList()), this.kept(posed), holes, counts, cuts);
     }
 
     /** Whether each triangle of all the meshes is drawn, or {@code null} when all of them are. */

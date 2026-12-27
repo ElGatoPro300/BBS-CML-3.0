@@ -40,12 +40,14 @@ public class ShaderProgramHolesMixin
     )
     private ShaderStage bbs$loadWithHoles(ResourceFactory factory, ShaderStage.Type type, String name, Operation<ShaderStage> original)
     {
-        String slot = this.bbs$whole ? null : HoleSources.slotOf(this.format);
+        String slot = this.bbs$whole ? null : HoleSources.slotOf(this.format, name);
 
         if (slot == null)
         {
             return original.call(factory, type, name);
         }
+
+        HoleSources.look();
 
         try
         {

@@ -687,7 +687,11 @@ public class ModelVAO implements IModelVAO
 
         GL30.glBindVertexArray(vao);
 
-        boolean holed = vao == this.vao && this.holes != null;
+        boolean holed = this.holes != null && this.holes.areDrawn();
+        int slot = holed ? Holes.slotOf(this.holes.program()) : -1;
+
+        /* The other layout has the light where this one has the overlay */
+        holed &= vao == this.vao || slot != Attributes.OVERLAY_UV;
 
         if (vao == this.vao)
         {
@@ -712,12 +716,12 @@ public class ModelVAO implements IModelVAO
 
         if (holed)
         {
-            /* The place on the picture takes the one of the overlay, which goes to the program by itself */
+            /* The place on the picture usually takes the one of the overlay, which goes to the program by itself */
             int previous = GL30.glGetInteger(GL30.GL_ARRAY_BUFFER_BINDING);
 
             GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.spotBuffer);
-            GL30.glVertexAttribIPointer(Attributes.OVERLAY_UV, 2, GL30.GL_SHORT, 0, 0);
-            GL30.glEnableVertexAttribArray(Attributes.OVERLAY_UV);
+            GL30.glVertexAttribIPointer(slot, 2, GL30.GL_UNSIGNED_SHORT, 0, 0);
+            GL30.glEnableVertexAttribArray(slot);
             GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, previous);
         }
 
@@ -728,7 +732,7 @@ public class ModelVAO implements IModelVAO
 
         if (holed)
         {
-            GL30.glDisableVertexAttribArray(Attributes.OVERLAY_UV);
+            GL30.glDisableVertexAttribArray(slot);
         }
 
         GL30.glBindVertexArray(0);

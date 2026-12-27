@@ -2,7 +2,6 @@ package mchorse.bbs_mod.forms.renderers.model;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
-import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
 import mchorse.bbs_mod.cubic.data.model.Model;
@@ -155,8 +154,7 @@ public final class ModelFormDrawPipeline
                     this.equipmentPass.measure(context.entity, model, bone, context.ui, context.getTransition(), out);
                 }
             },
-            context.skipBodyParts ? (bone, out) -> {} : bodyParts,
-            Holes.canBeApart(this.form)
+            context.skipBodyParts ? (bone, out) -> {} : bodyParts
         );
     }
 

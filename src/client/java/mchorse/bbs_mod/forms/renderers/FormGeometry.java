@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.ModifierFrameTables;
@@ -212,7 +211,7 @@ public class FormGeometry
             this.quads = new GeometryQuads(PieceReach.FORM, mostParts);
         }
 
-        this.stream = GeometryStream.of(this.quads, faces, new Matrix4f(root).mul(whole.drawn()), Holes.canBeApart(this.form));
+        this.stream = GeometryStream.of(this.quads, faces, new Matrix4f(root).mul(whole.drawn()));
         this.surface = null;
 
         return this.stream;

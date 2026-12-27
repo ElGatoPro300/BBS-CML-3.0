@@ -16,7 +16,6 @@ import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
@@ -181,7 +180,8 @@ final class OutlineMobGlint
                         /* The glint limits itself to the opaque texels of the texture the shells of this group were drawn with */
                         RenderSystem.setShaderTexture(1, group.getKey().texture());
 
-                        draw(program, scope.build(group.getValue(), grow, keep, false, true), r, g, b, flat[3], light);
+                        /* The one of the game has no room for the holes */
+                        draw(program, scope.build(group.getValue(), grow, keep, false, true, program.getFormat() != VertexFormats.POSITION_TEXTURE), r, g, b, flat[3], light);
                     }
                 }
             }
@@ -238,26 +238,23 @@ final class OutlineMobGlint
                     for (OutlineMobCuboid.FlatFace face : cuboid.flat)
                     {
                         Matrix4f matrix = cuboid.flatMatrix(face);
-                        FlatMesh surface = cuboid.surface(face);
+                        /* The one of the game has no room for the holes */
+                        FlatMesh surface = program.getFormat() == VertexFormats.POSITION_TEXTURE ? cuboid.surface(face).cut() : cuboid.surface(face);
                         OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, surface, grow, OutlineMobWalls.isRing(surface, alpha));
                         float uvPerBlock = 16F / Math.max(1, image.width);
-                        float[][] mesh = OutlineMobWalls.sheetMesh(matrix, surface.sheet(), shape.rects(), OutlineMobShells.SLAB, uvPerBlock);
-                        int count = mesh[0].length / 3;
+                        OutlineMobShells.Scope.Mesh mesh = OutlineMobWalls.sheetMesh(matrix, surface.sheet(), shape.rects(), OutlineMobShells.SLAB, uvPerBlock);
 
                         /* Each layer of the sheet is seen from its inside only, as the color is: with culling on, so the glint shows on both sides without the layers
                          * fighting each other */
                         RenderSystem.enableCull();
                         RenderSystem.setShaderTexture(1, white);
-                        draw(program, new OutlineMobShells.Scope.Mesh(mesh[0], mesh[2], mesh[1], new int[count], null, count), r, g, b, flat[3], light);
+                        draw(program, mesh, r, g, b, flat[3], light);
                         RenderSystem.disableCull();
 
                         /* The walls along the boundary (the option of the modifier): they are the large faces of the outline, and the glint covers them too */
                         if (style.walls())
                         {
-                            float[][] walls = OutlineMobWalls.wallMesh(matrix, surface.sheet(), shape.segments(), surface.growZ(grow), uvPerBlock);
-                            int vertices = walls[0].length / 3;
-
-                            draw(program, new OutlineMobShells.Scope.Mesh(walls[0], walls[2], walls[1], new int[vertices], null, vertices), r, g, b, flat[3], light);
+                            draw(program, OutlineMobWalls.wallMesh(matrix, surface.sheet(), shape.segments(), surface.growZ(grow), uvPerBlock), r, g, b, flat[3], light);
                         }
                     }
 
@@ -288,7 +285,7 @@ final class OutlineMobGlint
                 builder.vertex(mesh.drawn()[i * 3], mesh.drawn()[i * 3 + 1], mesh.drawn()[i * 3 + 2])
                     .color(r, g, b, a)
                     .texture(mesh.uvs()[i * 2], mesh.uvs()[i * 2 + 1])
-                    .overlay(OverlayTexture.DEFAULT_UV)
+                    .overlay(ShellHoles.overlayOf(mesh.holes(), i))
                     .light(light)
                     .normal(mesh.normals()[i * 3], mesh.normals()[i * 3 + 1], mesh.normals()[i * 3 + 2]);
             }
@@ -312,7 +309,7 @@ final class OutlineMobGlint
         {
             /* A framebuffer form being filled: the effect programs write (or darken) its second attachment and keep the alpha of the buffer (see FramebufferEmission) */
             FramebufferEmission.onProgram(program);
-            BufferRenderer.drawWithGlobalProgram(built);
+            ShellHoles.during(mesh.holes(), program, () -> BufferRenderer.drawWithGlobalProgram(built));
             FramebufferEmission.afterDraw();
         }
         finally

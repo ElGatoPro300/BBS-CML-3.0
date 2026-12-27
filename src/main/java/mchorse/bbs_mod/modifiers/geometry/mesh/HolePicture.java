@@ -39,28 +39,57 @@ public final class HolePicture
     private final HoleBox box;
     /** For each face, where its tile is, without the border, and how many blocks it has: four numbers. */
     private final int[] tiles;
-    /** The block of each texel, or -1, for one with groups; {@code null} for the others. */
+    /** The block of each texel, or -1, to write another one with the same tiles; {@code null} when nobody is going to. */
     private final int[] blocks;
+    /** What the tiles of the faces of a mesh go by, or {@code null}. */
+    private Layout layout;
+
+    /** @param along the blocks along each edge */
+    private record Layout(CutMesh cut, int quads, int[] along)
+    {
+        private boolean isOf(CutMesh cut, int quads, int[] along)
+        {
+            return this.cut == cut && this.quads == quads && Arrays.equals(this.along, along);
+        }
+    }
 
     /**
      * The blocks of the faces, as each cell of them needs it.
      *
      * @param singles the blocks that are a face by themselves, after the other ones
+     * @param kept    whether the block of each texel is remembered
      */
-    private record Cells(CutMesh cut, int[] first, int[] blocks, float[] orders, Vector3f[] places, HoleBox box, int[] singles, boolean grouped)
+    private record Cells(CutMesh cut, int[] first, int[] blocks, float[] orders, Vector3f[] places, HoleBox box, int[] singles, boolean grouped, boolean kept)
     {}
 
     /**
      * @param mesh  the faces with the joint of their bone straight
      * @param quads how many quads the faces were made of, for a tile for each one; 0 for one for each face
      * @param box   the one the places of the blocks are told in, always; {@code null} for the one around them, and only when they have to be known
+     * @param shell where the faces are around their bone, whose blocks they go by, or {@code null} when they are its own
      * @return {@code null} when there are too many for a picture
      */
-    static HolePicture of(GeometryMesh mesh, HoleOrder order, int quads, HoleBox box)
+    static HolePicture of(GeometryMesh mesh, HoleOrder order, int quads, HoleBox box, ShellSpace shell)
     {
-        int[] along = mesh.edges().stream().mapToInt((edge) -> Math.min(order.blocks(edge), mesh.mostParts())).toArray();
+        return of(mesh, order, quads, box, shell, null, false);
+    }
+
+    /**
+     * The same with a tile for each face, for a mesh that has them again and again: usually only the order is not the same, and the tiles are.
+     *
+     * @param last another one of the same mesh, or {@code null}
+     */
+    static HolePicture again(GeometryMesh mesh, HoleOrder order, ShellSpace shell, HolePicture last)
+    {
+        return of(mesh, order, 0, null, shell, last, true);
+    }
+
+    /** @param kept whether another one is going to be made from it, which takes some memory */
+    private static HolePicture of(GeometryMesh mesh, HoleOrder order, int quads, HoleBox box, ShellSpace shell, HolePicture last, boolean kept)
+    {
+        int[] along = mesh.edges().stream().mapToInt((edge) -> Math.min(order.blocks(shell == null ? edge : shell.inside(edge)), mesh.mostParts())).toArray();
         CutRest rest = mesh.cut(Arrays.stream(along).map((each) -> GeometryDriver.partsOf(1, each, mesh.mostParts())).toArray(), false);
-        CutBlocks blocks = rest.blocks(along);
+        CutBlocks blocks = shell == null ? rest.blocks(along) : CutBlocks.of(mesh, rest.cut(), along, shell);
         float[] orders = new float[blocks.all().size()];
         Vector3f[] places = box != null || order.isPlaced() ? new Vector3f[orders.length] : null;
 
@@ -74,7 +103,25 @@ public final class HolePicture
             }
         }
 
-        return of(new Cells(rest.cut(), quads > 0 ? rest.quads(quads) : rest.cut().faceStarts(), blocks.ofCell(), orders, places, box == null ? HoleBox.around(places) : box, new int[0], false));
+        HoleBox around = box == null ? HoleBox.around(places) : box;
+
+        if (last != null && last.layout != null && last.layout.isOf(rest.cut(), quads, along))
+        {
+            HolePicture picture = last.with(orders, places, around);
+
+            picture.layout = last.layout;
+
+            return picture;
+        }
+
+        HolePicture picture = of(new Cells(rest.cut(), quads > 0 ? rest.quads(quads) : rest.cut().faceStarts(), blocks.ofCell(), orders, places, around, new int[0], false, kept));
+
+        if (picture != null && kept)
+        {
+            picture.layout = new Layout(rest.cut(), quads, along);
+        }
+
+        return picture;
     }
 
     /**
@@ -88,7 +135,7 @@ public final class HolePicture
      */
     static HolePicture ofGroups(CutMesh cut, int[] first, int[] blocks, int[] singles, float[] orders, Vector3f[] parts)
     {
-        return of(new Cells(cut, first, blocks, orders, parts, new HoleBox(new Vector3f(), new Vector3f(1F)), singles, true));
+        return of(new Cells(cut, first, blocks, orders, parts, new HoleBox(new Vector3f(), new Vector3f(1F)), singles, true, true));
     }
 
     /** What is added to a spot for a vertex to be of a group. */
@@ -249,12 +296,11 @@ public final class HolePicture
 
     private HolePicture(Cells all, int[] tiles, int width, int height)
     {
-        this(width, height, all.places() != null, all.box(), tiles, all.grouped() ? new int[width * height] : null);
+        this(width, height, all.places() != null, all.box(), tiles, all.kept() ? new int[width * height] : null);
 
-        if (this.blocks != null)
-        {
-            Arrays.fill(this.blocks, -1);
-        }
+        int[] blocks = all.kept() ? this.blocks : new int[width * height];
+
+        Arrays.fill(blocks, -1);
 
         for (int face = 0; face < all.first().length - 1; face++)
         {
@@ -271,54 +317,43 @@ public final class HolePicture
                     float t = (Math.max(0, Math.min(down - 1, y)) + 0.5F) / down;
                     int cell = cellAt(all.cut(), all.first()[face], all.first()[face + 1], s, t);
 
-                    this.put((top + y) * width + left + x, all.orders(), all.places(), cell < 0 ? -1 : all.blocks()[cell]);
+                    blocks[(top + y) * width + left + x] = cell < 0 ? -1 : all.blocks()[cell];
                 }
             }
         }
 
         for (int i = 0, at = (all.first().length - 1) * 4; i < all.singles().length; i++, at += 4)
         {
-            this.put(tiles[at + 1] * width + tiles[at], all.orders(), all.places(), all.singles()[i]);
+            blocks[tiles[at + 1] * width + tiles[at]] = all.singles()[i];
         }
 
-        if (this.blocks != null)
-        {
-            this.writeAll(all.orders(), all.places());
-        }
+        this.writeAll(blocks, all.orders(), all.places());
     }
 
     /**
      * @param orders as in {@link #ofGroups}
      * @param parts  the same
-     * @return one with the same tiles for blocks that go in another order. Only for one with groups
+     * @return one with groups with the same tiles, for blocks that go in another order
      */
     HolePicture with(float[] orders, Vector3f[] parts)
     {
-        HolePicture picture = new HolePicture(this.width, this.height, parts != null, this.box, this.tiles, this.blocks);
+        return this.with(orders, parts, this.box);
+    }
 
-        picture.writeAll(orders, parts);
+    private HolePicture with(float[] orders, Vector3f[] parts, HoleBox box)
+    {
+        HolePicture picture = new HolePicture(this.width, this.height, parts != null, box, this.tiles, this.blocks);
+
+        picture.writeAll(this.blocks, orders, parts);
 
         return picture;
     }
 
-    private void writeAll(float[] orders, Vector3f[] places)
+    private void writeAll(int[] blocks, float[] orders, Vector3f[] places)
     {
-        for (int texel = 0; texel < this.blocks.length; texel++)
+        for (int texel = 0; texel < blocks.length; texel++)
         {
-            this.write(texel * this.channels, orders, places, this.blocks[texel]);
-        }
-    }
-
-    /** One with groups is written when it is known which block is on each texel. */
-    private void put(int texel, float[] orders, Vector3f[] places, int block)
-    {
-        if (this.blocks == null)
-        {
-            this.write(texel * this.channels, orders, places, block);
-        }
-        else
-        {
-            this.blocks[texel] = block;
+            this.write(texel * this.channels, orders, places, blocks[texel]);
         }
     }
 

@@ -9,13 +9,21 @@ import org.lwjgl.opengl.GL20;
  */
 public final class SpareTextureUnit implements AutoCloseable
 {
+    /** How many there are; the graphics card is asked once. */
+    private static int units;
+
     private final int unit;
     private final int previousBinding;
 
     /** @param below how many units under the last one it goes */
     public SpareTextureUnit(int texture, int below)
     {
-        this.unit = Math.max(1, Math.min(GL11.glGetInteger(GL20.GL_MAX_TEXTURE_IMAGE_UNITS), 32) - 1 - below);
+        if (units == 0)
+        {
+            units = Math.min(GL11.glGetInteger(GL20.GL_MAX_TEXTURE_IMAGE_UNITS), 32);
+        }
+
+        this.unit = Math.max(1, units - 1 - below);
 
         int previousActive = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
 

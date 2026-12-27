@@ -57,11 +57,20 @@ public final class DeformedVaos
     /**
      * @param deform what is done to the limb, or {@code null}
      * @param shell  where the VAO is, around the limb as it is posed, or {@code null} when it is the limb itself
-     * @return the VAO as it goes around the limb now: itself when nothing is asked of the faces of the limb, or when it does not keep its data
+     * @return the VAO as it goes around the limb now: itself when nothing is asked of the faces of the limb, or when it does not keep its data. A shell has what it loses apart, for the program that
+     *         draws it to leave it out, when that is possible
      */
     public static ModelVAO of(ModelVAO vao, String bone, BoneDeform deform, ShellSpace shell)
     {
-        return vao == null || vao.getData() == null || deform == null ? vao : vao.getDeformed().get(bone, deform, shell);
+        if (vao == null || vao.getData() == null || deform == null)
+        {
+            return vao;
+        }
+
+        HoledFaces holed = shell == null || !Holes.areSupportedByBlocks() ? null : HoledFaces.ofBent(deform);
+        ModelVAO apart = holed == null ? null : vao.getDeformed().getHoled(bone, holed, shell, shell.key(deform));
+
+        return apart == null ? vao.getDeformed().get(bone, deform, shell) : apart;
     }
 
     /**
@@ -73,7 +82,7 @@ public final class DeformedVaos
     {
         HoledFaces holed = vao == null || vao.getData() == null ? null : HoledFaces.of(deform);
 
-        return holed == null ? null : vao.getDeformed().getHoled(bone, holed);
+        return holed == null ? null : vao.getDeformed().getHoled(bone, holed, null, null);
     }
 
     private static float[] reorder(float[] values, int[] order, int perTriangle)
@@ -105,7 +114,8 @@ public final class DeformedVaos
         this.source = source;
     }
 
-    private ModelVAO getHoled(String bone, HoledFaces holed)
+    /** @param around what the blocks of the shell depend on, or {@code null} with no shell */
+    private ModelVAO getHoled(String bone, HoledFaces holed, ShellSpace shell, GeometryKey around)
     {
         if (this.faces == null)
         {
@@ -113,7 +123,7 @@ public final class DeformedVaos
         }
 
         HoleOrder order = holed.order();
-        HolePicture picture = this.pictures.get(order.key(), () -> this.faces.picture(order, new Matrix4f()));
+        HolePicture picture = this.pictures.get(around == null ? order.key() : new GeometryKey().add(order.key()).add(around), (last) -> shell == null ? this.faces.picture(order, new Matrix4f(), last) : this.faces.picture(order, shell, last));
 
         if (picture == null)
         {
@@ -121,7 +131,7 @@ public final class DeformedVaos
         }
 
         BoneDeform deform = holed.shape() != null && holed.shape().moves() ? holed.shape() : null;
-        Shape shape = this.shapeOf(bone, deform, deform == null ? STILL : deform.key(), null);
+        Shape shape = this.shapeOf(bone, deform, deform == null ? STILL : deform.key(), shell);
 
         shape.vao.setHoles(new Holes(HoleTextures.of(picture), order.amounts(picture.box())), shape.mesh.spots().apply(picture));
 

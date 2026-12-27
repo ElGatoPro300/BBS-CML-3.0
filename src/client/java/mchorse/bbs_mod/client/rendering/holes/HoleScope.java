@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.client.rendering.holes;
 
+import mchorse.bbs_mod.cubic.render.vao.Attributes;
 import mchorse.bbs_mod.effects.color.render.SpareTextureUnit;
 import mchorse.bbs_mod.modifiers.geometry.mesh.HoleAmounts;
 
@@ -17,22 +18,25 @@ import java.util.WeakHashMap;
 public final class HoleScope implements AutoCloseable
 {
     private static final Map<ShaderProgram, Places> PLACES = new WeakHashMap<>();
+    /** The silhouette of the body and the mask of a glint go in the last two, and a program can have all of them. */
+    private static final int UNIT = 2;
+    private static final int KEPT = -1;
 
     private final Places places;
     private final int previousSampler;
     private final SpareTextureUnit unit;
 
     /** Where a program has what it needs, which is asked for in every draw; -1 for what it does not have. */
-    private record Places(int program, int sampler, int holes, int amounts, int ends, int rest)
+    private record Places(int program, int sampler, boolean shared, int holes, int amounts, int ends, int rest, int slot)
     {
         private static Places of(int program)
         {
             int own = GL20.glGetUniformLocation(program, HoleSourcePatch.SAMPLER);
 
             return new Places(
-                program, own >= 0 ? own : GL20.glGetUniformLocation(program, HoleSourcePatch.SHARED_SAMPLER), GL20.glGetUniformLocation(program, HoleSourcePatch.HOLES),
+                program, own >= 0 ? own : GL20.glGetUniformLocation(program, HoleSourcePatch.SHARED_SAMPLER), own < 0, GL20.glGetUniformLocation(program, HoleSourcePatch.HOLES),
                 GL20.glGetUniformLocation(program, HoleSourcePatch.AMOUNTS), GL20.glGetUniformLocation(program, HoleSourcePatch.ENDS),
-                GL20.glGetUniformLocation(program, HoleSourcePatch.REST)
+                GL20.glGetUniformLocation(program, HoleSourcePatch.REST), GL20.glGetAttribLocation(program, HoleSourcePatch.PLACE)
             );
         }
 
@@ -55,6 +59,20 @@ public final class HoleScope implements AutoCloseable
         return places;
     }
 
+    /** @return the attribute a program takes the place of a vertex from: one of its own, or the one of the overlay */
+    static int slotOf(ShaderProgram shader)
+    {
+        int slot = placesOf(shader).slot();
+
+        return slot >= 0 ? slot : Attributes.OVERLAY_UV;
+    }
+
+    /** @return whether the only texture there is for the holes has the silhouette of the body now */
+    static boolean isTaken(ShaderProgram shader)
+    {
+        return placesOf(shader).shared() && GL20.glGetUniformi(shader.getGlRef(), GL20.glGetUniformLocation(shader.getGlRef(), "bbsUseMask")) != 0;
+    }
+
     /** @return whether the program leaves out what falls on the holes */
     public static boolean supports(ShaderProgram shader)
     {
@@ -71,8 +89,9 @@ public final class HoleScope implements AutoCloseable
     HoleScope(ShaderProgram shader, int texture, List<HoleAmounts> amounts, int[] rests, boolean grouped)
     {
         this.places = placesOf(shader);
-        this.previousSampler = GL20.glGetUniformi(this.places.program(), this.places.sampler());
-        this.unit = new SpareTextureUnit(texture, 0);
+        /* The one that is only for the holes can stay as it is left */
+        this.previousSampler = this.places.shared() ? GL20.glGetUniformi(this.places.program(), this.places.sampler()) : KEPT;
+        this.unit = new SpareTextureUnit(texture, UNIT);
         this.set(this.unit.unit(), amounts, rests, grouped);
     }
 
@@ -84,7 +103,11 @@ public final class HoleScope implements AutoCloseable
         try
         {
             GL20.glUseProgram(this.places.program());
-            GL20.glUniform1i(this.places.sampler(), sampler);
+            if (sampler != KEPT)
+            {
+                GL20.glUniform1i(this.places.sampler(), sampler);
+            }
+
             GL20.glUniform1i(this.places.holes(), amounts == null ? 0 : grouped ? 2 : 1);
 
             if (amounts != null)

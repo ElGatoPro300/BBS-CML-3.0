@@ -1,6 +1,6 @@
 # The dissolve as pixels, in every form
 
-Looked into on 2026-12-27, asked by the user after section 57.12 of [smear-frames-and-motion-lines-blueprint.md](smear-frames-and-motion-lines-blueprint.md). **HM1 to HM5 are written** (sections 9 to 13); the rest is not. It replaces decision D-SF33 of that document.
+Looked into on 2026-12-27, asked by the user after section 57.12 of [smear-frames-and-motion-lines-blueprint.md](smear-frames-and-motion-lines-blueprint.md). **HM1 to HM6 are written** (sections 9 to 14); the rest is not. It replaces decision D-SF33 of that document.
 
 ## 1. What is asked
 
@@ -58,12 +58,12 @@ Milliseconds in each frame, only what the processor works out (the sending to th
 | Block grid | ✅ Pixels, with the same picture as a structure (HM3) | |
 | Cubic model | ✅ Pixels (HM2). In Simple nothing is worked out in a frame: the buffer at rest is drawn | |
 | Armor | ✅ Pixels, as an item (HM3) | |
-| Skinned model (BOBJ) | Cut into texels, and the skinning goes to the processor | The same. In Simple the skinning can stay in the graphics card, which today it cannot |
+| Skinned model (BOBJ) | ✅ Pixels (HM5). In Simple the skinning stays in the graphics card | |
 | Item, block, mob, what they hold | ✅ Pixels (HM3): a tile for each quad, found by where it is at rest | |
 | Billboard, image, video, framebuffer, extruded, fluid | ✅ Pixels (HM4): a picture for the sheet. On a face, with the order of the blocks under it | |
 | Label | ✅ Pixels (HM4): each letter is a quad as the ones of section 11, with its place in the light | |
-| Geometry outline | Its shells are cut as the form | The same picture, by the place of the limb each shell is in front of |
-| Visual outline | Made from what is drawn | Its mask program is one of the patched ones |
+| Geometry outline | ✅ Pixels (HM6): each shell goes by the blocks of the limb it is in front of | |
+| Visual outline | ✅ Pixels (HM6): its mask program takes the holes too | |
 
 **What does not change:** *Noise* (the ragged end) moves the points and is not a dissolve. The curve goes on cutting what its shape needs.
 
@@ -72,7 +72,7 @@ Milliseconds in each frame, only what the processor works out (the sending to th
 - **Better:** a keyed dissolve and the end of a smear cost what a smear without them does. Copies do not fill the memory.
 - **The same:** the look, block by block. The fixed dissolve of the copies of a model.
 - **Worse, a little:** in Simple a model with a fixed dissolve is drawn whole (59,000 vertices for `steve_bends_3d`, and 9,000 with its holes left out). That is what its copies with no dissolve cost today: about 2 ms for 16, by the speed measured in 57.9. The clear cubes of a skin can be left out of the buffer at rest (`SeenFaces`), which takes it down to 8,600 for any copy, dissolved or not.
-- **A texture more** in each program. Euphoria Patches with IRL-CAL has 17 already; a graphics card of today allows 32. The body mask and the holes can go together here (an outline of something that dissolves), so in HM6 they cannot share one, as they do since 57.12. A card with less has no holes in that pack.
+- **A texture more** in each program. Euphoria Patches with IRL-CAL has 17 already; a graphics card of today allows 32. The body mask and the holes can go together here (an outline of something that dissolves), so since HM6 each one has its own (section 14). A card with less has no holes in that pack.
 
 ## 6. Phases
 
@@ -85,8 +85,10 @@ Each one leaves the mod working: a form goes on with the old way until its phase
 | **HM3** ✅ | Armor, items, blocks, mobs and what is held: all that the game writes quad by quad |
 | **HM4** ✅ | Flat forms, extruded, fluid, labels and what is stuck to a limb |
 | **HM5** ✅ | Skinned models (section 13) |
-| **HM6** | Outlines, glints, colour effects and the inside of a framebuffer form |
+| **HM6** ✅ | Outlines, glints, colour effects and the inside of a framebuffer form (section 14) |
 | **HM7** | The old way is deleted, with the review of the limits, the guides and the checklist |
+
+**Before HM7:** what section 14 says is still cut.
 
 **What HM7 deletes:** `CutKept`, `CutRefine`, `SheetHoles`, `SmearCells`, the choosing in `GeometryDriver`, `CutRest` and `SkinnedCutter`, and the fallback of 57.12. The kept structures of 57.7 (`BakedStructure#cut`) went in HM1. `CutBlocks` and `BlockGrid` stay: they say which blocks a face has, once, when its picture is made.
 
@@ -140,7 +142,7 @@ Drawing it is as it was: 7 ms, and 6.4 with no dissolve. A picture takes 0.3 ms 
 - Complementary 5.10.1, with Euphoria Patches 1.11.7, and BSL 8.2.09: all their programs.
 - The jar has the hook on the right names, and the constructor of NeoForge 21.1 that does the work has the same two calls.
 
-**Limits that are left for their phase:** the end of a smear on a structure (HM2), the block grid (HM3), and an outline, a glint, a colour effect, a filter of blocks and a framebuffer form (HM6). There a structure is still cut.
+**Limits that are left for their phase:** the end of a smear on a structure (HM2), the block grid (HM3), and an outline, a glint, a colour effect, a filter of blocks and a framebuffer form (HM6). All of them are done.
 
 **To see in the game**
 
@@ -161,7 +163,7 @@ Drawing it is as it was: 7 ms, and 6.4 with no dissolve. A picture takes 0.3 ms 
 **The limbs.** `GroupShape#holed` goes with the pose to the draws that wait. `LimbMeshes` gives a limb with nothing left out (only what its skin does not show), and `ModelVAO` has the place of each vertex in the overlay while it is drawn.
 
 - The picture is of the limb **with its joint straight** (`GeometryMesh#picture`), so there is one for all the angles, and also for its shape keys. The pattern goes with the texture.
-- A limb takes it when nothing goes over the form: with a glint, an outline, an effect of the color or inside of a framebuffer form it is still cut, until HM6. The holes are the same ones.
+- A limb takes it when nothing goes over the form: with a glint, an outline, an effect of the color or inside of a framebuffer form it was still cut, until HM6 (section 14).
 
 **The armor went to HM3** (section 11): the game writes it quad by quad into a buffer that several limbs share, as the items and the mobs.
 
@@ -205,7 +207,7 @@ Armor, elytra, skulls, items, blocks, mobs and what they hold. The game gives th
 - **The block grid** goes through `BakedFaces#holed`, as a structure.
 - What is stuck to a limb asks for the faces as they are cut; that is only worked out when somebody asks.
 
-**When it is still cut:** with a glint, an outline or an effect of the color of a modifier, or inside of a framebuffer form (HM6); when a program does not take the holes; for a 17th group in one draw; and for a quad with more than 1020 texels of blocks along a side. The holes are the same ones.
+**When it is still cut:** in the glints section 14 says; when a program does not take the holes; for a 17th group in one draw; and for a quad with more than 1020 texels of blocks along a side. The holes are the same ones.
 
 16 copies of 12 limbs with a cube over each one (72 quads in each copy), milliseconds of the processor to write them, in a hidden window:
 
@@ -313,7 +315,7 @@ It holds for a BOBJ, the meshes of a scene and the armor an emoticon wears, as t
 
 **Mended while checking:** a face that is not quite flat is two triangles for the cut, along the other diagonal than the one of the file. The ones of the file were on neither, and all of them was gone. The tile is of the whole face.
 
-**When it is still cut:** what `Holes#canBeApart` says (a glint, an outline, an effect of the color, a framebuffer being filled: HM6), a program that does not take the holes, and a mesh with too many blocks for a picture of 1024 texels a side.
+**When it is still cut:** a program that does not take the holes, and a mesh with too many blocks for a picture of 1024 texels a side.
 
 `BOBJBoneBoxes` came out of `BOBJModelVAO`, which had 957 lines and has 767.
 
@@ -346,3 +348,75 @@ What is left in Curved is moving the points, which the dissolve does not change.
 - [ ] An image, an item and a tree on a limb of an emoticon that dissolves.
 - [ ] An emoticon stretched by a Smear with no dissolve: its light is as before.
 - [ ] Picking a limb in the editor while it dissolves.
+
+## 14. HM6 ✅: outlines, glints, colour effects and framebuffer forms, as it is in the code (2026-12-27)
+
+Until now a form was cut as soon as something went over it. Now nothing that goes over a form changes how it is drawn: `Holes#canBeApart` is gone, and so is all that asked it.
+
+**Colour effects, and what fills a framebuffer form.** They draw the same vertices again with a program of their own. All of those are patched, so it is enough to let them have the holes.
+
+**Glints.** The one of the mod has room for the holes. The one of the game does not: where it tests that its depth is the same as the one under it, it is written with the same shape. The mod draws it over cubic and skinned models too, and there it says the places by an attribute of its own.
+
+**The Visual outline.** Its mask program has the marks of the cubes in the overlay, so the places go in an attribute that is only for them (`bbsHolePlace`, at 15). `HoleSources#slotOf` says which one each program has.
+
+**The Geometry outline.** What goes around something loses the blocks of what it is in front of (`ShellSpace`), as before:
+
+| What | How |
+|---|---|
+| Cubic models, OBJ, items, blocks, structures | `DeformedVaos` makes the picture of a shell |
+| Mobs | Quad by quad, as their body, with up to 16 groups (`ShellHoles`) |
+| Skinned models | Each vertex of the hull was made from one of the mesh, so it is in the same place of the same picture (`OutlineHullHoles`) |
+| Flat forms, labels, sprites, flat parts of a mob | The sheet has its picture with it (`GeometrySheet#picture`), and all that is written on it asks it for the place |
+
+The silhouettes that hide an outline behind its body go the same way.
+
+**A picture that is made again and again** (two dissolves of another pattern, one of them at the end of a smear) keeps its tiles, and only the order is written: `HolePicture#again`.
+
+**The holes have a texture unit of their own**, apart from the mask of a body, in cards with 32 units or more. With less they share it, and then an outline that has both has no holes.
+
+**When it is still cut:**
+
+- The glint of the game where it does not test the same depth: see-through forms, structures, block grids, and the glint of an outline with a shader pack. The form under it is not cut, only the glint.
+- The background of a label with a shader pack (section 12).
+- What sections 11 and 13 say: a 17th group in one draw, and too many blocks for a picture.
+
+The holes are the same ones in all of them. **HM7 has to solve them** before the old way is deleted, or leave them whole.
+
+16 copies, milliseconds of the processor with the drawing, in a hidden window:
+
+| | Simple, cut | Simple, pixels | Curved, cut | Curved, pixels |
+|---|---|---|---|---|
+| `steve_bends_3d` with a glow, *Copy dissolve* | 7.1 | 8.9 | 21.1 | 18.3 |
+| The same, the end of the smear | 12.3 | 5.0 | 16.4 | 14.1 |
+| The same, both | 21.2 | 10.6 | 27.6 | 19.4 |
+| The same, two patterns | 11.7 | **16.3** | 16.5 | **26.1** |
+| Its outline, both | 13.9 | 7.8 | 26.2 | 22.7 |
+| Its outline, two patterns | 6.1 | 7.2 | 16.3 | **20.2** |
+| The outline of a mob, end | 20.1 | 4.5 | 73.3 | 55.7 |
+| The outline of a mob, both, joints bent | 24.4 | 5.7 | 86.2 | **110.6** |
+| **The outline of an image on a face, *Copy dissolve*** | **98.5** | **6.3** | **152.7** | **16.7** |
+| The outline of a label, end | 3.9 | 3.2 | 6.5 | 6.8 |
+
+*Two patterns* is dearer than before because what is gone is moved too, and each copy has a picture of its own. The outline of a mob in Curved with its joints bent is dearer for the first of those reasons.
+
+**Checked out of the game:**
+
+- The way of the cuts gives the very same numbers as before, bit by bit.
+- A cubic model with a glow and a glint, its outline and its mask, 96 drawings: from 1.1 to 2.5 % of the pixels show another surface, and none is painted in a hole.
+- The outline of three skinned models: 1.8 to 4.7 % with `steve`, 4.7 to 14 % with a made-up one of 40 bones, and 9 to 19 % with `steve_simple`. The holes are in the same places; what is different is mostly the edges of the blocks. The cut hull was pushed out from the corners of each block, and this one is from the ones of the face.
+- The outline of a mob: 1.4 to 5.4 % with 1 pixel of width, and up to 17 % with 4.
+- The outline of flat forms and labels, as a sheet with walls and as a box: 0.5 to 4.5 %, and up to 10 % on a face.
+- 56 programs of the game and the mod in both orders, and Complementary 5.10.1 with and without Euphoria Patches 1.11.7, now with its glint.
+
+**Not checked out of the game:** the renderers themselves (what each one hands to the outline and the glint), a filter of blocks, and a structure with an outline.
+
+**To see in the game,** with and without a shader pack:
+
+- [ ] An actor that dissolves with *Color*, a glow and *Enchant Glint*, in Simple and in Curved: no colour or glint in the holes. Then turning each one on and off: the holes stay.
+- [ ] The same with *Outline (Geometry)*, with several layers, with walls, with a gradient and luminous: the shells have the holes of the limb.
+- [ ] The same with *Outline (Visual)*, around the form and around every cube.
+- [ ] Each of them on an emoticon, a zombie with armor, an item, a block and a structure (with a filter of blocks too).
+- [ ] A billboard, an extruded image and a label with both outlines, and an image on the chest of the actor.
+- [ ] All of it inside of a framebuffer form.
+- [ ] A see-through enchanted armor and a see-through structure with a glint.
+- [ ] An outline that is hidden behind its body, in a group of forms.
