@@ -3,7 +3,7 @@ package mchorse.bbs_mod.modifiers.geometry.mesh;
 import org.joml.Vector3f;
 
 import java.util.Arrays;
-import java.util.function.Predicate;
+import java.util.List;
 
 /** The blocks of a face, over the grid it is cut into. When nobody says how many there are, each cell is one. Zero-UI. */
 final class BlockGrid
@@ -36,17 +36,18 @@ final class BlockGrid
     }
 
     /**
+     * Adds all of them, in their order.
+     *
      * @param index the face of the mesh this is the grid of
      * @param shell where the face is around its bone, or {@code null} when it is of the bone
      */
-    boolean[] choose(GeometryMesh mesh, int index, ShellSpace shell, Predicate<GeometryBlock> keeps)
+    void addTo(List<GeometryBlock> out, GeometryMesh mesh, int index, ShellSpace shell)
     {
         GeometryFace face = mesh.faces().get(index);
         String bone = mesh.bone(face.corners()[0]);
         Vector3f normal = normal(mesh, face);
-        boolean[] kept = new boolean[this.size()];
 
-        for (int i = 0; i < kept.length; i++)
+        for (int i = 0; i < this.size(); i++)
         {
             int row = i / this.columns;
             int column = i % this.columns;
@@ -58,10 +59,8 @@ final class BlockGrid
                 centre.fma(weights[corner], corner(mesh, face, corner));
             }
 
-            kept[i] = keeps.test(new GeometryBlock(bone, face.piece(), index, row, column, shell == null ? centre : shell.inside(centre), normal));
+            out.add(new GeometryBlock(bone, face.piece(), index, row, column, shell == null ? centre : shell.inside(centre), normal));
         }
-
-        return kept;
     }
 
     /** @return how much of each corner of the face the middle of a block is, in as many numbers as the face has corners */

@@ -29,15 +29,34 @@ public final class BakedFaces
     private final List<BakedBuffer> buffers;
     private final GeometryQuadMesh mesh;
     private GeometryQuadMesh.Run last;
-    private Moved moved;
+    /** What the last runs left, from the one used last to the one used longest ago. */
+    private final List<Kept> kept = new ArrayList<>();
+    /** From the one used last to the one used longest ago. */
+    private final List<Whole> wholes = new ArrayList<>();
 
     /**
      * The buffers as they are drawn.
      *
      * @param starts the first vertex each quad of a buffer has now, and the end of the last one
      */
-    public record Moved(List<BakedBuffer> buffers, List<int[]> starts)
+    public static final class Moved
     {
+        private final List<BakedBuffer> buffers;
+        private final List<int[]> starts;
+        /** The structure as if it was baked like this, once somebody asks for it ({@link BakedStructure#cut}). */
+        BakedStructure.Cut cut;
+
+        private Moved(List<BakedBuffer> buffers, List<int[]> starts)
+        {
+            this.buffers = buffers;
+            this.starts = starts;
+        }
+
+        public List<BakedBuffer> buffers()
+        {
+            return this.buffers;
+        }
+
         /** @return the first vertex of what was the quad of a vertex */
         int startOf(int buffer, int vertex)
         {
@@ -63,7 +82,19 @@ public final class BakedFaces
         }
     }
 
-    /** Writes what is left of the quads of a buffer, which grows as they are cut. */
+    /**
+     * The buffers with all their cells where they are at rest. Only that changes from one pose to another, and which ones are left out, so a pose copies them.
+     *
+     * @param cut   what the quads are cut into
+     * @param first the first vertex of each cell in its buffer, and after them the end of the last one; two cells have the same when the first of them has no area
+     */
+    private record Whole(Object cut, List<BakedBuffer> buffers, List<int[]> first)
+    {}
+
+    private record Kept(GeometryQuadMesh.Run run, Moved moved)
+    {}
+
+    /** Writes the cells of the quads of a buffer, which grows as they are cut. */
     private static final class Writer implements QuadSink
     {
         private final ByteBuffer source;
@@ -75,14 +106,6 @@ public final class BakedFaces
         {
             this.source = source.data();
             this.data = allocate(source.vertexCount());
-        }
-
-        /** @param last what the source was cut into, when it is cut alike now: the rest of each vertex is in it already */
-        private Writer(BakedBuffer source, BakedBuffer last)
-        {
-            this.source = source.data();
-            this.data = allocate(last.vertexCount());
-            this.data.put(0, last.data(), 0, last.vertexCount() * BakedBuffer.STRIDE);
         }
 
         private static ByteBuffer allocate(int vertices)
@@ -103,7 +126,7 @@ public final class BakedFaces
 
             int at = this.count * BakedBuffer.STRIDE;
 
-            this.place(at, x, y, z, normalX, normalY, normalZ);
+            place(this.data, at, x, y, z, normalX, normalY, normalZ);
             this.count += 1;
 
             for (int offset = COLOR; offset < COLOR + 4; offset++)
@@ -143,19 +166,13 @@ public final class BakedFaces
             }
         }
 
-        /** The same for a corner that has everything else. */
-        private void move(float x, float y, float z, float normalX, float normalY, float normalZ, float[] weights)
+        /** Where a corner is, in a vertex that has everything else. */
+        private static void place(ByteBuffer data, int at, float x, float y, float z, float normalX, float normalY, float normalZ)
         {
-            this.place(this.count * BakedBuffer.STRIDE, x, y, z, normalX, normalY, normalZ);
-            this.count += 1;
-        }
-
-        private void place(int at, float x, float y, float z, float normalX, float normalY, float normalZ)
-        {
-            this.data.putFloat(at, x).putFloat(at + 4, y).putFloat(at + 8, z);
-            this.data.put(at + NORMAL, (byte) Math.round(normalX * NORMAL_SIZE));
-            this.data.put(at + NORMAL + 1, (byte) Math.round(normalY * NORMAL_SIZE));
-            this.data.put(at + NORMAL + 2, (byte) Math.round(normalZ * NORMAL_SIZE));
+            data.putFloat(at, x).putFloat(at + 4, y).putFloat(at + 8, z);
+            data.put(at + NORMAL, (byte) Math.round(normalX * NORMAL_SIZE));
+            data.put(at + NORMAL + 1, (byte) Math.round(normalY * NORMAL_SIZE));
+            data.put(at + NORMAL + 2, (byte) Math.round(normalZ * NORMAL_SIZE));
         }
 
         /** Where a corner of the quad that is being written is in the source. */
@@ -214,39 +231,153 @@ public final class BakedFaces
     {
         GeometryQuadMesh.Run run = this.mesh.run(deform);
 
-        if (run == this.last)
+        this.last = run;
+
+        for (int i = 0; i < this.kept.size(); i++)
         {
-            return this.moved;
+            if (this.kept.get(i).run() == run)
+            {
+                this.kept.add(0, this.kept.remove(i));
+
+                return this.kept.get(0).moved();
+            }
         }
 
+        Whole whole = this.wholeOf(run);
         List<BakedBuffer> moved = new ArrayList<>();
         List<int[]> starts = new ArrayList<>();
-        boolean alike = this.last != null && run.isCutAs(this.last);
-        int first = 0;
+        int quad = 0;
 
         for (int i = 0; i < this.buffers.size(); i++)
         {
-            BakedBuffer buffer = this.buffers.get(i);
+            int[] start = new int[vertices(this.buffers.get(i)) / 4 + 1];
+
+            moved.add(this.buffers.get(i) == null ? null : write(whole, run, i, quad, start));
+            starts.add(start);
+            quad += start.length - 1;
+        }
+
+        this.kept.add(0, new Kept(run, new Moved(moved, starts)));
+
+        if (this.kept.size() > GeometryQuadMesh.MAX_RUNS)
+        {
+            this.kept.remove(GeometryQuadMesh.MAX_RUNS);
+        }
+
+        return this.kept.get(0).moved();
+    }
+
+    private Whole wholeOf(GeometryQuadMesh.Run run)
+    {
+        Whole known = null;
+
+        for (int i = 0; i < this.wholes.size() && known == null; i++)
+        {
+            known = this.wholes.get(i).cut() == run.cut() ? this.wholes.remove(i) : null;
+        }
+
+        this.wholes.add(0, known == null ? this.whole(run) : known);
+
+        if (this.wholes.size() > GeometryQuadMesh.MAX_CUTS)
+        {
+            this.wholes.remove(GeometryQuadMesh.MAX_CUTS);
+        }
+
+        return this.wholes.get(0);
+    }
+
+    private Whole whole(GeometryQuadMesh.Run run)
+    {
+        List<BakedBuffer> whole = new ArrayList<>();
+        List<int[]> first = new ArrayList<>();
+        int before = 0;
+
+        for (BakedBuffer buffer : this.buffers)
+        {
             int quads = vertices(buffer) / 4;
-            int[] start = new int[quads + 1];
-            Writer writer = buffer == null ? null : alike ? new Writer(buffer, this.moved.buffers().get(i)) : new Writer(buffer);
-            QuadSink sink = alike && writer != null ? writer::move : writer;
+            int cells = run.cell(before);
+            int[] at = new int[run.cell(before + quads) - cells + 1];
+            Writer writer = buffer == null ? null : new Writer(buffer);
 
             for (int quad = 0; quad < quads; quad++)
             {
                 writer.quad = quad;
-                run.write(first + quad, sink);
-                start[quad + 1] = writer.count;
+
+                for (int cell = run.cell(before + quad); cell < run.cell(before + quad + 1); cell++)
+                {
+                    run.write(cell, true, writer);
+                    at[cell - cells + 1] = writer.count;
+                }
             }
 
-            moved.add(buffer == null ? null : new BakedBuffer(writer.data, writer.count));
-            starts.add(start);
-            first += quads;
+            whole.add(buffer == null ? null : new BakedBuffer(writer.data, writer.count));
+            first.add(at);
+            before += quads;
         }
 
-        this.last = run;
-        this.moved = new Moved(moved, starts);
+        return new Whole(run.cut(), whole, first);
+    }
 
-        return this.moved;
+    /**
+     * @param before the first quad of the buffer among the ones of all of them
+     * @param start  gets the first vertex of each quad, and the end of the last one
+     */
+    private static BakedBuffer write(Whole cells, GeometryQuadMesh.Run run, int index, int before, int[] start)
+    {
+        BakedBuffer whole = cells.buffers().get(index);
+        int[] first = cells.first().get(index);
+        int zero = run.cell(before);
+        int count = 0;
+
+        for (int i = 0; i < first.length - 1; i++)
+        {
+            count += run.isKept(zero + i) ? first[i + 1] - first[i] : 0;
+        }
+
+        ByteBuffer data = Writer.allocate(count);
+        int to = 0;
+
+        for (int quad = 0; quad < start.length - 1; quad++)
+        {
+            int end = run.cell(before + quad + 1);
+
+            for (int cell = run.cell(before + quad); cell < end; cell++)
+            {
+                int from = cell;
+
+                /* The ones that follow each other are copied at once */
+                while (cell < end && run.isKept(cell))
+                {
+                    cell += 1;
+                }
+
+                int length = first[cell - zero] - first[from - zero];
+
+                data.put(to * BakedBuffer.STRIDE, whole.data(), first[from - zero] * BakedBuffer.STRIDE, length * BakedBuffer.STRIDE);
+                to += length;
+            }
+
+            start[quad + 1] = to;
+        }
+
+        if (run.moves())
+        {
+            int[] corner = {0};
+            QuadSink sink = (x, y, z, normalX, normalY, normalZ, weights) ->
+            {
+                Writer.place(data, corner[0] * BakedBuffer.STRIDE, x, y, z, normalX, normalY, normalZ);
+                corner[0] += 1;
+            };
+
+            for (int i = 0; i < first.length - 1; i++)
+            {
+                if (run.isKept(zero + i))
+                {
+                    run.write(zero + i, false, sink);
+                }
+            }
+        }
+
+        return new BakedBuffer(data, count);
     }
 }

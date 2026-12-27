@@ -23,10 +23,10 @@ final class DeformedLimb extends LimbMesh
         return this.source == source && this.key.equals(key);
     }
 
-    void deform(GeometryMesh source, BoneDeform deform)
+    void deform(GeometryMesh source, GeometryKey key, BoneDeform deform)
     {
         this.source = source;
-        this.key = deform.key();
+        this.key = key;
         this.mesh = GeometryDriver.run(source, deform);
         this.positions = this.mesh.positions();
         this.normals = this.mesh.normals();

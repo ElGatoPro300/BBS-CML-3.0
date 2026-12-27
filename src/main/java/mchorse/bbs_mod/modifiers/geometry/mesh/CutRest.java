@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.geometry.mesh;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.IntPredicate;
 
@@ -19,6 +20,8 @@ final class CutRest
     private int[] measured;
     private float[] leaning;
     private List<GeometryCell> cells;
+    /** The ones that were asked for last. */
+    private CutBlocks blocks;
     /** All the cells written at rest: only where they are and how they are lit changes from one pose to another. With it, the place and the normal of each corner. */
     private DeformedMesh whole;
     private int[] cornerPlaces;
@@ -96,6 +99,17 @@ final class CutRest
     float[] normals()
     {
         return this.normals;
+    }
+
+    /** @param parts the blocks along each edge */
+    CutBlocks blocks(int[] parts)
+    {
+        if (this.blocks == null || !Arrays.equals(this.blocks.parts(), parts))
+        {
+            this.blocks = CutBlocks.of(this.mesh, this.cut, parts, null);
+        }
+
+        return this.blocks;
     }
 
     List<GeometryCell> cells()

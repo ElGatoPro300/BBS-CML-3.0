@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.geometry.mesh;
 
 import org.joml.Matrix4f;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -14,11 +15,16 @@ public final class GeometryQuadMesh
     /** The corner of the quad each corner of its two triangles is. */
     private static final int[] CORNERS = {0, 1, 2, 0, 2, 3};
     private static final int TRIANGLES = CORNERS.length;
+    /** How many cuts are kept: the copies of a form are drawn one after another, each one with the cut of its own moment. */
+    public static final int MAX_CUTS = 6;
+    /** The same for what a deform leaves of them, which serves for the next frame when the pose has nothing to do with it. */
+    public static final int MAX_RUNS = 8;
 
     private final int quads;
     /** Cut into as many parts as the detail of the settings lets it. */
     private GeometryMesh mesh;
-    private Run last;
+    /** From the one used last to the one used longest ago. */
+    private final List<Run> runs = new ArrayList<>();
 
     /** The quads as one deform leaves them. */
     public static final class Run
@@ -29,10 +35,10 @@ public final class GeometryQuadMesh
         /** The first cell of each quad, and the end of the last one. */
         private final int[] cells;
 
-        private Run(GeometryMesh mesh, int quads, BoneDeform deform)
+        private Run(GeometryMesh mesh, int quads, GeometryKey key, BoneDeform deform)
         {
             this.mesh = mesh;
-            this.key = deform.key();
+            this.key = key;
             this.moved = GeometryDriver.run(mesh, GeometryDriver.Chains.of(mesh.bones(), (bone) -> deform), null);
             this.cells = new int[quads + 1];
 
@@ -56,23 +62,42 @@ public final class GeometryQuadMesh
             surface.add((min, max) -> this.moved.near(this.mesh, min, max), toRoot, new GeometryKey().add(this.key).add(Arrays.hashCode(this.mesh.positions())));
         }
 
-        /** @return whether it gives as many corners as another one, in the same order and with the same weights: only where they are is not the same */
-        public boolean isCutAs(Run other)
+        /** What it is cut into. With the same one, two of them give the same corners with the same weights, and only where they are is not the same. */
+        public Object cut()
         {
-            return this.moved.rest() == other.moved.rest() && this.moved.kept() == null && other.moved.kept() == null;
+            return this.moved.rest();
         }
 
-        /** Gives what is left of a quad as quads. The weights are of its four corners. */
-        public void write(int quad, QuadSink sink)
+        /** Whether the points are somewhere else than at rest. */
+        public boolean moves()
         {
-            CutMesh cut = this.moved.rest().cut();
+            return this.moved.positions() != this.moved.rest().positions();
+        }
 
-            for (int cell = this.cells[quad]; cell < this.cells[quad + 1]; cell++)
-            {
-                int[] corners = this.mesh.faces().get(cut.faceOf(cell)).corners();
+        /** @return the first cell of a quad; the ones of the last quad end where the one after it would start */
+        public int cell(int quad)
+        {
+            return this.cells[quad];
+        }
 
-                this.moved.writeQuads(cell, cell + 1, corners.length == 4 ? sink : ofTriangle(corners, sink));
-            }
+        /** Whether a cell is not left out. */
+        public boolean isKept(int cell)
+        {
+            return this.moved.kept() == null || this.moved.kept()[cell];
+        }
+
+        /**
+         * Gives a cell as a quad, left out or not; nothing for one with no area. The weights are of the four corners of the quad it is of.
+         *
+         * @param rest where it was before it was moved
+         */
+        public void write(int cell, boolean rest, QuadSink sink)
+        {
+            CutRest cut = this.moved.rest();
+            int[] corners = this.mesh.faces().get(cut.cut().faceOf(cell)).corners();
+            QuadSink out = corners.length == 4 ? sink : ofTriangle(corners, sink);
+
+            cut.writeQuads(rest ? cut.positions() : this.moved.positions(), rest ? cut.normals() : this.moved.normals(), null, cell, cell + 1, out);
         }
 
         /** One that is not a parallelogram is two triangles, which only know of three of its corners. */
@@ -111,7 +136,7 @@ public final class GeometryQuadMesh
 
         Arrays.fill(bones, bone);
 
-        return GeometryMesh.ofFaces(bones, corners, normals, uvs, List.of(new int[] {0, bones.length}), mostParts);
+        return GeometryMesh.ofFaces(bones, corners, normals, uvs, List.of(new int[] {0, bones.length}), MAX_CUTS, mostParts);
     }
 
     /**
@@ -127,10 +152,19 @@ public final class GeometryQuadMesh
         this.mesh = create(bone, corners, triangles(normals, 3), triangles(uvs, 2), GeometryMesh.partsFor(this.quads));
     }
 
-    /** @return the quads as a deform leaves them. The last ones are kept, as a form is drawn several times in a frame */
+    /** @return the quads as a deform leaves them. The last ones are kept, as a form is drawn several times in a frame, and so are its copies */
     public Run run(BoneDeform deform)
     {
-        if (this.last == null || !this.last.key.equals(deform.key()))
+        /* Something that hangs from a limb goes back with its joint, which only the pose tells */
+        GeometryKey key = deform.body().rest() == null ? deform.still() : deform.key();
+        Run run = null;
+
+        for (int i = 0; i < this.runs.size() && run == null; i++)
+        {
+            run = this.runs.get(i).key.equals(key) ? this.runs.remove(i) : null;
+        }
+
+        if (run == null)
         {
             int mostParts = GeometryMesh.partsFor(this.quads);
 
@@ -139,9 +173,16 @@ public final class GeometryQuadMesh
                 this.mesh = create(this.mesh.bone(0), this.mesh.positions(), this.mesh.normals(), this.mesh.uvs(), mostParts);
             }
 
-            this.last = new Run(this.mesh, this.quads, deform);
+            run = new Run(this.mesh, this.quads, key, deform);
         }
 
-        return this.last;
+        this.runs.add(0, run);
+
+        if (this.runs.size() > MAX_RUNS)
+        {
+            this.runs.remove(MAX_RUNS);
+        }
+
+        return run;
     }
 }

@@ -25,8 +25,8 @@ public final class GeometryMesh
     /** Whether its edges are measured as they are here, and not as they were when the faces were found. */
     private final boolean measured;
     private List<GeometryEdge> edges;
-    /** The rest of the last cut that was asked for. */
-    private CutRest rest;
+    /** The rest of the last cuts that were asked for, from the one used last to the one used longest ago. */
+    private final List<CutRest> rests = new ArrayList<>();
 
     /**
      * The triangles of one bone, as a buffer has them. Two that follow each other and make a parallelogram are one face.
@@ -61,10 +61,13 @@ public final class GeometryMesh
         return new GeometryMesh(new MeshTopology(bones, positions, normals, uvs, pieces, rest, textureWidth, textureHeight), positions, normals, uvs);
     }
 
-    /** @param mostParts the most parts to cut an edge into */
-    static GeometryMesh ofFaces(String[] bones, float[] positions, float[] normals, float[] uvs, List<int[]> pieces, int mostParts)
+    /**
+     * @param maxCuts   how many of its last cuts are kept
+     * @param mostParts the most parts to cut an edge into
+     */
+    static GeometryMesh ofFaces(String[] bones, float[] positions, float[] normals, float[] uvs, List<int[]> pieces, int maxCuts, int mostParts)
     {
-        return new GeometryMesh(new MeshTopology(bones, positions, normals, uvs, pieces, positions, 0, 0, 1, mostParts), positions, normals, uvs);
+        return new GeometryMesh(new MeshTopology(bones, positions, normals, uvs, pieces, positions, 0, 0, maxCuts, mostParts), positions, normals, uvs);
     }
 
     private GeometryMesh(MeshTopology topology, float[] positions, float[] normals, float[] uvs)
@@ -217,11 +220,23 @@ public final class GeometryMesh
     {
         CutMesh cut = this.topology.cut(parts, split);
 
-        if (this.rest == null || this.rest.cut() != cut)
+        for (int i = 0; i < this.rests.size(); i++)
         {
-            this.rest = new CutRest(this, cut);
+            if (this.rests.get(i).cut() == cut)
+            {
+                this.rests.add(0, this.rests.remove(i));
+
+                return this.rests.get(0);
+            }
         }
 
-        return this.rest;
+        this.rests.add(0, new CutRest(this, cut));
+
+        if (this.rests.size() > this.topology.maxCuts)
+        {
+            this.rests.remove(this.topology.maxCuts);
+        }
+
+        return this.rests.get(0);
     }
 }

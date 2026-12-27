@@ -2258,3 +2258,32 @@ Two reports of the user. **Lines out of the air of a structure:** it was measure
 - [ ] The actor that spins with 4 copies, Simple and Curved, playing: how it goes. Pause, go back, edit a key: the smear and the copies are right.
 - [ ] An actor anchored to another one that moves, with a smear. A teleport: no smear from one place to the other.
 - [ ] Curved with a shader pack turned on and off while it is there.
+
+### 57.7 The slow dissolve ✅ (2026-12-27)
+
+The user: moving one limb of `steve_bends_3d` with a Smear and a dissolve is slow. The limb was not what took long (0.2 ms: the clear cubes of the skin are left out before). In the test film the dissolve is the one **of the copies** (`copy_dissolve`), which cuts all that a copy shows, so the body, the tree and the face were cut into texels again for each of the 4 copies in every frame, whatever moved.
+
+- **The dissolve of a copy does not follow the pose.** Its blocks are stuck to each limb, so what is left is the same in every frame. `MeshDeform#followsPose` says so, and `BoneDeform#still` is the key without the pose, for who always has the same faces (`LimbMeshes`, `GeometryQuadMesh`). The meshes of a skinned model (BOBJ) keep the whole key, as their points are moved by the pose before.
+- **One result for each copy:** 16 shapes for a limb (8 before), and 8 runs and 6 cuts for a structure (1 before, so each copy threw away the one of the copy before).
+- **The dissolved structure is drawn from the graphics card** (`BakedStructure#cut`), from the second frame on, with no shader pack nor effects. Its chests and signs go on through the stream.
+- **The dissolve of the end of a smear** does follow the pose. The blocks of a cut are found once (`CutBlocks`), and the vertices of a structure are copied and not mixed again (`BakedFaces.Whole`).
+
+Measured out of the game, in each frame:
+
+| | Before | Now |
+|---|---|---|
+| Dissolve of 4 copies: the body and a tree of 60 blocks | 17.1 ms | 0.14 ms |
+| Dissolve of the end, Simple, that tree and 4 copies | 28.5 ms | 7.3 ms |
+| The same, Curved | 35.4 ms | 20 ms |
+| Curved with no dissolve, 160 blocks and 4 copies | 13.9 ms | 4.2 ms |
+
+The vertices are the same to the last bit. A dissolved structure in the graphics card against the one of the CPU: 36 drawings, 0.3 % of the pixels at most.
+
+**Limits:** the end that dissolves in Curved on a big structure is still slow, as every point is moved. What is stuck to a limb (an image on the face) is worked out in each frame, some 0.5 ms for each copy. A `copy_dissolve` that is keyed changes in each frame, and is worked out in each one. In a structure scaled more along one axis than another, the light from the graphics card is not the one of the CPU; it was already so for the whole copies (57.3).
+
+**To see in the game**
+
+- [ ] The actor of the film with 4 copies and their dissolve: one arm, and the spin. The holes are the same as before and stay still on each limb.
+- [ ] The tree with the dissolve of the copies: no jump of light or of order when it goes from the first frame to the second one. A structure with a chest and with glass.
+- [ ] A dissolve of the end, Simple and Curved, on the body and on the tree.
+- [ ] `copy_dissolve` with keys, and more than 8 copies.

@@ -6,6 +6,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryDetail;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryGrain;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryMesh;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 
@@ -24,7 +25,7 @@ import java.util.function.UnaryOperator;
  */
 public final class LimbMeshes
 {
-    private static final int MAX_SHAPES = 8;
+    private static final int MAX_SHAPES = 16;
 
     private final BentLimbCache bends = new BentLimbCache();
     private final UnaryOperator<String> names;
@@ -90,11 +91,14 @@ public final class LimbMeshes
 
         private LimbMesh shape(GeometryMesh faces, BoneDeform deform)
         {
+            /* The faces say how the joint is */
+            GeometryKey key = deform.still();
+
             for (int i = 0; i < this.shapes.size(); i++)
             {
                 DeformedLimb shape = this.shapes.get(i);
 
-                if (shape.matches(faces, deform.key()))
+                if (shape.matches(faces, key))
                 {
                     this.shapes.add(0, this.shapes.remove(i));
 
@@ -104,7 +108,7 @@ public final class LimbMeshes
 
             DeformedLimb shape = this.shapes.size() < MAX_SHAPES ? new DeformedLimb() : this.shapes.remove(this.shapes.size() - 1);
 
-            shape.deform(faces, deform);
+            shape.deform(faces, key, deform);
             this.shapes.add(0, shape);
 
             return shape;

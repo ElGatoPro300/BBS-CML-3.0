@@ -77,6 +77,15 @@ public interface MeshDeform extends GeometryDeform
         return false;
     }
 
+    /**
+     * Whether the result changes with where the bone is. One that only leaves out blocks by where they are on the bone at rest says no, and what it leaves serves for every pose
+     * ({@link BoneDeform#still}).
+     */
+    default boolean followsPose()
+    {
+        return true;
+    }
+
     /** Whether a block is drawn. */
     default boolean keeps(GeometryBlock block, BoneDeform bone)
     {

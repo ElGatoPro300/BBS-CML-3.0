@@ -51,6 +51,12 @@ record SmearCopyDissolve(SmearDissolve dissolve, boolean sticks) implements Geom
         }
 
         @Override
+        public boolean followsPose()
+        {
+            return false;
+        }
+
+        @Override
         public boolean keeps(GeometryBlock block, BoneDeform bone)
         {
             return this.dissolve.keeps(block, bone, this.sticks, this.dissolve.amount());

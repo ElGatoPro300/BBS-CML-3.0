@@ -91,11 +91,6 @@ public final class GeometryDriver
             this.rest.writeQuads(this.positions, this.normals, this.kept, sink);
         }
 
-        /** Only some of the cells, from one to another that is not written. */
-        void writeQuads(int first, int end, QuadSink sink)
-        {
-            this.rest.writeQuads(this.positions, this.normals, this.kept, first, end, sink);
-        }
     }
 
     private GeometryDriver()
@@ -476,25 +471,20 @@ public final class GeometryDriver
     }
 
     /** @return whether each cell is drawn: the ones of a block are, or are not, together */
-    private static boolean[] kept(GeometryMesh mesh, CutRest rest, Chains chains, int[] blocks, ShellSpace shell)
+    private static boolean[] kept(GeometryMesh mesh, CutRest rest, Chains chains, int[] parts, ShellSpace shell)
     {
-        CutMesh cut = rest.cut();
-        boolean[] kept = new boolean[cut.cellCount()];
-        BlockGrid grid = null;
-        boolean[] chosen = null;
+        CutBlocks blocks = shell == null ? rest.blocks(parts) : CutBlocks.of(mesh, rest.cut(), parts, shell);
+        boolean[] chosen = new boolean[blocks.all().size()];
+        boolean[] kept = new boolean[blocks.ofCell().length];
 
-        for (int cell = 0, last = -1; cell < kept.length; cell++)
+        for (int i = 0; i < chosen.length; i++)
         {
-            int face = cut.faceOf(cell);
+            chosen[i] = keeps(chains, blocks.all().get(i));
+        }
 
-            if (face != last)
-            {
-                grid = new BlockGrid(cut.gridOf(face), Arrays.stream(mesh.edgesOf(face)).map((edge) -> blocks[edge]).toArray());
-                chosen = grid.choose(mesh, face, shell, (block) -> keeps(chains, block));
-                last = face;
-            }
-
-            kept[cell] = chosen[grid.of(cut.rowOf(cell), cut.columnOf(cell))];
+        for (int cell = 0; cell < kept.length; cell++)
+        {
+            kept[cell] = chosen[blocks.ofCell()[cell]];
         }
 
         return kept;

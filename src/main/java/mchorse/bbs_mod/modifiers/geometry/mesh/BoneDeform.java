@@ -96,6 +96,35 @@ public record BoneDeform(GeometryChain chain, Matrix4f toRoot, Matrix4f toBody, 
         return this.toBody.transformDirection(this.toRoot.transformDirection(way)).length();
     }
 
+    /** Whether the faces are left the same wherever the bone is: nothing moves them, and the blocks that are left out are the ones of a pattern stuck to them. */
+    public boolean isStill()
+    {
+        return this.chain.matrix() != null && this.chain.deforms().stream().noneMatch((deform) -> deform instanceof MeshDeform mesh && mesh.followsPose());
+    }
+
+    /**
+     * What the faces are left as depends on, for who always gives the same faces: without where the bone is when that does not matter ({@link #isStill}), so a limb that moves is not worked
+     * out again in each frame.
+     */
+    public GeometryKey still()
+    {
+        if (!this.isStill())
+        {
+            return this.key;
+        }
+
+        AABB box = this.body.box();
+        GeometryKey still = new GeometryKey().add(GeometryDetail.times()).add(new Matrix4f(this.toBody).mul(this.toRoot))
+            .add((float) box.x).add((float) box.y).add((float) box.z).add((float) box.w).add((float) box.h).add((float) box.d);
+
+        for (GeometryDeform deform : this.chain.deforms())
+        {
+            key(still, deform, false);
+        }
+
+        return still;
+    }
+
     /** Whether the points are moved. If not, only some cells are left out, and the matrix of the chain does the rest when it is drawn. */
     public boolean moves()
     {

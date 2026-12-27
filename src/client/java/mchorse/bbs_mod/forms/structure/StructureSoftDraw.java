@@ -6,6 +6,7 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.renderers.PackColorPasses;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.gl.ShaderProgram;
@@ -42,8 +43,21 @@ public final class StructureSoftDraw
     )
     {
         /* The glint is tested against the depth of the same vertices, so they have to be written in the same way */
-        boolean plain = gpu != null && glint == null && !noshading && !color.active() && !filter.isActive() && StructureGpuBuffer.canBeUsed();
-        StructureGpuBuffer.Sheet sheet = plain ? gpu.sheetOf(baked, light) : null;
+        boolean plain = gpu != null && glint == null && !noshading && !color.active() && !filter.isActive();
+        CustomVertexConsumerProvider provider = FormUtilsClient.getProvider();
+        GeometryStream stream = provider.getStream();
+        BakedStructure.Cut cut = plain && stream != null ? baked.cut(stack.peek(), stream) : null;
+
+        if (cut != null)
+        {
+            /* It is another structure, that nothing moves; its chests and signs still go through the stream */
+            provider.deforming(null, () ->
+                this.draw(cut.structure(), cut.buffer(), stack, light, tint, false, () -> provider.deforming(stream, blockEntities), color, null, filter));
+
+            return;
+        }
+
+        StructureGpuBuffer.Sheet sheet = plain && StructureGpuBuffer.canBeUsed() ? gpu.sheetOf(baked, light) : null;
 
         if (sheet == null)
         {

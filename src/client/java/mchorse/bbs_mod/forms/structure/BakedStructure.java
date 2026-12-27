@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.structure;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineRecordedMesh;
 import mchorse.bbs_mod.modifiers.geometry.CutQuads;
+import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.utils.MathUtils;
 
@@ -89,6 +90,14 @@ public class BakedStructure
      * @param x           block center, structure space
      */
     private record BlockGroup(int layer, int first, int count, boolean translucent, float x, float y, float z)
+    {}
+
+    /**
+     * The structure without the blocks a dissolve that does not follow the pose leaves out.
+     *
+     * @param buffer to have it in the graphics card, as it is the same in the next frame
+     */
+    record Cut(BakedStructure structure, StructureGpuBuffer buffer)
     {}
 
     private BakedStructure(StructureRenderWorld world)
@@ -400,23 +409,76 @@ public class BakedStructure
         }
     }
 
+    private BakedFaces.Moved move(GeometryStream stream, BoneDeform deform)
+    {
+        if (this.faces == null)
+        {
+            this.faces = new BakedFaces(this.layers.stream().map((baked) -> baked.layer().getDrawMode() == VertexFormat.DrawMode.QUADS ? new BakedBuffer(baked.data(), baked.vertexCount()) : null).toList());
+        }
+
+        BakedFaces.Moved moved = this.faces.run(deform);
+
+        this.faces.note(stream, deform);
+
+        return moved;
+    }
+
+    /** @return what a stream leaves of the structure, to be drawn without it, or {@code null} when it does more than leaving out blocks that are always the same */
+    Cut cut(MatrixStack.Entry entry, GeometryStream stream)
+    {
+        BoneDeform deform = this.isMadeOfQuads() ? stream.within(entry.getPositionMatrix()) : null;
+
+        if (deform == null || !deform.isStill())
+        {
+            return null;
+        }
+
+        BakedFaces.Moved moved = this.move(stream, deform);
+
+        if (moved.cut == null)
+        {
+            moved.cut = new Cut(this.with(moved), new StructureGpuBuffer());
+        }
+
+        return moved.cut;
+    }
+
+    private BakedStructure with(BakedFaces.Moved moved)
+    {
+        BakedStructure cut = new BakedStructure(this.world);
+
+        cut.sprites.addAll(this.sprites);
+
+        for (int i = 0; i < this.layers.size(); i++)
+        {
+            BakedBuffer left = moved.buffers().get(i);
+
+            cut.layers.add(new BakedLayer(this.layers.get(i).layer(), left.data(), left.vertexCount()));
+        }
+
+        for (BlockGroup group : this.groups)
+        {
+            int first = moved.startOf(group.layer(), group.first());
+            int count = moved.startOf(group.layer(), group.first() + group.count()) - first;
+
+            if (count > 0)
+            {
+                Vector3f middle = moved.middle(group.layer(), group.first(), group.count());
+
+                cut.groups.add(new BlockGroup(group.layer(), first, count, group.translucent(), middle.x, middle.y, middle.z));
+            }
+        }
+
+        return cut;
+    }
+
     /** Runs a draw of the structure with its points where the geometry modifiers leave them. All of them are moved at once here, and not one face after another by the provider. */
     private void moving(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, Runnable draw)
     {
         BoneDeform deform = consumers.getStream().within(entry.getPositionMatrix());
         BakedFaces.Moved previous = this.moved;
 
-        if (deform != null && this.faces == null)
-        {
-            this.faces = new BakedFaces(this.layers.stream().map((baked) -> baked.layer().getDrawMode() == VertexFormat.DrawMode.QUADS ? new BakedBuffer(baked.data(), baked.vertexCount()) : null).toList());
-        }
-
-        this.moved = deform == null ? null : this.faces.run(deform);
-
-        if (deform != null)
-        {
-            this.faces.note(consumers.getStream(), deform);
-        }
+        this.moved = deform == null ? null : this.move(consumers.getStream(), deform);
 
         try
         {

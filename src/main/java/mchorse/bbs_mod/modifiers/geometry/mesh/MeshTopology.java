@@ -58,7 +58,7 @@ final class MeshTopology
 
     /** From the one used last to the one used longest ago. */
     private final List<CutMesh> cuts = new ArrayList<>();
-    private final int maxCuts;
+    final int maxCuts;
     final int mostParts;
 
     /** Whether the six corners from one on are a face cut along its first diagonal, and flat, so its points are the same without the diagonal. */
