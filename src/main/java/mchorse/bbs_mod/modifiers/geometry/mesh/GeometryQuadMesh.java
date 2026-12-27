@@ -43,7 +43,6 @@ public final class GeometryQuadMesh
         private final boolean lasting;
         /** How many cells are drawn. */
         private final int size;
-        private QuadHoles holes;
 
         private Run(GeometryMesh mesh, int quads, GeometryKey key, BoneDeform deform, boolean lasting)
         {
@@ -85,17 +84,6 @@ public final class GeometryQuadMesh
         public int cell(int quad)
         {
             return this.cells[quad];
-        }
-
-        /** @return what is left out as a picture, or {@code null} when nothing is or there are too many quads */
-        public QuadHoles holes()
-        {
-            if (this.holes == null && this.moved.kept() != null)
-            {
-                this.holes = QuadHoles.of(this.moved.rest().cut(), this.cells, this.moved.kept());
-            }
-
-            return this.holes;
         }
 
         /** Whether a cell is not left out. */
@@ -207,12 +195,7 @@ public final class GeometryQuadMesh
 
         if (run == null)
         {
-            int mostParts = GeometryMesh.partsFor(this.quads);
-
-            if (this.quads > 0 && this.mesh.mostParts() != mostParts)
-            {
-                this.mesh = create(this.mesh.bone(0), this.mesh.positions(), this.mesh.normals(), this.mesh.uvs(), mostParts);
-            }
+            this.followDetail();
 
             run = new Run(this.mesh, this.quads, key, deform, lasting);
         }
@@ -222,6 +205,41 @@ public final class GeometryQuadMesh
         this.forget();
 
         return run;
+    }
+
+    /** The detail of the settings may be another one since the last time. */
+    private void followDetail()
+    {
+        int mostParts = GeometryMesh.partsFor(this.quads);
+
+        if (this.quads > 0 && this.mesh.mostParts() != mostParts)
+        {
+            this.mesh = create(this.mesh.bone(0), this.mesh.positions(), this.mesh.normals(), this.mesh.uvs(), mostParts);
+        }
+    }
+
+    /** @return the blocks of the quads in the order they are left out, or {@code null} when there are too many quads for a picture. It is not kept here */
+    public HolePicture picture(HoleOrder order)
+    {
+        this.followDetail();
+
+        int[] blocks = this.mesh.edges().stream().mapToInt((edge) -> Math.min(order.blocks(edge), this.mesh.mostParts())).toArray();
+        CutRest cut = this.mesh.cut(Arrays.stream(blocks).map((each) -> GeometryDriver.partsOf(1, each, this.mesh.mostParts())).toArray(), false);
+        CutBlocks cells = cut.blocks(blocks);
+        float[] of = new float[cells.all().size()];
+        float[] orders = new float[cells.ofCell().length];
+
+        for (int i = 0; i < of.length; i++)
+        {
+            of[i] = order.of(cells.all().get(i));
+        }
+
+        for (int cell = 0; cell < orders.length; cell++)
+        {
+            orders[cell] = of[cells.ofCell()[cell]];
+        }
+
+        return HolePicture.of(cut.cut(), cut.quads(this.quads), orders);
     }
 
     /** Lets go the ones used longest ago, each kind by itself: the ones of a pose are others in every frame, and would take the place of the ones that last. */

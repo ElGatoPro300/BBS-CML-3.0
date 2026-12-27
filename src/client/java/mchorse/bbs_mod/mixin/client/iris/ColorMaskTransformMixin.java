@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.mixin.client.iris;
 
 import mchorse.bbs_mod.effects.color.render.iris.IrisColorMaskAdapter;
-import mchorse.bbs_mod.utils.iris.HoleMaskShaderTransformer;
 import mchorse.bbs_mod.utils.iris.MaterialShaderTransformer;
+import mchorse.bbs_mod.utils.iris.PackHolePrograms;
 import mchorse.bbs_mod.utils.iris.PackPatchReport;
 
 import net.irisshaders.iris.gl.blending.AlphaTest;
@@ -57,11 +57,11 @@ public class ColorMaskTransformMixin
 
         try
         {
-            after = HoleMaskShaderTransformer.patch(name, after);
+            after = PackHolePrograms.patch(name, after);
         }
         catch (Exception | StackOverflowError e)
         {
-            LoggerFactory.getLogger("BBS/HoleMask").warn("Mask of holes skipped for the program {}: {}", name, String.valueOf(e));
+            LoggerFactory.getLogger("BBS/Holes").warn("Holes of a dissolve skipped for the program {}: {}", name, String.valueOf(e));
         }
 
         try

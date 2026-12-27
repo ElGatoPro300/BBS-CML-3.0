@@ -32,6 +32,7 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * The blocks of a {@link BakedStructure} in the memory of the graphics card, so a draw does not write its vertices again: the structure itself, and the copies of it that are
@@ -52,6 +53,8 @@ public class StructureGpuBuffer
     private static final Cleaner CLEANER = Cleaner.create();
 
     private final Sheets sheets = new Sheets();
+    /** What tells where the vertices are on the picture of their holes, or {@code null} when they have none. */
+    private final BakedFaces.Moved holed;
     private BakedStructure baked;
 
     /** The blocks in one light. */
@@ -73,18 +76,18 @@ public class StructureGpuBuffer
             this.used = frame;
         }
 
-        private void upload(BakedStructure baked)
+        private void upload(BakedStructure baked, BakedFaces.Moved holed)
         {
             this.uploaded = true;
-            this.solid = StructureGpuBuffer.upload(baked, baked.layers().stream().filter((layer) -> !layer.isTranslucent()).toList(), this.light);
-            this.translucent = StructureGpuBuffer.upload(baked, baked.layers().stream().filter(BakedStructure.BakedLayer::isTranslucent).toList(), this.light);
+            this.solid = StructureGpuBuffer.upload(baked, holed, (layer) -> !layer.isTranslucent(), this.light);
+            this.translucent = StructureGpuBuffer.upload(baked, holed, BakedStructure.BakedLayer::isTranslucent, this.light);
         }
 
-        private VertexBuffer whole(BakedStructure baked)
+        private VertexBuffer whole(BakedStructure baked, BakedFaces.Moved holed)
         {
             if (this.whole == null)
             {
-                this.whole = this.translucent == null ? this.solid : StructureGpuBuffer.upload(baked, baked.layers(), this.light);
+                this.whole = this.translucent == null ? this.solid : StructureGpuBuffer.upload(baked, holed, (layer) -> true, this.light);
             }
 
             return this.whole;
@@ -170,9 +173,9 @@ public class StructureGpuBuffer
         }
     }
 
-    private static VertexBuffer upload(BakedStructure baked, List<BakedStructure.BakedLayer> layers, int contextLight)
+    private static VertexBuffer upload(BakedStructure baked, BakedFaces.Moved holed, Predicate<BakedStructure.BakedLayer> chosen, int contextLight)
     {
-        if (layers.isEmpty())
+        if (baked.layers().stream().noneMatch(chosen))
         {
             return null;
         }
@@ -180,9 +183,14 @@ public class StructureGpuBuffer
         RenderLayer target = BakedStructure.getEntityLayer(false);
         BufferBuilder builder = Tessellator.getInstance().begin(target.getDrawMode(), target.getVertexFormat());
 
-        for (BakedStructure.BakedLayer layer : layers)
+        for (int i = 0; i < baked.layers().size(); i++)
         {
-            write(builder, layer, contextLight & 0xFFFF, contextLight >> 16 & 0xFFFF, baked.hasSkyOcclusion());
+            BakedStructure.BakedLayer layer = baked.layers().get(i);
+
+            if (chosen.test(layer))
+            {
+                write(builder, layer, holed == null ? null : holed.spotsOf(i), contextLight & 0xFFFF, contextLight >> 16 & 0xFFFF, baked.hasSkyOcclusion());
+            }
         }
 
         BuiltBuffer built = builder.endNullable();
@@ -201,7 +209,8 @@ public class StructureGpuBuffer
         return buffer;
     }
 
-    private static void write(BufferBuilder builder, BakedStructure.BakedLayer layer, int contextBlock, int contextSky, boolean skyOccluded)
+    /** @param spots where each vertex is on the picture of its holes, which goes in the place of the overlay, or {@code null} for none */
+    private static void write(BufferBuilder builder, BakedStructure.BakedLayer layer, int[] spots, int contextBlock, int contextSky, boolean skyOccluded)
     {
         ByteBuffer buf = layer.data();
         int count = layer.vertexCount();
@@ -216,7 +225,7 @@ public class StructureGpuBuffer
             builder.vertex(buf.getFloat(base), buf.getFloat(base + 4), buf.getFloat(base + 8))
                 .color(buf.get(base + 12) & 0xFF, buf.get(base + 13) & 0xFF, buf.get(base + 14) & 0xFF, buf.get(base + 15) & 0xFF)
                 .texture(buf.getFloat(base + 16), buf.getFloat(base + 20))
-                .overlay(OverlayTexture.DEFAULT_UV)
+                .overlay(spots == null ? OverlayTexture.DEFAULT_UV : spots[i])
                 .light(lightU, lightV)
                 .normal(buf.get(base + 28) / 127F, buf.get(base + 29) / 127F, buf.get(base + 30) / 127F);
         }
@@ -286,6 +295,14 @@ public class StructureGpuBuffer
 
     public StructureGpuBuffer()
     {
+        this(null);
+    }
+
+    /** @param holed the faces of the structure as they are, with their holes apart ({@link BakedFaces.Holed}) */
+    StructureGpuBuffer(BakedFaces.Moved holed)
+    {
+        this.holed = holed;
+
         /* A form that is not used any more tells nobody */
         CLEANER.register(this, this.sheets::release);
     }
@@ -315,7 +332,7 @@ public class StructureGpuBuffer
 
         if (!sheet.uploaded)
         {
-            sheet.upload(baked);
+            sheet.upload(baked, this.holed);
         }
 
         return sheet.solid == null && sheet.translucent == null ? null : sheet;
@@ -323,6 +340,12 @@ public class StructureGpuBuffer
 
     /** Draws the structure as the game draws its blocks. */
     public boolean draw(BakedStructure baked, MatrixStack stack, int contextLight, Color shade)
+    {
+        return this.draw(baked, stack, contextLight, shade, () -> {});
+    }
+
+    /** @param prepare goes once a layer has set its state */
+    boolean draw(BakedStructure baked, MatrixStack stack, int contextLight, Color shade, Runnable prepare)
     {
         Sheet sheet = this.sheetOf(baked, contextLight);
 
@@ -343,8 +366,8 @@ public class StructureGpuBuffer
 
         try
         {
-            this.draw(sheet.solid, BakedStructure.getEntityLayer(false), stack.peek(), shade, null, () -> {});
-            this.draw(sheet.translucent, BakedStructure.getEntityLayer(true), stack.peek(), shade, null, () -> {});
+            this.draw(sheet.solid, BakedStructure.getEntityLayer(false), stack.peek(), shade, null, prepare);
+            this.draw(sheet.translucent, BakedStructure.getEntityLayer(true), stack.peek(), shade, null, prepare);
 
             return true;
         }
@@ -370,7 +393,7 @@ public class StructureGpuBuffer
         SodiumSpriteHook.markActive(this.baked.sprites());
 
         this.draw(
-            stamp ? sheet.solid : sheet.whole(this.baked), BakedStructure.getEntityLayer(false), entry, shade,
+            stamp ? sheet.solid : sheet.whole(this.baked, this.holed), BakedStructure.getEntityLayer(false), entry, shade,
             stamp ? null : this.baked.backToFront(new Matrix4f(RenderSystem.getModelViewMatrix()).mul(entry.getPositionMatrix())),
             () ->
             {

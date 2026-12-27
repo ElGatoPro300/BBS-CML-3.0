@@ -20,8 +20,7 @@
         { "name": "Sampler2" },
         { "name": "Sampler3" },
         { "name": "Sampler4" },
-        { "name": "Sampler5" },
-        { "name": "Sampler6" }
+        { "name": "Sampler5" }
     ],
     "uniforms": [
         { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
@@ -36,7 +35,6 @@
         { "name": "FogShape", "type": "int", "count": 1, "values": [ 0 ] },
         { "name": "Unlit", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "NoDiffuse", "type": "float", "count": 1, "values": [ 0.0 ] },
-        { "name": "HoleMask", "type": "int", "count": 1, "values": [ 0 ] },
         { "name": "UseBodyMask", "type": "int", "count": 1, "values": [ 0 ] },
         { "name": "MaskedOpacity", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "EmissionStrength", "type": "float", "count": 1, "values": [ 0.0 ] },

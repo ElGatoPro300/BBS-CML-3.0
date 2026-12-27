@@ -142,6 +142,7 @@
         "CastRodPredicateMixin",
         "SecondaryCameraAccessor",
         "ShaderProgramWindowAccessor",
+        "ShaderProgramHolesMixin",
         "iris.IrisPipelineManagerAccessor",
         "iris.IrisSecondaryPipelineMixin",
         "MinecraftClientFontAccessor",

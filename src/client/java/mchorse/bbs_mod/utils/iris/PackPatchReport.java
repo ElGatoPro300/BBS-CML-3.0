@@ -27,7 +27,7 @@ public final class PackPatchReport
         {"bbsUseMask", "body mask"},
         {"bbsMaterialActive", "material intensities"},
         {"bbsCelestialYaw", "celestial rotation"},
-        {"bbsHoles", "holes of a structure"},
+        {"bbsHoles", "holes of a dissolve"},
         {"bbsMaskOn", "glint mask"},
         {"bbsFormOn", "glint form mapping"}
     };

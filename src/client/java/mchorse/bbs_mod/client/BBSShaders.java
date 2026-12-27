@@ -2,6 +2,7 @@ package mchorse.bbs_mod.client;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.rendering.holes.HoleScope;
 import mchorse.bbs_mod.modifiers.color.ColorLimits;
 
 import net.minecraft.client.MinecraftClient;
@@ -14,6 +15,8 @@ import net.minecraft.util.Identifier;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
+
+import org.slf4j.LoggerFactory;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -147,6 +150,12 @@ public class BBSShaders
             pickerParticles = new ShaderProgram(factory, "picker_particles", VertexFormats.POSITION_COLOR_TEXTURE_LIGHT);
             pickerModels = new ShaderProgram(factory, "picker_models", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
             particleMask = new ShaderProgram(factory, "particle_mask", VertexFormats.POSITION_TEXTURE_COLOR_LIGHT);
+
+            /* They are put in while a program loads (ShaderProgramHolesMixin). Without them all is drawn, only slower */
+            if (!HoleScope.supports(model))
+            {
+                LoggerFactory.getLogger("BBS/Holes").warn("The programs were loaded without the holes of a dissolve: what dissolves is cut into its blocks, which is slower");
+            }
         }
         catch (IOException e)
         {

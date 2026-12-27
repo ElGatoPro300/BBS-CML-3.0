@@ -1,10 +1,11 @@
 package mchorse.bbs_mod.modifiers.geometry.mesh;
 
 /**
- * What a dissolve leaves out of many quads, as a picture: each quad has a tile of its own, with a texel for each of its blocks. With it the quads do not have to be cut into their blocks. Around
- * each tile there is a border that goes on as its edge does, for what falls right on it. Zero-UI.
+ * In which order a dissolve leaves out the blocks of many quads ({@link HoleOrder}), as a picture: each quad has a tile of its own, with a texel for each of its blocks. With it the quads do not
+ * have to be cut into their blocks, and it is the same one for any number of blocks that are gone. Around each tile there is a border that goes on as its edge does, for what falls right on it.
+ * Zero-UI.
  */
-public final class QuadHoles
+public final class HolePicture
 {
     /** The parts of a texel a spot is told in: as many as an edge can be cut into, so the points of a cut are right on them. */
     public static final int PARTS = GeometryMesh.MAX_PARTS;
@@ -13,19 +14,21 @@ public final class QuadHoles
     private static final int BORDER = 1;
     /** Blocks along a side of a quad that is two triangles: theirs do not go along its sides, so it is looked at more finely. */
     private static final int LOOSE = GeometryMesh.MAX_PARTS * 4;
+    /** The order of a block that is never gone. The rest are under it. */
+    private static final int KEPT = 0xFFFF;
 
     private final int width;
     private final int height;
-    private final byte[] texels;
+    private final short[] texels;
     /** For each quad, where its tile is, without the border, and how many blocks it has: four numbers. */
     private final int[] tiles;
 
     /**
-     * @param cells the first cell of each quad, and the end of the last one
-     * @param kept  whether each cell is drawn
+     * @param cells  the first cell of each quad, and the end of the last one
+     * @param orders the one of the block each cell is of
      * @return {@code null} when there are too many quads for a picture
      */
-    static QuadHoles of(CutMesh cut, int[] cells, boolean[] kept)
+    static HolePicture of(CutMesh cut, int[] cells, float[] orders)
     {
         int quads = cells.length - 1;
         int[] tiles = new int[quads * 4];
@@ -50,7 +53,7 @@ public final class QuadHoles
             height = Math.max(height, tiles[quad * 4 + 1] + tiles[quad * 4 + 3] + BORDER);
         }
 
-        return width > MOST || height > MOST ? null : new QuadHoles(cut, cells, kept, tiles, width, Math.max(1, height));
+        return width > MOST || height > MOST ? null : new HolePicture(cut, cells, orders, tiles, width, Math.max(1, height));
     }
 
     /**
@@ -105,11 +108,11 @@ public final class QuadHoles
         return width;
     }
 
-    private QuadHoles(CutMesh cut, int[] cells, boolean[] kept, int[] tiles, int width, int height)
+    private HolePicture(CutMesh cut, int[] cells, float[] orders, int[] tiles, int width, int height)
     {
         this.width = width;
         this.height = height;
-        this.texels = new byte[width * height];
+        this.texels = new short[width * height];
         this.tiles = tiles;
 
         for (int quad = 0; quad < cells.length - 1; quad++)
@@ -126,7 +129,7 @@ public final class QuadHoles
                     float s = (Math.max(0, Math.min(across - 1, x)) + 0.5F) / across;
                     float t = (Math.max(0, Math.min(down - 1, y)) + 0.5F) / down;
 
-                    this.texels[(top + y) * width + left + x] = (byte) (isKept(cut, cells[quad], cells[quad + 1], kept, s, t) ? 0xFF : 0);
+                    this.texels[(top + y) * width + left + x] = (short) (int) (orderAt(cut, cells[quad], cells[quad + 1], orders, s, t) * KEPT);
                 }
             }
         }
@@ -136,11 +139,11 @@ public final class QuadHoles
      * @param s from the side the first corner of the quad is on to the one of the second, 0 to 1
      * @param t from the side of the first two corners to the one of the other two
      */
-    private static boolean isKept(CutMesh cut, int first, int end, boolean[] kept, float s, float t)
+    private static float orderAt(CutMesh cut, int first, int end, float[] orders, float s, float t)
     {
         if (first == end)
         {
-            return true;
+            return 1F;
         }
 
         int face = cut.faceOf(first);
@@ -160,7 +163,7 @@ public final class QuadHoles
 
             if (first == end)
             {
-                return true;
+                return 1F;
             }
 
             float[] mix = second ? new float[] {1F - t, s, t - s} : new float[] {1F - s, s - t, t};
@@ -173,7 +176,7 @@ public final class QuadHoles
         int row = Math.min(grid.rows() - 1, (int) (down * grid.rows()));
         int column = Math.min(grid.columns() - 1, (int) (along * grid.columns()));
 
-        return kept[first + row * grid.columns() + column];
+        return Math.min(1F, orders[first + row * grid.columns() + column]);
     }
 
     public int width()
@@ -186,8 +189,8 @@ public final class QuadHoles
         return this.height;
     }
 
-    /** One for each texel, row by row: 0 where there is a hole. */
-    public byte[] texels()
+    /** The order of each texel, row by row, in 16 bits with no sign: from 0 for the first that goes to all of them for one that stays. */
+    public short[] texels()
     {
         return this.texels;
     }

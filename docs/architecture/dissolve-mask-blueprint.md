@@ -1,6 +1,6 @@
 # The dissolve as pixels, in every form
 
-Looked into on 2026-12-27, asked by the user after section 57.12 of [smear-frames-and-motion-lines-blueprint.md](smear-frames-and-motion-lines-blueprint.md). **Nothing of this is written yet.** It replaces decision D-SF33 of that document.
+Looked into on 2026-12-27, asked by the user after section 57.12 of [smear-frames-and-motion-lines-blueprint.md](smear-frames-and-motion-lines-blueprint.md). **HM1 is written** (section 9); the rest is not. It replaces decision D-SF33 of that document.
 
 ## 1. What is asked
 
@@ -54,7 +54,8 @@ Milliseconds in each frame, only what the processor works out (the sending to th
 
 | Form | Today | What it needs |
 |---|---|---|
-| Structure, block grid | Pixels (57.10), a mask for each copy | The noise in the mask: one for all the copies, and the limit of 57.10 on how many are kept goes away |
+| Structure | ✅ Pixels, one picture for all the copies (HM1) | The end of a smear (HM2) |
+| Block grid | Cut into blocks. It was said here that it had the pixels of 57.10, and it did not: only its faces go through `BakedFaces` | The same picture as a structure (HM3) |
 | Cubic model, its armor and what is stuck to a limb | Cut limbs, one buffer for each shape | A place for each vertex, worked out once. In Simple nothing is worked out in a frame: the buffer at rest is drawn |
 | Skinned model (BOBJ) | Cut into texels, and the skinning goes to the processor | The same. In Simple the skinning can stay in the graphics card, which today it cannot |
 | Item, block, mob, what they hold | Each quad is cut as it is written | A tile for each quad, kept by its order, and the overlay in the uniform |
@@ -70,7 +71,7 @@ Milliseconds in each frame, only what the processor works out (the sending to th
 - **Better:** a keyed dissolve and the end of a smear cost what a smear without them does. Copies do not fill the memory.
 - **The same:** the look, block by block. The fixed dissolve of the copies of a model.
 - **Worse, a little:** in Simple a model with a fixed dissolve is drawn whole (59,000 vertices for `steve_bends_3d`, and 9,000 with its holes left out). That is what its copies with no dissolve cost today: about 2 ms for 16, by the speed measured in 57.9. The clear cubes of a skin can be left out of the buffer at rest (`SeenFaces`), which takes it down to 8,600 for any copy, dissolved or not.
-- **A texture more** in each program. Euphoria Patches with IRL-CAL has 17 already; a graphics card of today allows 32. The body mask and the holes can go together here (an outline of something that dissolves), so they cannot share one as in 57.12. A card with less has no holes in that pack.
+- **A texture more** in each program. Euphoria Patches with IRL-CAL has 17 already; a graphics card of today allows 32. The body mask and the holes can go together here (an outline of something that dissolves), so in HM6 they cannot share one, as they do since 57.12. A card with less has no holes in that pack.
 
 ## 6. Phases
 
@@ -78,7 +79,7 @@ Each one leaves the mod working: a form goes on with the old way until its phase
 
 | Phase | What |
 |---|---|
-| **HM1** | The base: the picture of the noise, the number in a uniform, one patch for the programs of the game, the mod and the packs. Structures go over to it |
+| **HM1** ✅ | The base: the picture of the noise, the number in a uniform, one patch for the programs of the game, the mod and the packs. Structures go over to it |
 | **HM2** | Cubic models, their armor, and the end of a smear (the grid of 5 x 5), here and in structures |
 | **HM3** | Items, blocks, mobs and what is held |
 | **HM4** | Flat forms, extruded, fluid, labels and what is stuck to a limb |
@@ -86,7 +87,7 @@ Each one leaves the mod working: a form goes on with the old way until its phase
 | **HM6** | Outlines, glints, colour effects and the inside of a framebuffer form |
 | **HM7** | The old way is deleted, with the review of the limits, the guides and the checklist |
 
-**What HM7 deletes:** `CutKept`, `CutRefine`, `SheetHoles`, `SmearCells`, the choosing in `GeometryDriver`, `CutRest` and `SkinnedCutter`, the kept structures of 57.7 (`BakedStructure#cut`), and the fallback of 57.12. `CutBlocks` and `BlockGrid` stay: they say which blocks a face has, once, when its picture is made.
+**What HM7 deletes:** `CutKept`, `CutRefine`, `SheetHoles`, `SmearCells`, the choosing in `GeometryDriver`, `CutRest` and `SkinnedCutter`, and the fallback of 57.12. The kept structures of 57.7 (`BakedStructure#cut`) went in HM1. `CutBlocks` and `BlockGrid` stay: they say which blocks a face has, once, when its picture is made.
 
 ## 7. Risks
 
@@ -99,3 +100,49 @@ Each one leaves the mod working: a form goes on with the old way until its phase
 ## 8. Not tried yet
 
 The whole way with a form other than a structure, the time of the tiles of the mobs, and anything in the game. HM2 is the first one that shows whether the numbers of section 2 come true.
+
+## 9. HM1 ✅: the base and the structures, as they are in the code (2026-12-27)
+
+**The order of the blocks.** `OrderedHoles` is a deform that only leaves blocks out, always in the same order: `order` says when a block goes and `amount` how many are gone. `SmearCopyDissolve` is one. `HoleOrder` is the order of all that dissolves
+something. With one dissolve the amount stays apart; with several (a smear inside of another) a block goes with the first of them, and the amounts are part of the order. `HolePicture` (`QuadHoles` before) has it in 16 bits for each block.
+
+**One patch, by text.** `HoleSourcePatch` adds the holes to the sources of a program and knows nothing of it but its `main` and the attribute that gives its place. It is put in at two doors:
+
+- `ShaderProgramHolesMixin`: every program of the game, the mod, a resource pack or another mod whose vertices have an overlay (or are a text) loads with them. If one does not compile like that, it loads as it was and the log says so. `model.fsh` has nothing of its own any more.
+- `PackHolePrograms`: the ones of a shader pack, before Iris compiles them. It was a parser before (57.12), and takes 1 to 3 ms for each program in place of 5 to 10.
+
+**A draw.** `HoleTexture` is the picture in the graphics card, `Holes` the picture and the amount of one draw, and `HoleScope` gives them to a program and puts back what was there.
+
+**The structures** (`BakedFaces#holed`):
+
+- All the copies share one picture, one list of places for each way of cutting it, and, with nothing that moves the points and no shader pack, **one buffer in the graphics card with the whole structure**. The structure made for each copy in 57.7 is gone.
+- An opaque one that nothing moves is drawn from there too. It was written in each frame.
+- The pictures are let go by their size: up to 64 of them, and a million vertices together. Only a smear inside of another needs more than one.
+
+16 copies of a tree of 60 blocks in Curved, in each frame, what the processor works out besides the curve (which is the same with no dissolve):
+
+| | Before HM1 | Now |
+|---|---|---|
+| Fixed *Copy dissolve* | 1.2 ms | 0.16 ms |
+| **Keyed *Copy dissolve*** | **12.9 ms** | **0.17 ms** |
+| A smear inside of another | A mask for each two copies | 0.17 ms |
+
+Drawing it is as it was: 7 ms, and 6.4 with no dissolve. A picture takes 0.3 ms for a tree and 7 for 9,000 blocks. It is made once, and again in each frame only while *Block size* is keyed.
+
+**Checked out of the game:**
+
+- 921,414 blocks of straight faces, and 999,588 with two dissolves at once: all of them as before. In sloped faces, 587 of 391,610 in another way (0.15 %), the same ones as in 57.10.
+- The structure from the graphics card against the one that is written: 559 of 1,557,008 pixels at another depth, on edges.
+- The 28 programs of the game and of the mod that draw forms, loaded by the class of the game in both orders (some share a stage): all of them have the holes. One written in an odd way is refused and loads as it was.
+- Complementary 5.10.1, with Euphoria Patches 1.11.7, and BSL 8.2.09: all their programs.
+- The jar has the hook on the right names, and the constructor of NeoForge 21.1 that does the work has the same two calls.
+
+**Limits that are left for their phase:** the end of a smear on a structure (HM2), the block grid (HM3), and an outline, a glint, a colour effect, a filter of blocks and a framebuffer form (HM6). There a structure is still cut.
+
+**To see in the game**
+
+- [ ] The start of the game, with and without Iris, and a change of resource packs: no line of `BBS/Holes` in the log.
+- [ ] The film of the user in Simple and Curved, with no shader pack and with one: 16 copies that dissolve, and *Copy dissolve* keyed.
+- [ ] Opaque copies (*Copy opacity* at 1) of the tree, in Simple: its light is the same as with the dissolve at 0.
+- [ ] A mob that is hurt turns red, a creeper flashes, and the texts of signs and labels look as always: their programs are patched too.
+- [ ] A smear on the actor and another on the tree, both with copies that dissolve.

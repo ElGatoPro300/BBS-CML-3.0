@@ -8,7 +8,7 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryBlock;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryEdge;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
-import mchorse.bbs_mod.modifiers.geometry.mesh.MeshDeform;
+import mchorse.bbs_mod.modifiers.geometry.mesh.OrderedHoles;
 
 import org.joml.Matrix4f;
 
@@ -21,21 +21,12 @@ import org.joml.Matrix4f;
  */
 record SmearCopyDissolve(SmearDissolve dissolve, boolean sticks) implements GeometryEffect
 {
-    private record Holes(SmearDissolve dissolve, boolean sticks) implements MeshDeform
+    private record Holes(SmearDissolve dissolve, boolean sticks) implements OrderedHoles
     {
-        /** Nothing is moved. It is never changed. */
-        private static final Matrix4f STILL = new Matrix4f();
-
         @Override
-        public Matrix4f matrix()
+        public float amount()
         {
-            return STILL;
-        }
-
-        @Override
-        public boolean choosesBlocks()
-        {
-            return true;
+            return this.dissolve.amount();
         }
 
         @Override
@@ -51,7 +42,13 @@ record SmearCopyDissolve(SmearDissolve dissolve, boolean sticks) implements Geom
         }
 
         @Override
-        public GeometryKey pattern(BoneDeform bone)
+        public float order(GeometryBlock block, BoneDeform bone)
+        {
+            return this.dissolve.order(block, bone, this.sticks);
+        }
+
+        @Override
+        public GeometryKey orderKey(BoneDeform bone)
         {
             BoneDeform on = this.sticks && bone.limb() != null ? bone.limb() : bone;
 
@@ -60,17 +57,11 @@ record SmearCopyDissolve(SmearDissolve dissolve, boolean sticks) implements Geom
                 return null;
             }
 
-            GeometryKey pattern = new GeometryKey().add(new Matrix4f(on.toBody()).mul(on.toRoot())).add(on.body().box()).add(this.sticks);
+            GeometryKey order = new GeometryKey().add(new Matrix4f(on.toBody()).mul(on.toRoot())).add(on.body().box()).add(this.sticks);
 
-            this.dissolve.key(pattern);
+            this.dissolve.orderKey(order);
 
-            return pattern;
-        }
-
-        @Override
-        public boolean keeps(GeometryBlock block, BoneDeform bone)
-        {
-            return this.dissolve.keeps(block, bone, this.sticks, this.dissolve.amount());
+            return order;
         }
 
         @Override

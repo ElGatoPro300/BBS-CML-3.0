@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.structure;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.renderers.PackColorPasses;
@@ -15,8 +16,6 @@ import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-
-import java.util.function.BooleanSupplier;
 
 /**
  * The replay of a soft (translucent) structure, run by the soft draw queue.
@@ -33,6 +32,15 @@ import java.util.function.BooleanSupplier;
  */
 public final class StructureSoftDraw
 {
+    /** The chests and the signs are not on the picture of the blocks. */
+    private static void finish(Holes holes)
+    {
+        if (holes != null)
+        {
+            holes.finish();
+        }
+    }
+
     /**
      * @param gpu       keeps the blocks in the graphics card, or {@code null} to write them each time
      * @param noshading whether the structure is drawn after the shader pack composed the frame, with the BBS
@@ -48,28 +56,13 @@ public final class StructureSoftDraw
         boolean plain = gpu != null && glint == null && !noshading && !color.active() && !filter.isActive();
         CustomVertexConsumerProvider provider = FormUtilsClient.getProvider();
         GeometryStream stream = provider.getStream();
-        /* A curve moves the points in each frame, and a shader pack draws nothing that is kept: there the holes go apart. The chests and the signs still go through the stream */
-        BooleanSupplier masked = () -> plain && stream != null && baked.masking(stack.peek(), provider, (mask) ->
-            this.drawWritten(baked, stack, light, tint, false, () -> provider.deforming(stream, blockEntities), color, null, filter, mask));
+        BakedFaces.Holed holed = plain && stream != null ? baked.holed(stack.peek(), provider) : null;
 
-        if (BBSRendering.isIrisShadersEnabled() && masked.getAsBoolean())
+        if (holed != null)
         {
-            return;
-        }
+            /* The chests and the signs still go through the stream */
+            baked.with(holed, provider, () -> this.drawHoled(baked, holed, stack, light, tint, () -> provider.deforming(stream, blockEntities), color, filter));
 
-        BakedStructure.Cut cut = plain && stream != null ? baked.cut(stack.peek(), stream) : null;
-
-        if (cut != null)
-        {
-            /* It is another structure, that nothing moves; its chests and signs still go through the stream */
-            provider.deforming(null, () ->
-                this.draw(cut.structure(), cut.buffer(), stack, light, tint, false, () -> provider.deforming(stream, blockEntities), color, null, filter));
-
-            return;
-        }
-
-        if (masked.getAsBoolean())
-        {
             return;
         }
 
@@ -81,22 +74,42 @@ public final class StructureSoftDraw
         }
         else
         {
-            this.drawKept(gpu, sheet, stack, blockEntities, color.tint());
+            this.drawKept(gpu, sheet, stack, blockEntities, color.tint(), null);
         }
     }
 
-    /** The same steps, with the vertices that are in the graphics card already. */
-    private void drawKept(StructureGpuBuffer gpu, StructureGpuBuffer.Sheet sheet, MatrixStack stack, Runnable blockEntities, Color tint)
+    /** The blocks with their holes apart: from the graphics card when nothing moves their points, as the ones that have no holes. */
+    private void drawHoled(BakedStructure baked, BakedFaces.Holed holed, MatrixStack stack, int light, int tint, Runnable blockEntities, StructureColor color, StructureFilter filter)
+    {
+        StructureGpuBuffer.Sheet sheet = holed.buffer() != null && StructureGpuBuffer.canBeUsed() ? holed.buffer().sheetOf(baked, light) : null;
+
+        if (sheet == null)
+        {
+            this.drawWritten(baked, stack, light, tint, false, blockEntities, color, null, filter, holed.holes());
+        }
+        else
+        {
+            this.drawKept(holed.buffer(), sheet, stack, blockEntities, color.tint(), holed.holes());
+        }
+    }
+
+    /**
+     * The same steps, with the vertices that are in the graphics card already.
+     *
+     * @param holes the ones of the blocks, or {@code null}
+     */
+    private void drawKept(StructureGpuBuffer gpu, StructureGpuBuffer.Sheet sheet, MatrixStack stack, Runnable blockEntities, Color tint, Holes holes)
     {
         try
         {
             CustomVertexConsumerProvider.clearRunnables();
-            gpu.drawSoft(sheet, stack.peek(), tint, false, () -> this.prepareLayer(false, false, null, null));
+            gpu.drawSoft(sheet, stack.peek(), tint, false, () -> this.prepareLayer(false, false, null, holes));
+            finish(holes);
             blockEntities.run();
             FormUtilsClient.getProvider().draw();
             gpu.drawSoft(sheet, stack.peek(), tint, true, () ->
             {
-                this.prepareLayer(true, false, null, null);
+                this.prepareLayer(true, false, null, holes);
                 RenderSystem.colorMask(false, false, false, false);
             });
         }
@@ -106,9 +119,9 @@ public final class StructureSoftDraw
         }
     }
 
-    /** @param mask the holes of the blocks when they are not left out of their faces, or {@code null} */
+    /** @param holes the ones of the blocks when they are not left out of their faces, or {@code null} */
     private void drawWritten(
-        BakedStructure baked, MatrixStack stack, int light, int tint, boolean noshading, Runnable blockEntities, StructureColor color, Runnable glint, StructureFilter filter, HoleMask mask
+        BakedStructure baked, MatrixStack stack, int light, int tint, boolean noshading, Runnable blockEntities, StructureColor color, Runnable glint, StructureFilter filter, Holes holes
     )
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
@@ -122,25 +135,21 @@ public final class StructureSoftDraw
                 /* The layers of the pack, with the effects of the pass put into the program each one chose, after the state of the replay */
                 CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
                 {
-                    this.prepareLayer(false, noshading, null, mask);
+                    this.prepareLayer(false, noshading, null, holes);
                     hook.accept(layer);
                 });
                 baked.renderSoft(stack.peek(), consumers, illumination, shade.getARGBColor(), view, false, filter);
                 consumers.draw();
             }, (effect, shade, illumination) ->
             {
-                CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(false, noshading, effect, mask));
+                CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(false, noshading, effect, holes));
                 baked.renderSoft(stack.peek(), consumers, illumination, shade.getARGBColor(), view, false, filter);
                 consumers.draw();
             });
 
             CustomVertexConsumerProvider.clearRunnables();
 
-            if (mask != null)
-            {
-                /* They are not on it */
-                mask.finish();
-            }
+            finish(holes);
 
             blockEntities.run();
             consumers.draw();
@@ -148,7 +157,7 @@ public final class StructureSoftDraw
             /* The depth the glint tests against: the blocks without the texels a leaf leaves transparent, so the faces that are seen through them (the leaves inside) get their glint */
             if (glint != null)
             {
-                CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(true, noshading, null, mask));
+                CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(true, noshading, null, holes));
                 RenderSystem.colorMask(false, false, false, false);
                 baked.renderSoft(stack.peek(), consumers, light, tint, view, true, filter);
                 consumers.draw();
@@ -157,7 +166,7 @@ public final class StructureSoftDraw
                 glint.run();
             }
 
-            CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(true, noshading, null, mask));
+            CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(true, noshading, null, holes));
             RenderSystem.colorMask(false, false, false, false);
             baked.renderSoft(stack.peek(), consumers, light, tint, view, true, filter);
             consumers.draw();
@@ -170,7 +179,7 @@ public final class StructureSoftDraw
         }
     }
 
-    private void prepareLayer(boolean depthWrite, boolean noshading, ShaderProgram effect, HoleMask mask)
+    private void prepareLayer(boolean depthWrite, boolean noshading, ShaderProgram effect, Holes holes)
     {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -184,9 +193,9 @@ public final class StructureSoftDraw
             FramebufferEmission.prepareMeshProgram(BBSShaders.getModel());
         }
 
-        if (mask != null)
+        if (holes != null)
         {
-            mask.begin();
+            holes.begin();
         }
 
         if (effect != null)

@@ -81,11 +81,17 @@ public record SmearDissolve(float amount, float start, float size, int seed)
         return TextureTweenMask.blockNoise(this.place(point, (across + 1) % 3) + side * APART, this.place(point, (across + 2) % 3), this.seed);
     }
 
+    /** @param part how many of the blocks there are gone, 0 to 1 */
+    boolean keeps(GeometryBlock block, BoneDeform bone, boolean sticks, float part)
+    {
+        return this.order(block, bone, sticks) >= part;
+    }
+
     /**
      * @param sticks whether what hangs from a limb loses the blocks the limb has there
-     * @param part   how many of the blocks there are gone, 0 to 1
+     * @return the block is gone when more than this are, 0 to 1
      */
-    boolean keeps(GeometryBlock block, BoneDeform bone, boolean sticks, float part)
+    float order(GeometryBlock block, BoneDeform bone, boolean sticks)
     {
         BoneDeform limb = sticks && bone.limb() != null ? bone.limb() : bone;
         Vector3f point = new Vector3f();
@@ -103,7 +109,7 @@ public record SmearDissolve(float amount, float start, float size, int seed)
             normal.set(block.rest().normal());
         }
 
-        return this.noise(point, normal, limb.body().box()) >= part;
+        return this.noise(point, normal, limb.body().box());
     }
 
     private int place(Vector3f point, int axis)
@@ -113,6 +119,13 @@ public record SmearDissolve(float amount, float start, float size, int seed)
 
     void key(GeometryKey key)
     {
-        key.add(this.amount).add(this.start).add(this.size).add(this.seed);
+        this.orderKey(key);
+        key.add(this.amount).add(this.start);
+    }
+
+    /** Writes what the order of the blocks depends on. */
+    void orderKey(GeometryKey key)
+    {
+        key.add(this.size).add(this.seed);
     }
 }

@@ -2449,4 +2449,4 @@ What 57.11 found, written: Curved and Simple, with their shadows.
 
 ### 57.13 The dissolve as pixels in every form (looked into) (2026-12-27)
 
-It can be done in all of them, with the same holes as today, and the old way can be deleted at the end. What was found and the phases (HM1 to HM7) are in [dissolve-mask-blueprint.md](dissolve-mask-blueprint.md).
+It can be done in all of them, with the same holes as today, and the old way can be deleted at the end. What was found and the phases (HM1 to HM7) are in [dissolve-mask-blueprint.md](dissolve-mask-blueprint.md). HM1 is done: the classes of 57.10 to 57.12 (`QuadHoles`, `HoleMask`, `PackHoleMask`, `HoleMaskShaderTransformer`) are now `HolePicture`, `HoleTexture`, `HoleScope` and `HoleSourcePatch`, and the kept structures of 57.7 are gone.

@@ -1,8 +1,13 @@
 package mchorse.bbs_mod.forms.structure;
 
+import mchorse.bbs_mod.client.rendering.holes.HoleTexture;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuadMesh;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HoleOrder;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HolePicture;
 import mchorse.bbs_mod.modifiers.geometry.mesh.MeshWork;
 import mchorse.bbs_mod.modifiers.geometry.mesh.QuadSink;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
@@ -28,14 +33,20 @@ public final class BakedFaces
     private static final int LIGHT = 24;
     private static final int NORMAL = 28;
     private static final float NORMAL_SIZE = 127F;
+    /**
+     * How many of the dissolved ones are kept, and how many vertices they can have together. One is enough for a form and all its copies; with a smear inside of another, there is one for each two
+     * copies that meet.
+     */
+    private static final int MOST_DISSOLVED = 64;
+    private static final int MOST_VERTICES = 1000000;
 
     private final List<BakedBuffer> buffers;
     private final GeometryQuadMesh mesh;
     private GeometryQuadMesh.Run last;
     /** What each run left, for as long as the run is kept. */
     private final Map<GeometryQuadMesh.Run, Moved> kept = new IdentityHashMap<>();
-    /** For each run that only leaves out blocks, the buffers as they are with its holes on a mask, the same. */
-    private final Map<GeometryQuadMesh.Run, Moved> masks = new IdentityHashMap<>();
+    /** What was dissolved, from the one used last to the one used longest ago. */
+    private final List<Dissolved> dissolved = new ArrayList<>();
     /** From the one used last to the one used longest ago. */
     private final List<Whole> wholes = new ArrayList<>();
 
@@ -48,29 +59,14 @@ public final class BakedFaces
     {
         private final List<BakedBuffer> buffers;
         private final List<int[]> starts;
-        /** The structure as if it was baked like this, once somebody asks for it ({@link BakedStructure#cut}). */
-        BakedStructure.Cut cut;
-        /** Where each vertex is on the mask of its holes, for each buffer, or {@code null} when they have none. */
+        /** Where each vertex is on the picture of its holes, for each buffer, or {@code null} when it has none. */
         private final List<int[]> spots;
-        private final HoleMask mask;
 
-        private Moved(List<BakedBuffer> buffers, List<int[]> starts)
-        {
-            this(buffers, starts, null, null);
-        }
-
-        private Moved(List<BakedBuffer> buffers, List<int[]> starts, List<int[]> spots, HoleMask mask)
+        private Moved(List<BakedBuffer> buffers, List<int[]> starts, List<int[]> spots)
         {
             this.buffers = buffers;
             this.starts = starts;
             this.spots = spots;
-            this.mask = mask;
-        }
-
-        /** @return the holes to draw it with, which are not left out of the buffers, or {@code null} */
-        HoleMask mask()
-        {
-            return this.mask;
         }
 
         int[] spotsOf(int buffer)
@@ -105,6 +101,43 @@ public final class BakedFaces
             }
 
             return end > start ? middle.div(end - start) : null;
+        }
+    }
+
+    /**
+     * The buffers with their holes apart: all the faces are there, and the pixels on a hole are left out when they are drawn.
+     *
+     * @param holes  what they have to be drawn with
+     * @param buffer keeps them in the graphics card, for all the copies alike; {@code null} when something moves their points
+     */
+    record Holed(Moved faces, Holes holes, StructureGpuBuffer buffer)
+    {}
+
+    /** What does not change with how much is dissolved, so one of these is for all the copies of a form. */
+    private static final class Dissolved
+    {
+        private final GeometryKey key;
+        private final HolePicture picture;
+        private final HoleTexture texture;
+        /** The buffers as they are. */
+        private final Moved still;
+        private final StructureGpuBuffer buffer;
+        /** Where the vertices are on the picture, for each way the quads are cut. */
+        private final Map<Whole, List<int[]>> spots = new IdentityHashMap<>();
+
+        private Dissolved(GeometryKey key, HolePicture picture, Moved still)
+        {
+            this.key = key;
+            this.picture = picture;
+            this.texture = new HoleTexture(picture);
+            this.still = still;
+            this.buffer = new StructureGpuBuffer(still);
+        }
+
+        private void delete()
+        {
+            this.texture.delete();
+            this.buffer.delete();
         }
     }
 
@@ -275,7 +308,7 @@ public final class BakedFaces
             quad += start.length - 1;
         }
 
-        known = new Moved(moved, starts);
+        known = new Moved(moved, starts, null);
 
         this.kept.keySet().removeIf((each) -> !this.mesh.has(each));
         this.kept.put(run, known);
@@ -284,16 +317,16 @@ public final class BakedFaces
     }
 
     /**
-     * The same with the holes apart: the faces are only cut as much as their shape needs, and what is left out of them is on a mask.
+     * The same with the holes apart: the faces are only cut as much as their shape needs, and what is left out of them is told when they are drawn.
      *
-     * @return {@code null} when there are no holes, or they are not the same ones in every pose
+     * @return {@code null} when there are no holes, or they are others in each pose
      */
-    Moved masked(GeometryStream stream, BoneDeform deform)
+    Holed holed(GeometryStream stream, BoneDeform deform)
     {
-        BoneDeform holes = deform.holes();
-        GeometryQuadMesh.Run left = holes == null ? null : this.mesh.run(holes);
+        HoleOrder order = HoleOrder.of(deform);
+        Dissolved dissolved = order == null ? null : this.dissolved(order);
 
-        if (left == null || left.holes() == null)
+        if (dissolved == null)
         {
             return null;
         }
@@ -301,57 +334,80 @@ public final class BakedFaces
         /* What is stuck to them needs to know which faces are there, and only then they are cut */
         stream.note(this, (surface) -> this.mesh.run(deform).addTo(surface, deform.toRoot()));
 
-        Moved still = this.stillOf(left);
+        Holes holes = new Holes(dissolved.texture, order.amount());
         BoneDeform shape = deform.shape();
 
         if (shape == null || !shape.moves())
         {
-            return still;
+            return new Holed(dissolved.still, holes, dissolved.buffer);
         }
 
         Moved moved = this.run(shape);
         Whole whole = this.wholeOf(this.last);
+
+        dissolved.spots.keySet().removeIf((each) -> this.wholes.stream().noneMatch((known) -> known == each));
+
+        return new Holed(new Moved(moved.buffers, moved.starts, dissolved.spots.computeIfAbsent(whole, (each) -> spots(each, moved, dissolved.picture))), holes, null);
+    }
+
+    private static List<int[]> spots(Whole whole, Moved moved, HolePicture picture)
+    {
         List<int[]> spots = new ArrayList<>();
         int quad = 0;
 
-        for (int i = 0; i < this.buffers.size(); i++)
+        for (int i = 0; i < moved.starts.size(); i++)
         {
             int[] starts = moved.starts.get(i);
+            float[] along = whole.along().get(i);
             int[] spot = new int[starts[starts.length - 1]];
 
             for (int each = 0; each < starts.length - 1; each++, quad++)
             {
                 for (int vertex = starts[each]; vertex < starts[each + 1]; vertex++)
                 {
-                    spot[vertex] = left.holes().spot(quad, whole.along().get(i)[vertex * 2], whole.along().get(i)[vertex * 2 + 1]);
+                    spot[vertex] = picture.spot(quad, along[vertex * 2], along[vertex * 2 + 1]);
                 }
             }
 
             spots.add(spot);
         }
 
-        return new Moved(moved.buffers, moved.starts, spots, still.mask);
+        return spots;
     }
 
-    /** @return the buffers as they are, with the holes of a run */
-    private Moved stillOf(GeometryQuadMesh.Run holes)
+    /** @return {@code null} when there are too many quads for a picture */
+    private Dissolved dissolved(HoleOrder order)
     {
-        this.masks.entrySet().removeIf((entry) ->
+        for (int i = 0; i < this.dissolved.size(); i++)
         {
-            boolean gone = !this.mesh.has(entry.getKey());
-
-            if (gone)
+            if (this.dissolved.get(i).key.equals(order.key()))
             {
-                entry.getValue().mask.delete();
+                this.dissolved.add(0, this.dissolved.remove(i));
+
+                return this.dissolved.get(0);
             }
+        }
 
-            return gone;
-        });
+        HolePicture picture = this.mesh.picture(order);
 
-        return this.masks.computeIfAbsent(holes, this::still);
+        if (picture == null)
+        {
+            return null;
+        }
+
+        this.dissolved.add(0, new Dissolved(order.key(), picture, this.still(picture)));
+
+        int most = Math.max(1, Math.min(MOST_DISSOLVED, MOST_VERTICES / Math.max(1, this.buffers.stream().mapToInt(BakedFaces::vertices).sum())));
+
+        while (this.dissolved.size() > most)
+        {
+            this.dissolved.remove(most).delete();
+        }
+
+        return this.dissolved.get(0);
     }
 
-    private Moved still(GeometryQuadMesh.Run holes)
+    private Moved still(HolePicture picture)
     {
         List<int[]> starts = new ArrayList<>();
         List<int[]> spots = new ArrayList<>();
@@ -367,17 +423,17 @@ public final class BakedFaces
                 int vertex = each * 4;
 
                 start[each + 1] = vertex + 4;
-                spot[vertex] = holes.holes().spot(quad, 0F, 0F);
-                spot[vertex + 1] = holes.holes().spot(quad, 1F, 0F);
-                spot[vertex + 2] = holes.holes().spot(quad, 1F, 1F);
-                spot[vertex + 3] = holes.holes().spot(quad, 0F, 1F);
+                spot[vertex] = picture.spot(quad, 0F, 0F);
+                spot[vertex + 1] = picture.spot(quad, 1F, 0F);
+                spot[vertex + 2] = picture.spot(quad, 1F, 1F);
+                spot[vertex + 3] = picture.spot(quad, 0F, 1F);
             }
 
             starts.add(start);
             spots.add(spot);
         }
 
-        return new Moved(this.buffers, starts, spots, new HoleMask(holes.holes()));
+        return new Moved(this.buffers, starts, spots);
     }
 
     private Whole wholeOf(GeometryQuadMesh.Run run)
