@@ -1782,7 +1782,7 @@ Found in the game by the user: a player spins fast with a tree in front. The pla
 
 **Why.** In a turn, a point is left behind by its distance to the pivot **as a part of the furthest point of its piece**, and in the Form scope a body part is a piece of its own. The edge of the player is the furthest point of the player, so it has all of the smear. The base of the tree is as far from the same pivot, and next to the 7 blocks of the tree that is nothing.
 
-**Now a body part knows how much further it goes than what carries it** (`GeometryCarrier#held`), so it also knows how far behind the one that carries it would be at each place. `SmearSpan` takes it half way there. All the way there the base would be where the hand is, and the tree would be left almost straight: drawn from above, half is where both can be seen.
+**Now a body part knows how much further it goes than what carries it** (`GeometryCarrier#held`), so it also knows how far behind the one that carries it would be at each place. `SmearSpan` takes it half way there (since section 59, by one amount for all of it). All the way there the base would be where the hand is, and the tree would be left almost straight: drawn from above, half is where both can be seen.
 
 | Degrees behind, in a turn of 1.2 radians a tick at an amount of 0.5 | Before | Now |
 |---|---|---|
@@ -2723,3 +2723,29 @@ Since 57.17 the copies show what goes over the *Tolerance* of the smear. Now the
 
 - [ ] The spin of the film test3, paused, with 4 and 12 copies: no hole after the form.
 - [ ] The same with a *Maximum separation* of 0.5. A dash with 1 copy: it is still seen behind the smear.
+
+## 59. The end that is held was twisted ✅ (2026-12-28)
+
+**Seen by the user:** in Curved, a player that spins with a tree lying in front of him. The trunk followed the curve, but its base was deformed, wide as a bell.
+
+**Cause:** since section 45 what is held is half way between its own curve and the one of who holds it, **at the distance of each point**. The player bends all he does in half a block, and the base of the tree is right there: it copied that. In a spin of 150 degrees in the window it went from 59 to 79 degrees behind in 0.2 blocks, and its corners, which are further from the pivot, were more behind than its middle. Any body part that starts next to the body and goes much further had it, and not only a structure.
+
+**Now it takes one amount from who holds it,** the one at the place it is held by, and from there it goes on by its own curve to its tip: `held + (1 - held) * own` (`SmearSpan#reach`). The place it is held by is the one of its boxes nearest to its origin (`SmearSpan#holdOf`).
+
+| A tree held at 0.63 blocks, 150 degrees in the window | Base | 0.2 blocks on | 0.9 | 3 | Tip |
+|---|---|---|---|---|---|
+| Degrees behind, before | 59 | 79 | 86 | 109 | 141 |
+| Now | 60 | 62 | 70 | 99 | 139 |
+| Width of the trunk (1 at rest), before | 1.31 | 1.18 | 1.06 | 1.16 | 1.24 |
+| Now | 1.02 | 1.03 | 1.08 | 1.19 | 1.28 |
+
+**As before:** Simple, a straight line, and what hangs from something the same modifier does not change. The base is still not as far behind as the hands (section 45).
+
+**Limit.** Something held right at the pivot starts from nothing there, so it bends later than before.
+
+**Checked outside of the game:** seven things held at several places (a tree, a pole of 30 blocks, a small block, a sword) in spins of 25, 75 and 150 degrees, before and after. The 39 checks of the project pass. The drawing was only compiled.
+
+**To see in the game**
+
+- [ ] The film test3: the player that spins with the tree, with a window of 0.2 and of 1. The base is straight, and nothing opens between the blocks of the trunk.
+- [ ] *Dissolve* on it, and copies. A sword and a block in the hand, in a swing and in a spin.
