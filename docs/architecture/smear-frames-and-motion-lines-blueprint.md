@@ -2485,6 +2485,8 @@ It can be done in all of them, with the same holes as before. What was found and
 
 ### 57.15 A structure that lost blocks when it had copies ✅ (2026-12-27)
 
+**Closed:** the user saw it working in the game (2026-12-28). The list below, if there is one, was not gone through step by step.
+
 **Reported:** an actor holds a tree and has a Trail. When its position was moved, blocks of the tree itself, and not of its copies, looked see-through or were gone. No shader pack.
 
 **Cause:** `StructureGpuBuffer` keeps the blocks that are not translucent (`solid`) and all of them in the order of the see-through draws (`whole`). In a structure with no glass nor water both were the same buffer. A see-through draw writes the list of its faces into its buffer, and since 57.14 a slice only writes its own, so the next draw of the structure itself only had the faces of the last slice. Where the actor is changes the slices, and with nothing between them they are one and nothing is lost.
@@ -2500,6 +2502,8 @@ It can be done in all of them, with the same holes as before. What was found and
 - [ ] A structure with glass or water and copies: as before.
 
 ### 57.16 The real shadow of the copies, with a shader pack ✅ (2026-12-27)
+
+**Closed:** the user saw it working in the game (2026-12-28). The list below, if there is one, was not gone through step by step.
 
 **Reported:** with a shader pack the copies of a Smear Frames cast no shadow at all, neither dithered.
 
@@ -2517,6 +2521,8 @@ It can be done in all of them, with the same holes as before. What was found and
 **Checked outside the game:** it was compiled, and the languages have the same keys. The shadows only run in the game.
 
 ### 57.17 Only what moves leaves copies ✅ (2026-12-27)
+
+**Closed:** the user saw it working in the game (2026-12-28). The list below, if there is one, was not gone through step by step.
 
 **Asked for by the user:** with a single limb in motion the copies were of the whole form. What stood still was drawn right where the form is, and with a shader pack that left marks in its light and its shadows. Only what goes over the *Tolerance* has to leave copies; to copy some limbs and no others there is the choice of *Limbs*.
 
