@@ -3,6 +3,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.CubicMatrixRenderer;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorAir;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorCycle;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorDaylight;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorEasing;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorFeature;
@@ -234,12 +235,20 @@ public final class MineimatorImportCheck
         MineimatorFrames read = MineimatorFrames.read(frames, rig, "m.mimodel", false, "");
         MineimatorScene scene = new MineimatorScene(read.project(), Map.of("model", rig), Map.of());
 
-        require(read.whole() && read.parts().equals(Set.of("arm")) && read.project().tempo() == 12D && read.project().getLastFrame() == 6, "What the keyframes are of: " + read.parts());
+        require(read.starts().equals(Map.of("", 0F, "arm", 0F)) && read.length() == 10F && read.project().tempo() == 12D && read.project().getLastFrame() == 6, "What the keyframes are of: " + read.starts());
         scene.update(3D);
         require(near(scene.get("object").get(MineimatorValue.ROT_Z), 45D, 0.001D), "The keyframes of the model itself");
         require(near(scene.get("part:arm").get(MineimatorValue.BEND_ANGLE_X), 57.5D, 0.001D), "The keyframes of a part");
-        require(MineimatorFrames.read(frames.replace("true", "false"), rig, "m.mimodel", false, "hand").parts().equals(Set.of("hand")), "The keyframes of one object go to a part");
+        require(MineimatorFrames.read(frames.replace("true", "false"), rig, "m.mimodel", false, "hand").getParts().equals(Set.of("hand")), "The keyframes of one object go to a part");
         require(fails(frames.replace("35", "34"), rig, MineimatorProjectReader.UNSUPPORTED), "Old keyframes are refused");
+        String cycle = "{\"format\":24,\"is_model\":true,\"tempo\":20,\"length\":8,\"keyframes\":[{\"position\":3,\"part_name\":\"arm\",\"values\":{\"BEND_ANGLE\":70}}]}";
+        MineimatorFrames old = MineimatorFrames.readCycle(cycle, rig, "m.mimodel", false);
+        MineimatorCycle twice = new MineimatorCycle(10F, 30F, old.length());
+
+        scene = new MineimatorScene(old.project(), Map.of("model", rig), Map.of());
+        scene.update(3D);
+        require(near(scene.get("part:arm").get(MineimatorValue.BEND_ANGLE_X), 70D, 0.001D) && old.starts().equals(Map.of("arm", 3F)), "The bend of an old cycle");
+        require(twice.getCount() == 3 && twice.place(1, 3F) == 21F && twice.place(2, 3F) == -1F && twice.place(0, 0F) == 11F, "Where the repetitions are");
         require(fails("{\"format\":35}", rig, "invalid_source") && fails("[", rig, "invalid_source"), "What is not a file of keyframes is refused");
     }
 

@@ -129,6 +129,13 @@ public class UIKeys
     public static final IKey FILM_MINEIMATOR_FRAMES = L10n.lang("bbs.ui.film.mineimator.frames.import");
     public static final IKey FILM_MINEIMATOR_FRAMES_MODEL = L10n.lang("bbs.ui.film.mineimator.frames.model");
     public static final IKey FILM_MINEIMATOR_FRAMES_UNSUPPORTED = L10n.lang("bbs.ui.film.mineimator.frames.unsupported");
+    public static final IKey FILM_MINEIMATOR_CYCLE = L10n.lang("bbs.ui.film.mineimator.cycle");
+    public static final IKey FILM_MINEIMATOR_CYCLE_WALK = L10n.lang("bbs.ui.film.mineimator.cycle.walk");
+    public static final IKey FILM_MINEIMATOR_CYCLE_RUN = L10n.lang("bbs.ui.film.mineimator.cycle.run");
+    public static final IKey FILM_MINEIMATOR_CYCLE_FILE = L10n.lang("bbs.ui.film.mineimator.cycle.file");
+    public static final IKey FILM_MINEIMATOR_CYCLE_FOLDER = L10n.lang("bbs.ui.film.mineimator.cycle.folder");
+    public static final IKey FILM_MINEIMATOR_CYCLE_NO_FOLDER = L10n.lang("bbs.ui.film.mineimator.cycle.no_folder");
+    public static final IKey FILM_MINEIMATOR_CYCLE_NONE = L10n.lang("bbs.ui.film.mineimator.cycle.none");
     public static final IKey FILM_MINEIMATOR_IMPORT = L10n.lang("bbs.ui.film.mineimator.import");
     public static final IKey FILM_MINEIMATOR_UNSUPPORTED = L10n.lang("bbs.ui.film.mineimator.unsupported");
     public static final IKey FILM_MINEIMATOR_REPORT = L10n.lang("bbs.ui.film.mineimator.report");
