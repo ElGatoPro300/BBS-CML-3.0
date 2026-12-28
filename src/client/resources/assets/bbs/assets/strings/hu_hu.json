@@ -3033,7 +3033,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "Megrajzolja-e a vonalakat.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "Minden vonal színe és átlátszatlansága a távoli végén.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.envelope": "A vonalak átlátszatlansága: 0 semmi, 1 a teljes.",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "Blokkok az alak és a vonalak kezdete között. Növeld, ha egy Elkenés (Smear Frames) eltakarja a vonalakat.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "Blokkok az alak és a vonalak kezdete között. Ha egy Elkenés (Smear Frames) eltakarja a vonalakat, tedd ezt a módosítót utána a listában, vagy növeld ezt az értéket.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length": "Megszorozza az időablakban megtett út hosszát.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length_random": "Mennyivel rövidebbek egyes vonalak a többinél. 0 esetén mind olyan hosszú, mint az útja.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.luminous": "Be: a vonalak figyelmen kívül hagyják a fényt, és sötétben is fényesek. Ki: az alak fényét kapják.",

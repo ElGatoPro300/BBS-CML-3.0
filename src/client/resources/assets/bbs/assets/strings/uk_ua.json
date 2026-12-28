@@ -3033,7 +3033,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "Чи малюються лінії.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "Колір і непрозорість кожної лінії на дальньому кінці.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.envelope": "Непрозорість ліній: 0 — не видно, 1 — повна.",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "Блоки між формою та початком кожної лінії. Збільште, якщо розмазування (Smear Frames) закриває лінії.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "Блоки між формою та початком кожної лінії. Якщо розмазування (Smear Frames) закриває лінії, поставте цей модифікатор після нього у списку або збільште це значення.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length": "Множить довжину шляху, пройденого за вікно часу.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length_random": "Наскільки одні лінії коротші за інші. Якщо 0, довжина кожної дорівнює її шляху.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.luminous": "Увімк.: лінії не залежать від освітлення та яскраві в темряві. Вимк.: вони освітлюються як форма.",

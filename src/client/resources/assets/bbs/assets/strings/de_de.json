@@ -3033,7 +3033,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "Ob die Linien gezeichnet werden.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "Farbe und Deckkraft jeder Linie an ihrem fernen Ende.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.envelope": "Deckkraft der Linien: 0 ist keine, 1 ist die volle.",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "Blöcke zwischen der Form und dem Anfang jeder Linie. Erhöhen, wenn ein Schmiereffekt (Smear Frames) die Linien verdeckt.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "Blöcke zwischen der Form und dem Anfang jeder Linie. Wenn ein Schmiereffekt (Smear Frames) die Linien verdeckt, setze diesen Modifikator in der Liste dahinter oder erhöhe diesen Wert.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length": "Multipliziert die Länge des im Zeitfenster zurückgelegten Wegs.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length_random": "Wie viel kürzer manche Linien als andere sind. Bei 0 sind alle so lang wie ihr Weg.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.luminous": "An: Die Linien ignorieren das Licht und leuchten im Dunkeln. Aus: Sie erhalten das Licht der Form.",

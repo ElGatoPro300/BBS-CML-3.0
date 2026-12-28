@@ -7,6 +7,8 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 
+import java.util.HashSet;
+
 /**
  * Collects in one walk ({@link ModifierStackWalk#walk}) what the modifiers with a table give a form, each capability
  * ({@link ModifierCapabilities}) into its own in stack order, and keeps the result on the form's playback frame so every
@@ -72,7 +74,7 @@ public final class ModifierCapabilityCollect
     )
     {
         long start = ModifierProfiler.start();
-        ModifierCapability.Pass pass = new ModifierCapability.Pass(form, limits, Float.isNaN(realTick) ? tick : realTick);
+        ModifierCapability.Pass pass = new ModifierCapability.Pass(form, limits, Float.isNaN(realTick) ? tick : realTick, new HashSet<>());
         /* A table is opened by the first modifier that writes on it */
         ModifierCapability.Collector<?>[] open = new ModifierCapability.Collector<?>[ModifierCapabilities.size()];
 
@@ -95,6 +97,8 @@ public final class ModifierCapabilityCollect
 
                 open[index].add(modifier, place, env, pass);
             }
+
+            pass.visited().add(modifier.instanceId.get());
         });
 
         ModifierCapabilityTables tables = finish(open, pass);

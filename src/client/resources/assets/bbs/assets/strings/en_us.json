@@ -3033,7 +3033,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "Whether the lines are drawn.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "Color and opacity of each line at its far end.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.envelope": "Opacity of the lines: 0 is none, 1 is all of it.",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "Blocks between the form and the start of each line. Raise it if a Smear Frames covers the lines.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "Blocks between the form and the start of each line. If a Smear Frames covers the lines, put this modifier after it in the list, or raise this value.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length": "Multiplies the length of the path travelled in the time window.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length_random": "How much shorter some lines are than others. 0 makes them all as long as their path.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.luminous": "On: the lines ignore the light and look bright in the dark. Off: they take the light of the form.",

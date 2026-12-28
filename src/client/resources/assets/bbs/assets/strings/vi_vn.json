@@ -3033,7 +3033,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "Có vẽ các đường hay không.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "Màu và độ mờ đục của mỗi đường ở đầu xa.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.envelope": "Độ mờ đục của các đường: 0 là không có, 1 là toàn bộ.",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "Số khối giữa hình và điểm đầu của mỗi đường. Hãy tăng nếu Khung hình nhòe (Smear Frames) che mất các đường.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "Số khối giữa hình và điểm đầu của mỗi đường. Nếu Khung hình nhòe (Smear Frames) che mất các đường, hãy đặt bộ điều chỉnh này sau nó trong danh sách, hoặc tăng giá trị này.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length": "Nhân với độ dài quãng đường đi được trong khoảng thời gian.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length_random": "Một số đường ngắn hơn các đường khác bao nhiêu. Với 0, mọi đường đều dài bằng quãng đường của nó.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.luminous": "Bật: các đường bỏ qua ánh sáng và sáng rõ trong bóng tối. Tắt: chúng nhận ánh sáng của hình.",

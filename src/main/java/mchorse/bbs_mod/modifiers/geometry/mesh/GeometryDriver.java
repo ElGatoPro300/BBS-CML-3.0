@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.geometry.mesh;
 
 import mchorse.bbs_mod.modifiers.geometry.GeometryChain;
 import mchorse.bbs_mod.modifiers.geometry.GeometryDeform;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -282,6 +283,30 @@ public final class GeometryDriver
         }
 
         return finite(positions, moved);
+    }
+
+    /**
+     * Where a chain leaves a point of something that is not cut into faces.
+     *
+     * @param body  what the point is of. It has to be the very same one for all its points: what is worked out of it is kept
+     * @param point in the space of the root of the form; it is changed in place
+     */
+    public static Vector3f place(GeometryChain chain, GeometryPiece.Part body, Vector3f point)
+    {
+        Matrix4f toBody = new Matrix4f(body.matrix()).invert();
+
+        if (!toBody.isFinite())
+        {
+            return point;
+        }
+
+        float[] given = {point.x, point.y, point.z};
+        float[] moved = given.clone();
+
+        run(new GeometryPoints(body.bone(), moved, null, new BoneDeform(chain, new Matrix4f(), toBody, body, new GeometryKey(), null)), chain);
+        finite(given, moved);
+
+        return point.set(moved[0], moved[1], moved[2]);
     }
 
     /** @return some points of a bone as its chain leaves them, all of them in the space of its faces */

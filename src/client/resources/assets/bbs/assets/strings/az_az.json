@@ -3033,7 +3033,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "Xətlərin çəkilib-çəkilmədiyi.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "Hər xəttin uzaq ucundakı rəngi və qeyri-şəffaflığı.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.envelope": "Xətlərin qeyri-şəffaflığı: 0 heç, 1 tam.",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "Forma ilə hər xəttin başlanğıcı arasındakı bloklar. Yaxma (Smear Frames) xətləri örtürsə, artırın.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "Forma ilə hər xəttin başlanğıcı arasındakı bloklar. Yaxma (Smear Frames) xətləri örtürsə, bu modifikatoru siyahıda ondan sonra qoyun və ya bu dəyəri artırın.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length": "Zaman pəncərəsində keçilən yolun uzunluğunu vurur.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length_random": "Bəzi xətlərin digərlərindən nə qədər qısa olduğu. 0 olduqda hamısı yolu qədər uzundur.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.luminous": "Açıq: xətlər işığı nəzərə almır və qaranlıqda parlaq görünür. Bağlı: formanın işığını alırlar.",

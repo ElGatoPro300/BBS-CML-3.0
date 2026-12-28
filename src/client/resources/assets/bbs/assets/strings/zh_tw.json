@@ -3033,7 +3033,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "是否繪製線條。",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "每條線遠端的顏色和不透明度。",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.envelope": "線條的不透明度：0 為不可見，1 為完全不透明。",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "形態與每條線起點之間的方塊數。如果塗抹影格 (Smear Frames) 遮住線條，請增加此值。",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "形態與每條線起點之間的方塊數。如果塗抹影格 (Smear Frames) 遮住線條，請在清單中將此修改器放在它之後，或增加此值。",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length": "與時間視窗內經過的路徑長度相乘。",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length_random": "部分線條比其他線條短多少。為 0 時所有線條都與其路徑等長。",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.luminous": "開啟：線條忽略光照，在黑暗中保持明亮。關閉：線條接受形態的光照。",

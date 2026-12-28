@@ -3033,7 +3033,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "האם הקווים מצוירים.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "הצבע והאטימות של כל קו בקצה הרחוק.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.envelope": "אטימות הקווים: 0 היא ללא, 1 היא מלאה.",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "בלוקים בין הצורה לתחילת כל קו. הגדילו אם מריחת תנועה (Smear Frames) מכסה את הקווים.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "בלוקים בין הצורה לתחילת כל קו. אם מריחת תנועה (Smear Frames) מכסה את הקווים, הציבו את המשנה הזה אחריה ברשימה, או הגדילו את הערך.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length": "מכפיל את אורך המסלול שעברה בחלון הזמן.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length_random": "בכמה קווים מסוימים קצרים מאחרים. ב-0 כולם ארוכים כמו המסלול שלהם.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.luminous": "פועל: הקווים מתעלמים מהאור ונראים בהירים בחושך. כבוי: הם מקבלים את האור של הצורה.",

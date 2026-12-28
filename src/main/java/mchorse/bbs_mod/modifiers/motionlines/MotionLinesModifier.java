@@ -105,7 +105,7 @@ public class MotionLinesModifier extends MotionModifier implements IMotionLinesM
         /* Nothing to see: the past is not kept for it */
         if (all.isSeen() || limbs.values().stream().anyMatch(MotionLinesSettings::isSeen))
         {
-            target.table().contribute(new MotionLinesTable.Entry(this.instanceId.get(), all, limbs, reach, this.renderLayers.reach()));
+            target.table().contribute(new MotionLinesTable.Entry(this.instanceId.get(), all, limbs, reach, this.renderLayers.reach(), target.before()));
         }
     }
 

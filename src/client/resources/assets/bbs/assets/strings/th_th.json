@@ -3033,7 +3033,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "กำหนดว่าจะวาดเส้นหรือไม่",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "สีและความทึบของแต่ละเส้นที่ปลายด้านไกล",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.envelope": "ความทึบของเส้น: 0 คือไม่มี 1 คือเต็มที่",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "จำนวนบล็อกระหว่างฟอร์มกับจุดเริ่มของแต่ละเส้น ให้เพิ่มหากเฟรมป้าย (Smear Frames) บังเส้น",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "จำนวนบล็อกระหว่างฟอร์มกับจุดเริ่มของแต่ละเส้น หากเฟรมป้าย (Smear Frames) บังเส้น ให้วางตัวปรับแต่งนี้ไว้หลังมันในรายการ หรือเพิ่มค่านี้",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length": "คูณความยาวของเส้นทางที่เคลื่อนผ่านในช่วงเวลา",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length_random": "บางเส้นสั้นกว่าเส้นอื่นเท่าใด ที่ 0 ทุกเส้นจะยาวเท่ากับเส้นทางของมัน",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.luminous": "เปิด: เส้นไม่สนใจแสงและสว่างในที่มืด ปิด: เส้นรับแสงของฟอร์ม",

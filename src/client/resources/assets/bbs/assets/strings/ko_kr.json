@@ -3033,7 +3033,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "선을 그릴지 여부입니다.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "먼 쪽 끝에서의 각 선의 색상과 불투명도입니다.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.envelope": "선의 불투명도입니다: 0은 없음, 1은 전체입니다.",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "형태와 각 선의 시작점 사이의 블록 수입니다. 스미어 프레임(Smear Frames)이 선을 가리면 늘리세요.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "형태와 각 선의 시작점 사이의 블록 수입니다. 스미어 프레임(Smear Frames)이 선을 가리면 목록에서 이 수정자를 그 뒤에 두거나 이 값을 늘리세요.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length": "시간 범위 동안 지나온 경로의 길이에 곱합니다.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length_random": "일부 선이 다른 선보다 얼마나 짧은지입니다. 0이면 모두 경로만큼 깁니다.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.luminous": "켜짐: 선이 빛을 무시하고 어둠 속에서도 밝게 보입니다. 꺼짐: 형태가 받는 빛을 받습니다.",

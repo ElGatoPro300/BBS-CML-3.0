@@ -3033,7 +3033,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "هل تُرسم الخطوط.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "لون كل خط وعتامته عند طرفه البعيد.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.envelope": "عتامة الخطوط: 0 بلا ظهور، و1 ظهور كامل.",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "الكتل بين الشكل وبداية كل خط. ارفعها إذا غطّى التلطيخ (Smear Frames) الخطوط.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "الكتل بين الشكل وبداية كل خط. إذا غطّى التلطيخ (Smear Frames) الخطوط، فضع هذا المعدِّل بعده في القائمة، أو ارفع هذه القيمة.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length": "يضرب طول المسار المقطوع خلال نافذة الزمن.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length_random": "مقدار قِصر بعض الخطوط عن غيرها. عند 0 يكون كل خط بطول مساره.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.luminous": "مفعّل: تتجاهل الخطوط الإضاءة وتبدو ساطعة في الظلام. معطّل: تأخذ إضاءة الشكل.",

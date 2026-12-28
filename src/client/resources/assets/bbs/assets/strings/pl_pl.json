@@ -3033,7 +3033,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "Czy linie są rysowane.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "Kolor i krycie każdej linii na jej dalekim końcu.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.envelope": "Krycie linii: 0 to brak, 1 to pełne.",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "Bloki między formą a początkiem każdej linii. Zwiększ, jeśli Rozmazanie (Smear Frames) zasłania linie.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "Bloki między formą a początkiem każdej linii. Jeśli Rozmazanie (Smear Frames) zasłania linie, umieść ten modyfikator po nim na liście albo zwiększ tę wartość.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length": "Mnoży długość drogi przebytej w oknie czasu.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length_random": "O ile niektóre linie są krótsze od innych. Przy 0 wszystkie są tak długie jak ich droga.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.luminous": "Włączone: linie ignorują światło i są jasne w ciemności. Wyłączone: przyjmują światło formy.",

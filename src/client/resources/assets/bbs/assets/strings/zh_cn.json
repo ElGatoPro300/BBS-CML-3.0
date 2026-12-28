@@ -3033,7 +3033,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "是否绘制线条。",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "每条线远端的颜色和不透明度。",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.envelope": "线条的不透明度：0 为不可见，1 为完全不透明。",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "形态与每条线起点之间的方块数。如果涂抹帧 (Smear Frames) 遮住线条，请增大此值。",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "形态与每条线起点之间的方块数。如果涂抹帧 (Smear Frames) 遮住线条，请在列表中将此修改器放在它之后，或增大此值。",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length": "与时间窗口内经过的路径长度相乘。",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length_random": "部分线条比其他线条短多少。为 0 时所有线条都与其路径等长。",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.luminous": "开启：线条忽略光照，在黑暗中保持明亮。关闭：线条接受形态的光照。",

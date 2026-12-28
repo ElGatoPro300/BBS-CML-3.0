@@ -3033,7 +3033,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "Apakah garis digambar.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "Warna dan opasitas tiap garis di ujung jauhnya.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.envelope": "Opasitas garis: 0 tidak ada, 1 sepenuhnya.",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "Blok antara bentuk dan awal tiap garis. Naikkan jika Olesan gerak (Smear Frames) menutupi garis.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "Blok antara bentuk dan awal tiap garis. Jika Olesan gerak (Smear Frames) menutupi garis, letakkan pengubah ini setelahnya di daftar, atau naikkan nilai ini.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length": "Mengalikan panjang jalur yang ditempuh dalam rentang waktu.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length_random": "Seberapa lebih pendek sebagian garis dari yang lain. Pada 0, semuanya sepanjang jalurnya.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.luminous": "Aktif: garis mengabaikan cahaya dan tampak terang dalam gelap. Nonaktif: garis menerima cahaya bentuk.",

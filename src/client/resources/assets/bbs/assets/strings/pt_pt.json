@@ -3033,7 +3033,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "Se as linhas são desenhadas.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "Cor e opacidade de cada linha na extremidade final.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.envelope": "Opacidade das linhas: 0 é nenhuma, 1 é total.",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "Blocos entre a forma e o início de cada linha. Aumente-o se um Borrão (Smear Frames) tapar as linhas.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "Blocos entre a forma e o início de cada linha. Se um Borrão (Smear Frames) tapar as linhas, coloque este modificador depois dele na lista ou aumente este valor.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length": "Multiplica o comprimento do caminho percorrido na janela de tempo.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length_random": "Quanto algumas linhas são mais curtas do que outras. Com 0, todas são tão compridas como o seu caminho.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.luminous": "Ativado: as linhas ignoram a luz e ficam brilhantes no escuro. Desativado: recebem a luz da forma.",

@@ -3033,7 +3033,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "Рисуются ли линии.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "Цвет и непрозрачность каждой линии на дальнем конце.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.envelope": "Непрозрачность линий: 0 — не видны, 1 — полная.",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "Блоки между формой и началом каждой линии. Увеличьте, если смазывание (Smear Frames) закрывает линии.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "Блоки между формой и началом каждой линии. Если смазывание (Smear Frames) закрывает линии, поставьте этот модификатор после него в списке или увеличьте это значение.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length": "Умножает длину пути, пройденного за окно времени.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length_random": "Насколько одни линии короче других. При 0 длина каждой равна её пути.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.luminous": "Вкл.: линии не зависят от освещения и ярко видны в темноте. Выкл.: они освещаются как форма.",

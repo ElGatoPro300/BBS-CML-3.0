@@ -3033,7 +3033,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "اینکه خط‌ها کشیده شوند یا نه.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "رنگ و ماتی هر خط در انتهای دور آن.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.envelope": "ماتی خط‌ها: 0 یعنی هیچ و 1 یعنی کامل.",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "فاصله شکل تا شروع هر خط، بر حسب بلوک. اگر فریم‌های کشیده (Smear Frames) خط‌ها را می‌پوشاند، آن را زیاد کنید.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "فاصله شکل تا شروع هر خط، بر حسب بلوک. اگر فریم‌های کشیده (Smear Frames) خط‌ها را می‌پوشاند، این اصلاح‌گر را در فهرست بعد از آن بگذارید یا این مقدار را زیاد کنید.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length": "طول مسیر پیموده‌شده در بازهٔ زمانی را ضرب می‌کند.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length_random": "برخی خط‌ها چقدر از بقیه کوتاه‌ترند. با 0 همه به اندازه مسیرشان بلندند.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.luminous": "روشن: خط‌ها نور را نادیده می‌گیرند و در تاریکی روشن دیده می‌شوند. خاموش: نور شکل را می‌گیرند.",

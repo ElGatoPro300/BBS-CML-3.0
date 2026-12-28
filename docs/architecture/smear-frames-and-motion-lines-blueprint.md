@@ -2571,7 +2571,7 @@ Asked for by the user after trying the copies, and compared with BBSVFX before w
 **Decided**
 
 - `copies` stays as it is: 1 is one real copy besides the form. It is hard to see because it is also the last one, whose opacity is 0.1 by default. That default stays too.
-- Motion Lines go on leaving from the form as it is posed, and not from what a Smear stretched: *Gap* takes them out of it.
+- Motion Lines go on leaving from the form as it is posed, and not from what a Smear stretched: *Gap* takes them out of it. (They can since section 62, by their order.)
 - Not taken from BBSVFX: its 16 faint copies between the solid ones (ours are stretched along the way, and each copy is one more draw), and the loss of color towards the last copy, which can be an option later.
 
 ### 58.1 CP3 ✅: the copies share the time window, as it is in the code
@@ -2760,7 +2760,7 @@ Since 57.17 the copies show what goes over the *Tolerance* of the smear. Now the
 
 **What changes at 0:** the lines do not start inside of the form, so they are shorter by that part, and one that never comes out of it is not there.
 
-**As before:** they leave from the form as it is posed, whatever a Smear does to it and wherever each one is in the stack. A Smear Frames above them could take their start along with it, which would give the order a meaning: noted as an idea, to be planned if it is missed.
+**As before:** they leave from the form as it is posed, whatever a Smear does to it and wherever each one is in the stack. A Smear Frames above them could take their start along with it, which would give the order a meaning: noted as an idea, and made in section 62.
 
 **Checked outside of the game:** the start of 200 lines with a gap of 0, 0.001, 0.1 and 0.5, on a player and on a tree. The usual 9 lines cost the same, and 100 of them in a spin of a model with 60 bones went from 0.53 to 0.85 ms. The 39 checks of the project pass. The drawing was only compiled.
 
@@ -2796,3 +2796,41 @@ Since 57.17 the copies show what goes over the *Tolerance* of the smear. Now the
 
 - [ ] The tree of the film test3: brown lines from the trunk with *Average of the texture*.
 - [ ] A structure that is revealed little by little, with lines: the frame rate.
+
+## 62. Motion Lines that leave from the smeared form, by their order in the stack ✅ (2026-12-28)
+
+Asked for by the user, after sections 58 and 60.
+
+| Order in the list, from the top | The lines leave from |
+|---|---|
+| Smear Frames, then Motion Lines | The form as the smear draws it |
+| Motion Lines, then Smear Frames | The form as it is posed, as until now |
+
+It is what the order means for every modifier: each one works on what the ones before it left.
+
+**How it is made**
+
+- The walk of the stacks says what came before each modifier (`ModifierCapability.Pass#visited`), and each entry of `MotionLinesTable` keeps it (`before`).
+- `FormGeometry#chainsOf` gives the shape only those modifiers make. When they are all the ones that change it, it is the very same shape the form is drawn with; if not, another one is prepared, once for each Motion Lines.
+- `MotionLineShape` moves the point of the side a line comes out of, by the same maths as the faces (`GeometryDriver#place`). So it works for Curved, for Simple, with *Squash* and with irregular ends, and nothing in it knows of a Smear.
+- **From there the line goes on along the way of that point** (`MotionLineTracer#smeared`). A curved smear leaves it right on that way. Simple leaves it somewhere else in a turn, and the line gets to the way little by little.
+- **It is as long as it was before.** The way is followed further back by as much as the smear takes, or with the same *Time window* in both there would be nothing left of it.
+- `gap` counts from the side of the smeared form.
+
+**What changes in a film of before:** one with the Motion Lines under a Smear Frames.
+
+**Limits**
+
+- When a motion starts or stops, the smear covers all of the way there is. Lines with a *Time window* as long as the one of the smear, or shorter, get very short then: theirs has to be longer. By default it is (4 ticks and 2).
+- A Smear in the *Limbs* scope that takes a body part along with the limb: the lines a Motion Lines gives to that body part as a form of its own only follow it when every smear is before them, or do not follow it at all in Simple.
+- It goes by the bone a line starts in. One that comes out through another limb, which moves in another way, can leave from a little off it.
+
+**Checked outside of the game:** a player with a tree, seen from above, in a spin and in a dash, in both modes and orders, also with the same window in both. After the smear each line starts at 0.012 blocks of the drawn side at most, as long as before it; before the smear they are as they were. 100 lines take 0.24 ms instead of 0.15. The 39 checks of the project pass. The renderers were only compiled.
+
+**To see in the game**
+
+- [ ] The film test3 with the two orders: moving Motion Lines over and under the Smear in the list changes where the lines start.
+- [ ] Curved and Simple. The tree, an item in the hand, a mob, an emoticon.
+- [ ] Two smears with the lines between them. A muted smear over them: as if it was not there.
+- [ ] A Trail and copies of the smear: each copy with its own lines. *Gap*, and a direction by hand in both.
+- [ ] A punch in the *Limbs* scope, in its first ticks and when it stops.

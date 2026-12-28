@@ -30,6 +30,19 @@ public record GeometryAbove(Set<String> handled, List<GeometryTable.Entry> apart
         return along == this.along ? this : new GeometryAbove(this.handled, this.apart, along, this.carrier, this.stuck);
     }
 
+    /**
+     * @return the same with only what some modifiers do, or this one when it is everything. What is done to the points of the limb is of all of them at once, so it is only there when they all are
+     */
+    public GeometryAbove only(Set<String> modifiers)
+    {
+        if (modifiers.containsAll(this.handled))
+        {
+            return this;
+        }
+
+        return new GeometryAbove(this.handled, this.apart.stream().filter((entry) -> modifiers.contains(entry.modifier())).toList(), null, this.carrier, this.stuck);
+    }
+
     /** Whether it has nothing to say, so a body part with no geometry modifier of its own is drawn as it is. */
     public boolean isNone()
     {

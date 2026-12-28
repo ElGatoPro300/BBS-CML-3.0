@@ -3033,7 +3033,7 @@
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.enabled": "Çizgilerin çizilip çizilmeyeceği.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.end_color": "Her çizginin uzak ucundaki rengi ve opaklığı.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.envelope": "Çizgilerin opaklığı: 0 hiç, 1 tamamı.",
-    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "Form ile her çizginin başlangıcı arasındaki bloklar. Bir Lekeleme (Smear Frames) çizgileri örtüyorsa artırın.",
+    "bbs.ui.forms.editors.modifiers.motion_lines.tip.gap": "Form ile her çizginin başlangıcı arasındaki bloklar. Bir Lekeleme (Smear Frames) çizgileri örtüyorsa bu değiştiriciyi listede ondan sonraya koyun ya da bu değeri artırın.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length": "Zaman penceresinde alınan yolun uzunluğunu çarpar.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.length_random": "Bazı çizgilerin diğerlerinden ne kadar kısa olduğu. 0 iken hepsi yolu kadar uzundur.",
     "bbs.ui.forms.editors.modifiers.motion_lines.tip.luminous": "Açık: çizgiler ışığı yok sayar ve karanlıkta parlak görünür. Kapalı: formun ışığını alırlar.",
