@@ -190,6 +190,7 @@ public final class MineimatorModelReader
     private static final class ImportedGroup extends ModelGroup
     {
         private final Color importedColor;
+        private final boolean importedVisible;
         private final float depth;
         private final float drawOrder;
 
@@ -197,6 +198,7 @@ public final class MineimatorModelReader
         {
             super(name);
             this.importedColor = color;
+            this.importedVisible = visible;
             this.depth = depth;
             this.drawOrder = drawOrder;
             this.visible = visible;
@@ -207,6 +209,7 @@ public final class MineimatorModelReader
         public void reset()
         {
             super.reset();
+            this.visible = this.importedVisible;
             this.color.copy(this.importedColor);
         }
 
