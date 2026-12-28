@@ -2432,6 +2432,7 @@
     "bbs.ui.forms.editors.block.destroy_stage": "Tahap retak (0-10)",
     "bbs.ui.forms.editors.block.open_progress": "Progres bukaan",
     "bbs.ui.forms.editors.block.picker.open": "Buka pemilih",
+    "bbs.ui.forms.editors.block.random_models": "Model acak",
     "bbs.ui.forms.editors.block.repeat": "Ulangi / kisi",
     "bbs.ui.forms.editors.block.repeat.count": "Ulangi (X / Y / Z)",
     "bbs.ui.forms.editors.block.repeat.hollow": "Cangkang berongga",

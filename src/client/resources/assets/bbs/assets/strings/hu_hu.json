@@ -2432,6 +2432,7 @@
     "bbs.ui.forms.editors.block.destroy_stage": "Törési fokozat (0-10)",
     "bbs.ui.forms.editors.block.open_progress": "Nyitási folyamat",
     "bbs.ui.forms.editors.block.picker.open": "Választó megnyitása",
+    "bbs.ui.forms.editors.block.random_models": "Véletlenszerű modellek",
     "bbs.ui.forms.editors.block.repeat": "Ismétlés / rács",
     "bbs.ui.forms.editors.block.repeat.count": "Ismétlés (X / Y / Z)",
     "bbs.ui.forms.editors.block.repeat.hollow": "Üreges héj",

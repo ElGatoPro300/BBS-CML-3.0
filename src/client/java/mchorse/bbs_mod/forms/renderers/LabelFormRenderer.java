@@ -79,6 +79,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
     /** What the program leaves out of an image is under this, as the one of the game does. */
     private static final float LEAST_ALPHA = 0.1F;
     private static final float SHADOW_DEPTH = -0.1F;
+    private static final float OUTLINE_DEPTH = -0.05F;
     private static final float BACKGROUND_DEPTH = -0.2F;
 
     private final LabelOutlinePass outlinePass = new LabelOutlinePass();
@@ -413,6 +414,15 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
                 context.stack.pop();
             }
 
+            if (!redraw)
+            {
+                Color outlineColor = this.form.outlineColor.get().copy();
+
+                outlineColor.mul(context.color);
+                outlineColor.a = this.alpha(context, outlineColor.a * this.form.color.get().a);
+                this.drawOutline(context, consumers, renderer, layoutLines, outlineColor.getARGBColor(), light);
+            }
+
             this.drawPositionedLines(context, consumers, renderer, layoutLines, 0F, 0F, argb, light);
             RenderSystem.enableDepthTest();
             consumers.draw();
@@ -480,6 +490,8 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             context.stack.pop();
         }
 
+        this.drawOutline(context, consumers, renderer, layout.lines(), Colors.WHITE, context.light);
+
         if (this.form.background.get().a > 0F && consumers.getStream() != null)
         {
             context.stack.push();
@@ -529,6 +541,30 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         }
 
         return out;
+    }
+
+    /** The letters once at each side, behind them. */
+    private void drawOutline(FormRenderingContext context, CustomVertexConsumerProvider consumers, TextRenderer renderer, List<LabelOutlinePass.OutlineLine> lines, int argb, int light)
+    {
+        float width = this.form.outlineWidth.get();
+
+        if (width <= 0F)
+        {
+            return;
+        }
+
+        context.stack.push();
+        context.stack.translate(0F, 0F, OUTLINE_DEPTH);
+
+        for (int i = 0; i < 9; i++)
+        {
+            if (i != 4)
+            {
+                this.drawPositionedLines(context, consumers, renderer, lines, (i % 3 - 1) * width, (i / 3 - 1) * width, argb, light);
+            }
+        }
+
+        context.stack.pop();
     }
 
     private void drawPositionedLines(FormRenderingContext context, CustomVertexConsumerProvider consumers, TextRenderer renderer, List<LabelOutlinePass.OutlineLine> lines, float dx, float dy, int argb, int light)

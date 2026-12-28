@@ -2432,6 +2432,7 @@
     "bbs.ui.forms.editors.block.destroy_stage": "Kırılma aşaması (0-10)",
     "bbs.ui.forms.editors.block.open_progress": "Açılma ilerlemesi",
     "bbs.ui.forms.editors.block.picker.open": "Seçiciyi aç",
+    "bbs.ui.forms.editors.block.random_models": "Rastgele modeller",
     "bbs.ui.forms.editors.block.repeat": "Tekrar / ızgara",
     "bbs.ui.forms.editors.block.repeat.count": "Tekrar (X / Y / Z)",
     "bbs.ui.forms.editors.block.repeat.hollow": "İçi boş kabuk",

@@ -2432,6 +2432,7 @@
     "bbs.ui.forms.editors.block.destroy_stage": "ٹوٹنے کا مرحلہ (0-10)",
     "bbs.ui.forms.editors.block.open_progress": "کھلنے کی پیش رفت",
     "bbs.ui.forms.editors.block.picker.open": "انتخاب کنندہ کھولیں",
+    "bbs.ui.forms.editors.block.random_models": "بے ترتیب ماڈلز",
     "bbs.ui.forms.editors.block.repeat": "تکرار / گرڈ",
     "bbs.ui.forms.editors.block.repeat.count": "تکرار (X / Y / Z)",
     "bbs.ui.forms.editors.block.repeat.hollow": "کھوکھلا خول",

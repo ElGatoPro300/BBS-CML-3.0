@@ -2432,6 +2432,7 @@
     "bbs.ui.forms.editors.block.destroy_stage": "Mức nứt vỡ (0-10)",
     "bbs.ui.forms.editors.block.open_progress": "Tiến độ mở",
     "bbs.ui.forms.editors.block.picker.open": "Mở bộ chọn",
+    "bbs.ui.forms.editors.block.random_models": "Mô hình ngẫu nhiên",
     "bbs.ui.forms.editors.block.repeat": "Lặp lại / lưới",
     "bbs.ui.forms.editors.block.repeat.count": "Lặp (X / Y / Z)",
     "bbs.ui.forms.editors.block.repeat.hollow": "Vỏ rỗng",

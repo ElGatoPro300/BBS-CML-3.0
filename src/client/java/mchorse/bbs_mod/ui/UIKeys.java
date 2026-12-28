@@ -1318,6 +1318,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_BLOCK_REPEAT_SYM_Z = L10n.lang("bbs.ui.forms.editors.block.repeat.sym_z");
     public static final IKey FORMS_EDITORS_BLOCK_REPEAT_SPACING = L10n.lang("bbs.ui.forms.editors.block.repeat.spacing");
     public static final IKey FORMS_EDITORS_BLOCK_REPEAT_HOLLOW = L10n.lang("bbs.ui.forms.editors.block.repeat.hollow");
+    public static final IKey FORMS_EDITORS_BLOCK_RANDOM_MODELS = L10n.lang("bbs.ui.forms.editors.block.random_models");
     public static final IKey FORMS_EDITORS_EXTRUDED_TITLE = L10n.lang("bbs.ui.forms.editors.extruded.title");
     public static final IKey FORMS_EDITORS_FRAMEBUFFER_TITLE = L10n.lang("bbs.ui.forms.editors.framebuffer.title");
     public static final IKey FORMS_EDITORS_FRAMEBUFFER_RESOLUTION_LINK = L10n.lang("bbs.ui.forms.editors.framebuffer.resolution_link");

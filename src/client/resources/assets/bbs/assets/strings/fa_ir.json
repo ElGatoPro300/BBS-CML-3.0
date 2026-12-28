@@ -2432,6 +2432,7 @@
     "bbs.ui.forms.editors.block.destroy_stage": "مرحله شکستن (0-10)",
     "bbs.ui.forms.editors.block.open_progress": "پیشرفت باز شدن",
     "bbs.ui.forms.editors.block.picker.open": "انتخابگر را باز کنید",
+    "bbs.ui.forms.editors.block.random_models": "مدل‌های تصادفی",
     "bbs.ui.forms.editors.block.repeat": "تکرار / شبکه",
     "bbs.ui.forms.editors.block.repeat.count": "تکرار (X / Y / Z)",
     "bbs.ui.forms.editors.block.repeat.hollow": "پوسته توخالی",

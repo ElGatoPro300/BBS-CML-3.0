@@ -2432,6 +2432,7 @@
     "bbs.ui.forms.editors.block.destroy_stage": "Стадія руйнування (0-10)",
     "bbs.ui.forms.editors.block.open_progress": "Прогрес відкриття",
     "bbs.ui.forms.editors.block.picker.open": "Відкрити вибір",
+    "bbs.ui.forms.editors.block.random_models": "Випадкові моделі",
     "bbs.ui.forms.editors.block.repeat": "Повтор / сітка",
     "bbs.ui.forms.editors.block.repeat.count": "Повтор (X / Y / Z)",
     "bbs.ui.forms.editors.block.repeat.hollow": "Порожниста оболонка",

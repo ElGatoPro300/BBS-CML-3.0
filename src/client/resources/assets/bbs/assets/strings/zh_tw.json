@@ -2432,6 +2432,7 @@
     "bbs.ui.forms.editors.block.destroy_stage": "破壞階段 (0-10)",
     "bbs.ui.forms.editors.block.open_progress": "開啟進度",
     "bbs.ui.forms.editors.block.picker.open": "打開選擇器",
+    "bbs.ui.forms.editors.block.random_models": "隨機模型",
     "bbs.ui.forms.editors.block.repeat": "重複 / 網格",
     "bbs.ui.forms.editors.block.repeat.count": "重複次數 (X / Y / Z)",
     "bbs.ui.forms.editors.block.repeat.hollow": "僅保留外殼",

@@ -229,10 +229,13 @@ public class BakedBlockGrid
                     }
 
                     pos.set(x, y, z);
-                    random.setSeed(42L);
+
+                    long seed = layout.random ? state.getRenderingSeed(pos) : 42L;
+
+                    random.setSeed(seed);
                     stack.push();
                     stack.translate(layout.cellOffset(x), layout.cellOffset(y), layout.cellOffset(z));
-                    manager.getModelRenderer().render(view, model, state, cull ? pos : BlockPos.ORIGIN, stack, builder, cull, random, 42L, OverlayTexture.DEFAULT_UV);
+                    manager.getModelRenderer().render(view, model, state, cull ? pos : BlockPos.ORIGIN, stack, builder, cull, random, seed, OverlayTexture.DEFAULT_UV);
                     stack.pop();
                 }
             }

@@ -2432,6 +2432,7 @@
     "bbs.ui.forms.editors.block.destroy_stage": "مرحلة التكسير (0-10)",
     "bbs.ui.forms.editors.block.open_progress": "تقدّم الفتح",
     "bbs.ui.forms.editors.block.picker.open": "فتح أداة الاختيار",
+    "bbs.ui.forms.editors.block.random_models": "نماذج عشوائية",
     "bbs.ui.forms.editors.block.repeat": "التكرار / الشبكة",
     "bbs.ui.forms.editors.block.repeat.count": "التكرار (X / Y / Z)",
     "bbs.ui.forms.editors.block.repeat.hollow": "غلاف مجوّف",

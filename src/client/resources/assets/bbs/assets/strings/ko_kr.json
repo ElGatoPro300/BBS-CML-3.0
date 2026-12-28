@@ -2432,6 +2432,7 @@
     "bbs.ui.forms.editors.block.destroy_stage": "파괴 단계 (0-10)",
     "bbs.ui.forms.editors.block.open_progress": "열림 진행도",
     "bbs.ui.forms.editors.block.picker.open": "선택기 열기",
+    "bbs.ui.forms.editors.block.random_models": "무작위 모델",
     "bbs.ui.forms.editors.block.repeat": "반복 / 격자",
     "bbs.ui.forms.editors.block.repeat.count": "반복 (X / Y / Z)",
     "bbs.ui.forms.editors.block.repeat.hollow": "속 빈 껍질",

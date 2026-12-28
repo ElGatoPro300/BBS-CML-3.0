@@ -2432,6 +2432,7 @@
     "bbs.ui.forms.editors.block.destroy_stage": "שלב שבירה (0-10)",
     "bbs.ui.forms.editors.block.open_progress": "התקדמות פתיחה",
     "bbs.ui.forms.editors.block.picker.open": "פתח את הבורר",
+    "bbs.ui.forms.editors.block.random_models": "דגמים אקראיים",
     "bbs.ui.forms.editors.block.repeat": "חזרה / רשת",
     "bbs.ui.forms.editors.block.repeat.count": "חזרות (X / Y / Z)",
     "bbs.ui.forms.editors.block.repeat.hollow": "מעטפת חלולה",

@@ -36,6 +36,10 @@ public class StructureForm extends Form
     public final ValueBoolean animateBlockEntities = new ValueBoolean("animate_block_entities", true);
     public final ValueBoolean renderEntities = new ValueBoolean("render_entities", false);
 
+    public final ValueInt repeatX = new ValueInt("repeat_x", 1, 1, 64);
+    public final ValueInt repeatY = new ValueInt("repeat_y", 1, 1, 64);
+    public final ValueInt repeatZ = new ValueInt("repeat_z", 1, 1, 64);
+
     public final ValueFloat revealProgress = new ValueFloat("reveal_progress", 1F, 0F, 1F);
     public final ValueInt revealAxis = new ValueInt("reveal_axis", REVEAL_AXIS_Y, REVEAL_AXIS_Y, REVEAL_AXIS_ORDER);
     public final ValueBoolean capCutFaces = new ValueBoolean("cap_cut_faces", false);
@@ -78,6 +82,10 @@ public class StructureForm extends Form
 
         this.renderEntities.invisible();
         this.add(this.renderEntities);
+
+        this.add(this.repeatX);
+        this.add(this.repeatY);
+        this.add(this.repeatZ);
 
         this.add(this.revealProgress);
         this.add(this.revealAxis);

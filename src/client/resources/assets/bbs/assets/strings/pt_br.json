@@ -2432,6 +2432,7 @@
     "bbs.ui.forms.editors.block.destroy_stage": "Estágio de quebra (0-10)",
     "bbs.ui.forms.editors.block.open_progress": "Progresso de abertura",
     "bbs.ui.forms.editors.block.picker.open": "Abrir seletor",
+    "bbs.ui.forms.editors.block.random_models": "Modelos aleatórios",
     "bbs.ui.forms.editors.block.repeat": "Repetição / grade",
     "bbs.ui.forms.editors.block.repeat.count": "Repetir (X / Y / Z)",
     "bbs.ui.forms.editors.block.repeat.hollow": "Casca oca",

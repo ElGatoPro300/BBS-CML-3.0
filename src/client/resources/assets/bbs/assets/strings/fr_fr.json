@@ -2432,6 +2432,7 @@
     "bbs.ui.forms.editors.block.destroy_stage": "Stade de destruction (0-10)",
     "bbs.ui.forms.editors.block.open_progress": "Progression d'ouverture",
     "bbs.ui.forms.editors.block.picker.open": "Ouvrir sélecteur",
+    "bbs.ui.forms.editors.block.random_models": "Modèles aléatoires",
     "bbs.ui.forms.editors.block.repeat": "Répétition / grille",
     "bbs.ui.forms.editors.block.repeat.count": "Répéter (X / Y / Z)",
     "bbs.ui.forms.editors.block.repeat.hollow": "Coque creuse",

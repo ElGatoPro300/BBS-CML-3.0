@@ -2432,6 +2432,7 @@
     "bbs.ui.forms.editors.block.destroy_stage": "Etap niszczenia (0-10)",
     "bbs.ui.forms.editors.block.open_progress": "Postęp otwarcia",
     "bbs.ui.forms.editors.block.picker.open": "Otwórz próbnik",
+    "bbs.ui.forms.editors.block.random_models": "Losowe modele",
     "bbs.ui.forms.editors.block.repeat": "Powtarzanie / siatka",
     "bbs.ui.forms.editors.block.repeat.count": "Powtórzenia (X / Y / Z)",
     "bbs.ui.forms.editors.block.repeat.hollow": "Pusta powłoka",

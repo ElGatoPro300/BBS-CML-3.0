@@ -2432,6 +2432,7 @@
     "bbs.ui.forms.editors.block.destroy_stage": "Abbaustufe (0-10)",
     "bbs.ui.forms.editors.block.open_progress": "Öffnungsfortschritt",
     "bbs.ui.forms.editors.block.picker.open": "Auswahl öffnen",
+    "bbs.ui.forms.editors.block.random_models": "Zufällige Modelle",
     "bbs.ui.forms.editors.block.repeat": "Wiederholung / Raster",
     "bbs.ui.forms.editors.block.repeat.count": "Wiederholen (X / Y / Z)",
     "bbs.ui.forms.editors.block.repeat.hollow": "Hohle Hülle",

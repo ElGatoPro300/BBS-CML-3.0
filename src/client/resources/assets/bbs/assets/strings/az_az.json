@@ -2432,6 +2432,7 @@
     "bbs.ui.forms.editors.block.destroy_stage": "Qırılma mərhələsi (0-10)",
     "bbs.ui.forms.editors.block.open_progress": "Açılma irəliləyişi",
     "bbs.ui.forms.editors.block.picker.open": "Açıq seçici",
+    "bbs.ui.forms.editors.block.random_models": "Təsadüfi modellər",
     "bbs.ui.forms.editors.block.repeat": "Təkrar / tor",
     "bbs.ui.forms.editors.block.repeat.count": "Təkrar (X / Y / Z)",
     "bbs.ui.forms.editors.block.repeat.hollow": "İçi boş qabıq",

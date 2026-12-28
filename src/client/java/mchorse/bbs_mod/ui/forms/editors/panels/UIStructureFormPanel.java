@@ -45,6 +45,10 @@ public class UIStructureFormPanel extends UIFormPanel<StructureForm>
     public UIToggle animateBlockEntities;
     public UIToggle renderEntities;
 
+    public UITrackpad repeatX;
+    public UITrackpad repeatY;
+    public UITrackpad repeatZ;
+
     public UITrackpad revealProgress;
     public UICirculate revealAxis;
     public UIToggle capCutFaces;
@@ -58,6 +62,7 @@ public class UIStructureFormPanel extends UIFormPanel<StructureForm>
     public UISection structureSection;
     public UISection colorSection;
     public UISection optionsSection;
+    public UISection repeatSection;
     public UISection slicingSection;
 
     public UIStructureFormPanel(UIForm editor)
@@ -87,6 +92,11 @@ public class UIStructureFormPanel extends UIFormPanel<StructureForm>
         this.skyOcclusion = new UIToggle(UIKeys.FORMS_EDITORS_STRUCTURE_SKY_OCCLUSION, (t) -> this.form.skyOcclusion.set(t.getValue()));
         this.animateBlockEntities = new UIToggle(UIKeys.FORMS_EDITORS_STRUCTURE_ANIMATE_BLOCK_ENTITIES, (t) -> this.form.animateBlockEntities.set(t.getValue()));
         this.renderEntities = new UIToggle(UIKeys.FORMS_EDITORS_STRUCTURE_RENDER_ENTITIES, (t) -> this.form.renderEntities.set(t.getValue()));
+
+        /* Copies side by side */
+        this.repeatX = new UITrackpad((v) -> this.form.repeatX.set(v.intValue())).limit(1, 64, true);
+        this.repeatY = new UITrackpad((v) -> this.form.repeatY.set(v.intValue())).limit(1, 64, true);
+        this.repeatZ = new UITrackpad((v) -> this.form.repeatZ.set(v.intValue())).limit(1, 64, true);
 
         /* Reveal & Clip Box */
         this.revealProgress = new UITrackpad((v) -> this.form.revealProgress.set(v.floatValue())).limit(0, 1).increment(0.05D);
@@ -135,6 +145,12 @@ public class UIStructureFormPanel extends UIFormPanel<StructureForm>
             this.renderEntities.marginTop(4)
         );
 
+        this.repeatSection = new UISection(
+            UIKeys.FORMS_EDITORS_BLOCK_REPEAT_SECTION,
+            UI.label(UIKeys.FORMS_EDITORS_BLOCK_REPEAT_COUNT),
+            UI.row(this.repeatX, this.repeatY, this.repeatZ).marginTop(2)
+        );
+
         this.slicingSection = new UISection(
             UIKeys.FORMS_EDITORS_STRUCTURE_SLICING_SECTION,
             UI.label(UIKeys.FORMS_EDITORS_STRUCTURE_REVEAL_PROGRESS),
@@ -152,6 +168,7 @@ public class UIStructureFormPanel extends UIFormPanel<StructureForm>
             this.structureSection,
             this.colorSection.marginTop(4),
             this.optionsSection.marginTop(4),
+            this.repeatSection.marginTop(4),
             this.slicingSection.marginTop(4)
         );
     }
@@ -199,6 +216,10 @@ public class UIStructureFormPanel extends UIFormPanel<StructureForm>
         this.skyOcclusion.setValue(this.form.skyOcclusion.get());
         this.animateBlockEntities.setValue(this.form.animateBlockEntities.get());
         this.renderEntities.setValue(this.form.renderEntities.get());
+
+        this.repeatX.setValue(this.form.repeatX.get());
+        this.repeatY.setValue(this.form.repeatY.get());
+        this.repeatZ.setValue(this.form.repeatZ.get());
 
         this.revealProgress.setValue(this.form.revealProgress.get());
         this.revealAxis.setValue(this.form.revealAxis.get());

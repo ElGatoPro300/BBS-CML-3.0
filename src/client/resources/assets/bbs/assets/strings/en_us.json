@@ -2432,6 +2432,7 @@
     "bbs.ui.forms.editors.block.destroy_stage": "Break stage (0-10)",
     "bbs.ui.forms.editors.block.open_progress": "Open progress",
     "bbs.ui.forms.editors.block.picker.open": "Open picker",
+    "bbs.ui.forms.editors.block.random_models": "Random models",
     "bbs.ui.forms.editors.block.repeat": "Repeat / grid",
     "bbs.ui.forms.editors.block.repeat.count": "Repeat (X / Y / Z)",
     "bbs.ui.forms.editors.block.repeat.hollow": "Hollow shell",

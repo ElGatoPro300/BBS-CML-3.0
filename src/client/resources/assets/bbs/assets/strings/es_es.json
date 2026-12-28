@@ -2432,6 +2432,7 @@
     "bbs.ui.forms.editors.block.destroy_stage": "Fase de rotura (0-10)",
     "bbs.ui.forms.editors.block.open_progress": "Progreso de apertura",
     "bbs.ui.forms.editors.block.picker.open": "Abrir selector",
+    "bbs.ui.forms.editors.block.random_models": "Modelos aleatorios",
     "bbs.ui.forms.editors.block.repeat": "Repetición / cuadrícula",
     "bbs.ui.forms.editors.block.repeat.count": "Repetir (X / Y / Z)",
     "bbs.ui.forms.editors.block.repeat.hollow": "Solo cascarón hueco",

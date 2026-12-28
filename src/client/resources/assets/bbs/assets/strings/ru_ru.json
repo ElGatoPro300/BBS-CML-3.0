@@ -2432,6 +2432,7 @@
     "bbs.ui.forms.editors.block.destroy_stage": "Стадия разрушения (0-10)",
     "bbs.ui.forms.editors.block.open_progress": "Прогресс открытия",
     "bbs.ui.forms.editors.block.picker.open": "Открыть пикер",
+    "bbs.ui.forms.editors.block.random_models": "Случайные модели",
     "bbs.ui.forms.editors.block.repeat": "Повтор / сетка",
     "bbs.ui.forms.editors.block.repeat.count": "Повтор (X / Y / Z)",
     "bbs.ui.forms.editors.block.repeat.hollow": "Полая оболочка",

@@ -11,6 +11,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.StructureForm;
+import mchorse.bbs_mod.forms.forms.utils.BlockGridLayout;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.mob.MobPackColorPass;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
@@ -77,6 +78,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
     private int lastGeneration = -1;
     private boolean lastRenderFluid;
     private int lastPaletteIndex;
+    private BlockGridLayout lastCopies;
     private String lastBlockOverrides = "";
     private boolean lastSkyOcclusion;
     private boolean lastCapCutFaces;
@@ -132,7 +134,9 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             }
         }
 
+        BlockGridLayout copies = BlockGridLayout.from(this.form);
         boolean variantChanged = this.data == null
+            || !copies.equals(this.lastCopies)
             || paletteIndex != this.lastPaletteIndex
             || !Objects.equals(overrides, this.lastBlockOverrides);
 
@@ -140,7 +144,8 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         {
             this.lastPaletteIndex = paletteIndex;
             this.lastBlockOverrides = overrides;
-            this.data = this.baseData.withVariant(paletteIndex, overrides);
+            this.lastCopies = copies;
+            this.data = this.baseData.withVariant(paletteIndex, overrides).repeated(copies);
             this.world = null;
             this.bakeWorld = null;
             this.baked = null;

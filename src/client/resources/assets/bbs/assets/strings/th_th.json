@@ -2432,6 +2432,7 @@
     "bbs.ui.forms.editors.block.destroy_stage": "ระดับรอยร้าว (0-10)",
     "bbs.ui.forms.editors.block.open_progress": "ความคืบหน้าการเปิด",
     "bbs.ui.forms.editors.block.picker.open": "เปิดตัวเลือก",
+    "bbs.ui.forms.editors.block.random_models": "โมเดลแบบสุ่ม",
     "bbs.ui.forms.editors.block.repeat": "ทำซ้ำ / ตาราง",
     "bbs.ui.forms.editors.block.repeat.count": "จำนวนซ้ำ (X / Y / Z)",
     "bbs.ui.forms.editors.block.repeat.hollow": "เปลือกกลวง",
