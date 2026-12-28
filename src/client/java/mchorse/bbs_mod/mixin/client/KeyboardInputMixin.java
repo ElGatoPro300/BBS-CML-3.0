@@ -3,6 +3,7 @@ package mchorse.bbs_mod.mixin.client;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.film.pov.PovPlaybackInput;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
@@ -67,7 +68,8 @@ public class KeyboardInputMixin
         if (
             menu instanceof UIDashboard dashboard &&
             dashboard.getPanels().panel instanceof UIFilmPanel filmPanel &&
-            filmPanel.getController().isControlling()
+            filmPanel.getController().isControlling() &&
+            ClientNetwork.isIsBBSModOnServer()
         ) {
             input.pressingForward = Window.isKeyPressed(GLFW.GLFW_KEY_W);
             input.pressingBack = Window.isKeyPressed(GLFW.GLFW_KEY_S);

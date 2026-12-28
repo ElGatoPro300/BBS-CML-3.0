@@ -1,0 +1,78 @@
+package mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories;
+
+import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
+import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.utils.Anchor;
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+
+import org.joml.Matrix4f;
+
+import java.util.List;
+
+/**
+ * Tells why the anchor of a keyframe cannot be followed. The chain is read from the anchor tracks at the tick of the keyframe, as two
+ * replays can hold each other at different times, and the bones from the forms that are loaded, without evaluating that tick.
+ */
+public final class AnchorTargetCheck implements AnchorResolver.Source
+{
+    private final AnchorKeyframeEdit.Context context;
+    private final float tick;
+
+    private AnchorTargetCheck(AnchorKeyframeEdit.Context context, float tick)
+    {
+        this.context = context;
+        this.tick = tick;
+    }
+
+    /** The message to show, or {@code null} when the anchor can be followed. */
+    public static IKey problem(AnchorKeyframeEdit.Context context, Anchor anchor, float tick)
+    {
+        AnchorResolver.Result result = AnchorResolver.resolve(new AnchorTargetCheck(context, tick), anchor.copy(), new Matrix4f(), context.owner());
+
+        return switch (result.status())
+        {
+            case RESOLVED, UNATTACHED -> null;
+            case MISSING_ACTOR -> UIKeys.ANCHOR_INVALID;
+            case MISSING_ATTACHMENT -> UIKeys.ANCHOR_MISSING_ATTACHMENT;
+            case CYCLE -> UIKeys.ANCHOR_CYCLE;
+            case SINGULAR -> UIKeys.ANCHOR_SINGULAR;
+        };
+    }
+
+    @Override
+    public AnchorResolver.Node node(int index)
+    {
+        List<Replay> replays = this.context.film().replays.getList();
+        Form form = this.form(index);
+
+        if (form == null || index >= replays.size())
+        {
+            return null;
+        }
+
+        Replay replay = replays.get(index);
+        KeyframeChannel<?> channel = replay.properties.properties.get("anchor");
+        float local = replay.looping.get() > 0 ? this.tick % replay.looping.get() : this.tick;
+        Object keyed = channel == null || channel.isEmpty() ? null : channel.interpolate(local);
+
+        return new AnchorResolver.Node(new Matrix4f(), keyed instanceof Anchor anchor ? anchor : form.anchor.getOriginalValue());
+    }
+
+    @Override
+    public Matrix4f attachment(int index, String path)
+    {
+        return FormUtilsClient.collectMatrices(this.form(index), this.context.entities().get(index), 0F).get(path).attachment();
+    }
+
+    private Form form(int index)
+    {
+        IEntity entity = this.context.entities().get(index);
+
+        return entity == null ? null : entity.getForm();
+    }
+}

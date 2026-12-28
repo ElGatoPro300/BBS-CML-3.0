@@ -1,13 +1,22 @@
 package mchorse.bbs_mod.film.pov;
 
 import mchorse.bbs_mod.camera.data.Position;
+import mchorse.bbs_mod.film.BaseFilmController;
+import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.utils.Anchor;
+import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
+
+import org.joml.Matrix4d;
+import org.joml.Matrix4f;
+import org.joml.Vector3d;
 
 import io.netty.util.collection.IntObjectMap;
 
@@ -19,11 +28,34 @@ public final class PovCameraRig
     {
         eye(position, frame.entity(), transition, fov);
         boolean head = frame.clip() == null ? frame.replay().pov.hardcoreLook.get() : frame.clip().hardcoreLook.get();
-        if (head)
+        if (!head || !PovHeadCamera.apply(position, frame.entity(), entities, transition))
         {
-            PovHeadCamera.apply(position, frame.entity(), entities, transition);
+            applyAnchor(position, frame.entity(), entities, transition);
         }
         finish(position, perspective, offsetX, offsetY, offsetZ);
+    }
+
+    private static void applyAnchor(Position position, IEntity entity, IntObjectMap<IEntity> entities, float transition)
+    {
+        Form form = entity == null ? null : entity.getForm();
+        Anchor anchor = form == null ? null : form.anchor.get();
+
+        if (!AnchorResolver.isActive(anchor) || entities == null)
+        {
+            return;
+        }
+
+        double x = Lerps.lerp(entity.getPrevX(), entity.getX(), transition);
+        double y = Lerps.lerp(entity.getPrevY(), entity.getY(), transition);
+        double z = Lerps.lerp(entity.getPrevZ(), entity.getZ(), transition);
+        Matrix4f defaultMatrix = BaseFilmController.getMatrixForRenderWithRotation(entity, x, y, z, transition);
+        Pair<Matrix4f, Float> resolved = BaseFilmController.getTotalMatrix(entities, anchor, defaultMatrix, x, y, z, transition, 0);
+
+        if (resolved.a != null)
+        {
+            Vector3d eyes = new Matrix4d(resolved.a).transformPosition(new Vector3d(0D, entity.getEyeHeight(), 0D));
+            position.point.set(x + eyes.x, y + eyes.y, z + eyes.z);
+        }
     }
 
     public static void apply(Position position, IEntity entity, float transition, int perspective,

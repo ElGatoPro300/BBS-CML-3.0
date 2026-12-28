@@ -14,7 +14,9 @@
 > [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md)  
 > **Clip workspace / `CLIP` scope (Landed C0–C5):**
 > [how-to-modifier-clip-overlay.md](how-to-modifier-clip-overlay.md) ·
-> [modifiers-clip-workspace-blueprint.md](modifiers-clip-workspace-blueprint.md)
+> [modifiers-clip-workspace-blueprint.md](modifiers-clip-workspace-blueprint.md)  
+> **A modifier that changes the shape of a form (Deform):**
+> [how-to-geometry-modifier.md](how-to-geometry-modifier.md)
 
 This guide is for **core contributors and addon authors** who want to introduce a
 new modifier type: data model, evaluation behavior, editor UI, and (when needed)
@@ -214,6 +216,18 @@ MyModifierType implements IModifierType
   being listed in a walk: the pose walk, the channel overlays and the copy
   renderer iterate the stack in **stack order** and call whatever implements
   the capability. Do not add an `instanceof MyModifier` to any of them.
+* **What a modifier needs to know about the others is answered by the core**, in
+  one place each. Ask there; never work it out again:
+
+| Question | Who answers (`modifiers/runtime`) |
+|---|---|
+| Which modifiers reach a form, and in what order | `ModifierStackWalk` (the walk), over `ModifierHostStacks` (ancestors, the form, the context stack) |
+| At which tick a modifier reads its keys | `ModifierClock`: the generator, the rule on `time`, the modifiers that change the time |
+| At which tick a value of the form is read | `ModifierTimeline`, with a `TimeTarget` that says what is read |
+| Whether it runs | `ModifierGate`: its eye, the one of its folder, `enabled` with its keys and rules |
+| How strong it is | `Modifier#strengthAt(env)`: the envelope and the fade of the animation state |
+| How strong it is on the form, a body part or a bone | `PoseReach` |
+| What it leaves in a table of the form | `ModifierCapabilities`, read with `ModifierFrameTables` |
 
 Register on common: `ModifierRegistry.register(new MyModifierType());`
 
@@ -226,11 +240,13 @@ All in `mchorse.bbs_mod.modifiers.effects`; a modifier implements any subset:
 | `IPoseModifier` | `applyPose(PoseTarget, ModifierEnv)` | Move a form, a body part or the bones of a model (the Shake). |
 | `IChannelModifier` | `overlayFormProperties`, `replayTrackDelta` / `applyReplayTrack`, `clipTrackDelta` / `applyClipTrack` (the delta defaults to nothing; the `apply...` default is `value + delta`) | Add to form properties, or **fold** a replay track or a clip channel through the stack (an addition implements the delta, a modifier that sets or mixes the value implements `apply...`: Math, Replace). |
 | `ICopyModifier` | `applyToCopy(InstanceDrawState, ModifierEnv)` | Change how each copy of a generator (a Trail) is drawn. |
+| `ITimeModifier` | `coversTime(TimeTarget, ModifierEnv)`, `applyTime(float, ModifierEnv)`, `timeLag(ModifierEnv)` | Change the time that what comes after it is read at (the Step). |
 
 * **Capabilities that collect into a per-form table** (`IColorModifier`, `IGlintModifier`, `IMaterialModifier`, `IOutlineModifier`,
-  `IOutlineGeometryModifier`) are gathered by **one walk** per form and arming in each frame (`ModifierCapabilityCollect`), and every draw
-  reads the result through `ModifierFrameTables` (client). A new capability of that kind adds its bit, its table and its field of
-  `ModifierCapabilityTables` there; it does not add a walk of its own nor a resolver of its own. The Variables rules are prepared once
+  `IOutlineGeometryModifier`, `IRopeModifier`, `IParticleEffectsModifier`, `IGeometryModifier`, `IMotionLinesModifier`) are gathered by **one walk** per form and arming in each frame (`ModifierCapabilityCollect`), and every draw
+  reads the result through `ModifierFrameTables` (client). A new capability of that kind keeps its interface, its target and its table in
+  **its own package** and registers them with `ModifierCapabilities#register`; its draws read `ModifierFrameTables.of(form).get(...)`. It does not
+  touch the core, nor add a walk of its own nor a resolver of its own. The Variables rules are prepared once
   per arming and frame (`ModifierRuleHost#prepareForFrame`) and reused by the pose walk and the capability walk.
 * **Hooks instead of `instanceof` in consumers:** `Modifier#sync(List)` (read the other modifiers of the host before a walk),
   `Modifier#configureForForm(Form)` (defaults for the form the editor adds it to), `Modifier#appendTrackShape(StringBuilder)` (what
@@ -251,9 +267,13 @@ All in `mchorse.bbs_mod.modifiers.effects`; a modifier implements any subset:
   deltas compose per bone, the shadow is on if anyone asks, the body parts are
   left out if anyone asks). Never look at what another modifier wrote. A draw
   step the renderer must run (a shader pass) goes through `addEffect`.
-* Muted, enabled, envelope and scope are **your** business: check them inside
-  the method (resolve `enabled` with `ModifierParamResolver`, honour `muted` and
-  `envelope`).
+* **Whether the modifier is on is not your business:** the walk asks `ModifierGate`
+  (the eye, the one of the folder, `enabled` with its keys and rules) and does not
+  call a modifier that is off. Ask it yourself only to read your keys at **another**
+  tick than the one you were given. The envelope and the scope are yours: check them
+  inside the method.
+  Read the envelope with `Modifier#strengthAt(env)`: it has the fade of the animation state in it. A pose modifier asks `PoseReach` how strong it
+  is on the form, on a body part and on each bone, and keeps only its maths.
   Honour `envelope` only if you declare it with `IModifierType#supportsEnvelope()`; the inspector shows the Envelope row only for those
   types (see "the Envelope control that most types ignore" in the Trail blueprint).
 * Order is the contract: two effects that do not commute (a scale before a
@@ -382,7 +402,7 @@ UI-only work does not change domain `evaluate()` semantics.
 ### Domain
 
 - [ ] `MyModifier` + `Value*` fields; serializes with form/replay data model.
-- [ ] Each capability method respects `enabled`, `muted`, `envelope` and `ModifierTargetFilter`.
+- [ ] Each capability method respects `envelope` and `ModifierTargetFilter` (`enabled` and `muted` are asked by the walk, `ModifierGate`).
 - [ ] Dope tracks list `envelope` last; the folded parent row is `enabled` (see *Timeline UI expectations*).
 - [ ] Stack order documented with 2+ examples if non-commutative.
 - [ ] `getDopeTrackParams()` overridden when `enabled` is in `getAnimatableParams()` (the package row must not also be a child row; Shake and Variables do it).
@@ -505,7 +525,7 @@ Rules learned: a **replay must run inside the scope that makes the vertices vali
 
 A modifier that does not draw or add anything but **changes the time something is read at** (the Step Interpolation snaps it to a grid) needs three decisions, in this order:
 
-1. **Which time it changes.** The stack order is the contract: what comes after it in the stack reads the changed time, what comes before reads the real one. The walks that loop over a stack (`ModifierStackWalk`, `ModifierPosePlayback`, `ModifierReplayOverlay`, `ModifierClipOverlay`) ask a pure helper (`StepTimeline`) for the tick of each modifier, so a new walk over a stack has to do the same or it will disagree with the others.
+1. **Which time it changes.** The stack order is the contract: what comes after it in the stack reads the changed time, what comes before reads the real one. The walks that loop over a stack (`ModifierStackWalk`, which the pose and the tables use, `ModifierReplayOverlay`, `ModifierClipOverlay`, `CopyRenderer`, `OverlayActionsApplier`) ask one clock (`ModifierClock`) for the tick of each modifier, so a new walk over a stack has to do the same or it will disagree with the others. The modifier implements `ITimeModifier` (what it covers, the time it gives, how far behind it can be) and `ModifierTimeline` runs it with the others; whoever reads a value asks the timeline with a `TimeTarget` and never looks for a type.
 2. **Where the value comes from.** A **keyed** source (a replay, a clip, an animation state) is read again at the new time (`FormProperties.ChannelTick`, `ReplayKeyframes.ChannelTime`, `ModifierClipOverlay#trackTick`: the previous value is pinned to the current one so the render does not lerp it). A **live** source (a transformed player, an entity with a form, physics) has nothing to read again: hold the drawn value and refresh it when the changed time changes (`StepLiveHold`, state on the form renderer like the Trail's), swapping entity fields only for the draw and restoring them in a `finally`.
 3. **What it targets without a scope per kind.** A union of groups (keyed switches), bindings (single channels, shown in every scope with `IModifierType#alwaysShowsBindings`, gated in one place by `ModifierBindingChrome`), and the bones or body parts of the Limb scope. The entity channels (`bodyYaw`, `x`...) are offered next to the form properties in the form editor with `IModifierType#getEntityChannelCandidates`. The whole account, with its limits, is in [step-interpolation-modifier-blueprint.md](step-interpolation-modifier-blueprint.md).
 
@@ -520,7 +540,7 @@ A modifier that does not draw or add anything but **changes the time something i
 1. **The table of the frame.** The renderer reads the effect table from the playback frame of the form for this draw (`GlintModifierPlans#tableOf`, `ColorModifierPlans#planOf`), never from a field, and a draw that is **queued** takes the table at submit.
 2. **Every draw path.** The effect is drawn on each path the form has: opaque, translucent (sorted and depth first), queued (soft and No shading), the copies of a Trail, and it is **left out of picking** and of the shadow pass.
 3. **Opacity.** The effect is faded by the opacity the form is drawn with, so a translucent copy shows a faded effect and an invisible one nothing.
-4. **Trail copies.** A copy reads its own frame (`TrailCopies.ShiftedFrames`) and its own baked state; it is generated at the time the stack of Steps gives (the film and the live path agree: `lead - delay`, not stepped again per copy).
+4. **Trail copies.** A copy reads its own frame (`CopyAdapters.ShiftedFrames`) and its own baked state; it is generated at the time the stack of Steps gives (the film and the live path agree: `lead - delay`, not stepped again per copy).
 5. **Holds of the Step.** Whatever a form reads from the entity at render time (position, angles, age, limb swing, the partial tick) is read from the entity **at the moment of the draw**, where `StepLiveHold` and `StepFilmHold` put the held values, and not from a copy made once per tick (a mob form copies the entity of the form into its own mob: `MobFormRenderer#syncHeldMotion`). A value that has no clock to step (a glint on the wall clock) is documented as not held, on every form alike.
 6. **Spaces.** Where an effect needs the space of the form (a mapping, a mask), a form drawn by vanilla through vertex consumers gives it by the same means everywhere (`GlintFormUvConsumer`, the own program of the glint with `GlintAtlasPass`), and a form drawn from a VAO by the means of its own VAO; the box a mask is measured against is declared by the renderer (`VanillaFormColorPass.BLOCK`, `mobBounds`).
 7. **Shader packs.** The limit is the same for all: the own programs do not run in the world with a pack, and the effects are left out or fall back to the layer of vanilla; each fall back is documented once.
@@ -587,6 +607,7 @@ A modifier that does not draw or add anything but **changes the time something i
 | [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md) | Instance context, exposed variables, Variables modifier, Trail (F0–D0) |
 | [how-to-modifier-trail-variables.md](how-to-modifier-trail-variables.md) | Trail, Variables, rules and exposed variables guide |
 | [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md) | Replay / Properties scope operator guide |
+| [how-to-modifier-motion-lines.md](how-to-modifier-motion-lines.md) | Motion Lines operator guide |
 | [modifiers-replay-properties-scope-blueprint.md](modifiers-replay-properties-scope-blueprint.md) | Replay/Properties design + R0–R6 |
 | [code-organization.md](code-organization.md) | Domain vs adapter layout in 3.0 |
 | [iris-sodium-alignment-plan.md](iris-sodium-alignment-plan.md) | Render-pass constraints |
@@ -617,9 +638,9 @@ Array acts on the whole generated result (every copy) and one before it is part 
 
 | Modifier / path | Time per side | Frame / sameness per side |
 |---|---|---|
-| Any modifier (`TrailTiming#modifierTicks`) | ✅ | |
-| Shake, Form scope (root transform) | ✅ | ✅ group frame (`TrailPhases`, `CopyRenderer#applyGroupPose`) |
-| Shake, Limb scope and Replay pose bindings | ✅ | ✅ applied on top of the final pose of the original and every copy (`TrailLimbDeltas#fromPose`, never baked; G2 of [the Trail blueprint](modifiers-instances-variables-trail-blueprint.md)) |
+| Any modifier (`CopyTiming#modifierTicks`) | ✅ | |
+| Shake, Form scope (root transform) | ✅ | ✅ group frame (`CopyPhases`, `CopyRenderer#applyGroupPose`) |
+| Shake, Limb scope and Replay pose bindings | ✅ | ✅ applied on top of the final pose of the original and every copy (`CopyLimbDeltas#fromPose`, never baked; G2 of [the Trail blueprint](modifiers-instances-variables-trail-blueprint.md)) |
 | Shake, Replay form-value bindings and entity channels | ✅ per-modifier ticks (G3), Variables rules see the copy (R0 / R1); the head of a baked copy is corrected when the body yaw differs (H0 / H1) | ✅ the same offset in the original and every copy (position and angles: the copies keep their delayed places); a binding aimed at the `pose` property is still baked |
 | Outline | ✅ | not applicable (no matrices); it reaches the copies from either side, only its time differs |
 | Shake, body-part transform | ✅ | not applicable to the group (it is local to the part) |
@@ -632,10 +653,10 @@ contract. **Before writing code**, answer these in the proposal (the "Order" lin
 1. **What does it do before and after a generator?** Write both stacks (`[Mine, Trail]` and `[Trail, Mine]`, in evaluation order) and
    what the user sees in each. If both look the same, say why.
 2. **Which time does each side use?** The walks take the tick of each modifier from `ModifierPlaybackFrame#getModifierTicks`
-   (`TrailTiming`); a modifier that reads the tick of the frame instead ignores the order. Do not read the time of the copy from
+   (`CopyTiming`); a modifier that reads the tick of the frame instead ignores the order. Do not read the time of the copy from
    anywhere else.
 3. **Which frame does each side use?** If it writes a matrix or a pose, decide whether the result side acts on the group (the
-   Blender reading) or stays local, and how: a Form transform goes through `ModifierPosePlayback` with the `TrailPhases` filter and
+   Blender reading) or stays local, and how: a Form transform goes through `ModifierPosePlayback` with the `CopyPhases` filter and
    `CopyRenderer#applyGroupPose`.
 4. **Is there a path that does not walk the ordered stack?** A copy reads **baked** poses (the original records them after the pose
    modifiers), and some overlays write straight into form values or into the entity (Replay form-value bindings and entity
@@ -646,7 +667,7 @@ contract. **Before writing code**, answer these in the proposal (the "Order" lin
    `var.tick` is the present and the same for every copy, `var.copy.time` is the time the copy shows. The overload that took an instance and a
    bare tick no longer exists, so the wrong call does not compile.
 6. **How do two modifiers of its own type compose?** (Same question as in *Decide the variables*, item 5.)
-7. **Test both orders.** A pure check that the result side is what the order says (as `TrailPhasesCheck`), and in game the two
+7. **Test both orders.** A pure check that the result side is what the order says (as `check_array_modifier.py` does for the order of the generators), and in game the two
    stacks with the Trail in "freeze", time and distance spacing, playing from the start and after pausing.
 
 ## Values that reach a Trail copy by two routes
@@ -779,7 +800,7 @@ A type whose sheet needs something the generic loop cannot give (the Action Over
 
 **Rule.** A type that reads keyed values of its own (tracks, keyed parameters, envelope) gets the universal rule target **`time`** for free: `IModifierType#readsOwnTime()` is `true` by default and `ExposedVariableRegistry#variablesOf` appends it, so the catalog, the rule picker and the contract check see it. A Variables rule (Set, Add, Min, Max, Multiply) then replaces or shifts the tick the modifier is evaluated at. Return `false` only for a type that reads no keys (Variables) or that sets the time itself (the Trail).
 
-**Where it is read.** The walks choose each modifier's tick in this order: the Trail shift (`ticks`), then the rule (`ModifierOwnTime#resolveHost`), then the Step (`StepTimeline`). A new walk over a stack must call the same helper at the same point, or two paths will disagree; `check_rule_time.py` shows the pattern. `time` moves the modifier's own keys only, never the pose, properties or animation of the form (that is the Step and the Trail's "Later modifiers use the copy time").
+**Where it is read.** In one place, `ModifierClock`, in this order: the Trail shift (`ticks`), then the rule (`ModifierOwnTime#resolveHost`), then the modifiers that change the time, such as the Step (`ModifierTimeline`). A new walk over a stack makes a clock and takes the `ModifierEnv` of each modifier from it (`envOf`), and never works the tick out by itself, or two paths will disagree; `check_rule_time.py` compares the walks. `time` moves the modifier's own keys only, never the pose, properties or animation of the form (that is the Step and the Trail's "Later modifiers use the copy time").
 
 **Not a formula value.** There is no `var.time`: a formula reads the present (`var.tick`) and the instance (`var.copy.time`), so a rule never reads the time it writes. The age of a copy is `var.tick - var.copy.time`.
 
@@ -811,6 +832,7 @@ A way of giving particles off that the game does at an event (the hearts of a fe
 
 | Date | Change |
 |---|---|
+| 2026-12-23 | What the core answers (order, time, switch, strength, tables), from the stack core series; names that were out of date (`Trail...` classes that are `Copy...` now); design in `modifiers-stack-core-blueprint.md` |
 | 2026-04-03 | Initial prototype: feasibility tiers, checklist, expected API layers |
 | 2026-04-04 | Boolean hold keyframes, form-type picker disabling, camera-style menus |
 | 2026-04-04 | Keyframe context rules (film vs state); FormCapabilities compatibility matrix |
@@ -845,7 +867,7 @@ The effects of a live form (a player wearing a form, an entity with a form) read
 
 ## An effect on the wall clock and the Step Interpolation
 
-An effect that runs on the **wall clock** (the non-deterministic glint) follows a Step only through a delay: the clock is put back by how far the time of its modifier is behind the real time (`ModifierCapabilityCollect#collect`), so it advances with the step while the time of the form moves. Rules: the order of the stack decides (a Step after the effect does not hold it); the real time it compares with is the **clock of the form** (the tick of the frame in a film, `LiveModifierClock#now` in a live form, never the age of the player); the same code serves every form type; and it does not pause or scrub with the film (that is the deterministic mode's job, which reads the tick of the modifier). A new effect with a wall-clock mode documents it in its table of limits.
+An effect that runs on the **wall clock** (the non-deterministic glint) follows a Step only through a delay: the clock is put back by how far the time of its modifier is behind the real time (the contributor of the Glint in `ModifierCapabilities`), so it advances with the step while the time of the form moves. Rules: the order of the stack decides (a Step after the effect does not hold it); the real time it compares with is the **clock of the form** (the tick of the frame in a film, `LiveModifierClock#now` in a live form, never the age of the player); the same code serves every form type; and it does not pause or scrub with the film (that is the deterministic mode's job, which reads the tick of the modifier). A new effect with a wall-clock mode documents it in its table of limits.
 | 2026-11-06 | Rule: a tip on every option, and a leading `*` for what depends on the shader pack (OG7a) |
 | 2026-11-15 | Render layers: the Excluded list is removed and the output layer ("Capa del contorno", role `BOTH`) is documented (OL1–OL5; design in `render-layers-output-layer-blueprint.md`) |
 | 2026-11-14 | Render layers (implemented, RL1–RL8): the role of a type, the rule (included / excluded integers, the base form is `0`), the checklist and the anti-patterns; design in `render-layers-blueprint.md` |

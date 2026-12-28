@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.client.renderer.MorphRenderer;
+import mchorse.bbs_mod.film.pov.PovAnchorPlayback;
 import mchorse.bbs_mod.film.pov.PovArmRenderer;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.pov.PovVanillaArmMesh;
@@ -75,6 +76,8 @@ public class PlayerEntityRendererMixin
             }
             return;
         }
+
+        PovAnchorPlayback.captureArm(pov, right, matrices.peek().getPositionMatrix());
 
         if (!PovArmRenderer.visible(pov, right))
         {

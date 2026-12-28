@@ -1,6 +1,10 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.cubic.data.model.GroupShape;
+import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.mixin.client.ModelPartCuboidAccessor;
+import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.utils.AABB;
 
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.RenderLayer;
@@ -9,7 +13,9 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * A cuboid with the matrix of the part that drew it, its box in the units of the model (sixteenths of a block) and the UV of the four corners of each of the six faces of the
@@ -28,7 +34,13 @@ final class OutlineMobCuboid
     /** The bone of the mob the cuboid belongs to, or {@code null} for a part that is no bone. */
     final String bone;
 
-    private OutlineMobCuboid(Matrix4f matrix, float[] box, float[][][] uv, boolean uvComplete, List<FlatFace> flat, RenderLayer layer, String bone)
+    /** What a geometry modifier did to the cuboid, which the matrix has too, or {@code null}. */
+    private final Matrix4f stretch;
+    /** What a geometry modifier does to the points of the cuboid, in its space (in blocks), or {@code null}. */
+    final BoneDeform deform;
+    private final Map<FlatFace, FlatMesh> surfaces;
+
+    private OutlineMobCuboid(Matrix4f matrix, float[] box, float[][][] uv, boolean uvComplete, List<FlatFace> flat, RenderLayer layer, String bone, Matrix4f stretch, BoneDeform deform)
     {
         this.matrix = matrix;
         this.box = box;
@@ -37,6 +49,46 @@ final class OutlineMobCuboid
         this.flat = flat;
         this.layer = layer;
         this.bone = bone;
+        this.stretch = stretch;
+        this.deform = deform;
+        this.surfaces = flat.isEmpty() ? Map.of() : new IdentityHashMap<>(flat.size());
+    }
+
+    AABB bounds()
+    {
+        return AABB.fromTwoPoints(this.box[0] / 16F, this.box[1] / 16F, this.box[2] / 16F, this.box[3] / 16F, this.box[4] / 16F, this.box[5] / 16F);
+    }
+
+    /** @return the matrix a face of a flat cuboid is drawn with */
+    Matrix4f flatMatrix(FlatFace face)
+    {
+        return new Matrix4f(this.matrix).mul(face.plane());
+    }
+
+    /** @return the face of a flat cuboid as it is drawn, with what a geometry modifier does to its points */
+    FlatMesh surface(FlatFace face)
+    {
+        return this.surfaces.computeIfAbsent(face, (key) ->
+        {
+            BoneDeform own = this.deform == null ? null : BoneDeform.of(this.deform.chain(), new Matrix4f(this.deform.toRoot()).mul(face.plane()), this.deform.body());
+
+            return new FlatMesh(this.flatMatrix(face), this.stretch, own, face.quadXY(), face.uvXY(), null, true, face.behind());
+        });
+    }
+
+    /** @return the matrix for a shell at a distance (in blocks) from the cuboid: as thick as if the cuboid had not been stretched */
+    Matrix4f around(float distance)
+    {
+        if (this.stretch == null)
+        {
+            return this.matrix;
+        }
+
+        Matrix4f posed = new Matrix4f(this.stretch).invert().mul(this.matrix);
+        GroupShape shape = new GroupShape(new Matrix4f(posed).invert().mul(this.matrix), null);
+        Matrix4f shell = posed.mul(shape.around(this.bounds(), distance).position());
+
+        return shell.isFinite() ? shell : this.matrix;
     }
 
 
@@ -44,14 +96,18 @@ final class OutlineMobCuboid
     private static final int[][] FACES = {{2, 0}, {0, 1}, {2, 1}, {0, 0}, {1, 1}, {1, 0}};
     private static final float EPSILON = 1.0E-3F;
 
-    static OutlineMobCuboid of(ModelPart.Cuboid cuboid, Matrix4f matrix, RenderLayer layer, String bone)
+    /**
+     * @param stretch what a geometry modifier did to it, which the matrix has too, or {@code null}
+     * @param deform  what one does to its points besides, or {@code null}
+     */
+    static OutlineMobCuboid of(ModelPart.Cuboid cuboid, Matrix4f matrix, RenderLayer layer, String bone, Matrix4f stretch, BoneDeform deform)
     {
         ModelPart.Quad[] quads = ((ModelPartCuboidAccessor) cuboid).bbs$sides();
         float[] box = {cuboid.minX, cuboid.minY, cuboid.minZ, cuboid.maxX, cuboid.maxY, cuboid.maxZ};
 
         if (quads == null || quads.length == 0)
         {
-            return new OutlineMobCuboid(matrix, box, null, false, List.of(), layer, bone);
+            return new OutlineMobCuboid(matrix, box, null, false, List.of(), layer, bone, stretch, deform);
         }
 
         /* The vertices include the dilation of the cuboid (armor, outer layers), which the fields of the box do not */
@@ -157,14 +213,16 @@ final class OutlineMobCuboid
             }
         }
 
-        return new OutlineMobCuboid(matrix, box, uv, complete, flatFaces(quads, box), layer, bone);
+        return new OutlineMobCuboid(matrix, box, uv, complete, flatFaces(quads, box), layer, bone, stretch, deform);
     }
 
     /**
      * A face of a flat cuboid as a rectangle: its corners (top left, top right, bottom left, bottom right) and their UV as the flat forms take them, with the matrix
      * that takes the rectangle (in blocks, on the plane of the cuboid) to the space of the cuboid. The rectangle is laid out so that its first edge is the one the u of the texture runs along.
+     *
+     * @param behind whether it looks to the other side of the plane
      */
-    record FlatFace(float[] quadXY, float[] uvXY, Matrix4f plane)
+    record FlatFace(float[] quadXY, float[] uvXY, Matrix4f plane, boolean behind)
     {}
 
     /** @return the faces of the cuboid as rectangles when it is flat along exactly one axis, or none */
@@ -245,7 +303,7 @@ final class OutlineMobCuboid
             columns[12 + flat] = box[flat] / 16F;
             columns[15] = 1F;
 
-            faces.add(new FlatFace(quadXY, uvXY, new Matrix4f().set(columns)));
+            faces.add(new FlatFace(quadXY, uvXY, new Matrix4f().set(columns), component(quad.direction, flat) < 0F));
         }
 
         return faces;

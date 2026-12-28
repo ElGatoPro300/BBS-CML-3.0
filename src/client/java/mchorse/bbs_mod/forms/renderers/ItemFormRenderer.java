@@ -16,8 +16,11 @@ import mchorse.bbs_mod.forms.renderers.item.ItemRenderStateAdapter;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineItemHulls;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
+import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.VanillaMeshPass;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -32,12 +35,17 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 
+import org.joml.Matrix4f;
+
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import java.util.List;
 import java.util.function.DoubleSupplier;
 
 public class ItemFormRenderer extends FormRenderer<ItemForm>
 {
+    private static final int FACES = 128;
+
     private final ItemRenderStateAdapter stateAdapter = new ItemRenderStateAdapter();
 
     public ItemFormRenderer(ItemForm form)
@@ -59,6 +67,29 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
             (matrices, consumers) -> MinecraftClient.getInstance().getItemRenderer()
                 .renderItem(user, stack, mode, false, matrices, consumers, world, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, 0)
         );
+    }
+
+    /** The outline of a flat item has the most. */
+    @Override
+    public int faceCount()
+    {
+        return FACES;
+    }
+
+    @Override
+    public int averageColor()
+    {
+        return AverageColors.item(this.stateAdapter.prepareStack(this.form), this.form.color.get());
+    }
+
+    @Override
+    protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
+    {
+        MatrixStack stack = new MatrixStack();
+        ModelTransformationMode mode = this.form.modelTransform.get();
+
+        stack.peek().getPositionMatrix().set(root);
+        DrawnParts.item(out, bone, this.stateAdapter.prepareStack(this.form), MinecraftClient.getInstance().world, null, mode, false, stack, null);
     }
 
     @Override
@@ -131,6 +162,8 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
             if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance,
                 () -> VanillaFormColorPass.forcingNativePrograms(() -> this.drawItem(user, stack, mode, leftHanded, world, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING, colorPlan, rootStack, glint, formOpacity))))
             {
+                this.foresee(user, stack, mode, leftHanded, world, drawStack, light, overlay);
+
                 return;
             }
 
@@ -139,12 +172,25 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
             {
                 this.drawItem(user, stack, mode, leftHanded, world, context.stack, tint, light, overlay, null, SoftDrawMode.LIVE, colorPlan, rootStack, glint, formOpacity);
             }
+            else
+            {
+                this.foresee(user, stack, mode, leftHanded, world, drawStack, light, overlay);
+            }
         }
         finally
         {
             context.stack.pop();
             RenderSystem.enableDepthTest();
         }
+    }
+
+    /** The item waits in a queue: what is stuck to it can ask where its faces are. */
+    private void foresee(LivingEntity user, ItemStack stack, ModelTransformationMode mode, boolean leftHanded, World world, MatrixStack matrices, int light, int overlay)
+    {
+        CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+
+        consumers.foresee(() -> CastRod.during(CastRod.of(this.form, stack, null), () ->
+            MinecraftClient.getInstance().getItemRenderer().renderItem(user, stack, mode, leftHanded, matrices, consumers, world, light, overlay, 0)));
     }
 
     private int resolveLight(int contextLight)

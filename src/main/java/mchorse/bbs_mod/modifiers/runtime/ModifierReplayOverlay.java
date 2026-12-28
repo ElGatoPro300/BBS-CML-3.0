@@ -6,6 +6,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.effects.IChannelModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -17,11 +18,9 @@ import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.overlay.OverlayTextureLayers;
-import mchorse.bbs_mod.modifiers.overrides.ModifierOwnTime;
 import mchorse.bbs_mod.modifiers.overrides.ModifierTargetOverrides;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
-import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
@@ -366,26 +365,31 @@ public final class ModifierReplayOverlay
         ModifierRuleHost.prepareForInstance(
             maps, context, tick, ModifierEvaluationOrder.merge(form.modifiers, contextModifiers), form.modifierPlayback.getInstance()
         );
-        applyFormOverlays(form, contextModifiers, context, maps, tick);
+        applyFormOverlays(form, contextModifiers, contextModifiers, context, maps, tick);
     }
 
+    /**
+     * @param contextModifiers the context stack when the form is the one it is walked with, or {@code null}
+     * @param host             the context stack of the whole tree: it decides the time in the nested forms too
+     */
     private static void applyFormOverlays(
         Form form,
         ModifierStack contextModifiers,
+        ModifierStack host,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         float tick
     )
     {
         walkPropertyStack(
-            form, ModifierEvaluationOrder.merge(form.modifiers, contextModifiers), context, maps, tick
+            form, ModifierEvaluationOrder.merge(form.modifiers, contextModifiers), ModifierStackWalk.timeline(form, host, context, maps), context, maps, tick
         );
 
         for (BodyPart part : form.parts.getAllTyped())
         {
             if (part.getForm() != null)
             {
-                applyFormOverlays(part.getForm(), null, context, maps, tick);
+                applyFormOverlays(part.getForm(), null, host, context, maps, tick);
             }
         }
     }
@@ -420,33 +424,27 @@ public final class ModifierReplayOverlay
     private static void walkPropertyStack(
         Form form,
         List<Modifier> stack,
+        ModifierTimeline timeline,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         float tick
     )
     {
-        ModifierEnv env = new ModifierEnv(tick, context, maps, form.modifierPlayback.getInstance());
         /* A Trail copy: the modifiers after the Trail read the current tick, the ones before it the copy's. */
-        Map<Modifier, Float> ticks = form.modifierPlayback.getModifierTicks();
-
-        boolean steps = StepTimeline.hasStep(stack);
+        ModifierClock clock = new ModifierClock(
+            new ModifierEnv(tick, context, maps, form.modifierPlayback.getInstance()), form.modifierPlayback.getModifierTicks(), timeline, TimeTarget.MODIFIER
+        );
 
         for (Modifier modifier : stack)
         {
             if (modifier instanceof IChannelModifier effect)
             {
-                float own = ticks == null ? tick : ticks.getOrDefault(modifier, tick);
+                ModifierEnv env = clock.envOf(modifier).withFade(form.modifierPlayback.fadeOf(modifier));
 
-                /* A rule on the time of the modifier replaces or shifts the tick it reads its own keys at, before the Step snaps it */
-                own = ModifierOwnTime.resolveHost(maps, modifier.instanceId.get(), own);
-
-                /* The modifiers after a Step read the stepped time of the form */
-                if (steps)
+                if (ModifierGate.open(modifier, env))
                 {
-                    own = StepTimeline.formTime(stack, modifier, context, maps, own);
+                    effect.overlayFormProperties(form, env);
                 }
-
-                effect.overlayFormProperties(form, own == tick ? env : env.withTick(own));
             }
         }
     }
@@ -605,25 +603,20 @@ public final class ModifierReplayOverlay
             return;
         }
 
-        ModifierEnv env = new ModifierEnv(tick, context, maps, instance);
-        boolean steps = StepTimeline.hasStep(stack);
+        ModifierClock clock = new ModifierClock(
+            new ModifierEnv(tick, context, maps, instance), ticks, ModifierTimeline.of(stack, context, maps), TimeTarget.channel(trackId)
+        );
 
         for (Modifier modifier : stack)
         {
             if (modifier instanceof IChannelModifier effect)
             {
-                float own = ticks == null ? tick : ticks.getOrDefault(modifier, tick);
+                ModifierEnv env = clock.envOf(modifier);
 
-                /* A rule on the time of the modifier replaces or shifts the tick it reads its own keys at, before the Step snaps it */
-                own = ModifierOwnTime.resolveHost(maps, modifier.instanceId.get(), own);
-
-                /* The modifiers after a Step read the stepped time of that channel */
-                if (steps)
+                if (ModifierGate.open(modifier, env))
                 {
-                    own = StepTimeline.channelTime(stack, modifier, context, maps, trackId, own);
+                    value[0] = effect.applyReplayTrack(trackId, value[0], env);
                 }
-
-                value[0] = effect.applyReplayTrack(trackId, value[0], own == tick ? env : env.withTick(own));
             }
         }
     }

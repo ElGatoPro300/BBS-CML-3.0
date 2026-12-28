@@ -2,11 +2,14 @@ package mchorse.bbs_mod.ui.film.views;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.camera.CameraLens;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.window.SceneContext;
+import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.graphics.window.WindowUiRenderer;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.utils.UIOrbitCamera;
@@ -18,9 +21,14 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.windows.DetachedPanelMenu;
+import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.gl.Framebuffer;
+
+import org.joml.Vector2i;
+import org.joml.Vector3d;
+import org.joml.Vector3i;
 
 import java.util.function.Consumer;
 
@@ -30,6 +38,11 @@ import java.util.function.Consumer;
 public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
 {
     public static final String ID = "free_camera";
+
+    /** How much more than the picture of the camera the view shows while it is locked to it. */
+    private static final float PASSEPARTOUT = 1.25F;
+    private static final float MIN_FOV = MathUtils.toRad(1F);
+    private static final float MAX_FOV = MathUtils.toRad(170F);
 
     private final UIFilmPanel film;
     private final UIOrbitCamera navigation = new UIOrbitCamera();
@@ -41,15 +54,20 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
     private SecondarySceneView view;
     private int width = 640;
     private int height = 360;
-    private int fps = 30;
+    private final ViewCameraLock lock;
+    private final ViewNavigator navigator = new ViewNavigator();
+    /** Whether it is orthographic. */
+    private boolean flat;
+    /** Where the view was when Shift started to move it down, which it does before a pan too. */
+    private Vector3d beforeDescent;
 
     public static UIFreeCameraPanel getNavigationOwner(UIContext context)
     {
         if (context.menu instanceof UIDashboard dashboard && !dashboard.orbit.isDragging()
             && dashboard.getPanels().panel instanceof UIFilmPanel film
-            && film.getDockPanels().get(ID) instanceof UIFreeCameraPanel panel && panel.capturesNavigation(context))
+            && film.getFreeViews() != null)
         {
-            return panel;
+            return film.getFreeViews().getNavigated(context);
         }
 
         return null;
@@ -59,6 +77,7 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
     {
         this.film = film;
         this.interaction = new FreeViewInteraction(film, this.viewport);
+        this.lock = new ViewCameraLock(film);
 
         PreparedFilmScene prepared = new PreparedFilmScene(film);
 
@@ -82,20 +101,59 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
 
         UIIcon quality = new UIIcon(Icons.GEAR, button -> this.getContext().replaceContextMenu(menu ->
         {
-            menu.action(Icons.VIDEO_CAMERA, UIKeys.FILM_FREE_VIEW_QUALITY_LOW, this.width == 640, () -> this.setQuality(640, 360));
-            menu.action(Icons.VIDEO_CAMERA, UIKeys.FILM_FREE_VIEW_QUALITY_HIGH, this.width == 1280, () -> this.setQuality(1280, 720));
-            menu.action(Icons.PLAY, UIKeys.FILM_FREE_VIEW_REFRESH_LOW, this.fps == 15, () -> this.fps = 15);
-            menu.action(Icons.PLAY, UIKeys.FILM_FREE_VIEW_REFRESH_HIGH, this.fps == 30, () -> this.fps = 30);
-            menu.action(Icons.PLAY, UIKeys.FILM_FREE_VIEW_REFRESH_60, this.fps == 60, () -> this.fps = 60);
+            menu.action(Icons.FRUSTUM, UIKeys.VIDEO_SETTINGS_RESOLUTION, () -> this.getContext().replaceContextMenu((sizes) -> ViewSize.fill(sizes, this.getContext())));
+            menu.action(Icons.VIDEO_CAMERA, UIKeys.FILM_FREE_VIEW_QUALITY_LOW, BBSSettings.editorFreeViewSize.get() == 640, () -> BBSSettings.editorFreeViewSize.set(640));
+            menu.action(Icons.VIDEO_CAMERA, UIKeys.FILM_FREE_VIEW_QUALITY_HIGH, BBSSettings.editorFreeViewSize.get() == 1280, () -> BBSSettings.editorFreeViewSize.set(1280));
+            menu.action(Icons.PLAY, UIKeys.FILM_FREE_VIEW_REFRESH_LOW, BBSSettings.editorFreeViewFps.get() == 15, () -> BBSSettings.editorFreeViewFps.set(15));
+            menu.action(Icons.PLAY, UIKeys.FILM_FREE_VIEW_REFRESH_HIGH, BBSSettings.editorFreeViewFps.get() == 30, () -> BBSSettings.editorFreeViewFps.set(30));
+            menu.action(Icons.PLAY, UIKeys.FILM_FREE_VIEW_REFRESH_60, BBSSettings.editorFreeViewFps.get() == 60, () -> BBSSettings.editorFreeViewFps.set(60));
             menu.action(Icons.CAMERA, UIKeys.FILM_FREE_VIEW_SHOW_CAMERA, BBSSettings.editorShowBlueCamera.get(),
                 () -> BBSSettings.editorShowBlueCamera.toggle());
         }));
 
         quality.tooltip(UIKeys.FILM_FREE_VIEW_TITLE);
 
-        UIElement toolbar = FreeViewToolbar.create(this, this.enabled, reset, quality);
+        UIIcon align = new UIIcon(Icons.FRUSTUM, button ->
+        {
+            if (this.isActive() && !this.film.isRunning())
+            {
+                this.film.getCameraRig().alignTo(this.getPosition().copy());
+            }
+        });
+
+        align.tooltip(UIKeys.FILM_CAMERA_ALIGN);
+
+        UIIcon flat = new UIIcon(Icons.BLOCK, button -> this.toggleFlat())
+        {
+            @Override
+            public void render(UIContext context)
+            {
+                this.active(UIFreeCameraPanel.this.isFlat());
+                super.render(context);
+            }
+        };
+
+        flat.tooltip(UIKeys.FILM_VIEW_ORTHOGRAPHIC);
+
+        UIIcon saved = new UIIcon(Icons.BOOKMARK, button -> this.getContext().replaceContextMenu(menu ->
+            SavedViews.fill(menu, this.getContext(), this.film, this::getPosition, this::goTo)));
+
+        saved.tooltip(UIKeys.FILM_VIEW_SAVED);
+
+        UIElement toolbar = FreeViewToolbar.create(this, this.enabled, reset, align, this.lock.createButton(), flat, saved, quality);
 
         this.add(toolbar);
+
+        IKey category = UIKeys.FILM_FREE_VIEW_TITLE;
+
+        ViewKeybinds.register(this.keys(), category, true, this::isActive, (side) ->
+        {
+            /* The view leaves the camera, it doesn't turn it */
+            this.lock.unlock();
+            this.navigator.look(this.navigation.orbit, side);
+        }, this::frameSelected);
+        ViewKeybinds.setup(this.keys().register(Keys.VIEW_ORTHOGRAPHIC, this::toggleFlat), category, true, this::isActive);
+        ViewKeybinds.setup(this.keys().register(Keys.VIEW_CAMERA, this::resetCamera), category, true, this::isActive);
     }
 
     public SecondarySceneView getView()
@@ -108,6 +166,41 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
         this.navigation.orbit.apply(this.pose);
 
         return this.pose;
+    }
+
+    private void goTo(Position position)
+    {
+        this.lock.unlock();
+        this.setPosition(position);
+    }
+
+    /** Through the camera of the film the view is always the one of its lens. */
+    private boolean isFlat()
+    {
+        return this.flat && !this.lock.isEnabled();
+    }
+
+    private void toggleFlat()
+    {
+        this.flat = !this.isFlat();
+        this.lock.unlock();
+    }
+
+    /** What is drawn: with what is around the picture when it goes through the camera. */
+    private Position getShownPosition()
+    {
+        Position position = this.getPosition();
+
+        if (!this.lock.isEnabled())
+        {
+            return position;
+        }
+
+        Position wide = position.copy();
+
+        wide.angle.fov = CameraLens.widen(position.angle.fov, 1F / this.getPictureScale());
+
+        return wide;
     }
 
     public void setPosition(Position pose)
@@ -133,13 +226,26 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
         }
     }
 
+    public boolean isActive()
+    {
+        return this.enabled.getValue();
+    }
+
+    /** Whether the mouse is over the view, so what acts on a view acts on this one. */
+    public boolean isHovered()
+    {
+        UIContext context = this.getContext();
+
+        return this.isActive() && context != null && this.viewport.isInside(context);
+    }
+
     private void renderFilmCameraMarker(SceneContext context)
     {
         this.interaction.drawHands();
+
         if (!BBSModClient.getVideoRecorder().isRecording() && !this.film.recorder.isRecording())
         {
-            FreeCameraMarker.render(context, new Position(this.film.getWorldCamera()),
-                (float) BBSRendering.getVideoWidth() / BBSRendering.getVideoHeight(), 0xffffcc66);
+            this.film.getCameraRig().renderMarker(context);
         }
     }
 
@@ -171,10 +277,65 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
         }
     }
 
-    public void setQuality(int width, int height)
+    /** How much of the height of the view the picture of the camera takes while it is locked to it. */
+    private float getPictureScale()
     {
-        this.width = width;
-        this.height = height;
+        float video = (float) BBSRendering.getVideoWidth() / BBSRendering.getVideoHeight();
+        float fit = Math.min(1F, (float) this.width / this.height / video);
+
+        return BBSSettings.editorPassepartoutOpacity.get() > 0F ? fit / PASSEPARTOUT : fit;
+    }
+
+    private void frameSelected()
+    {
+        ViewTarget target = ViewTarget.find(this.film);
+
+        if (target != null)
+        {
+            this.navigator.frame(this.navigation.orbit, target.point(), target.radius(), (float) this.width / this.height);
+        }
+    }
+
+    /** The middle button moves around, and with Alt it changes the lens: the FOV, or the roll with Ctrl too. */
+    private void startMiddleDrag(UIContext context)
+    {
+        Vector3i velocity = this.navigation.orbit.getVelocityPosition();
+
+        if (Window.isShiftPressed() && this.beforeDescent != null && velocity.equals(0, -1, 0))
+        {
+            this.navigation.orbit.position.set(this.beforeDescent);
+        }
+
+        this.navigation.orbit.reset();
+
+        if (Window.isAltPressed())
+        {
+            this.navigation.orbit.start(Window.isCtrlPressed() ? 1 : 2, context.mouseX, context.mouseY);
+        }
+        else
+        {
+            this.navigator.start(context.mouseX, context.mouseY);
+        }
+    }
+
+    private void navigate(UIContext context)
+    {
+        boolean moving = this.navigation.orbit.isMoving() || this.navigator.isMoving();
+        Position place = this.lock.follow(moving);
+
+        if (place != null)
+        {
+            this.setPosition(place);
+        }
+
+        this.navigation.render(context);
+        this.navigator.drag(this.navigation.orbit, context.mouseX, context.mouseY, this.lock.isEnabled() ? Math.round(this.viewport.h * this.getPictureScale()) : this.viewport.h);
+        this.navigation.orbit.fov = MathUtils.clamp(this.navigation.orbit.fov, MIN_FOV, MAX_FOV);
+
+        if (moving)
+        {
+            this.lock.move(this.getPosition());
+        }
     }
 
     public boolean capturesNavigation(UIContext context)
@@ -200,6 +361,13 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
             return true;
         }
 
+        if (context.mouseButton == 2)
+        {
+            this.startMiddleDrag(context);
+
+            return true;
+        }
+
         return this.view != null && this.view.getStatus() == SecondarySceneView.Status.READY
             && this.interaction.mouseClicked(context);
     }
@@ -208,6 +376,7 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
     protected boolean subMouseReleased(UIContext context)
     {
         this.navigation.mouseReleased(context);
+        this.navigator.stop();
         this.interaction.mouseReleased(context);
 
         return false;
@@ -221,7 +390,22 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
             return true;
         }
 
-        return this.enabled.getValue() && this.navigation.mouseScrolled(context) != null;
+        if (!this.enabled.getValue() || !this.viewport.isInside(context))
+        {
+            return false;
+        }
+
+        if (this.navigation.orbit.isMoving())
+        {
+            /* Like in flight, the wheel is the speed while moving */
+            this.navigation.mouseScrolled(context);
+        }
+        else
+        {
+            this.navigator.scroll(this.navigation.orbit, (float) context.mouseWheel);
+        }
+
+        return true;
     }
 
     @Override
@@ -234,7 +418,21 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
 
         if (this.capturesNavigation(context))
         {
-            return this.navigation.orbit.keyPressed(context);
+            if (this.navigator.isDragging())
+            {
+                return false;
+            }
+
+            Vector3d position = new Vector3d(this.navigation.orbit.position);
+            boolean still = !this.navigation.orbit.isMoving();
+            boolean changed = this.navigation.orbit.keyPressed(context);
+
+            if (changed && still)
+            {
+                this.beforeDescent = position;
+            }
+
+            return changed;
         }
 
         this.navigation.orbit.reset();
@@ -246,6 +444,11 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
     public void render(UIContext context)
     {
         int available = Math.max(1, this.area.h - FreeViewToolbar.HEIGHT);
+        Vector2i size = ViewSize.get(this.area.w, available);
+
+        this.width = size.x;
+        this.height = size.y;
+
         float scale = Math.min((float) this.area.w / this.width, (float) available / this.height);
         int w = Math.max(1, (int) (this.width * scale));
         int h = Math.max(1, (int) (this.height * scale));
@@ -255,25 +458,31 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
 
         if (this.enabled.getValue() && this.film.getData() != null)
         {
-            if (!this.viewport.isInside(context) && !this.navigation.orbit.isDragging())
+            if (!this.viewport.isInside(context) && !this.navigation.orbit.isDragging() && !this.navigator.isDragging())
             {
                 this.navigation.orbit.reset();
             }
 
-            this.navigation.render(context);
+            this.navigate(context);
 
             if (this.view == null || this.view.getStatus() == SecondarySceneView.Status.CLOSED)
             {
                 this.view = SecondarySceneRenderer.get().openSecondaryView();
             }
 
+            this.view.flat = this.isFlat() ? this.navigator.getDistance() : 0F;
             this.view.overlay = this::renderFilmCameraMarker;
-            this.view.requestFrame(this.getPosition(), this.width, this.height, this.fps, this.scene);
+            this.view.requestFrame(this.getShownPosition(), this.width, this.height, BBSSettings.editorFreeViewFps.get(), this.scene);
             this.renderImage(context);
             context.batcher.clip(this.viewport, context);
 
+            if (this.lock.isEnabled())
+            {
+                Passepartout.renderFrame(context.batcher, this.viewport, this.getPictureScale(), (float) BBSRendering.getVideoWidth() / BBSRendering.getVideoHeight());
+            }
+
             if (this.view.getStatus() == SecondarySceneView.Status.READY && this.view.getLastImage() != null
-                && !this.navigation.orbit.isDragging())
+                && !this.navigation.orbit.isDragging() && !this.navigator.isDragging())
             {
                 this.interaction.render(context);
             }
@@ -345,6 +554,8 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
     {
         this.navigation.orbit.reset();
         this.navigation.orbit.release();
+        this.navigator.stop();
+        this.lock.release();
         this.interaction.close();
 
         if (this.view != null)

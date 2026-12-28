@@ -63,10 +63,38 @@ final class GlowView implements AutoCloseable
                     new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), rootView, surface, 2);
                     ColorLayerUniformScope masks = layers.isEmpty() ? null : new ColorLayerUniformScope(shader.getGlRef(), layers, bounds, rootView, ColorWorldView::current))
                 {
-                    FlatQuadGlow.capturing(() -> draw.render(() -> shader, radiance, LightmapTextureManager.MAX_LIGHT_COORDINATE));
+                    Runnable render = () -> FlatQuadGlow.capturing(() -> draw.render(() -> shader, radiance, LightmapTextureManager.MAX_LIGHT_COORDINATE));
+
+                    if (layers.isHaloOnly())
+                    {
+                        addHalo(render);
+                    }
+                    else
+                    {
+                        render.run();
+                    }
                 }
             }
         });
+    }
+
+    /**
+     * Adds the light of a halo with no surface to the ones that are there, which it does not cover. The depth of the nearest one decides what
+     * hides them all where they overlap.
+     */
+    private static void addHalo(Runnable render)
+    {
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GL11.GL_ONE, GL11.GL_ONE);
+        RenderSystem.depthMask(false);
+        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+        render.run();
+
+        RenderSystem.depthMask(true);
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        RenderSystem.colorMask(false, false, false, false);
+        render.run();
+        RenderSystem.colorMask(true, true, true, true);
     }
 
     @Override

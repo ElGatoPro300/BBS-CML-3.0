@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.graphics.window;
 
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.utils.sodium.SodiumUtils;
+
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 
@@ -59,6 +62,30 @@ public final class SceneRenderBackend
         RenderSystem.setInverseViewRotationMatrix(new Matrix3f(view).invert());
         client.worldRenderer.render(stack, delta, Util.getMeasuringTimeNano(), false, camera, client.gameRenderer,
             client.gameRenderer.getLightmapTextureManager(), projection);
+    }
+
+    /** Draws the world where things look the same from anywhere, so nothing can be left out by where the camera is. */
+    public static void renderParallelWorld(Camera camera, Matrix4f view, Matrix4f projection)
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+        boolean culling = client.chunkCullingEnabled;
+        boolean faces = BBSRendering.isSodiumLoaded() && SodiumUtils.setBlockFaceCulling(false);
+
+        client.chunkCullingEnabled = false;
+
+        try
+        {
+            renderWorld(camera, view, projection);
+        }
+        finally
+        {
+            client.chunkCullingEnabled = culling;
+
+            if (faces)
+            {
+                SodiumUtils.setBlockFaceCulling(true);
+            }
+        }
     }
 
     public static final class CameraState implements AutoCloseable

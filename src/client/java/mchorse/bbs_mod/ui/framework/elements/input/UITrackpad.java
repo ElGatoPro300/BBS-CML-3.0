@@ -65,6 +65,8 @@ public class UITrackpad extends UIBaseTextbox
     public boolean integer;
     public boolean delayedInput;
     public boolean onlyNumbers;
+    /** Whether it stays a trackpad when its range is short enough for a slider. */
+    private boolean withoutSlider;
 
     public boolean relative;
     public boolean allowCanceling = true;
@@ -169,7 +171,15 @@ public class UITrackpad extends UIBaseTextbox
     {
         double range = this.max - this.min;
 
-        return Double.isFinite(range) && range > 0 && range <= SLIDER_MAX_RANGE && !this.expressionSupport.isActive();
+        return !this.withoutSlider && Double.isFinite(range) && range > 0 && range <= SLIDER_MAX_RANGE && !this.expressionSupport.isActive();
+    }
+
+    /** Keeps it a trackpad, for a value that would jump too far with a slider over its whole range. */
+    public UITrackpad withoutSlider()
+    {
+        this.withoutSlider = true;
+
+        return this;
     }
 
     public UITrackpad integer()
@@ -368,6 +378,12 @@ public class UITrackpad extends UIBaseTextbox
         }
 
         this.value = value;
+    }
+
+    /** A drag is followed while the elements are drawn, and who is told of the value can add or remove some of them: it is told once they are. */
+    void dragTo(UIContext context, double value)
+    {
+        context.render.postRunnable(() -> this.setValueAndNotify(value));
     }
 
     public void setValueAndNotify(double value)

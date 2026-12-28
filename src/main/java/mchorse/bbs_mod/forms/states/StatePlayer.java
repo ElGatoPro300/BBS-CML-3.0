@@ -3,8 +3,8 @@ package mchorse.bbs_mod.forms.states;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.overlay.OverlayTextureLayers;
-import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
+import mchorse.bbs_mod.modifiers.runtime.ModifierTimeline;
 import mchorse.bbs_mod.modifiers.step.StepProperties;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.utils.interps.Lerps;
@@ -72,7 +72,9 @@ public class StatePlayer
         }
 
         /* A Step Interpolation of the form steps the keyed properties of the state */
-        StepProperties.apply(this.state.properties, form, form, ModifierEvaluationOrder.merge(form.modifiers, this.state.contextModifiers), ModifierKeyframeContext.ANIMATION_STATE, this.state.modifierKeyframes, t, blend);
+        ModifierTimeline timeline = ModifierTimeline.of(form.modifiers, this.state.contextModifiers, ModifierKeyframeContext.ANIMATION_STATE, this.state.modifierKeyframes);
+
+        StepProperties.apply(this.state.properties, form, form, timeline, t, blend);
 
         /* A Trail copy holds the frame it was shifted to: arming it again would show the copy at the present time */
         if (form.modifierPlayback.isHeld())

@@ -9,6 +9,7 @@ import mchorse.bbs_mod.utils.keyframes.texture.TextureComposition;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenBridge;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenPbr;
 import mchorse.bbs_mod.utils.resources.Pixels;
+import mchorse.bbs_mod.utils.resources.TextureOpacity;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -59,6 +60,7 @@ final class TextureRuntimeSlots
         private final List<Link> inputs;
         private final TextureTweenManager.SourcePair recovery;
         private Boolean opaque;
+        private TextureOpacity opacity;
         private long lastUsedNanos;
         private long lastUsedFrame;
 
@@ -112,6 +114,25 @@ final class TextureRuntimeSlots
         boolean isReady()
         {
             return this.ready;
+        }
+
+        /** The images it is made from; a side with none is {@code null}. */
+        List<Link> getInputs()
+        {
+            return this.inputs;
+        }
+
+        /** Which of its own texels can be seen. */
+        TextureOpacity opacity()
+        {
+            if (this.opacity == null)
+            {
+                Pixels pixels = this.albedoScratch;
+
+                this.opacity = TextureOpacity.of(pixels.width, pixels.height, pixels.width, pixels.height, pixels::getRgba);
+            }
+
+            return this.opacity;
         }
 
         /** Whether no texel of the color texture lets anything behind it show. */
@@ -212,6 +233,7 @@ final class TextureRuntimeSlots
 
         slot.ready = true;
         slot.opaque = null;
+        slot.opacity = null;
     }
 
     /** Drops every slot made from the image or one of its maps, and the slots made from those. */

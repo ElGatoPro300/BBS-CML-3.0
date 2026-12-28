@@ -170,7 +170,7 @@ final class OutlineSilhouette
     /** @return the id of the silhouette of the image, or 0 when it has no transparent texel (or cannot be read) and the white texture does the same */
     static int of(Link image)
     {
-        if (image == null || image instanceof MultiLink)
+        if (image == null)
         {
             return 0;
         }
@@ -180,6 +180,16 @@ final class OutlineSilhouette
         if (source == null)
         {
             return 0;
+        }
+
+        if (image instanceof MultiLink)
+        {
+            if (source.id <= 0 || source.width <= 0 || source.height <= 0)
+            {
+                return 0;
+            }
+
+            return ofGame(source.id);
         }
 
         Integer cached = CACHE.get(source);
@@ -247,8 +257,9 @@ final class OutlineSilhouette
             restorePixelStore(store);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_CLAMP);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_CLAMP);
+            /* It tiles as the image it is made of */
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_REPEAT);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, previous);
 
             return id;

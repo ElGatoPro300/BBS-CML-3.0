@@ -28,6 +28,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGrid;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextPass;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextQuads;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
+import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
@@ -212,6 +213,8 @@ public class LabelOutlinePass
         GlintTable shellGlint
     )
     {
+        Matrix4f placed = new Matrix4f(context.stack.peek().getPositionMatrix());
+        FlatMesh surface = FlatMesh.ofText(context.stack, x, y, w, h);
         boolean glowing = !context.isPicking() && root != null;
         ColorBounds glowBounds = TextColorPass.bounds(LabelGlowPass.SCALE, x, y, w, h);
         ColorPassPlan formGlow = glowing ? VanillaFormColorPass.addedEffectsOf(wholePlan, glowBounds) : null;
@@ -248,7 +251,7 @@ public class LabelOutlinePass
             Matrix4f toForm = new Matrix4f(root.peek().getPositionMatrix()).invert();
             ColorPassPlan steps = wholePlan.forLimb(null).visibleIn(glowBounds).shaderSteps();
 
-            OutlineTextGeometry.draw(grid, layer, index, count, new Matrix4f(context.stack.peek().getPositionMatrix()), toForm, glowBounds, steps, root, opacity, light);
+            OutlineTextGeometry.draw(grid, layer, index, count, placed, surface, toForm, glowBounds, steps, root, opacity, light);
 
             return true;
         };
@@ -259,7 +262,7 @@ public class LabelOutlinePass
 
             if (whole != null)
             {
-                OutlineTextGeometry.drawIntoMask(whole, new Matrix4f(context.stack.peek().getPositionMatrix()));
+                OutlineTextGeometry.drawIntoMask(whole, placed, surface);
             }
         }
 
@@ -290,7 +293,7 @@ public class LabelOutlinePass
 
         if (grid != null)
         {
-            OutlineTextGeometry.redraw(grid, form, plan, glowBounds, root, new Matrix4f(context.stack.peek().getPositionMatrix()), new Matrix4f(root.peek().getPositionMatrix()).invert(), opacity);
+            OutlineTextGeometry.redraw(grid, form, plan, glowBounds, root, placed, surface, new Matrix4f(root.peek().getPositionMatrix()).invert(), opacity);
         }
 
         GlintTable glint = geometry == null ? null : shellGlint;
@@ -298,15 +301,13 @@ public class LabelOutlinePass
 
         if (glinted != null)
         {
-            Matrix4f glintMatrix = new Matrix4f(context.stack.peek().getPositionMatrix());
-
             if (OutlineAfterComposite.usesPackProgram() && LabelGlowPass.isScreen())
             {
-                VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() -> OutlineTextGeometry.glint(glint, glinted, form, root, glintMatrix, opacity, light)));
+                VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() -> OutlineTextGeometry.glint(glint, glinted, form, root, placed, surface, opacity, light)));
             }
             else
             {
-                OutlineTextGeometry.glint(glint, glinted, form, root, glintMatrix, opacity, light);
+                OutlineTextGeometry.glint(glint, glinted, form, root, placed, surface, opacity, light);
             }
         }
     }

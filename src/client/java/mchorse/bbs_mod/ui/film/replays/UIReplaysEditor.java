@@ -470,7 +470,7 @@ public class UIReplaysEditor extends UIElement {
                     .editPanelTopOffset(this.filmPanel::getEditPanelTopOffsetPx)
                     .pickListener(this.filmPanel::focusInspectorTab);
             this.keyframeEditor.relative(this.toolbarHost.getContent()).x(0).y(0).w(1F).h(1F);
-            this.keyframeEditor.setUndoId("replay_keyframe_editor");
+            this.keyframeEditor.setUndoId(this.povOnly ? "pov_keyframe_editor" : "replay_keyframe_editor");
             this.keyframeEditor.setTimelineVisible(this.timelineVisible);
             this.keyframeEditor.setPropertiesVisible(this.propertiesVisible);
 

@@ -139,6 +139,12 @@ public final class TextureTweenSourceCache
         }
     }
 
+    /** Forgets that an image could not be read. */
+    void retry(Link link)
+    {
+        this.missingLinks.remove(link);
+    }
+
     public void invalidate(Link link)
     {
         if (link == null)

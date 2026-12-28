@@ -60,6 +60,8 @@ public class FilmControllerContext
     public String nameTag = "";
     public boolean relative;
     public boolean replayGizmo;
+    /** The actor is drawn at another tick over its own draw (an onion skin): it is not where it moves. */
+    public boolean ghost;
     public boolean hurtOverlay = true;
 
     public FilmControllerContext()
@@ -89,6 +91,7 @@ public class FilmControllerContext
         this.nameTag = "";
         this.relative = false;
         this.replayGizmo = false;
+        this.ghost = false;
         this.hurtOverlay = true;
     }
 
@@ -115,6 +118,13 @@ public class FilmControllerContext
     public FilmControllerContext stepTick(float tick)
     {
         this.stepTick = tick;
+
+        return this;
+    }
+
+    public FilmControllerContext ghost()
+    {
+        this.ghost = true;
 
         return this;
     }

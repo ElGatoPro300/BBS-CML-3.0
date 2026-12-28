@@ -6,6 +6,8 @@ import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.modifiers.LiveModifierClock;
+import mchorse.bbs_mod.modifiers.motion.LiveMotion;
+import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 import mchorse.bbs_mod.modifiers.step.StepLiveHold;
 import mchorse.bbs_mod.modifiers.trail.CopyLiveRenderer;
 import mchorse.bbs_mod.morphing.Morph;
@@ -96,6 +98,12 @@ public class MorphRenderer
 
                     matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
 
+                    /* The inventory draws the same form in another pose */
+                    if (!morph.entity.isRenderingInUI())
+                    {
+                        LiveMotion.begin(morph.getForm(), player, g, held, bodyYaw);
+                    }
+
                     FormUtilsClient.render(morph.getForm(), new FormRenderingContext()
                         .set(FormRenderType.ENTITY, morph.entity, matrixStack, i, overlay, held == null ? g : held.partial)
                         .camera(MinecraftClient.getInstance().gameRenderer.getCamera())
@@ -105,6 +113,7 @@ public class MorphRenderer
                 }
                 finally
                 {
+                    MotionBakes.end(morph.getForm());
                     LiveModifierClock.clear();
 
                     if (held != null)
@@ -187,6 +196,7 @@ public class MorphRenderer
 
                 matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
 
+                LiveMotion.begin(form, livingEntity, g, held, bodyYaw);
                 FormUtilsClient.render(form, new FormRenderingContext()
                     .set(FormRenderType.ENTITY, owner.entity, matrixStack, i, o, held == null ? g : held.partial)
                     .camera(MinecraftClient.getInstance().gameRenderer.getCamera())
@@ -196,6 +206,7 @@ public class MorphRenderer
             }
             finally
             {
+                MotionBakes.end(form);
                 LiveModifierClock.clear();
 
                 if (held != null)

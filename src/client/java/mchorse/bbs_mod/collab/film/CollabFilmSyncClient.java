@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.collab.film;
 
-import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.collab.coop.CoopSessionClient;
 import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
@@ -12,7 +11,6 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.Replays;
-import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIClips;
@@ -198,7 +196,7 @@ public final class CollabFilmSyncClient
             applyHiddenFilmUpdate(panel, data.asMap());
         }
 
-        saveReceivedFilm(filmId, data.asMap());
+        /* It is not saved from here: the server has it already, and a save would go back to it as a new edit and from it to everybody else */
         CollabEditSyncQueue.markChanged();
         CollabEditSyncQueue.markCommitted();
     }
@@ -284,13 +282,7 @@ public final class CollabFilmSyncClient
             return;
         }
 
-        try
-        {
-            BBSMod.getFilms().delete(filmId);
-        }
-        catch (Exception ignored)
-        {}
-
+        /* The server deleted its file already. The film folder of this client is that same one, or the one of the last singleplayer world, which must not lose a film of the same name */
         CollabFilmCache.evict(filmId);
 
         UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
@@ -313,13 +305,6 @@ public final class CollabFilmSyncClient
         {
             return;
         }
-
-        try
-        {
-            BBSMod.getFilms().rename(oldId, newId);
-        }
-        catch (Exception ignored)
-        {}
 
         CollabFilmCache.rename(oldId, newId);
 
@@ -630,19 +615,6 @@ public final class CollabFilmSyncClient
         Replay target = replays.get(clamped);
 
         panel.replayEditor.setReplay(target, true, false);
-    }
-
-    public static void saveReceivedFilm(String filmId, MapType data)
-    {
-        try
-        {
-            BBSMod.getFilms().save(filmId, data);
-            ContentType.FILMS.getRepository().save(filmId, data);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-        }
     }
 
     private static void notifyFilmSyncApplied(UIFilmPanel panel, String filmId)

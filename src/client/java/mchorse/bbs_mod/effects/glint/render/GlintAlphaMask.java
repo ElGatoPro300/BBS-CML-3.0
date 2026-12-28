@@ -34,6 +34,7 @@ public final class GlintAlphaMask implements AutoCloseable
 
     private final int program;
     private final int unit;
+    private final int texture;
     private final boolean active;
     private final boolean form;
     private final int previousBinding;
@@ -97,6 +98,27 @@ public final class GlintAlphaMask implements AutoCloseable
         }
     }
 
+    /**
+     * Cuts what the draw in progress draws from now on by another texture: a part of the model may have an image of its own.
+     *
+     * @param texture its GL id, or 0 for the one the mask was opened with
+     */
+    public static void cutBy(int texture)
+    {
+        GlintAlphaMask target = scoped;
+
+        if (target == null)
+        {
+            return;
+        }
+
+        int unit = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0 + target.unit);
+        GlStateManager._bindTexture(texture > 0 ? texture : target.texture);
+        GlStateManager._activeTexture(unit);
+    }
+
     /** Opens the mask for the layer that starts to draw (its render phase): the texture it binds is the mask. */
     static void begin(GlintFamily family, int texture)
     {
@@ -128,6 +150,7 @@ public final class GlintAlphaMask implements AutoCloseable
     {
         this.active = texture > 0 && supports(shader);
         this.program = this.active ? shader.getGlRef() : 0;
+        this.texture = texture;
         this.form = this.active && toForm != null && GL20.glGetUniformLocation(this.program, "bbsFormOn") >= 0;
         /* The highest unit the fragment stage has: the packs use the lowest ones for their own samplers */
         this.unit = Math.max(1, Math.min(GL11.glGetInteger(GL20.GL_MAX_TEXTURE_IMAGE_UNITS), 32) - 1);

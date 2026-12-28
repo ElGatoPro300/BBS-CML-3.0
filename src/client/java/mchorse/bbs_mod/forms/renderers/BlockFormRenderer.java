@@ -15,8 +15,12 @@ import mchorse.bbs_mod.forms.renderers.block.BlockFormMeshDrawer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBlockHulls;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
+import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.VanillaMeshPass;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
+import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -26,8 +30,11 @@ import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.util.math.MatrixStack;
 
+import org.joml.Matrix4f;
+
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import java.util.List;
 import java.util.function.DoubleSupplier;
 
 public class BlockFormRenderer extends FormRenderer<BlockForm>
@@ -66,7 +73,34 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
     }
 
     @Override
+    public int faceCount()
+    {
+        return this.meshDrawer.faceCount(this.form);
+    }
+
+    @Override
+    public int averageColor()
+    {
+        return AverageColors.block(this.form.blockState.get(), this.form.color.get());
+    }
+
+    @Override
+    protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
+    {
+        DrawnParts.add(out, bone, VanillaFormColorPass.BLOCK, root);
+    }
+
+    @Override
     protected void render3D(FormRenderingContext context)
+    {
+        CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+        GeometryStream stream = consumers.getStream();
+
+        /* Its faces and its outline are measured from the corner of the block, so the same pixels of both dissolve */
+        consumers.deforming(stream == null ? null : stream.at(new Matrix4f(context.stack.peek().getPositionMatrix()).translate(-0.5F, 0F, -0.5F)), () -> this.renderBlock(context));
+    }
+
+    private void renderBlock(FormRenderingContext context)
     {
         boolean picking = context.isPicking();
         Color tint = new Color().set(context.color);
@@ -123,6 +157,8 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
             if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance,
                 () -> VanillaFormColorPass.forcingNativePrograms(() -> this.drawBlock(state, drawStack, tint, light, overlay, transition, null, SoftDrawMode.NOSHADING, colorPlan, rootStack, glint, formOpacity))))
             {
+                this.foresee(state, drawStack, light, overlay, transition);
+
                 return;
             }
 
@@ -131,12 +167,24 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
             {
                 this.drawBlock(state, context.stack, tint, light, overlay, transition, null, SoftDrawMode.LIVE, colorPlan, rootStack, glint, formOpacity);
             }
+            else
+            {
+                this.foresee(state, drawStack, light, overlay, transition);
+            }
         }
         finally
         {
             context.stack.pop();
             RenderSystem.enableDepthTest();
         }
+    }
+
+    /** The block waits in a queue: what is stuck to it can ask where its faces are. */
+    private void foresee(BlockState state, MatrixStack matrices, int light, int overlay, float transition)
+    {
+        CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+
+        consumers.foresee(() -> this.meshDrawer.draw(this.form, state, matrices, consumers, light, overlay, transition, false));
     }
 
     private int resolveLight(int contextLight)
