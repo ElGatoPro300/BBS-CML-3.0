@@ -39,6 +39,7 @@ final class UIModelBends
     private ModelSettings settings;
     private Model model;
 
+    private UIModelIKBones ikBones;
     private final List<UIElement> jointFields = new ArrayList<>();
     private UIToggle enabled;
     private UIToggle follow;
@@ -90,13 +91,11 @@ final class UIModelBends
         this.createFields();
         this.fill();
 
-        UIToggle ikBones = new UIToggle(UIKeys.MODELS_BENDS_IK_BONES, (b) -> this.panel.change(() -> settings.ikBones.set(b.getValue())));
-
-        ikBones.setValue(settings.ikBones.get());
-        ikBones.tooltip(UIKeys.MODELS_BENDS_IK_BONES_TOOLTIP);
+        this.ikBones = new UIModelIKBones(this.panel, settings, cubic);
 
         return new UISection(UIKeys.MODELS_BENDS,
-            ikBones,
+            this.ikBones,
+            new UIModelRigBones(this.panel, settings, cubic),
             bones,
             this.enabled,
             UI.label(UIKeys.MODELS_BENDS_AXIS), this.axis, this.positive,
@@ -276,6 +275,7 @@ final class UIModelBends
         if (refill)
         {
             this.fill();
+            this.ikBones.fill();
         }
     }
 
@@ -303,6 +303,7 @@ final class UIModelBends
             }
         });
         this.fill();
+        this.ikBones.fill();
     }
 
     private void setFollow(boolean follow)

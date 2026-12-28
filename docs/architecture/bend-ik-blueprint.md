@@ -39,8 +39,8 @@ line with the joint. The limits, the inversion, the rest angle and what a bend i
 
 ## 4. Bones for other models
 
-A target of an IK chain is a bone of the model, and a `.mimodel` has none for that. `"ik_bones": true` in the config of a model (a toggle
-in the section of the bends of the model editor) gives each limb of section 2 what it lacks, with the names of the player models:
+A target of an IK chain is a bone of the model, and a `.mimodel` has none for that. `ik_bones` in the config of a model is the
+list of the limbs of section 2 that get what they lack, with the names of the player models:
 
 | Bone | Place |
 |---|---|
@@ -48,8 +48,12 @@ in the section of the bends of the model editor) gives each limb of section 2 wh
 | `controller_<limb>` | At the end, at the root of the model |
 | `pole_<limb>` | Away from the joint to the side it folds to, child of the controller |
 
-They are made when the model is loaded (`ModelManager.readModel`), never in the file. Turning `ik_bones` off removes them, and the
-keyframes on them have no effect until it is on again.
+They are made when the model is loaded (`ModelManager.readModel`), never in the file. Taking a limb out of the list removes them,
+and the keyframes on them have no effect until it is back.
+
+It is a list because a model with a face has many more joints than limbs: the eyelids, the lips, the hair and the fingers bend too. The
+toggle in the section of the bends (`UIModelIKBones`) checks the arms and the legs, known by their name (`IKBones.isArmOrLeg`), and shows
+the rest to choose from.
 
 ## 5. What was checked without the game
 

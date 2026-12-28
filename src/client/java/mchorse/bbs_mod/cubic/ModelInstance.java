@@ -14,6 +14,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.data.model.ModelOuterLayers;
 import mchorse.bbs_mod.cubic.data.model.ModelRenderOrder;
 import mchorse.bbs_mod.cubic.ik.IKBones;
+import mchorse.bbs_mod.cubic.ik.RigBones;
 import mchorse.bbs_mod.cubic.model.ArmorSlot;
 import mchorse.bbs_mod.cubic.model.ArmorType;
 import mchorse.bbs_mod.cubic.model.View;
@@ -75,6 +76,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -101,8 +103,11 @@ public class ModelInstance implements IModelInstance
     /** Whether the procedural animation keeps the tiny yaw and roll that vanilla gives the legs of a standing player (the legs a little apart). */
     public boolean proceduralLegNudge;
     public final ActionsConfig actions = new ActionsConfig();
-    /** Whether the limbs that bend get the bones an IK chain needs ({@link IKBones}). */
-    public boolean ikBones;
+    /** The limbs that get the bones an IK chain needs ({@link IKBones}). */
+    public List<String> ikBones = new ArrayList<>();
+    /** The eyes that get controls and the points of the curve of each chain ({@link RigBones}). */
+    public List<String> ikLooks = new ArrayList<>();
+    public Map<String, Integer> ikCurves = new LinkedHashMap<>();
     public boolean culling = true;
     public boolean onCpu;
     public String anchorGroup = "";
@@ -348,9 +353,15 @@ public class ModelInstance implements IModelInstance
     /** Adds the bones for the IK the config asks for. Only right after loading, before the model is shared or drawn. */
     public void createIKBones()
     {
-        if (this.ikBones && this.model instanceof Model model)
+        if (!this.ikBones.isEmpty() && this.model instanceof Model model)
         {
-            IKBones.create(model);
+            IKBones.create(model, this.ikBones);
+            this.applyBends();
+        }
+
+        if ((!this.ikLooks.isEmpty() || !this.ikCurves.isEmpty()) && this.model instanceof Model model)
+        {
+            RigBones.create(model, this.ikLooks, this.ikCurves);
             this.applyBends();
         }
     }
@@ -402,7 +413,6 @@ public class ModelInstance implements IModelInstance
         this.actions.fromData(config.getMap("actions"));
         this.procedural = config.getBool("procedural", this.procedural);
         this.proceduralLegNudge = config.getBool("procedural_leg_nudge", this.proceduralLegNudge);
-        this.ikBones = config.getBool(IKBones.KEY, this.ikBones);
         this.culling = config.getBool("culling", this.culling);
         this.onCpu = config.getBool("on_cpu", this.onCpu);
         this.poseGroup = config.getString("pose_group", this.poseGroup);
@@ -448,6 +458,35 @@ public class ModelInstance implements IModelInstance
             this.applyBends();
         }
         if (config.has("anchor")) this.anchorGroup = config.getString("anchor");
+        if (config.has(IKBones.KEY))
+        {
+            this.ikBones.clear();
+
+            for (BaseType type : config.getList(IKBones.KEY))
+            {
+                this.ikBones.add(type.asString());
+            }
+        }
+        if (config.has(RigBones.LOOKS_KEY))
+        {
+            this.ikLooks.clear();
+
+            for (BaseType type : config.getList(RigBones.LOOKS_KEY))
+            {
+                this.ikLooks.add(type.asString());
+            }
+        }
+        if (config.has(RigBones.CURVES_KEY))
+        {
+            MapType curves = config.getMap(RigBones.CURVES_KEY);
+
+            this.ikCurves.clear();
+
+            for (String tip : curves.keys())
+            {
+                this.ikCurves.put(tip, curves.getInt(tip));
+            }
+        }
         if (config.has("disabledBones"))
         {
             ListType list = config.getList("disabledBones");

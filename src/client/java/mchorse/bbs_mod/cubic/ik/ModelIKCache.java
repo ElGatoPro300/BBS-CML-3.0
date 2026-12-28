@@ -8,8 +8,10 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Compiles the form's IK chain TOPOLOGY against a model.
@@ -20,11 +22,12 @@ final class ModelIKCache
     {
     }
 
-    public record CompiledChain(String tip, String target, String poleTarget, boolean tipRotation, boolean stretch, boolean squash, boolean classic, boolean bend, List<String> chainRootToEffector)
+    public record CompiledChain(String tip, String target, String poleTarget, boolean tipRotation, boolean stretch, boolean squash, boolean classic, boolean bend, IKMode mode, LookSettings look, List<String> points, List<String> chainRootToEffector)
     {
     }
 
-    public record Compiled(List<CompiledChain> chains, Map<String, JointDoF> bones)
+    /** @param controls the bones that others copy ({@link BoneDriver}) */
+    public record Compiled(List<CompiledChain> chains, Map<String, JointDoF> bones, Set<String> controls)
     {
     }
 
@@ -42,6 +45,7 @@ final class ModelIKCache
     {
         List<CompiledChain> chains = null;
         Map<String, JointDoF> joints = null;
+        Set<String> controls = new LinkedHashSet<>();
 
         for (BaseValue value : form.bones.getAll())
         {
@@ -62,6 +66,14 @@ final class ModelIKCache
                 joints.put(bone.getId(), joint);
             }
 
+            for (BoneDriver driver : bone.drivers.get())
+            {
+                if (model.getAllGroupKeys().contains(driver.control()))
+                {
+                    controls.add(driver.control());
+                }
+            }
+
             if (!bone.hasChain())
             {
                 continue;
@@ -75,14 +87,15 @@ final class ModelIKCache
                 continue;
             }
 
-            List<String> chainIds = buildChainIds(model, tip, bone.ikChainLength.get());
+            IKMode mode = bone.getMode();
+            List<String> chainIds = buildChainIds(model, tip, bone.getChainLength());
 
-            if (chainIds.size() < 2)
+            if (chainIds.size() < 2 && mode != IKMode.LOOK)
             {
                 continue;
             }
 
-            if (chainIds.contains(target))
+            if (chainIds.contains(target) || mode != IKMode.CHAIN && isCarried(model, chainIds, target))
             {
                 continue;
             }
@@ -99,16 +112,37 @@ final class ModelIKCache
                 chains = new ArrayList<>();
             }
 
-            chains.add(new CompiledChain(tip, target, poleTarget, bone.ikTipRotation.get(), bone.ikStretch.get(), bone.ikSquash.get(), bone.ikClassic.get(), bone.ikBend.get(), chainIds));
+            chains.add(new CompiledChain(tip, target, poleTarget, bone.ikTipRotation.get(), bone.ikStretch.get(), bone.ikSquash.get(), bone.ikClassic.get(), bone.ikBend.get(), mode, bone.ikLook.get(), mode == IKMode.CURVE ? getPoints(model, chainIds, bone.ikPoints.get()) : List.of(), chainIds));
         }
 
-        if (chains == null && joints == null)
+        if (chains == null && joints == null && controls.isEmpty())
         {
             return null;
         }
 
         return new Compiled(chains == null ? Collections.emptyList() : chains,
-            joints == null ? Collections.emptyMap() : joints);
+            joints == null ? Collections.emptyMap() : joints, controls);
+    }
+
+    private static List<String> getPoints(IModel model, List<String> chainIds, List<String> points)
+    {
+        List<String> valid = new ArrayList<>();
+
+        for (String point : points)
+        {
+            if (model.getAllGroupKeys().contains(point) && !isCarried(model, chainIds, point))
+            {
+                valid.add(point);
+            }
+        }
+
+        return valid;
+    }
+
+    /** Whether a bone is one of the chain or goes with it: moving the chain would move what it goes after. */
+    static boolean isCarried(IModel model, List<String> chainIds, String bone)
+    {
+        return chainIds.contains(bone) || !Collections.disjoint(chainIds, model.getHierarchyGroups(bone));
     }
 
     public static List<String> chainIdsFor(IModel model, String tip, int chainLength)

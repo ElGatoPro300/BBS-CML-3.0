@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.cubic.ik;
 
+import mchorse.bbs_mod.cubic.bend.BoneBend;
 import mchorse.bbs_mod.cubic.bend.BoneBends;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
@@ -9,21 +10,28 @@ import mchorse.bbs_mod.cubic.render.ModelPivotFrames;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * The bones an IK chain needs besides the limb: its end, what it reaches for and where its joint points to. They have the names
- * of the ones of the player models. A model without them can ask for them with {@code ik_bones} in its config.
+ * of the ones of the player models. A model without them can ask for them with {@code ik_bones} in its config, the list of the limbs
+ * that get them.
  */
 public final class IKBones
 {
     public static final String KEY = "ik_bones";
 
     private static final float PIXELS = 16F;
+    private static final Pattern CAMEL = Pattern.compile("(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])");
+    /** A name that has an arm or a leg as a word of its own, also with its side in front ("leftarm"). */
+    private static final Pattern LIMB = Pattern.compile("(^|[^a-z])(left|right|l|r)?(arm|leg|brazo|pierna)([^a-z]|$)");
 
     private IKBones()
     {}
@@ -43,19 +51,43 @@ public final class IKBones
         return "pole_" + limb;
     }
 
+    /** Whether a bone with this bend has a joint the IK can fold. A joint at the pivot turns the whole limb: there is nothing to fold. */
+    public static boolean isLimb(ModelGroup group, BoneBend bend)
+    {
+        return bend != null && !group.limbPart && bend.offset != 0F && BendLimbSolver.getFold(bend) >= 0;
+    }
+
+    /** Whether the name of a bone says it is an arm or a leg, and not something that hangs from one. */
+    public static boolean isArmOrLeg(ModelGroup group)
+    {
+        for (ModelGroup parent = group.parent; parent != null; parent = parent.parent)
+        {
+            if (hasLimbName(parent))
+            {
+                return false;
+            }
+        }
+
+        return hasLimbName(group);
+    }
+
+    private static boolean hasLimbName(ModelGroup group)
+    {
+        return LIMB.matcher(CAMEL.matcher(group.id).replaceAll(" ").toLowerCase(Locale.ROOT)).find();
+    }
+
     /**
-     * Adds the bones every limb with an elbow or a knee does not have, where the limb is at rest. Only for a model nobody draws yet:
-     * its bones get other indices.
+     * Adds the bones that these limbs do not have, where the limb is at rest. Only for a model nobody draws yet: its bones get other
+     * indices.
      */
-    public static void create(Model model)
+    public static void create(Model model, Collection<String> ids)
     {
         List<ModelGroup> limbs = new ArrayList<>();
         Set<String> wanted = new HashSet<>();
 
         for (ModelGroup group : model.getOrderedGroups())
         {
-            /* A joint at the pivot turns the whole limb: there is nothing to fold */
-            if (group.joint != null && !group.limbPart && group.joint.offset != 0F && BendLimbSolver.getFold(group.joint) >= 0 && addEnd(model, group))
+            if (ids.contains(group.id) && isLimb(group, group.joint) && addEnd(model, group))
             {
                 limbs.add(group);
                 wanted.add(group.id);

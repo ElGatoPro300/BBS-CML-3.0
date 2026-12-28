@@ -120,6 +120,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [bbs2-film-conversion-blueprint.md](bbs2-film-conversion-blueprint.md) | Conversion of BBS 2 films to 3.0 (proposed): embedded tracks, layers, looping sections, camera clips and filters, phases and open questions |
 | [mineimator-project-import-blueprint.md](mineimator-project-import-blueprint.md) | Import of Mine-imator projects (`.miproject`) as a new film (proposed): axes, single rotation, Steve and Alex, parity of the bends, phases MI0 to MI7 and open questions |
 | [mineimator-irl-lights-blueprint.md](mineimator-irl-lights-blueprint.md) | Mine-imator lights through the IRL CAL addon: API for imported lights, IRL CAL without mixins into BBS, fade and cone of Mine-imator, phases L1 to L5 |
+| [rig-controls-blueprint.md](rig-controls-blueprint.md) | Controls to pose a model with: bones that look at a target, that copy another one, and chains over a curve; their order, the bones made for them, limits and what is left to see in the game |
 | [film-project-completeness-blueprint.md](film-project-completeness-blueprint.md) | Completing the `.bbsproject` (written, not played): structures, fonts, models in keyframes and texture companions, and what still does not travel |
 
 ## Functional specs (live in BBS CML 2.2)

@@ -3,11 +3,15 @@ package mchorse.bbs_mod.ui.forms.editors.panels;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.ik.BoneIKIO;
 import mchorse.bbs_mod.cubic.ik.IKBones;
 import mchorse.bbs_mod.cubic.ik.IKControl;
+import mchorse.bbs_mod.cubic.ik.IKMode;
 import mchorse.bbs_mod.cubic.ik.JointDoF;
+import mchorse.bbs_mod.cubic.ik.LookSettings;
 import mchorse.bbs_mod.cubic.ik.ModelIKRuntime;
+import mchorse.bbs_mod.cubic.ik.RigBones;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.FormBone;
@@ -15,9 +19,13 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.forms.editors.panels.widgets.ModelIKBoneMarkers;
+import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIBoneCurveEditor;
+import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIBoneDriversEditor;
+import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIBoneLookEditor;
 import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIJointDoFEditor;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
@@ -29,7 +37,10 @@ import mchorse.bbs_mod.ui.utils.bones.UIBoneTreeList;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.pose.ModelIKManager;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -54,8 +65,14 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
     public UIToggle squash;
     public UIToggle classic;
     public UIToggle bend;
+    public UICirculate mode;
+    public UIToggle fit;
+    public UILabel warning;
 
     private final UIJointDoFEditor jointEditor;
+    private final UIBoneLookEditor lookEditor;
+    private final UIBoneCurveEditor curveEditor;
+    private final UIBoneDriversEditor driversEditor;
 
     private UIElement poleRow;
     private UIElement chainLengthRow;
@@ -81,6 +98,22 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         this.initChainControls();
         this.initAdvancedControls();
         this.jointEditor = new UIJointDoFEditor(this::currentJoint, this::editJoint, this::updateFields);
+        this.lookEditor = new UIBoneLookEditor(() -> this.readBone((bone) -> bone.ikLook.get(), LookSettings.DEFAULT), (look) -> this.editBone((bone) -> bone.ikLook.set(look)), this::updateFields);
+        this.curveEditor = new UIBoneCurveEditor(() -> this.readBone((bone) -> bone.ikPoints.get(), List.of()), (points) ->
+        {
+            this.editBone((bone) -> bone.ikPoints.set(points));
+            this.updateFields();
+        }, (picker, bone) -> this.fillBoneMenu(picker, bone, this::isCyclic));
+        this.driversEditor = new UIBoneDriversEditor(
+            () -> this.readBone((bone) -> bone.drivers.get(), List.of()),
+            (drivers) -> this.editBone((bone) -> bone.drivers.set(drivers)),
+            (picker, bone) -> this.fillBoneMenu(picker, bone, this.selectedBone::equals),
+            (bone) -> this.modelInstance != null && this.modelInstance.model != null && this.modelInstance.model.getAllGroupKeys().contains(bone),
+            this.options::resize
+        );
+        this.resetBone(this.lookEditor, (bone) -> bone.ikLook);
+        this.resetBone(this.curveEditor, (bone) -> bone.ikPoints);
+        this.resetBone(this.driversEditor, (bone) -> bone.drivers);
         this.buildLayout();
     }
 
@@ -186,6 +219,23 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         });
         this.bend.tooltip(UIKeys.FORMS_EDITORS_MODEL_IK_BEND_TOOLTIP);
 
+        this.mode = new UICirculate((b) ->
+        {
+            this.editBone((bone) -> this.setMode(bone, IKMode.values()[b.getValue()]));
+            this.updateFields();
+        });
+        this.mode.addLabel(UIKeys.FORMS_EDITORS_MODEL_IK_MODE_CHAIN);
+        this.mode.addLabel(UIKeys.FORMS_EDITORS_MODEL_IK_MODE_LOOK);
+        this.mode.addLabel(UIKeys.FORMS_EDITORS_MODEL_IK_MODE_CURVE);
+        this.mode.tooltip(UIKeys.FORMS_EDITORS_MODEL_IK_MODE_TOOLTIP);
+
+        /* The same value as the stretch of the other chains */
+        this.fit = new UIToggle(UIKeys.FORMS_EDITORS_MODEL_IK_CURVE_FIT, (b) -> this.editBone((bone) -> bone.ikStretch.set(b.getValue())));
+        this.fit.tooltip(UIKeys.FORMS_EDITORS_MODEL_IK_CURVE_FIT_TOOLTIP);
+        this.warning = UI.label(UIKeys.FORMS_EDITORS_MODEL_IK_CURVE_FALLBACK, UIConstants.LIST_ITEM_HEIGHT, Colors.ORANGE);
+
+        this.resetBone(this.mode, (bone) -> bone.ikMode);
+        this.resetBone(this.fit, (bone) -> bone.ikStretch);
         this.resetBone(this.bend, (bone) -> bone.ikBend);
         this.resetBone(this.tipRotation, (bone) -> bone.ikTipRotation);
         this.resetBone(this.stretch, (bone) -> bone.ikStretch);
@@ -203,9 +253,14 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
 
         settings.fields.add(
             UI.labelRow(this.enabled, this.target),
+            this.mode,
+            this.lookEditor,
+            this.curveEditor,
             this.poleRow,
             this.chainLengthRow,
             this.chainPreview,
+            this.warning,
+            this.fit,
             this.bend,
             this.weightRow
         );
@@ -224,6 +279,10 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
 
         joint.fields.add(this.jointEditor);
 
+        UISection drivers = this.section(UIKeys.FORMS_EDITORS_MODEL_IK_DRIVERS, "ik.drivers", false);
+
+        drivers.fields.add(this.driversEditor);
+
         if (BBSSettings.ikDebug != null)
         {
             this.options.add(this.debugRow(this.debug, BBSSettings.ikDebug));
@@ -233,7 +292,8 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
             this.bonesSearch,
             settings,
             this.advancedSection,
-            joint
+            joint,
+            drivers
         );
     }
 
@@ -266,6 +326,8 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         this.squash.setEnabled(enabled);
         this.classic.setEnabled(enabled);
         this.bend.setEnabled(enabled);
+        this.mode.setEnabled(enabled);
+        this.fit.setEnabled(enabled);
         this.jointEditor.setControlsEnabled(enabled);
     }
 
@@ -349,6 +411,44 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         }
     }
 
+    /** Also fills in what the new way needs with the controls that were made for this bone ({@link RigBones}). */
+    private void setMode(FormBone bone, IKMode mode)
+    {
+        IModel model = this.modelInstance == null ? null : this.modelInstance.model;
+
+        bone.ikMode.set(mode.id);
+
+        if (model == null || bone.hasChain())
+        {
+            return;
+        }
+
+        Collection<String> bones = model.getAllGroupKeys();
+
+        if (mode == IKMode.LOOK && bones.contains(RigBones.LOOK) && !this.isCyclic(RigBones.LOOK))
+        {
+            bone.ikTarget.set(RigBones.LOOK);
+        }
+        else if (mode == IKMode.CURVE && bones.contains(RigBones.getPoint(this.selectedBone, 1)) && model instanceof Model cubic)
+        {
+            List<String> points = new ArrayList<>();
+
+            for (int i = 1; bones.contains(RigBones.getPoint(this.selectedBone, i)); i++)
+            {
+                points.add(RigBones.getPoint(this.selectedBone, i));
+            }
+
+            bone.ikTarget.set(points.remove(points.size() - 1));
+            bone.ikPoints.set(List.copyOf(points));
+            bone.ikChainLength.set(RigBones.getChain(cubic.getGroup(this.selectedBone)).size());
+
+            if (bones.contains(IKBones.getPole(this.selectedBone)))
+            {
+                bone.ikPoleTarget.set(IKBones.getPole(this.selectedBone));
+            }
+        }
+    }
+
     private void updateMarkers()
     {
         IModel model = this.modelInstance == null ? null : this.modelInstance.model;
@@ -411,13 +511,28 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
 
         this.jointEditor.update(this.currentJoint(), canEditJoint);
 
+        IKMode mode = formBone == null ? IKMode.CHAIN : formBone.getMode();
+        boolean chainMode = mode == IKMode.CHAIN;
+        boolean curve = mode == IKMode.CURVE;
+
+        this.mode.setValue(mode.ordinal());
+        this.fit.setValue(formBone != null && formBone.ikStretch.get());
+        this.lookEditor.update(formBone == null ? LookSettings.DEFAULT : formBone.ikLook.get(), canEdit);
+        this.curveEditor.update(canEdit);
+        this.driversEditor.update(canEditJoint);
+
         this.target.setVisible(active);
-        this.poleRow.setVisible(active);
-        this.chainLengthRow.setVisible(active);
-        this.chainPreview.setVisible(active);
-        this.bend.setVisible(active);
+        this.mode.setVisible(active);
+        this.lookEditor.setVisible(active && mode == IKMode.LOOK);
+        this.curveEditor.setVisible(active && curve);
+        this.poleRow.setVisible(active && mode != IKMode.LOOK);
+        this.chainLengthRow.setVisible(active && mode != IKMode.LOOK);
+        this.chainPreview.setVisible(active && mode != IKMode.LOOK);
+        this.warning.setVisible(active && curve && hasChain && ModelIKBoneMarkers.curveFallsBack(model, this.form, this.selectedBone, formBone));
+        this.fit.setVisible(active && curve);
+        this.bend.setVisible(active && chainMode);
         this.weightRow.setVisible(active);
-        this.advancedSection.setVisible(active);
+        this.advancedSection.setVisible(active && mode != IKMode.LOOK);
         this.options.resize();
 
         this.target.setEnabled(canEdit);
@@ -425,10 +540,13 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         this.pole.setEnabled(canEdit);
         this.poleTarget.setEnabled(canEdit && poleOn);
         this.poleAngle.setEnabled(canEdit && poleOn);
-        this.softness.setEnabled(canEdit);
+        this.mode.setEnabled(canEdit);
+        this.fit.setEnabled(canEdit);
+        this.softness.setEnabled(canEdit && chainMode);
         this.weight.setEnabled(canEdit);
         this.bend.setEnabled(canEdit);
-        /* The solver of the joint inside the limb has none of these */
+        /* The solver of the joint inside the limb and the one of the curve have none of these */
+        bend |= !chainMode;
         this.tipRotation.setEnabled(canEdit && !bend);
         this.stretch.setEnabled(canEdit && !bend);
         this.squash.setEnabled(canEdit && !bend);
@@ -459,7 +577,13 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
             return false;
         }
 
-        int chainLength = this.readBone((b) -> b.ikChainLength.get(), 0);
+        int chainLength = this.readBone((b) -> b.getChainLength(), 0);
+
+        /* What turns as a whole cannot go after something that goes with it */
+        if (this.readBone((b) -> b.getMode(), IKMode.CHAIN) != IKMode.CHAIN)
+        {
+            return ModelIKRuntime.isCarried(this.modelInstance.model, this.selectedBone, chainLength, bone);
+        }
 
         return ModelIKRuntime.isCyclicTarget(this.modelInstance.model, this.selectedBone, chainLength, bone);
     }

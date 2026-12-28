@@ -233,6 +233,33 @@ public class ModelGroup implements IMapSerializable, RigBone
         return true;
     }
 
+    /** The place of the pivot of the bone and the axes it is moved in, in the space of the model (blocks), before anything poses it. */
+    public Matrix4f createRestMatrix()
+    {
+        Matrix4f matrix = this.parent == null ? new Matrix4f() : this.parent.createRestSpace();
+        Matrix4f bend = this.createParentBendMatrix(false);
+        Vector3f translate = this.initial.translate;
+        Vector3f pivot = this.initial.pivot;
+
+        if (bend != null)
+        {
+            matrix.mul(bend);
+        }
+
+        return matrix.translate((2F * pivot.x - translate.x) / 16F, translate.y / 16F, translate.z / 16F);
+    }
+
+    /** The space of the points of the bone, in the one of the model (blocks), before anything poses it. */
+    public Matrix4f createRestSpace()
+    {
+        Vector3f pivot = this.initial.pivot;
+
+        return this.createRestMatrix()
+            .rotate(this.initial.createRotationDegrees())
+            .scale(this.initial.scale)
+            .translate(-pivot.x / 16F, -pivot.y / 16F, -pivot.z / 16F);
+    }
+
     /** What the bone does by itself, in the space of the vertices of the model (blocks). */
     private Matrix4f createLocalMatrix(boolean posed)
     {
