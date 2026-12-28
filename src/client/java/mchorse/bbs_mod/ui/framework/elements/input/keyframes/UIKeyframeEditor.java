@@ -87,6 +87,12 @@ public class UIKeyframeEditor extends UIElement
         return this;
     }
 
+    /** Whether the panel of the picked keyframe goes to another place, and not beside the view. */
+    public boolean hasTarget()
+    {
+        return this.target != null;
+    }
+
     /** Called right after a side panel is mounted and laid out, before anything is drawn (a frame can mount one mid-render). */
     public UIKeyframeEditor mountListener(Consumer<UIElement> mountListener)
     {
