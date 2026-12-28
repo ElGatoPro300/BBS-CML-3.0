@@ -329,7 +329,10 @@ public class BBSSettings {
 	public static ValueBoolean recordingOverlays;
 	public static ValueInt recordingTransformOverlays;
 	public static ValueInt recordingPoseOverlays;
+	/** The camera of a film in the editor and while an actor is recorded. */
 	public static ValueBoolean recordingCameraPreview;
+	/** The same while a film plays in the world. */
+	public static ValueBoolean recordingCameraPreviewPlaying;
 	public static ValueInt recordingCameraPreviewFutureCount;
 	public static ValueBoolean recordingAutoCaptureMobs;
 	public static ValueBoolean recordingAutoCaptureProjectiles;
@@ -1029,6 +1032,7 @@ public class BBSSettings {
 		recordingTransformOverlays = builder.getInt("transform_overlays", 0, 0, 42);
 		recordingPoseOverlays = builder.getInt("pose_overlays", 0, 0, 42);
 		recordingCameraPreview = builder.getBoolean("camera_preview", true);
+		recordingCameraPreviewPlaying = builder.getBoolean("camera_preview_playing", false);
 		recordingCameraPreviewFutureCount = builder.getInt("camera_preview_future_count", 3, 1, 8);
 		recordingItemPositionCorrection = builder.getBoolean("item_position_correction", false);
 		recordingItemPositionCorrectionTicks = builder.getInt("item_position_correction_ticks", 10, 2, 200);
