@@ -61,8 +61,15 @@ public final class PathPointPlacer
             return null;
         }
 
+        Matrix4f place = new Matrix4f(held == null ? still : held);
+        Matrix4f group = GroupApplication.transform(replay, replay.getTick(panel.getCursor()));
+
+        if (group != null)
+        {
+            place.mul(group);
+        }
+
         /* The matrices are measured from the point, so it is their origin */
-        return new Matrix4f(held == null ? still : held).mul(GroupApplication.transform(replay, replay.getTick(panel.getCursor()))).mul(path)
-            .invert().transformPosition(new Vector3f());
+        return place.mul(path).invert().transformPosition(new Vector3f());
     }
 }

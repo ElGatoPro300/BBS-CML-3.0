@@ -745,6 +745,12 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
     {
         super.applyUndoData(data);
 
+        /* The palette is still open after the form is left, and what is undone then is not of this editor */
+        if (this.form == null)
+        {
+            return;
+        }
+
         this.refreshFormList();
 
         UIForms.FormEntry bodyPart = CollectionUtils.getSafe(this.formsList.getList(), data.getInt("body_part"));

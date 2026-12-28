@@ -82,7 +82,7 @@ public class UIIKReachKeyframeFactory extends UIChainKeyframeFactory<IKReach, IK
 
         UIAnchorKeyframeFactory.displayActors(this.getContext(), target.entities(), target.film().replays.getList(), this.shown.actor, target.owner(), true, (index) ->
         {
-            this.edit((reach) ->
+            this.step((reach) ->
             {
                 reach.link.actor = index;
                 reach.link.attachment = "";
@@ -104,7 +104,7 @@ public class UIIKReachKeyframeFactory extends UIChainKeyframeFactory<IKReach, IK
         {
             UIAnchorKeyframeFactory.displayAttachments(this.getContext(), target.entities(), index, this.shown.attachment, (path) ->
             {
-                this.edit((reach) -> reach.link.attachment = path);
+                this.step((reach) -> reach.link.attachment = path);
                 this.update();
             });
         }
