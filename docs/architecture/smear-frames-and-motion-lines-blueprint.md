@@ -2666,3 +2666,10 @@ Since 57.17 the copies show what goes over the *Tolerance* of the smear. Now the
 
 - [ ] A dash with 0 copies and with 1, opacity of the last copy at 1: the copy is seen behind the smear.
 - [ ] The same with a window of 0.2, 2 and 6, with 4 copies, and with a direction by hand.
+
+### 58.5 A reach of 0, and what the ranges say ✅ (2026-12-28)
+
+- **With a reach of 0 the copies are on the form.** Since 58.4 they stayed at the end of its smear. Under 1 that end comes closer with the reach (`behind * min(1, reach)`), so there is no jump; from 1 on nothing changes. With *Hide when still* on they are not drawn there, as they have not moved away from the form. A direction by hand has no reach.
+- **The two ranges of the copies have a tooltip of their own:** they change the opacity and not the distance.
+
+**Found, open:** the opacity of the copies changes by itself in two more places than the range, also with the range at 0 and the opacity at 1. A copy fades over the last 0.25 blocks of way before the place where the form stopped (`TrailThreshold`, less when the copies are closer than a tick), and over the quarter of a tick between two moments that are looked at (`MotionMoves#since`). To be decided with the user.

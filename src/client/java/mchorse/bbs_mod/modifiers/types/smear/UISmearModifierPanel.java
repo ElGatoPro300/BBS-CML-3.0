@@ -162,10 +162,10 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         this.copyOwnTolerance = this.stored(SmearLabels.own("copies_own_tolerance"), (smear) -> smear.copyOwnTolerance, this::syncRows);
         this.copyOwnTolerance.tooltip(SmearLabels.tip("copy_own_tolerance"), Direction.BOTTOM);
         this.copyToleranceBy = this.toleranceStrip((motion) -> ((SmearModifier) motion).copyToleranceBy, this::syncRows);
-        this.copyMinSpeed = this.copyTolerance("min_speed", (smear) -> smear.copyMinSpeed).limit(0D);
-        this.copySpeedFade = this.copyTolerance("speed_fade", (smear) -> smear.copySpeedFade).limit(0D);
-        this.copyMinTurn = this.copyTolerance("min_turn", (smear) -> smear.copyMinTurn).limit(0D, 360D);
-        this.copyTurnFade = this.copyTolerance("turn_fade", (smear) -> smear.copyTurnFade).limit(0D, 360D);
+        this.copyMinSpeed = this.copyTolerance("min_speed", (smear) -> smear.copyMinSpeed, MotionLabels.tip("min_speed")).limit(0D);
+        this.copySpeedFade = this.copyTolerance("speed_fade", (smear) -> smear.copySpeedFade, SmearLabels.tip("copy_speed_fade")).limit(0D);
+        this.copyMinTurn = this.copyTolerance("min_turn", (smear) -> smear.copyMinTurn, MotionLabels.tip("min_turn")).limit(0D, 360D);
+        this.copyTurnFade = this.copyTolerance("turn_fade", (smear) -> smear.copyTurnFade, SmearLabels.tip("copy_turn_fade")).limit(0D, 360D);
         this.copyShadows = this.stored(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SHADOWS, (smear) -> smear.copyShadows, () -> {});
         this.copyShadows.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SHADOWS_TOOLTIP);
         this.amount = this.number("amount", (smear) -> smear.amount).limit(0D);
@@ -195,10 +195,10 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         return this.number("copy_scale_" + axis, value, SmearLabels.tip("copy_scale_axes")).limit(0D);
     }
 
-    /** A value of the tolerance of the copies: it says what the one of the smear does. */
-    private UITrackpad copyTolerance(String param, Function<SmearModifier, ValueFloat> value)
+    /** A value of the tolerance of the copies. */
+    private UITrackpad copyTolerance(String param, Function<SmearModifier, ValueFloat> value, IKey tip)
     {
-        return this.number("copy_" + param, value, MotionLabels.tip(param));
+        return this.number("copy_" + param, value, tip);
     }
 
     private UITrackpad number(String param, Function<SmearModifier, ValueFloat> value, IKey tip)

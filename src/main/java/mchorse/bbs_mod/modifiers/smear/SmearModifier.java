@@ -81,7 +81,7 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
 
     /** How many copies it leaves behind; with none the rest of them does nothing. Not keyed (an integer channel). */
     public final ValueInt copies = new ValueInt("copies", 0, 0, 1000);
-    /** How far behind the end of the smear of the form the last copy is, in time windows; the ones before share that time evenly, so more of them are closer together and not further behind. */
+    /** How far behind the end of the smear of the form the last copy is, in time windows; under 1 that end comes closer too, and at 0 all of them are on the form. The ones before share that time evenly, so more of them are closer together and not further behind. */
     public final ValueFloat copyReach = new ValueFloat("copy_reach", 1F, 0F, 100F);
     /** The opacity and the size of the last copy; the ones before go from the form to it. */
     public final ValueFloat copyOpacity = new ValueFloat("copy_opacity", 0.1F, 0F, 1F);
@@ -452,7 +452,7 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
         SmearCopyPlan plan = new SmearCopyPlan(
             copies,
             this.copyDelay(env, copies, motion.reach()),
-            this.smearBehind(env),
+            way == null ? this.smearBehind(env) * Math.min(1F, this.positive(env, null, this.copyReach)) : this.smearBehind(env),
             motion.reach(),
             this.keyedFloat(env, "copy_opacity", this.copyOpacity.get()),
             this.sizeAt(env),

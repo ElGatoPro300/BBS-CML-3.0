@@ -46,10 +46,10 @@ public final class SmearVariables
         variables.add(copySize("y", defaults.copyScaleY.get()));
         variables.add(copySize("z", defaults.copyScaleZ.get()));
         variables.add(variable("copy_dissolve", ValueType.FLOAT, defaults.copyDissolve.get(), PREFIX + "copies_dissolve"));
-        variables.add(copyTolerance("min_speed", defaults.copyMinSpeed.get()));
-        variables.add(copyTolerance("speed_fade", defaults.copySpeedFade.get()));
-        variables.add(copyTolerance("min_turn", defaults.copyMinTurn.get()));
-        variables.add(copyTolerance("turn_fade", defaults.copyTurnFade.get()));
+        variables.add(copyTolerance("min_speed", defaults.copyMinSpeed.get(), MODIFIERS + "motion.tip.min_speed"));
+        variables.add(copyTolerance("speed_fade", defaults.copySpeedFade.get(), TIP + "copy_speed_fade"));
+        variables.add(copyTolerance("min_turn", defaults.copyMinTurn.get(), MODIFIERS + "motion.tip.min_turn"));
+        variables.add(copyTolerance("turn_fade", defaults.copyTurnFade.get(), TIP + "copy_turn_fade"));
         variables.addAll(MotionVariables.of(defaults));
         variables.add(variable("enabled", ValueType.BOOL, 1D, MODIFIERS + "var.outline.enabled"));
         variables.add(variable("envelope", ValueType.FLOAT, 1D, MODIFIERS + "envelope"));
@@ -70,10 +70,9 @@ public final class SmearVariables
         return ExposedVariable.instance("copy_scale_" + axis, ValueType.FLOAT, value, PREFIX + "copies_scale_" + axis, TIP + "copy_scale");
     }
 
-    /** What a tolerance does is said once: only the name is of the copies. */
-    private static ExposedVariable copyTolerance(String id, double value)
+    private static ExposedVariable copyTolerance(String id, double value, String tip)
     {
-        return ExposedVariable.instance("copy_" + id, ValueType.FLOAT, value, PREFIX + "copies_" + id, MODIFIERS + "motion.tip." + id);
+        return ExposedVariable.instance("copy_" + id, ValueType.FLOAT, value, PREFIX + "copies_" + id, tip);
     }
 
     private static ExposedVariable variable(String id, ValueType type, double value, String name)
