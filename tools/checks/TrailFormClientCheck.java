@@ -3,6 +3,7 @@ import mchorse.bbs_mod.api.BBSAddonMod;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAOData;
 import mchorse.bbs_mod.forms.entities.StubEntity;
@@ -22,31 +23,28 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.SimpleFramebuffer;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.resource.DataConfiguration;
-import net.minecraft.resource.featuretoggle.FeatureFlags;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.GameMode;
-import net.minecraft.world.gen.GeneratorOptions;
-import net.minecraft.world.gen.WorldPresets;
-import net.minecraft.world.level.LevelInfo;
-import net.minecraft.world.rule.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 
+import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -113,8 +111,8 @@ public final class TrailFormClientCheck implements BBSAddonMod
                 /* Deliberately leave the shared matrix as an unrelated UI preview would. */
                 InverseView.set(new Matrix3f().rotationZ(0.8F));
                 FormRenderingContext context = new FormRenderingContext().set(FormRenderType.MODEL_BLOCK,
-                    new StubEntity(), new MatrixStack(), LightmapTextureManager.MAX_LIGHT_COORDINATE,
-                    OverlayTexture.DEFAULT_UV, 0F);
+                    new StubEntity(), new PoseStack(), LightTexture.FULL_BRIGHT,
+                    OverlayTexture.NO_OVERLAY, 0F);
                 context.camera.position.set(i * 0.7D, 3D - i * 0.2D, -4D);
                 context.camera.view.set(view).invert();
                 context.stack.translate(target.x - context.camera.position.x,
@@ -158,9 +156,9 @@ public final class TrailFormClientCheck implements BBSAddonMod
         }
     }
 
-    private static int[] pixel(ShaderProgram shader, float red, float green, float alpha)
+    private static int[] pixel(GlProgram shader, float red, float green, float alpha)
     {
-        SimpleFramebuffer target = new SimpleFramebuffer("trail vertex color", 32, 32, true);
+        TextureTarget target = new TextureTarget("trail vertex color", 32, 32, true);
         ModelVAO mesh = new ModelVAO(new ModelVAOData(
             new float[] {-0.9F, -0.9F, 0F, 0.9F, -0.9F, 0F, 0F, 0.9F, 0F},
             new float[] {0F, 0F, 1F, 0F, 0F, 1F, 0F, 0F, 1F},
@@ -180,11 +178,11 @@ public final class TrailFormClientCheck implements BBSAddonMod
                 GlStateManager._disableBlend();
                 GlStateManager._enableDepthTest();
                 GlStateManager._depthMask(true);
-                GlStateManager._colorMask(true, true, true, true);
+                GlStateManager._colorMask(15);
                 GL11.glColorMask(true, true, true, true);
                 GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
                 GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {1F});
-                mesh.render(VertexFormats.POSITION_TEXTURE_COLOR, red, green, 0.05F, alpha, 0, 0);
+                mesh.render(DefaultVertexFormat.POSITION_TEX_COLOR, red, green, 0.05F, alpha, 0, 0);
             }
             Framebuffer.bindMinecraft(target);
             ByteBuffer data = BufferUtils.createByteBuffer(4);
@@ -198,7 +196,7 @@ public final class TrailFormClientCheck implements BBSAddonMod
         finally
         {
             mesh.delete();
-            target.delete();
+            target.destroyBuffers();
         }
     }
 
@@ -211,8 +209,8 @@ public final class TrailFormClientCheck implements BBSAddonMod
             checkSampling();
             whiteTexture();
             RenderPipeline pipeline = (RenderPipeline) field("TRAIL_PIPELINE", null);
-            ShaderProgram shader = BBSRendering.getImmediateProgram(pipeline);
-            require(shader != null && shader != ShaderProgram.INVALID, "Trail program unavailable");
+            GlProgram shader = BBSRendering.getImmediateProgram(pipeline);
+            require(shader != null && shader != GlProgram.INVALID_PROGRAM, "Trail program unavailable");
             int[] red = pixel(shader, 0.9F, 0.05F, 1F);
             int[] green = pixel(shader, 0.05F, 0.9F, 1F);
             int[] faded = pixel(shader, 0.9F, 0.05F, 0.5F);
@@ -258,7 +256,7 @@ public final class TrailFormClientCheck implements BBSAddonMod
         Map<FormRenderType, ArrayDeque<TrailFormRenderer.Trail>> records =
             (Map<FormRenderType, ArrayDeque<TrailFormRenderer.Trail>>) field("record", renderer);
         records.put(FormRenderType.ENTITY, points);
-        SimpleFramebuffer target = new SimpleFramebuffer("trail ribbon", 32, 32, true);
+        TextureTarget target = new TextureTarget("trail ribbon", 32, 32, true);
         try (RenderPassState state = new RenderPassState(true))
         {
             RenderSystem.getModelViewStack().pushMatrix().identity();
@@ -269,13 +267,13 @@ public final class TrailFormClientCheck implements BBSAddonMod
                 GlStateManager._disableScissorTest();
                 GlStateManager._disableCull();
                 GlStateManager._depthMask(true);
-                GlStateManager._colorMask(true, true, true, true);
+                GlStateManager._colorMask(15);
                 GL11.glColorMask(true, true, true, true);
                 GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
                 GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {1F});
                 FormRenderingContext context = new FormRenderingContext().set(FormRenderType.ENTITY,
-                    new StubEntity(), new MatrixStack(), LightmapTextureManager.MAX_LIGHT_COORDINATE,
-                    OverlayTexture.DEFAULT_UV, 0F);
+                    new StubEntity(), new PoseStack(), LightTexture.FULL_BRIGHT,
+                    OverlayTexture.NO_OVERLAY, 0F);
                 renderer.sample(context);
                 require(points.size() == 2, "Paused Trail changed its history");
                 require(GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK), "Additive Trail leaked its depth mask");
@@ -301,7 +299,7 @@ public final class TrailFormClientCheck implements BBSAddonMod
         }
         finally
         {
-            target.delete();
+            target.destroyBuffers();
         }
     }
 
@@ -312,12 +310,12 @@ public final class TrailFormClientCheck implements BBSAddonMod
         {
             if (!this.started && client.getOverlay() == null)
             {
-                require(client.runDirectory.getName().equals("trail-parity-run"), "Use a disposable trail-parity-run directory");
+                require(client.gameDirectory.getName().equals("trail-parity-run"), "Use a disposable trail-parity-run directory");
                 this.started = true;
-                client.createIntegratedServerLoader().createAndStart("trail-parity-" + System.currentTimeMillis(),
-                    new LevelInfo("Trail parity", GameMode.CREATIVE, false, Difficulty.PEACEFUL, true,
-                        new GameRules(FeatureFlags.DEFAULT_ENABLED_FEATURES), DataConfiguration.SAFE_MODE),
-                    new GeneratorOptions(1L, false, false), WorldPresets::createDemoOptions, client.currentScreen);
+                client.createWorldOpenFlows().createFreshLevel("trail-parity-" + System.currentTimeMillis(),
+                    new LevelSettings("Trail parity", GameType.CREATIVE, new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true,
+                        WorldDataConfiguration.DEFAULT),
+                    new WorldOptions(1L, false, false), WorldPresets::createNormalWorldDimensions, client.screen);
             }
             else if (this.phase == 1)
             {
@@ -327,10 +325,10 @@ public final class TrailFormClientCheck implements BBSAddonMod
             }
             else if (this.phase == 3)
             {
-                client.scheduleStop();
+                client.stop();
             }
         });
-        WorldRenderEvents.AFTER_ENTITIES.register(context ->
+        LevelRenderEvents.AFTER_SOLID_FEATURES.register(context ->
         {
             if (++this.frames < 90 || this.phase == 1 || this.phase == 3)
             {

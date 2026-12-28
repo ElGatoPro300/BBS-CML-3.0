@@ -5,6 +5,7 @@ import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawEntry;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
@@ -33,24 +34,22 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.SimpleFramebuffer;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.resource.DataConfiguration;
-import net.minecraft.resource.featuretoggle.FeatureFlags;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.GameMode;
-import net.minecraft.world.gen.GeneratorOptions;
-import net.minecraft.world.gen.WorldPresets;
-import net.minecraft.world.level.LevelInfo;
-import net.minecraft.world.rule.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.pipeline.programs.IrisProgram;
+
+import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -125,8 +124,8 @@ public final class SecondaryCameraClientCheck implements BBSAddonMod
     {
         try
         {
-            MinecraftClient client = MinecraftClient.getInstance();
-            ActorEntity actor = new ActorEntity(BBSMod.ACTOR_ENTITY, client.world);
+            Minecraft client = Minecraft.getInstance();
+            ActorEntity actor = new ActorEntity(BBSMod.ACTOR_ENTITY, client.level);
             ActorEntityRenderer renderer = (ActorEntityRenderer) client.getEntityRenderDispatcher().getRenderer(actor);
             ActorEntityRenderer.ActorEntityRenderState state = renderer.createRenderState();
             state.customShadowRadius = 1F;
@@ -168,7 +167,7 @@ public final class SecondaryCameraClientCheck implements BBSAddonMod
         BBSModClient.getModels().models.put(MODEL, this.instance);
     }
 
-    private void request(MinecraftClient client)
+    private void request(Minecraft client)
     {
         this.primaryPipeline = Iris.getPipelineManager().getPipelineNullable();
         this.callback = false;
@@ -205,17 +204,17 @@ public final class SecondaryCameraClientCheck implements BBSAddonMod
                 checkShadow();
                 this.callback = true;
             }
-            MatrixStack stack = scene.matrixStack();
-            stack.push();
+            PoseStack stack = scene.matrixStack();
+            stack.pushPose();
             try
             {
-                stack.translate(x - scene.camera().getCameraPos().x, y - scene.camera().getCameraPos().y, z - scene.camera().getCameraPos().z);
+                stack.translate(x - scene.camera().position().x, y - scene.camera().position().y, z - scene.camera().position().z);
                 FormUtilsClient.render(form, new FormRenderingContext().set(FormRenderType.ENTITY, new StubEntity(), stack,
-                    LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, 0F).camera(scene.camera()));
+                    LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0F).camera(scene.camera()));
             }
             finally
             {
-                stack.pop();
+                stack.popPose();
             }
         });
     }
@@ -224,7 +223,7 @@ public final class SecondaryCameraClientCheck implements BBSAddonMod
     {
         require(this.callback, "Secondary scene callback did not run");
         require(Iris.getPipelineManager().getPipelineNullable() == this.primaryPipeline, "Primary pipeline was not restored");
-        SimpleFramebuffer image = this.view.getLastImage();
+        TextureTarget image = this.view.getLastImage();
         require(image != null, "Secondary image unavailable");
         int count = 0;
         try (RenderPassState state = new RenderPassState(true))
@@ -264,12 +263,12 @@ public final class SecondaryCameraClientCheck implements BBSAddonMod
         {
             if (!this.started && client.getOverlay() == null)
             {
-                require(client.runDirectory.getName().equals("secondary-camera-run"), "Use disposable secondary-camera-run directory");
+                require(client.gameDirectory.getName().equals("secondary-camera-run"), "Use disposable secondary-camera-run directory");
                 this.started = true;
-                client.createIntegratedServerLoader().createAndStart("secondary-" + System.currentTimeMillis(),
-                    new LevelInfo("Secondary camera", GameMode.CREATIVE, false, Difficulty.PEACEFUL, true,
-                        new GameRules(FeatureFlags.DEFAULT_ENABLED_FEATURES), DataConfiguration.SAFE_MODE),
-                    new GeneratorOptions(1L, false, false), WorldPresets::createDemoOptions, client.currentScreen);
+                client.createWorldOpenFlows().createFreshLevel("secondary-" + System.currentTimeMillis(),
+                    new LevelSettings("Secondary camera", GameType.CREATIVE, new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true,
+                        WorldDataConfiguration.DEFAULT),
+                    new WorldOptions(1L, false, false), WorldPresets::createNormalWorldDimensions, client.screen);
             }
             else if (this.phase == 1)
             {
@@ -280,10 +279,10 @@ public final class SecondaryCameraClientCheck implements BBSAddonMod
             }
             else if (this.phase == 3)
             {
-                client.scheduleStop();
+                client.stop();
             }
         });
-        WorldRenderEvents.AFTER_ENTITIES.register(context ->
+        LevelRenderEvents.AFTER_SOLID_FEATURES.register(context ->
         {
             if (SecondarySceneRenderer.get().isRendering() || this.phase == 1 || this.phase == 3 || ++this.frames < 90)
             {
@@ -297,7 +296,7 @@ public final class SecondaryCameraClientCheck implements BBSAddonMod
                 }
                 if (!this.requested)
                 {
-                    this.request(MinecraftClient.getInstance());
+                    this.request(Minecraft.getInstance());
                 }
                 else
                 {

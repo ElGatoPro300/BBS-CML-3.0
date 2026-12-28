@@ -3,6 +3,7 @@ import mchorse.bbs_mod.api.BBSAddonMod;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
@@ -16,12 +17,11 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -44,7 +44,7 @@ public final class FramebufferBindingClientCheck implements BBSAddonMod
             FramebufferPool pool = BBSModClient.getFramebuffers().getFormFramebuffers();
             Framebuffer target = pool.get(64, 64);
             target.bind();
-            GlStateManager._colorMask(true, true, true, true);
+            GlStateManager._colorMask(15);
             GlStateManager._depthMask(true);
             GL11.glClearColor(1F, 0F, 1F, 1F);
             target.clear();
@@ -53,13 +53,13 @@ public final class FramebufferBindingClientCheck implements BBSAddonMod
 
             GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
             GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, state.read);
-            GlStateManager._colorMask(false, false, false, false);
+            GlStateManager._colorMask(0);
             GlStateManager._depthMask(false);
             FramebufferForm form = new FramebufferForm();
             form.width.set(64);
             form.height.set(64);
             new FramebufferFormRenderer(form).renderBodyParts(new FormRenderingContext()
-                .set(null, new StubEntity(), new MatrixStack(), LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, 0F).inUI());
+                .set(null, new StubEntity(), new PoseStack(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0F).inUI());
 
             target = pool.get(64, 64);
 
@@ -193,7 +193,7 @@ public final class FramebufferBindingClientCheck implements BBSAddonMod
     @Subscribe
     public void ready(BBSClientReadyEvent event)
     {
-        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> ScreenEvents.afterRender(screen).register((current, draw, x, y, delta) ->
+        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> ScreenEvents.afterExtract(screen).register((current, draw, x, y, delta) ->
         {
             if (this.tested || client.getOverlay() != null)
             {
@@ -204,8 +204,8 @@ public final class FramebufferBindingClientCheck implements BBSAddonMod
 
             try
             {
-                ShaderProgram glint = BBSShaders.getEnchantGlint();
-                if (glint == null || glint == ShaderProgram.INVALID)
+                GlProgram glint = BBSShaders.getEnchantGlint();
+                if (glint == null || glint == GlProgram.INVALID_PROGRAM)
                 {
                     throw new AssertionError("Updated glint program did not compile");
                 }
@@ -218,7 +218,7 @@ public final class FramebufferBindingClientCheck implements BBSAddonMod
             }
             finally
             {
-                client.scheduleStop();
+                client.stop();
             }
         }));
     }

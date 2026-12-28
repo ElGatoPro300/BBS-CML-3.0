@@ -4,6 +4,7 @@ import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.animation.Animations;
 import mchorse.bbs_mod.cubic.data.model.Model;
@@ -23,30 +24,27 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.resources.packs.ExternalAssetsSourcePack;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.SimpleFramebuffer;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.resource.DataConfiguration;
-import net.minecraft.resource.featuretoggle.FeatureFlags;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.GameMode;
-import net.minecraft.world.gen.GeneratorOptions;
-import net.minecraft.world.gen.WorldPresets;
-import net.minecraft.world.level.LevelInfo;
-import net.minecraft.world.rule.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 import org.joml.Matrix4f;
 import org.joml.Vector2f;
 
+import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -82,9 +80,9 @@ public final class OutlineGeometryClientCheck implements BBSAddonMod
 
     private static int[] draw(ModelInstance instance, int tint, boolean masked, Link image)
     {
-        SimpleFramebuffer caller = new SimpleFramebuffer("outline caller", 64, 64, true);
+        TextureTarget caller = new TextureTarget("outline caller", 64, 64, true);
         boolean pack = BBSRendering.isIrisShadersEnabled();
-        ShaderProgram program = pack ? BBSShaders.program(RenderPipelines.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
+        GlProgram program = pack ? BBSShaders.program(RenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
         try (RenderPassState state = new RenderPassState(true))
         {
             BBSRendering.setProjectionMatrix(new Matrix4f().setOrtho(-1F, 1F, -1F, 1F, -10F, 10F), ProjectionType.ORTHOGRAPHIC);
@@ -102,7 +100,7 @@ public final class OutlineGeometryClientCheck implements BBSAddonMod
                 }
                 GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, output);
                 GlStateManager._disableScissorTest();
-                GlStateManager._colorMask(true, true, true, true);
+                GlStateManager._colorMask(15);
                 GlStateManager._depthMask(true);
                 GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
                 GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {1F});
@@ -112,8 +110,8 @@ public final class OutlineGeometryClientCheck implements BBSAddonMod
                     OutlineFaceColors.DEFAULT, 1F, 1F, 0F, false, masked);
                 OutlineGeometryTable table = new OutlineGeometryTable();
                 table.contribute(style, Set.of(), true);
-                OutlineGeometryRenderer.drawColor(instance, new MatrixStack(), table, 1F,
-                    LightmapTextureManager.MAX_LIGHT_COORDINATE, image);
+                OutlineGeometryRenderer.drawColor(instance, new PoseStack(), table, 1F,
+                    LightTexture.FULL_BRIGHT, image);
                 GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, output);
                 GL11.glReadBuffer(GL30.GL_COLOR_ATTACHMENT0);
                 ByteBuffer pixels = BufferUtils.createByteBuffer(64 * 64 * 4);
@@ -144,7 +142,7 @@ public final class OutlineGeometryClientCheck implements BBSAddonMod
         }
         finally
         {
-            caller.delete();
+            caller.destroyBuffers();
         }
     }
 
@@ -152,7 +150,7 @@ public final class OutlineGeometryClientCheck implements BBSAddonMod
     {
         if (!this.assets)
         {
-            File folder = new File(MinecraftClient.getInstance().runDirectory, "outline-fixture");
+            File folder = new File(Minecraft.getInstance().gameDirectory, "outline-fixture");
             require(folder.mkdirs() || folder.isDirectory(), "Fixture assets directory could not be created");
             ImageIO.write(new BufferedImage(4, 4, BufferedImage.TYPE_INT_ARGB), "png", new File(folder, "clear.png"));
             BufferedImage partial = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
@@ -170,7 +168,7 @@ public final class OutlineGeometryClientCheck implements BBSAddonMod
         Field white = Class.forName("mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryPaint").getDeclaredField("WHITE");
         white.setAccessible(true);
         Identifier whiteId = (Identifier) white.get(null);
-        require(MinecraftClient.getInstance().getResourceManager().getResource(whiteId).isPresent(), "Outline white texture is missing");
+        require(Minecraft.getInstance().getResourceManager().getResource(whiteId).isPresent(), "Outline white texture is missing");
         MolangParser parser = new MolangParser();
         Model model = new Model(parser);
         ModelGroup group = new ModelGroup("cube");
@@ -213,12 +211,12 @@ public final class OutlineGeometryClientCheck implements BBSAddonMod
         {
             if (!this.started && client.getOverlay() == null)
             {
-                require(client.runDirectory.getName().equals("outline-geometry-run"), "Use a disposable outline-geometry-run directory");
+                require(client.gameDirectory.getName().equals("outline-geometry-run"), "Use a disposable outline-geometry-run directory");
                 this.started = true;
-                client.createIntegratedServerLoader().createAndStart("outline-geometry-" + System.currentTimeMillis(),
-                    new LevelInfo("Outline geometry", GameMode.CREATIVE, false, Difficulty.PEACEFUL, true,
-                        new GameRules(FeatureFlags.DEFAULT_ENABLED_FEATURES), DataConfiguration.SAFE_MODE),
-                    new GeneratorOptions(1L, false, false), WorldPresets::createDemoOptions, client.currentScreen);
+                client.createWorldOpenFlows().createFreshLevel("outline-geometry-" + System.currentTimeMillis(),
+                    new LevelSettings("Outline geometry", GameType.CREATIVE, new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true,
+                        WorldDataConfiguration.DEFAULT),
+                    new WorldOptions(1L, false, false), WorldPresets::createNormalWorldDimensions, client.screen);
             }
             else if (this.phase == 1)
             {
@@ -228,10 +226,10 @@ public final class OutlineGeometryClientCheck implements BBSAddonMod
             }
             else if (this.phase == 3)
             {
-                client.scheduleStop();
+                client.stop();
             }
         });
-        WorldRenderEvents.AFTER_ENTITIES.register(context ->
+        LevelRenderEvents.AFTER_SOLID_FEATURES.register(context ->
         {
             if (++this.frames < 90 || this.phase == 1 || this.phase == 3)
             {

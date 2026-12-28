@@ -1,0 +1,13 @@
+/* Init script of tools/workspace.py: writes the libraries of the client to a file, without a change to the build of the project. */
+rootProject {
+	afterEvaluate {
+		tasks.register('bbsPrintClasspath') {
+			def files = project.sourceSets.client.runtimeClasspath
+			def target = new File(System.getenv('BBS_CLASSPATH_FILE'))
+
+			doLast {
+				target.setText(files.files.findAll { it.name.endsWith('.jar') && it.exists() }.join(File.pathSeparator), 'UTF-8')
+			}
+		}
+	}
+}
