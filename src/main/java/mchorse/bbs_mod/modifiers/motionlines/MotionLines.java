@@ -4,9 +4,12 @@ import mchorse.bbs_mod.modifiers.geometry.GeometryCarrier;
 import mchorse.bbs_mod.modifiers.geometry.GeometryChains;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.GeometrySource;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.motion.MotionPaths;
 import mchorse.bbs_mod.modifiers.runtime.PieceHandOver;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
+
+import org.joml.Matrix3f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -84,6 +87,15 @@ public final class MotionLines
         this.carrier = above.carrier();
     }
 
+    /** @return the axes of the bone of a chosen limb, or {@code null} for the ones of the form */
+    private static Matrix3f axesOf(PieceReach.Piece piece, GeometryPiece geometry, GeometrySource source)
+    {
+        boolean whole = piece.limb().equals(PieceReach.FORM) || piece.limb().equals(LimbTarget.SELF_SEGMENT);
+        GeometryPiece.Part faces = whole ? null : source.faces(geometry.top());
+
+        return faces == null ? null : new Matrix3f(faces.matrix());
+    }
+
     private void prepare(
         List<MotionLinesTable.Entry> own, GeometrySource source, MotionPaths motion, MotionLinesAbove above, Map<String, Float> shown, Function<Set<String>, GeometryChains> shapes, boolean mesh, int place
     )
@@ -132,7 +144,8 @@ public final class MotionLines
                     continue;
                 }
 
-                List<MotionLine> lines = MotionLineTracer.trace(settings, new GeometryPiece(piece.bones(), drawn, piece.weight(), parents), place * 31 + name.hashCode(), motion, above.carrier(), shown, shape);
+                GeometryPiece geometry = new GeometryPiece(piece.bones(), drawn, piece.weight(), parents);
+                List<MotionLine> lines = MotionLineTracer.trace(settings, geometry, axesOf(piece, geometry, source), place * 31 + name.hashCode(), motion, above.carrier(), shown, shape);
 
                 if (!lines.isEmpty())
                 {

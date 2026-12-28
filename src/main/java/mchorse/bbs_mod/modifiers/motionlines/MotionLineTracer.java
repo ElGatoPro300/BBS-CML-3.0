@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.motion.MotionPaths;
 import mchorse.bbs_mod.modifiers.motion.PieceMotion;
 import mchorse.bbs_mod.utils.AABB;
 
+import org.joml.Matrix3f;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -60,10 +61,11 @@ final class MotionLineTracer
 
     /**
      * @param which a number of the piece, so two of them do not have the same lines
+     * @param axes  the ones the spread goes by, in the space of the root of the form, or {@code null} for the ones of the root
      * @param shown as in {@link MotionLines#of}
      * @param shape what the lines leave from, or {@code null} for the form as it is posed
      */
-    static List<MotionLine> trace(MotionLinesSettings settings, GeometryPiece piece, int which, MotionPaths motion, GeometryCarrier carrier, Map<String, Float> shown, MotionLineShape shape)
+    static List<MotionLine> trace(MotionLinesSettings settings, GeometryPiece piece, Matrix3f axes, int which, MotionPaths motion, GeometryCarrier carrier, Map<String, Float> shown, MotionLineShape shape)
     {
         MotionLineTracer tracer = new MotionLineTracer(settings, piece, motion.get(settings.motion()), shown, shape);
 
@@ -74,7 +76,23 @@ final class MotionLineTracer
 
         float times = settings.maxLength() > 0F && settings.motion().manual() == null ? GeometryCarrier.times(settings.motion(), motion, piece.parts(), carrier) : 1F;
 
-        return tracer.lines(which * 31 + settings.seed(), settings.maxLength() > 0F ? settings.maxLength() * times : Float.MAX_VALUE);
+        return tracer.lines(spread(settings.spread(), axes), which * 31 + settings.seed(), settings.maxLength() > 0F ? settings.maxLength() * times : Float.MAX_VALUE);
+    }
+
+    /** @return what takes a place, seen from the middle of the piece, to where the spread leaves it */
+    private static Matrix3f spread(Vector3f times, Matrix3f axes)
+    {
+        Matrix3f spread = new Matrix3f().scaling(times);
+
+        if (axes == null)
+        {
+            return spread;
+        }
+
+        Matrix3f along = new Matrix3f(axes).mul(spread).mul(new Matrix3f(axes).invert());
+
+        /* A limb that is flattened has no axes of its own */
+        return along.isFinite() ? along : spread;
     }
 
     private MotionLineTracer(MotionLinesSettings settings, GeometryPiece piece, MotionPath path, Map<String, Float> shown, MotionLineShape shape)
@@ -181,7 +199,7 @@ final class MotionLineTracer
     }
 
     /** @param longest in blocks */
-    private List<MotionLine> lines(int seed, float longest)
+    private List<MotionLine> lines(Matrix3f spread, int seed, float longest)
     {
         List<MotionLine> lines = new ArrayList<>();
         Vector3f centre = this.piece.centre(new Vector3f());
@@ -210,7 +228,7 @@ final class MotionLineTracer
             PieceMatter matter = part.matter();
 
             part.matrix().transformPosition(place, start);
-            start.sub(centre).mul(this.settings.spread()).add(centre);
+            spread.transform(start.sub(centre)).add(centre);
 
             float share = 1F - this.settings.lengthRandom() * MotionHash.at(line, LENGTH, 0, seed);
             MotionLine made = this.line(way, part, start, exit, longest, share, strength * seen * way.opacity(), matter == null ? null : () -> matter.color(place));

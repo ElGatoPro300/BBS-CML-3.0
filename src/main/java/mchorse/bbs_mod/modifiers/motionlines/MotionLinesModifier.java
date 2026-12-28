@@ -11,6 +11,8 @@ import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 
+import org.joml.Vector3f;
+
 import java.util.Map;
 
 /** Motion Lines: streaks behind what moves fast, along the way it came. The form itself is left as it is. */
@@ -35,8 +37,10 @@ public class MotionLinesModifier extends MotionModifier implements IMotionLinesM
     public final ValueFloat width = new ValueFloat("width", 0.03F, 0F, 100F);
     /** 0 keeps the width to the end, 1 ends in a point. */
     public final ValueFloat taper = new ValueFloat("taper", 1F, 0F, 1F);
-    /** Times the box of the piece. */
-    public final ValueFloat spread = new ValueFloat("spread", 1F, 0F, 100F);
+    /** Times the box of the piece, along the axes of the form or, for a chosen limb, of its bone. */
+    public final ValueFloat spreadX = new ValueFloat("spread_x", 1F, 0F, 100F);
+    public final ValueFloat spreadY = new ValueFloat("spread_y", 1F, 0F, 100F);
+    public final ValueFloat spreadZ = new ValueFloat("spread_z", 1F, 0F, 100F);
     /** Blocks between the form and the start of a line. */
     public final ValueFloat gap = new ValueFloat("gap", 0F, 0F, 1000F);
     public final ValueFloat startColorR = new ValueFloat("start_color_r", 1F, 0F, 1F);
@@ -66,7 +70,9 @@ public class MotionLinesModifier extends MotionModifier implements IMotionLinesM
         this.add(this.lengthRandom);
         this.add(this.width);
         this.add(this.taper);
-        this.add(this.spread);
+        this.add(this.spreadX);
+        this.add(this.spreadY);
+        this.add(this.spreadZ);
         this.add(this.gap);
         this.add(this.startColorR);
         this.add(this.startColorG);
@@ -120,7 +126,7 @@ public class MotionLinesModifier extends MotionModifier implements IMotionLinesM
             this.part(env, limb, this.lengthRandom),
             this.positive(env, limb, this.width),
             this.part(env, limb, this.taper),
-            this.positive(env, limb, this.spread),
+            new Vector3f(this.positive(env, limb, this.spreadX), this.positive(env, limb, this.spreadY), this.positive(env, limb, this.spreadZ)),
             this.positive(env, limb, this.gap),
             this.color(env, limb, this.startColorR, this.startColorG, this.startColorB, this.startColorA),
             this.color(env, limb, this.endColorR, this.endColorG, this.endColorB, this.endColorA),

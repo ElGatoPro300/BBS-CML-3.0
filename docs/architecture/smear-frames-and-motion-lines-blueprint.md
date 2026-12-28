@@ -618,7 +618,7 @@ instance variables, as it is not a generator.
 | `max_length` | float, keyed | 128 | Blocks; 0 is no limit. It was 2 until ML1: the lines of a giant or of a structure that falls have to be long (the author, 2026-12-26) |
 | `length_random` | float, keyed | 0.5 | 0 to 1 |
 | `width`, `taper` | float, keyed | 0.03, 1 | Blocks; taper 0 keeps the width, 1 ends in a point |
-| `spread` | float, keyed | 1 | Times the box of the piece: where the lines start |
+| `spread_x`, `spread_y`, `spread_z` | float, keyed | 1 | Times the box of the piece on each axis: where the lines start (one `spread` until section 63) |
 | `gap` | float, keyed | 0 | Blocks between the form and the start of a line |
 | `start_color_*`, `end_color_*` | float, keyed | white, white with alpha 0 | Four channels each |
 | `color_source` | stored | Own | Own, Average of the texture of the form |
@@ -2834,3 +2834,29 @@ It is what the order means for every modifier: each one works on what the ones b
 - [ ] Two smears with the lines between them. A muted smear over them: as if it was not there.
 - [ ] A Trail and copies of the smear: each copy with its own lines. *Gap*, and a direction by hand in both.
 - [ ] A punch in the *Limbs* scope, in its first ticks and when it stops.
+
+## 63. Values with one number for each axis (2026-12-28)
+
+Both modifiers were looked through for what could have X, Y and Z, as the size of the last copy has. The user chose two:
+
+| Phase | Value | What for |
+|---|---|---|
+| AX1 ✅ | *Spread* of the Motion Lines | Lines in a band, in a thin column, or open to the sides |
+| AX2 | *Strand width* of the Smear Frames (`noise_scale`) | Bands, vertical strips or thin sheets at the ragged end. Only in Curved |
+
+**Left with one number:** *Squash* already goes by where the form moves, so an axis would do nothing at times and change along a turn. *Amount* and the lengths would turn the direction away from the way. *Lead*, *Gap* and the reach of the copies go along the way or are time. The width of a line is the one of a flat ribbon, and the dissolve goes by pixels.
+
+### AX1. Spread
+
+- `spread_x`, `spread_y` and `spread_z` take the place of `spread`: keyed, exposed to the rules, and by limb. A `spread` of a film from before is not read, nor are its keyframes.
+- The axes are the ones of the form. For a chosen limb they are the ones of its bone (`MotionLines#axesOf`), so they turn with it.
+- The panel has them in one row (`UIAxisRow`): with Space held while dragging, the three change. In the values by limb they are one thing to mark.
+- On the axis it moves along, a value between 0 and 1 hardly shows: a line leaves from the side of the form in any case.
+
+**Checked outside of the game:** each axis alone, on a form and on a limb that is tilted; the same number on the three is the same as before. The 39 checks of the project pass. The panel was only compiled.
+
+**To see in the game**
+
+- [ ] The row in the panel, with Space held, and its tracks and keyframes.
+- [ ] Y at 0 on a player who runs: all the lines at half its height.
+- [ ] An arm in the *Limbs* scope with one axis at 0, while it turns.
