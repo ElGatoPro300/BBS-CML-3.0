@@ -3377,7 +3377,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.copies_strength": "Uma só variável para a intensidade (envelope) do borrão e a das cópias. Com 0 não há nenhum dos dois.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_delay": "Ticks de uma cópia até à seguinte. Com uma janela de tempo pelo menos deste tamanho, o borrão de cada cópia chega à seguinte.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_dissolve": "Cada cópia perde mais píxeis do que a anterior, por toda a parte, até este valor na última. Usa o bloco de píxeis e a semente de \"Pontas irregulares\".",
-    "bbs.ui.forms.editors.modifiers.smear.tip.copy_hide_still": "Ligado: uma cópia só se vê quando os seus membros se afastam dela, e volta a esconder-se quando eles param. Desligado: as cópias estão sempre lá.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.copy_hide_still": "Ligado: uma cópia só mostra os membros e as partes do corpo que desde então se moveram mais depressa do que a Tolerância, e volta a escondê-los quando param. Desligado: as cópias estão sempre lá, inteiras.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_max_separation": "No máximo tantos blocos entre uma cópia e a seguinte: onde os membros vão demasiado depressa, as cópias aproximam-se. É medido a meio bloco de cada articulação. 0 é sem limite.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_opacity": "As cópias desvanecem aos poucos, da forma até este valor na última.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_scale": "As cópias mudam aos poucos, do tamanho da forma até este na última. Os membros mudam em torno das suas articulações.",

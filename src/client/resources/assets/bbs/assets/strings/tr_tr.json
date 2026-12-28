@@ -3377,7 +3377,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.copies_strength": "Lekenin ve kopyaların yoğunluğu (envelope) için tek değişken. 0 olduğunda ikisi de yoktur.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_delay": "Bir kopyadan sonrakine kadar geçen tik. Zaman penceresi en az bu kadar uzunsa her kopyanın lekesi sonrakine ulaşır.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_dissolve": "Her kopya, her yerinde bir öncekinden daha çok piksel kaybeder; son kopyada bu değere ulaşır. \"Düzensiz uçlar\" bölümünün piksel bloğunu ve tohumunu kullanır.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.copy_hide_still": "Açık: bir kopya yalnızca uzuvları ondan uzaklaştığında görünür ve durduklarında yeniden gizlenir. Kapalı: kopyalar her zaman oradadır.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.copy_hide_still": "Açık: bir kopya yalnızca o andan beri Toleranstan daha hızlı hareket eden uzuvları ve vücut parçalarını gösterir, durduklarında onları yeniden gizler. Kapalı: kopyalar her zaman bütün olarak oradadır.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_max_separation": "Bir kopya ile sonraki arasında en fazla bu kadar blok olur: uzuvlar çok hızlı gittiğinde kopyalar birbirine yaklaşır. Her eklemden yarım blok ötede ölçülür. 0 sınırsızdır.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_opacity": "Kopyalar formdan son kopyadaki bu değere kadar yavaş yavaş soluklaşır.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_scale": "Kopyalar formun boyutundan son kopyadaki bu boyuta kadar yavaş yavaş değişir. Uzuvlar eklemlerinin çevresinde değişir.",

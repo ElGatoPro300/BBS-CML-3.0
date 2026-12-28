@@ -328,6 +328,25 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
         return this.copies.get() > 0 && this.measuresLimbs(maps);
     }
 
+    /** Off the ones that stand still, by the same tolerance the smear has. */
+    @Override
+    public MotionSettings moves(List<Modifier> ordered, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        return this.copyHideStill.get() && !this.manual.get() && !this.isMuted() ? this.motion(this.copiesEnv(ordered, context, maps, tick)) : null;
+    }
+
+    @Override
+    public double lastSize(List<Modifier> ordered, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        return this.sizeAt(this.copiesEnv(ordered, context, maps, tick));
+    }
+
+    /** @return the size of the last copy */
+    private float sizeAt(ModifierEnv env)
+    {
+        return Math.max(0F, this.keyedFloat(env, "copy_scale", this.copyScale.get()));
+    }
+
     @Override
     public MotionFrame measuredFrame()
     {
@@ -383,7 +402,7 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
             Math.max(0, this.copiesAt(maps)),
             Math.max(0F, this.keyedFloat(env, "copy_delay", this.copyDelay.get())),
             this.keyedFloat(env, "copy_opacity", this.copyOpacity.get()),
-            Math.max(0F, this.keyedFloat(env, "copy_scale", this.copyScale.get())),
+            this.sizeAt(env),
             this.copiesStrength(env),
             this.copyHideStill.get(),
             this.copyShadows.get(),

@@ -3377,7 +3377,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.copies_strength": "Một biến cho cường độ (envelope) của vệt nhòe và của các bản sao. Ở 0 thì không có cả hai.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_delay": "Số tick từ bản sao này đến bản kế tiếp. Khi khoảng thời gian ít nhất dài bằng mức này, vệt nhòe của mỗi bản sao chạm tới bản kế tiếp.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_dissolve": "Mỗi bản sao mất nhiều điểm ảnh hơn bản trước, ở mọi chỗ, đến giá trị này ở bản cuối. Dùng khối điểm ảnh và hạt giống của \"Đầu không đều\".",
-    "bbs.ui.forms.editors.modifiers.smear.tip.copy_hide_still": "Bật: bản sao chỉ hiện khi các chi của nó đã rời xa nó, và lại ẩn khi chúng dừng. Tắt: các bản sao luôn hiện.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.copy_hide_still": "Bật: bản sao chỉ hiện các chi và bộ phận cơ thể đã chuyển động nhanh hơn Dung sai kể từ lúc đó, và lại ẩn chúng khi chúng dừng. Tắt: các bản sao luôn hiện đầy đủ.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_max_separation": "Nhiều nhất bấy nhiêu khối giữa một bản sao và bản kế tiếp: chỗ nào các chi đi quá nhanh, các bản sao xích lại gần nhau. Đo ở vị trí cách mỗi khớp nửa khối. 0 là không giới hạn.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_opacity": "Các bản sao mờ dần, từ form đến giá trị này ở bản cuối.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_scale": "Các bản sao thay đổi dần, từ kích thước của form đến kích thước này ở bản cuối. Các chi thay đổi quanh khớp của chúng.",

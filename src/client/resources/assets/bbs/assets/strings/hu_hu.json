@@ -3377,7 +3377,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.copies_strength": "Egy változó az elkenés és a másolatok intenzitásához (envelope). 0-nál egyik sincs.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_delay": "Tickek egyik másolattól a következőig. Ha az időablak legalább ilyen hosszú, minden másolat elkenése eléri a következőt.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_dissolve": "Minden másolat mindenhol több képpontot veszít, mint az előző, az utolsónál eddig az értékig. A „Rongyos végek” pixelblokkját és kezdőértékét használja.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.copy_hide_still": "Be: egy másolat csak akkor látszik, ha a végtagjai eltávolodtak tőle, és újra eltűnik, amikor megállnak. Ki: a másolatok mindig ott vannak.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.copy_hide_still": "Be: egy másolat csak azokat a végtagokat és testrészeket mutatja, amelyek azóta a Tűrésnél gyorsabban mozogtak, és újra elrejti őket, amikor megállnak. Ki: a másolatok mindig ott vannak, egészben.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_max_separation": "Legfeljebb ennyi blokk van egy másolat és a következő között: ahol a végtagok túl gyorsak, a másolatok közelebb kerülnek egymáshoz. A mérés minden ízülettől fél blokkra történik. 0: nincs korlát.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_opacity": "A másolatok fokozatosan halványulnak, a formától eddig az értékig az utolsónál.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_scale": "A másolatok fokozatosan változnak, a forma méretétől eddig a méretig az utolsónál. A végtagok az ízületük körül változnak.",

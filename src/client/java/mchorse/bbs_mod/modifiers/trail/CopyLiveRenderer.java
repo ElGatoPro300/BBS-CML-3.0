@@ -178,6 +178,8 @@ public final class CopyLiveRenderer
         double curZ = Lerps.lerp(living.prevZ, living.getZ(), partial);
         double curYaw = Lerps.lerp(living.prevBodyYaw, living.bodyYaw, partial);
         CopyReach reach = CopyLimbFilter.reach(source, generator, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
+        CopyMotion motion = axes.isEmpty() ? null : MotionBakes.moves(form, MotionScene.live(clock), now - clock);
+        CopyMoves moved = motion == null ? null : CopyMoves.of(source, form, reach, CopyAdapters.BONES, motion, window, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
 
         /* With a Step Interpolation the body is drawn at its held position and angle: the copies that travel with the form go there.
          * The other copies stay at the absolute positions of the past (the stack is at the real position of the entity). */
@@ -205,13 +207,20 @@ public final class CopyLiveRenderer
                 continue;
             }
 
+            CopyMoves.Seen seen = moved == null ? new CopyMoves.Seen(instance, reach) : moved.see(instance, lead);
+
+            if (seen.reach() != null && seen.reach().isEmpty())
+            {
+                continue;
+            }
+
             double[] pose = sample.state();
             double x = instance.followsPosition() ? heldX : pose[0];
             double y = instance.followsPosition() ? heldY : pose[1];
             double z = instance.followsPosition() ? heldZ : pose[2];
             double yaw = instance.followsRotation() ? heldYaw : pose[3];
 
-            draw(form, base, state.held(), source, sources, instance, reach, stack, clock, x - curX, y - curY, z - curZ, yaw, hold, poseShift, moves);
+            draw(form, base, state.held(), source, sources, seen.instance(), seen.reach(), stack, clock, x - curX, y - curY, z - curZ, yaw, hold, poseShift, moves);
         }
 
         return window;

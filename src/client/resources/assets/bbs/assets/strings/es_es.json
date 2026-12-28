@@ -3377,7 +3377,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.copies_strength": "Una sola variable para la intensidad (envelope) del barrido y la de las copias. Con 0 no hay ninguno de los dos.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_delay": "Ticks entre una copia y la siguiente. Con una ventana de tiempo al menos igual de larga, el barrido de cada copia llega hasta la siguiente.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_dissolve": "Cada copia pierde más píxeles que la anterior, por todas partes, hasta este valor en la última. Usa el bloque de píxeles y la semilla de «Puntas irregulares».",
-    "bbs.ui.forms.editors.modifiers.smear.tip.copy_hide_still": "Activado: una copia solo se ve cuando sus miembros se han alejado de ella, y se vuelve a ocultar cuando se paran. Desactivado: las copias están siempre.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.copy_hide_still": "Activado: una copia solo muestra los miembros y las partes del cuerpo que desde entonces se han movido más rápido que la Tolerancia, y los vuelve a ocultar cuando se paran. Desactivado: las copias están siempre, enteras.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_max_separation": "Bloques que hay como mucho entre una copia y la siguiente: donde los miembros van demasiado rápido, las copias se juntan. Se mide a medio bloque de cada articulación. 0 es sin límite.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_opacity": "Las copias se atenúan poco a poco, desde la forma hasta este valor en la última.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_scale": "Las copias cambian poco a poco, desde el tamaño de la forma hasta este en la última. Los miembros cambian desde su articulación.",

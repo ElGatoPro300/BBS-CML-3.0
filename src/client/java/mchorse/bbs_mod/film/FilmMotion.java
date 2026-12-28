@@ -14,6 +14,7 @@ import mchorse.bbs_mod.modifiers.motion.ActorPlace;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 import mchorse.bbs_mod.modifiers.motion.MotionFrame;
 import mchorse.bbs_mod.modifiers.motion.MotionScene;
+import mchorse.bbs_mod.modifiers.trail.CopyMotion;
 import mchorse.bbs_mod.modifiers.trail.TrailAxis;
 import mchorse.bbs_mod.modifiers.trail.TrailFilmAxes;
 import mchorse.bbs_mod.utils.Pair;
@@ -206,6 +207,12 @@ final class FilmMotion
     TrailAxis travel(float window, Map<Form, Set<String>> bones, MotionFrame frame, double cutDistance)
     {
         return MotionBakes.travel(this.form, this.scene, window, bones, frame, cutDistance, 0D);
+    }
+
+    /** How its limbs move, the same way. */
+    CopyMotion moves()
+    {
+        return MotionBakes.moves(this.form, this.scene, 0D);
     }
 
     private void evaluate(Collection<Double> moments)

@@ -3377,7 +3377,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.copies_strength": "Eine Variable für die Intensität (Envelope) des Schmiereffekts und der Kopien. Bei 0 gibt es keins von beiden.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_delay": "Ticks von einer Kopie zur nächsten. Ist das Zeitfenster mindestens so lang, reicht der Schmiereffekt jeder Kopie bis zur nächsten.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_dissolve": "Jede Kopie verliert überall mehr Pixel als die vorige, bis zu diesem Wert bei der letzten. Verwendet werden der Pixelblock und der Startwert aus „Ausgefranste Enden“.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.copy_hide_still": "An: Eine Kopie ist erst zu sehen, wenn sich ihre Gliedmaßen von ihr entfernt haben, und verschwindet wieder, wenn sie anhalten. Aus: Die Kopien sind immer da.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.copy_hide_still": "An: Eine Kopie zeigt nur die Gliedmaßen und Körperteile, die sich seitdem schneller als die Toleranz bewegt haben, und blendet sie wieder aus, wenn sie anhalten. Aus: Die Kopien sind immer ganz da.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_max_separation": "So viele Blöcke liegen höchstens zwischen einer Kopie und der nächsten: Wo die Gliedmaßen zu schnell sind, rücken die Kopien zusammen. Gemessen wird einen halben Block vom Gelenk entfernt. 0 heißt ohne Grenze.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_opacity": "Die Kopien verblassen nach und nach, von der Form bis zu diesem Wert bei der letzten.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_scale": "Die Kopien ändern sich nach und nach, von der Größe der Form bis zu dieser bei der letzten. Gliedmaßen ändern sich um ihre Gelenke.",

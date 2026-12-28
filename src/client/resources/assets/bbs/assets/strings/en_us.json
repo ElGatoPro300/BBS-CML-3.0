@@ -3377,7 +3377,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.copies_strength": "One variable for the envelopes of the smear and of the copies. At 0 there is neither.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_delay": "Ticks from one copy to the next. With a time window at least this long, the smear of each copy reaches the next one.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_dissolve": "Each copy loses more pixels than the one before, all over it, up to this much in the last one. It uses the pixel block and the seed of \"Ragged ends\".",
-    "bbs.ui.forms.editors.modifiers.smear.tip.copy_hide_still": "On: a copy is only seen once its limbs have moved away from it, and it hides again when they stop. Off: the copies are always there.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.copy_hide_still": "On: a copy only shows the limbs and body parts that moved faster than the Tolerance since then, and hides them again when they stop. Off: the copies are always there, whole.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_max_separation": "Blocks between one copy and the next at most: where the limbs go too fast, the copies come closer. It is measured half a block away from each joint. 0 is no limit.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_opacity": "The copies fade little by little, from the form to this value in the last one.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_scale": "The copies change little by little, from the size of the form to this one in the last copy. Limbs change around their joints.",

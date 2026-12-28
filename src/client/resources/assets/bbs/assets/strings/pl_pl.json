@@ -3377,7 +3377,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.copies_strength": "Jedna zmienna dla intensywności (envelope) smugi i kopii. Przy 0 nie ma ani jednej, ani drugich.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_delay": "Ticki od jednej kopii do następnej. Gdy okno czasu jest co najmniej tak długie, smuga każdej kopii dochodzi do następnej.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_dissolve": "Każda kopia traci wszędzie więcej pikseli niż poprzednia, aż do tej wartości w ostatniej. Używa bloku pikseli i ziarna z sekcji „Postrzępione końce”.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.copy_hide_still": "Włączone: kopię widać dopiero, gdy jej kończyny się od niej oddalą, i znika, gdy się zatrzymają. Wyłączone: kopie są zawsze widoczne.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.copy_hide_still": "Włączone: kopia pokazuje tylko te kończyny i części ciała, które od tamtej chwili poruszyły się szybciej niż Tolerancja, i ukrywa je, gdy się zatrzymają. Wyłączone: kopie są zawsze widoczne w całości.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_max_separation": "Najwięcej tyle bloków dzieli jedną kopię od następnej: tam, gdzie kończyny poruszają się zbyt szybko, kopie zbliżają się do siebie. Mierzone pół bloku od każdego stawu. 0 to brak limitu.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_opacity": "Kopie stopniowo bledną, od formy do tej wartości w ostatniej.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_scale": "Kopie stopniowo się zmieniają, od rozmiaru formy do tego rozmiaru w ostatniej. Kończyny zmieniają się wokół swoich stawów.",

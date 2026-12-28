@@ -3377,7 +3377,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.copies_strength": "Une seule variable pour l'intensité (envelope) de l'étirement et celle des copies. À 0, il n'y a ni l'un ni l'autre.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_delay": "Ticks d'une copie à la suivante. Avec une fenêtre de temps au moins aussi longue, l'étirement de chaque copie atteint la suivante.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_dissolve": "Chaque copie perd partout plus de pixels que la précédente, jusqu'à cette valeur pour la dernière. Utilise le bloc de pixels et la graine de « Extrémités irrégulières ».",
-    "bbs.ui.forms.editors.modifiers.smear.tip.copy_hide_still": "Activé : une copie n'est visible que lorsque ses membres s'en sont éloignés, et se cache de nouveau quand ils s'arrêtent. Désactivé : les copies sont toujours là.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.copy_hide_still": "Activé : une copie ne montre que les membres et les parties du corps qui ont bougé depuis plus vite que la Tolérance, et les cache de nouveau quand ils s'arrêtent. Désactivé : les copies sont toujours là, entières.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_max_separation": "Nombre maximal de blocs entre une copie et la suivante : là où les membres vont trop vite, les copies se rapprochent. La mesure se fait à un demi-bloc de chaque articulation. 0 : sans limite.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_opacity": "Les copies s'estompent peu à peu, de la forme à cette valeur pour la dernière.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_scale": "Les copies changent peu à peu, de la taille de la forme à celle-ci pour la dernière. Les membres changent autour de leur articulation.",

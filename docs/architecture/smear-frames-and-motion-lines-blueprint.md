@@ -2117,7 +2117,7 @@ Asked for by the author: simple, as in BBSVFX, with no other modifier. In two ph
 
 **Limits**
 
-- The copies show with any motion, also with less than the tolerance of the smear asks for.
+- Until 57.17 the copies showed with any motion, also with less than the tolerance of the smear asks for.
 - What is below the Smear runs at the present in all the copies, as below a Trail with its option off.
 - *Size of the last copy* does nothing on the limbs of a mob, as in a Trail; on the whole mob it does.
 - A direction by hand of the world, in a Smear inside of a body part, moves the copies along the axes of what it hangs from.
@@ -2512,6 +2512,41 @@ It can be done in all of them, with the same holes as before. What was found and
 - Each copy is drawn once more, for its shadow, as before 57.3. To leave a form out there is its own shader shadow option.
 - The shadows of several copies in one place do not add up, as all of them have the same pattern: the one of the least see-through is seen.
 - With the dithering off, or a pack that does not take it, a faint copy casts a whole shadow.
-- A copy also has what did not move, so its shadow falls on the actor there. It goes away when only the limbs that move leave copies.
+- A copy also has what did not move, so its shadow falls on the actor there. It went away in 57.17.
 
 **Checked outside the game:** it was compiled, and the languages have the same keys. The shadows only run in the game.
+
+### 57.17 Only what moves leaves copies ✅ (2026-12-27)
+
+**Asked for by the user:** with a single limb in motion the copies were of the whole form. What stood still was drawn right where the form is, and with a shader pack that left marks in its light and its shadows. Only what goes over the *Tolerance* has to leave copies; to copy some limbs and no others there is the choice of *Limbs*.
+
+**Cause:** how far each limb went was measured, but only the one that went the furthest was kept, and it told the opacity of the whole copy (`TrailLimbTravel`).
+
+**How it is now**
+
+- **By limb and by copy.** `CopyMoves` tells, for each copy, how much each limb counts since the moment it shows, and `CopyReach#moved` leaves the rest out through what the Limb scope already had: the pose, the body parts, the armor, the items and the bones of a mob. What is not shown is not drawn, nor in the shadow map. When everything moves nothing is filtered, and the copy is drawn as before.
+- **The rule is the one of the smear** (`MotionMoves`). All that hangs from a limb is one thing with it; how fast it goes is seen from the form, and the form from the world (or what *Motion that counts* says); what hangs from something fast goes with it. A limb of its own in *Limbs* is looked at from the world, as a chosen limb of a smear. A limb counts by its fastest moment between the copy and what it is a copy of, looked at four times in a tick.
+- **The sizes** of the limbs are the ones of the last frame of the actor (`MotionShape`), body parts and items among them, so what is long is fast at its end. In the very first frame a limb is taken for a box of half a block.
+- **A body part** goes with the limb it hangs from, or by what it does itself.
+- **Under a Trail or an Array** the copies those make are whole, and the ones of the smear are told from each of them. The Trail and the Array show what they did.
+- **Size of the last copy:** when only some limbs are seen each one changes around its joint. When all the form is, around its origin, as before.
+- **The round shadow** is not repeated under a copy that is not whole.
+
+**Whole as before:** with *Hide when still* off, with a direction by hand, and in the preview of the form editor, which does not know the motion.
+
+**Limits**
+
+- A mob cannot have limbs of different opacities: each one is there or not, and all of them have the opacity of the fastest. So do the armor and the items of a model, which do not fade with their limb.
+- When the copies are further apart than the *Time window* of the smear, a film looks at the time in between more coarsely, and a very short motion there can be missed.
+
+**Checked outside of the game:** 7,915 checks with an actor made of bones: a punch, also of a runner, a dash, a run, a slow arm, a turn of the torso, an item by itself, chosen limbs, sizes, a Trail on top, a hold of a Step, and 4,000 random moves against their exact speed. With 16 copies, 0.5 ms in a frame, less what is no longer drawn. The 38 checks of the project pass. The drawing was only compiled.
+
+**To see in the game,** without a shader pack and with one:
+
+- [ ] A punch with 4 copies: only the arm, with its forearm, its sleeve and what it holds. No marks on the body.
+- [ ] The actor with the tree that spins, dashes and stops: the copies come in and go away little by little.
+- [ ] A tree in the hands that moves by itself. An armor, and an item in each hand.
+- [ ] A zombie that hits, a structure and an image with copies. An emoticon.
+- [ ] *Size of the last copy* at 0.5 with a punch and with a dash.
+- [ ] The same as a morph. A Smear with copies inside of a body part, and under a Trail.
+- [ ] Dragging the film and playing it give the same copies.

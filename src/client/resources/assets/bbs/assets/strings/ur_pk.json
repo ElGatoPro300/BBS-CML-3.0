@@ -3377,7 +3377,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.copies_strength": "کھنچاؤ اور نقلوں کی شدت (envelope) کے لیے ایک ہی متغیر۔ 0 پر دونوں نہیں ہوتے۔",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_delay": "ایک نقل سے اگلی نقل تک کے ٹِک۔ اگر وقت کی حد کم از کم اتنی لمبی ہو تو ہر نقل کا کھنچاؤ اگلی نقل تک پہنچتا ہے۔",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_dissolve": "ہر نقل ہر جگہ سے پچھلی نقل سے زیادہ پکسل کھوتی ہے، آخری نقل میں اس قدر تک۔ یہ «بے ترتیب سرے» کا پکسل بلاک اور بیج استعمال کرتی ہے۔",
-    "bbs.ui.forms.editors.modifiers.smear.tip.copy_hide_still": "آن: نقل تبھی دکھتی ہے جب اس کے اعضا اس سے دور ہو جائیں، اور ان کے رکنے پر پھر چھپ جاتی ہے۔ آف: نقلیں ہمیشہ موجود رہتی ہیں۔",
+    "bbs.ui.forms.editors.modifiers.smear.tip.copy_hide_still": "آن: نقل صرف وہ اعضا اور جسم کے حصے دکھاتی ہے جو اس وقت کے بعد رواداری سے زیادہ تیز ہلے ہوں، اور ان کے رکنے پر انہیں پھر چھپا دیتی ہے۔ آف: نقلیں ہمیشہ پوری موجود رہتی ہیں۔",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_max_separation": "ایک نقل اور اگلی نقل کے بیچ زیادہ سے زیادہ اتنے بلاک: جہاں اعضا بہت تیز چلیں وہاں نقلیں قریب آ جاتی ہیں۔ یہ ہر جوڑ سے آدھے بلاک کے فاصلے پر ناپا جاتا ہے۔ 0 کا مطلب کوئی حد نہیں۔",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_opacity": "نقلیں آہستہ آہستہ مدھم ہوتی ہیں، فارم سے آخری نقل میں اس قدر تک۔",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_scale": "نقلیں آہستہ آہستہ بدلتی ہیں، فارم کے سائز سے آخری نقل میں اس سائز تک۔ اعضا اپنے جوڑ کے گرد بدلتے ہیں۔",

@@ -3377,7 +3377,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.copies_strength": "用一个变量控制涂抹和副本的强度（envelope）。为 0 时两者都不出现。",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_delay": "从一个副本到下一个副本的刻数。时间窗口至少这么长时，每个副本的涂抹都能到达下一个副本。",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_dissolve": "每个副本整体都比前一个失去更多像素，到最后一个副本达到此值。使用“参差的末端”中的像素块和种子。",
-    "bbs.ui.forms.editors.modifiers.smear.tip.copy_hide_still": "开启：只有当肢体离开副本后，副本才会显示；肢体停下时副本再次隐藏。关闭：副本始终显示。",
+    "bbs.ui.forms.editors.modifiers.smear.tip.copy_hide_still": "开启：副本只显示自那一刻起移动速度超过容差的肢体和身体部件，停下时再次隐藏。关闭：副本始终完整显示。",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_max_separation": "一个副本与下一个副本之间最多相隔的方块数：肢体移动过快时，副本会彼此靠近。在距每个关节半个方块处测量。0 为无限制。",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_opacity": "副本逐渐变淡，从形态到最后一个副本的此值。",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_scale": "副本逐渐变化，从形态的大小到最后一个副本的此大小。肢体围绕各自的关节变化。",

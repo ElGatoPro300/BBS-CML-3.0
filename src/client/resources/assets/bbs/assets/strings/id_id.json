@@ -3377,7 +3377,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.copies_strength": "Satu variabel untuk intensitas (envelope) olesan dan salinan. Pada 0 keduanya tidak ada.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_delay": "Tick dari satu salinan ke salinan berikutnya. Dengan rentang waktu yang setidaknya sepanjang ini, olesan tiap salinan mencapai salinan berikutnya.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_dissolve": "Setiap salinan kehilangan lebih banyak piksel daripada sebelumnya, di seluruh bagiannya, hingga nilai ini pada yang terakhir. Memakai blok piksel dan benih dari \"Ujung tidak rata\".",
-    "bbs.ui.forms.editors.modifiers.smear.tip.copy_hide_still": "Aktif: salinan hanya terlihat setelah anggota tubuhnya menjauh darinya, dan tersembunyi lagi saat berhenti. Nonaktif: salinan selalu ada.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.copy_hide_still": "Aktif: salinan hanya menampilkan anggota dan bagian tubuh yang sejak saat itu bergerak lebih cepat dari Toleransi, dan menyembunyikannya lagi saat berhenti. Nonaktif: salinan selalu ada secara utuh.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_max_separation": "Paling banyak sekian blok antara satu salinan dan berikutnya: saat anggota tubuh bergerak terlalu cepat, salinan merapat. Diukur setengah blok dari tiap sendi. 0 berarti tanpa batas.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_opacity": "Salinan memudar sedikit demi sedikit, dari form hingga nilai ini pada yang terakhir.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_scale": "Salinan berubah sedikit demi sedikit, dari ukuran form hingga ukuran ini pada yang terakhir. Anggota tubuh berubah di sekitar sendinya.",

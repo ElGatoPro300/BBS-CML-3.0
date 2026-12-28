@@ -3377,7 +3377,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.copies_strength": "متغير واحد لشدة (envelope) التلطيخ والنسخ. عند 0 لا يظهر أي منهما.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_delay": "عدد التكّات بين نسخة والتي تليها. إذا كانت نافذة الزمن بهذا الطول على الأقل، يصل تلطيخ كل نسخة إلى النسخة التالية.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_dissolve": "تفقد كل نسخة بكسلات أكثر من سابقتها في كل أجزائها، حتى هذه القيمة في الأخيرة. تستخدم كتلة البكسلات والبذرة الموجودتين في «أطراف غير منتظمة».",
-    "bbs.ui.forms.editors.modifiers.smear.tip.copy_hide_still": "مفعّل: لا تظهر النسخة إلا بعد أن تبتعد أطرافها عنها، وتختفي مجدداً عندما تتوقف. معطّل: النسخ موجودة دائماً.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.copy_hide_still": "مفعّل: لا تُظهر النسخة إلا الأطراف وأجزاء الجسم التي تحركت منذ ذلك الحين أسرع من التسامح، وتخفيها مجدداً عندما تتوقف. معطّل: النسخ موجودة دائماً وكاملة.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_max_separation": "أكبر عدد من الكتل بين نسخة والتي تليها: حيث تتحرك الأطراف بسرعة كبيرة تتقارب النسخ. يُقاس على بعد نصف كتلة من كل مفصل. 0 يعني بلا حد.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_opacity": "تبهت النسخ تدريجياً من الشكل إلى هذه القيمة في النسخة الأخيرة.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_scale": "يتغير حجم النسخ تدريجياً من حجم الشكل إلى هذا الحجم في النسخة الأخيرة. تتغير الأطراف حول مفاصلها.",
