@@ -4997,6 +4997,7 @@
     "bbs.ui.panels.modals.rename_folder": "Nhập tên mới cho thư mục đã chọn:",
     "bbs.ui.panels.modals.rename_folder-title": "Đổi tên thư mục này",
     "bbs.ui.panels.particles": "Hiệu ứng (Particle)",
+    "bbs.ui.panels.save-failed-notification": "Không thể lưu %s!",
     "bbs.ui.panels.saved-notification": "%s đã được lưu!",
     "bbs.ui.panels.tabs.context.close_left": "Đóng các thẻ bên trái",
     "bbs.ui.panels.tabs.context.close_others": "Đóng các thẻ khác",

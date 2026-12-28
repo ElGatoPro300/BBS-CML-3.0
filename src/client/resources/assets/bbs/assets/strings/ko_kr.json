@@ -4997,6 +4997,7 @@
     "bbs.ui.panels.modals.rename_folder": "선택한 폴더의 새 이름을 입력하세요:",
     "bbs.ui.panels.modals.rename_folder-title": "이 폴더 이름 변경",
     "bbs.ui.panels.particles": "파티클",
+    "bbs.ui.panels.save-failed-notification": "%s을(를) 저장할 수 없습니다!",
     "bbs.ui.panels.saved-notification": "%s이(가) 저장되었습니다!",
     "bbs.ui.panels.tabs.context.close_left": "왼쪽 탭 모두 닫기",
     "bbs.ui.panels.tabs.context.close_others": "다른 탭 모두 닫기",

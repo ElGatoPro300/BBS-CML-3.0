@@ -4997,6 +4997,7 @@
     "bbs.ui.panels.modals.rename_folder": "Wpisz nową nazwę dla wybranego folderu:",
     "bbs.ui.panels.modals.rename_folder-title": "Zmień nazwę tego folderu",
     "bbs.ui.panels.particles": "Cząsteczki",
+    "bbs.ui.panels.save-failed-notification": "Nie udało się zapisać %s!",
     "bbs.ui.panels.saved-notification": "%s został zapisany!",
     "bbs.ui.panels.tabs.context.close_left": "Zamknij karty po lewej",
     "bbs.ui.panels.tabs.context.close_others": "Zamknij inne karty",

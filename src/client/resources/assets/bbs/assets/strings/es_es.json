@@ -4997,6 +4997,7 @@
     "bbs.ui.panels.modals.rename_folder": "Ingresa un nuevo nombre para la carpeta seleccionada:",
     "bbs.ui.panels.modals.rename_folder-title": "Renombra esta carpeta",
     "bbs.ui.panels.particles": "Partículas",
+    "bbs.ui.panels.save-failed-notification": "¡No se pudo guardar %s!",
     "bbs.ui.panels.saved-notification": "¡%s fue guardado!",
     "bbs.ui.panels.tabs.context.close_left": "Cerrar pestañas a la izquierda",
     "bbs.ui.panels.tabs.context.close_others": "Cerrar otras pestañas",

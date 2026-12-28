@@ -555,6 +555,7 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
         catch (RuntimeException e)
         {
             e.printStackTrace();
+            this.dropSaveConfirmation();
             this.getContext().notifyError(UIKeys.GENERAL_ERROR);
         }
     }

@@ -4997,6 +4997,7 @@
     "bbs.ui.panels.modals.rename_folder": "Seçilmiş qovluq üçün yeni bir ad daxil et:",
     "bbs.ui.panels.modals.rename_folder-title": "Qovluğu yenidən adlandır",
     "bbs.ui.panels.particles": "Zərrəciklər",
+    "bbs.ui.panels.save-failed-notification": "%s yadda saxlanıla bilmədi!",
     "bbs.ui.panels.saved-notification": "%s yadda saxlanıldı!",
     "bbs.ui.panels.tabs.context.close_left": "Nişanları sola bağlayın",
     "bbs.ui.panels.tabs.context.close_others": "Digər tabları bağlayın",

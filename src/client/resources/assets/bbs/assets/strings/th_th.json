@@ -4997,6 +4997,7 @@
     "bbs.ui.panels.modals.rename_folder": "พิมพ์ชื่อใหม่สำหรับโฟลเดอร์ที่เลือก:",
     "bbs.ui.panels.modals.rename_folder-title": "เปลี่ยนชื่อโฟลเดอร์นี้",
     "bbs.ui.panels.particles": "อนุภาค",
+    "bbs.ui.panels.save-failed-notification": "ไม่สามารถบันทึก %s ได้!",
     "bbs.ui.panels.saved-notification": "%s ได้รับการบันทึกแล้ว!",
     "bbs.ui.panels.tabs.context.close_left": "ปิดแท็บทางซ้าย",
     "bbs.ui.panels.tabs.context.close_others": "ปิดแท็บอื่นทั้งหมด",

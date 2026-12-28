@@ -4,6 +4,7 @@ import mchorse.bbs_mod.collab.storage.FilmFileLock;
 import mchorse.bbs_mod.data.storage.DataFileStorage;
 import mchorse.bbs_mod.data.storage.DataGzipStorage;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.storage.AtomicFiles;
 
 import java.io.File;
 import java.io.IOException;
@@ -38,6 +39,7 @@ public class CompressedDataStorage implements IDataStorage
                 try
                 {
                     this.createStorage(temp).write(data);
+                    AtomicFiles.sync(temp.toPath());
 
                     try
                     {

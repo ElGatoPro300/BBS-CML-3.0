@@ -4997,6 +4997,7 @@
     "bbs.ui.panels.modals.rename_folder": "輸入選定文件夾的新名稱：",
     "bbs.ui.panels.modals.rename_folder-title": "重命名此文件夾",
     "bbs.ui.panels.particles": "粒子",
+    "bbs.ui.panels.save-failed-notification": "無法儲存 %s！",
     "bbs.ui.panels.saved-notification": "%s 已保存！",
     "bbs.ui.panels.tabs.context.close_left": "關闭左侧標籤頁",
     "bbs.ui.panels.tabs.context.close_others": "關闭其他標籤頁",

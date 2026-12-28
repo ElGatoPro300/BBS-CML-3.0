@@ -4997,6 +4997,7 @@
     "bbs.ui.panels.modals.rename_folder": "منتخب فولڈر کے لیے نیا نام درج کریں:",
     "bbs.ui.panels.modals.rename_folder-title": "یہ فولڈر نیا نام دیں",
     "bbs.ui.panels.particles": "پارٹیکلز",
+    "bbs.ui.panels.save-failed-notification": "%s محفوظ نہیں ہو سکا!",
     "bbs.ui.panels.saved-notification": "%s محفوظ ہو گیا!",
     "bbs.ui.panels.tabs.context.close_left": "بائیں جانب کے ٹیبز بند کریں",
     "bbs.ui.panels.tabs.context.close_others": "دیگر ٹیبز بند کریں",

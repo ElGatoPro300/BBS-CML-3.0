@@ -4997,6 +4997,7 @@
     "bbs.ui.panels.modals.rename_folder": "یک نام جدید برای پوشه انتخاب شده تایپ کنید:",
     "bbs.ui.panels.modals.rename_folder-title": "تغییر نام این پوشه",
     "bbs.ui.panels.particles": "ذرات",
+    "bbs.ui.panels.save-failed-notification": "ذخیره %s ممکن نشد!",
     "bbs.ui.panels.saved-notification": "%s ذخیره شد!",
     "bbs.ui.panels.tabs.context.close_left": "برگه های سمت چپ را ببندید",
     "bbs.ui.panels.tabs.context.close_others": "برگه های دیگر را ببندید",

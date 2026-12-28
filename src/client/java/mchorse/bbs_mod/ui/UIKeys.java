@@ -2688,6 +2688,7 @@ public class UIKeys
     public static final IKey PANELS_MODALS_RENAME_FOLDER = L10n.lang("bbs.ui.panels.modals.rename_folder");
     public static final IKey PANELS_MODALS_RENAME_FOLDER_TITLE = L10n.lang("bbs.ui.panels.modals.rename_folder-title");
     public static final IKey PANELS_PARTICLES = L10n.lang("bbs.ui.panels.particles");
+    public static final IKey PANELS_SAVE_FAILED_NOTIFICATION = L10n.lang("bbs.ui.panels.save-failed-notification");
     public static final IKey PANELS_SAVED_NOTIFICATION = L10n.lang("bbs.ui.panels.saved-notification");
     public static final IKey PANELS_UI_CREATOR = L10n.lang("bbs.ui.panels.ui_creator");
     public static final IKey OVERLAYS_POSES_APPLY = L10n.lang("bbs.ui.overlays.poses.apply");

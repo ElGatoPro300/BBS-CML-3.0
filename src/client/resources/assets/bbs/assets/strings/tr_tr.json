@@ -4997,6 +4997,7 @@
     "bbs.ui.panels.modals.rename_folder": "Seçili klasör için yeni bir isim gir:",
     "bbs.ui.panels.modals.rename_folder-title": "Klasörü yeniden adlandır",
     "bbs.ui.panels.particles": "Parçacıklar",
+    "bbs.ui.panels.save-failed-notification": "%s kaydedilemedi!",
     "bbs.ui.panels.saved-notification": "%s kaydedildi!",
     "bbs.ui.panels.tabs.context.close_left": "Soldaki sekmeleri kapat",
     "bbs.ui.panels.tabs.context.close_others": "Diğer sekmeleri kapat",

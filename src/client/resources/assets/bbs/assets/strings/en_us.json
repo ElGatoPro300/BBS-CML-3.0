@@ -4997,6 +4997,7 @@
     "bbs.ui.panels.modals.rename_folder": "Type in a new name for selected folder:",
     "bbs.ui.panels.modals.rename_folder-title": "Rename this folder",
     "bbs.ui.panels.particles": "Particles",
+    "bbs.ui.panels.save-failed-notification": "%s could not be saved!",
     "bbs.ui.panels.saved-notification": "%s was saved!",
     "bbs.ui.panels.tabs.context.close_left": "Close tabs to the left",
     "bbs.ui.panels.tabs.context.close_others": "Close other tabs",
