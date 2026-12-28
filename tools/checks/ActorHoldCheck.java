@@ -4,6 +4,7 @@ import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
 import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.forms.path.PathCurve;
+import mchorse.bbs_mod.forms.path.PathMesh;
 import mchorse.bbs_mod.forms.path.PathPoint;
 import mchorse.bbs_mod.forms.path.PathPoints;
 import mchorse.bbs_mod.forms.path.PathTrail;
@@ -47,6 +48,7 @@ public final class ActorHoldCheck
         checkAnchors();
         checkCurve();
         checkPoints();
+        checkShape();
         System.out.println("Anchors and paths hold the actors where they have to.");
     }
 
@@ -68,6 +70,44 @@ public final class ActorHoldCheck
     private static Matrix4f resolve(Scene scene, Anchor anchor, float progress, Matrix4f fallback)
     {
         return AnchorResolver.resolve(scene, new ActorHold(anchor, progress), fallback).matrix();
+    }
+
+    /** Every triangle of a tube and of a band has to look outside, or it is not seen. */
+    private static void checkShape()
+    {
+        for (int i = 0; i < 16; i++)
+        {
+            PathForm form = new PathForm();
+
+            expect(form.getMesh() == null, "no shape");
+            form.width.set(0.05F);
+            form.shape.set(i % 2 == 0 ? PathForm.SHAPE_TUBE : PathForm.SHAPE_BAND);
+            form.closed.set(i / 2 % 2 == 1);
+            form.smooth.set(i / 4 % 2 == 1);
+            form.upright.set(i / 8 == 1);
+
+            PathMesh mesh = form.getMesh();
+            float[] at = mesh.getPositions();
+
+            expect(mesh == form.getMesh(), "the mesh is kept");
+            expect(mesh.getTriangles() * 9 == at.length, "the size of the mesh");
+
+            for (int j = 0; j < at.length; j += 9)
+            {
+                Vector3f a = new Vector3f(at[j], at[j + 1], at[j + 2]);
+                Vector3f b = new Vector3f(at[j + 3], at[j + 4], at[j + 5]).sub(a);
+                Vector3f face = b.cross(new Vector3f(at[j + 6], at[j + 7], at[j + 8]).sub(a));
+
+                /* The inner side of a corner that is sharper than the tube is wide folds */
+                if (form.smooth.get() && face.length() > 1E-6F)
+                {
+                    expect(face.dot(mesh.getNormals()[j], mesh.getNormals()[j + 1], mesh.getNormals()[j + 2]) > 0F, "a face that looks inside: " + i + " " + j / 9);
+                }
+            }
+
+            form.offsetY.set(0.25F);
+            expect(form.getMesh() != mesh && Math.abs(form.getMesh().getTexCoords()[1] - mesh.getTexCoords()[1] + 0.25F) < 1E-5F, "the texture moves");
+        }
     }
 
     private static void checkCurve()

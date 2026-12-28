@@ -22,6 +22,7 @@ public class PathCurve
     private static final float MEASURE = 0.05F;
     /** How long the side that is left of the up axis has to be to be used, near a vertical curve it has no meaning. */
     private static final float STEEP = 0.05F;
+    private static final Vector3f UNKNOWN = new Vector3f();
 
     protected final float[][] points;
     /** As Mine-imator measures it, which is a bit longer than going from sample to sample. */
@@ -152,17 +153,9 @@ public class PathCurve
 
         for (int i = 0; i <= last; i++)
         {
-            float[] before = this.points[this.closed ? Math.floorMod(i - 1, last) : Math.max(0, i - 1)];
-            float[] after = this.points[this.closed ? (i + 1) % last : Math.min(last, i + 1)];
-            Vector3f direction = vector(after, 0).sub(vector(before, 0));
+            Vector3f direction = this.getDirection(i, tangent);
 
-            if (direction.lengthSquared() < 1E-12F)
-            {
-                direction.set(tangent);
-            }
-
-            direction.normalize();
-            normal = normal == null ? getUp(direction, null) : carry(normal, tangent, direction);
+            normal = normal == null ? this.getStart(direction) : carry(normal, tangent, direction);
 
             if (this.upright)
             {
@@ -182,6 +175,34 @@ public class PathCurve
         {
             write(point, NORMAL, vector(point, NORMAL).rotateAxis((float) Math.toRadians(point[ANGLE]), point[TANGENT], point[TANGENT + 1], point[TANGENT + 2]));
         }
+    }
+
+    /** Where the curve goes at a sample, or the fallback when the ones next to it are in the same place. */
+    private Vector3f getDirection(int index, Vector3f fallback)
+    {
+        int last = this.points.length - 1;
+        float[] before = this.points[this.closed ? Math.floorMod(index - 1, last) : Math.max(0, index - 1)];
+        float[] after = this.points[this.closed ? (index + 1) % last : Math.min(last, index + 1)];
+        Vector3f direction = vector(after, 0).sub(vector(before, 0));
+
+        return direction.lengthSquared() < 1E-12F ? new Vector3f(fallback) : direction.normalize();
+    }
+
+    /** What is up at the start. A curve that starts straight up has there the side that is up later, or it would turn at once where it leans. */
+    private Vector3f getStart(Vector3f direction)
+    {
+        for (int i = 0; i < this.points.length; i++)
+        {
+            Vector3f next = this.getDirection(i, direction);
+            Vector3f up = getUp(next, UNKNOWN);
+
+            if (up != UNKNOWN)
+            {
+                return carry(up, next, direction);
+            }
+        }
+
+        return getUp(direction, null);
     }
 
     /** After going around, the side that is up may not be the one it started with: the difference is spread along the whole curve. */
@@ -295,6 +316,31 @@ public class PathCurve
     public Vector3f getPoint(int index)
     {
         return vector(this.points[index], 0);
+    }
+
+    /** How far along the curve a sample is, in blocks. */
+    float getDistance(int index)
+    {
+        return this.distances[index];
+    }
+
+    float getScale(int index)
+    {
+        return this.points[index][SCALE];
+    }
+
+    Vector3f getTangent(int index)
+    {
+        return normalize(vector(this.points[index], TANGENT));
+    }
+
+    /** A direction in the plane that the curve goes through at a sample. */
+    Vector3f getAcross(int index, float side, float up)
+    {
+        Vector3f front = this.getTangent(index);
+        Vector3f left = normalize(vector(this.points[index], NORMAL).cross(front));
+
+        return front.cross(left, new Vector3f()).mul(up).fma(side, left);
     }
 
     private float[] at(float progress)

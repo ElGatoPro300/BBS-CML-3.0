@@ -21,14 +21,13 @@ public final class FormCapabilities
     public static final String VANILLA_PARTICLE_FORM_TYPE_ID = "bbs:vanilla_particles";
     public static final String TRAIL_FORM_TYPE_ID = "bbs:trail";
     public static final String ANCHOR_FORM_TYPE_ID = "bbs:anchor";
-    public static final String PATH_FORM_TYPE_ID = "bbs:path";
     public static final String LIGHT_FORM_TYPE_ID = "bbs:light";
     public static final String PARTICLE_GROUP_FORM_TYPE_ID = "bbs:particle_group";
     public static final String PARTICLE_STREAM_FORM_TYPE_ID = "bbs:particle_stream";
 
     private static final Set<String> BODILESS = Set.of(
         PARTICLE_FORM_TYPE_ID, VANILLA_PARTICLE_FORM_TYPE_ID, PARTICLE_GROUP_FORM_TYPE_ID, PARTICLE_STREAM_FORM_TYPE_ID,
-        TRAIL_FORM_TYPE_ID, ANCHOR_FORM_TYPE_ID, PATH_FORM_TYPE_ID, LIGHT_FORM_TYPE_ID
+        TRAIL_FORM_TYPE_ID, ANCHOR_FORM_TYPE_ID, LIGHT_FORM_TYPE_ID
     );
 
     public final String formTypeId;
@@ -37,6 +36,7 @@ public final class FormCapabilities
     public final Set<String> limbsWithGeometry;
     /** Whether the form itself draws with a texture of its own. */
     public final boolean hasTexture;
+    private final boolean empty;
 
     public FormCapabilities(String formTypeId, boolean hasBoneRig, boolean hasBodyParts, Set<String> limbsWithGeometry)
     {
@@ -45,6 +45,13 @@ public final class FormCapabilities
 
     public FormCapabilities(String formTypeId, boolean hasBoneRig, boolean hasBodyParts, Set<String> limbsWithGeometry, boolean hasTexture)
     {
+        this(formTypeId, hasBoneRig, hasBodyParts, limbsWithGeometry, hasTexture, false);
+    }
+
+    /** @param empty whether the form shows nothing the way it is set, although its type can have a body */
+    public FormCapabilities(String formTypeId, boolean hasBoneRig, boolean hasBodyParts, Set<String> limbsWithGeometry, boolean hasTexture, boolean empty)
+    {
+        this.empty = empty;
         this.hasTexture = hasTexture;
         this.formTypeId = formTypeId == null ? "" : formTypeId;
         this.hasBoneRig = hasBoneRig;
@@ -57,6 +64,6 @@ public final class FormCapabilities
     /** Whether the form draws a body of its own, and not only particles, a light or what hangs from it. */
     public boolean hasBody()
     {
-        return !BODILESS.contains(this.formTypeId);
+        return !this.empty && !BODILESS.contains(this.formTypeId);
     }
 }

@@ -3690,6 +3690,16 @@ public class UIKeys
     public static final IKey FORMS_PATH_UPRIGHT_TOOLTIP = L10n.lang("bbs.ui.forms.editors.path.upright-tooltip");
     public static final IKey FORMS_PATH_DETAIL = L10n.lang("bbs.ui.forms.editors.path.detail");
     public static final IKey FORMS_PATH_DETAIL_TOOLTIP = L10n.lang("bbs.ui.forms.editors.path.detail-tooltip");
+    public static final IKey FORMS_PATH_SHAPE = L10n.lang("bbs.ui.forms.editors.path.shape");
+    public static final IKey FORMS_PATH_SHAPE_NONE = L10n.lang("bbs.ui.forms.editors.path.shape_none");
+    public static final IKey FORMS_PATH_SHAPE_TUBE = L10n.lang("bbs.ui.forms.editors.path.shape_tube");
+    public static final IKey FORMS_PATH_SHAPE_BAND = L10n.lang("bbs.ui.forms.editors.path.shape_band");
+    public static final IKey FORMS_PATH_WIDTH = L10n.lang("bbs.ui.forms.editors.path.width");
+    public static final IKey FORMS_PATH_SIDES = L10n.lang("bbs.ui.forms.editors.path.sides");
+    public static final IKey FORMS_PATH_REPEAT = L10n.lang("bbs.ui.forms.editors.path.repeat");
+    public static final IKey FORMS_PATH_REPEAT_TOOLTIP = L10n.lang("bbs.ui.forms.editors.path.repeat-tooltip");
+    public static final IKey FORMS_PATH_OFFSET = L10n.lang("bbs.ui.forms.editors.path.offset");
+    public static final IKey FORMS_PATH_OFFSET_TOOLTIP = L10n.lang("bbs.ui.forms.editors.path.offset-tooltip");
     public static final IKey ANCHOR_PATH_GO = L10n.lang("bbs.ui.forms.editors.path.go");
     public static final IKey ANCHOR_PATH_GO_TOOLTIP = L10n.lang("bbs.ui.forms.editors.path.go-tooltip");
     public static final IKey SCENE_REPLAYS_CONTEXT_TO_PATH = L10n.lang("bbs.ui.scene.replays.context.to_path");

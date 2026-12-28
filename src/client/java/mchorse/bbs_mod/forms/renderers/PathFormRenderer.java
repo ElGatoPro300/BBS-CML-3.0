@@ -7,8 +7,13 @@ import mchorse.bbs_mod.cubic.render.ScreenMarks;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.path.PathCurve;
+import mchorse.bbs_mod.forms.path.PathMesh;
 import mchorse.bbs_mod.forms.path.PathPoint;
+import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.forms.renderers.utils.VaoPass;
+import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.settings.values.ui.ValueDebugElement;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -34,7 +39,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-/** A path is not seen in a film: its curve and its points are drawn only while editing. */
+/** Only the shape of a path is seen in a film: its curve and its points are drawn while editing. */
 public class PathFormRenderer extends FormRenderer<PathForm>
 {
     private static final ValueDebugElement POINT = new ValueDebugElement("point", true, Colors.WHITE, 4F, 0F, 10F, ValueDebugElement.SHAPE_DIAMOND, true);
@@ -46,9 +51,38 @@ public class PathFormRenderer extends FormRenderer<PathForm>
     private static final int HULL_COLOR = 0x9a9a9a;
     private static final float PICK_SIZE = 9F;
 
+    private final PathShapeRenderer shape;
+
     public PathFormRenderer(PathForm form)
     {
         super(form);
+
+        this.shape = new PathShapeRenderer(form);
+    }
+
+    @Override
+    public int faceCount()
+    {
+        PathMesh mesh = this.form.getMesh();
+
+        return mesh == null ? 0 : mesh.getTriangles() / 2;
+    }
+
+    @Override
+    public int averageColor()
+    {
+        return this.form.hasShape() ? AverageColors.texture(this.shape.getTexture(), this.form.color.get()) : -1;
+    }
+
+    @Override
+    protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
+    {
+        PathMesh mesh = this.form.getMesh();
+
+        if (mesh != null)
+        {
+            DrawnParts.add(out, bone, PathShapeRenderer.getBounds(mesh), root);
+        }
     }
 
     /** The curve from above. */
@@ -84,6 +118,20 @@ public class PathFormRenderer extends FormRenderer<PathForm>
     @Override
     protected void render3D(FormRenderingContext context)
     {
+        PathMesh mesh = this.form.getMesh();
+
+        if (mesh != null)
+        {
+            boolean shading = this.form.shading.get();
+
+            this.shape.render(context, mesh, this.getShader(context, VaoPass.getProgram(context, shading), VaoPass.getPicker(shading)));
+        }
+
+        this.renderMarks(context);
+    }
+
+    private void renderMarks(FormRenderingContext context)
+    {
         /* It is a tool: not for the game, nor for a video */
         if (context.isPicking() || context.ui && !context.modelRenderer || context.maskPass || UIScreen.getCurrentMenu() == null || !UIBaseMenu.shouldRenderAxes()
             || BBSRendering.isIrisShadowPass() || BBSModClient.getVideoRecorder().isRecording())
@@ -115,6 +163,11 @@ public class PathFormRenderer extends FormRenderer<PathForm>
     @Override
     protected void updateStencilMap(FormRenderingContext context)
     {
+        if (this.form.getMesh() != null)
+        {
+            super.updateStencilMap(context);
+        }
+
         this.draw(context.stack, (marks) ->
         {
             List<PathPoint> points = this.form.points.get().getList();

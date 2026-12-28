@@ -1,6 +1,6 @@
 # Scene tools — blueprint (ST1 to ST6)
 
-> **Status:** approved (2026-12-28). Done: ST1, ST2. Markers, paths, links between actors and motion from sound. The idea comes from Mine-imator Community Build (`MICB-RUST-DEV`, MIT); nothing is copied from it. Unlike [mineimator-tools-blueprint.md](mineimator-tools-blueprint.md), this is for CML itself. The import only gains from it at the end (ST6).
+> **Status:** approved (2026-12-28). Done: ST1, ST2, ST3. Markers, paths, links between actors and motion from sound. The idea comes from Mine-imator Community Build (`MICB-RUST-DEV`, MIT); nothing is copied from it. Unlike [mineimator-tools-blueprint.md](mineimator-tools-blueprint.md), this is for CML itself. The import only gains from it at the end (ST6).
 
 ## 1. Problem
 
@@ -66,7 +66,8 @@ A new form, **Path**. A replay with it is a curve in the world, and other actors
 | Class | Role |
 |---|---|
 | `forms/path/PathMesh` (new, from `MineimatorTubes`) | Pure: the triangles of a tube or a band along the curve |
-| `forms/renderers/PathFormRenderer` | Keeps the mesh and makes it again only when the curve changes |
+| `forms/renderers/PathShapeRenderer` (new) | Draws the shape; the mesh is made again only when the curve or the look changes |
+| `forms/renderers/utils/VaoPass` (new) | What a form with its own mesh does to be drawn, shared with the extruded form |
 
 - None, tube or band; width, sides, texture with repeat and offset (a track, so a band can move), color and light.
 - It goes through the same drawing as the other forms: shadows, shader packs, picking and outline.

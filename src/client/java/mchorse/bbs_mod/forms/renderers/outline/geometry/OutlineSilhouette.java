@@ -90,7 +90,8 @@ final class OutlineSilhouette
                 data.put(i * 4, (byte) 255).put(i * 4 + 1, (byte) 255).put(i * 4 + 2, (byte) 255);
             }
 
-            return transparent ? upload(data, width, height) : 0;
+            /* It tiles as the image it is made of */
+            return transparent ? upload(data, width, height, GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S)) : 0;
         }
         finally
         {
@@ -150,6 +151,11 @@ final class OutlineSilhouette
 
     static int upload(ByteBuffer data, int width, int height)
     {
+        return upload(data, width, height, GL11.GL_CLAMP);
+    }
+
+    private static int upload(ByteBuffer data, int width, int height, int wrap)
+    {
         int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         int id = GL11.glGenTextures();
         int[] store = pixelStore();
@@ -160,8 +166,8 @@ final class OutlineSilhouette
         restorePixelStore(store);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_CLAMP);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_CLAMP);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, wrap);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, wrap);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, previous);
 
         return id;

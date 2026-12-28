@@ -642,32 +642,33 @@ public final class ModelOutlineRenderer implements AutoCloseable
     /** @param holes what is left out of it, or {@code null} */
     public void captureLayer(Supplier<BuiltBuffer> geometry, Holes holes)
     {
-        OutlineCaptureGroup group = this.active;
-
-        if (group == null)
-        {
-            return;
-        }
-
-        /* Every outline that covers the form and reaches the layer 0 takes the quad (each in its own view), from one buffer made once and the texture it was made with */
+        /* One buffer made once, and the texture it was made with */
         BuiltBuffer[] made = {null};
         int[] texture = {0};
 
         try
         {
-            for (OutlineCaptureGroup.Entry entry : group.entries)
-            {
-                if (entry.layers && entry.reach.reaches(RenderLayerSet.BASE))
-                {
-                    this.capture(group, entry, () -> this.drawShared(geometry, made, texture, holes));
-                }
-            }
+            this.captureBody(() -> this.drawShared(geometry, made, texture, holes));
         }
         finally
         {
             if (made[0] != null)
             {
                 made[0].close();
+            }
+        }
+    }
+
+    /** The body of a form, which draws itself with the mask program: every outline that covers the form and reaches the layer 0 takes it (each in its own view). */
+    public void captureBody(Runnable draw)
+    {
+        OutlineCaptureGroup group = this.active;
+
+        for (OutlineCaptureGroup.Entry entry : group == null ? List.<OutlineCaptureGroup.Entry>of() : group.entries)
+        {
+            if (entry.layers && entry.reach.reaches(RenderLayerSet.BASE))
+            {
+                this.capture(group, entry, draw);
             }
         }
     }
