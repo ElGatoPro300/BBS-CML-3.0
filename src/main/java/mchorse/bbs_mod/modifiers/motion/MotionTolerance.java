@@ -40,6 +40,16 @@ public record MotionTolerance(By by, float minSpeed, float speedFade, float minT
         {
             this.id = id;
         }
+
+        public boolean usesSpeed()
+        {
+            return this != ROTATION;
+        }
+
+        public boolean usesTurn()
+        {
+            return this != SPEED;
+        }
     }
 
     private static float past(float value, float min, float fade)
@@ -65,7 +75,7 @@ public record MotionTolerance(By by, float minSpeed, float speedFade, float minT
     /** Whether the rotation has to be measured. */
     public boolean looksAtTurn()
     {
-        return this.by != By.SPEED;
+        return this.by.usesTurn();
     }
 
     /**
@@ -75,8 +85,8 @@ public record MotionTolerance(By by, float minSpeed, float speedFade, float minT
      */
     public float factor(float speed, float turn)
     {
-        float bySpeed = this.by == By.ROTATION ? 0F : past(speed, this.minSpeed, this.speedFade);
-        float byTurn = this.by == By.SPEED ? 0F : past(turn, this.minTurn, this.turnFade);
+        float bySpeed = this.by.usesSpeed() ? past(speed, this.minSpeed, this.speedFade) : 0F;
+        float byTurn = this.by.usesTurn() ? past(turn, this.minTurn, this.turnFade) : 0F;
 
         return Math.max(bySpeed, byTurn);
     }

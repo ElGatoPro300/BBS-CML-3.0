@@ -44,6 +44,10 @@ public final class SmearVariables
         variables.add(variable("copy_opacity", ValueType.FLOAT, defaults.copyOpacity.get(), PREFIX + "copies_opacity"));
         variables.add(variable("copy_scale", ValueType.FLOAT, defaults.copyScale.get(), PREFIX + "copies_scale"));
         variables.add(variable("copy_dissolve", ValueType.FLOAT, defaults.copyDissolve.get(), PREFIX + "copies_dissolve"));
+        variables.add(copyTolerance("min_speed", defaults.copyMinSpeed.get()));
+        variables.add(copyTolerance("speed_fade", defaults.copySpeedFade.get()));
+        variables.add(copyTolerance("min_turn", defaults.copyMinTurn.get()));
+        variables.add(copyTolerance("turn_fade", defaults.copyTurnFade.get()));
         variables.addAll(MotionVariables.of(defaults));
         variables.add(variable("enabled", ValueType.BOOL, 1D, MODIFIERS + "var.outline.enabled"));
         variables.add(variable("envelope", ValueType.FLOAT, 1D, MODIFIERS + "envelope"));
@@ -57,6 +61,12 @@ public final class SmearVariables
             "limb", ALL.stream().filter((variable) -> params.contains(variable.id())).toList(),
             MODIFIERS + "var.shake.limb.title", MODIFIERS + "var.overlay_pose.limb.name", PREFIX + "limb_description"
         );
+    }
+
+    /** What a tolerance does is said once: only the name is of the copies. */
+    private static ExposedVariable copyTolerance(String id, double value)
+    {
+        return ExposedVariable.instance("copy_" + id, ValueType.FLOAT, value, PREFIX + "copies_" + id, MODIFIERS + "motion.tip." + id);
     }
 
     private static ExposedVariable variable(String id, ValueType type, double value, String name)

@@ -16,6 +16,7 @@ import mchorse.bbs_mod.modifiers.motion.MotionEntry;
 import mchorse.bbs_mod.modifiers.motion.MotionFrame;
 import mchorse.bbs_mod.modifiers.motion.MotionModifier;
 import mchorse.bbs_mod.modifiers.motion.MotionSettings;
+import mchorse.bbs_mod.modifiers.motion.MotionTolerance;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.runtime.ModifierGate;
 import mchorse.bbs_mod.modifiers.runtime.ModifierTimeline;
@@ -90,8 +91,17 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
     public final ValueFloat copyMaxSeparation = new ValueFloat("copy_max_separation", 0F, 0F, 100000F);
     /** The limbs that leave copies, or none for the ones that smear. Stored, not keyed. */
     public final ValueStringKeys copyLimbs = new ValueStringKeys("copy_limbs");
-    /** Whether a copy is only seen once its limbs have moved away from it, and whether they have the round shadow of the game (the one of a shader pack is always cast). Stored, not keyed. */
+    /** Whether a copy is only seen once its limbs have moved away from it. Stored, not keyed. */
     public final ValueBoolean copyHideStill = new ValueBoolean("copy_hide_still", true);
+    /** Whether the copies have a tolerance of their own for that, and not the one of the smear. Stored, not keyed; the next one too. */
+    public final ValueBoolean copyOwnTolerance = new ValueBoolean("copy_own_tolerance", false);
+    public final ValueString copyToleranceBy = new ValueString("copy_tolerance_by", MotionTolerance.By.SPEED.id);
+    /** The same as the ones of the smear, for its copies. */
+    public final ValueFloat copyMinSpeed = new ValueFloat("copy_min_speed", 0.3F, 0F, 100F);
+    public final ValueFloat copySpeedFade = new ValueFloat("copy_speed_fade", 0.2F, 0F, 100F);
+    public final ValueFloat copyMinTurn = new ValueFloat("copy_min_turn", 10F, 0F, 360F);
+    public final ValueFloat copyTurnFade = new ValueFloat("copy_turn_fade", 10F, 0F, 360F);
+    /** Whether they have the round shadow of the game (the one of a shader pack is always cast). Stored, not keyed. */
     public final ValueBoolean copyShadows = new ValueBoolean("copy_shadows", false);
 
     public SmearModifier()
@@ -119,6 +129,12 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
         this.add(this.copyMaxSeparation);
         this.add(this.copyLimbs);
         this.add(this.copyHideStill);
+        this.add(this.copyOwnTolerance);
+        this.add(this.copyToleranceBy);
+        this.add(this.copyMinSpeed);
+        this.add(this.copySpeedFade);
+        this.add(this.copyMinTurn);
+        this.add(this.copyTurnFade);
         this.add(this.copyShadows);
     }
 
@@ -328,11 +344,27 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
         return this.copies.get() > 0 && this.measuresLimbs(maps);
     }
 
-    /** Off the ones that stand still, by the same tolerance the smear has. */
+    /** Whether what the copies show is told by a tolerance of their own. */
+    public boolean usesCopyTolerance()
+    {
+        return this.copyOwnTolerance.get() && this.copyHideStill.get() && !this.manual.get();
+    }
+
+    /** Off the ones that stand still, by the same tolerance the smear has or by one of their own. */
     @Override
     public MotionSettings moves(List<Modifier> ordered, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
-        return this.copyHideStill.get() && !this.manual.get() && !this.isMuted() ? this.motion(this.copiesEnv(ordered, context, maps, tick)) : null;
+        if (!this.copyHideStill.get() || this.manual.get() || this.isMuted())
+        {
+            return null;
+        }
+
+        ModifierEnv env = this.copiesEnv(ordered, context, maps, tick);
+        MotionSettings motion = this.motion(env);
+
+        return this.copyOwnTolerance.get()
+            ? motion.withTolerance(this.tolerance(env, this.copyToleranceBy, this.copyMinSpeed, this.copySpeedFade, this.copyMinTurn, this.copyTurnFade))
+            : motion;
     }
 
     @Override

@@ -6,6 +6,7 @@ import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
 import mchorse.bbs_mod.modifiers.motion.MotionModifierType;
+import mchorse.bbs_mod.modifiers.motion.MotionTolerance;
 import mchorse.bbs_mod.modifiers.motion.MotionTracks;
 import mchorse.bbs_mod.modifiers.registry.DopeParamGroup;
 import mchorse.bbs_mod.resources.Link;
@@ -20,15 +21,21 @@ public class SmearModifierType extends MotionModifierType
     /** Every keyed row but the package one. */
     private static final List<String> DOPE_PARAMS = List.of(
         "amount", "max_length", "lead", "squash", "entry_time", "noise", "noise_scale", "dissolve", "dissolve_start", "block_size", "seed",
-        "copy_reach", "copy_max_separation", "copy_opacity", "copy_scale", "copy_dissolve", MotionTracks.WINDOW, "min_speed", "speed_fade", "min_turn", "turn_fade", "manual_x", "manual_y", "manual_z", "envelope"
+        "copy_reach", "copy_max_separation", "copy_opacity", "copy_scale", "copy_dissolve", "copy_min_speed", "copy_speed_fade", "copy_min_turn", "copy_turn_fade",
+        MotionTracks.WINDOW, "min_speed", "speed_fade", "min_turn", "turn_fade", "manual_x", "manual_y", "manual_z", "envelope"
     );
 
     /** What the end of the smear looks like, and what of it only does something in the Curved mode. */
     private static final List<String> RAGGED = List.of("noise", "noise_scale", "dissolve", "dissolve_start", "block_size", "seed");
     private static final List<String> CURVED = List.of("noise", "noise_scale");
     /** What only does something with copies, and what of it only when they are apart in time. */
-    private static final List<String> COPIES = List.of("copy_reach", "copy_max_separation", "copy_opacity", "copy_scale", "copy_dissolve");
+    private static final List<String> COPIES = List.of(
+        "copy_reach", "copy_max_separation", "copy_opacity", "copy_scale", "copy_dissolve", "copy_min_speed", "copy_speed_fade", "copy_min_turn", "copy_turn_fade"
+    );
     private static final List<String> COPIES_IN_TIME = List.of("copy_reach", "copy_max_separation");
+    /** What only does something with a tolerance of their own. */
+    private static final List<String> COPIES_SPEED = List.of("copy_min_speed", "copy_speed_fade");
+    private static final List<String> COPIES_TURN = List.of("copy_min_turn", "copy_turn_fade");
     private static final List<DopeParamGroup> GROUPS = groups();
 
     private static List<DopeParamGroup> groups()
@@ -50,7 +57,22 @@ public class SmearModifierType extends MotionModifierType
     /** Whether a track of the copies does something. With a direction by hand they are not apart in time. */
     private static boolean usesCopies(Modifier modifier, String param)
     {
-        return modifier instanceof SmearModifier smear && smear.copies.get() > 0 && !(COPIES_IN_TIME.contains(param) && smear.manual.get());
+        if (!(modifier instanceof SmearModifier smear) || smear.copies.get() <= 0)
+        {
+            return false;
+        }
+
+        if (COPIES_SPEED.contains(param))
+        {
+            return smear.usesCopyTolerance() && MotionTolerance.By.fromId(smear.copyToleranceBy.get()).usesSpeed();
+        }
+
+        if (COPIES_TURN.contains(param))
+        {
+            return smear.usesCopyTolerance() && MotionTolerance.By.fromId(smear.copyToleranceBy.get()).usesTurn();
+        }
+
+        return !(COPIES_IN_TIME.contains(param) && smear.manual.get());
     }
 
     public SmearModifierType()
@@ -103,7 +125,7 @@ public class SmearModifierType extends MotionModifierType
     @Override
     public String dopeLayoutKey(Modifier modifier)
     {
-        return isCurved(modifier) + "/" + usesCopies(modifier, "copy_scale") + "/" + super.dopeLayoutKey(modifier);
+        return isCurved(modifier) + "/" + usesCopies(modifier, "copy_scale") + "/" + usesCopies(modifier, "copy_min_speed") + "/" + usesCopies(modifier, "copy_min_turn") + "/" + super.dopeLayoutKey(modifier);
     }
 
     @Override

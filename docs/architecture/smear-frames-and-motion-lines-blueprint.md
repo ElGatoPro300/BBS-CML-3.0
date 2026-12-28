@@ -1,7 +1,7 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
 > **Status:** Smear Frames is done whole (SF0 to SF16, 2026-12-26), with its checks in the game still open (section 13.1). **Motion Lines is done whole too** (ML1 to ML4, sections 50 to 55), with session 7 of the same checks open. Guides: [Smear Frames](how-to-modifier-smear-frames.md), [Motion Lines](how-to-modifier-motion-lines.md).
-> The copies of the Smear are being improved in three phases (section 58): **CP3 done**, CP4 and CP5 pending.
+> The copies of the Smear are being improved in three phases (section 58): **CP3 and CP4 done**, CP5 pending.
 > The table of section 12 says what each phase has. Decisions signed off in conversation (2026-12-22), none left open. Follows [how-to-modifier.md](how-to-modifier.md).
 > Work happens on `master`, for 3.0.1, since `master-for-smart` was merged into it (2026-12-26).
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
@@ -2565,7 +2565,7 @@ Asked for by the user after trying the copies, and compared with BBSVFX before w
 | Phase | What | State |
 |---|---|---|
 | CP3 | The copies share the *Time window* | ✅ |
-| CP4 | A tolerance of their own | Pending |
+| CP4 | A tolerance of their own | ✅ |
 | CP5 | *Size of the last copy* in X, Y and Z, and the limit of Motion Lines in its guide | Pending |
 
 **Decided**
@@ -2596,3 +2596,26 @@ Asked for by the user after trying the copies, and compared with BBSVFX before w
 - [ ] The same with 1, 4 and 12 copies: they get closer together, and the last one stays where it was.
 - [ ] *Reach* at 0.5, 1 and 3. Keys on it and on the *Time window*.
 - [ ] A stop after a dash: the copies go away one by one, with no jump. With a shader pack too.
+
+### 58.2 CP4 ✅: a tolerance for the copies, as it is in the code (2026-12-28)
+
+Since 57.17 the copies show what goes over the *Tolerance* of the smear. Now they can have another one: a smear for any motion and copies only for the fastest hits, or copies of something too slow to smear. BBSVFX has nothing like it.
+
+- **`copy_own_tolerance`** (stored, off by default): off, nothing changes. On, `SmearModifier#moves` gives `CopyMoves` the same motion with the other tolerance (`MotionSettings#withTolerance`). The smear itself is not touched.
+- **Its values** are the ones of the tolerance of the smear, with the same defaults: `copy_tolerance_by` (stored), `copy_min_speed`, `copy_speed_fade`, `copy_min_turn`, `copy_turn_fade` (keyed and exposed to the rules).
+- **Rows and tracks** are only there when they do something: with copies, *Hide when still* on, no direction by hand, and the ones of the speed or of the rotation by *Measured by*. The tracks are in the group of the copies.
+- What a tolerance looks at is asked to `MotionTolerance.By` (`usesSpeed`, `usesTurn`), and the strip that chooses it is made in one place (`UIMotionModifierPanel#toleranceStrip`).
+
+**Limits**
+
+- The values are the same for all the limbs. By limb would be an extension.
+- As before, a copy looks at the fastest moment since the time it shows, so after a stop they go one by one. The keyed values are read at the present for all of them.
+
+**Checked outside of the game:** which tolerance is used with each option, the tracks that are shown, and saving. The 39 checks of the project pass and the 22 languages have the same keys. The panel and the drawing were only compiled.
+
+**To see in the game**
+
+- [ ] A slow swing and a punch, with a minimum of the copies between the two speeds: both smear and only the punch leaves copies.
+- [ ] A minimum under the one of the smear: copies of something that does not smear.
+- [ ] A head that turns, by rotation. Keys on the minimum speed of the copies.
+- [ ] The rows and the tracks come and go with *Own tolerance*, *Measured by*, *Hide when still* and *Manual direction*.
