@@ -1,7 +1,10 @@
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.replays.runtime.ActorHold;
+import mchorse.bbs_mod.film.replays.runtime.ActorLinks;
 import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
+import mchorse.bbs_mod.film.replays.runtime.LinkResolver;
 import mchorse.bbs_mod.forms.forms.PathForm;
+import mchorse.bbs_mod.forms.forms.utils.ActorLink;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.forms.path.PathCurve;
 import mchorse.bbs_mod.forms.path.PathMesh;
@@ -10,6 +13,7 @@ import mchorse.bbs_mod.forms.path.PathPoints;
 import mchorse.bbs_mod.forms.path.PathTrail;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.utils.interps.Interpolations;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
@@ -49,6 +53,7 @@ public final class ActorHoldCheck
         checkCurve();
         checkPoints();
         checkShape();
+        checkLinks();
         System.out.println("Anchors and paths hold the actors where they have to.");
     }
 
@@ -230,6 +235,120 @@ public final class ActorHoldCheck
     private static void near(Vector3f value, Vector3f expected, float delta, String name)
     {
         expect(value.distance(expected) < delta, name + " " + value + " " + expected);
+    }
+
+    /** Some actors that stand somewhere, without bones, each with what holds it. */
+    private static final class Actors implements AnchorResolver.Source
+    {
+        private final List<AnchorResolver.Node> nodes = new ArrayList<>();
+        private final Matrix4f view = new Matrix4f();
+
+        private Actors add(float x, float y, float z, Anchor anchor, ActorLinks links)
+        {
+            this.nodes.add(new AnchorResolver.Node(new Matrix4f(this.view).translate(x, y, z), new ActorHold(anchor, 0F, links)));
+
+            return this;
+        }
+
+        private Matrix4f resolve(int actor)
+        {
+            AnchorResolver.Node node = this.node(actor);
+
+            return new Matrix4f(this.view).invert().mul(AnchorResolver.resolve(this, node.hold(), node.matrix()).matrix());
+        }
+
+        public AnchorResolver.Node node(int replay)
+        {
+            return replay < this.nodes.size() ? this.nodes.get(replay) : null;
+        }
+
+        public Matrix4f attachment(int replay, String path)
+        {
+            return path.isEmpty() ? new Matrix4f() : null;
+        }
+
+        public Matrix4f worldToRender(Matrix4f basis, Vector3d position)
+        {
+            return new Matrix4f(this.view).mul(AnchorResolver.Source.super.worldToRender(basis, position));
+        }
+    }
+
+    private static ActorLink link(int actor)
+    {
+        ActorLink link = new ActorLink();
+
+        link.actor = actor;
+
+        return link;
+    }
+
+    private static ActorLinks links(ActorLinks.Kind kind, ActorLink link)
+    {
+        return new ActorLinks(new ActorLink(), new ActorLink(), new ActorLink(), new ActorLink()).with(kind, link);
+    }
+
+    private static void checkLinks()
+    {
+        Anchor none = new Anchor();
+
+        for (Matrix4f view : List.of(new Matrix4f(), new Matrix4f().rotateX(0.4F).rotateY(1.1F)))
+        {
+            Actors scene = new Actors();
+
+            scene.view.set(view);
+            /* Two that look at each other, one that follows the first and one that is anchored to it */
+            scene.add(0F, 0F, 0F, none, links(ActorLinks.Kind.LOOK, link(1)));
+            scene.add(5F, 5F, 0F, none, links(ActorLinks.Kind.LOOK, link(0)));
+            scene.add(0F, 0F, 9F, none, links(ActorLinks.Kind.PLACE, link(1)));
+            scene.add(0F, 0F, 9F, new Anchor(0, "", false, false), null);
+
+            Vector3f way = new Vector3f(1F, 1F, 0F).normalize();
+
+            expect(scene.resolve(0).transformDirection(new Vector3f(0F, 0F, 1F)).distance(way) < 1E-4F, "looks at it");
+            expect(scene.resolve(1).transformDirection(new Vector3f(0F, 0F, 1F)).distance(way.negate()) < 1E-4F, "is looked back at");
+            expect(scene.resolve(2).equals(new Matrix4f().translation(5F, 5F, 0F), 1E-4F), "takes its place and not its turn");
+            expect(scene.resolve(3).equals(scene.resolve(0), 1E-4F), "what is anchored turns with it");
+
+            /* One axis, half of it and what keeps it where it is */
+            ActorLink half = link(1);
+            half.y = half.z = false;
+            half.amount = 0.5F;
+            scene.add(1F, 2F, 3F, none, links(ActorLinks.Kind.PLACE, half));
+            expect(scene.resolve(4).getTranslation(new Vector3f()).distance(3F, 2F, 3F) < 1E-4F, "half of one axis");
+
+            for (ActorLinks.Kind kind : ActorLinks.Kind.values())
+            {
+                ActorLink kept = link(0);
+                AnchorResolver.Node own = new AnchorResolver.Node(new Matrix4f(view).translate(-2F, 1F, 4F).rotateY(0.6F), new ActorHold(none, 0F, links(kind, kept)));
+
+                kept.offset.set(LinkResolver.keep(scene, own.hold(), own.matrix(), kind, 9));
+                expect(AnchorResolver.resolve(scene, own.hold(), own.matrix()).matrix().equals(own.matrix(), 1E-4F), "keeps where it is: " + kind);
+            }
+
+            /* From nobody to one and from one to another */
+            ActorLink to = KeyframeFactories.ACTOR_LINK.interpolate(null, link(1), link(2), null, Interpolations.LINEAR, 0.25F);
+            ActorLink in = KeyframeFactories.ACTOR_LINK.interpolate(null, new ActorLink(), link(1), null, Interpolations.LINEAR, 0.5F);
+            Actors still = new Actors();
+
+            still.view.set(view);
+            still.add(0F, 0F, 0F, none, links(ActorLinks.Kind.PLACE, to)).add(4F, 0F, 0F, none, null).add(8F, 0F, 0F, none, null).add(0F, 2F, 0F, none, links(ActorLinks.Kind.PLACE, in));
+            expect(still.resolve(0).getTranslation(new Vector3f()).distance(5F, 0F, 0F) < 1E-4F, "between two actors");
+            expect(still.resolve(3).getTranslation(new Vector3f()).distance(2F, 1F, 0F) < 1E-4F, "from nobody");
+
+            /* What cannot be followed does nothing: nobody, itself through an anchor, a bone that is not there */
+            Actors loop = new Actors();
+            ActorLink bone = link(1);
+
+            bone.attachment = "bone";
+            loop.view.set(view);
+            loop.add(1F, 0F, 0F, none, links(ActorLinks.Kind.PLACE, link(1))).add(3F, 0F, 0F, new Anchor(0, "", false, false), null);
+            loop.add(6F, 0F, 0F, none, links(ActorLinks.Kind.PLACE, link(7))).add(8F, 0F, 0F, none, links(ActorLinks.Kind.PLACE, bone));
+            expect(loop.resolve(0).getTranslation(new Vector3f()).distance(1F, 0F, 0F) < 1E-4F && loop.resolve(1).equals(loop.resolve(0), 1E-4F), "a loop does nothing");
+            expect(loop.resolve(2).getTranslation(new Vector3f()).distance(6F, 0F, 0F) < 1E-4F, "nobody does nothing");
+            expect(loop.resolve(3).getTranslation(new Vector3f()).distance(8F, 0F, 0F) < 1E-4F, "no bone does nothing");
+            expect(LinkResolver.check(loop, loop.node(0).hold(), link(1), 0) == AnchorResolver.Status.CYCLE, "a loop is told");
+            expect(LinkResolver.check(loop, loop.node(2).hold(), link(7), 2) == AnchorResolver.Status.MISSING_ACTOR, "nobody is told");
+        }
     }
 
     private static void expect(boolean value, String name)

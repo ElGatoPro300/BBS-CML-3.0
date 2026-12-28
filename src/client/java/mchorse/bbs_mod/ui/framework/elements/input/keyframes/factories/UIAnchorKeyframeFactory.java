@@ -62,7 +62,7 @@ public class UIAnchorKeyframeFactory extends UIKeyframeFactory<Anchor>
         displayActors(context, entities, replays, value, Anchor.NO_ATTACHMENT, true, callback);
     }
 
-    private static void displayActors(UIContext context, IntObjectMap<IEntity> entities, List<Replay> replays,
+    static void displayActors(UIContext context, IntObjectMap<IEntity> entities, List<Replay> replays,
         int value, int owner, boolean allowNone, Consumer<Integer> callback)
     {
         Map<String, Integer> choices = new LinkedHashMap<>();
@@ -105,7 +105,7 @@ public class UIAnchorKeyframeFactory extends UIKeyframeFactory<Anchor>
         displayAttachments(panel.getContext(), panel.getController().getEntities(), index, value, consumer);
     }
 
-    private static void displayAttachments(UIContext context, IntObjectMap<IEntity> entities, int index,
+    static void displayAttachments(UIContext context, IntObjectMap<IEntity> entities, int index,
         String value, Consumer<String> consumer)
     {
         IEntity entity = entities.get(index);

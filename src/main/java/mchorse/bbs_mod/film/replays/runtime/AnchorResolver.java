@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film.replays.runtime;
 
+import mchorse.bbs_mod.forms.forms.utils.ActorLink;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.joml.Matrices;
@@ -9,7 +10,10 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Set;
 
 /** Evaluates anchor chains and world-preserving offsets without engine or UI state. */
@@ -55,6 +59,30 @@ public final class AnchorResolver
         }
     }
 
+    /** What is being resolved, to notice what depends on itself. */
+    static final class Trace
+    {
+        /** The actors whose anchors are followed. */
+        private final Set<Integer> anchors = new HashSet<>();
+        /** The links that are followed. They are told apart by themselves, as an actor does not know its own number. */
+        private final Set<ActorLink> links = Collections.newSetFromMap(new IdentityHashMap<>());
+
+        Trace(ActorLinks links)
+        {
+            this.enter(links);
+        }
+
+        private boolean enter(ActorLinks links)
+        {
+            return links == null || (this.links.add(links.turn()) & this.links.add(links.place()) & this.links.add(links.look()) & this.links.add(links.size()));
+        }
+
+        private void exit(ActorLinks links)
+        {
+            this.links.removeAll(List.of(links.turn(), links.place(), links.look(), links.size()));
+        }
+    }
+
     private AnchorResolver()
     {}
 
@@ -85,12 +113,12 @@ public final class AnchorResolver
 
     public static Result resolve(Source source, ActorHold hold, Matrix4f fallback, int owner)
     {
-        Set<Integer> path = new HashSet<>();
+        Trace trace = new Trace(null);
         if (owner != Anchor.NO_ATTACHMENT)
         {
-            path.add(owner);
+            trace.anchors.add(owner);
         }
-        return resolve(source, hold, fallback, path);
+        return resolve(source, hold, fallback, trace, false);
     }
 
     /** Returns null when a destination cannot be inverted safely. */
@@ -104,7 +132,43 @@ public final class AnchorResolver
         return offset.isFinite() ? offset : null;
     }
 
-    private static Result resolve(Source source, ActorHold hold, Matrix4f fallback, Set<Integer> path)
+    /**
+     * @param carried whether something is anchored to it. What an actor looks at, or takes something from, may look back at it: it is
+     *                then read without its own links. But what is anchored to it goes wherever they take it, so those links have no answer
+     */
+    private static Result resolve(Source source, ActorHold hold, Matrix4f fallback, Trace trace, boolean carried)
+    {
+        Result held = anchor(source, hold, fallback, trace);
+
+        if (hold.links() == null || !held.valid())
+        {
+            return held;
+        }
+
+        if (trace.links.contains(hold.links().turn()))
+        {
+            return carried ? failure(fallback, Status.CYCLE) : held;
+        }
+
+        trace.enter(hold.links());
+
+        try
+        {
+            return LinkResolver.apply(source, hold.links(), held, trace);
+        }
+        finally
+        {
+            trace.exit(hold.links());
+        }
+    }
+
+    /** Where what a link takes is, or why it cannot be known. */
+    static Result link(Source source, ActorLink link, Trace trace)
+    {
+        return target(source, link.actor, link.attachment, new Matrix4f(), trace, false);
+    }
+
+    private static Result anchor(Source source, ActorHold hold, Matrix4f fallback, Trace path)
     {
         Anchor anchor = hold.anchor();
         Anchor settled = settled(anchor);
@@ -125,7 +189,7 @@ public final class AnchorResolver
             : failure(fallback, Status.SINGULAR);
     }
 
-    private static Result endpoint(Source source, Anchor anchor, float progress, Matrix4f fallback, Set<Integer> path)
+    private static Result endpoint(Source source, Anchor anchor, float progress, Matrix4f fallback, Trace path)
     {
         if (anchor.world)
         {
@@ -137,37 +201,18 @@ public final class AnchorResolver
             Matrix4f matrix = new Matrix4f(fallback).mul(anchor.offset);
             return matrix.isFinite() ? new Result(matrix, 1F, Status.UNATTACHED) : failure(fallback, Status.SINGULAR);
         }
-        if (!path.add(anchor.replay))
+        if (!path.anchors.add(anchor.replay))
         {
             return failure(fallback, Status.CYCLE);
         }
         try
         {
-            Node node = source.node(anchor.replay);
-            if (node == null)
+            Result target = target(source, anchor.replay, anchor.attachment, fallback, path, true);
+            if (!target.valid())
             {
-                return failure(fallback, Status.MISSING_ACTOR);
+                return target;
             }
-            Result parent = resolve(source, node.hold, node.matrix, path);
-            if (!parent.valid())
-            {
-                return failure(fallback, parent.status);
-            }
-            Matrix4f attachment = source.attachment(anchor.replay, anchor.attachment);
-            if (attachment == null && !anchor.attachment.isEmpty())
-            {
-                return failure(fallback, Status.MISSING_ATTACHMENT);
-            }
-            Matrix4f matrix = new Matrix4f(parent.matrix);
-            Matrix4f group = source.groupTransform(anchor.replay);
-            if (group != null)
-            {
-                matrix.mul(group);
-            }
-            if (attachment != null)
-            {
-                matrix.mul(attachment);
-            }
+            Matrix4f matrix = target.matrix;
             Matrix4f curve = source.curve(anchor.replay, anchor.attachment, progress);
             if (curve != null)
             {
@@ -198,8 +243,39 @@ public final class AnchorResolver
         }
         finally
         {
-            path.remove(anchor.replay);
+            path.anchors.remove(anchor.replay);
         }
+    }
+
+    /** Where an actor, or a bone of it, is. */
+    private static Result target(Source source, int replay, String path, Matrix4f fallback, Trace trace, boolean carried)
+    {
+        Node node = source.node(replay);
+        if (node == null)
+        {
+            return failure(fallback, Status.MISSING_ACTOR);
+        }
+        Result parent = resolve(source, node.hold, node.matrix, trace, carried);
+        if (!parent.valid())
+        {
+            return failure(fallback, parent.status);
+        }
+        Matrix4f attachment = source.attachment(replay, path);
+        if (attachment == null && !path.isEmpty())
+        {
+            return failure(fallback, Status.MISSING_ATTACHMENT);
+        }
+        Matrix4f matrix = new Matrix4f(parent.matrix);
+        Matrix4f group = source.groupTransform(replay);
+        if (group != null)
+        {
+            matrix.mul(group);
+        }
+        if (attachment != null)
+        {
+            matrix.mul(attachment);
+        }
+        return new Result(matrix, 0F, Status.RESOLVED);
     }
 
     private static Result failure(Matrix4f fallback, Status status)

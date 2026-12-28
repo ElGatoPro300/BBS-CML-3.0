@@ -31,7 +31,7 @@ public final class AnchorKeyframeEdit
     private AnchorKeyframeEdit()
     {}
 
-    public static int owner(Keyframe<Anchor> keyframe, UIFilmPanel panel)
+    public static int owner(Keyframe<?> keyframe, UIFilmPanel panel)
     {
         for (BaseValue value = keyframe; value != null; value = value.getParent())
         {
@@ -48,7 +48,7 @@ public final class AnchorKeyframeEdit
         return change(keyframe, context(keyframe, panel), next, keepWorld);
     }
 
-    public static Context context(Keyframe<Anchor> keyframe, UIFilmPanel panel)
+    public static Context context(Keyframe<?> keyframe, UIFilmPanel panel)
     {
         int owner = owner(keyframe, panel);
         return owner == Anchor.NO_ATTACHMENT || panel == null || panel.getData() == null ? null

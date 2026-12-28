@@ -6,14 +6,17 @@ import mchorse.bbs_mod.api.FormPropertyAliases;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.replays.runtime.ActorHold;
+import mchorse.bbs_mod.film.replays.runtime.ActorLinks;
 import mchorse.bbs_mod.film.variables.VariableTracks;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.forms.utils.ActorLink;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.forms.states.AnimationStates;
 import mchorse.bbs_mod.forms.states.StatePlayer;
+import mchorse.bbs_mod.forms.values.ValueActorLink;
 import mchorse.bbs_mod.forms.values.ValueAnchor;
 import mchorse.bbs_mod.modifiers.ColorMigration;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
@@ -60,6 +63,11 @@ public abstract class Form extends ValueGroup
     public final ValueAnchor anchor = new ValueAnchor("anchor", new Anchor());
     /** How far along the path it is anchored to, from 0 to 1 of its length; it does nothing anywhere else. */
     public final ValueFloat pathProgress = new ValueFloat("path_progress", 0F);
+    /* What it takes from other actors; only for the form of a replay */
+    public final ValueActorLink linkTurn = new ValueActorLink(ActorLinks.Kind.TURN.track);
+    public final ValueActorLink linkPlace = new ValueActorLink(ActorLinks.Kind.PLACE.track);
+    public final ValueActorLink linkLook = new ValueActorLink(ActorLinks.Kind.LOOK.track);
+    public final ValueActorLink linkSize = new ValueActorLink(ActorLinks.Kind.SIZE.track);
     public final ValueBoolean shaderShadow = new ValueBoolean("shaderShadow", true);
     /** Draw without the shader pack lighting under Iris; the flag of the colour keyframe, never edited as a property. */
     public final ValueBoolean noshadingOpacity = new ValueBoolean("noshading_opacity", false);
@@ -138,6 +146,10 @@ public abstract class Form extends ValueGroup
         this.add(this.uiScale);
         this.add(this.anchor);
         this.add(this.pathProgress);
+        this.add(this.linkTurn);
+        this.add(this.linkPlace);
+        this.add(this.linkLook);
+        this.add(this.linkSize);
         this.add(this.shaderShadow);
         this.add(this.noshadingOpacity);
 
@@ -176,13 +188,14 @@ public abstract class Form extends ValueGroup
     @Override
     protected boolean canPersist(BaseValue value)
     {
-        return ModifierFolders.persists(value) && (value != this.pathProgress || this.pathProgress.getOriginalValue() != 0F) && super.canPersist(value);
+        return ModifierFolders.persists(value) && (value != this.pathProgress || this.pathProgress.getOriginalValue() != 0F)
+            && !(value instanceof ValueActorLink link && link.getOriginalValue().actor == ActorLink.NO_ACTOR) && super.canPersist(value);
     }
 
     /** What holds this form somewhere else, with the values of the frame. */
     public ActorHold getHold()
     {
-        return new ActorHold(this.anchor.get(), this.pathProgress.get());
+        return new ActorHold(this.anchor.get(), this.pathProgress.get(), ActorLinks.of(this));
     }
 
     public Object getRenderer()

@@ -6,6 +6,7 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.capture.nbt.NbtTrackId;
+import mchorse.bbs_mod.film.replays.runtime.ActorLinks;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.IPosedForm;
@@ -310,8 +311,8 @@ public class FormUtils
         {
             String path = it.next();
 
-            /* The progress along a path is listed by the timeline of a replay, only when it follows one */
-            if (path.endsWith("/anchor") || path.endsWith("path_progress"))
+            /* The progress along a path and the links are listed by the timeline of a replay, only when they are used */
+            if (path.endsWith("/anchor") || path.endsWith("path_progress") || ActorLinks.Kind.of(StringUtils.fileName(path)) != null)
             {
                 it.remove();
             }

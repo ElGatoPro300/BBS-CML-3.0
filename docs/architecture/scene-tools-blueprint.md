@@ -1,6 +1,6 @@
 # Scene tools — blueprint (ST1 to ST6)
 
-> **Status:** approved (2026-12-28). Done: ST1, ST2, ST3. Markers, paths, links between actors and motion from sound. The idea comes from Mine-imator Community Build (`MICB-RUST-DEV`, MIT); nothing is copied from it. Unlike [mineimator-tools-blueprint.md](mineimator-tools-blueprint.md), this is for CML itself. The import only gains from it at the end (ST6).
+> **Status:** approved (2026-12-28). Done: ST1, ST2, ST3, ST4. Markers, paths, links between actors and motion from sound. The idea comes from Mine-imator Community Build (`MICB-RUST-DEV`, MIT); nothing is copied from it. Unlike [mineimator-tools-blueprint.md](mineimator-tools-blueprint.md), this is for CML itself. The import only gains from it at the end (ST6).
 
 ## 1. Problem
 
@@ -85,15 +85,15 @@ Four tracks on a replay, each with an actor, a bone, how much (0 to 1), the axes
 
 | Class | Role |
 |---|---|
-| `forms/forms/utils/Link` (new) | The value of a keyframe |
+| `forms/forms/utils/ActorLink` (new) | The value of a keyframe |
 | `film/replays/runtime/LinkResolver` (new) | Pure: applies the four after the anchor, in the order of MICB (turn, place, look, size) |
 | `AnchorResolver` | Calls it, with the same guard against cycles |
-| `UILinkKeyframeFactory` (new) | Its editor, with the picker of actors and bones that the anchor has |
+| `UIActorLinkKeyframeFactory` (new) | Its editor, with the picker of actors and bones that the anchor has |
 
 - Between two keyframes with different targets, it goes from one to the other as an anchor does.
 - **Keep it where it is** sets the offset so that nothing jumps when the target is chosen, as the anchor does now.
 - The tracks show only when they are used; a menu adds them.
-- A link that points to itself, to someone who follows it, or to nobody does nothing, and the editor says why.
+- A link that points to itself, to someone who is anchored to it, or to nobody does nothing, and the editor says why. Two actors can look at each other: each one sees the other without its own links.
 
 ### ST5 — Reach another actor
 

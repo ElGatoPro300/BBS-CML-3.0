@@ -12,6 +12,7 @@ import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.film.replays.pov.ReplayPov;
+import mchorse.bbs_mod.film.replays.runtime.ActorLinks;
 import mchorse.bbs_mod.film.replays.runtime.PathFollowers;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -196,6 +197,14 @@ public final class ReplayChannelSheetBuilder
             paths.add(anchor + 1, PathFollowers.PROGRESS);
         }
 
+        for (ActorLinks.Kind kind : ActorLinks.Kind.values())
+        {
+            if (anchor >= 0 && hasKeys(replay, kind.track))
+            {
+                paths.add(anchor + 1, kind.track);
+            }
+        }
+
         for (String key : paths)
         {
             KeyframeChannel property = replay.properties.getOrCreate(replay.form.get(), key);
@@ -239,11 +248,14 @@ public final class ReplayChannelSheetBuilder
                     continue;
                 }
 
+                ActorLinks.Kind link = ActorLinks.Kind.of(key);
                 UIKeyframeSheet sheet = mobAnimation
                     ? new UIKeyframeSheet(property.getId(), UIKeys.MOB_ANIMATION.get(name), UIReplaysEditor.getColor(key), false, property, formProperty)
-                    : new UIKeyframeSheet(UIReplaysEditor.getColor(key), false, property, formProperty);
+                    : link != null
+                        ? new UIKeyframeSheet(property.getId(), ReplayLinkActions.getName(link), UIReplaysEditor.getColor(key), false, property, formProperty)
+                        : new UIKeyframeSheet(UIReplaysEditor.getColor(key), false, property, formProperty);
 
-                formSheets.add(sheet.icon(UIReplaysEditor.getIcon(key)));
+                formSheets.add(sheet.icon(link == null ? UIReplaysEditor.getIcon(key) : ReplayLinkActions.getIcon(link)));
             }
         }
 
