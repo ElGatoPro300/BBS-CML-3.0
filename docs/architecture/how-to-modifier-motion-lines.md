@@ -19,7 +19,7 @@ For several limbs with values of their own, use the limb icon in the header of t
 
 | Parameter | What it does |
 |---|---|
-| **Count** | Lines of each piece: the whole form, each body part, or each chosen limb. |
+| **Count** | Lines of each piece: the whole form, each body part, or each chosen limb. On a structure they are spread along its longest side, so a thin trunk has its own. |
 | **Length** | Times the way it came. Over 1 they go on past where the motion started. |
 | **Maximum length** | In blocks. 0 is no limit. It only makes lines shorter: for longer ones, raise *Length* or *Time window*. |
 | **Length variation** | How much shorter some are than others. At 0 all are as long as their way. |

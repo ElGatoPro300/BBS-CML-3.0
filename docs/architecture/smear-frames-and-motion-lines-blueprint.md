@@ -2203,7 +2203,7 @@ Asked for by the author: simple, as in BBSVFX, with no other modifier. In two ph
 Two reports of the user. **Lines out of the air of a structure:** it was measured as one box, and a line starts at any place of it. **One color for all:** *Average of the texture* was the average of the whole image, also for what hangs from the form.
 
 - `GeometryPiece.Part` has a `PieceMatter`: whether there is something at a point of its box, a place where there is, and the color there. With none it is full and painted as the form. The Smear does not read it, so its shapes are the same.
-- **Structures** (`StructureMatter`): a line starts in the box of a block that is seen (no air, barriers, nor blocks that are cut or not revealed yet), and `gap` counts from where it leaves the blocks. It has the color of that block, with the biome of the form.
+- **Structures** (`StructureMatter`, which block is chosen since section 61): a line starts in the box of a block that is seen (no air, barriers, nor blocks that are cut or not revealed yet), and `gap` counts from where it leaves the blocks. It has the color of that block, with the biome of the form.
 - **Limbs** (`LimbSkins#matterOf`, `PaintedFaces`): what is seen on their own faces, by how big each one is, with the texture of the bone, the one of its material, and the color of the pose. A limb where nothing is seen takes the whole image.
 - **The rest:** an item has its own, each cube of an armor or an elytra its texture and its dye (not the trim), each cube of a mob the texture of its layer, and a body part its own.
 - **An image that could not be read** was never asked for again until it was loaded again. It is tried up to 6 more times in some 30 seconds, but not one of the network, which would stop the game each time.
@@ -2769,3 +2769,30 @@ Since 57.17 the copies show what goes over the *Tolerance* of the smear. Now the
 - [ ] *Gap* from 0 up, little by little: the lines go away from the form with no jump. A player, the tree and an item.
 - [ ] Films with lines at 0: they start at the side of the form.
 - [ ] A manual direction on a still pose.
+
+## 61. The lines of a structure are spread along it ✅ (2026-12-28)
+
+**Seen by the user:** the leaves of a tree had motion lines and its trunk did not, as if solid blocks could not have them.
+
+**Cause:** they can, but every block had the same chance. The tree of the mod has 51 leaves and 3 logs, one of them under the leaves: with the usual 9 lines the part of the trunk that is seen had 0.3 of them, and none at all with 72 % of the seeds.
+
+**Now** a line chooses a place along the longest side of the structure first, and then one of the blocks that are there (`StructureMatter#getSlices`). Only the ones with a side that is seen count, and the ones with more of them more often. What covers a side is a whole block that is shown. BBSVFX has no lines on structures, but it spreads the ones of a limb along it in the same way.
+
+| With the real blocks of the tree | Before | Now |
+|---|---|---|
+| Lines of 9 on the trunk that is seen | 0.3 | 3 |
+| Seeds with none on it | 72 % | 3 % |
+
+**What changes:** the lines of a structure are in other places with the same seed, and the biggest part of it has fewer. Other forms are as they were.
+
+**Limits**
+
+- In a spin the lines of what is near the pivot are still shorter: each one follows the way of its own place.
+- A long and thin part that lies across the longest side is one slice of it, with the lines of one.
+
+**Checked outside of the game:** the tree, one log, only air, 40 loose slabs and a house of 35,100 blocks, with the blocks of the game: always a block that is there. The slices of the house take 7 to 12 ms, once for each change of what is shown of it. The 39 checks of the project pass. The drawing was only compiled.
+
+**To see in the game**
+
+- [ ] The tree of the film test3: brown lines from the trunk with *Average of the texture*.
+- [ ] A structure that is revealed little by little, with lines: the frame rate.
