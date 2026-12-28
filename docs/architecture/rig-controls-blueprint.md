@@ -65,3 +65,27 @@ With temporary fixtures, not kept:
 - [x] In game: a tail over a curve.
 - [ ] In game: the keyframes of a curve and its copies in a Trail.
 - Not in this series: blinking by itself, the mouth from the audio, targets in another actor, hiding a pupil outside the eye, and curves that stay editable when a Mine-imator project is imported.
+
+## Controls on the screen
+
+As in Mine-imator, the controls are flat dots and thin lines with one size on the screen (`ScreenMarks`), not solids of the size of the model: the old ones hid the face when the camera came near. A click takes a dot from 4 pixels around it. They are drawn only with an editor open, and not in a shadow pass or in a video. Their sizes are saved in pixels under other keys (`pixels`, `mark`, `alpha`), so the ones saved for the old marks are not read. The physics overlay keeps its solids.
+
+The panel shows what each case needs: only the target until there is one, the angle next to the pole, and no length for a limb that folds.
+
+## Checked in the game and against Mine-imator (2026-12-28)
+
+Emily, Neuro and Evil, drawn by the game and by the Rust build of Mine-imator with the same camera: at rest, in a pose with bends, and Emily with IK. The silhouettes share 98% to 99% in the 17 views; the rest is the edge of the lines. The rigs were seen in the world without shaders and with Complementary Reimagined.
+
+- **Parts hidden by the file came back.** Since `fe3f6d249`, `ModelGroup.reset` shows every bone, also the ones that a `.miobject` hides: the tail and the open mouth of Neuro. The imported bones now go back to what their file says.
+- A pose can hide a part but not show one that its file hides, so `tail_curve` does nothing to be seen until the tail is made visible in the file.
+- A turn of a pose is in the axes of the model, not in the ones of a part that is turned at rest. The project importer already converts them.
+
+### Eyelids of the imported models
+
+The eye of these models is a hole: a mask that is not seen opens the face over the iris. A preset closes the mask and the lashes, and does not put the lashes over the open eye.
+
+### Scale of the imported parts
+
+- A part is scaled along its own axes at rest, as in Mine-imator (`ModelGroup.scaleAxes`), and not along the ones of the model: the face of Neuro leans 2.5 degrees, and its lid came out of the face when the eye was squashed. The project importer solves its bones along the same axes.
+- `inherit.scale` of a `.miobject` is read (`ModelGroup.inheritsScale`): the part keeps its size when the one above is scaled, and its place still follows it.
+- Still different: with a turn and an uneven scale on the same part, Mine-imator scales after the turn, which skews the part, and a bone scales before it.

@@ -75,6 +75,7 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
     private final UIBoneDriversEditor driversEditor;
 
     private UIElement poleRow;
+    private UIElement poleAngleRow;
     private UIElement chainLengthRow;
     private UIElement weightRow;
     private UISection advancedSection;
@@ -248,6 +249,7 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         UISection settings = this.section(UIKeys.FORMS_EDITORS_MODEL_IK_SETTINGS, "ik.chain", true);
 
         this.poleRow = UI.labelRow(this.pole, this.poleTarget);
+        this.poleAngleRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODEL_IK_POLE_ANGLE, this.poleAngle);
         this.chainLengthRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODEL_IK_CHAIN_LENGTH, this.chainLength);
         this.weightRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODEL_IK_WEIGHT, this.weight);
 
@@ -257,6 +259,7 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
             this.lookEditor,
             this.curveEditor,
             this.poleRow,
+            this.poleAngleRow,
             this.chainLengthRow,
             this.chainPreview,
             this.warning,
@@ -267,7 +270,6 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
 
         this.advancedSection = this.section(UIKeys.FORMS_EDITORS_MODEL_IK_ADVANCED, "ik.advanced", false);
         this.advancedSection.fields.add(
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODEL_IK_POLE_ANGLE, this.poleAngle),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODEL_IK_SOFTNESS, this.softness),
             this.tipRotation,
             this.stretch,
@@ -525,14 +527,18 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         this.mode.setVisible(active);
         this.lookEditor.setVisible(active && mode == IKMode.LOOK);
         this.curveEditor.setVisible(active && curve);
-        this.poleRow.setVisible(active && mode != IKMode.LOOK);
-        this.chainLengthRow.setVisible(active && mode != IKMode.LOOK);
-        this.chainPreview.setVisible(active && mode != IKMode.LOOK);
+        /* An arm that folds is the limb and its end: there is no length to choose */
+        boolean folds = chainMode && formBone != null && formBone.ikBend.get() && !ModelIKBoneMarkers.bendFallsBack(model, this.form, this.selectedBone, formBone);
+
+        this.poleRow.setVisible(active && hasChain && mode != IKMode.LOOK);
+        this.poleAngleRow.setVisible(active && hasChain && poleOn && !formBone.ikPoleTarget.get().isEmpty() && mode != IKMode.LOOK);
+        this.chainLengthRow.setVisible(active && hasChain && mode != IKMode.LOOK && !folds);
+        this.chainPreview.setVisible(active && mode != IKMode.LOOK && !folds);
         this.warning.setVisible(active && curve && hasChain && ModelIKBoneMarkers.curveFallsBack(model, this.form, this.selectedBone, formBone));
         this.fit.setVisible(active && curve);
         this.bend.setVisible(active && chainMode);
-        this.weightRow.setVisible(active);
-        this.advancedSection.setVisible(active && mode != IKMode.LOOK);
+        this.weightRow.setVisible(active && hasChain);
+        this.advancedSection.setVisible(active && hasChain && mode != IKMode.LOOK);
         this.options.resize();
 
         this.target.setEnabled(canEdit);

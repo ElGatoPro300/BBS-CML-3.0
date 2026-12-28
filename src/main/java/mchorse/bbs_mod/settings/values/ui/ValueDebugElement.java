@@ -23,14 +23,15 @@ public class ValueDebugElement extends ValueGroup
     public final ValueFloat size;
     public final ValueInt shape;
 
-    public ValueDebugElement(String id, boolean visible, int color, float size, float min, float max, int shape)
+    /** @param pixels whether the size is the one on the screen; it is saved apart, as it is not a part of the model */
+    public ValueDebugElement(String id, boolean visible, int color, float size, float min, float max, int shape, boolean pixels)
     {
         super(id);
 
         this.visible = new ValueBoolean("visible", visible);
         this.color = new ValueInt("color", color).color();
-        this.size = new ValueFloat("size", size, min, max);
-        this.shape = shape < 0 ? null : new ValueInt("shape", shape, 0, SHAPES - 1);
+        this.size = new ValueFloat(pixels ? "pixels" : "size", size, min, max);
+        this.shape = shape < 0 ? null : new ValueInt(pixels ? "mark" : "shape", shape, 0, SHAPES - 1);
 
         this.add(this.visible);
         this.add(this.color);
