@@ -3700,6 +3700,14 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_FLUID_TEXTURE = L10n.lang("bbs.ui.forms.editors.fluid.texture");
 
     public static final IKey FILM_CAMERA_ALIGN = L10n.lang("bbs.ui.film.camera.align");
+    public static final IKey FILM_MARKERS_ADD = L10n.lang("bbs.ui.film.markers.add");
+    public static final IKey FILM_MARKERS_EDIT = L10n.lang("bbs.ui.film.markers.edit");
+    public static final IKey FILM_MARKERS_GO = L10n.lang("bbs.ui.film.markers.go");
+    public static final IKey FILM_MARKERS_MOVE = L10n.lang("bbs.ui.film.markers.move");
+    public static final IKey FILM_MARKERS_NAME = L10n.lang("bbs.ui.film.markers.name");
+    public static final IKey FILM_MARKERS_NEXT = L10n.lang("bbs.ui.film.markers.next");
+    public static final IKey FILM_MARKERS_PREVIOUS = L10n.lang("bbs.ui.film.markers.previous");
+    public static final IKey FILM_MARKERS_REMOVE = L10n.lang("bbs.ui.film.markers.remove");
     public static final IKey FILM_VIEW_CAMERA = L10n.lang("bbs.ui.film.view.camera");
     public static final IKey FILM_VIEW_FRAME = L10n.lang("bbs.ui.film.view.frame");
     public static final IKey FILM_VIEW_ORTHOGRAPHIC = L10n.lang("bbs.ui.film.view.orthographic");

@@ -121,6 +121,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [mineimator-project-import-blueprint.md](mineimator-project-import-blueprint.md) | Import of Mine-imator projects (`.miproject`) as a new film (proposed): axes, single rotation, Steve and Alex, parity of the bends, phases MI0 to MI7 and open questions |
 | [mineimator-parity-blueprint.md](mineimator-parity-blueprint.md) | What the import of a MICB project still loses and the phases to get it (MI8 to MI14 written): full report, sky, camera effects, surfaces, particles, motion, MI8 to MI14 |
 | [mineimator-irl-lights-blueprint.md](mineimator-irl-lights-blueprint.md) | Mine-imator lights through the IRL CAL addon: API for imported lights, IRL CAL without mixins into BBS, fade and cone of Mine-imator, phases L1 to L5 |
+| [scene-tools-blueprint.md](scene-tools-blueprint.md) | Markers, paths that actors follow, links between actors and motion from sound (proposed): phases ST1 to ST6 and open questions |
 | [rig-controls-blueprint.md](rig-controls-blueprint.md) | Controls to pose a model with: bones that look at a target, that copy another one, and chains over a curve; their order, the bones made for them, limits and what is left to see in the game |
 | [film-project-completeness-blueprint.md](film-project-completeness-blueprint.md) | Completing the `.bbsproject` (written, not played): structures, fonts, models in keyframes and texture companions, and what still does not travel |
 

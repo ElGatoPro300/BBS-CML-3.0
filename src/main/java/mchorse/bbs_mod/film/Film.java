@@ -3,6 +3,7 @@ package mchorse.bbs_mod.film;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.groups.ReplayCategoryMigration;
+import mchorse.bbs_mod.film.markers.FilmMarkers;
 import mchorse.bbs_mod.film.replays.Inventory;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.Replays;
@@ -87,6 +88,9 @@ public class Film extends ValueGroup
         }
     };
 
+    /** The notes on the timeline; written only when there are markers. */
+    public final FilmMarkers markers = new FilmMarkers("markers");
+
     public Film()
     {
         super("");
@@ -117,12 +121,14 @@ public class Film extends ValueGroup
         this.add(this.timeSpentActive);
         this.add(this.contributors);
         this.add(this.views);
+        this.add(this.markers);
     }
 
     @Override
     public void fromData(BaseType data)
     {
         this.globalVariables.clearIfAbsent(data);
+        this.markers.clearIfAbsent(data);
 
         super.fromData(data);
 
@@ -132,6 +138,11 @@ public class Film extends ValueGroup
     @Override
     protected boolean canPersist(BaseValue value)
     {
+        if (value == this.markers && this.markers.getList().isEmpty())
+        {
+            return false;
+        }
+
         return VariableTracks.persists(value) && (value != this.worldExport || this.worldExport.isCustomized()) && super.canPersist(value);
     }
 
