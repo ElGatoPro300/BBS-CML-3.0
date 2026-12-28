@@ -3,6 +3,7 @@ package mchorse.bbs_mod.film.converter.io.mineimator;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorNode;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPlacement;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPlaces;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProject;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorRecording;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorValue;
@@ -47,7 +48,7 @@ final class MineimatorFollower
     private MineimatorRecording progress;
     /** Where the actor is before it takes anything, in blocks. */
     private final MineimatorRecording[] base = new MineimatorRecording[3];
-    private final MineimatorRecording left;
+    private final MineimatorPlaces left;
     private Boolean better;
 
     /** @return {@code null} when the object follows nothing, or not all the time the same way */
@@ -81,7 +82,7 @@ final class MineimatorFollower
     private MineimatorFollower(MineimatorHost host)
     {
         this.host = host;
-        this.left = MineimatorRecording.ofFollowed(host.node);
+        this.left = MineimatorPlaces.ofFollowed(host.node);
 
         for (int i = 0; i < 3; i++)
         {
@@ -163,7 +164,7 @@ final class MineimatorFollower
 
     void record()
     {
-        if (this.left.getLast() == null)
+        if (this.left.isEmpty())
         {
             this.start();
         }
@@ -183,7 +184,7 @@ final class MineimatorFollower
             this.progress.add(progress);
         }
 
-        this.left.addPlace(followed.invert().mul(place));
+        this.left.add(followed.invert().mul(place));
     }
 
     private Vector3d getStart(Matrix4d place)
@@ -235,7 +236,7 @@ final class MineimatorFollower
     {
         if (this.better == null)
         {
-            int count = Math.max(this.left.getKeys().size(), this.progress == null ? 1 : this.progress.getKeys().size());
+            int count = Math.max(this.left.getCount(), this.progress == null ? 1 : this.progress.getKeys().size());
 
             for (int i = 0; this.curve == null && i < 3; i++)
             {
@@ -244,14 +245,14 @@ final class MineimatorFollower
                 count = Math.max(count, moves);
             }
 
-            this.better = count <= this.host.place.getKeys().size();
+            this.better = count <= this.host.place.getCount();
         }
 
         return this.better;
     }
 
     /** Where the form is from the actor. */
-    MineimatorRecording getPlace()
+    MineimatorPlaces getPlace()
     {
         return this.left;
     }
@@ -270,7 +271,7 @@ final class MineimatorFollower
     void write(Film film, MineimatorProject project, Map<MineimatorHost, Replay> replays, Vector3d origin)
     {
         Replay replay = replays.get(this.host);
-        Form form = this.host.form;
+        Form form = this.host.getOuterForm();
 
         if (this.curve != null)
         {

@@ -14,6 +14,7 @@ import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorLosses;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorNode;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPivots;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPlacement;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPlaces;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProject;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProjectReader;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorScene;
@@ -141,6 +142,7 @@ public final class MineimatorImportCheck
             .replace("\"BEND_ANGLE_X\":90", "\"BEND_ANGLE_X\":0").replace("\"BEND_ANGLE_X\":-40", "\"BEND_ANGLE_X\":0")
             .replace("\"inherit\":{\"rotation\":false},", "").replace("\"ROT_Z\":25", "\"ROT_Z\":0"), "file"), true);
         checkOwnScale();
+        checkSkew(MineimatorProjectReader.read(PROJECT, "file"));
         checkDaylight();
         checkLosses();
         checkFrames();
@@ -404,6 +406,39 @@ public final class MineimatorImportCheck
                 require(near(columns[i / 3].get(i % 3), Double.parseDouble(words[i + 2]), 0.001D), "Frame " + words[0] + " of " + words[1] + ": " + matrix);
             }
         }
+    }
+
+    /** What is stretched after a turn is a turn inside of a transform, and it goes on from one frame to the next. */
+    private static void checkSkew(MineimatorProject project)
+    {
+        MineimatorPlaces places = MineimatorPlaces.of(new MineimatorScene(project, Map.of(), Map.of()).getNodes().get(0));
+        double[] last = null;
+
+        for (int i = 0; i < 48; i++)
+        {
+            Matrix4d skewed = new Matrix4d().translation(i, 2D, 3D).rotateY(i * 0.05D).scale(0.3D, 1.8D, 0.3D).rotateZYX(0.4D, i * 0.1D, 0.5D);
+
+            places.add(skewed);
+
+            double[] around = places.getAround().getLast();
+            double[] inside = places.getInside().getLast();
+
+            require(createPlace(around).mul(createPlace(inside)).equals(skewed, 0.0001D), "A skewed place at " + i);
+
+            for (int j = 6; last != null && j < 9; j++)
+            {
+                require(near(around[j], last[j], 0.0001D), "The axes it is stretched along change at " + i);
+            }
+
+            last = around;
+        }
+
+        require(!places.isStraight(), "A skewed place is noticed");
+    }
+
+    private static Matrix4d createPlace(double[] value)
+    {
+        return new Matrix4d().translation(value[0], value[1], value[2]).rotateZYX(value[5], value[4], value[3]).scale(value[6], value[7], value[8]);
     }
 
     /** The bones of the model, with the pose that comes out of the project, are where the parts are. */

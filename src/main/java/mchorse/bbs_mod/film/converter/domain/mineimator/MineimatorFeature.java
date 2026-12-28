@@ -46,8 +46,8 @@ public enum MineimatorFeature
         "BG_AMBIENT_COLOR*", "BG_NIGHT_COLOR*", "BG_GRASS_COLOR*", "BG_FOLIAGE_COLOR*", "BG_DRY_FOLIAGE_COLOR*", "BG_WATER_COLOR*", "BG_LEAVES_*"
     ),
     SUN_AND_MOON(Group.BACKGROUND,
-        "!sunlight_strength=1", "!sky_sun_angle=0", "!sky_sun_scale=1", "!sky_sun_tex=default", "!sky_moon_angle=0", "!sky_moon_scale=1", "!sky_moon_tex=default",
-        "BG_SUNLIGHT_STRENGTH*", "BG_SUNLIGHT_VOLUME_STRENGTH*", "BG_SUNLIGHT_ANGLE*", "BG_SKY_SUN_*", "BG_SKY_MOON_*"
+        "!sunlight_strength=1", "!sky_sun_tex=default", "!sky_moon_tex=default",
+        "BG_SUNLIGHT_STRENGTH*", "BG_SUNLIGHT_VOLUME_STRENGTH*", "BG_SUNLIGHT_ANGLE*"
     ),
     VOLUME_FOG(Group.BACKGROUND, "!fog_object_color_custom=0", "!scene_density=0", "BG_FOG_CUSTOM_OBJECT_COLOR*", "BG_FOG_OBJECT_COLOR*", "BG_VOLUME_*"),
     CLOUDS_SHAPE(Group.BACKGROUND, "!sky_clouds_mode=normal", "!sky_clouds_size=1536", "!sky_clouds_thickness=64", "!sky_clouds_tex=default"),

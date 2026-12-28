@@ -252,7 +252,7 @@ Changes to the core that it needed:
 
 Checked by building the real films without the game and comparing the posed bones with the scene at every frame: 6 real projects, worst 0.1 px; 16 random animated ones, worst 0.35 px. **Not checked in game.**
 
-A parent that is stretched along one axis skews what turns inside of it. A bone cannot say that: it is approximate, and the report names it.
+A parent that is stretched along one axis skews what turns inside of it. A bone cannot say that: it is approximate, and the report names it. What is written is the turn and the scale that are the closest to it. A whole object can be exact: `MineimatorPlaces` splits its place in a transform and a turn inside of it, and the object becomes a body part of an empty form (`MineimatorHost.wrap`).
 
 ### MI4: what was written
 

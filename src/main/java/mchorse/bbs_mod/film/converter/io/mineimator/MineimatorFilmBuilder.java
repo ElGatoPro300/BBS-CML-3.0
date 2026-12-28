@@ -116,6 +116,7 @@ public final class MineimatorFilmBuilder
         }
 
         this.hosts.values().forEach(MineimatorHost::choose);
+        this.hosts.values().forEach(MineimatorHost::wrap);
 
         for (MineimatorHost host : this.hosts.values())
         {
@@ -347,7 +348,7 @@ public final class MineimatorFilmBuilder
         replay.label.set(this.getName(host.node));
         /* Nothing in a project has a round shadow */
         replay.shadow.set(false);
-        replay.form.set(host.form);
+        replay.form.set(host.getOuterForm());
         replay.keyframes.x.insert(0F, this.origin.x + host.start.x);
         replay.keyframes.y.insert(0F, this.origin.y + host.start.y);
         replay.keyframes.z.insert(0F, this.origin.z + host.start.z);
@@ -432,16 +433,24 @@ public final class MineimatorFilmBuilder
             part.hole.set(host.isHole());
         }
 
-        this.write(replay, form.transform, host.getPlaceRecording(), MineimatorTracks::createTransform);
+        if (host.isWrapped())
+        {
+            this.write(replay, host.getOuterForm().transform, host.getPlaces().getAround(), MineimatorTracks::createTransform);
+            this.write(replay, form.transform, host.getPlaces().getInside(), MineimatorTracks::createTransform);
+        }
+        else
+        {
+            this.write(replay, form.transform, host.getPlaces().getWhole(), MineimatorTracks::createTransform);
+        }
 
         if (host.follower != null && host.follower.getProgress() != null)
         {
-            this.write(replay, form.pathProgress, host.follower.getProgress(), (value) -> (float) value[0]);
+            this.write(replay, host.getOuterForm().pathProgress, host.follower.getProgress(), (value) -> (float) value[0]);
         }
 
         if (host.beat != null)
         {
-            host.beat.write(form);
+            host.beat.write(host.getOuterForm());
         }
 
         this.write(replay, form.visible, host.visible, (value) -> value[0] > 0D);
@@ -470,7 +479,7 @@ public final class MineimatorFilmBuilder
             host.colors.write(replay, form);
         }
 
-        if (!host.straight || host.skeleton != null && !host.skeleton.isStraight())
+        if (host.isApproximate())
         {
             this.report.add(MineimatorReport.Reason.SKEWED, this.getName(host.node));
         }

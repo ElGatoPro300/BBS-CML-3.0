@@ -3,11 +3,14 @@ package mchorse.bbs_mod.film.converter.io.mineimator;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorMotion;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorNode;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPlacement;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPlaces;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProjectReader;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorRecording;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorScene;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorSkeleton;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorWind;
+import mchorse.bbs_mod.forms.forms.AnchorForm;
+import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 
@@ -33,7 +36,7 @@ final class MineimatorHost
     /** The bone of the holder it hangs from, or {@code null}. */
     final MineimatorSkeleton.Bone bone;
 
-    final MineimatorRecording place;
+    final MineimatorPlaces place;
     final MineimatorRecording visible;
     final MineimatorRecording tint;
     final List<MineimatorTrack<?>> tracks;
@@ -50,7 +53,8 @@ final class MineimatorHost
 
     /** Where its replay is, in blocks. */
     final Vector3d start = new Vector3d();
-    boolean straight = true;
+    /** The form around the one of a skewed object, which has everything but its last turn, or {@code null}. */
+    private AnchorForm shell;
     private final Vector3d offset;
     private final double scale;
     private final MineimatorMotion motion;
@@ -78,7 +82,7 @@ final class MineimatorHost
         this.holder = holder;
         this.bone = bone;
         this.colors = colors;
-        this.place = MineimatorRecording.ofPlace(node);
+        this.place = MineimatorPlaces.of(node);
         this.visible = MineimatorRecording.ofChoice(node);
         this.tint = MineimatorRecording.ofTint(node);
 
@@ -100,7 +104,7 @@ final class MineimatorHost
     }
 
     /** The recording that is used: the one of what is left of what it follows, or of what a sound does, when it takes less. */
-    MineimatorRecording getPlaceRecording()
+    MineimatorPlaces getPlaces()
     {
         return this.follower != null ? this.follower.getPlace() : this.beat != null ? this.beat.getPlace() : this.place;
     }
@@ -110,6 +114,45 @@ final class MineimatorHost
     {
         this.follower = this.follower != null && this.follower.isBetter() ? this.follower : null;
         this.beat = this.follower == null && this.beat != null && this.beat.isBetter() ? this.beat : null;
+    }
+
+    /** Puts the form of a skewed object inside of another one. A hole has to hang from what it opens. */
+    void wrap()
+    {
+        if (this.getPlaces().isStraight() || this.isHole())
+        {
+            return;
+        }
+
+        this.shell = new AnchorForm();
+        this.shell.name.set(this.form.name.get());
+
+        if (this.form.getParent() instanceof BodyPart part)
+        {
+            part.setForm(this.shell);
+        }
+
+        BodyPart inside = new BodyPart("");
+
+        inside.setForm(this.form);
+        this.shell.parts.addBodyPart(inside);
+    }
+
+    boolean isWrapped()
+    {
+        return this.shell != null;
+    }
+
+    /** The form that is in the replay or hangs from the holder. */
+    Form getOuterForm()
+    {
+        return this.shell == null ? this.form : this.shell;
+    }
+
+    /** Whether something of where it is could not be said. */
+    boolean isApproximate()
+    {
+        return !this.getPlaces().isStraight() && this.shell == null || this.skeleton != null && !this.skeleton.isStraight();
     }
 
     /** What the wind moves the form, but not what hangs from it. */
@@ -166,7 +209,7 @@ final class MineimatorHost
             this.beat.record(place);
         }
 
-        this.straight &= this.place.addPlace(place);
+        this.place.add(place);
         this.bent |= this.curve == null && this.node.isTubeMoved();
         /* The parts of a model are hidden one by one, and what is not a model has only itself to hide */
         this.visible.add((this.skeleton == null ? this.node.isShown() : this.skeleton.isVisible()) ? 1D : 0D);

@@ -2,7 +2,7 @@ package mchorse.bbs_mod.film.converter.io.mineimator;
 
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorNode;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPlacement;
-import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorRecording;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPlaces;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorTimeline;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorValue;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -30,7 +30,7 @@ final class MineimatorBeat
     private final Vector3d move;
     private final Vector3d turn;
     private final Vector3d size;
-    private final MineimatorRecording still;
+    private final MineimatorPlaces still;
 
     /** @param sounds the only file that an object with sounds plays, or {@code null}. Without modifiers there is nothing to do it here */
     static MineimatorBeat create(MineimatorHost host, Function<MineimatorTimeline, Link> sounds)
@@ -64,7 +64,7 @@ final class MineimatorBeat
         this.move = move;
         this.turn = turn;
         this.size = size;
-        this.still = MineimatorRecording.ofPlace(host.node);
+        this.still = MineimatorPlaces.of(host.node);
     }
 
     /** @param place where the form is from its actor, in blocks */
@@ -81,16 +81,16 @@ final class MineimatorBeat
         Vector3d grown = beat.getScale(new Vector3d());
 
         beat.scale(1D / grown.x, 1D / grown.y, 1D / grown.z);
-        this.still.addPlace(turned.mul(beat.invert()).scale(scale.div(grown)));
+        this.still.add(turned.mul(beat.invert()).scale(scale.div(grown)));
     }
 
     /** Whether it saves at least half of the keyframes: a turn and a size of one axis at once skew it, which no modifier does. */
     boolean isBetter()
     {
-        return this.still.getKeys().size() * 2 <= this.host.place.getKeys().size();
+        return this.still.getCount() * 2 <= this.host.place.getCount();
     }
 
-    MineimatorRecording getPlace()
+    MineimatorPlaces getPlace()
     {
         return this.still;
     }

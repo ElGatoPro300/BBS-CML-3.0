@@ -35,6 +35,10 @@ final class MineimatorSky
     private static final double TIME = 0.02D;
     private static final double TURN = 0.3D;
     private static final double LENGTH = 0.05D;
+    private static final double SIZE = 0.01D;
+    /** How big the sun and the moon of a project are next to the ones of the game. */
+    private static final double SUN = 0.587D;
+    private static final double MOON = 0.881D;
     private static final double DRIFT = 0.2D;
     private static final double BLOCK = 16D;
     /** The distance of a fog that nobody sees. */
@@ -72,6 +76,7 @@ final class MineimatorSky
         this.addNumber(SkyCurves.FOG_DISTANCE, LENGTH, FOG_DISTANCE, () -> this.isOn(MineimatorValue.BG_FOG_SHOW) ? this.get(MineimatorValue.BG_FOG_DISTANCE) / BLOCK : FAR);
         this.addNumber(SkyCurves.FOG_SIZE, LENGTH, FOG_SIZE, () -> this.get(MineimatorValue.BG_FOG_SIZE) / BLOCK);
         this.addClouds();
+        this.addSunAndMoon();
         this.addPicture();
     }
 
@@ -83,6 +88,28 @@ final class MineimatorSky
             case "sphere" -> SkyCurves.Shape.SPHERE;
             default -> SkyCurves.Shape.FLAT;
         };
+    }
+
+    private void addSunAndMoon()
+    {
+        double phase = this.get(MineimatorValue.BG_SKY_MOON_PHASE);
+
+        this.addNumber(SkyCurves.SUN_SIZE, SIZE, 1D, () -> SUN * this.get(MineimatorValue.BG_SKY_SUN_SCALE));
+        this.addNumber(SkyCurves.SUN_ANGLE, TURN, 0D, () -> this.get(MineimatorValue.BG_SKY_SUN_ANGLE));
+        this.addOpacity(SkyCurves.SUN_COLOR, 0D);
+        this.addNumber(SkyCurves.MOON_SIZE, SIZE, 1D, () -> MOON * this.get(MineimatorValue.BG_SKY_MOON_SCALE));
+        this.addNumber(SkyCurves.MOON_ANGLE, TURN, 0D, () -> this.get(MineimatorValue.BG_SKY_MOON_ANGLE));
+        this.addOpacity(SkyCurves.MOON_COLOR, 180D);
+        /* The clock already has the phase of the start */
+        this.curves.add(new Curve(SkyCurves.MOON_PHASE, this.getNode() == null ? null : MineimatorRecording.ofChoice(this.getNode()),
+            new double[] {phase}, () -> new double[] {this.get(MineimatorValue.BG_SKY_MOON_PHASE)}, (value) -> value[0]));
+    }
+
+    /** @param side how far from the sun it is, in degrees */
+    private void addOpacity(String id, double side)
+    {
+        this.curves.add(new Curve(id, this.getNode() == null ? null : MineimatorRecording.ofTint(this.getNode()), new double[] {1D, 1D, 1D, 1D},
+            () -> new double[] {1D, 1D, 1D, MineimatorDaylight.getOpacity(this.get(MineimatorValue.BG_SKY_TIME) + side)}, (numbers) -> MineimatorTracks.createColor(numbers, 0)));
     }
 
     private void addClouds()
@@ -170,7 +197,7 @@ final class MineimatorSky
 
         if (this.frames == 0)
         {
-            this.delay = MineimatorDaylight.getMoonDelay(this.getTicks(), (int) MineimatorProjectReader.number(this.project.background(), "sky_moon_phase", 0D));
+            this.delay = MineimatorDaylight.getMoonDelay(this.getTicks(), (int) this.get(MineimatorValue.BG_SKY_MOON_PHASE));
         }
 
         this.curves.forEach(Curve::record);

@@ -134,7 +134,8 @@ How it ended:
 - **The ground is an object and not a curve.** That way it has light and shadows with a shader pack. The grass of a new project is not written, as here there is a world. Told as lost: its own texture and its keyframes.
 - **The fog is red towards a low sun.** That is recorded with the camera that is seen, so another camera sees the same red. The game adds its own orange glow around the sun.
 - **The clouds move to the west**, as in the game. In MICB they move to the north.
-- Told as lost: colors of the sunlight and the biome, size of the sun and the moon, volumetric fog, and shape and picture of the clouds.
+- **The sun and the moon** have curves to show them or not, and for their size, color (its opacity too), angle and phase. The ones of a project are smaller than the ones of the game (0.587 and 0.881 times) and fade under the horizon. Shader packs that draw their own do not see these curves; Complementary takes all but the opacity, and hides a sun with a strong color.
+- Told as lost: colors of the sunlight and the biome, pictures of the sun and the moon, volumetric fog, and shape and picture of the clouds.
 - With a shader pack, the picture is not drawn, and the rest is only seen if the pack asks the game for it. **Not looked at.** IRL CAL does not touch the sky.
 
 ### ✅ MI14 — New camera effects and `.miframes`
