@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.ik.BoneIKIO;
+import mchorse.bbs_mod.cubic.ik.IKBones;
 import mchorse.bbs_mod.cubic.ik.IKControl;
 import mchorse.bbs_mod.cubic.ik.JointDoF;
 import mchorse.bbs_mod.cubic.ik.ModelIKRuntime;
@@ -35,6 +36,9 @@ import java.util.function.Predicate;
 
 public class UIModelIKFormPanel extends UIBoneListFormPanel
 {
+    /** The limb and its end. */
+    private static final int BEND_LENGTH = 2;
+
     public UIToggle debug;
     public UIToggle enabled;
     public UIBonePicker target;
@@ -49,6 +53,7 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
     public UIToggle stretch;
     public UIToggle squash;
     public UIToggle classic;
+    public UIToggle bend;
 
     private final UIJointDoFEditor jointEditor;
 
@@ -174,6 +179,14 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         });
         this.classic.tooltip(UIKeys.FORMS_EDITORS_MODEL_IK_CLASSIC_TOOLTIP);
 
+        this.bend = new UIToggle(UIKeys.FORMS_EDITORS_MODEL_IK_BEND, (b) ->
+        {
+            this.editBone((bone) -> this.setBend(bone, b.getValue()));
+            this.updateFields();
+        });
+        this.bend.tooltip(UIKeys.FORMS_EDITORS_MODEL_IK_BEND_TOOLTIP);
+
+        this.resetBone(this.bend, (bone) -> bone.ikBend);
         this.resetBone(this.tipRotation, (bone) -> bone.ikTipRotation);
         this.resetBone(this.stretch, (bone) -> bone.ikStretch);
         this.resetBone(this.squash, (bone) -> bone.ikSquash);
@@ -193,6 +206,7 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
             this.poleRow,
             this.chainLengthRow,
             this.chainPreview,
+            this.bend,
             this.weightRow
         );
 
@@ -251,6 +265,7 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         this.stretch.setEnabled(enabled);
         this.squash.setEnabled(enabled);
         this.classic.setEnabled(enabled);
+        this.bend.setEnabled(enabled);
         this.jointEditor.setControlsEnabled(enabled);
     }
 
@@ -307,6 +322,33 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         });
     }
 
+    /** Turning it on also fills in what the chain lacks: the limb alone, and the controller and the pole that go with it. */
+    private void setBend(FormBone bone, boolean bend)
+    {
+        IModel model = this.modelInstance == null ? null : this.modelInstance.model;
+
+        bone.ikBend.set(bend);
+
+        if (!bend || model == null || !ModelIKRuntime.isBendShape(model, this.selectedBone, BEND_LENGTH))
+        {
+            return;
+        }
+
+        String limb = model.getParentGroupKey(this.selectedBone);
+
+        bone.ikChainLength.set(BEND_LENGTH);
+
+        if (!bone.hasChain() && model.getAllGroupKeys().contains(IKBones.getController(limb)))
+        {
+            bone.ikTarget.set(IKBones.getController(limb));
+
+            if (bone.ikPoleTarget.get().isEmpty() && model.getAllGroupKeys().contains(IKBones.getPole(limb)))
+            {
+                bone.ikPoleTarget.set(IKBones.getPole(limb));
+            }
+        }
+    }
+
     private void updateMarkers()
     {
         IModel model = this.modelInstance == null ? null : this.modelInstance.model;
@@ -357,6 +399,13 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
             && ModelIKBoneMarkers.classicFallsBack(model, this.form, this.selectedBone, formBone);
 
         this.classic.label = classicFallsBack ? UIKeys.FORMS_EDITORS_MODEL_IK_CLASSIC_FALLBACK : UIKeys.FORMS_EDITORS_MODEL_IK_CLASSIC;
+
+        boolean bend = formBone != null && formBone.ikBend.get();
+
+        this.bend.setValue(bend);
+        this.bend.label = bend && ModelIKBoneMarkers.bendFallsBack(model, this.form, this.selectedBone, formBone)
+            ? UIKeys.FORMS_EDITORS_MODEL_IK_BEND_FALLBACK
+            : UIKeys.FORMS_EDITORS_MODEL_IK_BEND;
         this.enabled.setEnabled(canEditJoint);
         this.enabled.setValue(active);
 
@@ -366,6 +415,7 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         this.poleRow.setVisible(active);
         this.chainLengthRow.setVisible(active);
         this.chainPreview.setVisible(active);
+        this.bend.setVisible(active);
         this.weightRow.setVisible(active);
         this.advancedSection.setVisible(active);
         this.options.resize();
@@ -377,10 +427,12 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         this.poleAngle.setEnabled(canEdit && poleOn);
         this.softness.setEnabled(canEdit);
         this.weight.setEnabled(canEdit);
-        this.tipRotation.setEnabled(canEdit);
-        this.stretch.setEnabled(canEdit);
-        this.squash.setEnabled(canEdit);
-        this.classic.setEnabled(canEdit);
+        this.bend.setEnabled(canEdit);
+        /* The solver of the joint inside the limb has none of these */
+        this.tipRotation.setEnabled(canEdit && !bend);
+        this.stretch.setEnabled(canEdit && !bend);
+        this.squash.setEnabled(canEdit && !bend);
+        this.classic.setEnabled(canEdit && !bend);
     }
 
     private String chainPreviewText(int chainLength)

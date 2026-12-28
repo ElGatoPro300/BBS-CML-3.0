@@ -89,7 +89,7 @@ public final class ModelIKDebug
                 continue;
             }
 
-            drawChain(stack, frames, chain, selectedTip, config, unit);
+            drawChain(stack, model, frames, chain, selectedTip, config, unit);
         }
 
         stack.pop();
@@ -215,7 +215,7 @@ public final class ModelIKDebug
         stencilMap.addPicking(form, bone);
     }
 
-    private static void drawChain(MatrixStack stack, Map<String, PivotFrame> frames, ModelIKCache.CompiledChain chain, String selectedTip, ValueIKDebug config, float unit)
+    private static void drawChain(MatrixStack stack, IModel model, Map<String, PivotFrame> frames, ModelIKCache.CompiledChain chain, String selectedTip, ValueIKDebug config, float unit)
     {
         List<String> ids = chain.chainRootToEffector();
         int n = ids.size();
@@ -237,6 +237,14 @@ public final class ModelIKDebug
             }
 
             pts.add(p);
+        }
+
+        Vector3f elbow = chain.bend() ? BendLimbApplier.getJoint(model, ids, frames) : null;
+
+        if (elbow != null)
+        {
+            pts.add(1, elbow);
+            n += 1;
         }
 
         Vector3f target = position(frames, chain.target());

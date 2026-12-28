@@ -94,6 +94,17 @@ public final class ModelIKRuntime
         return size == 3;
     }
 
+    /** Whether a chain is a limb with a joint inside and its end, so the joint can be solved. */
+    public static boolean isBendShape(IModel model, String tip, int chainLength)
+    {
+        if (model == null || tip == null || tip.isEmpty())
+        {
+            return false;
+        }
+
+        return BendLimbApplier.getLimb(model, ModelIKCache.chainIdsFor(model, tip, chainLength)) != null;
+    }
+
     public static List<String> chainBones(IModel model, String tip, int chainLength)
     {
         if (model == null || tip == null || tip.isEmpty())

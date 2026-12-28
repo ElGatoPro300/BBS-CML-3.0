@@ -28,6 +28,8 @@ public class FormBone extends ValueGroup
     public final ValueBoolean ikStretch = new ValueBoolean("ik_stretch", false);
     public final ValueBoolean ikSquash = new ValueBoolean("ik_squash", false);
     public final ValueBoolean ikClassic = new ValueBoolean("ik_classic", false);
+    /** The chain folds the joint inside its limb (an elbow or a knee of one bone). */
+    public final ValueBoolean ikBend = new ValueBoolean("ik_bend", false);
     public final ValueBoneIK ik = new ValueBoneIK("ik", new IKControl());
 
     /** The bone's joint freedom for any IK chain that solves through it (locks, limits, stiffness). */
@@ -61,6 +63,7 @@ public class FormBone extends ValueGroup
         this.ikStretch.invisible();
         this.ikSquash.invisible();
         this.ikClassic.invisible();
+        this.ikBend.invisible();
         this.ik.invisible();
         this.joint.invisible();
         this.constraints.invisible();
@@ -82,6 +85,7 @@ public class FormBone extends ValueGroup
         this.add(this.ikStretch);
         this.add(this.ikSquash);
         this.add(this.ikClassic);
+        this.add(this.ikBend);
         this.add(this.ik);
         this.add(this.joint);
         this.add(this.constraints);
@@ -117,6 +121,7 @@ public class FormBone extends ValueGroup
             && !this.ikStretch.get()
             && !this.ikSquash.get()
             && !this.ikClassic.get()
+            && !this.ikBend.get()
             && this.ik.get().isDefault()
             && this.joint.get().isFree()
             && this.constraints.getOriginalValue().isDefault()

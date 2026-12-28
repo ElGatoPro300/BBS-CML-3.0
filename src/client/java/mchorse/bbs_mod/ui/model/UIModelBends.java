@@ -90,7 +90,13 @@ final class UIModelBends
         this.createFields();
         this.fill();
 
+        UIToggle ikBones = new UIToggle(UIKeys.MODELS_BENDS_IK_BONES, (b) -> this.panel.change(() -> settings.ikBones.set(b.getValue())));
+
+        ikBones.setValue(settings.ikBones.get());
+        ikBones.tooltip(UIKeys.MODELS_BENDS_IK_BONES_TOOLTIP);
+
         return new UISection(UIKeys.MODELS_BENDS,
+            ikBones,
             bones,
             this.enabled,
             UI.label(UIKeys.MODELS_BENDS_AXIS), this.axis, this.positive,

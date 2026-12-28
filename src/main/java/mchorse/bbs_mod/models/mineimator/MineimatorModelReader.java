@@ -232,7 +232,8 @@ public final class MineimatorModelReader
         public void initialize()
         {
             super.initialize();
-            this.renderOrder = this.getOrderedGroups().stream().sorted(Comparator
+            /* The bones added after reading (the ones for the IK) draw nothing */
+            this.renderOrder = this.getOrderedGroups().stream().filter((group) -> group instanceof ImportedGroup).sorted(Comparator
                 .comparingDouble((ModelGroup group) -> ((ImportedGroup) group).depth)
                 .thenComparingDouble(group -> ((ImportedGroup) group).drawOrder)).toList();
         }

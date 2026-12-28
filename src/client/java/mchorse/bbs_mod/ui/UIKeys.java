@@ -1598,6 +1598,9 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODEL_IK_CLASSIC = L10n.lang("bbs.ui.forms.editors.model.ik.classic");
     public static final IKey FORMS_EDITORS_MODEL_IK_CLASSIC_FALLBACK = L10n.lang("bbs.ui.forms.editors.model.ik.classic_fallback");
     public static final IKey FORMS_EDITORS_MODEL_IK_CLASSIC_TOOLTIP = L10n.lang("bbs.ui.forms.editors.model.ik.classic_tooltip");
+    public static final IKey FORMS_EDITORS_MODEL_IK_BEND = L10n.lang("bbs.ui.forms.editors.model.ik.bend");
+    public static final IKey FORMS_EDITORS_MODEL_IK_BEND_FALLBACK = L10n.lang("bbs.ui.forms.editors.model.ik.bend_fallback");
+    public static final IKey FORMS_EDITORS_MODEL_IK_BEND_TOOLTIP = L10n.lang("bbs.ui.forms.editors.model.ik.bend_tooltip");
     public static final IKey FORMS_EDITORS_MODEL_IK_CYCLE = L10n.lang("bbs.ui.forms.editors.model.ik.cycle");
     public static final IKey FORMS_EDITORS_MODEL_IK_POLE_CYCLE = L10n.lang("bbs.ui.forms.editors.model.ik.pole_cycle");
     public static final IKey FORMS_EDITORS_MODEL_CONSTRAINTS_TITLE = L10n.lang("bbs.ui.forms.editors.model.constraints.title");
@@ -2496,6 +2499,8 @@ public class UIKeys
     public static final IKey MODELS_BENDS_TEST_TOOLTIP = L10n.lang("bbs.ui.models.bends.test_tooltip");
     public static final IKey MODELS_BENDS_FOLLOW = L10n.lang("bbs.ui.models.bends.follow");
     public static final IKey MODELS_BENDS_FOLLOW_TOOLTIP = L10n.lang("bbs.ui.models.bends.follow_tooltip");
+    public static final IKey MODELS_BENDS_IK_BONES = L10n.lang("bbs.ui.models.bends.ik_bones");
+    public static final IKey MODELS_BENDS_IK_BONES_TOOLTIP = L10n.lang("bbs.ui.models.bends.ik_bones_tooltip");
     public static final IKey MODELS_HIDDEN_BONES = L10n.lang("bbs.ui.models.hidden_bones");
     public static final IKey MODELS_HIDDEN_BONES_TOOLTIP = L10n.lang("bbs.ui.models.hidden_bones_tooltip");
     public static final IKey MODELS_HIDDEN_BONES_HIDE_ALL = L10n.lang("bbs.ui.models.hidden_bones.hide_all");

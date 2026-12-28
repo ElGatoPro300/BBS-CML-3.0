@@ -132,6 +132,22 @@ public final class ModelIKBoneMarkers
             return true;
         }
 
+        return sharesBones(model, form, selectedBone, formBone);
+    }
+
+    /** Whether the joint inside the limb cannot be solved: the chain is not a limb with a joint and its end, or another one takes its bones. */
+    public static boolean bendFallsBack(IModel model, ModelForm form, String selectedBone, FormBone formBone)
+    {
+        if (model == null || form == null || formBone == null)
+        {
+            return false;
+        }
+
+        return !ModelIKRuntime.isBendShape(model, selectedBone, formBone.ikChainLength.get()) || sharesBones(model, form, selectedBone, formBone);
+    }
+
+    private static boolean sharesBones(IModel model, ModelForm form, String selectedBone, FormBone formBone)
+    {
         List<String> mine = ModelIKRuntime.chainBones(model, selectedBone, formBone.ikChainLength.get());
 
         for (BaseValue value : form.bones.getAll())

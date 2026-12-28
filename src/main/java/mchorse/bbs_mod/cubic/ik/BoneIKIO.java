@@ -74,6 +74,7 @@ public final class BoneIKIO
             bone.ikStretch.set(entry.getBool("stretch", false));
             bone.ikSquash.set(entry.getBool("squash", false));
             bone.ikClassic.set(entry.getBool("classic", defaultClassic));
+            bone.ikBend.set(entry.getBool("bend", false));
 
             IKControl control = new IKControl();
 
@@ -180,6 +181,11 @@ public final class BoneIKIO
                     entry.putBool("classic", true);
                 }
 
+                if (bone.ikBend.get())
+                {
+                    entry.putBool("bend", true);
+                }
+
                 chains.put(bone.getId(), entry);
             }
 
@@ -218,6 +224,7 @@ public final class BoneIKIO
         bone.ikStretch.set(false);
         bone.ikSquash.set(false);
         bone.ikClassic.set(false);
+        bone.ikBend.set(false);
         bone.ik.set(new IKControl());
     }
 

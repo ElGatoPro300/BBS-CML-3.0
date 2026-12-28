@@ -13,6 +13,7 @@ import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.data.model.ModelOuterLayers;
 import mchorse.bbs_mod.cubic.data.model.ModelRenderOrder;
+import mchorse.bbs_mod.cubic.ik.IKBones;
 import mchorse.bbs_mod.cubic.model.ArmorSlot;
 import mchorse.bbs_mod.cubic.model.ArmorType;
 import mchorse.bbs_mod.cubic.model.View;
@@ -100,6 +101,8 @@ public class ModelInstance implements IModelInstance
     /** Whether the procedural animation keeps the tiny yaw and roll that vanilla gives the legs of a standing player (the legs a little apart). */
     public boolean proceduralLegNudge;
     public final ActionsConfig actions = new ActionsConfig();
+    /** Whether the limbs that bend get the bones an IK chain needs ({@link IKBones}). */
+    public boolean ikBones;
     public boolean culling = true;
     public boolean onCpu;
     public String anchorGroup = "";
@@ -342,6 +345,16 @@ public class ModelInstance implements IModelInstance
         }
     }
 
+    /** Adds the bones for the IK the config asks for. Only right after loading, before the model is shared or drawn. */
+    public void createIKBones()
+    {
+        if (this.ikBones && this.model instanceof Model model)
+        {
+            IKBones.create(model);
+            this.applyBends();
+        }
+    }
+
     /** Draws the limbs from the shapes of another instance of the same model, which stays the one that deletes them. */
     public void borrowLimbMeshes(ModelInstance owner)
     {
@@ -389,6 +402,7 @@ public class ModelInstance implements IModelInstance
         this.actions.fromData(config.getMap("actions"));
         this.procedural = config.getBool("procedural", this.procedural);
         this.proceduralLegNudge = config.getBool("procedural_leg_nudge", this.proceduralLegNudge);
+        this.ikBones = config.getBool(IKBones.KEY, this.ikBones);
         this.culling = config.getBool("culling", this.culling);
         this.onCpu = config.getBool("on_cpu", this.onCpu);
         this.poseGroup = config.getString("pose_group", this.poseGroup);

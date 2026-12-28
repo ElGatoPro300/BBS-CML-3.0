@@ -35,3 +35,6 @@ The editor of the models shows the values of the whole (the base with the config
 
 For a model with `"procedural": true`. Vanilla gives the legs of a standing player a yaw and a roll of 0.005 rad, which on the rig of a model shows as the legs a little apart. The procedural animation leaves that out by default. `"procedural_leg_nudge": true` keeps it, as it was before. The General tab of the model editor has a toggle for it ("Leg micro-spread"), that is only enabled with the procedural animation.
 
+## `ik_bones`
+
+For a cubic model whose bones bend (`bends`). `"ik_bones": true` gives each limb with an elbow or a knee the bones an IK chain needs and it does not have: `<limb>_end`, `controller_<limb>` and `pole_<limb>`. They are made when the model loads; the file of the model does not change. The section of the bends of the model editor has a toggle for it ("Create IK bones").

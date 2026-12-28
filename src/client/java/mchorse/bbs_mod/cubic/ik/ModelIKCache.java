@@ -20,7 +20,7 @@ final class ModelIKCache
     {
     }
 
-    public record CompiledChain(String tip, String target, String poleTarget, boolean tipRotation, boolean stretch, boolean squash, boolean classic, List<String> chainRootToEffector)
+    public record CompiledChain(String tip, String target, String poleTarget, boolean tipRotation, boolean stretch, boolean squash, boolean classic, boolean bend, List<String> chainRootToEffector)
     {
     }
 
@@ -99,7 +99,7 @@ final class ModelIKCache
                 chains = new ArrayList<>();
             }
 
-            chains.add(new CompiledChain(tip, target, poleTarget, bone.ikTipRotation.get(), bone.ikStretch.get(), bone.ikSquash.get(), bone.ikClassic.get(), chainIds));
+            chains.add(new CompiledChain(tip, target, poleTarget, bone.ikTipRotation.get(), bone.ikStretch.get(), bone.ikSquash.get(), bone.ikClassic.get(), bone.ikBend.get(), chainIds));
         }
 
         if (chains == null && joints == null)

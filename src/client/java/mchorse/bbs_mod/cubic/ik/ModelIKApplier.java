@@ -74,7 +74,7 @@ public final class ModelIKApplier
             Map<String, PivotFrame> frames = new HashMap<>(wanted.size() * 2);
             ModelPivotFrames.collect(model, wanted, frames, null);
 
-            if (group.size() == 1 && group.get(0).classic())
+            if (group.size() == 1 && (group.get(0).bend() || group.get(0).classic()))
             {
                 ModelIKCache.CompiledChain chain = group.get(0);
                 ResolvedChain r = resolveChain(model, chain, frames, controllerTargets, poleTargets, targetWeights, poleWeights, controls);
@@ -84,7 +84,12 @@ public final class ModelIKApplier
                     continue;
                 }
 
-                if (ClassicLimbSolver.apply(model, r.workIds(), frames, r.target(), r.tipTarget(), r.polePoint(), r.poleAngle(), r.softness(), r.weight(), chain.stretch(), chain.squash()))
+                if (chain.bend() && BendLimbApplier.apply(model, r.workIds(), frames, r.target(), r.polePoint(), r.pole() ? r.poleAngle() : 0F, r.softness(), r.weight()))
+                {
+                    continue;
+                }
+
+                if (chain.classic() && ClassicLimbSolver.apply(model, r.workIds(), frames, r.target(), r.tipTarget(), r.polePoint(), r.poleAngle(), r.softness(), r.weight(), chain.stretch(), chain.squash()))
                 {
                     continue;
                 }

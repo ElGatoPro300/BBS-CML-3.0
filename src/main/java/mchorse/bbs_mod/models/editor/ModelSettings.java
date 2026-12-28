@@ -47,6 +47,8 @@ public class ModelSettings extends ValueGroup
     public final ValueMap bends = new ValueMap(BoneBends.KEY);
     public final ValueMap bendFollow = new ValueMap(BoneBends.FOLLOW_KEY);
     public final ValueMap bendGeometry = new ValueMap(BoneBends.GEOMETRY_KEY);
+    /** Whether the limbs that bend get the bones an IK chain needs: an end, a controller and a pole. */
+    public final ValueBoolean ikBones = new ValueBoolean("ik_bones", false);
     /** Whether the config keeps the keys it does not write from the config below it (see {@link ModelConfigInheritance}). */
     public final ValueBoolean inheritBase = new ValueBoolean(ModelConfigInheritance.KEY, false);
     public final ValueGroup lookAt = new ValueGroup("look_at");
@@ -99,6 +101,7 @@ public class ModelSettings extends ValueGroup
         this.add(this.bends);
         this.add(this.bendFollow);
         this.add(this.bendGeometry);
+        this.add(this.ikBones);
         this.add(this.inheritBase);
         this.lookAt.add(this.head);
         this.lookAt.add(this.pitch);
