@@ -54,11 +54,7 @@ public class ModelVAO implements IModelVAO
 
     public ModelVAO(ModelVAOData data)
     {
-        int currentVAO = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
-
         this.upload(data);
-
-        GL30.glBindVertexArray(currentVAO);
     }
 
     public void delete()
@@ -137,6 +133,10 @@ public class ModelVAO implements IModelVAO
     public void upload(ModelVAOData data)
     {
         this.delete();
+
+        /* Minecraft remembers which one it left bound: with another one it would draw without indices, which the driver may not survive */
+        int currentVAO = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+
         this.vao = GL30.glGenVertexArrays();
         this.vao2 = GL30.glGenVertexArrays();
 
@@ -191,6 +191,8 @@ public class ModelVAO implements IModelVAO
         GL30.glEnableVertexAttribArray(1);
         GL30.glDisableVertexAttribArray(2);
         GL30.glDisableVertexAttribArray(3);
+
+        GL30.glBindVertexArray(currentVAO);
 
         this.count = data.vertices().length / 3;
     }
