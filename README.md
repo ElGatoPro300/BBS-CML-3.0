@@ -2,7 +2,7 @@
 
 **BBS CML 3.0** is the official next-generation release of BBS CML: a **greenfield rewrite** from version 2.2, aimed at eliminating legacy technical debt while preserving product workflows and features.
 
-BBS CML 3.0 is built on top of **version 1.10** of the [BBS FS fork (`Wemppy4/bbs-mod`)](https://github.com/Wemppy4/bbs-mod) for Fabric, supporting **1.20.1, 1.20.4, 1.21.1, 1.21.4, 1.21.11, 26.1.2, 26.2, and 26.3**. It works on Forge and NeoForge as well using Sinytra Connector mod. Its main task is to facilitate making animated content within Minecraft. For more information, see BBS CML's [Modrinth](https://modrinth.com/mod/bbs-cml-edition) or [CurseForge](https://www.curseforge.com/minecraft/mc-mods/bbs-cml-edition) pages.
+BBS CML 3.0 is built on top of **version 1.10** of the [BBS FS fork (`Wemppy4/bbs-mod`)](https://github.com/Wemppy4/bbs-mod) for Fabric, supporting **1.20.1, 1.20.4, 1.21.1, 1.21.4, 1.21.11, 26.1.2, 26.2, 26.3, and 26.4.1**. It works on Forge and NeoForge as well using Sinytra Connector mod. Its main task is to facilitate making animated content within Minecraft. For more information, see BBS CML's [Modrinth](https://modrinth.com/mod/bbs-cml-edition) or [CurseForge](https://www.curseforge.com/minecraft/mc-mods/bbs-cml-edition) pages.
 
 This repository is the source code of BBS CML 3.0.
 
@@ -24,6 +24,14 @@ The base version on the **`master`** branch is **Minecraft 1.21.1** (Fabric). Ot
 | 26.1.2 | `26.1` | Fabric |
 | 26.2 | `26.2` | Fabric |
 | 26.3 | `26.3` | Fabric |
+| 26.4.1 | `26.4` | Fabric |
+
+## Lights: IRL CAL
+
+The IRL lights of BBS CML (point lights, spotlights and area lights with shadows and volumetric light, formerly the IRLights addon) are **[IRL CAL](https://github.com/ElGatoPro300/IRL-CAL)**. It is a separate mod with its own repository: install it next to BBS CML to use them.
+
+- It needs **BBS CML 3.1 or later** and is available for the same Minecraft versions as the table above.
+- Its lights are only seen with [Iris](https://modrinth.com/mod/iris) and a shader pack that supports them: the vanilla one that IRL CAL includes, or another one patched with it.
 
 ## What this repository is
 
@@ -36,6 +44,7 @@ The base version on the **`master`** branch is **Minecraft 1.21.1** (Fabric). Ot
 |------|------------|
 | Base fork (v1.10) | [BBS FS fork (`Wemppy4/bbs-mod`)](https://github.com/Wemppy4/bbs-mod) |
 | Functional / behavioral specification | [BBS CML 2.2](https://github.com/ElGatoPro300/BBS-CML-EDITION) |
+| Lights (IRL CAL) | [IRL CAL](https://github.com/ElGatoPro300/IRL-CAL) |
 | Structural / modularity benchmark | [BBS FS](https://github.com/Wemppy4/bbs-fs) |
 
 ## Agent & contributor entry points

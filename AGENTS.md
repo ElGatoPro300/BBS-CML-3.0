@@ -14,7 +14,18 @@ Rather than continuing to patch legacy technical debt and architectural spaghett
 ### Reference Codebases
 
 - **Functional & Behavioral Specification**: [BBS CML Edition 2.2](https://github.com/ElGatoPro300/BBS-CML-EDITION) — defines *what* features, toolbars, clips, forms, and workflows exist for the user.
+- **Lights**: [IRL CAL](https://github.com/ElGatoPro300/IRL-CAL) — the IRL lights of BBS CML (formerly the IRLights addon), a separate mod that uses the addon API of this one.
 - **Structural & Modularity Benchmark**: [BBS FS](https://github.com/Wemppy4/bbs-fs) — architectural inspiration for clean UI shell design, unified dock layout, and finished component extractions.
+
+### Changes that need both repositories
+
+BBS CML 3.0 and [IRL CAL](https://github.com/ElGatoPro300/IRL-CAL) work together, and some fixes or features need a change in each one (the addon API, the lights of imported projects, the shaders). When a task needs the other repository:
+
+1. **Ask the user** whether they already have IRL CAL on their PC, and whether you may look for it or they prefer to give you its folder. Do not ask again when the folder is already known.
+2. Do not guess the folder, search the disk or clone the repository before they answer.
+3. Read the `AGENTS.md` of the other repository before changing it, and follow its rules there.
+4. Keep the change of each repository in its own commit, and tell the user which one has to be updated first, or the lowest version that it needs.
+5. If they do not have it, finish what can be done here and tell them exactly what is left for the other side.
 
 ## ⚠️ Mandatory Engineering Standards (Read First)
 

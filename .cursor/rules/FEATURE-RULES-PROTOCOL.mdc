@@ -112,6 +112,10 @@ Never introduce a parallel pattern if an established system already exists (e.g.
 
 Bugfixes must be minimal and localized. Never refactor unrelated code during a bugfix unless fundamentally required.
 
+### §2.7 — Changes That Need IRL CAL
+
+When a fix or feature also needs a change in IRL CAL, ask the user whether they have that repository on their PC, and whether you may look for it or they prefer to give you its folder. The steps are in `AGENTS.md`, "Changes that need both repositories".
+
 ---
 
 ## §3 — Protocol Quick Checklist
