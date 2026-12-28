@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories;
 
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.runtime.ActorHold;
 import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -32,7 +33,7 @@ public final class AnchorTargetCheck implements AnchorResolver.Source
     /** The message to show, or {@code null} when the anchor can be followed. */
     public static IKey problem(AnchorKeyframeEdit.Context context, Anchor anchor, float tick)
     {
-        AnchorResolver.Result result = AnchorResolver.resolve(new AnchorTargetCheck(context, tick), anchor.copy(), new Matrix4f(), context.owner());
+        AnchorResolver.Result result = AnchorResolver.resolve(new AnchorTargetCheck(context, tick), new ActorHold(anchor.copy()), new Matrix4f(), context.owner());
 
         return switch (result.status())
         {
@@ -60,7 +61,7 @@ public final class AnchorTargetCheck implements AnchorResolver.Source
         float local = replay.looping.get() > 0 ? this.tick % replay.looping.get() : this.tick;
         Object keyed = channel == null || channel.isEmpty() ? null : channel.interpolate(local);
 
-        return new AnchorResolver.Node(new Matrix4f(), keyed instanceof Anchor anchor ? anchor : form.anchor.getOriginalValue());
+        return new AnchorResolver.Node(new Matrix4f(), new ActorHold(keyed instanceof Anchor anchor ? anchor : form.anchor.getOriginalValue()));
     }
 
     @Override

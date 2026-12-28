@@ -88,14 +88,14 @@ public final class AnchorKeyframeEdit
             return false;
         }
         next.offset.identity();
-        AnchorResolver.Result target = AnchorResolver.resolve(source, next, base, owner);
+        AnchorResolver.Result target = AnchorResolver.resolve(source, node.hold().with(next), base, owner);
         if (!target.valid())
         {
             return false;
         }
         if (keepWorld)
         {
-            AnchorResolver.Result previous = AnchorResolver.resolve(source, keyframe.getValue().copy(), base, owner);
+            AnchorResolver.Result previous = AnchorResolver.resolve(source, node.hold().with(keyframe.getValue().copy()), base, owner);
             if (!previous.valid())
             {
                 return false;
@@ -132,7 +132,7 @@ public final class AnchorKeyframeEdit
         {
             return false;
         }
-        AnchorResolver.Result result = AnchorResolver.resolve(source, keyframe.getValue().copy(), node.matrix(), owner);
+        AnchorResolver.Result result = AnchorResolver.resolve(source, node.hold().with(keyframe.getValue().copy()), node.matrix(), owner);
         if (!result.valid())
         {
             return false;

@@ -17,7 +17,7 @@ public final class AnchorResolver
 {
     public enum Status { RESOLVED, UNATTACHED, MISSING_ACTOR, MISSING_ATTACHMENT, CYCLE, SINGULAR }
 
-    public record Node(Matrix4f matrix, Anchor anchor) {}
+    public record Node(Matrix4f matrix, ActorHold hold) {}
     public record Result(Matrix4f matrix, float shadow, Status status)
     {
         public boolean valid()
@@ -29,6 +29,12 @@ public final class AnchorResolver
     {
         Node node(int replay);
         Matrix4f attachment(int replay, String path);
+
+        /** Where something that is so far along the path of a replay goes, from the attachment with that name, or null when it is not a path. */
+        default Matrix4f curve(int replay, String path, float progress)
+        {
+            return null;
+        }
 
         /** What the groups of a replay put on it after its own anchor, or null for nothing. */
         default Matrix4f groupTransform(int replay)
@@ -72,19 +78,19 @@ public final class AnchorResolver
         return anchor.x == 0F ? anchor.previous : null;
     }
 
-    public static Result resolve(Source source, Anchor anchor, Matrix4f fallback)
+    public static Result resolve(Source source, ActorHold hold, Matrix4f fallback)
     {
-        return resolve(source, anchor, fallback, Anchor.NO_ATTACHMENT);
+        return resolve(source, hold, fallback, Anchor.NO_ATTACHMENT);
     }
 
-    public static Result resolve(Source source, Anchor anchor, Matrix4f fallback, int owner)
+    public static Result resolve(Source source, ActorHold hold, Matrix4f fallback, int owner)
     {
         Set<Integer> path = new HashSet<>();
         if (owner != Anchor.NO_ATTACHMENT)
         {
             path.add(owner);
         }
-        return resolve(source, anchor, fallback, path);
+        return resolve(source, hold, fallback, path);
     }
 
     /** Returns null when a destination cannot be inverted safely. */
@@ -98,15 +104,16 @@ public final class AnchorResolver
         return offset.isFinite() ? offset : null;
     }
 
-    private static Result resolve(Source source, Anchor anchor, Matrix4f fallback, Set<Integer> path)
+    private static Result resolve(Source source, ActorHold hold, Matrix4f fallback, Set<Integer> path)
     {
+        Anchor anchor = hold.anchor();
         Anchor settled = settled(anchor);
         if (settled != null)
         {
-            return endpoint(source, settled, fallback, path);
+            return endpoint(source, settled, hold.progress(), fallback, path);
         }
-        Result from = endpoint(source, anchor.previous, fallback, path);
-        Result to = endpoint(source, anchor, fallback, path);
+        Result from = endpoint(source, anchor.previous, hold.progress(), fallback, path);
+        Result to = endpoint(source, anchor, hold.progress(), fallback, path);
         if (!from.valid() || !to.valid())
         {
             return failure(fallback, !from.valid() ? from.status : to.status);
@@ -118,7 +125,7 @@ public final class AnchorResolver
             : failure(fallback, Status.SINGULAR);
     }
 
-    private static Result endpoint(Source source, Anchor anchor, Matrix4f fallback, Set<Integer> path)
+    private static Result endpoint(Source source, Anchor anchor, float progress, Matrix4f fallback, Set<Integer> path)
     {
         if (anchor.world)
         {
@@ -141,7 +148,7 @@ public final class AnchorResolver
             {
                 return failure(fallback, Status.MISSING_ACTOR);
             }
-            Result parent = resolve(source, node.anchor, node.matrix, path);
+            Result parent = resolve(source, node.hold, node.matrix, path);
             if (!parent.valid())
             {
                 return failure(fallback, parent.status);
@@ -160,6 +167,11 @@ public final class AnchorResolver
             if (attachment != null)
             {
                 matrix.mul(attachment);
+            }
+            Matrix4f curve = source.curve(anchor.replay, anchor.attachment, progress);
+            if (curve != null)
+            {
+                matrix.mul(curve);
             }
             if (anchor.scale)
             {

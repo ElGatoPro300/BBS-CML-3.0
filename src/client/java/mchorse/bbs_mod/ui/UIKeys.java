@@ -3674,6 +3674,26 @@ public class UIKeys
     public static final IKey TEX_FIT_VIEW = L10n.lang("bbs.ui.textures.editor.fit_view");
 
     public static final IKey FORMS_EDITORS_FLUID_TITLE = L10n.lang("bbs.ui.forms.editors.fluid.title");
+    public static final IKey FORMS_PATH_TITLE = L10n.lang("bbs.ui.forms.editors.path.title");
+    public static final IKey FORMS_PATH_POINT = L10n.lang("bbs.ui.forms.editors.path.point");
+    public static final IKey FORMS_PATH_ADD = L10n.lang("bbs.ui.forms.editors.path.add");
+    public static final IKey FORMS_PATH_REMOVE = L10n.lang("bbs.ui.forms.editors.path.remove");
+    public static final IKey FORMS_PATH_REVERSE = L10n.lang("bbs.ui.forms.editors.path.reverse");
+    public static final IKey FORMS_PATH_TURN = L10n.lang("bbs.ui.forms.editors.path.turn");
+    public static final IKey FORMS_PATH_SIZE = L10n.lang("bbs.ui.forms.editors.path.size");
+    public static final IKey FORMS_PATH_CLICK = L10n.lang("bbs.ui.forms.editors.path.click");
+    public static final IKey FORMS_PATH_CLICK_HINT = L10n.lang("bbs.ui.forms.editors.path.click_hint");
+    public static final IKey FORMS_PATH_CLOSED = L10n.lang("bbs.ui.forms.editors.path.closed");
+    public static final IKey FORMS_PATH_SMOOTH = L10n.lang("bbs.ui.forms.editors.path.smooth");
+    public static final IKey FORMS_PATH_SMOOTH_TOOLTIP = L10n.lang("bbs.ui.forms.editors.path.smooth-tooltip");
+    public static final IKey FORMS_PATH_UPRIGHT = L10n.lang("bbs.ui.forms.editors.path.upright");
+    public static final IKey FORMS_PATH_UPRIGHT_TOOLTIP = L10n.lang("bbs.ui.forms.editors.path.upright-tooltip");
+    public static final IKey FORMS_PATH_DETAIL = L10n.lang("bbs.ui.forms.editors.path.detail");
+    public static final IKey FORMS_PATH_DETAIL_TOOLTIP = L10n.lang("bbs.ui.forms.editors.path.detail-tooltip");
+    public static final IKey ANCHOR_PATH_GO = L10n.lang("bbs.ui.forms.editors.path.go");
+    public static final IKey ANCHOR_PATH_GO_TOOLTIP = L10n.lang("bbs.ui.forms.editors.path.go-tooltip");
+    public static final IKey SCENE_REPLAYS_CONTEXT_TO_PATH = L10n.lang("bbs.ui.scene.replays.context.to_path");
+    public static final IKey SCENE_REPLAYS_CONTEXT_FROM_PATH = L10n.lang("bbs.ui.scene.replays.context.from_path");
     public static final IKey FORMS_EDITORS_LIGHT_TITLE = L10n.lang("bbs.ui.forms.editors.light.title");
     public static final IKey FORMS_EDITORS_FLUID_HELP = L10n.lang("bbs.ui.forms.editors.fluid.help");
     public static final IKey FORMS_EDITORS_FLUID_MODE = L10n.lang("bbs.ui.forms.editors.fluid.mode");

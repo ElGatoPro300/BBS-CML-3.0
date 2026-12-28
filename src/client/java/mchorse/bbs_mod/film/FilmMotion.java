@@ -267,7 +267,7 @@ final class FilmMotion
         if (!this.relative)
         {
             Pair<Matrix4f, Float> anchored = FilmEntityRenderer.getTotalMatrix(
-                this.context.entities, this.form.anchor.get(), target, this.cx, this.cy, this.cz, this.context.transition, 0
+                this.context.entities, this.form.getHold(), target, this.cx, this.cy, this.cz, this.context.transition, 0
             );
 
             target = anchored.a == null ? target : anchored.a;

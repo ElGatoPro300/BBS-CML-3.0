@@ -1,6 +1,6 @@
 # Scene tools — blueprint (ST1 to ST6)
 
-> **Status:** approved (2026-12-28). Done: ST1. Markers, paths, links between actors and motion from sound. The idea comes from Mine-imator Community Build (`MICB-RUST-DEV`, MIT); nothing is copied from it. Unlike [mineimator-tools-blueprint.md](mineimator-tools-blueprint.md), this is for CML itself. The import only gains from it at the end (ST6).
+> **Status:** approved (2026-12-28). Done: ST1, ST2. Markers, paths, links between actors and motion from sound. The idea comes from Mine-imator Community Build (`MICB-RUST-DEV`, MIT); nothing is copied from it. Unlike [mineimator-tools-blueprint.md](mineimator-tools-blueprint.md), this is for CML itself. The import only gains from it at the end (ST6).
 
 ## 1. Problem
 
@@ -51,8 +51,9 @@ A new form, **Path**. A replay with it is a curve in the world, and other actors
 | `forms/path/PathPoint`, `PathPoints` (new) | Place, turn and size of each point; a value that keyframes blend point by point |
 | `forms/forms/PathForm` (new) | Points, closed, smooth, detail |
 | `Form.pathProgress` (new) | A track: how far along the path, from 0 to 1. More than 1 goes round again on a closed one |
-| `AnchorResolver` | `Source.attachment` also gets the progress; on a path it gives the place on the curve |
-| `UIPathForm`, `ui/film/path/PathPointEditor` (new) | The points in the viewport: click to add, drag with the gizmo, insert between two, remove |
+| `ActorHold` (new), `AnchorResolver` | What holds an actor: its anchor and its progress. `Source.curve` gives the place on the path, put after the attachment |
+| `UIPathForm`, `ui/film/path/UIPathPoints`, `PathPointPlacer` (new) | The points in the viewport, picked and moved as the bones of a model: click to add, drag with the gizmo, insert between two, remove |
+| `ui/film/path/ReplayPathActions`, `forms/path/PathTrail` (new) | A path from the keyframes of a replay, and the keyframes of an actor that follows one |
 
 - **Following is an anchor**, not a second system. Anchor to a path, and its progress track appears in the timeline. `translate` means that it does not turn with the curve, and `scale` that it ignores the size of the points.
 - The speed is even: the progress is of the length and not of the points. The easing of the keyframes does the rest.

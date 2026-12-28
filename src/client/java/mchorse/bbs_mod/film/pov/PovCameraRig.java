@@ -49,7 +49,7 @@ public final class PovCameraRig
         double y = Lerps.lerp(entity.getPrevY(), entity.getY(), transition);
         double z = Lerps.lerp(entity.getPrevZ(), entity.getZ(), transition);
         Matrix4f defaultMatrix = BaseFilmController.getMatrixForRenderWithRotation(entity, x, y, z, transition);
-        Pair<Matrix4f, Float> resolved = BaseFilmController.getTotalMatrix(entities, anchor, defaultMatrix, x, y, z, transition, 0);
+        Pair<Matrix4f, Float> resolved = BaseFilmController.getTotalMatrix(entities, form.getHold(), defaultMatrix, x, y, z, transition, 0);
 
         if (resolved.a != null)
         {

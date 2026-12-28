@@ -134,7 +134,7 @@ record MineimatorPass(double seconds, boolean paths, boolean pose, boolean copie
 
         if (followed != null && followed.path != null)
         {
-            holder.mulLocal(followed.path.getMatrix(node.get(MineimatorValue.PATH_OFFSET))).mulLocal(followed.matrix);
+            holder.mulLocal(followed.path.getPlaceMatrix(node.get(MineimatorValue.PATH_OFFSET))).mulLocal(followed.matrix);
         }
 
         return holder.mul(node.rest);

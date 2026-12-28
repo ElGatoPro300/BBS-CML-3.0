@@ -21,13 +21,14 @@ public final class FormCapabilities
     public static final String VANILLA_PARTICLE_FORM_TYPE_ID = "bbs:vanilla_particles";
     public static final String TRAIL_FORM_TYPE_ID = "bbs:trail";
     public static final String ANCHOR_FORM_TYPE_ID = "bbs:anchor";
+    public static final String PATH_FORM_TYPE_ID = "bbs:path";
     public static final String LIGHT_FORM_TYPE_ID = "bbs:light";
     public static final String PARTICLE_GROUP_FORM_TYPE_ID = "bbs:particle_group";
     public static final String PARTICLE_STREAM_FORM_TYPE_ID = "bbs:particle_stream";
 
     private static final Set<String> BODILESS = Set.of(
         PARTICLE_FORM_TYPE_ID, VANILLA_PARTICLE_FORM_TYPE_ID, PARTICLE_GROUP_FORM_TYPE_ID, PARTICLE_STREAM_FORM_TYPE_ID,
-        TRAIL_FORM_TYPE_ID, ANCHOR_FORM_TYPE_ID, LIGHT_FORM_TYPE_ID
+        TRAIL_FORM_TYPE_ID, ANCHOR_FORM_TYPE_ID, PATH_FORM_TYPE_ID, LIGHT_FORM_TYPE_ID
     );
 
     public final String formTypeId;

@@ -307,7 +307,10 @@ public class FormUtils
 
         while (it.hasNext())
         {
-            if (it.next().endsWith("/anchor"))
+            String path = it.next();
+
+            /* The progress along a path is listed by the timeline of a replay, only when it follows one */
+            if (path.endsWith("/anchor") || path.endsWith("path_progress"))
             {
                 it.remove();
             }

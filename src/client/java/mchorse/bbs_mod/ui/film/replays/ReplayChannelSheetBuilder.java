@@ -12,6 +12,7 @@ import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.film.replays.pov.ReplayPov;
+import mchorse.bbs_mod.film.replays.runtime.PathFollowers;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -187,7 +188,15 @@ public final class ReplayChannelSheetBuilder
         List<UIKeyframeSheet> formSheets = new ArrayList<>();
 
         ModelMaterialTracks.prepare(replay.form.get());
-        for (String key : FormUtils.collectPropertyPaths(replay.form.get(), (path) -> hasKeys(replay, path)))
+        List<String> paths = FormUtils.collectPropertyPaths(replay.form.get(), (path) -> hasKeys(replay, path));
+        int anchor = paths.indexOf(PathFollowers.ANCHOR);
+
+        if (anchor >= 0 && (hasKeys(replay, PathFollowers.PROGRESS) || PathFollowers.isFollower(replay)))
+        {
+            paths.add(anchor + 1, PathFollowers.PROGRESS);
+        }
+
+        for (String key : paths)
         {
             KeyframeChannel property = replay.properties.getOrCreate(replay.form.get(), key);
             String name = StringUtils.fileName(key);
