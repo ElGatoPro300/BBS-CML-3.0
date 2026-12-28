@@ -9,7 +9,9 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import com.google.gson.JsonArray;
@@ -30,6 +32,8 @@ import java.util.function.Function;
 /** Compiles Mine-imator rest poses into editable native cubic groups. */
 public final class MineimatorModelReader
 {
+    private static final float EPSILON = 1.0E-5F;
+
     public record Result(Model model, String texture, Map<String, String> textures, Map<String, String> textureOwners) {}
 
     private final Map<MineimatorTexture, MineimatorGeometry> geometries = new HashMap<>();
@@ -90,6 +94,8 @@ public final class MineimatorModelReader
         Vector3f stateScale = stateVector(state,"SCA",1F);
         Vector3f scale = MineimatorValues.vector(part,"scale",1F).mul(parentScale).mul(stateScale);
         Matrix4f rest = MineimatorValues.rotation(MineimatorValues.vector(part,"rotation",0F));
+        /* A part is scaled along the axes the file leaves it in, before the state turns it */
+        Quaternionf scaleAxes = parent.getRotation().mul(rest).getNormalizedRotation(new Quaternionf());
         /* The state moves and turns the part from where the file left it, turned: its place takes the scale of the states above, not the one of the file */
         Vector3f position = rest.transformPosition(stateVector(state,"POS",0F).mul(parent.stateScale())).add(MineimatorValues.vector(part,"position",0F).mul(parentScale));
         Frame frame = new Frame(parent, position, rest.mul(MineimatorValues.rotation(stateVector(state,"ROT",0F))), stateScale.mul(parent.stateScale()));
@@ -107,6 +113,8 @@ public final class MineimatorModelReader
 
         /* The geometry is made straight: the bend turns it, with its rest angle, when it is drawn */
         group.importedJoint = MineimatorBend.read(part, state, scale, frame.getRotation(), this.realistic);
+        group.scaleAxes = isStraight(scaleAxes) ? null : scaleAxes;
+        group.inheritsScale = MineimatorValues.flag(state,"INHERIT_SCALE",true);
         group.importedFollow = MineimatorValues.flag(state,"LOCK_BEND",MineimatorValues.flag(part,"lock_bend",true));
         group.joint = group.importedJoint;
         group.followsBend = group.importedFollow;
@@ -124,6 +132,7 @@ public final class MineimatorModelReader
                 target.initial.translate.set(pivot);
                 target.initial.pivot.set(pivot);
                 target.limbPart = true;
+                target.scaleAxes = group.scaleAxes;
                 target.doubleSided = group.doubleSided;
                 group.children.add(target);
                 this.textures.put(target.id, shapeMaterial.name());
@@ -139,6 +148,14 @@ public final class MineimatorModelReader
         for (JsonElement child : MineimatorValues.array(part,"parts")) group.children.add(this.group(child.getAsJsonObject(),scale,frame,color,visible,material));
 
         return group;
+    }
+
+    /** Whether a scale is the same along the turned axes: the half turn of the model only changes their side. */
+    private static boolean isStraight(Quaternionf axes)
+    {
+        Matrix3f matrix = new Matrix3f().rotation(axes);
+
+        return Math.abs(matrix.m00) > 1F - EPSILON && Math.abs(matrix.m11) > 1F - EPSILON;
     }
 
     private String unique(String name)

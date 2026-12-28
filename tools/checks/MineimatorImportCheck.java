@@ -23,6 +23,8 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
+import com.google.gson.JsonObject;
+
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
@@ -118,6 +120,11 @@ public final class MineimatorImportCheck
         checkBones(MineimatorProjectReader.read(PROJECT.replace("\"SCA_X\":2", "\"SCA_X\":1"), "file"), true);
         /* The folder stretches what turns inside of it, which a bone cannot say */
         checkBones(project, false);
+        /* A part is scaled along its own axes, which are turned at rest */
+        checkBones(MineimatorProjectReader.read(PROJECT.replace("\"SCA_X\":2", "\"SCA_X\":1").replace("\"ROT_X\":-35", "\"SCA_Z\":0.4")
+            .replace("\"BEND_ANGLE_X\":90", "\"BEND_ANGLE_X\":0").replace("\"BEND_ANGLE_X\":-40", "\"BEND_ANGLE_X\":0")
+            .replace("\"inherit\":{\"rotation\":false},", "").replace("\"ROT_Z\":25", "\"ROT_Z\":0"), "file"), true);
+        checkOwnScale();
         System.out.println("The import of Mine-imator projects is right.");
     }
 
@@ -217,6 +224,37 @@ public final class MineimatorImportCheck
         }
 
         require(skeleton.isStraight() == straight, "What a bone cannot say is noticed");
+    }
+
+    /** A part that does not take the scale of the one above keeps its size, and its place still follows it. */
+    private static void checkOwnScale() throws Exception
+    {
+        JsonObject state = new JsonObject();
+
+        state.addProperty("INHERIT_SCALE", false);
+
+        Matrix4f with = getHand(Map.of());
+        Matrix4f without = getHand(Map.of("hand", state));
+        Vector3f size = without.getScale(new Vector3f());
+
+        require(with.getScale(new Vector3f()).y < 0.5F, "A part takes the scale of the one above");
+        require(size.equals(new Vector3f(1F), 0.001F), "A part keeps its own size: " + size);
+        require(with.getTranslation(new Vector3f()).equals(without.getTranslation(new Vector3f()), 0.001F), "Its place follows the one above");
+    }
+
+    /** Where the pivot of the hand is, with the arm squashed. */
+    private static Matrix4f getHand(Map<String, JsonObject> states) throws Exception
+    {
+        Model model = MineimatorModelReader.read(MODEL.getBytes(StandardCharsets.UTF_8), new MolangParser(), null, states, (name) -> null).model();
+        CubicMatrixRenderer renderer = new CubicMatrixRenderer(model);
+        ModelGroup hand = model.getGroup("hand");
+        Vector3f pivot = new Vector3f(hand.initial.pivot).div(16F);
+
+        model.resetPose();
+        model.getGroup("arm").current.scale.y = 0.4F;
+        CubicRenderer.processRenderModel(renderer, null, new MatrixStack(), model);
+
+        return new Matrix4f(renderer.matrices.get(hand.index)).translate(pivot);
     }
 
     /** The recording at a frame, without the keyframes it would be saved as. */

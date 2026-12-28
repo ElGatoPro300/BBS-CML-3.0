@@ -75,7 +75,7 @@ final class BendLimbApplier
             return null;
         }
 
-        Vector3f joint = limb.evaluatedRotation().transform(getJoint(limb).mul(limb.current.scale)).mul(frame.scale()).div(PIXELS);
+        Vector3f joint = limb.evaluatedRotation().transform(getJoint(limb).mul(limb.createScale(limb.current.scale))).mul(frame.scale()).div(PIXELS);
 
         return frame.parentRotation().transform(joint).add(frame.position());
     }
@@ -88,7 +88,7 @@ final class BendLimbApplier
         /* The X of a translation is mirrored, as in ICubicRenderer#translateGroup */
         Vector3f place = new Vector3f(2F * pivot.x - translate.x, translate.y, translate.z).sub(limb.current.pivot);
 
-        return new BendLimbSolver(limb.joint, getJoint(limb), place, limb.current.scale);
+        return new BendLimbSolver(limb.joint, getJoint(limb), place, limb.createScale(limb.current.scale));
     }
 
     private static Vector3f getJoint(ModelGroup limb)

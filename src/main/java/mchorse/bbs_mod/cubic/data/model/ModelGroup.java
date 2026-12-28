@@ -13,6 +13,7 @@ import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -61,6 +62,10 @@ public class ModelGroup implements IMapSerializable, RigBone
     /** What the file of the model says about the joint and what follows it, for a bone the config says nothing about. */
     public BoneBend importedJoint;
     public boolean importedFollow = true;
+    /** The turn from the axes the bone is scaled along to the ones of the model, or {@code null} when they are the same. */
+    public Quaternionf scaleAxes;
+    /** Whether the scale of the bones above changes its size too, and not only its place. */
+    public boolean inheritsScale = true;
 
     public ModelGroup(String id)
     {
@@ -151,6 +156,64 @@ public class ModelGroup implements IMapSerializable, RigBone
             .scale(16F);
     }
 
+    /** A scale of the bone, along the axes it is scaled in. */
+    public Matrix3f createScale(Vector3f scale)
+    {
+        Matrix3f matrix = new Matrix3f();
+
+        if (this.scaleAxes == null)
+        {
+            return matrix.scale(scale);
+        }
+
+        return matrix.rotate(this.scaleAxes).scale(scale).rotate(new Quaternionf(this.scaleAxes).conjugate());
+    }
+
+    /** What takes back from this bone the scale of the ones above, at its pivot, or {@code null} when there is none to take. */
+    public Matrix4f createUnscaleMatrix()
+    {
+        if (this.inheritsScale || this.parent == null)
+        {
+            return null;
+        }
+
+        Matrix3f scaled = new Matrix3f();
+        Matrix3f turned = new Matrix3f();
+        ModelGroup below = this;
+
+        /* A bone that does not take the scale from above has only its own to give */
+        do
+        {
+            Matrix4f bend = below.createParentBendMatrix();
+            ModelGroup group = below.parent;
+            Matrix3f turn = new Matrix3f().rotation(group.evaluatedRotation());
+            Matrix3f size = new Matrix3f(turn).mul(group.createScale(group.current.scale));
+
+            if (bend != null)
+            {
+                Matrix3f bent = bend.get3x3(new Matrix3f());
+
+                turn.mul(bent);
+                size.mul(bent);
+            }
+
+            turned.mulLocal(turn);
+            scaled.mulLocal(size);
+            below = group;
+        }
+        while (below.inheritsScale && below.parent != null);
+
+        /* Nothing can be taken back from a bone without size */
+        if (Math.abs(scaled.determinant()) < 1.0E-9F)
+        {
+            return null;
+        }
+
+        scaled.invert().mul(turned);
+
+        return scaled.equals(new Matrix3f(), 1.0E-5F) ? null : new Matrix4f(scaled);
+    }
+
     private boolean isBentFromAbove()
     {
         return this.bendLimb != null && this.joint == null && !this.limbPart;
@@ -186,7 +249,7 @@ public class ModelGroup implements IMapSerializable, RigBone
             .translate(-(transform.translate.x - pivot.x) / 16F, (transform.translate.y - pivot.y) / 16F, (transform.translate.z - pivot.z) / 16F)
             .translate(pivot.x / 16F, pivot.y / 16F, pivot.z / 16F)
             .rotate(posed ? this.evaluatedRotation() : transform.createRotationDegrees())
-            .scale(transform.scale)
+            .mul(new Matrix4f(this.createScale(transform.scale)))
             .translate(-pivot.x / 16F, -pivot.y / 16F, -pivot.z / 16F);
     }
 

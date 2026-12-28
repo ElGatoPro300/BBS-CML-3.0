@@ -21,7 +21,7 @@ public final class BendLimbSolver
     private final int component;
     private final Vector3f joint;
     private final Vector3f end;
-    private final Vector3f scale;
+    private final Matrix3f scale;
     private final Vector3f hinge;
     /** From the joint to the end, when the limb does not bend. */
     private final Vector3f lower;
@@ -41,13 +41,13 @@ public final class BendLimbSolver
      * @param end the one of the end when the limb does not bend, both from the pivot of the limb and in the axes of its vertices
      * @param scale the one of the limb
      */
-    public BendLimbSolver(BoneBend bend, Vector3f joint, Vector3f end, Vector3f scale)
+    public BendLimbSolver(BoneBend bend, Vector3f joint, Vector3f end, Matrix3f scale)
     {
         this.bend = bend;
         this.component = getFold(bend);
         this.joint = new Vector3f(joint);
         this.end = new Vector3f(end);
-        this.scale = new Vector3f(scale);
+        this.scale = new Matrix3f(scale);
         this.hinge = bend.frame.transform(new Vector3f().setComponent(Math.max(0, this.component), 1F));
         this.lower = new Vector3f(end).sub(joint);
 

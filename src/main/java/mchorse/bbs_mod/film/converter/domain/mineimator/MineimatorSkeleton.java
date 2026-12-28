@@ -45,6 +45,8 @@ public final class MineimatorSkeleton
         /** Where the part is at rest in the model, in the axes of the file. */
         final Matrix4d rest;
         final Matrix4d restInverse;
+        /** The turn to the axes the bone is scaled along: the ones of the part, but for a bone of another model. */
+        final Matrix4d axes;
         /** The joint of the part in the bone model. */
         final Vector3d place;
         /** How far that is from the pivot of the bone. */
@@ -67,6 +69,7 @@ public final class MineimatorSkeleton
             }
 
             this.restInverse = this.rest.invert(new Matrix4d());
+            this.axes = pivot == null ? MineimatorMath.removePosition(new Matrix4d(TURN).mul(this.rest)) : new Matrix4d();
             this.place = TURN.transformPosition(this.rest.getTranslation(new Vector3d()));
             this.pivot = pivot == null ? new Vector3d() : new Vector3d(this.place).sub(pivot);
             this.recording = new MineimatorRecording(node, MineimatorRecording.BONE);
@@ -253,7 +256,7 @@ public final class MineimatorSkeleton
         double[] whole = this.getTint();
         String texture = bone.node.getTexture();
 
-        this.straight &= MineimatorPlacement.write(matrix, value, bone.recording.getLast());
+        this.straight &= MineimatorPlacement.write(matrix, bone.axes, value, bone.recording.getLast());
 
         Vector3d moved = matrix.transformPosition(new Vector3d(bone.place)).sub(bone.place);
 

@@ -41,8 +41,14 @@ public final class MineimatorPlacement
      */
     static boolean write(Matrix4d matrix, double[] to, double[] previous)
     {
-        Vector3d scale = matrix.getScale(new Vector3d());
-        Matrix4d turn = MineimatorMath.removePosition(matrix);
+        return write(matrix, new Matrix4d(), to, previous);
+    }
+
+    /** @param axes the turn to the axes it is scaled along */
+    static boolean write(Matrix4d matrix, Matrix4d axes, double[] to, double[] previous)
+    {
+        Matrix4d turn = MineimatorMath.removePosition(matrix).mul(axes);
+        Vector3d scale = turn.getScale(new Vector3d());
         boolean straight = true;
 
         for (int i = 0; i < 3; i++)
@@ -71,6 +77,8 @@ public final class MineimatorPlacement
 
             turn.setColumn(i, new Vector4d(column, 0D));
         }
+
+        turn.mul(axes.transpose(new Matrix4d()));
 
         Vector3d near = previous == null ? null : new Vector3d(previous[3], previous[4], previous[5]);
         Vector3d angles = MineimatorRotation.of(turn, near);
