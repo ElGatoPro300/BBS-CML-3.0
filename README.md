@@ -33,6 +33,10 @@ The IRL lights of BBS CML (point lights, spotlights and area lights with shadows
 - It needs **BBS CML 3.1 or later** and is available for the same Minecraft versions as the table above.
 - Its lights are only seen with [Iris](https://modrinth.com/mod/iris) and a shader pack that supports them: the vanilla one that IRL CAL includes, or another one patched with it.
 
+## Required mods
+
+The client needs [Fabric API](https://modrinth.com/mod/fabric-api), [Sodium](https://modrinth.com/mod/sodium) and [Iris](https://modrinth.com/mod/iris): without Sodium or Iris the game does not open and says which one is missing. Any version of them made for your Minecraft version is accepted. A dedicated server only needs Fabric API.
+
 ## What this repository is
 
 - A ground-up rebuild with strict Domain/Adapter separation, modular UI (unified dock / orchestrator panels), and maintainable class boundaries.
