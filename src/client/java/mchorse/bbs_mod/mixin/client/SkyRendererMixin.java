@@ -5,20 +5,28 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.renderer.SkyPictureRenderer;
 import mchorse.bbs_mod.utils.colors.Color;
 
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.world.ClientWorld;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.systems.RenderSystem;
 
 /** What the {@link SkyCurves} change of the sky and the clouds of the game. */
 @Mixin(value = WorldRenderer.class, priority = 1100)
@@ -58,6 +66,80 @@ public class SkyRendererMixin
         Color color = Color.rgba(argb);
 
         original.call(color.r, color.g, color.b, Math.min(1F, alpha * 2F));
+    }
+
+    /** The sun is over the center of the sky and the moon under it. */
+    @WrapOperation(method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V",
+        slice = @Slice(from = @At(value = "FIELD", target = "Lnet/minecraft/client/render/WorldRenderer;SUN:Lnet/minecraft/util/Identifier;")),
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/BufferBuilder;vertex(Lorg/joml/Matrix4f;FFF)Lnet/minecraft/client/render/VertexConsumer;"))
+    private VertexConsumer bbs$placeSunAndMoon(BufferBuilder builder, Matrix4f matrix, float x, float y, float z, Operation<VertexConsumer> original)
+    {
+        boolean sun = y > 0F;
+        Double size = BBSRendering.getSkyNumber(sun ? SkyCurves.SUN_SIZE : SkyCurves.MOON_SIZE);
+        Double angle = BBSRendering.getSkyNumber(sun ? SkyCurves.SUN_ANGLE : SkyCurves.MOON_ANGLE);
+
+        if (size == null && angle == null)
+        {
+            return original.call(builder, matrix, x, y, z);
+        }
+
+        double scale = size == null ? 1D : Math.max(0D, size);
+        double turn = angle == null ? 0D : Math.toRadians(sun ? -angle : angle);
+        double cos = Math.cos(turn) * scale;
+        double sin = Math.sin(turn) * scale;
+
+        return original.call(builder, matrix, (float) (x * cos - z * sin), y, (float) (x * sin + z * cos));
+    }
+
+    @WrapOperation(method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/BufferRenderer;drawWithGlobalProgram(Lnet/minecraft/client/render/BuiltBuffer;)V", ordinal = 1))
+    private void bbs$colorSun(BuiltBuffer buffer, Operation<Void> original)
+    {
+        bbs$draw(SkyCurves.SUN, SkyCurves.SUN_COLOR, buffer, original);
+    }
+
+    @WrapOperation(method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/BufferRenderer;drawWithGlobalProgram(Lnet/minecraft/client/render/BuiltBuffer;)V", ordinal = 2))
+    private void bbs$colorMoon(BuiltBuffer buffer, Operation<Void> original)
+    {
+        bbs$draw(SkyCurves.MOON, SkyCurves.MOON_COLOR, buffer, original);
+    }
+
+    @WrapOperation(method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/world/ClientWorld;getMoonPhase()I"))
+    private int bbs$pickMoonPhase(ClientWorld world, Operation<Integer> original)
+    {
+        Double phase = BBSRendering.getSkyNumber(SkyCurves.MOON_PHASE);
+
+        return phase == null ? original.call(world) : Math.floorMod((int) Math.floor(phase), 8);
+    }
+
+    @Unique
+    private static void bbs$draw(String shown, String tint, BuiltBuffer buffer, Operation<Void> original)
+    {
+        Double visible = BBSRendering.getSkyNumber(shown);
+        Integer argb = BBSRendering.getSkyColor(tint);
+
+        if (visible != null && visible == 0D)
+        {
+            buffer.close();
+
+            return;
+        }
+
+        if (argb == null)
+        {
+            original.call(buffer);
+
+            return;
+        }
+
+        Color color = Color.rgba(argb);
+        float[] last = RenderSystem.getShaderColor().clone();
+
+        RenderSystem.setShaderColor(last[0] * color.r, last[1] * color.g, last[2] * color.b, last[3] * color.a);
+        original.call(buffer);
+        RenderSystem.setShaderColor(last[0], last[1], last[2], last[3]);
     }
 
     /** From outside, as Sodium has clouds of its own. */

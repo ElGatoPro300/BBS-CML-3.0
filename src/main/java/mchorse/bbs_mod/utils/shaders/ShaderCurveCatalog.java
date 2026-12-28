@@ -197,7 +197,9 @@ public final class ShaderCurveCatalog
 
         if (SkyCurves.isSky(channelId))
         {
-            return new Classification(Category.ATMOSPHERE, getSkySubcategory(channelId));
+            Subcategory subcategory = getSkySubcategory(channelId);
+
+            return new Classification(subcategory.category, subcategory);
         }
 
         String optionId = stripShaderPrefix(channelId);
@@ -207,6 +209,11 @@ public final class ShaderCurveCatalog
 
     private static Subcategory getSkySubcategory(String channelId)
     {
+        if (SkyCurves.isSunOrMoon(channelId))
+        {
+            return Subcategory.SUN_MOON;
+        }
+
         return channelId.startsWith("fog") ? Subcategory.FOG : channelId.startsWith("clouds") ? Subcategory.CLOUDS : Subcategory.SKY;
     }
 
