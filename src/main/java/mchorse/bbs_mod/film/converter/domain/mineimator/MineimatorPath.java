@@ -17,6 +17,7 @@ import java.util.List;
 final class MineimatorPath
 {
     private static final int ANGLE = 3;
+    private static final int SCALE = 4;
     private static final int TANGENT = 5;
     private static final int NORMAL = 8;
     /** The place, the angle, the scale, the tangent and the normal of a point. */
@@ -38,7 +39,7 @@ final class MineimatorPath
         point[1] = (float) position.y;
         point[2] = (float) position.z;
         point[ANGLE] = (float) angle;
-        point[4] = (float) scale;
+        point[SCALE] = (float) scale;
 
         return point;
     }
@@ -195,6 +196,41 @@ final class MineimatorPath
             normal.x, normal.y, normal.z, 0D,
             place[0], place[1], place[2], 1D
         );
+    }
+
+    boolean isClosed()
+    {
+        return this.closed;
+    }
+
+    int getSize()
+    {
+        return this.points.length;
+    }
+
+    Vector3d getPlace(int point)
+    {
+        return new Vector3d(vector(this.points[point], 0));
+    }
+
+    double getScale(int point)
+    {
+        return this.points[point][SCALE];
+    }
+
+    Vector3d getTangent(int point)
+    {
+        return new Vector3d(vector(this.points[point], TANGENT));
+    }
+
+    Vector3d getNormal(int point)
+    {
+        return new Vector3d(vector(this.points[point], NORMAL));
+    }
+
+    Vector3d getSide(int point)
+    {
+        return this.getTangent(point).cross(this.getNormal(point)).normalize();
     }
 
     private float[] at(double offset)

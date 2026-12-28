@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.film.converter.io.mineimator;
 
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorFeature;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorLosses;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorNode;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProject;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorRecording;
@@ -12,6 +14,7 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.LightForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
@@ -23,6 +26,8 @@ import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
 import org.joml.Vector3d;
+
+import com.google.gson.JsonObject;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -40,6 +45,7 @@ public final class MineimatorFilmBuilder
 {
     /** More than an hour at 24 frames for each second. */
     private static final int MAX_FRAMES = 100000;
+    private static final double NORMALS = 0.01D;
     private static final String FOLDER = "folder";
     private static final Set<String> MODELS = Set.of("char", "spblock", "model", "bodypart");
     /** What only holds or moves other objects. */
@@ -64,7 +70,7 @@ public final class MineimatorFilmBuilder
         this.report = report;
         this.origin = origin;
         this.scene = new MineimatorScene(project, assets.getRigs(), assets.getPivots());
-        this.props = new MineimatorProps(project, assets, report);
+        this.props = new MineimatorProps(project, assets, report, origin);
     }
 
     /** @throws IllegalArgumentException with {@code too_long} */
@@ -78,8 +84,11 @@ public final class MineimatorFilmBuilder
         }
 
         MineimatorCameras cameras = new MineimatorCameras(this.scene);
+        MineimatorSky sky = new MineimatorSky(this.scene, cameras, this.assets, this.origin);
+        MineimatorSounds sounds = new MineimatorSounds(this.project, this.assets.getFiles(), this.report);
 
         /* A form may be chosen for what an object is at the start */
+        this.scene.setLoudness(new MineimatorVisualizer(this.project, sounds));
         this.scene.update(0);
         this.createHosts();
 
@@ -87,6 +96,7 @@ public final class MineimatorFilmBuilder
         {
             this.scene.update(frame);
             cameras.record();
+            sky.record();
 
             for (MineimatorHost host : this.hosts.values())
             {
@@ -102,10 +112,50 @@ public final class MineimatorFilmBuilder
             }
         }
 
+        this.createGround();
+
         cameras.write(this.film, this.origin);
-        new MineimatorSounds(this.project, this.assets.getFiles(), this.report).write(this.film);
+        sky.write(this.film);
+        sounds.write(this.film);
+
+        this.reportLosses();
 
         return this.film;
+    }
+
+    private void reportLosses()
+    {
+        MineimatorLosses.find(this.project).forEach((feature) -> this.report.addFeature(feature, null));
+
+        for (MineimatorNode node : this.scene.getNodes())
+        {
+            if (!node.timeline.hidden())
+            {
+                MineimatorLosses.find(this.project, node).forEach((feature) -> this.report.addFeature(feature, this.getName(node)));
+
+                if (this.hosts.containsKey(node) && this.hosts.get(node).form instanceof LightForm)
+                {
+                    this.report.addFeature(MineimatorFeature.LIGHTS, this.getName(node));
+                }
+
+                if (this.hosts.containsKey(node) && !(this.hosts.get(node).form instanceof ModelForm) && this.hosts.get(node).colors.hasSurface())
+                {
+                    this.report.addFeature(MineimatorFeature.SURFACE, this.getName(node));
+                }
+
+                if (this.hosts.containsKey(node) && this.hosts.get(node).bent)
+                {
+                    this.report.addFeature(MineimatorFeature.PATH_SHAPE, this.getName(node));
+                }
+
+                if (MineimatorSpawners.isSpawner(node) && this.props.isPartial(node))
+                {
+                    this.report.addFeature(MineimatorFeature.PARTICLES, this.getName(node));
+                }
+
+                MineimatorLosses.findUnknown(node.timeline).forEach((name) -> this.report.add(MineimatorReport.Reason.UNKNOWN, name));
+            }
+        }
     }
 
     private void createHosts()
@@ -122,7 +172,7 @@ public final class MineimatorFilmBuilder
 
         for (MineimatorNode node : this.scene.getNodes())
         {
-            if (node.getOwner() != null || HOLDERS.contains(node.timeline.type()) || this.props.isEmpty(node))
+            if (node.getOwner() != null || HOLDERS.contains(node.timeline.type()) && !node.isTube() || this.props.isEmpty(node))
             {
                 continue;
             }
@@ -173,21 +223,15 @@ public final class MineimatorFilmBuilder
         form.model.set(model.id());
         form.texture.set(model.texture());
 
-        MineimatorChoice<Link> texture = new MineimatorChoice<>(node, form.texture, node::getTexture, (id) -> this.getTexture(id, model));
+        MineimatorChoice<Link> texture = new MineimatorChoice<>(node, form.texture, () -> node.getPictures().toText(), (text) -> this.assets.getTexture(text, node.timeline.template(), model));
+        MineimatorRecorded<Float> normals = MineimatorRecorded.ofNumber(node, form.pbrNormalIntensity, NORMALS, node::getNormalStrength);
 
-        return this.createHost(node, new MineimatorProp(form, new Vector3d(), List.of(texture)), skeleton);
-    }
-
-    private Link getTexture(String resource, MineimatorAssets.Rigged model)
-    {
-        Link texture = this.assets.getTexture(resource, model.layout());
-
-        return texture == null ? model.texture() : texture;
+        return this.createHost(node, new MineimatorProp(form, new Vector3d(), List.of(texture, normals)), skeleton);
     }
 
     private MineimatorHost createHost(MineimatorNode node, MineimatorProp prop, MineimatorSkeleton skeleton)
     {
-        MineimatorColors colors = new MineimatorColors(node, this.project);
+        MineimatorColors colors = new MineimatorColors(node, this.project, this.assets, skeleton, this.getMaterial(node));
 
         prop.form().name.set(this.getName(node));
 
@@ -203,11 +247,24 @@ public final class MineimatorFilmBuilder
                 boolean hides = holder.skeleton == null && holder.node.timeline.hidden();
                 MineimatorSkeleton.Bone bone = holder.skeleton == null ? null : holder.skeleton.getBone(at);
 
-                return hides ? new MineimatorHost(node, prop, skeleton, null, null, colors) : new MineimatorHost(node, prop, skeleton, holder, bone, colors);
+                return hides ? new MineimatorHost(this.scene, node, prop, skeleton, null, null, colors) : new MineimatorHost(this.scene, node, prop, skeleton, holder, bone, colors);
             }
         }
 
-        return new MineimatorHost(node, prop, skeleton, null, null, colors);
+        return new MineimatorHost(this.scene, node, prop, skeleton, null, null, colors);
+    }
+
+    /** The picture of the material that the template of an object says, or {@code ""}. */
+    private String getMaterial(MineimatorNode node)
+    {
+        JsonObject template = node.timeline.template() == null ? null : this.project.templates().get(node.timeline.template());
+
+        if (template == null)
+        {
+            return "";
+        }
+
+        return MODELS.contains(node.timeline.type()) ? MineimatorAssets.getText(template, "model_tex_material") : MineimatorProps.getMaps(template).material();
     }
 
     private String getName(MineimatorNode node)
@@ -238,6 +295,23 @@ public final class MineimatorFilmBuilder
         replay.keyframes.z.insert(0F, this.origin.z + host.start.z);
 
         return replay;
+    }
+
+    private void createGround()
+    {
+        ModelForm form = MineimatorGround.create(this.project.background(), this.assets);
+
+        if (form != null)
+        {
+            Replay replay = this.film.replays.addReplay();
+
+            replay.label.set("ground");
+            replay.shadow.set(false);
+            replay.form.set(form);
+            replay.keyframes.x.insert(0F, this.origin.x);
+            replay.keyframes.y.insert(0F, this.origin.y);
+            replay.keyframes.z.insert(0F, this.origin.z);
+        }
     }
 
     private static MineimatorNode getFolder(MineimatorNode node)
@@ -305,21 +379,26 @@ public final class MineimatorFilmBuilder
 
         if (!light && form.get("color") instanceof ValueColor color)
         {
-            this.write(replay, color, host.tint, (value) -> MineimatorTracks.createColor(value, 0));
+            this.write(replay, color, host.tint, (value) -> MineimatorTracks.createColor(value, 0, host.colors.isPainted()));
         }
 
         if (form instanceof ModelForm model && host.skeleton != null)
         {
             MineimatorAssets.Rigged rigged = this.assets.getModel(host.node.timeline.template());
 
-            this.writePose(replay, model, host.skeleton, (value) -> this.getTexture(host.skeleton.getTexture(value), rigged));
+            this.writePose(replay, model, host, (value) -> this.assets.getTexture(host.skeleton.getTexture(value), host.node.timeline.template(), rigged));
         }
 
         host.tracks.forEach((track) -> this.writeTrack(replay, track));
 
         if (!light)
         {
-            host.colors.write(replay, form, this.project);
+            if (host.skeleton == null && host.colors.isPainted())
+            {
+                this.writeTrack(replay, host.shine);
+            }
+
+            host.colors.write(replay, form);
         }
 
         if (!host.straight || host.skeleton != null && !host.skeleton.isStraight())
@@ -330,7 +409,23 @@ public final class MineimatorFilmBuilder
 
     private <T> void writeTrack(Replay replay, MineimatorTrack<T> track)
     {
+        if (track instanceof MineimatorPulse pulse)
+        {
+            this.writePulse(replay, pulse);
+
+            return;
+        }
+
         this.write(replay, track.getProperty(), track.getRecording(), track::create);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void writePulse(Replay replay, MineimatorPulse pulse)
+    {
+        if (!pulse.isEmpty())
+        {
+            pulse.write(replay.properties.getOrCreate(replay.form.get(), FormUtils.getPropertyPath(pulse.getProperty())));
+        }
     }
 
     /** A value that does not change is of the form, and one that does is a track. */
@@ -349,9 +444,11 @@ public final class MineimatorFilmBuilder
         }
     }
 
-    private void writePose(Replay replay, ModelForm form, MineimatorSkeleton skeleton, Function<Double, Link> textures)
+    private void writePose(Replay replay, ModelForm form, MineimatorHost host, Function<Double, Link> textures)
     {
         Pose pose = new Pose();
+        MineimatorSkeleton skeleton = host.skeleton;
+        boolean painted = host.colors.isPainted();
         MineimatorSkeleton.Stand stand = skeleton.getStand();
         String path = FormUtils.getPath(form);
 
@@ -376,12 +473,12 @@ public final class MineimatorFilmBuilder
 
                 if (drawn.equals(bone.name))
                 {
-                    this.writeBone(replay, path, bone.name, keys, still, (value) -> MineimatorTracks.createPose(value, textures));
+                    this.writeBone(replay, path, bone.name, keys, still, (value) -> MineimatorTracks.createPose(value, painted, textures));
                 }
                 else
                 {
-                    this.writeBone(replay, path, bone.name, keys, still, (value) -> removeLook(MineimatorTracks.createPose(value, textures)));
-                    this.writeBone(replay, path, drawn, keys, look, (value) -> createLook(MineimatorTracks.createPose(value, textures)));
+                    this.writeBone(replay, path, bone.name, keys, still, (value) -> removeLook(MineimatorTracks.createPose(value, painted, textures)));
+                    this.writeBone(replay, path, drawn, keys, look, (value) -> createLook(MineimatorTracks.createPose(value, painted, textures)));
                 }
             }
 
@@ -421,6 +518,7 @@ public final class MineimatorFilmBuilder
     private static PoseTransform removeLook(PoseTransform transform)
     {
         transform.color.copy(Color.white());
+        transform.lighting = 0F;
         transform.visible = true;
         transform.texture = null;
 
@@ -432,6 +530,7 @@ public final class MineimatorFilmBuilder
         PoseTransform transform = new PoseTransform();
 
         transform.color.copy(from.color);
+        transform.lighting = from.lighting;
         transform.visible = from.visible;
         transform.texture = from.texture;
 

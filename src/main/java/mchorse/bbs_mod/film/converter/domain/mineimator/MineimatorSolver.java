@@ -54,6 +54,7 @@ final class MineimatorSolver
         for (MineimatorNode node : this.order)
         {
             node.stale = true;
+            node.seconds = this.seconds;
         }
 
         this.solve(false);

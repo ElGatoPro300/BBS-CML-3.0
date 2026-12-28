@@ -2,7 +2,11 @@ import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.CubicMatrixRenderer;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorAir;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorDaylight;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorEasing;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorFeature;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorLosses;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorNode;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPivots;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPlacement;
@@ -26,8 +30,10 @@ import org.joml.Vector3f;
 import com.google.gson.JsonObject;
 
 import java.nio.charset.StandardCharsets;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The import of a project of Mine-imator. A wrong axis or a wrong rule of inheritance is silent, so where everything is comes
@@ -125,6 +131,8 @@ public final class MineimatorImportCheck
             .replace("\"BEND_ANGLE_X\":90", "\"BEND_ANGLE_X\":0").replace("\"BEND_ANGLE_X\":-40", "\"BEND_ANGLE_X\":0")
             .replace("\"inherit\":{\"rotation\":false},", "").replace("\"ROT_Z\":25", "\"ROT_Z\":0"), "file"), true);
         checkOwnScale();
+        checkDaylight();
+        checkLosses();
         System.out.println("The import of Mine-imator projects is right.");
     }
 
@@ -146,6 +154,69 @@ public final class MineimatorImportCheck
 
             throw new AssertionError("A file that is not a project of this format was read");
         }
+    }
+
+    /** The sun of the game at a time has to be at the angle that the project says. */
+    private static void checkDaylight()
+    {
+        for (double degrees = -400D; degrees < 800D; degrees += 7D)
+        {
+            double ticks = MineimatorDaylight.toTicks(degrees);
+            /* DimensionType.getSkyAngle, which is 0 at noon */
+            double day = ticks / 24000D - 0.25D;
+            double part = day - Math.floor(day);
+            double angle = (part * 2D + 0.5D - Math.cos(part * Math.PI) / 2D) / 3D;
+
+            require(Math.abs(Math.floor(day) + angle - degrees / 360D) < 0.0001D, "The sun at " + degrees + " degrees: " + ticks);
+        }
+
+        double delay = MineimatorDaylight.getMoonDelay(50000D, 1);
+
+        checkAir(0D, 0x78A7FF, 0xC6DAFF);
+        checkAir(180D, 0x020204, 0x00000D);
+
+        require(delay == 168000D && (int) ((50000D + delay) / 24000D) % 8 == 1, "The phase of the moon: " + delay);
+    }
+
+    /** The colors that MICB draws the sky and the horizon of a new project with. */
+    private static void checkAir(double time, int sky, int fog)
+    {
+        MineimatorScene scene = new MineimatorScene(MineimatorProjectReader.read(PROJECT.replace("\"background\":{}", "\"background\":{\"sky_time\":" + time + "}"), "file"), Map.of(), Map.of());
+        MineimatorAir air = new MineimatorAir(scene);
+
+        require(air.getSky() == sky && isLike(air.getFog(0D), fog), "The sky at " + time + ": " + Integer.toHexString(air.getSky()) + " " + Integer.toHexString(air.getFog(0D)));
+    }
+
+    /** Rounding is not a mistake. */
+    private static boolean isLike(int a, int b)
+    {
+        return Math.abs((a >> 16 & 0xFF) - (b >> 16 & 0xFF)) < 5 && Math.abs((a >> 8 & 0xFF) - (b >> 8 & 0xFF)) < 5 && Math.abs((a & 0xFF) - (b & 0xFF)) < 5;
+    }
+
+    /** What is told as lost: only what is on, and what nothing here knows. */
+    private static void checkLosses()
+    {
+        Set<MineimatorFeature> none = EnumSet.noneOf(MineimatorFeature.class);
+
+        checkLosses("camera", "\"CAM_SWIRL_AMOUNT\":2,\"CAM_COLOR_INVERT\":true,\"CAM_BLACK_LINES\":true,\"CAM_TONEMAPPER\":2", none, Set.of());
+        checkLosses("camera", "\"CAM_SWIRL\":true,\"CAM_COLOR_CORRECTION\":true,\"CAM_COLOR_INVERT\":true,\"CAM_NEW\":1", none, Set.of("CAM_NEW"));
+        checkLosses("cube", "\"ROUGHNESS\":1,\"MIX_PERCENT\":0.5,\"EASE_IN_X\":1,\"NEW\":1", none, Set.of("NEW"));
+        checkLosses("bodypart", "\"ROUGHNESS\":0.5,\"MIX_PERCENT\":0.5", none, Set.of());
+        checkLosses("background", "\"BG_SKY_TIME\":20,\"BG_FOG_SIZE\":20,\"BG_SUNLIGHT_STRENGTH\":2", EnumSet.of(MineimatorFeature.SUN_AND_MOON), Set.of());
+
+        MineimatorProject project = MineimatorProjectReader.read(PROJECT.replace("\"background\":{}", "\"background\":{\"sky_time\":-45,\"fog_size\":2000,\"sky_color\":\"#78a7ff\",\"scene_density\":1}"), "file");
+
+        require(MineimatorLosses.find(project).equals(EnumSet.of(MineimatorFeature.VOLUME_FOG)), "The background: " + MineimatorLosses.find(project));
+    }
+
+    private static void checkLosses(String type, String values, Set<MineimatorFeature> features, Set<String> unknown)
+    {
+        String object = "{\"id\":\"o\",\"type\":\"" + type + "\",\"name\":\"\",\"temp\":\"null\",\"parent\":\"root\",\"parent_tree_index\":0,\"default_values\":{},\"keyframes\":{\"0\":{" + values + "}}}]}";
+        MineimatorProject project = MineimatorProjectReader.read(PROJECT.substring(0, PROJECT.indexOf("{\"id\":\"folder\"")) + object, "file");
+        MineimatorNode node = new MineimatorScene(project, Map.of(), Map.of()).getNodes().iterator().next();
+
+        require(MineimatorLosses.find(project, node).equals(features), "What " + values + " loses: " + MineimatorLosses.find(project, node));
+        require(MineimatorLosses.findUnknown(node.timeline).equals(unknown), "What is not known of " + values + ": " + MineimatorLosses.findUnknown(node.timeline));
     }
 
     private static void checkEasings()
@@ -201,7 +272,7 @@ public final class MineimatorImportCheck
 
             for (MineimatorSkeleton.Bone bone : skeleton.getBones())
             {
-                pose.transforms.put(bone.name, MineimatorTracks.createPose(getValue(bone, frame), (texture) -> null));
+                pose.transforms.put(bone.name, MineimatorTracks.createPose(getValue(bone, frame), false, (texture) -> null));
             }
 
             model.resetPose();

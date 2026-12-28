@@ -57,6 +57,12 @@ final class MineimatorFiles
         }
     }
 
+    /** A file of the stage, or {@code null} when it is not there. */
+    Path getCopy(String path) throws IOException
+    {
+        return this.paths.contains(path) ? ProjectPaths.resolve(this.stage, path) : null;
+    }
+
     void copy(Path source, String path) throws IOException
     {
         if (!this.paths.contains(path))

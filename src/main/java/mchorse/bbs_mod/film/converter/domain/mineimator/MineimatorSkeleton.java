@@ -185,7 +185,7 @@ public final class MineimatorSkeleton
         return this.single;
     }
 
-    /** The id of the texture of a place that a recording saved, {@code ""} for the one of the model. */
+    /** The text of the pictures ({@link MineimatorPictures}) of a place that a recording saved, {@code ""} for the ones of the model. */
     public String getTexture(double place)
     {
         return this.textures.get((int) place);
@@ -254,7 +254,7 @@ public final class MineimatorSkeleton
         double[] value = bone.recording.create();
         double[] tint = bone.node.getTint();
         double[] whole = this.getTint();
-        String texture = bone.node.getTexture();
+        String texture = bone.node.getPictures().toText();
 
         this.straight &= MineimatorPlacement.write(matrix, bone.axes, value, bone.recording.getLast());
 
@@ -280,9 +280,11 @@ public final class MineimatorSkeleton
             value[12 + i] = whole[i] <= 0D ? 1D : Math.min(1D, tint[i] / whole[i]);
         }
 
+        value[16] = Math.min(1D, bone.node.getEmission());
+
         /* A model that is not shown does not show its parts, so they do not need a keyframe for it */
-        value[16] = !this.isVisible() || bone.node.isShown() ? 1D : 0D;
-        value[17] = texture.equals(this.owner.getTexture()) ? 0D : this.getTexturePlace(texture);
+        value[17] = !this.isVisible() || bone.node.isShown() ? 1D : 0D;
+        value[18] = texture.equals(this.owner.getPictures().toText()) ? 0D : this.getTexturePlace(texture);
         bone.recording.add(value);
     }
 

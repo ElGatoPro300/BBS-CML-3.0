@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -30,6 +31,7 @@ final class MineimatorInstallation
     private static final String DATA = "Data/Minecraft";
     private static final String EXTENSION = ".midata";
     private static final String MODELS = "assets/minecraft/models/";
+    private static final String PARTICLES = "particle/";
     /** The lists of models, with their folders. */
     private static final Map<String, String> LISTS = Map.of("characters", MODELS + "character/", "special_blocks", MODELS + "special_block/");
 
@@ -202,6 +204,30 @@ final class MineimatorInstallation
         JsonArray items = MineimatorProjectReader.array(this.data, "item_textures");
 
         return slot >= 0 && slot < items.size() && items.get(slot).isJsonPrimitive() ? items.get(slot).getAsString() : "";
+    }
+
+    /** The textures of the frames of a particle of the game. */
+    List<String> getParticle(String name)
+    {
+        JsonObject particle = this.find("particles", name);
+
+        if (particle == null || !particle.has("frames") && !particle.has("textures"))
+        {
+            return List.of(particle == null ? PARTICLES + name : MineimatorProjectReader.string(particle, "texture", PARTICLES + name));
+        }
+
+        List<String> textures = new ArrayList<>();
+
+        MineimatorProjectReader.array(particle, "textures").forEach((texture) -> textures.add(texture.getAsString()));
+
+        int frames = textures.isEmpty() ? (int) MineimatorProjectReader.number(particle, "frames", 1D) : 0;
+
+        for (int i = 0; i < frames; i++)
+        {
+            textures.add(MineimatorProjectReader.string(particle, "texture", PARTICLES + name) + "_" + i);
+        }
+
+        return textures;
     }
 
     /**

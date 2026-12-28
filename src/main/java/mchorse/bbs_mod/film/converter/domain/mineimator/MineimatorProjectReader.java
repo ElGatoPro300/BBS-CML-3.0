@@ -25,6 +25,9 @@ public final class MineimatorProjectReader
     /** The message of the exception for a project of another format. */
     public static final String UNSUPPORTED = "unsupported_format";
 
+    /** What a spawner has its settings under, and the id of the template of one that was saved by itself. */
+    public static final String PARTICLES = "particles";
+
     private static final List<String> OFF_BY_DEFAULT = List.of("bend", "pose");
     private static final List<String> INHERIT = List.of("position", "rotation", "rot_point", "scale", "alpha", "color", "visibility", "bend", "texture", "glow_color", "pose");
 
@@ -55,11 +58,17 @@ public final class MineimatorProjectReader
 
             for (JsonElement element : array(root, "timelines"))
             {
-                timelines.add(timeline(element.getAsJsonObject()));
+                timelines.add(timeline(element.getAsJsonObject(), object(root, "background")));
             }
 
             String name = string(project, "name", "");
             double tempo = number(project, "tempo", 24D);
+
+            /* With a preset of the program, what the file says of the light is not used, and no preset changes it */
+            if (!string(project, "render_settings", "").isEmpty())
+            {
+                List.of("exposure", "gamma", "tonemapper").forEach(render::remove);
+            }
 
             return new MineimatorProject(
                 name.isBlank() ? fallbackName : name,
@@ -67,6 +76,40 @@ public final class MineimatorProjectReader
                 render, string(render, "bend_style", "").equals("realistic"),
                 object(root, "background"), byId(root, "templates"), byId(root, "resources"), List.copyOf(timelines)
             );
+        }
+        catch (JsonParseException | IllegalStateException | UnsupportedOperationException | NumberFormatException e)
+        {
+            throw new IllegalArgumentException("invalid_source", e);
+        }
+    }
+
+    /**
+     * Reads a spawner that was saved by itself ({@code .miparticles}).
+     *
+     * @return a project with nothing but its templates: {@link #PARTICLES} is the one of the spawner
+     * @throws IllegalArgumentException with {@code invalid_source} or {@link #UNSUPPORTED}
+     */
+    public static MineimatorProject readParticles(String text)
+    {
+        try
+        {
+            JsonObject root = JsonParser.parseString(text).getAsJsonObject();
+
+            if (array(object(root, PARTICLES), MineimatorParticles.KINDS).isEmpty())
+            {
+                throw new IllegalArgumentException("invalid_source");
+            }
+
+            if ((int) number(root, "format", 0D) != FORMAT)
+            {
+                throw new IllegalArgumentException(UNSUPPORTED);
+            }
+
+            Map<String, JsonObject> templates = byId(root, "templates");
+
+            templates.put(PARTICLES, root);
+
+            return new MineimatorProject("", 24D, new JsonObject(), false, new JsonObject(), templates, byId(root, "resources"), List.of());
         }
         catch (JsonParseException | IllegalStateException | UnsupportedOperationException | NumberFormatException e)
         {
@@ -88,7 +131,8 @@ public final class MineimatorProjectReader
         return objects;
     }
 
-    private static MineimatorTimeline timeline(JsonObject data)
+    /** @param background what an object that changes the sky starts from */
+    private static MineimatorTimeline timeline(JsonObject data, JsonObject background)
     {
         JsonObject inherit = object(data, "inherit");
         Set<String> off = new HashSet<>();
@@ -102,6 +146,9 @@ public final class MineimatorProjectReader
         }
 
         Map<MineimatorValue, Object> defaults = values(object(data, "default_values"));
+
+        readSky(background).forEach(defaults::putIfAbsent);
+
         List<MineimatorKeyframe> keyframes = new ArrayList<>();
 
         for (Map.Entry<String, JsonElement> entry : object(data, "keyframes").entrySet())
@@ -127,6 +174,25 @@ public final class MineimatorProjectReader
             ownPivot ? new Vector3d(pivot.get(0).getAsDouble(), pivot.get(2).getAsDouble(), pivot.get(1).getAsDouble()) : null,
             defaults, List.copyOf(keyframes)
         );
+    }
+
+    /** What the values of the sky are when no object changes them. */
+    static Map<MineimatorValue, Object> readSky(JsonObject background)
+    {
+        Map<MineimatorValue, Object> values = new EnumMap<>(MineimatorValue.class);
+
+        for (MineimatorValue value : MineimatorValue.values())
+        {
+            JsonElement element = value.option == null ? null : background.get(value.option);
+            Object read = element == null || !element.isJsonPrimitive() ? null : value(value, element);
+
+            if (read != null)
+            {
+                values.put(value, read);
+            }
+        }
+
+        return values;
     }
 
     private static Map<MineimatorValue, Object> values(JsonObject data)

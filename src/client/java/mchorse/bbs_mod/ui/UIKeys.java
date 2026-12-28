@@ -134,6 +134,11 @@ public class UIKeys
     public static final IKey FILM_MINEIMATOR_REPORT_OBJECTS = L10n.lang("bbs.ui.film.mineimator.report.objects");
     public static final IKey FILM_MINEIMATOR_REPORT_SKEWED = L10n.lang("bbs.ui.film.mineimator.report.skewed");
     public static final IKey FILM_MINEIMATOR_REPORT_SOUNDS = L10n.lang("bbs.ui.film.mineimator.report.sounds");
+    public static final IKey FILM_MINEIMATOR_REPORT_UNKNOWN = L10n.lang("bbs.ui.film.mineimator.report.unknown");
+    public static final IKey FILM_MINEIMATOR_REPORT_EFFECTS = L10n.lang("bbs.ui.film.mineimator.report.effects");
+    public static final IKey FILM_MINEIMATOR_REPORT_LOOKS = L10n.lang("bbs.ui.film.mineimator.report.looks");
+    public static final IKey FILM_MINEIMATOR_REPORT_MOTIONS = L10n.lang("bbs.ui.film.mineimator.report.motions");
+    public static final IKey FILM_MINEIMATOR_REPORT_BACKGROUND = L10n.lang("bbs.ui.film.mineimator.report.background");
     public static final IKey FILM_PROJECT_MISSING = L10n.lang("bbs.ui.film.project.missing");
     public static final IKey FILM_PROJECT_WORLD = L10n.lang("bbs.ui.film.project.world");
     public static final IKey FILM_PROJECT_WORLD_WARNING = L10n.lang("bbs.ui.film.project.world.warning");
@@ -3115,6 +3120,7 @@ public class UIKeys
     public static final IKey SNOWSTORM_RATE_SPAWN_RATE = L10n.lang("bbs.ui.snowstorm.rate.spawn_rate");
     public static final IKey SNOWSTORM_RATE_STEADY = L10n.lang("bbs.ui.snowstorm.rate.steady");
     public static final IKey SNOWSTORM_RATE_TITLE = L10n.lang("bbs.ui.snowstorm.rate.title");
+    public static final IKey SNOWSTORM_IMPORT_MINEIMATOR = L10n.lang("bbs.ui.snowstorm.import_mineimator");
     public static final IKey SNOWSTORM_RESTART_EMITTER = L10n.lang("bbs.ui.snowstorm.restart_emitter");
     public static final IKey SNOWSTORM_SHAPE_AABB = L10n.lang("bbs.ui.snowstorm.shape.aabb");
     public static final IKey SNOWSTORM_SHAPE_BOX = L10n.lang("bbs.ui.snowstorm.shape.box");

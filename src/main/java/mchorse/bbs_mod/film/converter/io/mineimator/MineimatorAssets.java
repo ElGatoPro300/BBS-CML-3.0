@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film.converter.io.mineimator;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorHumans;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPictures;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPivots;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProject;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProjectReader;
@@ -38,7 +39,7 @@ import javax.imageio.ImageIO;
 public final class MineimatorAssets
 {
     private static final String MODELS = "models/";
-    private static final String TEXTURES = "textures/";
+    static final String TEXTURES = "textures/";
     private static final String MODEL = ".mimodel";
     private static final List<String> MODEL_IMAGES = List.of("texture", "texture_material", "texture_normal");
     private static final List<String> IMAGES = List.of("skin", "texture", "itemsheet", "blocksheet");
@@ -50,8 +51,9 @@ public final class MineimatorAssets
      * @param texture the one of the template, or {@code null} for the one of the model
      * @param stand not {@code null} when it is a model of this mod instead of the one of the project
      * @param layout how the textures that it wears have to be
+     * @param image the one that all of the model wears without a texture, or {@code null} when it has none or more than one
      */
-    public record Rigged(String id, MineimatorRig rig, Link texture, MineimatorSkeleton.Stand stand, Layout layout)
+    public record Rigged(String id, MineimatorRig rig, Link texture, MineimatorSkeleton.Stand stand, Layout layout, Link image)
     {}
 
     enum Layout
@@ -68,11 +70,14 @@ public final class MineimatorAssets
     private final MineimatorInstallation installation;
     private final MineimatorSceneries sceneries;
     private final MineimatorCharacters characters;
+    private final MineimatorMaps maps;
     private final MineimatorReport report;
     private final Map<String, Rigged> models = new HashMap<>();
     /** The path of the copy of each resource, or {@code ""} when there is none. */
     private final Map<String, String> copies = new HashMap<>();
     private final Map<String, MineimatorRig> rigs = new HashMap<>();
+    /** The only picture of each model, by its id. */
+    private final Map<String, Link> images = new HashMap<>();
     /** The model of each shape, by its text. */
     private final Map<String, String> shapes = new HashMap<>();
 
@@ -87,6 +92,7 @@ public final class MineimatorAssets
         this.installation = MineimatorInstallation.find(folder);
         this.report = report;
         this.sceneries = new MineimatorSceneries(project, this.files, report);
+        this.maps = new MineimatorMaps(project, this.files, this.installation);
         this.characters = new MineimatorCharacters(this.installation, this.files, project.realistic());
 
         for (Map.Entry<String, JsonObject> entry : project.templates().entrySet())
@@ -165,6 +171,43 @@ public final class MineimatorAssets
         return copy.isEmpty() ? null : Link.assets(copy);
     }
 
+    /** The texture of a model at a frame, or {@code null} for its own. */
+    Link getTexture(String text, String template, Rigged model)
+    {
+        JsonObject data = this.project.templates().get(template);
+        MineimatorPictures pictures = MineimatorPictures.parse(text).complete(getText(data, "model_tex_material"), getText(data, "model_tex_normal"));
+        Link own = this.getTexture(pictures.texture(), model.layout());
+        Link texture = own == null ? model.texture() : own;
+
+        if (pictures.isPlain() || texture == null && model.image() == null)
+        {
+            return texture;
+        }
+
+        return this.maps.dress(texture == null ? model.image() : texture, pictures, (id) -> this.getTexture(id, model.layout()));
+    }
+
+    MineimatorMaps getMaps()
+    {
+        return this.maps;
+    }
+
+    /** The pixels of a picture of the project, or {@code null}. */
+    BufferedImage getPicture(String resource)
+    {
+        Link link = this.getTexture(resource);
+
+        return link == null ? null : this.maps.read(link);
+    }
+
+    /** @param fallback the one of a picture that cannot be read */
+    int getWidth(Link link, int fallback)
+    {
+        BufferedImage image = this.maps.read(link);
+
+        return image == null ? fallback : image.getWidth();
+    }
+
     /** One picture of a sheet of them, or {@code null}. */
     Link getSprite(String resource, int slot)
     {
@@ -222,7 +265,12 @@ public final class MineimatorAssets
     /** The id of the model of a shape, which the ones that look the same share. */
     String getShape(String type, JsonObject shape) throws IOException
     {
-        String text = MineimatorShapes.createObj(type, shape);
+        return this.getShape(type, MineimatorShapes.createObj(type, shape));
+    }
+
+    /** @param text the text of its OBJ model */
+    String getShape(String type, String text) throws IOException
+    {
         String id = this.shapes.get(text);
 
         if (id == null)
@@ -257,7 +305,7 @@ public final class MineimatorAssets
 
         String copy = this.copies.computeIfAbsent(resource, (key) -> this.copyModel(resource, data));
 
-        return copy.isEmpty() ? null : new Rigged(copy, this.rigs.get(resource), this.getTexture(skin), null, Layout.FILE);
+        return copy.isEmpty() ? null : new Rigged(copy, this.rigs.get(resource), this.getTexture(skin), null, Layout.FILE, this.images.get(copy));
     }
 
     /** A character or a special block, or {@code null} when the installation is not there. */
@@ -267,12 +315,22 @@ public final class MineimatorAssets
         {
             String id = this.characters.create(template, texture != null);
 
-            return id == null ? null : new Rigged(id, MineimatorRig.read(this.characters.getText(id)), texture, null, Layout.SQUARE);
+            return id == null ? null : new Rigged(id, MineimatorRig.read(this.characters.getText(id)), texture, null, Layout.SQUARE, findImage(id, this.characters.getText(id)));
         }
         catch (IOException exception)
         {
             return null;
         }
+    }
+
+    /** The only picture of a model, or {@code null}. */
+    private static Link findImage(String id, String text)
+    {
+        Set<String> images = new HashSet<>();
+
+        collectImages(JsonParser.parseString(text), images);
+
+        return images.size() == 1 ? Link.assets(MODELS + id + "/" + images.iterator().next().replace('\\', '/')) : null;
     }
 
     private Rigged createHuman(JsonObject model, Link texture)
@@ -286,7 +344,7 @@ public final class MineimatorAssets
             texture = new Link("minecraft", "textures/entity/player/" + (slim ? "slim/" : "wide/") + variant + ".png");
         }
 
-        return new Rigged(this.getHuman(slim ? "player/alex" : "player/steve"), MineimatorHumans.createRig(slim), texture, MineimatorHumans.createStand(), Layout.PLAYER);
+        return new Rigged(this.getHuman(slim ? "player/alex" : "player/steve"), MineimatorHumans.createRig(slim), texture, MineimatorHumans.createStand(), Layout.PLAYER, new Link("minecraft", "textures/entity/player/" + (slim ? "slim/alex.png" : "wide/steve.png")));
     }
 
     /** In the realistic style, the elbows and knees of a person are curves: a copy of the model of this mod says so. */
@@ -376,6 +434,8 @@ public final class MineimatorAssets
             collectImages(JsonParser.parseString(text), images);
 
             String id = this.files.createName(MODELS, file.getFileName().toString());
+
+            this.images.put(id, findImage(id, text));
 
             if (this.project.realistic())
             {
