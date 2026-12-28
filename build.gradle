@@ -102,7 +102,7 @@ tasks.register('buildMaven3') {
 }
 
 // NeoForge test profile (Sinytra Connector): a separate profile of the Modrinth App, so the Fabric runClient is not touched.
-// Needs no extra dependencies: the built jar is copied into the profile and the profile is started by tools/neoforge_launch.py.
+// Needs no extra dependencies: the built jar is copied into the profile and the profile is started by bbs-tools (tools/Cargo.toml).
 def neoForgeProfile = providers.gradleProperty('neoforge_profile').orElse('NeoForge 1.21.1')
 def neoForgeMods = neoForgeProfile.map { new File(System.getenv('APPDATA'), 'ModrinthApp/profiles/' + it + '/mods') }
 
@@ -133,7 +133,15 @@ tasks.register('runClientNeoForge', Exec) {
 	description = 'Runs the game with NeoForge + Sinytra Connector from the Modrinth App profile, with this build of the mod'
 	dependsOn 'deployNeoForge'
 	workingDir = rootProject.projectDir
-	commandLine 'python', 'tools/neoforge_launch.py', '--profile', neoForgeProfile.get()
+	def bbsToolsExe = new File(rootProject.projectDir, System.getProperty('os.name').toLowerCase().contains('win') ? 'tools/target/release/bbs-tools.exe' : 'tools/target/release/bbs-tools')
+	if (bbsToolsExe.isFile())
+	{
+		commandLine bbsToolsExe.absolutePath, 'neoforge-launch', '--profile', neoForgeProfile.get()
+	}
+	else
+	{
+		commandLine 'cargo', 'run', '--release', '--manifest-path', 'tools/Cargo.toml', '--', 'neoforge-launch', '--profile', neoForgeProfile.get()
+	}
 }
 
 // configure the maven publication

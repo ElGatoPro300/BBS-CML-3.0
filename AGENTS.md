@@ -72,7 +72,13 @@ There is no automated test suite yet — testing is done by running the mod in-g
 
 ### Checks must not open the game
 
-Verify with code checks only: compile and the `tools/check_*.py` scripts without `--client`. Do not run `runClient`, `runServer` or a check with `--client` (they are slow and take the cursor focus) unless the user asks for it. If a case can only be verified in game, say so, recommend it and ask before running it.
+Verify with code checks only: compile and run `bbs-tools check <name>` (`tools/target/release/bbs-tools` or `cargo run --release --manifest-path tools/Cargo.toml --`) without `--client`. Do not run `runClient`, `runServer` or a check with `--client` (they are slow and take the cursor focus) unless the user asks for it. If a case can only be verified in game, say so, recommend it and ask before running it.
+
+### Rust developer tools (`tools/`)
+
+Developer CLI utilities (`organize-imports`, `organize-lang`, `check`, `check-fixture`, `build-addon-example`, `neoforge-launch`, `actions-stuff`) live in the Rust crate at `tools/Cargo.toml` (`bbs-tools`). Build once with `cargo build --release --manifest-path tools/Cargo.toml` and invoke `tools/target/release/bbs-tools` (or `bbs-tools.exe` on Windows).
+
+- **Missing Rust toolchain (All AI Assistants):** If `cargo` / `rustc` is not found in `PATH` (nor in `~/.cargo/bin`), **do not** install it silently and do not fall back to recreating Python scripts. Ask the user whether they want you to install Rust for them or if they prefer to install it manually.
 
 ### Removed checks
 
@@ -95,7 +101,7 @@ Checks are pruned so they do not pile up: keep one only when a silent break woul
 - No `var` keyword; no redundant generic type args: use `new ArrayList<>()` not `new ArrayList<String>()`
 - Comments in English; inline body comments use `/* */` not `//`
 - Field/method order per class: constants → static fields → instance fields → static constructor → static methods → constructors → instance methods
-- Mandatory import organization: always run `python tools/organize_imports.py` on every code change to enforce strict import ordering.
+- Mandatory import organization: always run `bbs-tools organize-imports` (`tools/target/release/bbs-tools organize-imports`) on every code change to enforce strict import ordering.
 - No pure AI-generated code (must be understood, architected, and manually tested)
 
 ## Mandatory Localization Rule - All AI Assistants
@@ -105,7 +111,7 @@ This rule applies to all AI assistants and developers, including generated UI te
 - All developer-authored user-facing labels, tooltips, dialogs, notifications, default content, and enum descriptions must use centralized `UIKeys` / `IKey` backed by localization JSON files. Never hardcode displayed English or other natural-language text in Java, concatenate translated sentence fragments, or use literal `IKey.raw(...)` to bypass localization.
 - Every added or changed translation key must be supplied in **every supported language** in the same change. English-only fallback copies, empty translations, and placeholders in non-English locales are prohibited.
 - Review each translation in its actual target language: meaning, terminology, grammar, native script, formatting, and substitution placeholders. Parity checks do not establish linguistic correctness. If a translation cannot be verified confidently, explicitly report the uncertainty; never mark an English copy as a completed translation.
-- Run `python tools/organize_lang.py --parity`, check JSON validity and placeholder parity, and inspect the changed strings for accidental English contamination. Verify language switching and translated UI labels in the client before reporting a localization change complete.
+- Run `bbs-tools organize-lang --parity` (`tools/target/release/bbs-tools organize-lang --parity`), check JSON validity and placeholder parity, and inspect the changed strings for accidental English contamination. Verify language switching and translated UI labels in the client before reporting a localization change complete.
 - Proper names, standard technical identifiers, file paths, serialized keys, and text supplied or imported by the user are data rather than developer-authored UI messages. Preserve these values; localize the surrounding labels and built-in defaults. Exported templates must preserve localization keys for built-in UI text instead of flattening them into English literals.
 - These requirements override any older guidance treating translations outside `en_us` as optional or contributor-only.
 
