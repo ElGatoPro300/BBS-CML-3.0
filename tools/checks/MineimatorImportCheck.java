@@ -8,6 +8,8 @@ import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorDaylight;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorEasing;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorFeature;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorFrames;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorFramesWriter;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorHumans;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorLosses;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorNode;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPivots;
@@ -16,12 +18,14 @@ import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProject;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProjectReader;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorScene;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorSkeleton;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorUnsolver;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorValue;
 import mchorse.bbs_mod.film.converter.io.mineimator.MineimatorTracks;
 import mchorse.bbs_mod.math.molang.MolangParser;
 import mchorse.bbs_mod.models.mineimator.MineimatorModelReader;
 import mchorse.bbs_mod.models.mineimator.MineimatorRig;
 import mchorse.bbs_mod.utils.pose.Pose;
+import mchorse.bbs_mod.utils.pose.PoseTransform;
 
 import net.minecraft.client.util.math.MatrixStack;
 
@@ -34,9 +38,12 @@ import com.google.gson.JsonObject;
 
 import java.nio.charset.StandardCharsets;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.function.Function;
 
 /**
  * The import of a project of Mine-imator. A wrong axis or a wrong rule of inheritance is silent, so where everything is comes
@@ -137,6 +144,7 @@ public final class MineimatorImportCheck
         checkDaylight();
         checkLosses();
         checkFrames();
+        checkSaving();
         System.out.println("The import of Mine-imator projects is right.");
     }
 
@@ -250,6 +258,109 @@ public final class MineimatorImportCheck
         require(near(scene.get("part:arm").get(MineimatorValue.BEND_ANGLE_X), 70D, 0.001D) && old.starts().equals(Map.of("arm", 3F)), "The bend of an old cycle");
         require(twice.getCount() == 3 && twice.place(1, 3F) == 21F && twice.place(2, 3F) == -1F && twice.place(0, 0F) == 11F, "Where the repetitions are");
         require(fails("{\"format\":35}", rig, "invalid_source") && fails("[", rig, "invalid_source"), "What is not a file of keyframes is refused");
+    }
+
+    /** What is saved has to be the same movement when it is opened again. A mistake here breaks the files of others. */
+    private static void checkSaving()
+    {
+        String frames = """
+            {"format":35,"is_model":true,"tempo":20,"length":20,"keyframes":[
+            {"position":0,"part_name":"body","values":{"POS_X":3,"POS_Y":-2,"POS_Z":5,"ROT_X":20,"ROT_Y":-30,"ROT_Z":70,"BEND_ANGLE_X":25,"TRANSITION":"easeinoutsine"}},
+            {"position":12,"part_name":"body","values":{"POS_Z":-4,"ROT_X":20,"ROT_Y":-30,"ROT_Z":70,"SCA_X":2,"SCA_Y":2,"SCA_Z":2,"BEND_ANGLE_X":-10,"RGB_MUL":"#FF8000","TRANSITION":"instant"}},
+            {"position":20,"part_name":"body","values":{"VISIBLE":false,"ALPHA":0.5}},
+            {"position":2,"part_name":"ARM","values":{"BEND_ANGLE_X":-90,"ROT_X":-45,"TRANSITION":"bezier","EASE_IN_X":0.8,"EASE_IN_Y":0.1,"EASE_OUT_X":0.3,"EASE_OUT_Y":1.2}},
+            {"position":9,"part_name":"ARM","values":{"BEND_ANGLE_X":-20,"ROT_X":400,"POS_Y":3,"TRANSITION":"easeoutback"}},
+            {"position":15,"part_name":"ARM","values":{"ROT_Z":-80,"ROT_Y":15,"EMISSIVE":0.5,"TRANSITION":"easeinquad"}},
+            {"position":20,"part_name":"ARM","values":{"ROT_X":100,"ROT_Y":60}}]}
+            """;
+
+        checkSaving(frames.replace("ARM", "arm"), MineimatorRig.read(MODEL), null);
+        checkSaving(frames.replace("ARM", "right_arm"), MineimatorHumans.createRig(false), MineimatorHumans.createStand());
+        checkSaving(frames.replace("ARM", "left_leg"), MineimatorHumans.createRig(true), MineimatorHumans.createStand());
+    }
+
+    private static void checkSaving(String frames, MineimatorRig rig, MineimatorSkeleton.Stand stand)
+    {
+        checkSaving(frames, rig, stand, true);
+        checkSaving(frames, rig, stand, false);
+    }
+
+    /** @param known whether Mine-imator has the curves */
+    private static void checkSaving(String frames, MineimatorRig rig, MineimatorSkeleton.Stand stand, boolean known)
+    {
+        MineimatorUnsolver unsolver = new MineimatorUnsolver(rig, stand);
+        MineimatorFrames source = MineimatorFrames.read(frames, rig, stand == null ? "m.mimodel" : null, false, "");
+        Function<Float, Map<String, PoseTransform>> before = createPoses(source, rig, stand);
+        MineimatorFramesWriter writer = new MineimatorFramesWriter(rig, unsolver, before);
+
+        source.getParts().forEach(unsolver::include);
+
+        for (String part : source.getParts())
+        {
+            TreeMap<Float, MineimatorEasing> moments = new TreeMap<>();
+
+            source.project().timelines().stream().filter((timeline) -> timeline.part().equals(part)).forEach((timeline) ->
+                timeline.keyframes().forEach((keyframe) -> moments.put((float) keyframe.frame(), keyframe.easing())));
+            /* The nearest of a curve that is not in Mine-imator is a straight one */
+            moments.replaceAll((tick, easing) -> known ? easing : MineimatorEasing.LINEAR);
+            writer.add(part, moments);
+        }
+
+        MineimatorFrames saved = MineimatorFrames.read(writer.write(), rig, stand == null ? "m.mimodel" : null, false, "");
+        Function<Float, Map<String, PoseTransform>> after = createPoses(saved, rig, stand);
+        int keyframes = saved.project().timelines().stream().mapToInt((timeline) -> timeline.keyframes().size()).sum();
+
+        require(unsolver.isStraight() && unsolver.isPainted() && saved.starts().equals(source.starts()) && saved.length() == source.length(), "What is saved: " + saved.starts());
+        require(known == (keyframes == 7), "Only a curve that is not the same needs more keyframes: " + keyframes);
+
+        for (float tick = 0F; tick <= 20F; tick += known ? 0.5F : 1F)
+        {
+            Map<String, PoseTransform> old = before.apply(tick);
+
+            for (Map.Entry<String, PoseTransform> entry : after.apply(tick).entrySet())
+            {
+                PoseTransform a = old.get(entry.getKey());
+                PoseTransform b = entry.getValue();
+                double turn = 2D * Math.toDegrees(a.createRotation().conjugate().mul(b.createRotation()).normalize().angle() % (2D * Math.PI));
+
+                turn = Math.min(turn / 2D, 360D - turn / 2D);
+                require(a.translate.distance(b.translate) < 0.01F && turn < 0.05D && a.scale.distance(b.scale) < 0.001F && a.bend.distance(b.bend) < 0.01F
+                    && Math.abs(a.color.g - b.color.g) < 0.01F && Math.abs(a.color.a - b.color.a) < 0.01F && Math.abs(a.lighting - b.lighting) < 0.01F && a.visible == b.visible,
+                    "What is saved is not the same at " + tick + " in " + entry.getKey() + ": " + a.toData() + " " + b.toData() + " " + turn);
+            }
+        }
+    }
+
+    /** The poses of a model that moves as some keyframes say. */
+    private static Function<Float, Map<String, PoseTransform>> createPoses(MineimatorFrames frames, MineimatorRig rig, MineimatorSkeleton.Stand stand)
+    {
+        MineimatorScene scene = new MineimatorScene(frames.project(), Map.of("model", rig), Map.of());
+        MineimatorNode owner = scene.get("object");
+        MineimatorSkeleton skeleton = new MineimatorSkeleton(owner, rig, scene.getNodes().stream().filter((node) -> node.getOwner() == owner).toList(), stand);
+
+        return (tick) ->
+        {
+            Map<String, PoseTransform> pose = new HashMap<>();
+
+            scene.update(tick);
+            skeleton.record();
+
+            for (MineimatorSkeleton.Bone bone : skeleton.getBones())
+            {
+                PoseTransform transform = MineimatorTracks.createPose(bone.getRecording().getLast(), false, (texture) -> null);
+                Vector3d pivot = bone.getPivot();
+
+                transform.pivot.set((float) pivot.x, (float) pivot.y, (float) pivot.z);
+                pose.put(bone.name, transform);
+
+                if (stand != null && stand.drawn().containsKey(bone.name))
+                {
+                    pose.put(stand.drawn().get(bone.name), transform);
+                }
+            }
+
+            return pose;
+        };
     }
 
     private static boolean fails(String frames, MineimatorRig rig, String reason)

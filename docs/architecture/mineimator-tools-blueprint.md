@@ -1,6 +1,6 @@
 # Mine-imator tools — blueprint (MI15 to MI18)
 
-> **Status:** approved (2026-12-28). MI15 is done; MI16 to MI18 are not written yet. It continues [mineimator-parity-blueprint.md](mineimator-parity-blueprint.md) (MI8 to MI14). That one was about what a project loses when it is imported; this one is about what the program itself can do. The reference is `MICB-RUST-DEV` (MIT); nothing is copied from it.
+> **Status:** approved (2026-12-28). MI15 and MI16 are done; MI17 and MI18 are not written yet. It continues [mineimator-parity-blueprint.md](mineimator-parity-blueprint.md) (MI8 to MI14). That one was about what a project loses when it is imported; this one is about what the program itself can do. The reference is `MICB-RUST-DEV` (MIT); nothing is copied from it.
 
 ## 1. Problem
 
@@ -54,6 +54,10 @@ The menu has **Save for Mine-imator**: the picked keyframes of a model, placed f
 - It saves place, turn, scale, bend, color, opacity and visibility.
 - A curve that MICB does not have is saved as a keyframe per frame, only between those two.
 - What cannot be saved (IK, physics, modifiers) is told when it ends, not dropped in silence.
+- It saves the bones, not the place of the replay: that one is in the world and is moved by other tracks.
+- In Mine-imator a part takes the color of the one it hangs from and is hidden with it. The color is divided by that one, and when it would have to be lighter it is told.
+- The file has the first tempo (20, 24, 25, 30...) whose frames are where all the keyframes are.
+- Between two keyframes, the movement is compared with the one that Mine-imator would make, tick by tick. Only where they differ by more than the import allows (half a degree, 0.04 pixels) there is a keyframe for each tick.
 - **Test:** open a file, save it and open it again: every bone within 0.01 pixels and 0.01 degrees, for a person and for two imported models. This check is kept (`tools/check_mineimator_import.py`), because a mistake here breaks the files of others.
 
 ### MI17 — Blocks of a structure as objects

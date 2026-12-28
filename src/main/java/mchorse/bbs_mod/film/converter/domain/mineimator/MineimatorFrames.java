@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film.converter.domain.mineimator;
 
+import mchorse.bbs_mod.cubic.bend.BoneBend;
 import mchorse.bbs_mod.models.mineimator.MineimatorAxes;
 import mchorse.bbs_mod.models.mineimator.MineimatorRig;
 
@@ -188,6 +189,7 @@ public record MineimatorFrames(MineimatorProject project, Map<String, Float> sta
 
             timeline.addProperty("part_of", OBJECT);
             timeline.addProperty("model_part_name", part.name());
+            addBend(timeline, part.bend());
             timelines.add(timeline);
         }
 
@@ -209,6 +211,32 @@ public record MineimatorFrames(MineimatorProject project, Map<String, Float> sta
         root.add("timelines", timelines);
 
         return root;
+    }
+
+    /** A part is bent at rest, and takes the bend of the one above it, as its model says. */
+    private static void addBend(JsonObject timeline, BoneBend bend)
+    {
+        if (bend == null)
+        {
+            return;
+        }
+
+        JsonObject inherit = new JsonObject();
+        JsonObject defaults = new JsonObject();
+
+        for (int i = 0; i < BENDS.size(); i++)
+        {
+            int component = MineimatorAxes.toModel(i);
+
+            if (bend.isEnabled(component))
+            {
+                defaults.addProperty(BENDS.get(i), bend.rest.get(component));
+            }
+        }
+
+        inherit.addProperty("bend", bend.inherit);
+        timeline.add("inherit", inherit);
+        timeline.add("default_values", defaults);
     }
 
     private static JsonObject createTemplate(String file, boolean slim)

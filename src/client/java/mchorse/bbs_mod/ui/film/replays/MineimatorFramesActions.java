@@ -6,11 +6,14 @@ import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorHumans;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProjectReader;
 import mchorse.bbs_mod.film.converter.io.mineimator.MineimatorCycles;
+import mchorse.bbs_mod.film.project.MineimatorFramesExport;
 import mchorse.bbs_mod.film.project.MineimatorFramesFile;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -21,6 +24,8 @@ import mchorse.bbs_mod.ui.utils.NativeFolderPicker;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+import mchorse.bbs_mod.utils.pose.Pose;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.Util;
@@ -31,11 +36,12 @@ import java.io.File;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
-/** Puts keyframes that Mine-imator saves by themselves on a model of a replay: from the cursor on, or again and again between two keyframes. */
+/** Keyframes of a model of a replay from and to the files of Mine-imator: pasted, repeated between two keyframes or saved. */
 final class MineimatorFramesActions
 {
     private static final String MODEL = ".mimodel";
@@ -71,6 +77,114 @@ final class MineimatorFramesActions
                     BaseValue.edit(replay, (target) -> frames.paste(target, form, target.getTick(cursor))));
             }
         });
+    }
+
+    /** Whether there are picked keyframes of the pose of a model. */
+    static boolean canSave(UIKeyframes view, ModelForm form)
+    {
+        for (UIKeyframeSheet sheet : view.getGraph().getSheets())
+        {
+            if (isPose(sheet, form) && !sheet.selection.getSelected().isEmpty())
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Whether a track is the pose of a model, or a bone of it. */
+    private static boolean isPose(UIKeyframeSheet sheet, ModelForm form)
+    {
+        String path = FormUtils.getPath(form);
+        PerLimbService.PoseBonePath bone = PerLimbService.parsePoseBonePath(sheet.id);
+
+        if (bone != null)
+        {
+            return bone.formPath().equals(path);
+        }
+
+        return sheet.channel.getFactory() == KeyframeFactories.POSE && sheet.id.equals(path.isEmpty() ? StringUtils.fileName(sheet.id) : path + FormUtils.PATH_SEPARATOR + StringUtils.fileName(sheet.id));
+    }
+
+    /** Saves the picked keyframes of the pose of a model. */
+    static void chooseExport(UIReplaysEditor editor, Replay replay, ModelForm form, UIKeyframes view)
+    {
+        Target model = findTarget(editor, form);
+
+        if (model == null)
+        {
+            return;
+        }
+
+        File name = new File(BBSMod.getAssetsFolder().getParentFile(), model.names.get(0) + MineimatorFramesFile.EXTENSION);
+
+        NativeFolderPicker.saveFile(UIKeys.FILM_MINEIMATOR_FRAMES_EXPORT, name, (file) ->
+        {
+            if (file != null)
+            {
+                export(editor.getContext(), replay, form, view, model, file);
+            }
+        });
+    }
+
+    private static void export(UIContext context, Replay replay, ModelForm form, UIKeyframes view, Target model, File file)
+    {
+        try
+        {
+            MineimatorFramesExport export = new MineimatorFramesExport(replay, form, model.model, model.slim);
+
+            for (UIKeyframeSheet sheet : view.getGraph().getSheets())
+            {
+                if (!isPose(sheet, form))
+                {
+                    continue;
+                }
+
+                PerLimbService.PoseBonePath bone = PerLimbService.parsePoseBonePath(sheet.id);
+
+                for (Keyframe<?> keyframe : (List<Keyframe>) sheet.selection.getSelected())
+                {
+                    if (bone != null)
+                    {
+                        export.add(bone.bone(), keyframe);
+                    }
+                    else if (keyframe.getValue() instanceof Pose pose)
+                    {
+                        export.add(pose, keyframe);
+                    }
+                }
+            }
+
+            if (export.isEmpty())
+            {
+                context.notifyError(UIKeys.FILM_MINEIMATOR_FRAMES_LOST_BONES);
+
+                return;
+            }
+
+            Set<MineimatorFramesExport.Loss> losses = export.write(file.toPath());
+
+            context.notifySuccess(UIKeys.FILM_MINEIMATOR_FRAMES_SAVED);
+            losses.forEach((loss) -> context.notifyInfo(getMessage(loss)));
+        }
+        catch (Exception exception)
+        {
+            LoggerFactory.getLogger(MineimatorFramesActions.class).error("The keyframes could not be saved to {}", file, exception);
+            context.notifyError(UIKeys.GENERAL_ERROR);
+        }
+    }
+
+    private static IKey getMessage(MineimatorFramesExport.Loss loss)
+    {
+        return switch (loss)
+        {
+            case BONES -> UIKeys.FILM_MINEIMATOR_FRAMES_LOST_BONES;
+            case SKEWED -> UIKeys.FILM_MINEIMATOR_FRAMES_LOST_SKEWED;
+            case LOOKS -> UIKeys.FILM_MINEIMATOR_FRAMES_LOST_LOOKS;
+            case TEXTURES -> UIKeys.FILM_MINEIMATOR_FRAMES_LOST_TEXTURES;
+            case SOLVED -> UIKeys.FILM_MINEIMATOR_FRAMES_LOST_SOLVED;
+        };
     }
 
     /**
