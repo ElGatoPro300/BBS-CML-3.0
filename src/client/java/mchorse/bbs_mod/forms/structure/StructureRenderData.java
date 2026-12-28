@@ -18,6 +18,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * StructureRenderData
@@ -234,6 +235,28 @@ public class StructureRenderData
         Vec3i size = new Vec3i(this.size.getX() * layout.repeatX, this.size.getY() * layout.repeatY, this.size.getZ() * layout.repeatZ);
 
         return new StructureRenderData(this.id, size, blocks, blockEntities, entities, List.of(), null);
+    }
+
+    /** The same without the blocks of some places. */
+    public StructureRenderData without(Set<StructureHidden.Cell> hidden)
+    {
+        if (hidden.isEmpty())
+        {
+            return this;
+        }
+
+        Map<BlockPos, BlockState> blocks = new LinkedHashMap<>(this.blocks);
+        Map<BlockPos, NbtCompound> blockEntities = new LinkedHashMap<>(this.blockEntities);
+
+        for (StructureHidden.Cell cell : hidden)
+        {
+            BlockPos pos = new BlockPos(cell.x(), cell.y(), cell.z());
+
+            blocks.remove(pos);
+            blockEntities.remove(pos);
+        }
+
+        return new StructureRenderData(this.id, this.size, blocks, blockEntities, this.entities, this.palettes, this.stateIndices);
     }
 
     /**

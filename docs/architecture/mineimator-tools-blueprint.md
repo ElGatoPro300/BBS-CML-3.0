@@ -1,6 +1,6 @@
 # Mine-imator tools — blueprint (MI15 to MI18)
 
-> **Status:** approved (2026-12-28). MI15 and MI16 are done; MI17 and MI18 are not written yet. It continues [mineimator-parity-blueprint.md](mineimator-parity-blueprint.md) (MI8 to MI14). That one was about what a project loses when it is imported; this one is about what the program itself can do. The reference is `MICB-RUST-DEV` (MIT); nothing is copied from it.
+> **Status:** approved (2026-12-28). MI15 to MI17 are done; MI18 is not written yet. It continues [mineimator-parity-blueprint.md](mineimator-parity-blueprint.md) (MI8 to MI14). That one was about what a project loses when it is imported; this one is about what the program itself can do. The reference is `MICB-RUST-DEV` (MIT); nothing is copied from it.
 
 ## 1. Problem
 

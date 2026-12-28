@@ -2071,6 +2071,13 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_STRUCTURE_SKY_OCCLUSION = L10n.lang("bbs.ui.forms.editors.structure.sky_occlusion");
     public static final IKey FORMS_EDITORS_STRUCTURE_ANIMATE_BLOCK_ENTITIES = L10n.lang("bbs.ui.forms.editors.structure.animate_block_entities");
     public static final IKey FORMS_EDITORS_STRUCTURE_RENDER_ENTITIES = L10n.lang("bbs.ui.forms.editors.structure.render_entities");
+    public static final IKey FORMS_EDITORS_STRUCTURE_SEPARATE = L10n.lang("bbs.ui.forms.editors.structure.separate");
+    public static final IKey FORMS_EDITORS_STRUCTURE_SEPARATE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.structure.separate_tooltip");
+    public static final IKey FORMS_EDITORS_STRUCTURE_SEPARATE_NONE = L10n.lang("bbs.ui.forms.editors.structure.separate_none");
+    public static final IKey FORMS_EDITORS_STRUCTURE_SEPARATE_MANY = L10n.lang("bbs.ui.forms.editors.structure.separate_many");
+    public static final IKey FORMS_EDITORS_STRUCTURE_SEPARATE_MAX = L10n.lang("bbs.ui.forms.editors.structure.separate_max");
+    public static final IKey FORMS_EDITORS_STRUCTURE_RESTORE = L10n.lang("bbs.ui.forms.editors.structure.restore");
+    public static final IKey FORMS_EDITORS_STRUCTURE_RESTORE_CONFIRM = L10n.lang("bbs.ui.forms.editors.structure.restore_confirm");
     public static final IKey FORMS_EDITORS_STRUCTURE_SLICING_SECTION = L10n.lang("bbs.ui.forms.editors.structure.slicing");
     public static final IKey FORMS_EDITORS_STRUCTURE_REVEAL_PROGRESS = L10n.lang("bbs.ui.forms.editors.structure.reveal_progress");
     public static final IKey FORMS_EDITORS_STRUCTURE_REVEAL_AXIS = L10n.lang("bbs.ui.forms.editors.structure.reveal_axis");
