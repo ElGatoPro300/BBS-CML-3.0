@@ -21,7 +21,8 @@ public final class MineimatorNode
 {
     private static final Set<MineimatorValue> MULTIPLIED = EnumSet.of(
         MineimatorValue.SCA_X, MineimatorValue.SCA_Y, MineimatorValue.SCA_Z, MineimatorValue.ALPHA, MineimatorValue.VISIBLE,
-        MineimatorValue.RGB_MUL, MineimatorValue.HSB_MUL, MineimatorValue.GLOW_COLOR
+        MineimatorValue.RGB_MUL, MineimatorValue.HSB_MUL, MineimatorValue.GLOW_COLOR,
+        MineimatorValue.LIGHT_GOBO_SCALE_X, MineimatorValue.LIGHT_GOBO_SCALE_Y
     );
 
     /** What a shake, a wave or a visualizer needs to move something. */
@@ -147,6 +148,12 @@ public final class MineimatorNode
         }
 
         return number;
+    }
+
+    /** Whether it is the same in all the film, with the animation layers too. */
+    public boolean isFixed(MineimatorValue value)
+    {
+        return this.track.isFixed(value) && this.layers.stream().allMatch((layer) -> layer.track.isFixed(value));
     }
 
     public boolean is(MineimatorValue value)

@@ -1,6 +1,6 @@
 # Mine-imator tools — blueprint (MI15 to MI18)
 
-> **Status:** approved (2026-12-28). MI15 to MI17 are done; MI18 is not written yet. It continues [mineimator-parity-blueprint.md](mineimator-parity-blueprint.md) (MI8 to MI14). That one was about what a project loses when it is imported; this one is about what the program itself can do. The reference is `MICB-RUST-DEV` (MIT); nothing is copied from it.
+> **Status:** approved (2026-12-28). All of them are done. It continues [mineimator-parity-blueprint.md](mineimator-parity-blueprint.md) (MI8 to MI14). That one was about what a project loses when it is imported; this one is about what the program itself can do. The reference is `MICB-RUST-DEV` (MIT); nothing is copied from it.
 
 ## 1. Problem
 
@@ -85,8 +85,10 @@ The panel of a structure has **Separate the moving blocks**: each one becomes a 
 | `MineimatorLights` | Reads the size of the pattern |
 | IRL-CAL `ImportedLightForms` | Puts it on the size of the picture, with its keyframes |
 
-- IRL-CAL has one size and MICB two: when they differ, the mean is used and the report says it.
-- An offset or a repeat that does not change can go into the picture itself. When it changes, the report says it.
+- IRL-CAL has one size and MICB two, and there a bigger number makes the picture smaller. What does not change in the film (two sizes, offset and repeat) goes into a copy of the picture (`MineimatorPattern`), so it is exact.
+- When it changes and does not fit in the size, the mean of the two sizes is used and the report says it.
+- In Mine-imator the picture turns with the lamp, and IRL-CAL drew it upside down and always along the height of the world. `ImportedLight` says where the lamp points and where its top is, and IRL-CAL gets the turn of its picture from that. The lights that are made by hand look the same.
+- IRL-CAL only takes how light the picture is, so a picture with colors lights without them.
 - It touches the repository of IRL-CAL, with a commit there.
 
 ## 4. Out

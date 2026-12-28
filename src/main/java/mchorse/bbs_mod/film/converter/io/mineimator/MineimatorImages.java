@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.film.converter.io.mineimator;
 
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPattern;
+
 import java.awt.image.BufferedImage;
 
 /** What Mine-imator does to a picture before a model of Minecraft wears it. */
@@ -34,6 +36,29 @@ final class MineimatorImages
     }
 
     /** A white picture as big as another one. */
+    /** The picture of a light where the pattern places it, black where there is none. */
+    static BufferedImage place(BufferedImage image, MineimatorPattern.Baked pattern, int side)
+    {
+        BufferedImage result = new BufferedImage(side, side, BufferedImage.TYPE_INT_RGB);
+
+        for (int y = 0; y < side; y++)
+        {
+            double v = pattern.getY((y + 0.5D) / side);
+
+            for (int x = 0; x < side; x++)
+            {
+                double u = pattern.getX((x + 0.5D) / side);
+
+                if (u >= 0D && v >= 0D)
+                {
+                    result.setRGB(x, y, image.getRGB((int) (u * image.getWidth()), (int) (v * image.getHeight())));
+                }
+            }
+        }
+
+        return result;
+    }
+
     static BufferedImage createWhite(BufferedImage like)
     {
         BufferedImage result = new BufferedImage(like.getWidth(), like.getHeight(), BufferedImage.TYPE_INT_ARGB);

@@ -148,6 +148,11 @@ public final class MineimatorFilmBuilder
                     this.report.addFeature(MineimatorFeature.PATH_SHAPE, this.getName(node));
                 }
 
+                if (MineimatorLights.isLight(node) && this.props.isPartial(node))
+                {
+                    this.report.addFeature(MineimatorFeature.LIGHT_PATTERN, this.getName(node));
+                }
+
                 if (MineimatorSpawners.isSpawner(node) && this.props.isPartial(node))
                 {
                     this.report.addFeature(MineimatorFeature.PARTICLES, this.getName(node));

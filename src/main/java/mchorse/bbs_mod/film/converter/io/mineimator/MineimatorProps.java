@@ -85,6 +85,11 @@ final class MineimatorProps
     /** Whether a spawner has something that the particles of this mod do not. */
     boolean isPartial(MineimatorNode node)
     {
+        if (MineimatorLights.isLight(node))
+        {
+            return this.lights.isPartial(node);
+        }
+
         JsonObject template = this.getTemplate(node);
 
         return template != null && MineimatorParticles.isPartial(MineimatorProjectReader.object(template, "particles"));

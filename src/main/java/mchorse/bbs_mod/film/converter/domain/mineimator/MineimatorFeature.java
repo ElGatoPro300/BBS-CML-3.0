@@ -36,7 +36,8 @@ public enum MineimatorFeature
     PARTICLES(Group.LOOK),
     /* Of the lights of this mod, which are a level and a radius: an addon with its own ones takes the rest */
     LIGHTS(Group.LOOK),
-    LIGHT_PATTERN(Group.LOOK, "LIGHT_GOBO_SCALE_*", "LIGHT_SPOT_GOBO_*"),
+    /* Only when it moves in a way that does not fit in the picture */
+    LIGHT_PATTERN(Group.LOOK),
 
     VIDEO(Group.MOTION, "VIDEO_END=0"),
 

@@ -61,6 +61,12 @@ final class MineimatorTrack
         return this.animated.contains(value) || !this.fixed.get(value).equals(TABLE.get(value));
     }
 
+    /** Whether it is the same in all the film. */
+    boolean isFixed(MineimatorValue value)
+    {
+        return this.keyframes.stream().map((keyframe) -> keyframe.values().getOrDefault(value, this.fixed.get(value))).distinct().count() <= 1;
+    }
+
     void evaluate(double frame)
     {
         this.frame = frame;
