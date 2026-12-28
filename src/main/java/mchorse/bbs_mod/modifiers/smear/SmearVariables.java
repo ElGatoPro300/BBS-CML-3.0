@@ -39,7 +39,7 @@ public final class SmearVariables
         variables.add(variable("block_size", ValueType.FLOAT, defaults.blockSize.get(), MODIFIERS + "transition_texture.block_size"));
         variables.add(variable("seed", ValueType.FLOAT, defaults.seed.get(), "bbs.ui.camera.panels.effects.seed"));
         variables.add(ExposedVariable.instance("copies", ValueType.INT, defaults.copies.get(), MODIFIERS + "trail.copies", MODIFIERS + "trail.copies_tooltip"));
-        variables.add(variable("copy_delay", ValueType.FLOAT, defaults.copyDelay.get(), PREFIX + "copies_separation"));
+        variables.add(variable("copy_reach", ValueType.FLOAT, defaults.copyReach.get(), PREFIX + "copies_reach"));
         variables.add(variable("copy_max_separation", ValueType.FLOAT, defaults.copyMaxSeparation.get(), MODIFIERS + "trail.max_separation"));
         variables.add(variable("copy_opacity", ValueType.FLOAT, defaults.copyOpacity.get(), PREFIX + "copies_opacity"));
         variables.add(variable("copy_scale", ValueType.FLOAT, defaults.copyScale.get(), PREFIX + "copies_scale"));

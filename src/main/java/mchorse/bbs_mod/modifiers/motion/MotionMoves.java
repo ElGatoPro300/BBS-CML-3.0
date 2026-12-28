@@ -88,6 +88,12 @@ public final class MotionMoves
             to += 1;
         }
 
+        /* Nothing is known of a shorter time than the first one: what is closer than that counts as it does */
+        if (to == 1)
+        {
+            return counted.get(1);
+        }
+
         double from = this.ages.get(to - 1);
         float before = counted.get(to - 1);
 

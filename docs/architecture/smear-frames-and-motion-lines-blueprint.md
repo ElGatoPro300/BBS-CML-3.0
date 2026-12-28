@@ -1,6 +1,7 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
 > **Status:** Smear Frames is done whole (SF0 to SF16, 2026-12-26), with its checks in the game still open (section 13.1). **Motion Lines is done whole too** (ML1 to ML4, sections 50 to 55), with session 7 of the same checks open. Guides: [Smear Frames](how-to-modifier-smear-frames.md), [Motion Lines](how-to-modifier-motion-lines.md).
+> The copies of the Smear are being improved in three phases (section 58): **CP3 done**, CP4 and CP5 pending.
 > The table of section 12 says what each phase has. Decisions signed off in conversation (2026-12-22), none left open. Follows [how-to-modifier.md](how-to-modifier.md).
 > Work happens on `master`, for 3.0.1, since `master-for-smart` was merged into it (2026-12-26).
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
@@ -2107,7 +2108,7 @@ Asked for by the author: simple, as in BBSVFX, with no other modifier. In two ph
 ### 57.1 CP1 ✅: the copies in the Smear, as they are in the code
 
 - **No second system.** `SmearModifier` is one more `CopyGenerator`, next to the Trail and the Array, so its copies work in films, on live forms, in the preview, with mobs, inside of a body part and nested with other generators. `SmearCopyPlan` has the maths: the ones in time are planned by `TrailPlanner`.
-- **`copies` is 0 by default**, so no film changes. The other rows and tracks are only there with copies: `copy_delay`, `copy_opacity`, `copy_scale` (keyed), `copy_limbs`, `copy_hide_still`, `copy_shadows` (stored).
+- **`copies` is 0 by default**, so no film changes. The other rows and tracks are only there with copies: `copy_delay` (`copy_reach` since 58.1), `copy_opacity`, `copy_scale` (keyed), `copy_limbs`, `copy_hide_still`, `copy_shadows` (stored).
 - **What asked whether a modifier was a Trail now asks the generator** (`limbs`, `takesLimbsWhole`, `measuresLimbs`, `measuredFrame`, `cutDistance`).
 - **A chosen limb brings all that hangs from it** (`CopyReach#whole`), as in the smear, and only the outermost ones are resized (`CopyReach#outermost`).
 - **Which motion counts** (`MotionFrame`): with less than all of it a copy goes with the actor (`CopyInstance#along`) and its way is measured without the rest (`TrailLimbTravel`), or an actor that runs would leave copies its smear does not have.
@@ -2556,3 +2557,42 @@ It can be done in all of them, with the same holes as before. What was found and
 - [ ] *Size of the last copy* at 0.5 with a punch and with a dash.
 - [ ] The same as a morph. A Smear with copies inside of a body part, and under a Trail.
 - [ ] Dragging the film and playing it give the same copies.
+
+## 58. Copies that go with the smear (2026-12-28)
+
+Asked for by the user after trying the copies, and compared with BBSVFX before writing it (its code was read, none was copied). Nobody else has used the modifier yet, so nothing old is converted.
+
+| Phase | What | State |
+|---|---|---|
+| CP3 | The copies share the *Time window* | ✅ |
+| CP4 | A tolerance of their own | Pending |
+| CP5 | *Size of the last copy* in X, Y and Z, and the limit of Motion Lines in its guide | Pending |
+
+**Decided**
+
+- `copies` stays as it is: 1 is one real copy besides the form. It is hard to see because it is also the last one, whose opacity is 0.1 by default. That default stays too.
+- Motion Lines go on leaving from the form as it is posed, and not from what a Smear stretched: *Gap* takes them out of it.
+- Not taken from BBSVFX: its 16 faint copies between the solid ones (ours are stretched along the way, and each copy is one more draw), and the loss of color towards the last copy, which can be an option later.
+
+### 58.1 CP3 ✅: the copies share the time window, as it is in the code
+
+**What was wrong:** the copies were a fixed number of ticks apart (`copy_delay`), whatever the window was. With a window of 0.2 the smear was over at once and 5 copies went on for 5 ticks.
+
+- **`copy_reach` takes the place of `copy_delay`:** how far back the last copy is, in time windows, 1 by default. Copy *k* of *n* is `window * reach * k / n` ticks behind, as in BBSVFX. More copies are closer together, and not further behind.
+- It is keyed and exposed to the rules, as the other one was. A `copy_delay` of a film from before is not read, nor are its keyframes.
+- **Copies less than a tick apart are not dimmed.** *Hide when still* let a copy be complete only from 0.27 blocks away from the form, so with a window of 0.2 they were almost gone. That distance is now as many times shorter as the copies are closer than a tick (`SmearCopyPlan#settings`), and `MotionMoves` no longer counts less what is closer than the first moment it looks at.
+- The old menu (*Change copies...*), of a Trail and a Variables modifier, keeps its *Separation* in ticks.
+
+**Limits**
+
+- Each copy has its own smear, which goes one window further back than the copy. The end of the last one is behind the end of the smear of the form.
+- Under a Step Interpolation the smear looks back one whole step at least, and the copies do not: with a window shorter than the step they are only there right after each change. Raise the *Reach*.
+
+**Checked outside of the game:** the time of each copy with windows of 0, 0.2, 2 and 6 ticks, 1, 4 and 8 copies, and a reach of 1 and 2; the opacity at several speeds and separations; steady, still and stopped motion. The 39 checks of the project pass and the 22 languages have the same keys. The drawing was only compiled.
+
+**To see in the game**
+
+- [ ] A punch with 4 copies and a window of 0.2, 2 and 6: the copies come and go with the smear.
+- [ ] The same with 1, 4 and 12 copies: they get closer together, and the last one stays where it was.
+- [ ] *Reach* at 0.5, 1 and 3. Keys on it and on the *Time window*.
+- [ ] A stop after a dash: the copies go away one by one, with no jump. With a shader pack too.

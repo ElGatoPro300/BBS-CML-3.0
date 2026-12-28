@@ -75,8 +75,11 @@ record SmearCopyPlan(int copies, float delay, float opacity, float scale, float 
 
     private TrailSettings settings()
     {
+        /* Copies that are less than a tick apart are closer to the form, and have to be complete closer to it too */
+        double close = Math.min(1D, this.delay);
+
         return new TrailSettings(this.copies, this.delay, this.opacity, "linear", false, 0D, anchorOf(this.frame).ordinal(), this.shadows, 0D)
-            .withThreshold(new TrailThreshold(0D, TrailThreshold.DEFAULT_FADE, this.hideStill))
+            .withThreshold(new TrailThreshold(this.hideStill ? TrailThreshold.IMPLICIT_MIN * close : 0D, TrailThreshold.DEFAULT_FADE * close, this.hideStill))
             .withMaster(this.strength);
     }
 

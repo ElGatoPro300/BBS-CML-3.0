@@ -17,8 +17,8 @@ For several limbs with values of their own, add a Smear Frames and use the limb 
 
 For **copies of earlier moments**, raise **Copies** in the section of that name. Each copy has its own smear, and needs no other modifier:
 
-- **Separation** is the ticks from one copy to the next. With a *Time window* at least as long, the smear of each copy reaches the next one.
-- **Maximum separation** is the blocks from one copy to the next at most: in a fast turn they come closer, and the trail lasts less, so raise *Copies* for a longer one. 0 is no limit. It is measured half a block away from the joints: for something long, as a sword, use a smaller number.
+- **Reach of the copies** is how far back the last one is, in time windows (*Time window*). They share that time evenly: more copies are closer together, and a shorter window brings all of them closer. At 1 the last one is a whole window behind; raise it for a longer trail. Under a Step Interpolation it has to be longer than a step.
+- **Maximum separation** is the blocks from one copy to the next at most: in a fast turn they come closer, and the trail lasts less, so raise *Copies* for a longer one, with more *Reach* for them to keep their distance. 0 is no limit. It is measured half a block away from the joints: for something long, as a sword, use a smaller number.
 - **Opacity** and **Size of the last copy**: the ones before go little by little from the form to it. A limb changes around its joint, also when it is the only thing a copy shows.
 - **Dissolve of the last copy:** each copy loses more blocks than the one before, all over it. It is apart from the *Dissolve* of *Ragged ends*, which only eats the end of each smear, and uses its blocks and its seed. At 1 nothing is left of the last one.
 - **Limbs:** the ones that smear, with all that hangs from them, or others. The base transform is the whole form.

@@ -52,7 +52,7 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
     /** Only for a smear whose copies are of a Trail made with that menu. */
     private final UIButton copiesApart = new UIButton(SmearCopiesMenu.label(), (b) -> this.openCopiesApart());
     private final UITrackpad copies;
-    private final UITrackpad copyDelay;
+    private final UITrackpad copyReach;
     private final UITrackpad copyOpacity;
     private final UITrackpad copyScale;
     private final UITrackpad copyDissolve;
@@ -135,7 +135,7 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         });
         this.copies.limit(0D, 1000D, true).withoutSlider();
         this.copies.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_COPIES_TOOLTIP);
-        this.copyDelay = this.number("copy_delay", (smear) -> smear.copyDelay).limit(0D);
+        this.copyReach = this.number("copy_reach", (smear) -> smear.copyReach).limit(0D);
         this.copyOpacity = this.number("copy_opacity", (smear) -> smear.copyOpacity).limit(0D, 1D);
         this.copyScale = this.number("copy_scale", (smear) -> smear.copyScale).limit(0D);
         this.copyDissolve = this.number("copy_dissolve", (smear) -> smear.copyDissolve).limit(0D, 1D);
@@ -217,7 +217,7 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
 
         this.copiesRows = new UIElement[] {
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_COPIES, this.copies),
-            UI.labelRow(SmearLabels.own("copies_separation"), this.copyDelay),
+            UI.labelRow(SmearLabels.own("copies_reach"), this.copyReach),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_MAX_SEPARATION, this.copyMaxSeparation),
             UI.labelRow(SmearLabels.own("copies_opacity"), this.copyOpacity),
             UI.labelRow(SmearLabels.own("copies_scale"), this.copyScale),
@@ -350,7 +350,7 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         this.entryTime.setValue(this.read("entry_time", this.smear.entryTime));
         this.stickBodyParts.setValue(this.smear.stickBodyParts.get());
         this.copies.setValue(this.smear.copies.get());
-        this.copyDelay.setValue(this.read("copy_delay", this.smear.copyDelay));
+        this.copyReach.setValue(this.read("copy_reach", this.smear.copyReach));
         this.copyOpacity.setValue(this.read("copy_opacity", this.smear.copyOpacity));
         this.copyScale.setValue(this.read("copy_scale", this.smear.copyScale));
         this.copyDissolve.setValue(this.read("copy_dissolve", this.smear.copyDissolve));

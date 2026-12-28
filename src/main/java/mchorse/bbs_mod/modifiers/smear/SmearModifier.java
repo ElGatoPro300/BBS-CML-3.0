@@ -79,8 +79,8 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
 
     /** How many copies it leaves behind; with none the rest of them does nothing. Not keyed (an integer channel). */
     public final ValueInt copies = new ValueInt("copies", 0, 0, 1000);
-    /** Ticks from one copy to the next. */
-    public final ValueFloat copyDelay = new ValueFloat("copy_delay", 1F, 0F, 10000F);
+    /** How far back the last copy is, in time windows; the ones before share that time evenly, so more of them are closer together and not further behind. */
+    public final ValueFloat copyReach = new ValueFloat("copy_reach", 1F, 0F, 100F);
     /** The opacity and the size of the last copy; the ones before go from the form to it. */
     public final ValueFloat copyOpacity = new ValueFloat("copy_opacity", 0.1F, 0F, 1F);
     public final ValueFloat copyScale = new ValueFloat("copy_scale", 1F, 0F, 100F);
@@ -112,7 +112,7 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
         this.add(this.seed);
         this.add(this.stickBodyParts);
         this.add(this.copies);
-        this.add(this.copyDelay);
+        this.add(this.copyReach);
         this.add(this.copyOpacity);
         this.add(this.copyScale);
         this.add(this.copyDissolve);
@@ -368,6 +368,12 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
         return overrides != null && overrides.has(id, "copies") ? (int) Math.round(overrides.apply(id, "copies", ExposedVariable.ValueType.INT, stored)) : stored;
     }
 
+    /** @return ticks from one copy to the next */
+    private float copyDelay(ModifierEnv env, int copies, float window)
+    {
+        return Math.max(0F, this.keyedFloat(env, "copy_reach", this.copyReach.get())) * window / Math.max(1, copies);
+    }
+
     /** @return how strong all the copies are, 0 to 1: they come in with the smear when it is switched on */
     private float copiesStrength(ModifierEnv env)
     {
@@ -397,10 +403,12 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
     )
     {
         ModifierEnv env = this.copiesEnv(ordered, context, maps, tick);
-        Vector3f way = this.motion(env).manual();
+        MotionSettings motion = this.motion(env);
+        Vector3f way = motion.manual();
+        int copies = Math.max(0, this.copiesAt(maps));
         SmearCopyPlan plan = new SmearCopyPlan(
-            Math.max(0, this.copiesAt(maps)),
-            Math.max(0F, this.keyedFloat(env, "copy_delay", this.copyDelay.get())),
+            copies,
+            this.copyDelay(env, copies, motion.reach()),
             this.keyedFloat(env, "copy_opacity", this.copyOpacity.get()),
             this.sizeAt(env),
             this.copiesStrength(env),
