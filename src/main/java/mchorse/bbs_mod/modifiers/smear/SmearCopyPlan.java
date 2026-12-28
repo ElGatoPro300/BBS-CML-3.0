@@ -43,13 +43,27 @@ record SmearCopyPlan(int copies, float delay, float behind, float window, float 
     /** A shorter direction (blocks) says nothing. */
     private static final float NOTHING = 1.0E-4F;
 
+    /** How much the fastest moment between two times counts, 0 to 1. */
+    @FunctionalInterface
+    interface Pace
+    {
+        double between(double from, double to);
+    }
+
     /** The way of the limbs of the ones that hide, on the clock of the copies. */
-    private record Host(String generatorId, double firstTick, TrailAxis travelAxis, CopySeparation separation, double gap) implements TrailHost
+    private record Host(String generatorId, double firstTick, TrailAxis travelAxis, CopySeparation separation, double gap, Pace pace) implements TrailHost
     {
         @Override
         public boolean freezeAt(double time)
         {
             return false;
+        }
+
+        /** They leave the form as it gets faster, and are at their place once it is as fast as the tolerance asks for. */
+        @Override
+        public double away(double tick, double lag)
+        {
+            return this.pace == null || !(lag > 0D) ? 1D : this.pace.between(tick - lag, tick);
         }
 
         /** What a rule changes are the values of the modifier, which are read. */
@@ -78,22 +92,23 @@ record SmearCopyPlan(int copies, float delay, float behind, float window, float 
 
     private TrailSettings settings()
     {
-        /* Copies that are less than a tick apart are closer to the form, and have to be complete closer to it too */
+        /* Copies that are less than a tick apart are closer to the form. They are there or not: nothing but what is asked for changes their opacity */
         double close = Math.min(1D, this.delay);
 
         return new TrailSettings(this.copies, this.delay, this.opacity, "linear", false, 0D, anchorOf(this.frame).ordinal(), this.shadows, 0D)
-            .withThreshold(new TrailThreshold(this.hideStill ? TrailThreshold.IMPLICIT_MIN * close : 0D, TrailThreshold.DEFAULT_FADE * close, this.hideStill))
+            .withThreshold(new TrailThreshold(this.hideStill ? TrailThreshold.IMPLICIT_MIN * close : 0D, 0D, this.hideStill))
             .withMaster(this.strength);
     }
 
     /**
      * @param limbs  the chosen limbs that hang from no other of them; {@code null} for the whole form
      * @param travel how far the limbs went, or {@code null} when it is not known: then none hides nor comes closer
+     * @param pace   how fast they went, or {@code null} when it does not matter or is not known
      */
-    CopyNesting.Level inTime(String generator, double firstTick, Set<String> limbs, TrailAxis travel)
+    CopyNesting.Level inTime(String generator, double firstTick, Set<String> limbs, TrailAxis travel, Pace pace)
     {
         TrailSettings settings = this.settings();
-        Host host = new Host(generator, firstTick, travel, CopySeparation.of(travel, this.apart), this.behind * this.window);
+        Host host = new Host(generator, firstTick, travel, CopySeparation.of(travel, this.apart), this.behind * this.window, pace);
 
         return new CopyNesting.Level((tick, parent) -> this.resized(TrailPlanner.plan(settings, host, tick, parent), limbs), settings.window() + host.gap());
     }

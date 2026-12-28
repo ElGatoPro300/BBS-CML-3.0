@@ -43,4 +43,15 @@ public interface TrailHost extends CopyHost
     {
         return 0D;
     }
+
+    /**
+     * How much of its way behind a copy that follows the form is, 0 to 1. At 0 it is on the form.
+     *
+     * @param tick the time the copies start from
+     * @param lag  how far behind it is with all of it, in ticks
+     */
+    default double away(double tick, double lag)
+    {
+        return 1D;
+    }
 }

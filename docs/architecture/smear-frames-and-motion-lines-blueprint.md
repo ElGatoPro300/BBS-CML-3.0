@@ -2670,6 +2670,31 @@ Since 57.17 the copies show what goes over the *Tolerance* of the smear. Now the
 ### 58.5 A reach of 0, and what the ranges say ✅ (2026-12-28)
 
 - **With a reach of 0 the copies are on the form.** Since 58.4 they stayed at the end of its smear. Under 1 that end comes closer with the reach (`behind * min(1, reach)`), so there is no jump; from 1 on nothing changes. With *Hide when still* on they are not drawn there, as they have not moved away from the form. A direction by hand has no reach.
-- **The two ranges of the copies have a tooltip of their own:** they change the opacity and not the distance.
+- **The two ranges of the copies have a tooltip of their own.** They changed the opacity and not the distance, until 58.6.
 
-**Found, open:** the opacity of the copies changes by itself in two more places than the range, also with the range at 0 and the opacity at 1. A copy fades over the last 0.25 blocks of way before the place where the form stopped (`TrailThreshold`, less when the copies are closer than a tick), and over the quarter of a tick between two moments that are looked at (`MotionMoves#since`). To be decided with the user.
+**Found, and solved in 58.6:** the opacity of the copies changed by itself in two more places than the range, also with the range at 0 and the opacity at 1. A copy fades over the last 0.25 blocks of way before the place where the form stopped (`TrailThreshold`, less when the copies are closer than a tick), and over the quarter of a tick between two moments that are looked at (`MotionMoves#since`).
+
+### 58.6 The speed tells how far the copies are, and not their opacity ✅ (2026-12-28)
+
+**Asked for by the user:** with the opacity at 1 and a range of 0, the copies still went see-through after a sharp stop. The opacity has to be the one that is set.
+
+- **A copy is there or not.** Its opacity is *Opacity of the last copy*, times the envelope and the entry time. The fade by distance is a cut now (`SmearCopyPlan#settings`), and a limb that `CopyMoves` shows is shown whole.
+- **The range tells the distance.** A copy is as much of its way behind as its fastest moment counts for the tolerance (`TrailHost#away`, 1 for a Trail): at the minimum it is on the form, and with the whole range over it, at its place. So copies leave the form as it gets faster and go back to it. With a range of 0 they are at their place at once.
+- `CopyMoves` measures it (`CopyPace#fastest`) and goes to the generators in `CopyEnvironment#pace`, so it is made before the copies are planned. The films already know the past of the moments in between.
+- It holds for the tolerance of the smear too, when the copies have none of their own.
+
+**About the limbs:** a copy is one moment of the whole form, so all its limbs are as far back in time. How far each one is in space comes from how fast it goes: in a spin the hands are further from the form than the shoulders. The time is told by the fastest limb the copies show.
+
+**Limits**
+
+- A limb that goes over the minimum when another one is already fast comes in at the distance of that copy, and not from the form.
+- Without the motion (the preview of the form editor), with *Hide when still* off or with a direction by hand, the copies are always at their whole distance.
+
+**Checked outside of the game:** four motions (sharp and eased, with and without a range) at 20 frames per tick: the opacity is always the one that is set, and a copy comes and goes at 0.13 blocks of the form at most, when they get up to 3.65 blocks away. The 39 checks of the project pass. The renderers were only compiled.
+
+**To see in the game**
+
+- [ ] A spin that stops at once, opacity of the last copy at 1: the copies reach the form and are gone, never see-through. The same with a shader pack.
+- [ ] A dash that speeds up little by little, with a range of 0, 0.5 and 2: the copies leave the form sooner or later.
+- [ ] A punch while the body stands still, and one while it turns. A morph.
+- [ ] A Trail and an Array: the same as before.

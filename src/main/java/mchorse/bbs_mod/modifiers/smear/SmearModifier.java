@@ -24,6 +24,7 @@ import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 import mchorse.bbs_mod.modifiers.trail.CopyEnvironment;
 import mchorse.bbs_mod.modifiers.trail.CopyGenerator;
 import mchorse.bbs_mod.modifiers.trail.CopyNesting;
+import mchorse.bbs_mod.modifiers.trail.CopyPace;
 import mchorse.bbs_mod.modifiers.trail.CopyReach;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueString;
@@ -440,6 +441,13 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
         return this.copiesAt(maps) > 0 && this.copiesStrength(this.copiesEnv(ordered, context, maps, tick)) > 0F;
     }
 
+    private SmearCopyPlan.Pace paceOf(CopyEnvironment environment)
+    {
+        CopyPace pace = environment == null ? null : environment.pace();
+
+        return pace == null ? null : (from, to) -> pace.fastest(this, from, to);
+    }
+
     @Override
     public CopyNesting.Level level(
         List<Modifier> ordered, ModifierKeyframeContext context, ModifierKeyframeMaps maps, double firstTick, float tick, boolean allowDistance, CopyEnvironment environment
@@ -470,7 +478,7 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
         }
 
         return way == null
-            ? plan.inTime(this.instanceId.get(), firstTick, limbs, environment == null || environment.axes() == null ? null : environment.axes().travel(this))
+            ? plan.inTime(this.instanceId.get(), firstTick, limbs, environment == null || environment.axes() == null ? null : environment.axes().travel(this), this.paceOf(environment))
             : plan.byHand(this.instanceId.get(), way, this.manualWorld.get(), environment == null ? null : environment.form(), limbs);
     }
 }

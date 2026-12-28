@@ -24,9 +24,10 @@ import java.util.Set;
 
 /**
  * Leaves in each copy only the limbs and the body parts that moved since the moment it shows, for the generators that ask for it ({@link CopyGenerator#moves}). What stood still would be drawn right
- * where the form is. A copy of a copy is told from the one it is of. Zero-UI.
+ * where the form is. A limb is there whole or not at all: how fast it went tells how far the copy is ({@link #fastest}), and not its opacity.
+ * A copy of a copy is told from the one it is of. Zero-UI.
  */
-public final class CopyMoves
+public final class CopyMoves implements CopyPace
 {
     /**
      * A form of the tree that is copied.
@@ -100,11 +101,34 @@ public final class CopyMoves
         private float between(Form form, String bone, double from, double to)
         {
             Place place = this.places.get(form);
-            MotionMoves moves = this.moves.computeIfAbsent(form, (key) -> new HashMap<>()).computeIfAbsent(to, (time) -> this.movesOf(form, place, time));
+            MotionMoves moves = this.movesAt(form, place, to);
             String known = moves.knows(bone) ? bone : bones.of(form).getOrDefault(bone, PieceReach.FORM);
             float own = moves.since(known, to - from);
 
             return own >= 1F || place.hold() == null ? own : Math.max(own, this.between(place.hold(), place.bone(), from, to));
+        }
+
+        /** @return the same for the fastest of what is copied */
+        private float fastest(double from, double to)
+        {
+            float fastest = 0F;
+
+            for (Map.Entry<Form, Place> entry : this.places.entrySet())
+            {
+                CopyReach.Shown shown = reach == null ? null : reach.of(entry.getKey());
+
+                if (reach == null ? entry.getValue().hold() == null || this.bodyParts : shown != null && !shown.isHidden())
+                {
+                    fastest = Math.max(fastest, this.movesAt(entry.getKey(), entry.getValue(), to).fastest(to - from));
+                }
+            }
+
+            return fastest;
+        }
+
+        private MotionMoves movesAt(Form form, Place place, double to)
+        {
+            return this.moves.computeIfAbsent(form, (key) -> new HashMap<>()).computeIfAbsent(to, (time) -> this.movesOf(form, place, time));
         }
 
         private MotionMoves movesOf(Form form, Place place, double time)
@@ -168,6 +192,20 @@ public final class CopyMoves
         this.window = window;
     }
 
+    @Override
+    public float fastest(CopyGenerator generator, double from, double to)
+    {
+        for (Watch watch : this.watches)
+        {
+            if (watch.generator == generator)
+            {
+                return watch.fastest(from, to);
+            }
+        }
+
+        return 1F;
+    }
+
     /**
      * @param lead the time the copies start from
      * @return the copy with only what moved
@@ -195,14 +233,15 @@ public final class CopyMoves
 
         CopyReach moved = CopyReach.moved(this.root, this.source.form(), this.reach, this.bones, (form, bone) ->
         {
-            float weight = 1F;
-
             for (Map.Entry<Watch, double[]> entry : times.entrySet())
             {
-                weight *= weight <= 0F ? 0F : entry.getKey().between(form, bone, entry.getValue()[0], entry.getValue()[1]);
+                if (!(entry.getKey().between(form, bone, entry.getValue()[0], entry.getValue()[1]) > 0F))
+                {
+                    return 0F;
+                }
             }
 
-            return weight;
+            return 1F;
         });
 
         return new Seen(moved == this.reach || moved.isEmpty() || size.equals(1D, 1D, 1D) || !(size.x > 0D && size.y > 0D && size.z > 0D) ? instance : this.resized(instance, moved, size), moved);

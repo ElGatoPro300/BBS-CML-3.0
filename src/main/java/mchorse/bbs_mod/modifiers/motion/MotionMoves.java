@@ -100,6 +100,19 @@ public final class MotionMoves
         return before + (counted.get(to) - before) * (float) ((age - from) / (this.ages.get(to) - from));
     }
 
+    /** @return how much the fastest moment since then of the bone that went the fastest counts, 0 to 1 */
+    public float fastest(double age)
+    {
+        float fastest = 0F;
+
+        for (String bone : this.counted.keySet())
+        {
+            fastest = Math.max(fastest, this.since(bone, age));
+        }
+
+        return fastest;
+    }
+
     /** Works out one more part of the past. */
     private void goBack()
     {
