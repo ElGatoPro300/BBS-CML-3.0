@@ -1957,7 +1957,7 @@ With the Smear in the Limb scope on that same arm both were the same before too.
 - **When it is seen:** the tolerance is looked at as in a Smear. A limb counts for what it does by itself, and for what the piece does as a whole. So an arm that swings leaves the body without lines, and a dash gives them to the arm too. The speed is known before any line is made.
 - **A sharp change of direction:** what came before it gets shorter until it is gone, in about a tick, instead of vanishing (D-SF29).
 - **`length` over 1** goes on past where the motion started, little by little for something that starts.
-- **`gap`** is measured from where the line comes out of the boxes of the piece, and not from the place inside of it where it starts.
+- **`gap`** is measured from where the line comes out of the boxes of the piece, and not from the place inside of it where it starts. At 0 too, since section 60.
 - **`max_length` of a body part** is measured on what carries it (`GeometryCarrier`), as in section 35.
 - **By hand** all of them go the same way, also on a form that stands still.
 - They leave from the form **as it is posed**: next to a Smear, a part of them can be under it. `gap` is for that.
@@ -2749,3 +2749,23 @@ Since 57.17 the copies show what goes over the *Tolerance* of the smear. Now the
 
 - [ ] The film test3: the player that spins with the tree, with a window of 0.2 and of 1. The base is straight, and nothing opens between the blocks of the trunk.
 - [ ] *Dissolve* on it, and copies. A sword and a block in the hand, in a swing and in a spin.
+
+## 60. Motion Lines leave from the side of the form, also with no gap ✅ (2026-12-28)
+
+**Seen by the user:** with *Gap* over 0 the lines left from behind the form, and at 0 they jumped forward, into it. The order in the stack made no difference.
+
+**Cause:** it was made so. At 0 a line started at its place inside of the form, and with anything over 0 *Gap* was counted from where it comes out. From 0 to 0.001 the start of a line went up to the whole depth of the form: 0.5 blocks in a player and 6 in a tree that dashes lengthwise.
+
+**Now** it is always counted from where the line comes out (`MotionLineTracer#line`), so 0 is right at the form and nothing jumps.
+
+**What changes at 0:** the lines do not start inside of the form, so they are shorter by that part, and one that never comes out of it is not there.
+
+**As before:** they leave from the form as it is posed, whatever a Smear does to it and wherever each one is in the stack. A Smear Frames above them could take their start along with it, which would give the order a meaning: noted as an idea, to be planned if it is missed.
+
+**Checked outside of the game:** the start of 200 lines with a gap of 0, 0.001, 0.1 and 0.5, on a player and on a tree. The usual 9 lines cost the same, and 100 of them in a spin of a model with 60 bones went from 0.53 to 0.85 ms. The 39 checks of the project pass. The drawing was only compiled.
+
+**To see in the game**
+
+- [ ] *Gap* from 0 up, little by little: the lines go away from the form with no jump. A player, the tree and an item.
+- [ ] Films with lines at 0: they start at the side of the form.
+- [ ] A manual direction on a still pose.

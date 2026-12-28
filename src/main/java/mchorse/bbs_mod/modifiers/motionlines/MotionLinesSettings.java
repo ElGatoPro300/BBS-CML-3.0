@@ -12,7 +12,7 @@ import mchorse.bbs_mod.modifiers.motion.MotionSettings;
  * @param width        blocks
  * @param taper        how much thinner the far end is, 0 to 1: at 1 it is a point
  * @param spread       times the box of the piece: where they start
- * @param gap          blocks between the form and the start of a line; at 0 they start inside of it
+ * @param gap          blocks between the side of the form a line comes out of and its start
  * @param startColor   ARGB, next to the form
  * @param endColor     ARGB, at the far end
  * @param textured     whether both are multiplied by the average color of what each line leaves from

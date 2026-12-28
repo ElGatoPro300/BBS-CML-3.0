@@ -19,7 +19,8 @@ import java.util.Map;
 import java.util.function.IntSupplier;
 
 /**
- * Works out the lines of a piece. Each one starts at a place of the piece chosen by the seed and follows the way of that very place, so in a swing they are arcs, longer
+ * Works out the lines of a piece. Each one goes through a place of the piece chosen by the seed, follows the way of that very place and
+ * is seen from where it comes out of the piece, so in a swing they are arcs, longer
  * the further they are from the joint. Nothing depends on what was drawn before. Zero-UI.
  */
 final class MotionLineTracer
@@ -142,7 +143,7 @@ final class MotionLineTracer
         List<MotionLine> lines = new ArrayList<>();
         Vector3f centre = this.piece.centre(new Vector3f());
         Vector3f start = new Vector3f();
-        MotionLineExit exit = this.settings.gap() > 0F ? new MotionLineExit(this.piece.parts()) : null;
+        MotionLineExit exit = new MotionLineExit(this.piece.parts());
         float strength = this.settings.strength() * this.piece.weight();
 
         for (int line = 0; line < this.settings.count(); line++)
@@ -234,7 +235,7 @@ final class MotionLineTracer
             lengths[i] = lengths[i - 1] + this.path.blocks(move.set(places[i]).sub(places[i - 1]));
         }
 
-        float from = exit == null ? 0F : exit.leaves(places, lengths) + this.settings.gap();
+        float from = exit.leaves(places, lengths) + this.settings.gap();
         float room = Math.min(lengths[lengths.length - 1] * Math.min(1F, this.settings.length()) - from, longest);
 
         return room * share > NOTHING && opacity > 0F ? cut(places, lengths, from, from + room * share, bone, opacity, color) : null;
