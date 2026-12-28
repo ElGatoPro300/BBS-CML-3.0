@@ -104,6 +104,7 @@ public class Films
             PlayCameraController controller = new PlayCameraController(film.camera);
 
             controller.getContext().entities.putAll(filmController.getEntities());
+            controller.getContext().history = new FilmActorHistory(filmController);
             BBSModClient.getCameraController().add(controller);
         }
 

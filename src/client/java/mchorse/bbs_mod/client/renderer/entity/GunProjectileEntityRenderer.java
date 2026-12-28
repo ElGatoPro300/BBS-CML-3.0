@@ -5,6 +5,8 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.items.GunProperties;
+import mchorse.bbs_mod.modifiers.motion.LiveMotion;
+import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
@@ -17,6 +19,8 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
+
+import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -43,6 +47,7 @@ public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEnt
 
         float bodyYaw = MathHelper.lerpAngleDegrees(tickDelta, projectile.prevYaw, projectile.getYaw());
         float pitch = MathHelper.lerpAngleDegrees(tickDelta, projectile.prevPitch, projectile.getPitch());
+        Matrix4f place = new Matrix4f(matrices.peek().getPositionMatrix());
         float scale = Lerps.envelope(projectile.age + tickDelta, 0, properties.fadeIn, out - properties.fadeOut, out);
 
         if (properties.yaw) matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(bodyYaw));
@@ -51,9 +56,23 @@ public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEnt
         MatrixStackUtils.applyTransform(matrices, properties.projectileTransform);
 
         RenderSystem.enableDepthTest();
-        FormUtilsClient.render(projectile.getForm(), new FormRenderingContext()
-            .set(FormRenderType.ENTITY, projectile.getEntity(), matrices, light, OverlayTexture.DEFAULT_UV, tickDelta)
-            .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
+
+        if (projectile.getForm() != null)
+        {
+            LiveMotion.begin(projectile.getForm(), projectile, tickDelta, matrices, place);
+
+            try
+            {
+                FormUtilsClient.render(projectile.getForm(), new FormRenderingContext()
+                    .set(FormRenderType.ENTITY, projectile.getEntity(), matrices, light, OverlayTexture.DEFAULT_UV, tickDelta)
+                    .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
+            }
+            finally
+            {
+                MotionBakes.end(projectile.getForm());
+            }
+        }
+
         RenderSystem.disableDepthTest();
 
         matrices.pop();

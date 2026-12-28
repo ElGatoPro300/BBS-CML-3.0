@@ -99,7 +99,14 @@ public final class ModifierBodyPartDemotion
         return modifier != null
             && !modifier.locked.get()
             && modifier.targetFilter.getScope() == ModifierScope.LIMB
-            && commonPrefix(modifier.targetFilter.targets.get()) != null;
+            && commonPrefix(modifier.targetFilter.targets.get()) != null
+            && areInside(modifier, commonPrefix(modifier.targetFilter.targets.get()));
+    }
+
+    /** Whether the other limbs it keeps are of the body part too: out of it there would be no way to tell them. */
+    private static boolean areInside(Modifier modifier, String prefix)
+    {
+        return modifier.otherLimbs().stream().flatMap((limbs) -> limbs.get().stream()).allMatch((limb) -> limb.startsWith(prefix));
     }
 
     /**
@@ -168,6 +175,7 @@ public final class ModifierBodyPartDemotion
             modifier.targetFilter.targets.set(stripped);
         }
 
+        modifier.otherLimbs().forEach((limbs) -> limbs.set(stripTargets(limbs.get(), prefix)));
         contextStack.removeModifier(modifier);
         modifier.runsBefore.set("");
         modifier.runsAfter.set("");

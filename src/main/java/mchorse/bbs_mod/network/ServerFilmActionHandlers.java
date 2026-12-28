@@ -6,6 +6,7 @@ import mchorse.bbs_mod.actions.ActionPlayer;
 import mchorse.bbs_mod.actions.ActionRecorder;
 import mchorse.bbs_mod.actions.ActionState;
 import mchorse.bbs_mod.actions.PlayerType;
+import mchorse.bbs_mod.collab.coop.CoopSessionManager;
 import mchorse.bbs_mod.collab.film.CollabFilmBranchBridge;
 import mchorse.bbs_mod.collab.film.CollabFilmServer;
 import mchorse.bbs_mod.collab.locks.AssetLockManager;
@@ -95,6 +96,12 @@ final class ServerFilmActionHandlers
                 }
 
                 Clips clips = recorder.composeClips();
+
+                /* In a co-op take they are merged with the take of the player when the session ends */
+                if (CoopSessionManager.keepRecordedActions(player, filmId, tick, clips))
+                {
+                    return;
+                }
 
                 ServerNetwork.sendRecordedActions(player, filmId, replayId, tick, clips);
             }

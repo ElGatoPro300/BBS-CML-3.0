@@ -13,8 +13,10 @@ import mchorse.bbs_mod.ui.film.toolbar.modes.TimelineInteractionController;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.IUIKeyframeGraph;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.TransformGraphChannels;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDopeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeGraph;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UITransformGraphBar;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UITransformKeyframeGraph;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIVector3KeyframeGraph;
 import mchorse.bbs_mod.ui.framework.elements.utils.TimelineChrome;
@@ -23,13 +25,16 @@ import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Scale;
 import mchorse.bbs_mod.ui.utils.Scroll;
 import mchorse.bbs_mod.ui.utils.ScrollDirection;
+import mchorse.bbs_mod.ui.utils.pose.UIPoseEditor;
 import mchorse.bbs_mod.ui.utils.presets.UICopyPasteController;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.DataPath;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.curves.TransformKeys;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.keyframes.factories.Vector3fKeyframeFactory;
 import mchorse.bbs_mod.utils.presets.PresetManager;
 
@@ -80,6 +85,9 @@ public class UIKeyframes extends UIElement
     private final UIKeyframeDopeSheet dopeSheet = new UIKeyframeDopeSheet(this);
     private final UIKeyframeTrackLayout trackLayout = new UIKeyframeTrackLayout();
     private IUIKeyframeGraph currentGraph = this.dopeSheet;
+    /** What the graph of a track of transforms shows. */
+    public final TransformGraphChannels transformChannels = new TransformGraphChannels(this);
+    private final UITransformGraphBar transformBar = new UITransformGraphBar(this, this.transformChannels);
 
     private final Scale xAxis = new Scale(this.graphArea, ScrollDirection.HORIZONTAL);
 
@@ -132,6 +140,7 @@ public class UIKeyframes extends UIElement
         });
         this.labelResizer.hoverOnly();
         this.add(this.labelResizer);
+        this.add(this.transformBar);
 
         this.copyPasteController = new UICopyPasteController(PresetManager.KEYFRAMES, "_CopyKeyframes")
             .supplier(this.clipboard::serializeKeyframes)
@@ -271,6 +280,16 @@ public class UIKeyframes extends UIElement
 
     public void editSheet(UIKeyframeSheet sheet)
     {
+        if (sheet != null && sheet.channel.getFactory() == KeyframeFactories.POSE)
+        {
+            this.transformChannels.preferBone(sheet, UIPoseEditor.getLastBone());
+        }
+
+        this.openSheet(sheet);
+    }
+
+    private void openSheet(UIKeyframeSheet sheet)
+    {
         this.interactions.cancel();
 
         if (sheet == null)
@@ -284,7 +303,7 @@ public class UIKeyframes extends UIElement
 
             if (UITransformKeyframeGraph.supports(sheet))
             {
-                this.currentGraph = new UITransformKeyframeGraph(this, sheet);
+                this.currentGraph = this.transformChannels.createGraph(sheet);
             }
             else if (sheet.channel.getFactory() instanceof Vector3fKeyframeFactory)
             {
@@ -304,6 +323,21 @@ public class UIKeyframes extends UIElement
         }
     }
 
+    /** Swaps the graph of the track that is being edited for another one of the same track; the ticks in view stay. */
+    public void showGraph(IUIKeyframeGraph graph)
+    {
+        this.interactions.cancel();
+        this.currentGraph = graph;
+        this.resize();
+
+        if (graph instanceof UIKeyframeGraph single)
+        {
+            single.resetViewY(graph.getLastSheet());
+        }
+
+        graph.pickSelected();
+    }
+
     /* Caching keyframes */
 
     public void cacheKeyframes()
@@ -313,6 +347,11 @@ public class UIKeyframes extends UIElement
 
     public void submitKeyframes()
     {
+        for (UIKeyframeSheet sheet : this.currentGraph.getSheets())
+        {
+            TransformKeys.refresh(sheet.channel);
+        }
+
         this.undoCache.submitKeyframes(this.cacheSheetExpander, this.preSubmitKeyframes);
     }
 
@@ -589,6 +628,11 @@ public class UIKeyframes extends UIElement
 
     public void pickKeyframe(Keyframe keyframe)
     {
+        if (keyframe != null && keyframe.getParent() instanceof KeyframeChannel<?> channel)
+        {
+            TransformKeys.refresh(channel);
+        }
+
         this.posePending.picked(keyframe);
         this.getGraph().onCallback(keyframe);
 
@@ -676,6 +720,12 @@ public class UIKeyframes extends UIElement
             this.labelResizer.relative(this).x(labelWidth - 3).y(0.35F).w(6).h(0.3F);
         }
 
+        boolean showTransformBar = this.isEditing() && UITransformKeyframeGraph.supports(this.currentGraph.getLastSheet());
+        int footer = this.hasTimelineChrome() ? TimelineChrome.FOOTER_HEIGHT : 0;
+
+        this.transformBar.setVisible(showTransformBar);
+        this.transformBar.relative(this).x(0).y(1F, -footer - UITransformGraphBar.HEIGHT).w(1F).h(UITransformGraphBar.HEIGHT);
+
         super.resize();
 
         if (showLabelResizer)
@@ -694,6 +744,17 @@ public class UIKeyframes extends UIElement
         if (this.hasTimelineChrome())
         {
             TimelineChrome.content(this.area, this.contentArea);
+        }
+
+        if (showTransformBar)
+        {
+            this.contentArea.h = Math.max(0, this.contentArea.h - UITransformGraphBar.HEIGHT);
+
+            /* Without a footer, what is written at the bottom of the graph goes over the bar */
+            if (footer == 0)
+            {
+                this.graphArea.h = this.contentArea.h;
+            }
         }
 
         this.currentGraph.resize();
@@ -803,6 +864,7 @@ public class UIKeyframes extends UIElement
         }
 
         this.renderForeground(context);
+        this.transformBar.renderBar(context);
         context.batcher.unclip(context);
 
         this.interactions.renderHint(context, this.graphArea);
@@ -883,6 +945,7 @@ public class UIKeyframes extends UIElement
         state.extra.putDouble("x_min", this.xAxis.getMinValue());
         state.extra.putDouble("x_max", this.xAxis.getMaxValue());
         this.currentGraph.saveState(state.extra);
+        this.transformChannels.save(state.extra);
 
         for (UIKeyframeSheet property : this.currentGraph.getSheets())
         {
@@ -898,7 +961,8 @@ public class UIKeyframes extends UIElement
         {
             String id = state.extra.getString("editing_track");
 
-            this.editSheet(id.isEmpty() ? null : this.dopeSheet.getSheet(id));
+            this.transformChannels.restore(state.extra);
+            this.openSheet(id.isEmpty() ? null : this.dopeSheet.getSheet(id));
         }
 
         /* The view stays where it is: the zoom and the scroll of the moment of the edit are not restored, the selection is only brought into view */

@@ -4,8 +4,12 @@ import mchorse.bbs_mod.client.rendering.armor.ArmorPiece;
 import mchorse.bbs_mod.cubic.bend.BendStrips;
 import mchorse.bbs_mod.cubic.model.ArmorType;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
+import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.rendering.armor.ArmorTrimShells;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
+import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
 
 import net.minecraft.client.model.ModelPart;
@@ -76,13 +80,9 @@ public class ArmorRenderer
             {
                 boolean innerModel = this.usesInnerModel(armorSlot);
                 BipedEntityModel bipedModel = this.getModel(armorSlot);
-                ModelPart part = this.getPart(bipedModel, type);
+                ModelPart part = this.getRestPart(bipedModel, type);
 
                 bipedModel.setVisible(true);
-
-                part.pivotX = part.pivotY = part.pivotZ = 0F;
-                part.pitch = part.yaw = part.roll = 0F;
-                part.xScale = part.yScale = part.zScale = 1F;
 
                 ArmorPiece piece = new ArmorPiece(part, bend);
 
@@ -171,6 +171,39 @@ public class ArmorRenderer
                 IrisArmorHooks.endTrim();
             }
         }
+    }
+
+    /** Adds the cubes of the piece that is worn in a slot, for the geometry modifiers; the stack is placed as for its draw. */
+    public void measure(MatrixStack matrices, IEntity entity, ArmorType type, String limb, List<GeometryPiece.Part> out)
+    {
+        ItemStack itemStack = entity.getEquipmentStack(type.slot);
+
+        if (itemStack != null && itemStack.getItem() instanceof ArmorItem armorItem && armorItem.getSlotType() == type.slot)
+        {
+            DrawnParts.cuboids(out, limb, this.getRestPart(this.getModel(type.slot), type), matrices, (cuboid) -> this.colorOf(itemStack, armorItem, this.usesInnerModel(type.slot), cuboid));
+        }
+    }
+
+    /** What is seen on a cube of a piece, without its trim. */
+    private int colorOf(ItemStack stack, ArmorItem item, boolean leggings, ModelPart.Cuboid cuboid)
+    {
+        Identifier base = this.getArmorTexture(item, leggings, null);
+
+        return !(item instanceof DyeableArmorItem dyeable) ? AverageColors.cuboid(base, cuboid, Colors.WHITE) : AverageColors.together(
+            new int[] {AverageColors.cuboid(base, cuboid, dyeable.getColor(stack)), AverageColors.cuboid(this.getArmorTexture(item, leggings, "overlay"), cuboid, Colors.WHITE)}, new float[] {1F, 1F}
+        );
+    }
+
+    /** The part of a slot, where the slot of the model says and not where the game would pose it. */
+    private ModelPart getRestPart(BipedEntityModel bipedModel, ArmorType type)
+    {
+        ModelPart part = this.getPart(bipedModel, type);
+
+        part.pivotX = part.pivotY = part.pivotZ = 0F;
+        part.pitch = part.yaw = part.roll = 0F;
+        part.xScale = part.yScale = part.zScale = 1F;
+
+        return part;
     }
 
     private ModelPart getPart(BipedEntityModel bipedModel, ArmorType type)

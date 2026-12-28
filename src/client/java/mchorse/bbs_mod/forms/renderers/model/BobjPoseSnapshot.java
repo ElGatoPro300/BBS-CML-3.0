@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.model;
 
 import mchorse.bbs_mod.bobj.BOBJArmature;
 import mchorse.bbs_mod.bobj.BOBJBone;
+import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Matrix4f;
@@ -17,7 +18,7 @@ import java.util.List;
  * its own pose back first and leave the armature as it found it. The matrices and the skinned mesh are rebuilt
  * from the bones when the model renders, so the bones are all that has to be kept.
  */
-final class BobjPoseSnapshot
+public final class BobjPoseSnapshot
 {
     private final BOBJArmature armature;
     private final List<BoneState> states = new ArrayList<>();
@@ -32,13 +33,13 @@ final class BobjPoseSnapshot
         }
     }
 
-    static BobjPoseSnapshot capture(BOBJArmature armature)
+    public static BobjPoseSnapshot capture(BOBJArmature armature)
     {
         return new BobjPoseSnapshot(armature);
     }
 
     /** Runs {@code draw} with this pose on the bones, then restores the pose they had before. */
-    void during(Runnable draw)
+    public void during(Runnable draw)
     {
         BobjPoseSnapshot previous = capture(this.armature);
 
@@ -54,7 +55,7 @@ final class BobjPoseSnapshot
         }
     }
 
-    private void apply()
+    public void apply()
     {
         for (BoneState state : this.states)
         {
@@ -73,6 +74,8 @@ final class BobjPoseSnapshot
         private final Quaternionf orient;
         private final Vector3f offset;
         private final Matrix4f local;
+        private final Matrix4f shape;
+        private final BoneDeform deform;
 
         private BoneState(BOBJBone bone)
         {
@@ -85,6 +88,8 @@ final class BobjPoseSnapshot
             this.orient = bone.orient == null ? null : new Quaternionf(bone.orient);
             this.offset = bone.offset == null ? null : new Vector3f(bone.offset);
             this.local = new Matrix4f(bone.relBoneMat);
+            this.shape = bone.shape;
+            this.deform = bone.deform;
         }
 
         private void apply()
@@ -97,6 +102,8 @@ final class BobjPoseSnapshot
             this.bone.orient = this.orient == null ? null : new Quaternionf(this.orient);
             this.bone.offset = this.offset == null ? null : new Vector3f(this.offset);
             this.bone.relBoneMat.set(this.local);
+            this.bone.shape = this.shape;
+            this.bone.deform = this.deform;
         }
     }
 }

@@ -49,7 +49,11 @@ public record ModifierPresetGaps(List<String> limbs, List<String> variables, Lis
         {
             if (resolvedLimbs != null)
             {
-                for (String target : modifier.targetFilter.targets.get())
+                Set<String> targets = new LinkedHashSet<>(modifier.targetFilter.targets.get());
+
+                modifier.otherLimbs().forEach((other) -> targets.addAll(other.get()));
+
+                for (String target : targets)
                 {
                     if (!resolvedLimbs.contains(target))
                     {

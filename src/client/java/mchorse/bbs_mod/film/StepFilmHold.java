@@ -11,8 +11,8 @@ import mchorse.bbs_mod.forms.renderers.mob.MobMotion;
 import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.runtime.ProceduralSplit;
 import mchorse.bbs_mod.modifiers.step.StepAgeShift;
-import mchorse.bbs_mod.modifiers.step.StepTimeline;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -114,7 +114,7 @@ public final class StepFilmHold
             return List.of();
         }
 
-        StepTimeline.ProceduralSplit split = FilmModifierPlayback.proceduralSplit(replay, form, FormUtilsClient.getBones(form), time);
+        ProceduralSplit split = FilmModifierPlayback.proceduralSplit(replay, form, FormUtilsClient.getBones(form), time);
 
         if (split.isUniform())
         {

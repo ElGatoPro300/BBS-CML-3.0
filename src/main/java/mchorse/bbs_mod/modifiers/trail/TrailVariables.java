@@ -56,6 +56,7 @@ public final class TrailVariables
         param("freeze_interval", ValueType.FLOAT, 10D, "trail.freeze_interval"),
         param("fade_in", ValueType.FLOAT, 4D, "trail.fade_in"),
         param("reverse_opacity", ValueType.BOOL, 0D, "trail.reverse_opacity"),
+        param("max_separation", ValueType.FLOAT, 0D, "trail.max_separation"),
         param("distance", ValueType.FLOAT, 1D, "trail.distance"),
         param("time_density", ValueType.FLOAT, 1D, "trail.time_density"),
         param("min_distance", ValueType.FLOAT, 0D, "trail.min_distance"),

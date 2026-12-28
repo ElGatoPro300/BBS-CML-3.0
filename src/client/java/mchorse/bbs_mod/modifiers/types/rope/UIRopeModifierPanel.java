@@ -15,6 +15,7 @@ import mchorse.bbs_mod.modifiers.rope.RopeStyle;
 import mchorse.bbs_mod.modifiers.types.color.ReplayChoice;
 import mchorse.bbs_mod.modifiers.ui.limb.UIMemberSelector;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierAxisFields;
+import mchorse.bbs_mod.modifiers.ui.panel.ModifierColorChannels;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
@@ -218,8 +219,8 @@ public class UIRopeModifierPanel extends UIModifierPanel
 
         try
         {
-            this.color.setColor(this.argb("color_", this.rope.colorR, this.rope.colorG, this.rope.colorB, this.rope.colorA));
-            this.color2.setColor(this.argb("color2_", this.rope.color2R, this.rope.color2G, this.rope.color2B, this.rope.color2A));
+            this.color.setColor(this.channels("color_", false).read(this::read));
+            this.color2.setColor(this.channels("color2_", true).read(this::read));
         }
         finally
         {
@@ -330,31 +331,15 @@ public class UIRopeModifierPanel extends UIModifierPanel
             return;
         }
 
-        ValueFloat[] channels = second
-            ? new ValueFloat[] {this.rope.color2R, this.rope.color2G, this.rope.color2B, this.rope.color2A}
-            : new ValueFloat[] {this.rope.colorR, this.rope.colorG, this.rope.colorB, this.rope.colorA};
-        float[] values = {(argb >> 16 & 255) / 255F, (argb >> 8 & 255) / 255F, (argb & 255) / 255F, (argb >>> 24) / 255F};
-        String[] names = {"r", "g", "b", "a"};
-
         /* The four channels are one step of undo */
-        this.oneStep(() ->
-        {
-            for (int i = 0; i < channels.length; i++)
-            {
-                this.write(prefix + names[i], channels[i], values[i]);
-            }
-        });
+        this.oneStep(() -> this.channels(prefix, second).write(argb, this::write));
     }
 
-    private int argb(String prefix, ValueFloat r, ValueFloat g, ValueFloat b, ValueFloat a)
+    private ModifierColorChannels channels(String prefix, boolean second)
     {
-        return channel(this.read(prefix + "a", a)) << 24 | channel(this.read(prefix + "r", r)) << 16
-            | channel(this.read(prefix + "g", g)) << 8 | channel(this.read(prefix + "b", b));
-    }
-
-    private static int channel(float value)
-    {
-        return Math.round(Math.max(0F, Math.min(1F, value)) * 255F);
+        return second
+            ? new ModifierColorChannels(prefix, this.rope.color2R, this.rope.color2G, this.rope.color2B, this.rope.color2A)
+            : new ModifierColorChannels(prefix, this.rope.colorR, this.rope.colorG, this.rope.colorB, this.rope.colorA);
     }
 
     protected String readText(String param, ValueString stored)

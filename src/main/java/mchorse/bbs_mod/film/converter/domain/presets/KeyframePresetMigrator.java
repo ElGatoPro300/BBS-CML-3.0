@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film.converter.domain.presets;
 
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.film.converter.domain.cml2.Cml2TrackMigrator;
 import mchorse.bbs_mod.film.converter.domain.forms.PoseTransformMigrator;
 import mchorse.bbs_mod.film.converter.domain.forms.SurfaceEffectsMigrator;
 import mchorse.bbs_mod.film.converter.domain.math.SecondaryRotationMigration;
@@ -54,6 +55,7 @@ public final class KeyframePresetMigrator
         }
 
         context.path("$");
+        Cml2TrackMigrator.migrate(result, null, "", null, context);
         SecondaryRotationMigration.apply(result, context);
 
         return result;

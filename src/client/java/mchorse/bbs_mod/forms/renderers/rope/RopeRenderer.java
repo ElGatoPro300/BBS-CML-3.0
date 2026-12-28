@@ -13,6 +13,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.forms.renderers.strip.StripPaint;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.modifiers.ModifierFrameTables;
 import mchorse.bbs_mod.modifiers.rope.BobberSettings;
@@ -237,8 +238,8 @@ public final class RopeRenderer
 
         BobberSettings bobbers = settings.bobbers();
         Vector3f lineEnd = destination;
-        RopePaint paint = ropePaint(form, entry);
-        RopePaint bobberPaint = bobbers == null ? null : bobberPaint(form, entry, bobbers);
+        StripPaint paint = ropePaint(form, entry);
+        StripPaint bobberPaint = bobbers == null ? null : bobberPaint(form, entry, bobbers);
         /* The points are measured from the camera: this takes them to where the model view of now expects them */
         Matrix4f place = new Matrix4f(RenderSystem.getModelViewMatrix()).invert().mul(InverseView.getView());
 
@@ -262,14 +263,14 @@ public final class RopeRenderer
     }
 
     /** What the effects of the render layers of a rope paint it with. */
-    private static RopePaint ropePaint(Form form, RopeTable.Entry entry)
+    private static StripPaint ropePaint(Form form, RopeTable.Entry entry)
     {
-        return RopePaint.of(form, entry.layers().included(), entry.settings().style() == RopeStyle.THREAD);
+        return StripPaint.of(form, entry.layers().included(), entry.settings().style() == RopeStyle.THREAD);
     }
 
-    private static RopePaint bobberPaint(Form form, RopeTable.Entry entry, BobberSettings bobbers)
+    private static StripPaint bobberPaint(Form form, RopeTable.Entry entry, BobberSettings bobbers)
     {
-        return RopePaint.of(form, bobbers.layers() == null ? entry.layers().included() : bobbers.layers(), false);
+        return StripPaint.of(form, bobbers.layers() == null ? entry.layers().included() : bobbers.layers(), false);
     }
 
     /** Where the rope goes, measured from the camera; {@code null} when it cannot be reached. */
@@ -413,8 +414,8 @@ public final class RopeRenderer
 
         BobberSettings bobbers = settings.bobbers();
         Vector3f lineEnd = destination;
-        RopePaint paint = ropePaint(form, entry);
-        RopePaint bobberPaint = bobbers == null ? null : bobberPaint(form, entry, bobbers);
+        StripPaint paint = ropePaint(form, entry);
+        StripPaint bobberPaint = bobbers == null ? null : bobberPaint(form, entry, bobbers);
 
         if (bobbers != null && bobbers.destination())
         {

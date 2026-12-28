@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film.views;
 
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.graphics.window.SceneContext;
+import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.window.SceneViewBudget;
 
 import net.minecraft.client.gl.SimpleFramebuffer;
@@ -30,6 +31,8 @@ public final class SecondarySceneView implements AutoCloseable
     int width = 640;
     int height = 360;
     int fps = 30;
+    /** The distance that keeps its size in an orthographic view, or 0 for one with perspective. */
+    float flat;
     private Status status = Status.IDLE;
     private long frames;
     private long renderNanos;
@@ -47,8 +50,8 @@ public final class SecondarySceneView implements AutoCloseable
         }
 
         this.pose.set(pose);
-        this.width = Math.max(160, Math.min(1280, width));
-        this.height = Math.max(90, Math.min(720, height));
+        this.width = MathUtils.clamp(width, ViewSize.MIN_WIDTH, ViewSize.MAX);
+        this.height = MathUtils.clamp(height, ViewSize.MIN_HEIGHT, ViewSize.MAX);
         this.fps = Math.max(1, Math.min(60, fps));
         this.scene = scene;
         this.requestedAt = System.nanoTime();

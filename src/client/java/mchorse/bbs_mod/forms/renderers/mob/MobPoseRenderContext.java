@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.StringUtils;
@@ -41,6 +42,10 @@ public final class MobPoseRenderContext
     private final Map<MobSkeleton, Boolean> preparedLayers = new IdentityHashMap<>();
     private final Map<ModelPart, ModelPart> drivers = new IdentityHashMap<>();
     private final Map<ModelPart, Matrix4f> origins = new IdentityHashMap<>();
+    /** What takes the bones of a draw that is only measured, or {@code null}. */
+    private MobMeasure measure;
+    /** The bone the layer that is drawn now placed itself at last, or {@code null}. */
+    private String held;
 
     private MobPoseRenderContext(MobSkeleton skeleton, Pose pose, Pose overlay, MatrixCache matrices, String prefix, StencilMap pickingMap)
     {
@@ -70,6 +75,12 @@ public final class MobPoseRenderContext
     public static void enter(MobSkeleton skeleton, Pose pose, Pose overlay, MatrixCache matrices, String prefix)
     {
         CURRENT.get().push(new MobPoseRenderContext(skeleton, pose, overlay, matrices, prefix, null));
+    }
+
+    public static void enterMeasuring(MobSkeleton skeleton, Pose pose, Pose overlay, MobMeasure measure)
+    {
+        enter(skeleton, pose, overlay);
+        CURRENT.get().peek().measure = measure;
     }
 
     public static void enterPicking(MobSkeleton skeleton, Pose pose, Pose overlay, StencilMap pickingMap)
@@ -150,6 +161,31 @@ public final class MobPoseRenderContext
         MobSkeleton layer = context.layers.get(part);
 
         return layer == null ? null : layer.nameOf(part);
+    }
+
+    /**
+     * @param part a part that is drawn, or {@code null} for what is not one (an item)
+     * @return the bone of the mob it goes with: its own; the one of the same name for a layer; for what a layer puts on a bone, that bone; and for the rest
+     *         (the wings of an elytra) the body. An empty text for a mob without bones
+     */
+    static String limbOf(ModelPart part)
+    {
+        MobPoseRenderContext context = CURRENT.get().peek();
+
+        if (context == null || context.skeleton == null)
+        {
+            return PieceReach.FORM;
+        }
+
+        Map<String, ModelPart> bones = context.skeleton.getParts();
+        String name = part == null ? null : boneOf(part);
+
+        if (name == null && context.held != null)
+        {
+            return context.held;
+        }
+
+        return name != null && bones.containsKey(name) ? name : bones.containsKey("body") ? "body" : PieceReach.FORM;
     }
 
     private void applyPose()
@@ -282,6 +318,8 @@ public final class MobPoseRenderContext
         {
             return;
         }
+
+        context.held = null;
 
         for (MobSkeleton model : models)
         {
@@ -420,6 +458,16 @@ public final class MobPoseRenderContext
 
         PoseTransform transform = context.transforms.get(part);
         Vector3f pivot = transform == null ? new Vector3f() : transform.pivot;
+
+        if (context.names.containsKey(part))
+        {
+            context.held = context.names.get(part);
+
+            if (context.measure != null)
+            {
+                context.measure.bone(context.held, new Matrix4f(stack.peek().getPositionMatrix()), context.origins.get(part));
+            }
+        }
 
         if (context.matrices != null && context.names.containsKey(part))
         {

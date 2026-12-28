@@ -25,6 +25,7 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.joml.Matrices;
 import mchorse.bbs_mod.utils.joml.Vectors;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
+import mchorse.bbs_mod.utils.keyframes.curves.TransformKeys;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -89,7 +90,21 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
             }
         }
 
+        if (sheet != null && editor.isEditing())
+        {
+            this.showGraphBone(editor.transformChannels.getBone());
+        }
+
         this.scroll.add(this.poseEditor);
+    }
+
+    /** The controls are of the bone whose curve is drawn, or the numbers would be of something else than what is being moved. */
+    private void showGraphBone(String bone)
+    {
+        if (this.poseEditor.groups.getList().contains(bone))
+        {
+            this.poseEditor.selectBone(bone);
+        }
     }
 
     /** The colour and lighting row; the lighting a mob lacks leaves the colour alone in it. */
@@ -201,7 +216,7 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
                     {
                         edited |= kf == keyframe;
                         kf.preNotify();
-                        consumer.accept(pose);
+                        TransformKeys.edit(kf, consumer);
                         kf.postNotify();
                     }
                 }
@@ -211,7 +226,7 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
             if (!edited && keyframe.getValue() instanceof Pose pose)
             {
                 keyframe.preNotify();
-                consumer.accept(pose);
+                TransformKeys.edit(keyframe, consumer);
                 keyframe.postNotify();
             }
         }

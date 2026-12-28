@@ -6,15 +6,16 @@ import mchorse.bbs_mod.cubic.animation.ActionsConfig;
 import mchorse.bbs_mod.cubic.animation.controller.ControllerProfile;
 import mchorse.bbs_mod.cubic.bend.BoneBends;
 import mchorse.bbs_mod.cubic.data.animation.Animations;
+import mchorse.bbs_mod.cubic.data.model.LimbSkin;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.cubic.data.model.ModelOuterLayers;
+import mchorse.bbs_mod.cubic.data.model.ModelRenderOrder;
 import mchorse.bbs_mod.cubic.model.ArmorSlot;
 import mchorse.bbs_mod.cubic.model.ArmorType;
 import mchorse.bbs_mod.cubic.model.View;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.model.scene.SceneModel;
-import mchorse.bbs_mod.cubic.render.BentLimb;
-import mchorse.bbs_mod.cubic.render.BentLimbCache;
 import mchorse.bbs_mod.cubic.render.CubicCubeRenderer;
 import mchorse.bbs_mod.cubic.render.CubicGroupDrawRenderer;
 import mchorse.bbs_mod.cubic.render.CubicMatrixRenderer;
@@ -22,6 +23,11 @@ import mchorse.bbs_mod.cubic.render.CubicRenderer;
 import mchorse.bbs_mod.cubic.render.CubicTextureRenderer;
 import mchorse.bbs_mod.cubic.render.CubicVAOBuilderRenderer;
 import mchorse.bbs_mod.cubic.render.CubicVAORenderer;
+import mchorse.bbs_mod.cubic.render.LimbBoxes;
+import mchorse.bbs_mod.cubic.render.LimbMesh;
+import mchorse.bbs_mod.cubic.render.LimbMeshes;
+import mchorse.bbs_mod.cubic.render.LimbTriangles;
+import mchorse.bbs_mod.cubic.render.OuterLayerPasses;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.data.DataStorageUtils;
@@ -37,10 +43,12 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMeshHull;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineShellSet;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
+import mchorse.bbs_mod.graphics.texture.tween.PaintedFaces;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
+import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Pose;
@@ -66,6 +74,8 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 public class ModelInstance implements IModelInstance
@@ -109,10 +119,14 @@ public class ModelInstance implements IModelInstance
     public ArmorSlot fpOffhand;
 
     private Map<ModelGroup, ModelVAO> vaos = new HashMap<>();
+    /** The outer layers of a cubic model, looked for on the first draw. */
+    private ModelOuterLayers outerLayers;
     private BoneBends bends = new BoneBends();
-    private BentLimbCache bentLimbs = new BentLimbCache();
+    private LimbMeshes limbMeshes = new LimbMeshes(this::limbOf);
     /** The shells of the Outline (Geometry): made when a form of this model is drawn with one, deleted with the model. */
     private final OutlineShellSet outlineShells = new OutlineShellSet();
+    private final LimbBoxes limbBoxes = new LimbBoxes();
+    private final Map<ModelGroup, PaintedFaces> paintedFaces = new HashMap<>();
     private OutlineBobjHull bobjHull;
     /** The hulls of the meshes of the groups (the OBJ parts), made on the first request; a group with no mesh keeps {@code null} (see OutlineMeshHull). */
     private final Map<ModelGroup, OutlineMeshHull> meshHulls = new HashMap<>();
@@ -181,6 +195,7 @@ public class ModelInstance implements IModelInstance
         if (this.bobjHull == null)
         {
             this.bobjHull = new OutlineBobjHull(bobj);
+            this.bobjHull.shape(this.meshHullKeys);
         }
 
         return this.bobjHull;
@@ -192,12 +207,17 @@ public class ModelInstance implements IModelInstance
     }
 
     /**
-     * Poses the hulls of the meshes with the shape keys of the form about to be drawn (see OutlineMeshHull#pose), before the outline of its meshes is drawn. The instance is shared by the forms of
+     * Poses the hulls of the meshes with the shape keys of the form about to be drawn (see OutlineMeshHull#pose and OutlineBobjHull#shape), before the outline of its meshes is drawn. The instance is shared by the forms of
      * a model, so each form poses them for itself.
      */
     public void poseMeshHulls(ShapeKeys keys)
     {
         this.meshHullKeys = keys;
+
+        if (this.bobjHull != null)
+        {
+            this.bobjHull.shape(keys);
+        }
 
         for (OutlineMeshHull hull : this.meshHulls.values())
         {
@@ -206,6 +226,18 @@ public class ModelInstance implements IModelInstance
                 hull.pose(keys);
             }
         }
+    }
+
+    /** @return what runs a draw that is made later with the shape keys the hulls have now: other forms of the model are drawn before it */
+    public Consumer<Runnable> captureHullKeys()
+    {
+        ShapeKeys keys = this.meshHullKeys == null ? null : this.meshHullKeys.copy();
+
+        return (draw) ->
+        {
+            this.poseMeshHulls(keys);
+            draw.run();
+        };
     }
 
     /** @return the hull of the meshes of a group of the cubic model (made on the first request), or {@code null} when the group has none; render thread only */
@@ -236,19 +268,67 @@ public class ModelInstance implements IModelInstance
         return this.vaos;
     }
 
-    /** The geometry of a limb as its joint bends it now, or {@code null} when it is straight. */
-    public BentLimb getBentLimb(ModelGroup group)
+    /** @return the limb a bone is (the groups an importer made of the materials of a limb are that limb), or an empty text when the model does not have it */
+    public String limbOf(String bone)
     {
-        return this.bentLimbs.get(group, null);
+        String owner = this.materialOwners.get(bone);
+
+        if (owner != null && this.model.getBone(owner) != null)
+        {
+            return owner;
+        }
+
+        return this.model.getBone(bone) == null ? "" : bone;
     }
 
-    /** The buffer to draw a limb from: the bent one while its joint is at an angle. {@code null} for a group without geometry. */
+    /** The faces of a group at rest with where they are on their image, always the same ones. */
+    public PaintedFaces getPaintedFaces(ModelGroup group)
+    {
+        return this.paintedFaces.computeIfAbsent(group, (key) ->
+        {
+            LimbTriangles faces = LimbTriangles.of(key, key.owner, null);
+
+            return new PaintedFaces(faces.positions(), faces.uvs());
+        });
+    }
+
+    /** The geometry of a limb as its joint and the geometry modifiers leave it now, or {@code null} when it is the one it has at rest. */
+    public LimbMesh getLimbMesh(ModelGroup group)
+    {
+        return this.limbMeshes.get(group, null);
+    }
+
+    /**
+     * @param skins what each limb is drawn with
+     * @return how small something stuck to the surface of the model can be, in blocks, or 0 for any size
+     */
+    public float getGrain(Function<ModelGroup, LimbSkin> skins)
+    {
+        return this.model instanceof Model cubic ? this.limbMeshes.getGrain(cubic, skins) : 0F;
+    }
+
+    /** The box around the faces of a limb as its joint leaves it, whatever the geometry modifiers do, in the space they are drawn in; {@code null} for one without faces. */
+    public AABB getLimbBox(ModelGroup group)
+    {
+        LimbMesh limb = this.limbMeshes.getBent(group);
+
+        if (limb == null)
+        {
+            return this.limbBoxes.get(group);
+        }
+
+        float[] box = limb.getBox();
+
+        return box == null ? null : AABB.fromTwoPoints(box[0], box[1], box[2], box[3], box[4], box[5]);
+    }
+
+    /** The buffer to draw a limb from, as it is now. {@code null} for a group without geometry, or with none of it left. */
     public ModelVAO getDrawVao(ModelGroup group)
     {
         ModelVAO vao = this.vaos.get(group);
-        BentLimb limb = vao == null ? null : this.getBentLimb(group);
+        LimbMesh limb = vao == null ? null : this.getLimbMesh(group);
 
-        return limb == null ? vao : limb.getVao();
+        return limb == null ? vao : limb.getVertexCount() == 0 ? null : limb.getVao();
     }
 
     /** Puts the bends of this config on the bones. The model can be shared with an instance that has another config. */
@@ -260,10 +340,10 @@ public class ModelInstance implements IModelInstance
         }
     }
 
-    /** Draws the bent limbs from the shapes of another instance of the same model, which stays the one that deletes them. */
-    public void borrowBentLimbs(ModelInstance owner)
+    /** Draws the limbs from the shapes of another instance of the same model, which stays the one that deletes them. */
+    public void borrowLimbMeshes(ModelInstance owner)
     {
-        this.bentLimbs = owner.bentLimbs;
+        this.limbMeshes = owner.limbMeshes;
     }
 
     public String getAnchor()
@@ -467,8 +547,10 @@ public class ModelInstance implements IModelInstance
         }
 
         this.vaos.clear();
-        this.bentLimbs.delete();
+        this.outerLayers = null;
+        this.limbMeshes.delete();
         this.outlineShells.delete();
+        this.limbBoxes.clear();
 
         if (this.bobjHull != null)
         {
@@ -616,9 +698,12 @@ public class ModelInstance implements IModelInstance
             boolean isVao = this.isVAORendered();
             CubicCubeRenderer renderProcessor = isVao
                 ? new CubicVAORenderer(program.get(), this, light, overlay, stencilMap, keys)
-                : new CubicCubeRenderer(light, overlay, stencilMap, keys).withBends(this.bentLimbs);
+                : new CubicCubeRenderer(light, overlay, stencilMap, keys).withMeshes(this.limbMeshes);
 
             renderProcessor.setColor(color.r, color.g, color.b, color.a);
+
+            /* The marks of a pick or of an outline and the glint do not blend a layer over its base */
+            boolean layered = isVao && stencilMap == null && !GlintModelPass.isDrawingLayer() && !GlintModelPass.isDrawing(program) && !OutlineCubeMarking.active();
 
             Map<String, Link> resolvedTextures = new HashMap<>(textures);
             for (Map.Entry<String, String> entry : this.materialNames.entrySet())
@@ -626,15 +711,17 @@ public class ModelInstance implements IModelInstance
                 Link texture = materials.get(entry.getValue()).texture();
                 if (texture != null) resolvedTextures.putIfAbsent(entry.getKey(), texture);
             }
-            boolean perGroupMaterial = materials.table() != null && materials.table().needsPerGroup();
+            boolean perGroupMaterial = materials.table() != null && materials.table().needsPerGroup() || this.culling && model.hasDoubleSidedGroups();
             if (!resolvedTextures.isEmpty() || !this.materialNames.isEmpty() || originalMaterials && !this.materialTextures.isEmpty() || perGroupMaterial)
             {
                 RenderSystem.setShader(program);
-                CubicRenderer.processRenderModel(new CubicTextureRenderer(renderProcessor, resolvedTextures, originalMaterials ? this.materialTextures : Map.of(), isVao, program, materials, this.materialNames), null, stack, model);
+                CubicTextureRenderer textured = new CubicTextureRenderer(renderProcessor, resolvedTextures, originalMaterials ? this.materialTextures : Map.of(), isVao, program, materials, this.materialNames);
+
+                this.renderLimbs(model, renderProcessor, textured, stack, layered && OuterLayerPasses.needed(materials, true));
             }
             else if (isVao)
             {
-                CubicRenderer.processRenderModel(renderProcessor, null, stack, model);
+                this.renderLimbs(model, renderProcessor, renderProcessor, stack, layered && OuterLayerPasses.needed(materials, color.a < 1F));
             }
             else
             {
@@ -677,5 +764,38 @@ public class ModelInstance implements IModelInstance
                 stack.pop();
             }
         }
+    }
+
+    /** Draws the limbs, with the outer layers of a skin after the rest when they can be translucent (see {@link OuterLayerPasses}). */
+    private void renderLimbs(Model model, CubicCubeRenderer limbs, CubicCubeRenderer renderer, MatrixStack stack, boolean layered)
+    {
+        Runnable draw = () -> CubicRenderer.processRenderModel(renderer, null, stack, model);
+
+        /* A model with an order of its own keeps it, and a group with both sides of its faces would undo the culling of the passes */
+        if (!layered || !(limbs instanceof CubicVAORenderer buffers) || model instanceof ModelRenderOrder || model.hasDoubleSidedGroups())
+        {
+            draw.run();
+
+            return;
+        }
+
+        if (this.outerLayers == null)
+        {
+            this.outerLayers = new ModelOuterLayers(model);
+        }
+
+        if (this.outerLayers.isEmpty())
+        {
+            draw.run();
+
+            return;
+        }
+
+        buffers.setPass(this.outerLayers, false);
+        OuterLayerPasses.run(stack, () ->
+        {
+            draw.run();
+            buffers.setPass(this.outerLayers, true);
+        }, draw);
     }
 }

@@ -19,7 +19,8 @@ import java.util.function.IntConsumer;
  * weather, mob spawning/killing, and brightness/gamma overrides).
  *
  * <p>Executes operations directly on the integrated server when available to eliminate
- * chat spam and command lag, falling back to silent network commands on multiplayer.</p>
+ * chat spam and command lag, falling back to silent network commands on the multiplayer
+ * servers that have BBS.</p>
  */
 public class WorldControlHelper
 {
@@ -332,7 +333,7 @@ public class WorldControlHelper
     {
         ClientPlayerEntity player = MinecraftClient.getInstance().player;
 
-        if (player != null)
+        if (player != null && ServerCommandGuard.allow())
         {
             player.networkHandler.sendCommand(command);
         }

@@ -9,7 +9,6 @@ import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -67,9 +66,6 @@ public final class OutlineTextGlint
             byTexture.computeIfAbsent(quad.texture(), (key) -> new ArrayList<>()).add(quad);
         }
 
-        Vector3f normal = matrix.transformDirection(new Vector3f(0F, 0F, 1F)).normalize();
-        Vector3f position = new Vector3f();
-        int[] order = {0, 1, 2, 0, 2, 3};
         OutlineGlState saved = OutlineGlState.capture();
 
         /* A glyph is seen from both sides; the glint stays on its opaque texels by the coverage of the slot 1, so the depth test only has to keep what is in front of the text out */
@@ -83,31 +79,10 @@ public final class OutlineTextGlint
         {
             for (Map.Entry<Integer, List<Quad>> group : byTexture.entrySet())
             {
-                int count = group.getValue().size() * order.length;
-                float[] positions = new float[count * 3];
-                float[] uvs = new float[count * 2];
-                float[] normals = new float[count * 3];
-                int at = 0;
-
-                for (Quad quad : group.getValue())
-                {
-                    for (int corner : order)
-                    {
-                        matrix.transformPosition(position.set(quad.x()[corner], quad.y()[corner], 0F));
-                        positions[at * 3] = position.x;
-                        positions[at * 3 + 1] = position.y;
-                        positions[at * 3 + 2] = position.z;
-                        normals[at * 3] = normal.x;
-                        normals[at * 3 + 1] = normal.y;
-                        normals[at * 3 + 2] = normal.z;
-                        uvs[at * 2] = quad.u()[corner];
-                        uvs[at * 2 + 1] = quad.v()[corner];
-                        at += 1;
-                    }
-                }
+                OutlineTextMesh mesh = OutlineTextMesh.of(group.getValue(), matrix);
 
                 RenderSystem.setShaderTexture(1, group.getKey());
-                OutlineMobGlint.draw(program, new OutlineMobShells.Scope.Mesh(positions, uvs, normals, new int[count], null, count), r, g, b, opacity, light);
+                OutlineMobGlint.draw(program, new OutlineMobShells.Scope.Mesh(mesh.positions, mesh.uvs, mesh.normals, new int[mesh.count], null, mesh.count), r, g, b, opacity, light);
             }
         }
         finally

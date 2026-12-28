@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -12,13 +13,16 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.utils.MathUtils;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import net.minecraft.world.World;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3d;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 /** Samples a chosen film frame on private forms, without seeking the live film or executing world actions. */
 public final class FilmAnchorSampler implements AnchorResolver.Source
@@ -28,10 +32,25 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
     private final Film film;
     private final float tick;
     private final World world;
+    private final Vector3d origin = new Vector3d();
     private final Map<Integer, Sample> samples = new HashMap<>();
     private final Map<Integer, MatrixCache> attachments = new HashMap<>();
 
-    public FilmAnchorSampler(Film film, float tick, World world)
+    /** Its matrices are relative to where the owner stands, so they stay exact far from the origin of the world. */
+    public FilmAnchorSampler(Film film, float tick, World world, int owner)
+    {
+        this(film, tick, world);
+
+        if (owner >= 0 && owner < film.replays.getList().size())
+        {
+            Replay replay = film.replays.getList().get(owner);
+            float local = this.localTick(replay);
+
+            this.origin.set(replay.keyframes.x.interpolate(local), replay.keyframes.y.interpolate(local), replay.keyframes.z.interpolate(local));
+        }
+    }
+
+    private FilmAnchorSampler(Film film, float tick, World world)
     {
         this.film = film;
         this.tick = Math.max(0F, tick);
@@ -48,9 +67,6 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
         FilmAnchorSampler sampler = new FilmAnchorSampler(null, tick, world);
         Sample sample = sampler.create(replay);
         Form form = sample.entity().getForm();
-        float local = replay.looping.get() > 0 ? sampler.tick % replay.looping.get() : sampler.tick;
-
-        FilmModifierPlayback.apply(form, replay, local);
 
         try
         {
@@ -63,10 +79,23 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
     }
 
     @Override
+    public Vector3d origin()
+    {
+        return new Vector3d(this.origin);
+    }
+
+    @Override
     public AnchorResolver.Node node(int replay)
     {
         Sample sample = this.sample(replay);
         return sample == null ? null : sample.node();
+    }
+
+    @Override
+    public Matrix4f groupTransform(int replay)
+    {
+        Replay member = this.film.replays.getList().get(replay);
+        return GroupApplication.transform(member, this.localTick(member));
     }
 
     @Override
@@ -78,6 +107,11 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
             return null;
         }
         return this.attachments.computeIfAbsent(replay, index -> FormUtilsClient.collectMatrices(sample.entity().getForm(), sample.entity(), sample.transition())).get(path).attachment();
+    }
+
+    private float localTick(Replay replay)
+    {
+        return replay.looping.get() > 0 ? this.tick % replay.looping.get() : this.tick;
     }
 
     private Sample sample(int index)
@@ -116,9 +150,9 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
                 this.tickModels(form, entity);
             }
         }
-        replay.keyframes.apply(replay.getTick(whole + (fraction > 0F ? 1 : 0)), entity);
-        float local = replay.looping.get() > 0 ? this.tick % replay.looping.get() : this.tick;
-        replay.properties.applyProperties(form, local);
+        ReplayKeyframes.ChannelTime time = FilmModifierPlayback.movementTime(replay, form);
+        float local = this.localTick(replay);
+        replay.keyframes.apply(replay.getTick(whole + (fraction > 0F ? 1 : 0)), entity, null, time);
         if (fraction == 0F)
         {
             entity.setPrevX(entity.getX());
@@ -129,10 +163,24 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
             entity.setPrevBodyYaw(entity.getBodyYaw());
             entity.setPrevPitch(entity.getPitch());
         }
-        Matrix4f matrix = new Matrix4f().translation(replay.keyframes.x.interpolate(local).floatValue(),
-            replay.keyframes.y.interpolate(local).floatValue(), replay.keyframes.z.interpolate(local).floatValue())
-            .rotateY(MathUtils.toRad(-replay.keyframes.bodyYaw.interpolate(local).floatValue()));
+        /* The same passes, in the same order, as a frame of the film (see BaseFilmController) */
+        FilmModifierPlayback.applyProperties(replay, form, local);
+        FilmModifierPlayback.apply(form, replay, local);
+        Set<String> tracks = FilmModifierPlayback.entityTransformTracks(replay);
+        FilmModifierPlayback.applyEntityTransformOverlays(entity, replay, local, tracks);
+        Matrix4f matrix = new Matrix4f().translation((float) (this.channel(replay, "x", replay.keyframes.x, time, tracks, local) - this.origin.x),
+            (float) (this.channel(replay, "y", replay.keyframes.y, time, tracks, local) - this.origin.y),
+            (float) (this.channel(replay, "z", replay.keyframes.z, time, tracks, local) - this.origin.z))
+            .rotateY(MathUtils.toRad((float) -this.channel(replay, "bodyYaw", replay.keyframes.bodyYaw, time, tracks, local)));
         return new Sample(new AnchorResolver.Node(matrix, form.anchor.get()), entity, fraction);
+    }
+
+    /** A channel of the movement as the film shows it: at the time a Step reads it, or with the modifiers bound to it. */
+    private double channel(Replay replay, String id, KeyframeChannel<Double> channel, ReplayKeyframes.ChannelTime time, Set<String> tracks, float tick)
+    {
+        return tracks.contains(id)
+            ? FilmModifierPlayback.overlayEntityChannel(id, channel.interpolate(tick).floatValue(), replay, tick)
+            : channel.interpolate(time.of(id, tick));
     }
 
     private boolean prepare(Form form)

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.film.BaseFilmController;
+import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.FluidForm;
@@ -16,6 +17,10 @@ import mchorse.bbs_mod.forms.renderers.fluid.FluidLiveManager;
 import mchorse.bbs_mod.forms.renderers.fluid.FluidMeshRenderer;
 import mchorse.bbs_mod.forms.renderers.fluid.FluidRuntime;
 import mchorse.bbs_mod.forms.renderers.fluid.FluidWorldSampler;
+import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -226,6 +231,32 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
     }
 
     @Override
+    public int faceCount()
+    {
+        int segments = this.form.parameters().segments();
+
+        return segments * segments;
+    }
+
+    @Override
+    public int averageColor()
+    {
+        return AverageColors.texture(this.form.texture.get(), this.form.color.get());
+    }
+
+    @Override
+    protected void measureShape(String bone, Matrix4f root, List<GeometryPiece.Part> out)
+    {
+        FluidParameters p = this.form.parameters();
+        float r = p.radius();
+        float x = p.width() * 0.5F;
+        float z = p.depth() * 0.5F;
+        float waves = p.amplitude();
+
+        DrawnParts.add(out, bone, p.mode() == 2 ? new ColorBounds(-r, -r, -r, r, r, r) : new ColorBounds(-x, -waves, -z, x, waves, z), root);
+    }
+
+    @Override
     protected void render3D(FormRenderingContext context)
     {
         FluidSurface surface = this.prepare(context);
@@ -312,6 +343,8 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
             if (SoftFlatDraw.tryDeferTranslucent(color.a, ui, false, () -> SoftFlatDraw.eyeDistanceSq(held),
                 () -> FluidMeshRenderer.draw(snapshot, held, shader, overlay, light, texture, color, sphere, false, true)))
             {
+                FormUtilsClient.getProvider().foresee(() -> FluidMeshRenderer.trace(snapshot, held));
+
                 return;
             }
         }

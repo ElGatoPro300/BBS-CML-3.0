@@ -15,6 +15,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 
+import io.netty.handler.codec.DecoderException;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -197,6 +199,13 @@ public final class CollabUndoServer
     private static byte[] readByteArray(PacketByteBuf buf)
     {
         int len = Math.max(0, buf.readInt());
+
+        /* Checked before the array is made: the length comes from the client */
+        if (len > buf.readableBytes())
+        {
+            throw new DecoderException("Undo data of " + len + " bytes is longer than its packet");
+        }
+
         byte[] bytes = new byte[len];
 
         buf.readBytes(bytes);

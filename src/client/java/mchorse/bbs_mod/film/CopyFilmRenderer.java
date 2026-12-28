@@ -15,25 +15,30 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.effects.InstanceDrawState;
+import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
-import mchorse.bbs_mod.modifiers.step.StepTimeline;
+import mchorse.bbs_mod.modifiers.motion.MotionBakes;
+import mchorse.bbs_mod.modifiers.runtime.ModifierTimeline;
+import mchorse.bbs_mod.modifiers.runtime.ProceduralSplit;
+import mchorse.bbs_mod.modifiers.step.StepProperties;
 import mchorse.bbs_mod.modifiers.trail.CopyAdapters;
 import mchorse.bbs_mod.modifiers.trail.CopyEnvironment;
-import mchorse.bbs_mod.modifiers.trail.CopyGenerator;
 import mchorse.bbs_mod.modifiers.trail.CopyInstance;
 import mchorse.bbs_mod.modifiers.trail.CopyLimbFilter;
 import mchorse.bbs_mod.modifiers.trail.CopyNesting;
+import mchorse.bbs_mod.modifiers.trail.CopyReach;
 import mchorse.bbs_mod.modifiers.trail.CopyRenderer;
+import mchorse.bbs_mod.modifiers.trail.CopySource;
 import mchorse.bbs_mod.modifiers.trail.CopyTiming;
+import mchorse.bbs_mod.modifiers.trail.CopyTravels;
 import mchorse.bbs_mod.modifiers.trail.ItemTimeShift;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
 import mchorse.bbs_mod.modifiers.trail.TrailFilmAxes;
+import mchorse.bbs_mod.modifiers.trail.TrailLimbTravel;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
-import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
@@ -50,6 +55,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Draws the copies of a Trail around a replay's form in the film view (adapter
@@ -68,15 +74,126 @@ public final class CopyFilmRenderer
 {
     private static final String[] MOVEMENT_CHANNELS = {"x", "y", "z", "yaw", "pitch", "headYaw", "bodyYaw"};
 
+    /**
+     * The time each group of the actor is at now, with the Steps that hold it.
+     *
+     * @param held whether its movement is held. Where the copies are follows it: when it is not (Movement off) it is read at the real time, and only the rest steps
+     */
+    private record Moments(boolean held, float pose, float properties, float transform)
+    {
+        private static Moments of(Replay replay, Form form, float now)
+        {
+            ReplayKeyframes.ChannelTime movement = FilmModifierPlayback.movementTime(replay, form);
+            boolean held = false;
+
+            for (String channel : MOVEMENT_CHANNELS)
+            {
+                held |= movement.steps(channel, now);
+            }
+
+            return new Moments(
+                held, FilmModifierPlayback.poseTime(replay, form, now), FilmModifierPlayback.propertiesTime(replay, form, now), FilmModifierPlayback.transformTime(replay, form, now)
+            );
+        }
+    }
+
+    /**
+     * The copies of a source at a moment of the film.
+     *
+     * @param axes     what the generators measure their way on
+     * @param plan     the copies, the original first
+     * @param shown    what they show of the actor, or {@code null} for everything
+     * @param lead     the time they start from, which a Step can hold
+     * @param window   how far back they reach, in ticks
+     * @param measured whether they look at how far the limbs went
+     */
+    private record Pass(CopySource source, CopyTravels axes, CopyEnvironment environment, List<CopyInstance> plan, CopyReach shown, float lead, double window, boolean measured)
+    {
+        private static Pass of(CopySource source, FilmControllerContext context, Form form, boolean moves, float now)
+        {
+            Replay replay = context.replay;
+            ModifierKeyframeMaps maps = replay.modifierKeyframes;
+            CopyTravels axes = new CopyTravels((t, distance) -> TrailFilmAxes.axis(replay, t, ModifierKeyframeContext.FILM_REPLAY, distance), source.generators(), maps);
+            CopyEnvironment environment = new CopyEnvironment(
+                axes,
+                CopyAdapters.formSize(source.form()),
+                FilmObjectOffsets.of(replay, context.entity, context.entities, context.transition),
+                TrailFilmAxes.path(replay, ModifierKeyframeContext.FILM_REPLAY)
+            ).with(source.form(), CopyAdapters.BONES);
+            boolean measured = moves && !axes.isEmpty();
+
+            if (measured)
+            {
+                axes.open();
+            }
+
+            List<CopyNesting.Level> levels = levels(source, maps, environment, now);
+            /* With a Step Interpolation the copies are generated at the stepped time of the body: they all change when it steps */
+            ModifierTimeline timeline = ModifierTimeline.of(source.ordered(), ModifierKeyframeContext.FILM_REPLAY, maps);
+            float lead = timeline.timeOf(TimeTarget.ANY, now, source.generator().modifier());
+
+            return new Pass(
+                source, axes, environment, CopyNesting.plan(levels, lead), CopyLimbFilter.reach(source, source.generator(), form, ModifierKeyframeContext.FILM_REPLAY, maps, now), lead,
+                /* They start from the stepped time, which can be behind now by a step: the past has to reach back that much more */
+                CopyNesting.window(levels) + timeline.lagOf(TimeTarget.ANY, now, source.generator().modifier()), measured
+            );
+        }
+
+        private static List<CopyNesting.Level> levels(CopySource source, ModifierKeyframeMaps maps, CopyEnvironment environment, float now)
+        {
+            return CopyAdapters.levels(source.generators(), source.ordered(), ModifierKeyframeContext.FILM_REPLAY, maps, 0D, now, true, environment);
+        }
+
+        /** @return how far back the way of the limbs is needed, in ticks */
+        private float travel()
+        {
+            return this.measured ? (float) Math.min(TrailLimbTravel.MAX_WINDOW, this.window + TrailLimbTravel.MARGIN) : 0F;
+        }
+
+        /** @return the same once the way of the limbs is known */
+        private Pass measure(Form form, FilmMotion motion, ModifierKeyframeMaps maps, float now)
+        {
+            if (!this.measured)
+            {
+                return this;
+            }
+
+            this.axes.measure(this.source, form, ModifierKeyframeContext.FILM_REPLAY, maps, now, (bones, frame, cut) -> motion.travel(this.travel(), bones, frame, cut));
+
+            return new Pass(
+                this.source, this.axes, this.environment, CopyNesting.plan(levels(this.source, maps, this.environment, now), this.lead), this.shown, this.lead, this.window, true
+            );
+        }
+
+        /** @return the ones to draw, the oldest first: the newest copies and the original end up on top */
+        private List<CopyInstance> drawn()
+        {
+            List<CopyInstance> drawn = new ArrayList<>();
+
+            for (int i = this.shown != null && this.shown.isEmpty() ? 0 : this.plan.size() - 1; i >= 1; i--)
+            {
+                CopyInstance instance = this.plan.get(i);
+
+                if (instance.visible() && instance.alpha() > 0.001D)
+                {
+                    drawn.add(instance);
+                }
+            }
+
+            return drawn;
+        }
+    }
+
     private CopyFilmRenderer()
     {
     }
 
     /**
-     * @param form the entity's form (the one the original is about to draw)
-     * @param cx   camera position the film matrices are relative to (or the relative-mode origin)
+     * @param form   the entity's form (the one the original is about to draw)
+     * @param motion the motion of the original, which its copies have at their own moment; {@code null} when nothing asks for it
+     * @param cx     camera position the film matrices are relative to (or the relative-mode origin)
      */
-    public static void renderCopies(FilmControllerContext context, Form form, double cx, double cy, double cz, boolean relative)
+    static void renderCopies(FilmControllerContext context, Form form, FilmMotion motion, double cx, double cy, double cz, boolean relative)
     {
         Replay replay = context.replay;
         IEntity entity = context.entity;
@@ -91,10 +208,9 @@ public final class CopyFilmRenderer
 
         float now = tick + context.transition;
         ModifierKeyframeMaps maps = replay.modifierKeyframes;
-        List<Modifier> ordered = ModifierEvaluationOrder.merge(form.modifiers, replay.contextModifiers);
-        List<CopyGenerator> trails = CopyAdapters.active(ordered, ModifierKeyframeContext.FILM_REPLAY, maps, now);
+        List<CopySource> sources = CopySource.of(form, replay.contextModifiers, ModifierKeyframeContext.FILM_REPLAY, maps, now);
 
-        if (trails.isEmpty())
+        if (sources.isEmpty())
         {
             CopyAdapters.clearBake(form);
 
@@ -104,56 +220,47 @@ public final class CopyFilmRenderer
         /* Copies read the baked poses; only the original's draw (after them) records. */
         CopyAdapters.disarmBake(form);
 
-        CopyGenerator generator = trails.get(0);
-        List<CopyNesting.Level> levels = CopyAdapters.levels(
-            trails, ordered, ModifierKeyframeContext.FILM_REPLAY, maps, 0D, now, true,
-            new CopyEnvironment(
-                (t, distance) -> TrailFilmAxes.axis(replay, t, ModifierKeyframeContext.FILM_REPLAY, distance),
-                CopyAdapters.formSize(form),
-                FilmObjectOffsets.of(replay, entity, context.entities, context.transition),
-                (t) ->
-                {
-                    double[] at = TrailFilmAxes.position(replay, t);
+        List<Pass> passes = new ArrayList<>();
+        double window = 0D;
 
-                    /* The body yaw turns the offsets that are in the frame of the form */
-                    return new double[] {at[0], at[1], at[2], replay.keyframes.bodyYaw.interpolate((float) t, 0D)};
-                }
-            )
-        );
-        /* With a Step Interpolation the copies are generated at the stepped time of the body: they all change when it steps */
-        float lead = StepTimeline.leadTime(ordered, generator.modifier(), ModifierKeyframeContext.FILM_REPLAY, maps, now);
-        List<CopyInstance> plan = CopyNesting.plan(levels, lead);
-        /* Where the copies are follows the movement: when it is not held (Movement off) it is read at the real time, only the rest steps */
-        ReplayKeyframes.ChannelTime movement = FilmModifierPlayback.movementTime(replay, form);
-        boolean held = false;
-
-        for (String channel : MOVEMENT_CHANNELS)
+        for (CopySource source : sources)
         {
-            held |= movement.steps(channel, now);
+            Pass pass = Pass.of(source, context, form, motion != null, now);
+
+            passes.add(pass);
+            window = Math.max(window, pass.window());
         }
 
-        float shift = held ? 0F : now - lead;
-        /* Each group reads the copies at its own time: the pose and the properties are not stepped when their chip is off */
-        float poseShift = FilmModifierPlayback.poseTime(replay, form, now) - lead;
-        float propertiesShift = FilmModifierPlayback.propertiesTime(replay, form, now) - lead;
-        float transformShift = FilmModifierPlayback.transformTime(replay, form, now) - lead;
-        EntityState saved = EntityState.capture(entity);
+        Moments moments = Moments.of(replay, form, now);
+        FilmEntityState saved = FilmEntityState.capture(entity);
         HeldState items = HeldState.capture(entity);
-        Map<String, Float> weights = CopyLimbFilter.weights(generator, form, ModifierKeyframeContext.FILM_REPLAY, maps, now);
+
+        if (motion != null)
+        {
+            /* What is not known of the past is worked out once, for all of them */
+            Set<Double> times = new TreeSet<>();
+            float travel = 0F;
+
+            for (Pass pass : passes)
+            {
+                pass.drawn().forEach((instance) -> times.add(instance.poseTime(pass.lead())));
+                travel = Math.max(travel, pass.travel());
+            }
+
+            motion.find(times, travel);
+            passes.replaceAll((pass) -> pass.measure(form, motion, maps, now));
+        }
 
         /* The copies write their own angle offsets on the frame; the original's is put back afterwards, for its bake */
         EntityAngleOffsets originalOffsets = form.modifierPlayback.getReplayAngleOffsets();
 
         try
         {
-            /* Oldest first: the newest copies and the original end up on top. */
-            for (int i = plan.size() - 1; i >= 1; i--)
+            for (Pass pass : passes)
             {
-                CopyInstance instance = plan.get(i);
-
-                if (instance.visible() && instance.alpha() > 0.001D)
+                for (CopyInstance instance : pass.drawn())
                 {
-                    drawCopy(context, form, replay, entity, saved, generator, instance, weights, ordered, trails, cx, cy, cz, relative, now, lead, shift, poseShift, propertiesShift, transformShift);
+                    drawCopy(context, form, motion, saved, pass, sources, instance, moments, cx, cy, cz, relative, now);
                 }
             }
         }
@@ -164,9 +271,9 @@ public final class CopyFilmRenderer
             FilmModifierPlayback.applyProperties(replay, form, now);
             FilmModifierPlayback.apply(form, replay, now);
             form.modifierPlayback.setReplayAngleOffsets(originalOffsets);
-            /* The copies start from the stepped time, which can be behind now by a step: the bake has to reach back that much more */
-            CopyAdapters.armBake(form, now, CopyNesting.window(levels) + StepTimeline.leadLag(ordered, generator.modifier(), ModifierKeyframeContext.FILM_REPLAY, maps, now));
-            CopyAdapters.armPoseResultSide(form, generator, ordered);
+            CopyAdapters.armBake(form, now, window);
+            MotionBakes.reach(form, window);
+            CopyAdapters.armPoseResultSide(form, sources);
         }
     }
 
@@ -181,7 +288,7 @@ public final class CopyFilmRenderer
             return null;
         }
 
-        StepTimeline.ProceduralSplit split = FilmModifierPlayback.proceduralSplit(replay, form, FormUtilsClient.getBones(form), now);
+        ProceduralSplit split = FilmModifierPlayback.proceduralSplit(replay, form, FormUtilsClient.getBones(form), now);
         List<MobStepGroup> groups = new ArrayList<>();
 
         for (Map.Entry<Float, Set<String>> entry : split.bones().entrySet())
@@ -200,29 +307,38 @@ public final class CopyFilmRenderer
     private static void drawCopy(
         FilmControllerContext context,
         Form form,
-        Replay replay,
-        IEntity entity,
-        EntityState present,
-        CopyGenerator generator,
+        FilmMotion motion,
+        FilmEntityState present,
+        Pass pass,
+        List<CopySource> sources,
         CopyInstance instance,
-        Map<String, Float> weights,
-        List<Modifier> ordered,
-        List<CopyGenerator> trails,
+        Moments moments,
         double cx,
         double cy,
         double cz,
         boolean relative,
-        float now,
-        float lead,
-        float shift,
-        float poseShift,
-        float propertiesShift,
-        float transformShift
+        float now
     )
     {
+        Replay replay = context.replay;
+        IEntity entity = context.entity;
+        CopySource source = pass.source();
+        CopyReach shown = pass.shown();
+        float lead = pass.lead();
+        float shift = moments.held() ? 0F : now - lead;
+        /* Each group reads the copies at its own time: the pose and the properties are not stepped when their chip is off */
+        float poseShift = moments.pose() - lead;
+        float propertiesShift = moments.properties() - lead;
+        float transformShift = moments.transform() - lead;
         InstanceDrawState state = CopyRenderer.stateOf(
-            generator, instance, ordered, trails, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, now
+            source.generator(), instance, source.ordered(), source.generators(), ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, now
         );
+
+        if (CopyRenderer.isLeftOut(state))
+        {
+            return;
+        }
+
         /* The place of the copy is read at its time; its pose, properties and animation at the pose time (the present for a copy that keeps only its position) */
         float time = (float) instance.time();
         float poseT = (float) instance.poseTime(lead);
@@ -234,15 +350,15 @@ public final class CopyFilmRenderer
         entity.setAge(replay.keyframes.getAge(whole) + 1);
         replay.keyframes.applyAnimationClock(whole, entity);
 
-        Map<Modifier, Float> ticks = CopyTiming.modifierTicks(ordered, trails, instance, now, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes);
+        Map<Modifier, Float> ticks = CopyTiming.modifierTicks(source.ordered(), source.generators(), instance, now, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes);
 
         /* Plain time: the copies are generated at the stepped now, each at its own lag, and hold until the body steps */
-        replay.properties.applyProperties(form, poseT, 1F, (channel, pose, at) -> at + (StepTimeline.isTransformChannel(channel) ? transformShift : propertiesShift));
-        FilmModifierPlayback.apply(form, replay, poseT, ticks, instance.context());
+        replay.properties.applyProperties(form, poseT, 1F, (channel, pose, at) -> at + (StepProperties.isTransformChannel(channel) ? transformShift : propertiesShift));
+        FilmModifierPlayback.apply(form, replay, poseT, source, ticks, instance.context());
         /* The wall clock of a glint is put back to the moment of the copy */
         FilmModifierPlayback.setRealTick(form, now);
-        CopyAdapters.setModifierTicks(form, ticks, instance.context());
-        CopyAdapters.setResultSide(form, generator, ordered);
+        CopyAdapters.setModifierTicks(form, source, ticks, instance.context());
+        CopyAdapters.setResultSide(form, source, sources);
         /* The original is drawn at the interpolation between the previous tick and the current one of its entity, which is one tick behind the
          * film time (the live copies subtract it too): reading the movement at the time of the copy would put a copy that has just been
          * generated one tick of movement ahead of the form it comes from. The tracks a Replay modifier is bound to are the exception: the
@@ -256,22 +372,26 @@ public final class CopyFilmRenderer
             FilmModifierPlayback.applyEntityTransformOverlays(entity, replay, time + shift, bound);
         }
 
-        if (instance.frozen() && instance.getAnchor().followsPosition())
+        if (instance.followsPosition())
         {
-            /* Frozen pose, but it travels with the form (and turns with it for follow rotation). */
-            present.follow(entity, instance.getAnchor().followsRotation(), context.transition);
+            /* The pose of its moment, but it travels with the form (and turns with it for follow rotation). */
+            present.follow(entity, instance.followsRotation(), context.transition);
         }
 
-        double x = entity.getX() + state.translateX();
-        double y = entity.getY() + state.translateY();
-        double z = entity.getZ() + state.translateZ();
+        /* The copy of a body part is moved where it hangs, and the actor stays where it was */
+        double moveX = source.isRoot() ? state.translateX() : 0D;
+        double moveY = source.isRoot() ? state.translateY() : 0D;
+        double moveZ = source.isRoot() ? state.translateZ() : 0D;
+        double x = entity.getX() + moveX;
+        double y = entity.getY() + moveY;
+        double z = entity.getZ() + moveZ;
         BlockPos pos = BlockPos.ofFloored(x, y + 0.5D, z);
         int sky = entity.getWorld().getLightLevel(LightType.SKY, pos);
         int torch = entity.getWorld().getLightLevel(LightType.BLOCK, pos);
         int light = LightmapTextureManager.pack(torch, sky);
         int overlay = OverlayTexture.packUv(OverlayTexture.getU(0F), OverlayTexture.getV(entity.getHurtTimer() > 0));
         Matrix4f target = BaseFilmController.getMatrixForRenderWithRotation(
-            entity, cx - state.translateX(), cy - state.translateY(), cz - state.translateZ(), 0F
+            entity, cx - moveX, cy - moveY, cz - moveZ, 0F
         );
 
         if (!relative)
@@ -293,7 +413,7 @@ public final class CopyFilmRenderer
             }
         }
         MatrixStack stack = context.stack;
-        CopyLimbFilter limbs = CopyLimbFilter.apply(generator, form, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, now);
+        CopyLimbFilter limbs = CopyLimbFilter.apply(shown);
 
         stack.push();
 
@@ -305,8 +425,9 @@ public final class CopyFilmRenderer
 
         MatrixStackUtils.multiply(stack, target);
 
-        CopyRenderer.applyGroupPose(stack, form);
-        CopyRenderer.applyLocalTransform(stack, state);
+        Matrix4f actor = new Matrix4f(stack.peek().getPositionMatrix());
+
+        CopyRenderer.place(stack, source, state);
 
         FormRenderingContext formContext = new FormRenderingContext()
             .set(FormRenderType.ENTITY, entity, stack, light, overlay, poseT - whole)
@@ -314,7 +435,7 @@ public final class CopyFilmRenderer
             .animationTick(whole);
 
         formContext.cameraRelative = relative;
-        CopyRenderer.configure(formContext, context.color, form, state, CopyAdapters.bakedAt(form, poseT + poseShift, weights, instance.livePose()), weights);
+        CopyRenderer.configure(formContext, context.color, source, state, CopyAdapters.bakedAt(form, poseT + poseShift, shown, instance.livePose()), shown);
         formContext.mobStates = CopyAdapters.mobStatesAt(form, poseT + poseShift, instance.livePose());
         formContext.stepGroups(copyGroups(form, replay, now, poseT, poseShift));
 
@@ -322,12 +443,18 @@ public final class CopyFilmRenderer
         float itemShift = ItemTimeShift.begin(now - (poseT + poseShift));
         long itemFreeze = instance.frozen() && !instance.livePose() ? ItemTimeShift.beginFrozen(instance.time()) : ItemTimeShift.frozenKey();
 
+        if (motion != null)
+        {
+            motion.beginCopy(instance.poseTime(lead), CopyRenderer.motionOf(instance, actor, stack));
+        }
+
         try
         {
             FormUtilsClient.render(form, formContext);
         }
         finally
         {
+            MotionBakes.end(form);
             ItemTimeShift.end(itemShift);
             ItemTimeShift.endFrozen(itemFreeze);
             limbs.restore();
@@ -383,74 +510,6 @@ public final class CopyFilmRenderer
             {
                 stub.setAnimationClock(this.animationShift, this.animationSpeed);
             }
-        }
-    }
-
-    /** Entity pose to put back after the copies have moved it through the past. */
-    private record EntityState(
-        double x, double y, double z, double prevX, double prevY, double prevZ,
-        float yaw, float pitch, float headYaw, float bodyYaw,
-        float prevYaw, float prevPitch, float prevHeadYaw, float prevBodyYaw
-    )
-    {
-        static EntityState capture(IEntity entity)
-        {
-            return new EntityState(
-                entity.getX(), entity.getY(), entity.getZ(), entity.getPrevX(), entity.getPrevY(), entity.getPrevZ(),
-                entity.getYaw(), entity.getPitch(), entity.getHeadYaw(), entity.getBodyYaw(),
-                entity.getPrevYaw(), entity.getPrevPitch(), entity.getPrevHeadYaw(), entity.getPrevBodyYaw()
-            );
-        }
-
-        /**
-         * Puts the entity where the form is drawn: the interpolation between the previous tick and the current one, like the original
-         * (the current tick alone would put a copy that follows the form up to one tick ahead of it).
-         *
-         * @param transition the partial tick the original is drawn at
-         */
-        void follow(IEntity entity, boolean rotation, float transition)
-        {
-            double x = Lerps.lerp(this.prevX, this.x, transition);
-            double y = Lerps.lerp(this.prevY, this.y, transition);
-            double z = Lerps.lerp(this.prevZ, this.z, transition);
-
-            entity.setPosition(x, y, z);
-            entity.setPrevX(x);
-            entity.setPrevY(y);
-            entity.setPrevZ(z);
-
-            if (rotation)
-            {
-                float yaw = Lerps.lerp(this.prevYaw, this.yaw, transition);
-                float pitch = Lerps.lerp(this.prevPitch, this.pitch, transition);
-                float headYaw = Lerps.lerp(this.prevHeadYaw, this.headYaw, transition);
-                float bodyYaw = Lerps.lerp(this.prevBodyYaw, this.bodyYaw, transition);
-
-                entity.setYaw(yaw);
-                entity.setPitch(pitch);
-                entity.setHeadYaw(headYaw);
-                entity.setBodyYaw(bodyYaw);
-                entity.setPrevYaw(yaw);
-                entity.setPrevPitch(pitch);
-                entity.setPrevHeadYaw(headYaw);
-                entity.setPrevBodyYaw(bodyYaw);
-            }
-        }
-
-        void restore(IEntity entity)
-        {
-            entity.setPosition(this.x, this.y, this.z);
-            entity.setPrevX(this.prevX);
-            entity.setPrevY(this.prevY);
-            entity.setPrevZ(this.prevZ);
-            entity.setYaw(this.yaw);
-            entity.setPitch(this.pitch);
-            entity.setHeadYaw(this.headYaw);
-            entity.setBodyYaw(this.bodyYaw);
-            entity.setPrevYaw(this.prevYaw);
-            entity.setPrevPitch(this.prevPitch);
-            entity.setPrevHeadYaw(this.prevHeadYaw);
-            entity.setPrevBodyYaw(this.prevBodyYaw);
         }
     }
 }

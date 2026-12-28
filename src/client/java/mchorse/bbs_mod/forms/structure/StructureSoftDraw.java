@@ -1,11 +1,12 @@
 package mchorse.bbs_mod.forms.structure;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.renderers.PackColorPasses;
-import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
-import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.gl.ShaderProgram;
@@ -31,30 +32,65 @@ import com.mojang.blaze3d.systems.RenderSystem;
 public final class StructureSoftDraw
 {
     /**
+     * @param gpu       keeps the blocks in the graphics card, or {@code null} to write them each time
      * @param noshading whether the structure is drawn after the shader pack composed the frame, with the BBS
      *                  model shader (it is sorted and stamped like a soft one, whatever its opacity)
+     * @param glint     draws the glint of the modifiers over the blocks, or {@code null}: the blocks of a soft structure write no depth while they are drawn, so the glint would come out on
+     *                  the faces that are not seen (the far faces, the ones inside); it is drawn over a depth of its own, which has the blocks as they are drawn (see below)
      */
-    /** The replay with no colour effects. */
-    public void draw(BakedStructure baked, MatrixStack stack, int light, int tint, boolean noshading, Runnable blockEntities)
+    public void draw(
+        BakedStructure baked, StructureGpuBuffer gpu, MatrixStack stack, int light, int tint, boolean noshading, Runnable blockEntities, StructureColor color, Runnable glint, StructureFilter filter
+    )
     {
-        this.draw(baked, stack, light, tint, noshading, blockEntities, new StructureColor(ColorPassPlan.EMPTY, ColorBounds.UNIT, null, new Color().set(tint, true)));
+        /* The glint is tested against the depth of the same vertices, so they have to be written in the same way */
+        boolean plain = gpu != null && glint == null && !noshading && !color.active() && !filter.isActive();
+        CustomVertexConsumerProvider provider = FormUtilsClient.getProvider();
+        GeometryStream stream = provider.getStream();
+        BakedStructure.Cut cut = plain && stream != null ? baked.cut(stack.peek(), stream) : null;
+
+        if (cut != null)
+        {
+            /* It is another structure, that nothing moves; its chests and signs still go through the stream */
+            provider.deforming(null, () ->
+                this.draw(cut.structure(), cut.buffer(), stack, light, tint, false, () -> provider.deforming(stream, blockEntities), color, null, filter));
+
+            return;
+        }
+
+        StructureGpuBuffer.Sheet sheet = plain && StructureGpuBuffer.canBeUsed() ? gpu.sheetOf(baked, light) : null;
+
+        if (sheet == null)
+        {
+            this.drawWritten(baked, stack, light, tint, noshading, blockEntities, color, glint, filter);
+        }
+        else
+        {
+            this.drawKept(gpu, sheet, stack, blockEntities, color.tint());
+        }
     }
 
-    public void draw(BakedStructure baked, MatrixStack stack, int light, int tint, boolean noshading, Runnable blockEntities, StructureColor color)
+    /** The same steps, with the vertices that are in the graphics card already. */
+    private void drawKept(StructureGpuBuffer gpu, StructureGpuBuffer.Sheet sheet, MatrixStack stack, Runnable blockEntities, Color tint)
     {
-        this.draw(baked, stack, light, tint, noshading, blockEntities, color, () -> {});
+        try
+        {
+            CustomVertexConsumerProvider.clearRunnables();
+            gpu.drawSoft(sheet, stack.peek(), tint, false, () -> this.prepareLayer(false, false, null));
+            blockEntities.run();
+            FormUtilsClient.getProvider().draw();
+            gpu.drawSoft(sheet, stack.peek(), tint, true, () ->
+            {
+                this.prepareLayer(true, false, null);
+                RenderSystem.colorMask(false, false, false, false);
+            });
+        }
+        finally
+        {
+            RenderSystem.colorMask(true, true, true, true);
+        }
     }
 
-    /**
-     * @param glint draws the glint of the modifiers over the blocks, or {@code null}: the blocks of a soft structure write no depth while they are drawn, so the glint would come out on
-     *              the faces that are not seen (the far faces, the ones inside); it is drawn over a depth of its own, which has the blocks as they are drawn (see below)
-     */
-    public void draw(BakedStructure baked, MatrixStack stack, int light, int tint, boolean noshading, Runnable blockEntities, StructureColor color, Runnable glint)
-    {
-        this.draw(baked, stack, light, tint, noshading, blockEntities, color, glint, StructureFilter.NONE);
-    }
-
-    public void draw(BakedStructure baked, MatrixStack stack, int light, int tint, boolean noshading, Runnable blockEntities, StructureColor color, Runnable glint, StructureFilter filter)
+    private void drawWritten(BakedStructure baked, MatrixStack stack, int light, int tint, boolean noshading, Runnable blockEntities, StructureColor color, Runnable glint, StructureFilter filter)
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrix());
@@ -70,12 +106,12 @@ public final class StructureSoftDraw
                     this.prepareLayer(false, noshading, null);
                     hook.accept(layer);
                 });
-                baked.renderSoft(stack.peek(), consumers, illumination, shade.getARGBColor(), view, false, color.active(), filter);
+                baked.renderSoft(stack.peek(), consumers, illumination, shade.getARGBColor(), view, false, filter);
                 consumers.draw();
             }, (effect, shade, illumination) ->
             {
                 CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(false, noshading, effect));
-                baked.renderSoft(stack.peek(), consumers, illumination, shade.getARGBColor(), view, false, color.active(), filter);
+                baked.renderSoft(stack.peek(), consumers, illumination, shade.getARGBColor(), view, false, filter);
                 consumers.draw();
             });
 
@@ -83,14 +119,12 @@ public final class StructureSoftDraw
             blockEntities.run();
             consumers.draw();
 
-            /* The depth the glint tests against: the blocks with the cutout layer of the entities, which leaves out the texels a leaf leaves transparent, so the faces that are seen through them
-             * (the leaves inside) get their glint. The depth stamp below is of the quads whole (the terrain layers have no cutout), and the glint over it would lose them. This depth is part of
-             * the one the stamp writes, so what is hidden afterwards is the same */
+            /* The depth the glint tests against: the blocks without the texels a leaf leaves transparent, so the faces that are seen through them (the leaves inside) get their glint */
             if (glint != null)
             {
                 CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(true, noshading, null));
                 RenderSystem.colorMask(false, false, false, false);
-                baked.renderSoft(stack.peek(), consumers, light, tint, view, true, true, filter);
+                baked.renderSoft(stack.peek(), consumers, light, tint, view, true, filter);
                 consumers.draw();
                 RenderSystem.colorMask(true, true, true, true);
                 CustomVertexConsumerProvider.clearRunnables();
@@ -99,7 +133,7 @@ public final class StructureSoftDraw
 
             CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(true, noshading, null));
             RenderSystem.colorMask(false, false, false, false);
-            baked.renderSoft(stack.peek(), consumers, light, tint, view, true, color.active(), filter);
+            baked.renderSoft(stack.peek(), consumers, light, tint, view, true, filter);
             consumers.draw();
         }
         finally
@@ -117,9 +151,11 @@ public final class StructureSoftDraw
         RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
         RenderSystem.depthMask(depthWrite);
 
-        if (noshading)
+        /* Without a pack the programs of the entities leave out what has less than a tenth of its opacity, and a structure that fades away would go all at once: the one of BBS looks at the texture alone */
+        if (noshading || !BBSRendering.isIrisShadersEnabled())
         {
             RenderSystem.setShader(BBSShaders::getModel);
+            FramebufferEmission.prepareMeshProgram(BBSShaders.getModel());
         }
 
         if (effect != null)
