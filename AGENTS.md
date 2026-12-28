@@ -66,6 +66,8 @@ For **terminal-primary** `agy` (Gemini implements one plan phase in a console, r
 ./gradlew clean          # Clean build directory
 ```
 
+**Java version.** The build runs with the Java of `gradle/gradle-daemon-jvm.properties` (25, which Fabric Loom needs), whatever `JAVA_HOME` is. Gradle finds it on the PC or downloads it. The mod is still compiled for the Java of its Minecraft version (21 on `master`), set in `build.gradle`. Never set `org.gradle.java.home` in the repository: it is a path that only exists on one PC.
+
 There is no automated test suite yet — testing is done by running the mod in-game via `./gradlew runClient`. Domain modules should still be designed so they *can* be unit-tested as pure Java later (see FEATURE-RULES Part 2).
 
 ### Checks must not open the game

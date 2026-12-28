@@ -37,6 +37,14 @@ The IRL lights of BBS CML (point lights, spotlights and area lights with shadows
 
 The client needs [Fabric API](https://modrinth.com/mod/fabric-api), [Sodium](https://modrinth.com/mod/sodium) and [Iris](https://modrinth.com/mod/iris): without Sodium or Iris the game does not open and says which one is missing. Any version of them made for your Minecraft version is accepted. A dedicated server only needs Fabric API.
 
+## Building
+
+The Java that builds the project is set in `gradle/gradle-daemon-jvm.properties`: **Java 25**. Gradle finds it on your PC or downloads it, so it is the same for everyone. The mod itself is compiled for the Java of its Minecraft version (21 on `master`). To start Gradle you only need any Java 17 or later.
+
+```bash
+./gradlew build
+```
+
 ## What this repository is
 
 - A ground-up rebuild with strict Domain/Adapter separation, modular UI (unified dock / orchestrator panels), and maintainable class boundaries.
