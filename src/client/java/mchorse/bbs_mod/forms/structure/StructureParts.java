@@ -53,12 +53,17 @@ public final class StructureParts
     {
         public String getName()
         {
-            return this.state.getBlock().getName().getString();
+            return StructureParts.getName(this.state);
         }
     }
 
     private StructureParts()
     {}
+
+    private static String getName(BlockState state)
+    {
+        return state.getBlock().getName().getString();
+    }
 
     /** The blocks that can be separated: the ones that are drawn by the structure. */
     public static List<Moving> find(StructureForm form)
@@ -166,7 +171,6 @@ public final class StructureParts
                 moving.pos.getX() + 0.5F - data.size.getX() / 2F, moving.pos.getY(), moving.pos.getZ() + 0.5F - data.size.getZ() / 2F
             ));
 
-            part.getForm().name.set(moving.getName());
             part.getForm().transform.set(createHinge(moving.state));
             part.uid.set(UID + toCell(moving.pos));
             hidden.add(toCell(moving.pos));
@@ -207,6 +211,7 @@ public final class StructureParts
         Transform transform = new Transform();
 
         block.blockState.set(data.getBlockState(pos));
+        block.name.set(getName(data.getBlockState(pos)));
         block.blockEntityNbt.set(nbt == null ? "" : nbt.toString());
         block.biome.set(form.biome.get());
         block.color.set(form.color.get().copy());
