@@ -259,5 +259,10 @@ final class ReplayKeyframeContextAndBg
         {
             menu.action(Icons.LIMB, UIKeys.FILM_REPLAY_CONTEXT_POSES_TO_LIMBS, () -> ReplayTrackActions.posesToLimbs(editor, sheet));
         }
+
+        if (replay != null)
+        {
+            menu.action(Icons.DOWNLOAD, UIKeys.FILM_MINEIMATOR_FRAMES, () -> MineimatorFramesActions.chooseImport(editor, replay, modelForm, sheet, filmPanel.getCursor()));
+        }
     }
 }

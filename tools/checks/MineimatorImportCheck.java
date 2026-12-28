@@ -6,6 +6,7 @@ import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorAir;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorDaylight;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorEasing;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorFeature;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorFrames;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorLosses;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorNode;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPivots;
@@ -14,6 +15,7 @@ import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProject;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProjectReader;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorScene;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorSkeleton;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorValue;
 import mchorse.bbs_mod.film.converter.io.mineimator.MineimatorTracks;
 import mchorse.bbs_mod.math.molang.MolangParser;
 import mchorse.bbs_mod.models.mineimator.MineimatorModelReader;
@@ -133,6 +135,7 @@ public final class MineimatorImportCheck
         checkOwnScale();
         checkDaylight();
         checkLosses();
+        checkFrames();
         System.out.println("The import of Mine-imator projects is right.");
     }
 
@@ -217,6 +220,41 @@ public final class MineimatorImportCheck
 
         require(MineimatorLosses.find(project, node).equals(features), "What " + values + " loses: " + MineimatorLosses.find(project, node));
         require(MineimatorLosses.findUnknown(node.timeline).equals(unknown), "What is not known of " + values + ": " + MineimatorLosses.findUnknown(node.timeline));
+    }
+
+    /** Keyframes that were saved by themselves move a model as the ones of a project do. */
+    private static void checkFrames()
+    {
+        String frames = """
+            {"format":35,"is_model":true,"tempo":12,"length":6,"keyframes":[
+            {"position":0,"values":{"POS_X":10,"ROT_Z":45}},{"position":0,"part_name":"arm","values":{"BEND_ANGLE_X":90,"TRANSITION":"easeinquad"}},
+            {"position":6,"part_name":"arm","values":{"BEND_ANGLE_X":-40,"ROT_X":30}},{"position":2,"part_name":"wing","values":{"ROT_X":30}}]}
+            """;
+        MineimatorRig rig = MineimatorRig.read(MODEL);
+        MineimatorFrames read = MineimatorFrames.read(frames, rig, "m.mimodel", false, "");
+        MineimatorScene scene = new MineimatorScene(read.project(), Map.of("model", rig), Map.of());
+
+        require(read.whole() && read.parts().equals(Set.of("arm")) && read.project().tempo() == 12D && read.project().getLastFrame() == 6, "What the keyframes are of: " + read.parts());
+        scene.update(3D);
+        require(near(scene.get("object").get(MineimatorValue.ROT_Z), 45D, 0.001D), "The keyframes of the model itself");
+        require(near(scene.get("part:arm").get(MineimatorValue.BEND_ANGLE_X), 57.5D, 0.001D), "The keyframes of a part");
+        require(MineimatorFrames.read(frames.replace("true", "false"), rig, "m.mimodel", false, "hand").parts().equals(Set.of("hand")), "The keyframes of one object go to a part");
+        require(fails(frames.replace("35", "34"), rig, MineimatorProjectReader.UNSUPPORTED), "Old keyframes are refused");
+        require(fails("{\"format\":35}", rig, "invalid_source") && fails("[", rig, "invalid_source"), "What is not a file of keyframes is refused");
+    }
+
+    private static boolean fails(String frames, MineimatorRig rig, String reason)
+    {
+        try
+        {
+            MineimatorFrames.read(frames, rig, "m.mimodel", false, "");
+
+            return false;
+        }
+        catch (IllegalArgumentException exception)
+        {
+            return reason.equals(exception.getMessage());
+        }
     }
 
     private static void checkEasings()

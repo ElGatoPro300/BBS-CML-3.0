@@ -126,6 +126,9 @@ public class UIKeys
     public static final IKey TRANSFORMS_CONTEXT_INVERT_ROTATION2 = L10n.lang("bbs.ui.transforms.context.invert_rotation2");
     public static final IKey FILM_PROJECT_EXPORT = L10n.lang("bbs.ui.film.project.export");
     public static final IKey FILM_PROJECT_IMPORT = L10n.lang("bbs.ui.film.project.import");
+    public static final IKey FILM_MINEIMATOR_FRAMES = L10n.lang("bbs.ui.film.mineimator.frames.import");
+    public static final IKey FILM_MINEIMATOR_FRAMES_MODEL = L10n.lang("bbs.ui.film.mineimator.frames.model");
+    public static final IKey FILM_MINEIMATOR_FRAMES_UNSUPPORTED = L10n.lang("bbs.ui.film.mineimator.frames.unsupported");
     public static final IKey FILM_MINEIMATOR_IMPORT = L10n.lang("bbs.ui.film.mineimator.import");
     public static final IKey FILM_MINEIMATOR_UNSUPPORTED = L10n.lang("bbs.ui.film.mineimator.unsupported");
     public static final IKey FILM_MINEIMATOR_REPORT = L10n.lang("bbs.ui.film.mineimator.report");
