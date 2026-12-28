@@ -82,7 +82,7 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
 
     /** How many copies it leaves behind; with none the rest of them does nothing. Not keyed (an integer channel). */
     public final ValueInt copies = new ValueInt("copies", 0, 0, 1000);
-    /** How far behind the end of the smear of the form the last copy is, in time windows; under 1 that end comes closer too, and at 0 all of them are on the form. The ones before share that time evenly, so more of them are closer together and not further behind. */
+    /** How far behind the end of the smear of the form the last copy is, in time windows; under 1 that end comes closer too, and at 0 all of them are on the form. The ones before are spread evenly from the form to it, so more of them are closer together and not further behind. */
     public final ValueFloat copyReach = new ValueFloat("copy_reach", 1F, 0F, 100F);
     /** The opacity and the size of the last copy; the ones before go from the form to it. */
     public final ValueFloat copyOpacity = new ValueFloat("copy_opacity", 0.1F, 0F, 1F);
@@ -406,13 +406,20 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
         return overrides != null && overrides.has(id, "copies") ? (int) Math.round(overrides.apply(id, "copies", ExposedVariable.ValueType.INT, stored)) : stored;
     }
 
-    /** @return ticks from one copy to the next */
+    /**
+     * The copies are spread evenly from the form to the last one, which is past the end of the smear of the form. They cannot start at that end: in a fast turn the smear stops long before
+     * the whole way, and there would be a hole.
+     *
+     * @return ticks from the form to the first copy, and from one copy to the next
+     */
     private float copyDelay(ModifierEnv env, int copies, float window)
     {
-        return Math.max(0F, this.keyedFloat(env, "copy_reach", this.copyReach.get())) * window / Math.max(1, copies);
+        float reach = this.positive(env, null, this.copyReach);
+
+        return (reach + this.smearBehind(env) * Math.min(1F, reach)) * window / Math.max(1, copies);
     }
 
-    /** @return how much of its whole way the smear of the form takes behind it. One that is longer than that is only longer for a while, and the copies do not wait for it */
+    /** @return how much of its whole way the smear of the form takes behind it. One that is longer than that is only longer for a while, and the last copy does not wait for it */
     private float smearBehind(ModifierEnv env)
     {
         return this.part(env, null, this.amount) * (1F - this.part(env, null, this.lead));
@@ -460,8 +467,7 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
         SmearCopyPlan plan = new SmearCopyPlan(
             copies,
             this.copyDelay(env, copies, motion.reach()),
-            way == null ? this.smearBehind(env) * Math.min(1F, this.positive(env, null, this.copyReach)) : this.smearBehind(env),
-            motion.reach(),
+            1F + this.smearBehind(env),
             this.keyedFloat(env, "copy_opacity", this.copyOpacity.get()),
             this.sizeAt(env),
             this.copiesStrength(env),

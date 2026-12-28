@@ -3494,7 +3494,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_max_separation": "一個副本與下一個副本之間最多相隔的方塊數：肢體移動過快時，副本會彼此靠近。在距每個關節半個方塊處測量。0 為無限制。",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_opacity": "副本逐漸變淡，從形態到最後一個副本的此值。",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_own_tolerance": "開：副本顯示超過其自身容差的部分，因此可以要求比塗抹更多或更少的運動。關：使用塗抹的容差。",
-    "bbs.ui.forms.editors.modifiers.smear.tip.copy_reach": "副本向後延伸多遠，以時間視窗為單位。它們平分這段時間，因此副本越多，彼此越近。為 1 時，最後一個副本落後整整一個時間視窗。從形態塗抹的末端開始計算，因此塗抹不會遮住副本。為 0 時，所有副本都在形態上。",
+    "bbs.ui.forms.editors.modifiers.smear.tip.copy_reach": "副本向後延伸多遠，以時間視窗為單位。它們平分這段時間，因此副本越多，彼此越近。為 1 時，最後一個副本落後整整一個時間視窗。從形態塗抹的末端開始計算，其餘副本從形態到它均勻分布。為 0 時，所有副本都在形態上。",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_scale": "副本逐漸變化，從形態的大小到最後一個副本的此大小。肢體圍繞各自的關節變化。對於肢體，軸為其骨骼的軸。",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_scale_axes": "副本逐漸變化，從形態的大小到最後一個副本的此大小。肢體圍繞各自的關節變化。對於肢體，軸為其骨骼的軸。拖曳時按住空白鍵可同時變更三個值。",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_speed_fade": "副本達到完整距離所需的速度比最小值快多少，單位為方塊/刻。介於兩者之間時，副本離形態更近。不會改變副本的不透明度。",

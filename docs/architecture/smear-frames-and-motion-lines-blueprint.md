@@ -2578,7 +2578,7 @@ Asked for by the user after trying the copies, and compared with BBSVFX before w
 
 **What was wrong:** the copies were a fixed number of ticks apart (`copy_delay`), whatever the window was. With a window of 0.2 the smear was over at once and 5 copies went on for 5 ticks.
 
-- **`copy_reach` takes the place of `copy_delay`:** how far back the last copy is, in time windows, 1 by default. Copy *k* of *n* is `window * reach * k / n` ticks behind, as in BBSVFX (since 58.4, behind the end of the smear of the form). More copies are closer together, and not further behind.
+- **`copy_reach` takes the place of `copy_delay`:** how far back the last copy is, in time windows, 1 by default. Copy *k* of *n* is `window * reach * k / n` ticks behind, as in BBSVFX (the times are the ones of 58.7 now). More copies are closer together, and not further behind.
 - It is keyed and exposed to the rules, as the other one was. A `copy_delay` of a film from before is not read, nor are its keyframes.
 - **Copies less than a tick apart are not dimmed.** *Hide when still* let a copy be complete only from 0.27 blocks away from the form, so with a window of 0.2 they were almost gone. That distance is now as many times shorter as the copies are closer than a tick (`SmearCopyPlan#settings`), and `MotionMoves` no longer counts less what is closer than the first moment it looks at.
 - The old menu (*Change copies...*), of a Trail and a Variables modifier, keeps its *Separation* in ticks.
@@ -2651,8 +2651,8 @@ Since 57.17 the copies show what goes over the *Tolerance* of the smear. Now the
 
 **How it is now**
 
-- **The copies start where the smear of the form ends:** copy *k* of *n* is `window * (behind + reach * k / n)` ticks back. `behind` is the part of its way the smear takes behind the form, `amount * (1 - lead)`, with an amount of 1 at most (`SmearModifier#smearBehind`). With no smear, or one that is all in front, they start at the form.
-- In the planner of the copies it is `TrailHost#gap`, 0 for a Trail. *Maximum separation* is counted from there on.
+- **The copies start where the smear of the form ends** (changed in 58.7: only the last one is counted from there)**:** copy *k* of *n* is `window * (behind + reach * k / n)` ticks back. `behind` is the part of its way the smear takes behind the form, `amount * (1 - lead)`, with an amount of 1 at most (`SmearModifier#smearBehind`). With no smear, or one that is all in front, they start at the form.
+- In the planner of the copies it was `TrailHost#gap`, gone in 58.7.
 - With a direction by hand the same: the last copy is one whole direction past the end of the smear.
 
 **Limits**
@@ -2698,3 +2698,28 @@ Since 57.17 the copies show what goes over the *Tolerance* of the smear. Now the
 - [ ] A dash that speeds up little by little, with a range of 0, 0.5 and 2: the copies leave the form sooner or later.
 - [ ] A punch while the body stands still, and one while it turns. A morph.
 - [ ] A Trail and an Array: the same as before.
+
+### 58.7 The hole between a fast spin and its first copy ✅ (2026-12-28)
+
+**Seen by the user:** with the film paused in a fast spin there was a hole between the form and copy 1, wider than between the copies.
+
+**Cause:** 58.4 started the copies where the smear of the form ends if it takes its whole way. In a turn it does not: it never goes past half a turn, and in Simple it is a straight stretch. With a window of 2, a spin of 125 degrees per tick had its smear end at 123 degrees and its first of 4 copies at 313.
+
+**How it is now**
+
+- **The copies are spread evenly from the form to the last one.** The last one is where it was, `window * (reach + behind * min(1, reach))` ticks back, and copy *k* of *n* is at `k / n` of that (`SmearModifier#copyDelay`). A single copy is still past the smear.
+- *Maximum separation* is counted from the form too, so it closes the hole as well as the space between copies.
+- With a direction by hand the same: they are spread evenly along it and once more past its end.
+- `TrailHost#gap` is gone.
+
+**Limits**
+
+- In a slow or straight motion the smear can cover the first copies. The last ones are past it.
+- In a very fast spin two copies can be more than a turn apart, and in a pause they look as if they were anywhere: a shorter window, more copies or a *Maximum separation*.
+
+**Checked outside of the game:** 216 mixes of window, copies, reach, amount and lead: from the form to the first copy there is the same time as between the others. The maximum separation, and a direction by hand. The 39 checks of the project pass.
+
+**To see in the game**
+
+- [ ] The spin of the film test3, paused, with 4 and 12 copies: no hole after the form.
+- [ ] The same with a *Maximum separation* of 0.5. A dash with 1 copy: it is still seen behind the smear.

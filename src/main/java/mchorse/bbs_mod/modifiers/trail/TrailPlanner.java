@@ -111,8 +111,7 @@ public final class TrailPlanner
     /** @return how far behind a copy is, in ticks, once it comes closer because what it follows goes too fast, or not fast enough */
     private static double lagOf(TrailHost host, CopySeparation separation, double tick, double lag, int copy)
     {
-        double gap = host.gap();
-        double within = separation == null ? lag : gap + separation.within(tick - gap, lag - gap, copy);
+        double within = separation == null ? lag : separation.within(tick, lag, copy);
 
         return within * host.away(tick, within);
     }
@@ -139,7 +138,7 @@ public final class TrailPlanner
         double first = host.firstTick();
         double now = axis.value(tick);
         double notBefore = settings.distanceSpacing() ? Math.max(first, tick - Math.max(0D, settings.lookback())) : first;
-        double follow = host.gap() + k * settings.followSpacing();
+        double follow = k * settings.followSpacing();
         double followTime = axis.timeAt(now - follow, notBefore, tick);
         double switchTime = Double.isNaN(followTime) ? axis.fallbackTime(now - follow, tick) : followTime;
         boolean frozen = settings.stampSpacing() > 0D && host.freezeAt(switchTime);

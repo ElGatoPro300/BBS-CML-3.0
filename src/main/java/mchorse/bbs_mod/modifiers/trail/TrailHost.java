@@ -38,12 +38,6 @@ public interface TrailHost extends CopyHost
         return null;
     }
 
-    /** How much further behind all the copies that follow the form are, in ticks: the first one is this and its delay behind. */
-    default double gap()
-    {
-        return 0D;
-    }
-
     /**
      * How much of its way behind a copy that follows the form is, 0 to 1. At 0 it is on the form.
      *

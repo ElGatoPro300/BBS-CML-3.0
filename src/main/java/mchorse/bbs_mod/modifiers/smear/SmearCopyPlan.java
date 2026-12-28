@@ -28,9 +28,8 @@ import java.util.Set;
  * one, and get to a size of their own along the way. Zero-UI.
  *
  * @param copies    how many there are
- * @param delay     ticks from one to the next
- * @param behind    how far back the smear of the form reaches, in parts of its whole way (the time window, or the direction by hand): the copies start there, or it would cover them
- * @param window    ticks of that way
+ * @param delay     ticks from the form to the first one, and from one to the next
+ * @param ways      how many times the direction by hand the last copy is behind; not read without one
  * @param opacity   the one of the last copy
  * @param scale     the size of the last copy, on each axis
  * @param strength  times the opacity of all of them, 0 to 1
@@ -38,7 +37,7 @@ import java.util.Set;
  * @param apart     the most one gets apart from the next, in blocks; 0 is no limit
  * @param frame     which motion counts: with less than all of it they go with the actor
  */
-record SmearCopyPlan(int copies, float delay, float behind, float window, float opacity, Vector3d scale, float strength, boolean hideStill, boolean shadows, float apart, MotionFrame frame)
+record SmearCopyPlan(int copies, float delay, float ways, float opacity, Vector3d scale, float strength, boolean hideStill, boolean shadows, float apart, MotionFrame frame)
 {
     /** A shorter direction (blocks) says nothing. */
     private static final float NOTHING = 1.0E-4F;
@@ -51,7 +50,7 @@ record SmearCopyPlan(int copies, float delay, float behind, float window, float 
     }
 
     /** The way of the limbs of the ones that hide, on the clock of the copies. */
-    private record Host(String generatorId, double firstTick, TrailAxis travelAxis, CopySeparation separation, double gap, Pace pace) implements TrailHost
+    private record Host(String generatorId, double firstTick, TrailAxis travelAxis, CopySeparation separation, Pace pace) implements TrailHost
     {
         @Override
         public boolean freezeAt(double time)
@@ -108,13 +107,13 @@ record SmearCopyPlan(int copies, float delay, float behind, float window, float 
     CopyNesting.Level inTime(String generator, double firstTick, Set<String> limbs, TrailAxis travel, Pace pace)
     {
         TrailSettings settings = this.settings();
-        Host host = new Host(generator, firstTick, travel, CopySeparation.of(travel, this.apart), this.behind * this.window, pace);
+        Host host = new Host(generator, firstTick, travel, CopySeparation.of(travel, this.apart), pace);
 
-        return new CopyNesting.Level((tick, parent) -> this.resized(TrailPlanner.plan(settings, host, tick, parent), limbs), settings.window() + host.gap());
+        return new CopyNesting.Level((tick, parent) -> this.resized(TrailPlanner.plan(settings, host, tick, parent), limbs), settings.window());
     }
 
     /**
-     * @param way   what is left behind, in blocks: the last copy is that far from the end of the smear of the form
+     * @param way   what is left behind, in blocks
      * @param world whether it is of the world, or turns with the form
      * @param form  what is copied, or {@code null} when it is not known
      */
@@ -135,7 +134,7 @@ record SmearCopyPlan(int copies, float delay, float behind, float window, float 
         for (int k = 0; k <= this.copies; k++)
         {
             double share = this.share(k);
-            double at = k == 0 ? 0D : this.behind + share;
+            double at = this.ways * share;
             double alpha = k == 0 ? 1D : TrailPlanner.opacity(settings, share) * this.strength;
             CopyLocalOffset local = world ? CopyLocalOffset.NONE : new CopyLocalOffset(way.x * at, way.y * at, way.z * at);
 
