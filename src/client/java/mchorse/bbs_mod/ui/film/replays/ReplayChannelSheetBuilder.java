@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.adapter.hud.HotbarReplayCapture;
 import mchorse.bbs_mod.api.replays.ReplayTrack;
+import mchorse.bbs_mod.cubic.ik.IKReaches;
 import mchorse.bbs_mod.entity.ActorInvulnerabilityTrack;
 import mchorse.bbs_mod.film.capture.nbt.NbtTrackId;
 import mchorse.bbs_mod.film.replays.MobNbtConversion;
@@ -19,6 +20,8 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.IPosedForm;
 import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.forms.utils.FormBone;
 import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -205,6 +208,13 @@ public final class ReplayChannelSheetBuilder
             }
         }
 
+        int ik = paths.indexOf("ik");
+
+        if (ik >= 0 && (hasKeys(replay, IKReaches.TRACK) || hasChains(replay.form.get())))
+        {
+            paths.add(ik + 1, IKReaches.TRACK);
+        }
+
         for (String key : paths)
         {
             KeyframeChannel property = replay.properties.getOrCreate(replay.form.get(), key);
@@ -249,10 +259,11 @@ public final class ReplayChannelSheetBuilder
                 }
 
                 ActorLinks.Kind link = ActorLinks.Kind.of(key);
+                IKey title = link != null ? ReplayLinkActions.getName(link) : key.equals(IKReaches.TRACK) ? UIKeys.FILM_REPLAY_LINK_REACH : null;
                 UIKeyframeSheet sheet = mobAnimation
                     ? new UIKeyframeSheet(property.getId(), UIKeys.MOB_ANIMATION.get(name), UIReplaysEditor.getColor(key), false, property, formProperty)
-                    : link != null
-                        ? new UIKeyframeSheet(property.getId(), ReplayLinkActions.getName(link), UIReplaysEditor.getColor(key), false, property, formProperty)
+                    : title != null
+                        ? new UIKeyframeSheet(property.getId(), title, UIReplaysEditor.getColor(key), false, property, formProperty)
                         : new UIKeyframeSheet(UIReplaysEditor.getColor(key), false, property, formProperty);
 
                 formSheets.add(sheet.icon(link == null ? UIReplaysEditor.getIcon(key) : ReplayLinkActions.getIcon(link)));
@@ -277,6 +288,12 @@ public final class ReplayChannelSheetBuilder
         AddonTrackPresentation.decorate(sheets, poseTabs, poseTabMetas);
 
         return new Result(sheets, poseTabs, poseTabMetas);
+    }
+
+    /** Whether a model has something that can reach. */
+    private static boolean hasChains(Form form)
+    {
+        return form instanceof ModelForm model && model.bones.getAll().stream().anyMatch((value) -> value instanceof FormBone bone && bone.hasChain());
     }
 
     /** Whether a track of the form has keys already: the lists of many entries (a Particle group) leave the empty ones out. */

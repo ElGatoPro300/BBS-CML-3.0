@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.api.FormPropertyAliases;
+import mchorse.bbs_mod.cubic.ik.IKReaches;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
@@ -311,8 +312,8 @@ public class FormUtils
         {
             String path = it.next();
 
-            /* The progress along a path and the links are listed by the timeline of a replay, only when they are used */
-            if (path.endsWith("/anchor") || path.endsWith("path_progress") || ActorLinks.Kind.of(StringUtils.fileName(path)) != null)
+            /* The progress along a path, the links and what the IK reaches for are listed by the timeline of a replay, only when they are used */
+            if (path.endsWith("/anchor") || path.endsWith("path_progress") || path.endsWith(IKReaches.TRACK) || ActorLinks.Kind.of(StringUtils.fileName(path)) != null)
             {
                 it.remove();
             }

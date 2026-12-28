@@ -2249,6 +2249,8 @@
     "bbs.ui.film.replay.link.look": "Дивитися на",
     "bbs.ui.film.replay.link.offset": "Зміщення",
     "bbs.ui.film.replay.link.place": "Копіювати місце",
+    "bbs.ui.film.replay.link.reach": "IK: дотягнутися до актора",
+    "bbs.ui.film.replay.link.reach-tooltip": "Актор, до якого тягнеться цей ланцюг: ціль ланцюга переходить туди, де є вибрана кістка",
     "bbs.ui.film.replay.link.size": "Копіювати розмір",
     "bbs.ui.film.replay.link.turn": "Копіювати поворот",
     "bbs.ui.film.replay.looping": "Зациклення",

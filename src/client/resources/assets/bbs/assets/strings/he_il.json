@@ -2249,6 +2249,8 @@
     "bbs.ui.film.replay.link.look": "להביט אל",
     "bbs.ui.film.replay.link.offset": "היסט",
     "bbs.ui.film.replay.link.place": "העתקת מיקום",
+    "bbs.ui.film.replay.link.reach": "IK: הושטה אל שחקן",
+    "bbs.ui.film.replay.link.reach-tooltip": "השחקן שאליו השרשרת מושטת: יעד השרשרת עובר למקום של העצם שנבחרה",
     "bbs.ui.film.replay.link.size": "העתקת גודל",
     "bbs.ui.film.replay.link.turn": "העתקת סיבוב",
     "bbs.ui.film.replay.looping": "בלולאה",

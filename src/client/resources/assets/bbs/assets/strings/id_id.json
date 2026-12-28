@@ -2249,6 +2249,8 @@
     "bbs.ui.film.replay.link.look": "Lihat ke",
     "bbs.ui.film.replay.link.offset": "Selisih",
     "bbs.ui.film.replay.link.place": "Salin posisi",
+    "bbs.ui.film.replay.link.reach": "IK: raih aktor",
+    "bbs.ui.film.replay.link.reach-tooltip": "Aktor yang diraih rantai ini: target rantai pergi ke tempat tulang yang dipilih",
     "bbs.ui.film.replay.link.size": "Salin ukuran",
     "bbs.ui.film.replay.link.turn": "Salin putaran",
     "bbs.ui.film.replay.looping": "Looping",

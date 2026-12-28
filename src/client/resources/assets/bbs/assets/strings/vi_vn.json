@@ -2249,6 +2249,8 @@
     "bbs.ui.film.replay.link.look": "Nhìn vào",
     "bbs.ui.film.replay.link.offset": "Độ lệch",
     "bbs.ui.film.replay.link.place": "Sao chép vị trí",
+    "bbs.ui.film.replay.link.reach": "IK: với tới diễn viên",
+    "bbs.ui.film.replay.link.reach-tooltip": "Diễn viên mà chuỗi này với tới: mục tiêu của chuỗi đi đến nơi có xương đã chọn",
     "bbs.ui.film.replay.link.size": "Sao chép kích thước",
     "bbs.ui.film.replay.link.turn": "Sao chép góc xoay",
     "bbs.ui.film.replay.looping": "Lặp lại",

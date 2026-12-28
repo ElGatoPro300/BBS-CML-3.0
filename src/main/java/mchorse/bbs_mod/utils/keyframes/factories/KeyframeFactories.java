@@ -49,6 +49,7 @@ public class KeyframeFactories
     public static final ActionsOverlayKeyframeFactory ACTIONS_OVERLAY = new ActionsOverlayKeyframeFactory();
     public static final FormulaKeyframeFactory FORMULA = new FormulaKeyframeFactory();
     public static final IKKeyframeFactory IK =new IKKeyframeFactory();
+    public static final IKReachKeyframeFactory IK_REACH = new IKReachKeyframeFactory();
     public static final PhysicsKeyframeFactory PHYSICS = new PhysicsKeyframeFactory();
     public static final WindKeyframeFactory WIND = new WindKeyframeFactory();
     public static final PathPointsKeyframeFactory PATH_POINTS = new PathPointsKeyframeFactory();
@@ -140,6 +141,7 @@ public class KeyframeFactories
         FACTORIES.put("pose_transform", POSE_TRANSFORM);
         FACTORIES.put("pose", POSE);
         FACTORIES.put("ik", IK);
+        FACTORIES.put("ik_reach", IK_REACH);
         FACTORIES.put("physics", PHYSICS);
         FACTORIES.put("bone_constraint", BONE_CONSTRAINT);
         FACTORIES.put("bone_constraints", BONE_CONSTRAINTS);

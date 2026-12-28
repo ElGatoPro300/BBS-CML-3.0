@@ -2249,6 +2249,8 @@
     "bbs.ui.film.replay.link.look": "Смотреть на",
     "bbs.ui.film.replay.link.offset": "Смещение",
     "bbs.ui.film.replay.link.place": "Копировать место",
+    "bbs.ui.film.replay.link.reach": "IK: дотянуться до актёра",
+    "bbs.ui.film.replay.link.reach-tooltip": "Актёр, к которому тянется эта цепь: цель цепи переходит туда, где находится выбранная кость",
     "bbs.ui.film.replay.link.size": "Копировать размер",
     "bbs.ui.film.replay.link.turn": "Копировать поворот",
     "bbs.ui.film.replay.looping": "Зацикленность",

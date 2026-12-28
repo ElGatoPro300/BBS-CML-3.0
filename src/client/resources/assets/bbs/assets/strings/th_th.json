@@ -2249,6 +2249,8 @@
     "bbs.ui.film.replay.link.look": "มองไปที่",
     "bbs.ui.film.replay.link.offset": "ระยะเลื่อน",
     "bbs.ui.film.replay.link.place": "คัดลอกตำแหน่ง",
+    "bbs.ui.film.replay.link.reach": "IK: เอื้อมถึงนักแสดง",
+    "bbs.ui.film.replay.link.reach-tooltip": "นักแสดงที่โซ่นี้เอื้อมไปหา: เป้าหมายของโซ่จะไปยังตำแหน่งของกระดูกที่เลือก",
     "bbs.ui.film.replay.link.size": "คัดลอกขนาด",
     "bbs.ui.film.replay.link.turn": "คัดลอกการหมุน",
     "bbs.ui.film.replay.looping": "ลูปปิ้ง",

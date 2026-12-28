@@ -1,6 +1,6 @@
 # Scene tools — blueprint (ST1 to ST6)
 
-> **Status:** approved (2026-12-28). Done: ST1, ST2, ST3, ST4, ST6. Markers, paths, links between actors and motion from sound. The idea comes from Mine-imator Community Build (`MICB-RUST-DEV`, MIT); nothing is copied from it. Unlike [mineimator-tools-blueprint.md](mineimator-tools-blueprint.md), this is for CML itself. The import only gains from it at the end (ST6).
+> **Status:** approved (2026-12-28). All phases are done (ST1 to ST6). Markers, paths, links between actors and motion from sound. The idea comes from Mine-imator Community Build (`MICB-RUST-DEV`, MIT); nothing is copied from it. Unlike [mineimator-tools-blueprint.md](mineimator-tools-blueprint.md), this is for CML itself. The import only gains from it at the end (ST6).
 
 ## 1. Problem
 
@@ -106,6 +106,13 @@ The target of an IK chain can be a bone of another actor: hold hands, take a swo
 
 - The other actor is evaluated first. If each one reaches for the other, one of them uses the pose of the other without its reach.
 - **The riskiest phase**: the pose of another actor is needed before drawing this one. It is measured with many actors before going on.
+
+How it ended:
+
+- The track is **IK: reach an actor** (`ik_reach`), after `ik`, in the actors whose model has an IK chain. Each chain, by the bone at its tip, has its own actor, bone, amount and offset (`IKReaches`, with the `ActorLink` of ST4 inside of each `IKReach`). Between two keyframes with different actors it goes from one place to the other.
+- `FilmReaches` runs once a frame, after all the actors are posed. The bone that is reached is read **with its own IK**.
+- **Cost:** about 40 microseconds for each actor that reaches (99 of them, 4 ms a frame). A film where no one reaches pays about 4 microseconds.
+- **Limits:** it takes the place and not the turn; only the main model of an actor reaches, not its body parts; two chains with the same target bone share one reach; what is farther than the chain is long is only pointed at; a trail or a smear shows the reach of now; an anchor or a link to a bone still sees it without its IK, as before.
 
 ### ST6 — Sound, and the import
 

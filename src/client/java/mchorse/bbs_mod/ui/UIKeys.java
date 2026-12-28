@@ -3717,6 +3717,8 @@ public class UIKeys
     public static final IKey FILM_REPLAY_LINK_PLACE = L10n.lang("bbs.ui.film.replay.link.place");
     public static final IKey FILM_REPLAY_LINK_TURN = L10n.lang("bbs.ui.film.replay.link.turn");
     public static final IKey FILM_REPLAY_LINK_SIZE = L10n.lang("bbs.ui.film.replay.link.size");
+    public static final IKey FILM_REPLAY_LINK_REACH = L10n.lang("bbs.ui.film.replay.link.reach");
+    public static final IKey FILM_REPLAY_LINK_REACH_TOOLTIP = L10n.lang("bbs.ui.film.replay.link.reach-tooltip");
     public static final IKey FILM_REPLAY_LINK_AMOUNT = L10n.lang("bbs.ui.film.replay.link.amount");
     public static final IKey FILM_REPLAY_LINK_AXES = L10n.lang("bbs.ui.film.replay.link.axes");
     public static final IKey FILM_REPLAY_LINK_OFFSET = L10n.lang("bbs.ui.film.replay.link.offset");

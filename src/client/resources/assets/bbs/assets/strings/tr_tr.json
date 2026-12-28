@@ -2249,6 +2249,8 @@
     "bbs.ui.film.replay.link.look": "Ona bak",
     "bbs.ui.film.replay.link.offset": "Kaydırma",
     "bbs.ui.film.replay.link.place": "Yeri kopyala",
+    "bbs.ui.film.replay.link.reach": "IK: aktöre uzan",
+    "bbs.ui.film.replay.link.reach-tooltip": "Bu zincirin uzandığı aktör: zincirin hedefi seçilen kemiğin olduğu yere gider",
     "bbs.ui.film.replay.link.size": "Boyutu kopyala",
     "bbs.ui.film.replay.link.turn": "Dönüşü kopyala",
     "bbs.ui.film.replay.looping": "Döngüleme",

@@ -2249,6 +2249,8 @@
     "bbs.ui.film.replay.link.look": "Ona bax",
     "bbs.ui.film.replay.link.offset": "Sürüşmə",
     "bbs.ui.film.replay.link.place": "Yeri kopyala",
+    "bbs.ui.film.replay.link.reach": "IK: aktyora uzan",
+    "bbs.ui.film.replay.link.reach-tooltip": "Bu zəncirin uzandığı aktyor: zəncirin hədəfi seçilmiş sümüyün olduğu yerə gedir",
     "bbs.ui.film.replay.link.size": "Ölçünü kopyala",
     "bbs.ui.film.replay.link.turn": "Dönməni kopyala",
     "bbs.ui.film.replay.looping": "Dövrələmə",

@@ -2249,6 +2249,8 @@
     "bbs.ui.film.replay.link.look": "Regarder",
     "bbs.ui.film.replay.link.offset": "Décalage",
     "bbs.ui.film.replay.link.place": "Copier la position",
+    "bbs.ui.film.replay.link.reach": "IK : atteindre un acteur",
+    "bbs.ui.film.replay.link.reach-tooltip": "L'acteur que cette chaîne atteint : la cible de la chaîne va là où se trouve l'os choisi",
     "bbs.ui.film.replay.link.size": "Copier la taille",
     "bbs.ui.film.replay.link.turn": "Copier la rotation",
     "bbs.ui.film.replay.looping": "Boucle",

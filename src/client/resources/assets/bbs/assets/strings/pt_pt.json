@@ -2249,6 +2249,8 @@
     "bbs.ui.film.replay.link.look": "Olhar para",
     "bbs.ui.film.replay.link.offset": "Deslocamento",
     "bbs.ui.film.replay.link.place": "Copiar lugar",
+    "bbs.ui.film.replay.link.reach": "IK: alcançar um ator",
+    "bbs.ui.film.replay.link.reach-tooltip": "O ator que esta cadeia alcança: o alvo da cadeia vai para onde está o osso escolhido",
     "bbs.ui.film.replay.link.size": "Copiar tamanho",
     "bbs.ui.film.replay.link.turn": "Copiar rotação",
     "bbs.ui.film.replay.looping": "Looping",

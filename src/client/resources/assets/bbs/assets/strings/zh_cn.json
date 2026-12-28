@@ -2249,6 +2249,8 @@
     "bbs.ui.film.replay.link.look": "看向",
     "bbs.ui.film.replay.link.offset": "偏移",
     "bbs.ui.film.replay.link.place": "复制位置",
+    "bbs.ui.film.replay.link.reach": "IK：触及演员",
+    "bbs.ui.film.replay.link.reach-tooltip": "此链要触及的演员：链的目标会移到所选骨骼的位置",
     "bbs.ui.film.replay.link.size": "复制大小",
     "bbs.ui.film.replay.link.turn": "复制旋转",
     "bbs.ui.film.replay.looping": "循环播放",

@@ -2249,6 +2249,8 @@
     "bbs.ui.film.replay.link.look": "Ránézés",
     "bbs.ui.film.replay.link.offset": "Eltolás",
     "bbs.ui.film.replay.link.place": "Hely másolása",
+    "bbs.ui.film.replay.link.reach": "IK: szereplő elérése",
+    "bbs.ui.film.replay.link.reach-tooltip": "A szereplő, aki felé ez a lánc nyúl: a lánc célpontja oda kerül, ahol a kiválasztott csont van",
     "bbs.ui.film.replay.link.size": "Méret másolása",
     "bbs.ui.film.replay.link.turn": "Forgatás másolása",
     "bbs.ui.film.replay.looping": "Ismétlés",

@@ -2249,6 +2249,8 @@
     "bbs.ui.film.replay.link.look": "Patrz na",
     "bbs.ui.film.replay.link.offset": "Przesunięcie",
     "bbs.ui.film.replay.link.place": "Kopiuj miejsce",
+    "bbs.ui.film.replay.link.reach": "IK: sięgnij do aktora",
+    "bbs.ui.film.replay.link.reach-tooltip": "Aktor, do którego sięga ten łańcuch: cel łańcucha trafia tam, gdzie jest wybrana kość",
     "bbs.ui.film.replay.link.size": "Kopiuj rozmiar",
     "bbs.ui.film.replay.link.turn": "Kopiuj obrót",
     "bbs.ui.film.replay.looping": "Zapętlanie",

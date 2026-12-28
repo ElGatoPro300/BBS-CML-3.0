@@ -525,6 +525,9 @@ public abstract class BaseFilmController
                 }
             }
         }
+
+        /* All of them are posed by now */
+        FilmReaches.apply(this.entities, (entity) -> this.getTransition(entity, transition));
     }
 
     /**

@@ -2249,6 +2249,8 @@
     "bbs.ui.film.replay.link.look": "Look at",
     "bbs.ui.film.replay.link.offset": "Offset",
     "bbs.ui.film.replay.link.place": "Copy place",
+    "bbs.ui.film.replay.link.reach": "IK: reach an actor",
+    "bbs.ui.film.replay.link.reach-tooltip": "The actor this chain reaches for: the target of the chain goes to where the picked bone is",
     "bbs.ui.film.replay.link.size": "Copy size",
     "bbs.ui.film.replay.link.turn": "Copy turn",
     "bbs.ui.film.replay.looping": "Looping",

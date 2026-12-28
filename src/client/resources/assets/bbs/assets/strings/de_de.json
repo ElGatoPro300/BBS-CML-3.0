@@ -2249,6 +2249,8 @@
     "bbs.ui.film.replay.link.look": "Ansehen",
     "bbs.ui.film.replay.link.offset": "Versatz",
     "bbs.ui.film.replay.link.place": "Position kopieren",
+    "bbs.ui.film.replay.link.reach": "IK: Akteur erreichen",
+    "bbs.ui.film.replay.link.reach-tooltip": "Der Akteur, nach dem diese Kette greift: Das Ziel der Kette geht dorthin, wo der gewählte Knochen ist",
     "bbs.ui.film.replay.link.size": "Größe kopieren",
     "bbs.ui.film.replay.link.turn": "Drehung kopieren",
     "bbs.ui.film.replay.looping": "Wiederholen",

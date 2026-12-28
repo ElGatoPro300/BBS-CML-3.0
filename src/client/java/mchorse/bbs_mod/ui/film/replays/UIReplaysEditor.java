@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
 import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.ik.IKReaches;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
@@ -146,6 +147,7 @@ public class UIReplaysEditor extends UIElement {
         ICONS.put("transform", Icons.ALL_DIRECTIONS);
         ICONS.put("points", Icons.CURVES);
         ICONS.put("path_progress", Icons.CURVES);
+        ICONS.put(IKReaches.TRACK, Icons.LIMB);
         ICONS.put("color", Icons.BUCKET);
         ICONS.put("lighting", Icons.LIGHT);
         ICONS.put("actions", Icons.CONVERT);
