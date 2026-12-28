@@ -51,9 +51,12 @@ public class LetterboxPass
             stack.translate(-screenW / 2F, -screenH / 2F, 0F);
         }
 
+        /* Bars that are turned or moved go on out of the picture, so its corners are covered too */
+        int reach = rotation != 0F || offsetX != 0F || offsetY != 0F ? (screenW + screenH) * 2 : 0;
+
         /* Top and Bottom Bars */
-        batcher.box(0, 0, screenW, barH, color);
-        batcher.box(0, screenH - barH, screenW, screenH, color);
+        batcher.box(-reach, -reach, screenW + reach, barH, color);
+        batcher.box(-reach, screenH - barH, screenW + reach, screenH + reach, color);
 
         if (transformed)
         {
