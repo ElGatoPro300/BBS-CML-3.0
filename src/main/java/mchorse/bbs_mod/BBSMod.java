@@ -39,6 +39,7 @@ import mchorse.bbs_mod.api.events.RegisterPovClipsEvent;
 import mchorse.bbs_mod.api.events.RegisterReplayTracksEvent;
 import mchorse.bbs_mod.api.events.RegisterSettingsEvent;
 import mchorse.bbs_mod.api.events.RegisterSourcePacksEvent;
+import mchorse.bbs_mod.audio.LoudnessLibrary;
 import mchorse.bbs_mod.blocks.ModelBlock;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
@@ -213,6 +214,7 @@ public class BBSMod implements ModInitializer
 
     /* Core services */
     private static AssetProvider provider;
+    private static LoudnessLibrary loudness;
     private static DynamicSourcePack dynamicSourcePack;
     private static ExternalAssetsSourcePack originalSourcePack;
 
@@ -500,6 +502,12 @@ public class BBSMod implements ModInitializer
         return provider;
     }
 
+    /** How loud the sound files are. */
+    public static LoudnessLibrary getLoudness()
+    {
+        return loudness;
+    }
+
     public static DynamicSourcePack getDynamicSourcePack()
     {
         return dynamicSourcePack;
@@ -582,6 +590,7 @@ public class BBSMod implements ModInitializer
         provider.register(new WorldStructuresSourcePack());
 
         events.post(new RegisterSourcePacksEvent(provider));
+        loudness = new LoudnessLibrary(provider);
 
         KeyframeFactories.setup();
         events.post(new RegisterKeyframeFactoriesEvent());

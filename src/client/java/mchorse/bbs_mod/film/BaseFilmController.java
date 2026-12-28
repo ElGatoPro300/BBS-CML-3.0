@@ -132,7 +132,7 @@ public abstract class BaseFilmController
 
                 if (entity.getForm() != null)
                 {
-                    entity.getForm().attachFilmVariables(() -> this.film.globalVariables);
+                    entity.getForm().attachFilm(() -> this.film);
                 }
 
                 replay.keyframes.apply(0, entity);

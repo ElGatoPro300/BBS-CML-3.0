@@ -105,6 +105,22 @@ final class MineimatorPath extends PathCurve
         );
     }
 
+    /** How far along the curve that place is, from 0 to 1 of its length; more than 1 after going around a closed one. */
+    double getProgress(double offset)
+    {
+        int last = this.points.length - 1;
+        double at = offset / this.length * last;
+        double turns = this.isClosed() ? Math.floor(at / last) : 0D;
+
+        return turns + this.getProgressAt((float) (at - turns * last));
+    }
+
+    /** The points it was made from. */
+    float[][] getControl()
+    {
+        return this.control;
+    }
+
     Vector3d getPlace(int point)
     {
         return new Vector3d(vector(this.points[point], 0));

@@ -1765,6 +1765,16 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_EMPTY_CATEGORY = L10n.lang("bbs.ui.forms.editors.modifiers.empty_category");
     public static final IKey FORMS_EDITORS_MODIFIERS_ENABLED = L10n.lang("bbs.ui.forms.editors.modifiers.enabled");
     public static final IKey FORMS_EDITORS_MODIFIERS_ENVELOPE = L10n.lang("bbs.ui.forms.editors.modifiers.envelope");
+    public static final IKey FORMS_EDITORS_MODIFIERS_SOUND_SOURCE = L10n.lang("bbs.ui.forms.editors.modifiers.sound.source");
+    public static final IKey FORMS_EDITORS_MODIFIERS_SOUND_SOURCE_ALL = L10n.lang("bbs.ui.forms.editors.modifiers.sound.source_all");
+    public static final IKey FORMS_EDITORS_MODIFIERS_SOUND_BAND = L10n.lang("bbs.ui.forms.editors.modifiers.sound.band");
+    public static final IKey FORMS_EDITORS_MODIFIERS_SOUND_BAND_ALL = L10n.lang("bbs.ui.forms.editors.modifiers.sound.band_all");
+    public static final IKey FORMS_EDITORS_MODIFIERS_SOUND_BAND_LOW = L10n.lang("bbs.ui.forms.editors.modifiers.sound.band_low");
+    public static final IKey FORMS_EDITORS_MODIFIERS_SOUND_BAND_MID = L10n.lang("bbs.ui.forms.editors.modifiers.sound.band_mid");
+    public static final IKey FORMS_EDITORS_MODIFIERS_SOUND_BAND_HIGH = L10n.lang("bbs.ui.forms.editors.modifiers.sound.band_high");
+    public static final IKey FORMS_EDITORS_MODIFIERS_SOUND_SMOOTHING = L10n.lang("bbs.ui.forms.editors.modifiers.sound.smoothing");
+    public static final IKey FORMS_EDITORS_MODIFIERS_SOUND_THRESHOLD = L10n.lang("bbs.ui.forms.editors.modifiers.sound.threshold");
+    public static final IKey FORMS_EDITORS_MODIFIERS_SOUND_STRENGTH = L10n.lang("bbs.ui.forms.editors.modifiers.sound.strength");
     public static final IKey FORMS_EDITORS_MODIFIERS_FORMULA = L10n.lang("bbs.ui.forms.editors.modifiers.formula");
     public static final IKey FORMS_EDITORS_MODIFIERS_INCOMPATIBLE = L10n.lang("bbs.ui.forms.editors.modifiers.incompatible");
     public static final IKey FORMS_EDITORS_MODIFIERS_KEEP_KEYS = L10n.lang("bbs.ui.forms.editors.modifiers.keep_keys");

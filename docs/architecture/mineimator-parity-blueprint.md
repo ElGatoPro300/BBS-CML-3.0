@@ -112,7 +112,7 @@ How it ended:
 How it ended:
 
 - **Physics** is baked with the step of a frame. MICB runs it by the clock, so both pictures are alike and not the same.
-- **Visualizer.** It follows how loud the sound is. MICB never gives it a value, so there it moves nothing and this cannot be compared.
+- **Visualizer.** Since ST6 it comes as the Sound modifier when that is enough. It follows how loud the sound is. MICB never gives it a value, so there it moves nothing and this cannot be compared.
 - **Wind** moves the whole object. MICB moves each vertex. An imported model has no bones with physics, so `WindControl` is not used.
 
 ### ✅ MI13 — Sky

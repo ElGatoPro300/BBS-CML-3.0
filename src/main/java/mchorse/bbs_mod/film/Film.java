@@ -51,6 +51,7 @@ public class Film extends ValueGroup
     );
     /** Global tracks of the variables timeline ({@code bbs.global.*}); written only when there are tracks. */
     public final VariableTracks globalVariables = new VariableTracks("global_variables");
+    private final FilmLoudness loudness = new FilmLoudness(this, (link) -> BBSMod.getLoudness().get(link));
     public final ValueCategoryColors replayCategoryColors = new ValueCategoryColors("replay_category_colors");
 
     public final Inventory inventory = new Inventory("inventory");
@@ -91,6 +92,12 @@ public class Film extends ValueGroup
     /** The notes on the timeline; written only when there are markers. */
     public final FilmMarkers markers = new FilmMarkers("markers");
 
+    /** How loud its audio clips are. */
+    public FilmLoudness getLoudness()
+    {
+        return this.loudness;
+    }
+
     public Film()
     {
         super("");
@@ -104,7 +111,7 @@ public class Film extends ValueGroup
         this.add(this.globalVariables.groups);
 
         /* The expressions of the modifiers of the clips read the global tracks of this film (there is no host replay) */
-        this.clipModifierKeyframes.setVariables(new HostVariables(() -> null, () -> this.globalVariables)::lookup);
+        this.clipModifierKeyframes.setVariables(new HostVariables(() -> null, () -> this)::lookup);
         this.add(this.replayCategoryColors);
 
         this.add(this.inventory);

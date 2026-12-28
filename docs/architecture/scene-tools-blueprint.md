@@ -1,6 +1,6 @@
 # Scene tools — blueprint (ST1 to ST6)
 
-> **Status:** approved (2026-12-28). Done: ST1, ST2, ST3, ST4. Markers, paths, links between actors and motion from sound. The idea comes from Mine-imator Community Build (`MICB-RUST-DEV`, MIT); nothing is copied from it. Unlike [mineimator-tools-blueprint.md](mineimator-tools-blueprint.md), this is for CML itself. The import only gains from it at the end (ST6).
+> **Status:** approved (2026-12-28). Done: ST1, ST2, ST3, ST4, ST6. Markers, paths, links between actors and motion from sound. The idea comes from Mine-imator Community Build (`MICB-RUST-DEV`, MIT); nothing is copied from it. Unlike [mineimator-tools-blueprint.md](mineimator-tools-blueprint.md), this is for CML itself. The import only gains from it at the end (ST6).
 
 ## 1. Problem
 
@@ -114,12 +114,22 @@ The target of an IK chain can be a bone of another actor: hold hands, take a swo
 | `audio/Loudness` (new, from `MineimatorVisualizer`) | Pure: how loud a sound is at each moment, whole, low, middle and high |
 | `film/FilmLoudness` (new) | Which audio clips sound at a tick, with their offset and volume. The files are measured once, outside of the drawing |
 | `modifiers/types/sound/SoundModifier` and its descriptor (new) | Moves, turns or sizes with the sound: source, band, smoothing, threshold and strength for each axis |
-| `ModifierEnv` | Gives the loudness at the tick |
+| `FilmVariablesLookup`, `film/variables/SoundLevels` | Give the loudness at a tick to the modifiers and the formulas |
+| `modifiers/formula/AxisModifier` (new) | What the sound shares with Math and Replace |
 | Formulas | `sound`, `sound.low`, `sound.mid`, `sound.high`, so that light, color or anything else moves with it |
-| `MineimatorFilmBuilder` and others | Paths, followed paths, links, markers and visualizers come as these, and not baked |
+| `MineimatorCurve`, `MineimatorFollower`, `MineimatorBeat` (new) | Paths, followed paths, links, markers and visualizers come as these, and not baked |
 
 - The same tick always gives the same number, so the recorded video is the same as the preview. A recording waits for the sounds to be measured.
 - What does not fit (a path whose points hang from other objects, a target inside of a model that was joined) is still baked, as now.
+
+How it ended:
+
+- **Each band is measured against its own loudest moment**, and one that is nearly silent stays low.
+- **A chosen file** that no clip plays sounds from the start of the film.
+- **In an animation state**, `sound` is read at the time of the state, as `bbs.global.*`.
+- **The import records what is left.** The path, the link or the sound moves the actor, and `transform` only has the difference with the project. If that takes as many keyframes as before (for a sound, more than half), the object is baked.
+- **Along a path** an actor can be up to about a pixel (1/16 of a block) off: Mine-imator does not go at an even speed.
+- A sound that turns an object and sizes one of its axes at once skews it in Mine-imator. No modifier does that, so it is baked.
 
 ## 4. Not included
 

@@ -109,7 +109,8 @@ Not a gap: our blocky corner is a clean mitre and Mine-imator uses two short seg
 | `MIX_COLOR`, `RGB_ADD`, `HSB_*`, `EMISSIVE`, glow | Color and glow modifiers | Approximate |
 | DOF, bloom, vignette, grain, aberration, color, VHS | `EffectsClip` | Approximate: different units |
 | Point and spot lights | `LightForm` (level and radius only) | Color, cone and shadows |
-| Paths, look-at, copies, IK, shake, wave | Baked keyframes | Editability |
+| Paths, look-at, copies, visualizer | Path form, links, Sound modifier (ST6); baked when they do not fit | What changes who it follows |
+| IK, shake, wave | Baked keyframes | Editability |
 | Volumes, liquid, subsurface, physics, particles, plugins | None | Reported |
 
 ### 2.7 What is not known
@@ -280,7 +281,7 @@ Checked without the game, with the 98 models of the installation posed at random
 
 - `MineimatorSolver` goes over the objects as many times as Mine-imator does: places, IK, poses, copies, IK again, and then what follows a path. `MineimatorPass` places one object.
 - `MineimatorIk` (B6), `MineimatorCopies` (turn, place, scale, look-at), `MineimatorPath`, `MineimatorModifiers` (shake and wave) and `MineimatorNoise`. The shake of a camera is in `MineimatorView`.
-- Everything is baked: a limb with IK is a bone and a bend with keyframes, and what follows a path has its own keyframes.
+- A limb with IK is a bone and a bend with keyframes. Paths, links and visualizers come as the ones of CML when they can ([scene-tools-blueprint.md](scene-tools-blueprint.md), ST6); the rest is baked.
 - An animation layer adds only what differs from the usual value. MICB adds the usual value too, so there a shake with a layer goes at double speed.
 
 Left out: the physics (they depend on how fast the project is played) and the audio visualizer.

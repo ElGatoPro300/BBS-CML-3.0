@@ -41,6 +41,13 @@ final class MineimatorHost
     final MineimatorRecorded<Float> shine;
     final MineimatorColors colors;
 
+    /** The curve of a path, or {@code null}. */
+    MineimatorCurve curve;
+    /** What it follows, or {@code null}. */
+    MineimatorFollower follower;
+    /** What moves it with a sound, or {@code null}. */
+    MineimatorBeat beat;
+
     /** Where its replay is, in blocks. */
     final Vector3d start = new Vector3d();
     boolean straight = true;
@@ -86,6 +93,25 @@ final class MineimatorHost
         return place.mulLocal(this.getSway());
     }
 
+    /** Where the form is in the world, in blocks. */
+    Matrix4d getWorld()
+    {
+        return MineimatorPlacement.toBlocks(this.getPlace());
+    }
+
+    /** The recording that is used: the one of what is left of what it follows, or of what a sound does, when it takes less. */
+    MineimatorRecording getPlaceRecording()
+    {
+        return this.follower != null ? this.follower.getPlace() : this.beat != null ? this.beat.getPlace() : this.place;
+    }
+
+    /** Forgets what it follows when to say where it is takes less. */
+    void choose()
+    {
+        this.follower = this.follower != null && this.follower.isBetter() ? this.follower : null;
+        this.beat = this.follower == null && this.beat != null && this.beat.isBetter() ? this.beat : null;
+    }
+
     /** What the wind moves the form, but not what hangs from it. */
     private Matrix4d getSway()
     {
@@ -114,7 +140,7 @@ final class MineimatorHost
 
     void record(boolean first)
     {
-        Matrix4d place = MineimatorPlacement.toBlocks(this.getPlace());
+        Matrix4d place = this.getWorld();
 
         if (this.holder != null)
         {
@@ -130,8 +156,18 @@ final class MineimatorHost
             place.translateLocal(-this.start.x, -this.start.y, -this.start.z);
         }
 
+        if (this.follower != null)
+        {
+            this.follower.record();
+        }
+
+        if (this.beat != null)
+        {
+            this.beat.record(place);
+        }
+
         this.straight &= this.place.addPlace(place);
-        this.bent |= this.node.isTubeMoved();
+        this.bent |= this.curve == null && this.node.isTubeMoved();
         /* The parts of a model are hidden one by one, and what is not a model has only itself to hide */
         this.visible.add((this.skeleton == null ? this.node.isShown() : this.skeleton.isVisible()) ? 1D : 0D);
         this.tint.add(this.skeleton == null ? this.node.getTint() : this.skeleton.getTint());

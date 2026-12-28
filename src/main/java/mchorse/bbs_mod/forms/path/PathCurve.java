@@ -13,8 +13,8 @@ import java.util.List;
  */
 public class PathCurve
 {
-    protected static final int ANGLE = 3;
-    protected static final int SCALE = 4;
+    public static final int ANGLE = 3;
+    public static final int SCALE = 4;
     protected static final int TANGENT = 5;
     protected static final int NORMAL = 8;
     /** The place, the angle, the scale, the tangent and the normal of a point. */
@@ -295,6 +295,16 @@ public class PathCurve
         }
 
         return this.getLength() == 0F ? 0F : this.distances[closest] / this.getLength();
+    }
+
+    /** How far along the curve a place between two samples is, from 0 to 1. */
+    protected float getProgressAt(float sample)
+    {
+        float at = Math.max(0F, Math.min(this.points.length - 1F, sample));
+        int index = Math.min(this.points.length - 2, (int) at);
+        float distance = this.distances[index] + (this.distances[index + 1] - this.distances[index]) * (at - index);
+
+        return this.getLength() == 0F ? 0F : distance / this.getLength();
     }
 
     public boolean isClosed()

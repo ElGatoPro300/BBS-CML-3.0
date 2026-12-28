@@ -61,6 +61,15 @@ public final class MineimatorProjectReader
                 timelines.add(timeline(element.getAsJsonObject(), object(root, "background")));
             }
 
+            List<MineimatorProject.Marker> markers = new ArrayList<>();
+
+            for (JsonElement element : array(root, "markers"))
+            {
+                JsonObject marker = element.getAsJsonObject();
+
+                markers.add(new MineimatorProject.Marker(number(marker, "position", 0D), string(marker, "name", ""), (int) number(marker, "color", 0D)));
+            }
+
             String name = string(project, "name", "");
             double tempo = number(project, "tempo", 24D);
 
@@ -74,7 +83,8 @@ public final class MineimatorProjectReader
                 name.isBlank() ? fallbackName : name,
                 tempo > 0D ? tempo : 24D,
                 render, string(render, "bend_style", "").equals("realistic"),
-                object(root, "background"), byId(root, "templates"), byId(root, "resources"), List.copyOf(timelines)
+                object(root, "background"), byId(root, "templates"), byId(root, "resources"), List.copyOf(timelines),
+                markers
             );
         }
         catch (JsonParseException | IllegalStateException | UnsupportedOperationException | NumberFormatException e)
@@ -109,7 +119,7 @@ public final class MineimatorProjectReader
 
             templates.put(PARTICLES, root);
 
-            return new MineimatorProject("", 24D, new JsonObject(), false, new JsonObject(), templates, byId(root, "resources"), List.of());
+            return new MineimatorProject("", 24D, new JsonObject(), false, new JsonObject(), templates, byId(root, "resources"), List.of(), List.of());
         }
         catch (JsonParseException | IllegalStateException | UnsupportedOperationException | NumberFormatException e)
         {

@@ -5,9 +5,9 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.FormPropertyAliases;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.runtime.ActorHold;
 import mchorse.bbs_mod.film.replays.runtime.ActorLinks;
-import mchorse.bbs_mod.film.variables.VariableTracks;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -226,21 +226,21 @@ public abstract class Form extends ValueGroup
     }
 
     /**
-     * Gives the animation states of this form and of its body parts the global tracks of the film that plays it (read-only), so
-     * {@code bbs.global.*} resolves inside the states. Called by the film player on its copy of the form.
+     * Gives the animation states of this form and of its body parts the film that plays it (read-only), so
+     * {@code bbs.global.*} and {@code sound} resolve inside the states. Called by the film player on its copy of the form.
      */
-    public void attachFilmVariables(Supplier<VariableTracks> globals)
+    public void attachFilm(Supplier<Film> film)
     {
         for (AnimationState state : this.states.getAllTyped())
         {
-            state.attachFilm(globals);
+            state.attachFilm(film);
         }
 
         for (BodyPart part : this.parts.getAllTyped())
         {
             if (part.getForm() != null)
             {
-                part.getForm().attachFilmVariables(globals);
+                part.getForm().attachFilm(film);
             }
         }
     }
