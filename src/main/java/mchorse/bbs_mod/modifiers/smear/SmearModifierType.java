@@ -21,7 +21,7 @@ public class SmearModifierType extends MotionModifierType
     /** Every keyed row but the package one. */
     private static final List<String> DOPE_PARAMS = List.of(
         "amount", "max_length", "lead", "squash", "entry_time", "noise", "noise_scale", "dissolve", "dissolve_start", "block_size", "seed",
-        "copy_reach", "copy_max_separation", "copy_opacity", "copy_scale", "copy_dissolve", "copy_min_speed", "copy_speed_fade", "copy_min_turn", "copy_turn_fade",
+        "copy_reach", "copy_max_separation", "copy_opacity", "copy_scale_x", "copy_scale_y", "copy_scale_z", "copy_dissolve", "copy_min_speed", "copy_speed_fade", "copy_min_turn", "copy_turn_fade",
         MotionTracks.WINDOW, "min_speed", "speed_fade", "min_turn", "turn_fade", "manual_x", "manual_y", "manual_z", "envelope"
     );
 
@@ -30,7 +30,7 @@ public class SmearModifierType extends MotionModifierType
     private static final List<String> CURVED = List.of("noise", "noise_scale");
     /** What only does something with copies, and what of it only when they are apart in time. */
     private static final List<String> COPIES = List.of(
-        "copy_reach", "copy_max_separation", "copy_opacity", "copy_scale", "copy_dissolve", "copy_min_speed", "copy_speed_fade", "copy_min_turn", "copy_turn_fade"
+        "copy_reach", "copy_max_separation", "copy_opacity", "copy_scale_x", "copy_scale_y", "copy_scale_z", "copy_dissolve", "copy_min_speed", "copy_speed_fade", "copy_min_turn", "copy_turn_fade"
     );
     private static final List<String> COPIES_IN_TIME = List.of("copy_reach", "copy_max_separation");
     /** What only does something with a tolerance of their own. */
@@ -125,7 +125,7 @@ public class SmearModifierType extends MotionModifierType
     @Override
     public String dopeLayoutKey(Modifier modifier)
     {
-        return isCurved(modifier) + "/" + usesCopies(modifier, "copy_scale") + "/" + usesCopies(modifier, "copy_min_speed") + "/" + usesCopies(modifier, "copy_min_turn") + "/" + super.dopeLayoutKey(modifier);
+        return isCurved(modifier) + "/" + usesCopies(modifier, "copy_opacity") + "/" + usesCopies(modifier, "copy_min_speed") + "/" + usesCopies(modifier, "copy_min_turn") + "/" + super.dopeLayoutKey(modifier);
     }
 
     @Override

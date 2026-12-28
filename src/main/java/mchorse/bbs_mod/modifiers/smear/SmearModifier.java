@@ -32,6 +32,7 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
 
+import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import java.util.List;
@@ -84,7 +85,9 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
     public final ValueFloat copyReach = new ValueFloat("copy_reach", 1F, 0F, 100F);
     /** The opacity and the size of the last copy; the ones before go from the form to it. */
     public final ValueFloat copyOpacity = new ValueFloat("copy_opacity", 0.1F, 0F, 1F);
-    public final ValueFloat copyScale = new ValueFloat("copy_scale", 1F, 0F, 100F);
+    public final ValueFloat copyScaleX = new ValueFloat("copy_scale_x", 1F, 0F, 100F);
+    public final ValueFloat copyScaleY = new ValueFloat("copy_scale_y", 1F, 0F, 100F);
+    public final ValueFloat copyScaleZ = new ValueFloat("copy_scale_z", 1F, 0F, 100F);
     /** How much of the last copy is gone, all over it; the ones before go from nothing to it. In the blocks of {@link #dissolve}. */
     public final ValueFloat copyDissolve = new ValueFloat("copy_dissolve", 0F, 0F, 1F);
     /** Blocks one copy gets apart from the next at most, by how far their limbs go; 0 is no limit. */
@@ -124,7 +127,9 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
         this.add(this.copies);
         this.add(this.copyReach);
         this.add(this.copyOpacity);
-        this.add(this.copyScale);
+        this.add(this.copyScaleX);
+        this.add(this.copyScaleY);
+        this.add(this.copyScaleZ);
         this.add(this.copyDissolve);
         this.add(this.copyMaxSeparation);
         this.add(this.copyLimbs);
@@ -368,15 +373,15 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
     }
 
     @Override
-    public double lastSize(List<Modifier> ordered, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    public Vector3d lastSize(List<Modifier> ordered, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
         return this.sizeAt(this.copiesEnv(ordered, context, maps, tick));
     }
 
-    /** @return the size of the last copy */
-    private float sizeAt(ModifierEnv env)
+    /** @return the size of the last copy on each axis */
+    private Vector3d sizeAt(ModifierEnv env)
     {
-        return Math.max(0F, this.keyedFloat(env, "copy_scale", this.copyScale.get()));
+        return new Vector3d(this.positive(env, null, this.copyScaleX), this.positive(env, null, this.copyScaleY), this.positive(env, null, this.copyScaleZ));
     }
 
     @Override

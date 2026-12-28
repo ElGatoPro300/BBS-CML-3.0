@@ -20,6 +20,7 @@ import mchorse.bbs_mod.modifiers.types.motion.MotionLabels;
 import mchorse.bbs_mod.modifiers.types.motion.MotionLimbValues;
 import mchorse.bbs_mod.modifiers.types.motion.UIMotionModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierModeRows;
+import mchorse.bbs_mod.modifiers.ui.panel.UIAxisRow;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
@@ -56,7 +57,9 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
     private final UITrackpad copies;
     private final UITrackpad copyReach;
     private final UITrackpad copyOpacity;
-    private final UITrackpad copyScale;
+    private final UITrackpad copyScaleX;
+    private final UITrackpad copyScaleY;
+    private final UITrackpad copyScaleZ;
     private final UITrackpad copyDissolve;
     private final UITrackpad copyMaxSeparation;
     private final UIText noCopyDissolve = new UIText().color(Colors.ORANGE, true);
@@ -148,7 +151,9 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         this.copies.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_COPIES_TOOLTIP);
         this.copyReach = this.number("copy_reach", (smear) -> smear.copyReach).limit(0D);
         this.copyOpacity = this.number("copy_opacity", (smear) -> smear.copyOpacity).limit(0D, 1D);
-        this.copyScale = this.number("copy_scale", (smear) -> smear.copyScale).limit(0D);
+        this.copyScaleX = this.copySize("x", (smear) -> smear.copyScaleX);
+        this.copyScaleY = this.copySize("y", (smear) -> smear.copyScaleY);
+        this.copyScaleZ = this.copySize("z", (smear) -> smear.copyScaleZ);
         this.copyDissolve = this.number("copy_dissolve", (smear) -> smear.copyDissolve).limit(0D, 1D);
         this.copyMaxSeparation = this.number("copy_max_separation", (smear) -> smear.copyMaxSeparation).limit(0D);
         this.copyLimbs.tooltip(SmearLabels.own("copy_limbs_intro"));
@@ -183,6 +188,11 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
     private UITrackpad number(String param, Function<SmearModifier, ValueFloat> value)
     {
         return this.number(param, value, SmearLabels.tip(param));
+    }
+
+    private UITrackpad copySize(String axis, Function<SmearModifier, ValueFloat> value)
+    {
+        return this.number("copy_scale_" + axis, value, SmearLabels.tip("copy_scale_axes")).limit(0D);
     }
 
     /** A value of the tolerance of the copies: it says what the one of the smear does. */
@@ -253,7 +263,8 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
             UI.labelRow(SmearLabels.own("copies_reach"), this.copyReach),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_MAX_SEPARATION, this.copyMaxSeparation),
             UI.labelRow(SmearLabels.own("copies_opacity"), this.copyOpacity),
-            UI.labelRow(SmearLabels.own("copies_scale"), this.copyScale),
+            UI.label(SmearLabels.own("copies_scale")),
+            new UIAxisRow(this.copyScaleX, this.copyScaleY, this.copyScaleZ),
             UI.labelRow(SmearLabels.own("copies_dissolve"), this.copyDissolve),
             this.noCopyDissolve,
             this.copyLimbs,
@@ -403,7 +414,9 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         this.copies.setValue(this.smear.copies.get());
         this.copyReach.setValue(this.read("copy_reach", this.smear.copyReach));
         this.copyOpacity.setValue(this.read("copy_opacity", this.smear.copyOpacity));
-        this.copyScale.setValue(this.read("copy_scale", this.smear.copyScale));
+        this.copyScaleX.setValue(this.read("copy_scale_x", this.smear.copyScaleX));
+        this.copyScaleY.setValue(this.read("copy_scale_y", this.smear.copyScaleY));
+        this.copyScaleZ.setValue(this.read("copy_scale_z", this.smear.copyScaleZ));
         this.copyDissolve.setValue(this.read("copy_dissolve", this.smear.copyDissolve));
         this.copyMaxSeparation.setValue(this.read("copy_max_separation", this.smear.copyMaxSeparation));
         this.copyHideStill.setValue(this.smear.copyHideStill.get());

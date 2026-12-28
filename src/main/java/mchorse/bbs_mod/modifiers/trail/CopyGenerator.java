@@ -7,6 +7,8 @@ import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.motion.MotionFrame;
 import mchorse.bbs_mod.modifiers.motion.MotionSettings;
 
+import org.joml.Vector3d;
+
 import java.util.List;
 import java.util.Map;
 
@@ -61,10 +63,10 @@ public interface CopyGenerator
         return null;
     }
 
-    /** @return how many times the size of the form the last of the copies {@link #moves} is asked for is; the ones before go from the form to it */
-    default double lastSize(List<Modifier> ordered, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    /** @return how many times the size of the form, on each axis, the last of the copies {@link #moves} is asked for is; the ones before go from the form to it */
+    default Vector3d lastSize(List<Modifier> ordered, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
-        return 1D;
+        return new Vector3d(1D);
     }
 
     /** Which motion of the limbs counts when it measures them. */

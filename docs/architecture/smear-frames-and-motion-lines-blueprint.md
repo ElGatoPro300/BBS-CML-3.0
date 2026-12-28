@@ -1,7 +1,7 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
 > **Status:** Smear Frames is done whole (SF0 to SF16, 2026-12-26), with its checks in the game still open (section 13.1). **Motion Lines is done whole too** (ML1 to ML4, sections 50 to 55), with session 7 of the same checks open. Guides: [Smear Frames](how-to-modifier-smear-frames.md), [Motion Lines](how-to-modifier-motion-lines.md).
-> The copies of the Smear are being improved in three phases (section 58): **CP3 and CP4 done**, CP5 pending.
+> The copies of the Smear were improved in three phases (section 58): **CP3 to CP5 done**, with their checks in the game open.
 > The table of section 12 says what each phase has. Decisions signed off in conversation (2026-12-22), none left open. Follows [how-to-modifier.md](how-to-modifier.md).
 > Work happens on `master`, for 3.0.1, since `master-for-smart` was merged into it (2026-12-26).
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
@@ -2108,7 +2108,7 @@ Asked for by the author: simple, as in BBSVFX, with no other modifier. In two ph
 ### 57.1 CP1 ✅: the copies in the Smear, as they are in the code
 
 - **No second system.** `SmearModifier` is one more `CopyGenerator`, next to the Trail and the Array, so its copies work in films, on live forms, in the preview, with mobs, inside of a body part and nested with other generators. `SmearCopyPlan` has the maths: the ones in time are planned by `TrailPlanner`.
-- **`copies` is 0 by default**, so no film changes. The other rows and tracks are only there with copies: `copy_delay` (`copy_reach` since 58.1), `copy_opacity`, `copy_scale` (keyed), `copy_limbs`, `copy_hide_still`, `copy_shadows` (stored).
+- **`copies` is 0 by default**, so no film changes. The other rows and tracks are only there with copies: `copy_delay` (`copy_reach` since 58.1), `copy_opacity`, `copy_scale` (three since 58.3) (keyed), `copy_limbs`, `copy_hide_still`, `copy_shadows` (stored).
 - **What asked whether a modifier was a Trail now asks the generator** (`limbs`, `takesLimbsWhole`, `measuresLimbs`, `measuredFrame`, `cutDistance`).
 - **A chosen limb brings all that hangs from it** (`CopyReach#whole`), as in the smear, and only the outermost ones are resized (`CopyReach#outermost`).
 - **Which motion counts** (`MotionFrame`): with less than all of it a copy goes with the actor (`CopyInstance#along`) and its way is measured without the rest (`TrailLimbTravel`), or an actor that runs would leave copies its smear does not have.
@@ -2566,7 +2566,7 @@ Asked for by the user after trying the copies, and compared with BBSVFX before w
 |---|---|---|
 | CP3 | The copies share the *Time window* | ✅ |
 | CP4 | A tolerance of their own | ✅ |
-| CP5 | *Size of the last copy* in X, Y and Z, and the limit of Motion Lines in its guide | Pending |
+| CP5 | *Size of the last copy* in X, Y and Z, and the limit of Motion Lines in its guide | ✅ |
 
 **Decided**
 
@@ -2619,3 +2619,26 @@ Since 57.17 the copies show what goes over the *Tolerance* of the smear. Now the
 - [ ] A minimum under the one of the smear: copies of something that does not smear.
 - [ ] A head that turns, by rotation. Keys on the minimum speed of the copies.
 - [ ] The rows and the tracks come and go with *Own tolerance*, *Measured by*, *Hide when still* and *Manual direction*.
+
+### 58.3 CP5 ✅: the size of the last copy by axis, as it is in the code (2026-12-28)
+
+- **`copy_scale_x`, `copy_scale_y` and `copy_scale_z` take the place of `copy_scale`**, keyed and exposed to the rules, 1 by default. A `copy_scale` of a film from before is not read, nor are its keyframes.
+- The size goes through as one number for each axis: `SmearCopyPlan`, `CopyInstance#withScale`, `CopyLimbDeltas#scaled`, and `CopyGenerator#lastSize` for `CopyMoves`.
+- **`UIAxisRow`** is the row of the three fields, with the colors of the axes. With Space held **while one of them is dragged** all three take its value, and Space does not play the film meanwhile. Typing a value changes only that one. Any other panel can use it.
+- With it a copy can be long and thin, as the *stretch* of BBSVFX does (longer in Y, thinner in X and Z), but with each axis apart.
+
+**Limits**
+
+- When all the form is seen in a copy the axes are the ones of the form. On a limb by itself they are the ones of its bone: in *Hide when still*, a dash gets taller with Y and a punch gets a longer arm.
+- With an axis at 0 the last copy is flat, and a limb by itself in it changes around the origin of the form and not around its joint.
+- As before, it does nothing on the limbs of a mob, and on the whole mob it does.
+- **Motion Lines** leave from the form as it is posed, not from what a Smear stretched. It is in the limits of its guide.
+
+**Checked outside of the game:** the size of each copy by axis, on the form and on a limb, in time and by hand, and saving. The 39 checks of the project pass and the 22 languages have the same keys. The panel, the Space key and the drawing were only compiled.
+
+**To see in the game**
+
+- [ ] A dash with 4 copies and a size of 0.5, 2, 0.5. The same with a punch.
+- [ ] Dragging a field with Space and without it. Space with no drag plays the film, as always.
+- [ ] Keys on one axis, in the timeline and in the panel.
+- [ ] With *Hide when still* on and off, and with a shader pack.

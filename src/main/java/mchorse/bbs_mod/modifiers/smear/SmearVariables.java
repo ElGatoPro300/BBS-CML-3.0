@@ -42,7 +42,9 @@ public final class SmearVariables
         variables.add(variable("copy_reach", ValueType.FLOAT, defaults.copyReach.get(), PREFIX + "copies_reach"));
         variables.add(variable("copy_max_separation", ValueType.FLOAT, defaults.copyMaxSeparation.get(), MODIFIERS + "trail.max_separation"));
         variables.add(variable("copy_opacity", ValueType.FLOAT, defaults.copyOpacity.get(), PREFIX + "copies_opacity"));
-        variables.add(variable("copy_scale", ValueType.FLOAT, defaults.copyScale.get(), PREFIX + "copies_scale"));
+        variables.add(copySize("x", defaults.copyScaleX.get()));
+        variables.add(copySize("y", defaults.copyScaleY.get()));
+        variables.add(copySize("z", defaults.copyScaleZ.get()));
         variables.add(variable("copy_dissolve", ValueType.FLOAT, defaults.copyDissolve.get(), PREFIX + "copies_dissolve"));
         variables.add(copyTolerance("min_speed", defaults.copyMinSpeed.get()));
         variables.add(copyTolerance("speed_fade", defaults.copySpeedFade.get()));
@@ -61,6 +63,11 @@ public final class SmearVariables
             "limb", ALL.stream().filter((variable) -> params.contains(variable.id())).toList(),
             MODIFIERS + "var.shake.limb.title", MODIFIERS + "var.overlay_pose.limb.name", PREFIX + "limb_description"
         );
+    }
+
+    private static ExposedVariable copySize(String axis, double value)
+    {
+        return ExposedVariable.instance("copy_scale_" + axis, ValueType.FLOAT, value, PREFIX + "copies_scale_" + axis, TIP + "copy_scale");
     }
 
     /** What a tolerance does is said once: only the name is of the copies. */

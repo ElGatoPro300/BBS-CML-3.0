@@ -16,6 +16,7 @@ import mchorse.bbs_mod.modifiers.trail.TrailPlanner;
 import mchorse.bbs_mod.modifiers.trail.TrailSettings;
 import mchorse.bbs_mod.modifiers.trail.TrailThreshold;
 
+import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -29,13 +30,13 @@ import java.util.Set;
  * @param copies    how many there are
  * @param delay     ticks from one to the next
  * @param opacity   the one of the last copy
- * @param scale     the size of the last copy
+ * @param scale     the size of the last copy, on each axis
  * @param strength  times the opacity of all of them, 0 to 1
  * @param hideStill whether one is only seen once its limbs have moved away from it
  * @param apart     the most one gets apart from the next, in blocks; 0 is no limit
  * @param frame     which motion counts: with less than all of it they go with the actor
  */
-record SmearCopyPlan(int copies, float delay, float opacity, float scale, float strength, boolean hideStill, boolean shadows, float apart, MotionFrame frame)
+record SmearCopyPlan(int copies, float delay, float opacity, Vector3d scale, float strength, boolean hideStill, boolean shadows, float apart, MotionFrame frame)
 {
     /** A shorter direction (blocks) says nothing. */
     private static final float NOTHING = 1.0E-4F;
@@ -139,7 +140,9 @@ record SmearCopyPlan(int copies, float delay, float opacity, float scale, float 
     {
         boolean along = this.frame != MotionFrame.WORLD;
 
-        if (this.scale == 1F && !along)
+        boolean same = this.scale.equals(1D, 1D, 1D);
+
+        if (same && !along)
         {
             return instances;
         }
@@ -153,7 +156,7 @@ record SmearCopyPlan(int copies, float delay, float opacity, float scale, float 
             if (k > 0 && instance.visible())
             {
                 instance = along ? instance.goingAlong() : instance;
-                instance = this.scale == 1F ? instance : this.resized(instance, 1D + (this.scale - 1D) * this.share(k), limbs);
+                instance = same ? instance : this.resized(instance, new Vector3d(1D).lerp(this.scale, this.share(k)), limbs);
             }
 
             resized.add(instance);
@@ -163,7 +166,7 @@ record SmearCopyPlan(int copies, float delay, float opacity, float scale, float 
     }
 
     /** A limb changes around its joint: the size of the whole copy is around the origin of the form, and the limb would come off it. */
-    private CopyInstance resized(CopyInstance instance, double size, Set<String> limbs)
+    private CopyInstance resized(CopyInstance instance, Vector3d size, Set<String> limbs)
     {
         return limbs == null || limbs.contains(LimbTarget.SELF_SEGMENT)
             ? instance.withScale(size)

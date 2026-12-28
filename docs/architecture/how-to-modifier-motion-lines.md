@@ -81,6 +81,7 @@ An effect in the **Limbs** scope reaches the lines that leave from those bones, 
 
 | Limit | What happens |
 |---|---|
+| A limb that a **Smear Frames** stretches | The lines leave from where the limb is posed and not from the end of the smear, which can cover them. Raise *Gap*, or *Length* and *Time window*. |
 | A form or a limb that is **hidden** (not visible) | It has no lines. To leave only the lines, fade it with a Color Alpha. |
 | Something half transparent in the middle of very long lines | The lines of a piece are drawn all of them before it or after it. |
 | A glint | It covers a line evenly, also where it fades. |
