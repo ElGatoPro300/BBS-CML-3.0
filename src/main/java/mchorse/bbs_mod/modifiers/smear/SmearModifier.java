@@ -81,7 +81,7 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
 
     /** How many copies it leaves behind; with none the rest of them does nothing. Not keyed (an integer channel). */
     public final ValueInt copies = new ValueInt("copies", 0, 0, 1000);
-    /** How far back the last copy is, in time windows; the ones before share that time evenly, so more of them are closer together and not further behind. */
+    /** How far behind the end of the smear of the form the last copy is, in time windows; the ones before share that time evenly, so more of them are closer together and not further behind. */
     public final ValueFloat copyReach = new ValueFloat("copy_reach", 1F, 0F, 100F);
     /** The opacity and the size of the last copy; the ones before go from the form to it. */
     public final ValueFloat copyOpacity = new ValueFloat("copy_opacity", 0.1F, 0F, 1F);
@@ -411,6 +411,12 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
         return Math.max(0F, this.keyedFloat(env, "copy_reach", this.copyReach.get())) * window / Math.max(1, copies);
     }
 
+    /** @return how much of its whole way the smear of the form takes behind it. One that is longer than that is only longer for a while, and the copies do not wait for it */
+    private float smearBehind(ModifierEnv env)
+    {
+        return this.part(env, null, this.amount) * (1F - this.part(env, null, this.lead));
+    }
+
     /** @return how strong all the copies are, 0 to 1: they come in with the smear when it is switched on */
     private float copiesStrength(ModifierEnv env)
     {
@@ -446,6 +452,8 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
         SmearCopyPlan plan = new SmearCopyPlan(
             copies,
             this.copyDelay(env, copies, motion.reach()),
+            this.smearBehind(env),
+            motion.reach(),
             this.keyedFloat(env, "copy_opacity", this.copyOpacity.get()),
             this.sizeAt(env),
             this.copiesStrength(env),

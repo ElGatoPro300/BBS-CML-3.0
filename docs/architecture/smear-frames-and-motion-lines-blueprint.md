@@ -2578,14 +2578,14 @@ Asked for by the user after trying the copies, and compared with BBSVFX before w
 
 **What was wrong:** the copies were a fixed number of ticks apart (`copy_delay`), whatever the window was. With a window of 0.2 the smear was over at once and 5 copies went on for 5 ticks.
 
-- **`copy_reach` takes the place of `copy_delay`:** how far back the last copy is, in time windows, 1 by default. Copy *k* of *n* is `window * reach * k / n` ticks behind, as in BBSVFX. More copies are closer together, and not further behind.
+- **`copy_reach` takes the place of `copy_delay`:** how far back the last copy is, in time windows, 1 by default. Copy *k* of *n* is `window * reach * k / n` ticks behind, as in BBSVFX (since 58.4, behind the end of the smear of the form). More copies are closer together, and not further behind.
 - It is keyed and exposed to the rules, as the other one was. A `copy_delay` of a film from before is not read, nor are its keyframes.
 - **Copies less than a tick apart are not dimmed.** *Hide when still* let a copy be complete only from 0.27 blocks away from the form, so with a window of 0.2 they were almost gone. That distance is now as many times shorter as the copies are closer than a tick (`SmearCopyPlan#settings`), and `MotionMoves` no longer counts less what is closer than the first moment it looks at.
 - The old menu (*Change copies...*), of a Trail and a Variables modifier, keeps its *Separation* in ticks.
 
 **Limits**
 
-- Each copy has its own smear, which goes one window further back than the copy. The end of the last one is behind the end of the smear of the form.
+- Each copy has its own smear, which goes one window further back than the copy.
 - Under a Step Interpolation the smear looks back one whole step at least, and the copies do not: with a window shorter than the step they are only there right after each change. Raise the *Reach*.
 
 **Checked outside of the game:** the time of each copy with windows of 0, 0.2, 2 and 6 ticks, 1, 4 and 8 copies, and a reach of 1 and 2; the opacity at several speeds and separations; steady, still and stopped motion. The 39 checks of the project pass and the 22 languages have the same keys. The drawing was only compiled.
@@ -2642,3 +2642,27 @@ Since 57.17 the copies show what goes over the *Tolerance* of the smear. Now the
 - [ ] Dragging a field with Space and without it. Space with no drag plays the film, as always.
 - [ ] Keys on one axis, in the timeline and in the panel.
 - [ ] With *Hide when still* on and off, and with a shader pack.
+
+### 58.4 The first copy was under the form ✅ (2026-12-28)
+
+**Seen by the user:** 0 copies and 1 looked the same, also with the opacity of the last copy at 1.
+
+**Cause:** the smear of the form goes back over the whole *Time window*, and the copies were shared out over that same time. With a reach of 1 the only copy was right at the end of that smear, which covered it, and more copies were all inside of it. BBSVFX can put them there because it does not stretch the form along its way. Section 58.1 copied the times and missed that.
+
+**How it is now**
+
+- **The copies start where the smear of the form ends:** copy *k* of *n* is `window * (behind + reach * k / n)` ticks back. `behind` is the part of its way the smear takes behind the form, `amount * (1 - lead)`, with an amount of 1 at most (`SmearModifier#smearBehind`). With no smear, or one that is all in front, they start at the form.
+- In the planner of the copies it is `TrailHost#gap`, 0 for a Trail. *Maximum separation* is counted from there on.
+- With a direction by hand the same: the last copy is one whole direction past the end of the smear.
+
+**Limits**
+
+- An *Amount* over 1 can still reach the first copies, as they do not wait longer for it: raise the *Reach*.
+- They are apart by what the form moves in that time. With a very short window (0.2) something slow is still nearly over itself: raise the *Reach* too.
+
+**Checked outside of the game:** 72 mixes of window, copies, amount and lead: every copy is behind the end of the smear. The maximum separation, a direction by hand and a form that stands still. The 39 checks of the project pass.
+
+**To see in the game**
+
+- [ ] A dash with 0 copies and with 1, opacity of the last copy at 1: the copy is seen behind the smear.
+- [ ] The same with a window of 0.2, 2 and 6, with 4 copies, and with a direction by hand.

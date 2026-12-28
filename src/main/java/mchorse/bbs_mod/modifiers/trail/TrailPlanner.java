@@ -109,9 +109,9 @@ public final class TrailPlanner
     }
 
     /** @return how far behind a copy is, in ticks, once it comes closer because what it follows goes too fast */
-    private static double lagOf(CopySeparation separation, double tick, double lag, int copy)
+    private static double lagOf(CopySeparation separation, double gap, double tick, double lag, int copy)
     {
-        return separation == null ? lag : separation.within(tick, lag, copy);
+        return separation == null ? lag : gap + separation.within(tick - gap, lag - gap, copy);
     }
 
     private static CopyInstance original(String generator, InstanceContext parent, int count, double tick)
@@ -136,7 +136,8 @@ public final class TrailPlanner
         double first = host.firstTick();
         double now = axis.value(tick);
         double notBefore = settings.distanceSpacing() ? Math.max(first, tick - Math.max(0D, settings.lookback())) : first;
-        double follow = k * settings.followSpacing();
+        double gap = host.gap();
+        double follow = gap + k * settings.followSpacing();
         double followTime = axis.timeAt(now - follow, notBefore, tick);
         double switchTime = Double.isNaN(followTime) ? axis.fallbackTime(now - follow, tick) : followTime;
         boolean frozen = settings.stampSpacing() > 0D && host.freezeAt(switchTime);
@@ -169,7 +170,7 @@ public final class TrailPlanner
          */
         if (!host.hasRules())
         {
-            double lag = lagOf(separation, tick, offset, k);
+            double lag = lagOf(separation, gap, tick, offset, k);
             double plainTime = tick - lag;
             double plain = 0D;
 
@@ -217,7 +218,7 @@ public final class TrailPlanner
         String generator = host.generatorId();
         double opacity = clamp(value(base, overrides, generator, TrailVariables.OPACITY));
         double asked = value(base, overrides, generator, TrailVariables.DELAY);
-        double finalDelay = lagOf(separation, tick, asked, k);
+        double finalDelay = lagOf(separation, gap, tick, asked, k);
         double time = tick - finalDelay;
         boolean visible = (exists || finalDelay < asked) && time >= first;
         double ramp = settings.distanceSpacing() || settings.fadeIn() <= 0D

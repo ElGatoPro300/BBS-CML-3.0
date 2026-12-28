@@ -3494,7 +3494,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_max_separation": "一个副本与下一个副本之间最多相隔的方块数：肢体移动过快时，副本会彼此靠近。在距每个关节半个方块处测量。0 为无限制。",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_opacity": "副本逐渐变淡，从形态到最后一个副本的此值。",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_own_tolerance": "开：副本显示超过其自身容差的部分，因此可以要求比涂抹更多或更少的运动。关：使用涂抹的容差。",
-    "bbs.ui.forms.editors.modifiers.smear.tip.copy_reach": "副本向后延伸多远，以时间窗口为单位。它们平分这段时间，因此副本越多，彼此越近。为 1 时，最后一个副本落后整整一个时间窗口。",
+    "bbs.ui.forms.editors.modifiers.smear.tip.copy_reach": "副本向后延伸多远，以时间窗口为单位。它们平分这段时间，因此副本越多，彼此越近。为 1 时，最后一个副本落后整整一个时间窗口。从形态涂抹的末端开始计算，因此涂抹不会遮住副本。",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_scale": "副本逐渐变化，从形态的大小到最后一个副本的此大小。肢体围绕各自的关节变化。对于肢体，轴为其骨骼的轴。",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_scale_axes": "副本逐渐变化，从形态的大小到最后一个副本的此大小。肢体围绕各自的关节变化。对于肢体，轴为其骨骼的轴。拖动时按住空格键可同时更改三个值。",
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve": "涂抹末端以整像素消失的程度：0 全部保留，1 在最末端什么也不留。",
