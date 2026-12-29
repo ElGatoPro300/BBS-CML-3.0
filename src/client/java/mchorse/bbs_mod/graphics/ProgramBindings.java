@@ -214,7 +214,10 @@ public final class ProgramBindings
         return uniform instanceof Uniform.Utb utb ? utb.samplerIndex() : -1;
     }
 
-    /** Texture unit currently assigned to each sampler uniform, mapped to its location. */
+    /**
+     * Texture unit currently assigned to each sampler of the engine, mapped to its location. The one of the holes is not
+     * the engine's: nobody gave it a unit yet, so it says 0 and would take the place of the sampler that is really there.
+     */
     private static Map<Integer, Integer> samplerLocations(int program)
     {
         Map<Integer, Integer> locations = new HashMap<>();
@@ -227,9 +230,10 @@ public final class ProgramBindings
 
             for (int i = 0; i < uniforms; i++)
             {
-                int location = GL20.glGetUniformLocation(program, GL20.glGetActiveUniform(program, i, size, type));
+                String name = GL20.glGetActiveUniform(program, i, size, type);
+                int location = GL20.glGetUniformLocation(program, name);
 
-                if (location >= 0 && isSampler(type.get(0)))
+                if (location >= 0 && isSampler(type.get(0)) && !name.startsWith(HoleSourcePatch.HOLE))
                 {
                     locations.put(GL20.glGetUniformi(program, location), location);
                 }
