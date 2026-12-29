@@ -66,6 +66,8 @@ public class BBSSettings {
 	public static ValueBoolean uiAnimations;
 	public static ValueBoolean confirmWindowClose;
 	public static ValueString recentProjects;
+	/** Where the Mine-imator of the person is, for what comes with it. */
+	public static ValueString mineimatorFolder;
 	public static ValueString unlockedEasterEggs;
     public static ValueStringKeys readNews;
     public static ValueStringKeys shownPriorityAnnouncements;
@@ -742,6 +744,8 @@ public class BBSSettings {
 		/* Trail of projects most recently opened, newest first, as "type:id" entries */
 		recentProjects = builder.getString("recent_projects", "");
 		recentProjects.invisible();
+		mineimatorFolder = builder.getString("mineimator_folder", "");
+		mineimatorFolder.invisible();
 		unlockedEasterEggs = builder.getString("unlocked_easter_eggs", "");
 		unlockedEasterEggs.invisible();
         readNews = new ValueStringKeys("read_news");

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.film.converter.domain.fs;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
+import mchorse.bbs_mod.film.converter.domain.tracks.FilmMarkerMigrator;
 import mchorse.bbs_mod.film.converter.domain.tracks.FsFields;
 import mchorse.bbs_mod.film.converter.domain.tracks.ImageSizes;
 
@@ -46,7 +47,7 @@ public final class FsFilmConverter
         }
 
         film.remove(VERSION);
-        FsFields.drop(film, "markers", "", context);
+        FilmMarkerMigrator.migrate(film, "title");
         FsFields.drop(film, "mob_recording_radius", 0F, context);
 
         FsReplayGroups groups = new FsReplayGroups(film.getList("replays"), film.getList("replay_categories"));

@@ -12,6 +12,18 @@ public final class SkyCurves
 {
     public static final String SKY_COLOR = "sky_color";
     public static final String STARS_COLOR = "stars_color";
+    public static final String SUN = "sun";
+    /** How many times bigger than the one of the game. */
+    public static final String SUN_SIZE = "sun_size";
+    public static final String SUN_COLOR = "sun_color";
+    /** How much its picture is turned, in degrees. */
+    public static final String SUN_ANGLE = "sun_angle";
+    public static final String MOON = "moon";
+    public static final String MOON_SIZE = "moon_size";
+    public static final String MOON_COLOR = "moon_color";
+    public static final String MOON_ANGLE = "moon_angle";
+    /** From 0, which is full, to 7. */
+    public static final String MOON_PHASE = "moon_phase";
     /** A picture instead of the sky, its {@link Shape} and its turn in degrees. */
     public static final String PICTURE = "sky_picture";
     public static final String PICTURE_SHAPE = "sky_picture_shape";
@@ -32,6 +44,15 @@ public final class SkyCurves
     {
         FACTORIES.put(SKY_COLOR, KeyframeFactories.COLOR);
         FACTORIES.put(STARS_COLOR, KeyframeFactories.COLOR);
+        FACTORIES.put(SUN, KeyframeFactories.BOOLEAN);
+        FACTORIES.put(SUN_SIZE, KeyframeFactories.DOUBLE);
+        FACTORIES.put(SUN_COLOR, KeyframeFactories.COLOR);
+        FACTORIES.put(SUN_ANGLE, KeyframeFactories.DOUBLE);
+        FACTORIES.put(MOON, KeyframeFactories.BOOLEAN);
+        FACTORIES.put(MOON_SIZE, KeyframeFactories.DOUBLE);
+        FACTORIES.put(MOON_COLOR, KeyframeFactories.COLOR);
+        FACTORIES.put(MOON_ANGLE, KeyframeFactories.DOUBLE);
+        FACTORIES.put(MOON_PHASE, KeyframeFactories.DOUBLE);
         FACTORIES.put(PICTURE, KeyframeFactories.LINK);
         FACTORIES.put(PICTURE_SHAPE, KeyframeFactories.DOUBLE);
         FACTORIES.put(PICTURE_ROTATION, KeyframeFactories.DOUBLE);
@@ -65,6 +86,22 @@ public final class SkyCurves
     public static boolean isSky(String id)
     {
         return id != null && FACTORIES.containsKey(id);
+    }
+
+    public static boolean isSunOrMoon(String id)
+    {
+        return isSky(id) && (id.startsWith(SUN) || id.startsWith(MOON));
+    }
+
+    /** What a new curve starts with so it changes nothing, or {@code null} when it starts empty. */
+    public static Object getStart(String id)
+    {
+        return switch (id)
+        {
+            case SUN, MOON -> true;
+            case SUN_SIZE, MOON_SIZE -> 1D;
+            default -> null;
+        };
     }
 
     /** The kind of keyframes of a curve, or {@code null} when it is not of the sky. */

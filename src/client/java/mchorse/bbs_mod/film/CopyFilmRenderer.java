@@ -403,7 +403,7 @@ public final class CopyFilmRenderer
         {
             /* Anchored forms (to a bone of another entity) keep their anchor for the copies too. */
             Pair<Matrix4f, Float> anchored = BaseFilmController.getTotalMatrix(
-                context.entities, form.anchor.get(), target, cx, cy, cz, 0F, 0
+                context.entities, form.getHold(), target, cx, cy, cz, 0F, 0
             );
 
             if (anchored.a != null)

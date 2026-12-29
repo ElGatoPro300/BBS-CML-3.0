@@ -46,34 +46,14 @@ final class MineimatorInstallation
     /** Looks for it from the folder of a project up, where Mine-imator saves them by default. */
     static MineimatorInstallation find(Path project)
     {
-        for (Path folder = project; folder != null; folder = folder.getParent())
+        try
         {
-            Path data = folder.resolve(DATA);
-
-            if (Files.isDirectory(data))
-            {
-                return open(data);
-            }
-        }
-
-        return new MineimatorInstallation(new JsonObject(), null);
-    }
-
-    /** The one of the newest version of Minecraft. */
-    private static MineimatorInstallation open(Path folder)
-    {
-        try (Stream<Path> files = Files.list(folder))
-        {
-            Path newest = files.filter((file) -> file.getFileName().toString().endsWith(EXTENSION))
-                .max(Comparator.comparing(MineimatorInstallation::getVersion, Arrays::compare)).orElse(null);
+            Path newest = findNewest(project);
             JsonElement root = newest == null ? null : JsonParser.parseString(Files.readString(newest));
 
             if (root != null && root.isJsonObject())
             {
-                String name = newest.getFileName().toString();
-                Path archive = folder.resolve(name.substring(0, name.length() - EXTENSION.length()) + ".zip");
-
-                return new MineimatorInstallation(root.getAsJsonObject(), Files.isRegularFile(archive) ? archive : null);
+                return new MineimatorInstallation(root.getAsJsonObject(), getArchive(newest));
             }
         }
         catch (IOException | JsonParseException exception)
@@ -82,6 +62,42 @@ final class MineimatorInstallation
         }
 
         return new MineimatorInstallation(new JsonObject(), null);
+    }
+
+    /** The files of Minecraft of the Mine-imator that a folder is in, or {@code null}. */
+    static Path findArchive(Path inside) throws IOException
+    {
+        Path newest = findNewest(inside);
+
+        return newest == null ? null : getArchive(newest);
+    }
+
+    /** What it knows of the newest version of Minecraft, or {@code null}. */
+    private static Path findNewest(Path inside) throws IOException
+    {
+        for (Path folder = inside; folder != null; folder = folder.getParent())
+        {
+            Path data = folder.resolve(DATA);
+
+            if (Files.isDirectory(data))
+            {
+                try (Stream<Path> files = Files.list(data))
+                {
+                    return files.filter((file) -> file.getFileName().toString().endsWith(EXTENSION))
+                        .max(Comparator.comparing(MineimatorInstallation::getVersion, Arrays::compare)).orElse(null);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static Path getArchive(Path data)
+    {
+        String name = data.getFileName().toString();
+        Path archive = data.resolveSibling(name.substring(0, name.length() - EXTENSION.length()) + ".zip");
+
+        return Files.isRegularFile(archive) ? archive : null;
     }
 
     private static int[] getVersion(Path file)

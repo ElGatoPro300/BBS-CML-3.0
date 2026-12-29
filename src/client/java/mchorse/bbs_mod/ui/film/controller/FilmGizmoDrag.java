@@ -258,7 +258,7 @@ final class FilmGizmoDrag
             return new Matrix4f().rotate(camera.getRotation()).mul(matrix);
         }
 
-        Matrix4f anchored = BaseFilmController.getTotalMatrix(this.host.entities(), this.form.anchor.get(), matrix, x, y, z, this.transition, 0).a;
+        Matrix4f anchored = BaseFilmController.getTotalMatrix(this.host.entities(), this.form.getHold(), matrix, x, y, z, this.transition, 0).a;
 
         return anchored == null ? matrix : anchored;
     }

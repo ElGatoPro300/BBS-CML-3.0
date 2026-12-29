@@ -61,6 +61,27 @@ public final class MineimatorRecording
         return new MineimatorRecording(node, CHOICE);
     }
 
+    /** Where something is from what it follows here. That can be somewhat off, or what Mine-imator rounds would take a keyframe at every frame. */
+    public static MineimatorRecording ofFollowed(MineimatorNode node)
+    {
+        double turn = Math.toRadians(3D);
+
+        return new MineimatorRecording(node, new MineimatorFitter.Shape(new double[] {0.06D, 0.06D, 0.06D, turn, turn, turn, 0.02D, 0.02D, 0.02D}, 3, 9));
+    }
+
+    /** The points of a path, five numbers for each one: its place, its angle and its scale. */
+    public static MineimatorRecording ofPoints(MineimatorNode node, int count)
+    {
+        double[] tolerance = new double[count * 5];
+
+        for (int i = 0; i < tolerance.length; i++)
+        {
+            tolerance[i] = i % 5 < 3 ? PLACE : i % 5 == 3 ? 0.5D : SCALE;
+        }
+
+        return new MineimatorRecording(node, new MineimatorFitter.Shape(tolerance, -1, tolerance.length));
+    }
+
     /** Any amount that goes from one keyframe to the next. */
     public static MineimatorRecording ofNumber(MineimatorNode node, double tolerance)
     {

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film.converter.io.mineimator;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPattern;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPictures;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProject;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProjectReader;
@@ -27,6 +28,8 @@ final class MineimatorMaps
     private static final String GAME = "minecraft";
     /** The format of a material that is not LabPBR: smooth, metal and light, one for each color. */
     private static final int SEUS = 1;
+    /** The side of the picture of a pattern. */
+    private static final int PATTERN = 512;
 
     private final MineimatorProject project;
     private final MineimatorFiles files;
@@ -107,6 +110,33 @@ final class MineimatorMaps
         }
 
         return Link.assets(path + ".png");
+    }
+
+    /** The picture that a light projects, where the light places it: the same one when it cannot be read. */
+    Link place(Link picture, MineimatorPattern.Baked pattern)
+    {
+        return this.dressed.computeIfAbsent(picture + "\n" + pattern, (key) ->
+        {
+            BufferedImage image = this.read(picture);
+
+            if (image == null)
+            {
+                return picture;
+            }
+
+            String path = TEXTURES + this.files.createName(TEXTURES, "pattern") + ".png";
+
+            try
+            {
+                this.write(path, MineimatorImages.place(image, pattern, PATTERN));
+
+                return Link.assets(path);
+            }
+            catch (IOException exception)
+            {
+                return picture;
+            }
+        });
     }
 
     /** The first frame of a texture that moves. */

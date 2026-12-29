@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film.converter.domain.mineimator;
 
+import mchorse.bbs_mod.forms.path.PathCurve;
 import mchorse.bbs_mod.models.mineimator.MineimatorAxes;
 import mchorse.bbs_mod.models.mineimator.MineimatorRig;
 
@@ -14,6 +15,7 @@ import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /** An object of the scene with where it is at the frame the scene is at. */
@@ -21,7 +23,8 @@ public final class MineimatorNode
 {
     private static final Set<MineimatorValue> MULTIPLIED = EnumSet.of(
         MineimatorValue.SCA_X, MineimatorValue.SCA_Y, MineimatorValue.SCA_Z, MineimatorValue.ALPHA, MineimatorValue.VISIBLE,
-        MineimatorValue.RGB_MUL, MineimatorValue.HSB_MUL, MineimatorValue.GLOW_COLOR
+        MineimatorValue.RGB_MUL, MineimatorValue.HSB_MUL, MineimatorValue.GLOW_COLOR,
+        MineimatorValue.LIGHT_GOBO_SCALE_X, MineimatorValue.LIGHT_GOBO_SCALE_Y
     );
 
     /** What a shake, a wave or a visualizer needs to move something. */
@@ -147,6 +150,12 @@ public final class MineimatorNode
         }
 
         return number;
+    }
+
+    /** Whether it is the same in all the film, with the animation layers too. */
+    public boolean isFixed(MineimatorValue value)
+    {
+        return this.track.isFixed(value) && this.layers.stream().allMatch((layer) -> layer.track.isFixed(value));
     }
 
     public boolean is(MineimatorValue value)
@@ -427,7 +436,99 @@ public final class MineimatorNode
         return this.isTube() && this.path != this.tube;
     }
 
-    private JsonObject getPathSettings()
+    /** The points of the curve of a path, as the form of a path has them: five numbers for each one, in blocks and degrees. {@code null} without a curve. */
+    public double[] getPathPoints()
+    {
+        if (this.path == null)
+        {
+            return null;
+        }
+
+        float[][] control = this.path.getControl();
+        double[] points = new double[control.length * 5];
+
+        for (int i = 0; i < control.length; i++)
+        {
+            float[] point = control[i];
+
+            points[i * 5] = point[0] / MineimatorPlacement.BLOCK;
+            points[i * 5 + 1] = point[2] / MineimatorPlacement.BLOCK;
+            points[i * 5 + 2] = point[1] / MineimatorPlacement.BLOCK;
+            /* The axes are swapped, and with them the side it turns to */
+            points[i * 5 + 3] = -point[PathCurve.ANGLE];
+            points[i * 5 + 4] = point[PathCurve.SCALE];
+        }
+
+        return points;
+    }
+
+    /** How far along the path it follows it is, from 0 to 1. */
+    public double getPathProgress()
+    {
+        MineimatorNode followed = this.getTarget(MineimatorValue.PATH_OBJ);
+
+        return followed == null || followed.path == null ? 0D : followed.path.getProgress(this.get(MineimatorValue.PATH_OFFSET));
+    }
+
+    /** Where it would be without what it copies from others, in units and in the axes of the project. */
+    public Vector3d getOwnPlace()
+    {
+        return this.unsolved.getTranslation(new Vector3d());
+    }
+
+    /** How loud what its visualizer listens to is. */
+    public double getLoudness()
+    {
+        MineimatorNode audio = this.getTarget(MineimatorValue.MODIFIER_VISUALIZER_AUDIO_OBJ);
+
+        return audio == null ? 0D : this.loudness.at(audio.timeline, this.seconds, this.get(MineimatorValue.MODIFIER_VISUALIZER_SMOOTHING));
+    }
+
+    /** What a value is all the time, or {@code null} when it changes or something else changes it. */
+    public Object getConstant(MineimatorValue value)
+    {
+        Object constant = this.timeline.defaults().getOrDefault(value, value.fallback);
+
+        for (int i = 0; i < this.timeline.keyframes().size(); i++)
+        {
+            Object at = this.timeline.get(this.timeline.keyframes().get(i), value);
+
+            if (i > 0 && !Objects.equals(constant, at))
+            {
+                return null;
+            }
+
+            constant = at;
+        }
+
+        return this.layers.isEmpty() ? constant : null;
+    }
+
+    /** The object that a value says all the time, or {@code null}. */
+    public MineimatorNode getConstantTarget(MineimatorValue value)
+    {
+        return this.getConstant(value) instanceof String id ? this.scene.get(id) : null;
+    }
+
+    /** Three numbers that never change, or {@code null}. */
+    public Vector3d getConstantVector(MineimatorValue x)
+    {
+        Vector3d vector = new Vector3d();
+
+        for (int i = 0; i < 3; i++)
+        {
+            if (!(this.getConstant(x.axis(i)) instanceof Number number))
+            {
+                return null;
+            }
+
+            vector.setComponent(i, number.doubleValue());
+        }
+
+        return vector;
+    }
+
+    public JsonObject getPathSettings()
     {
         return MineimatorProjectReader.object(this.timeline.data(), "path");
     }

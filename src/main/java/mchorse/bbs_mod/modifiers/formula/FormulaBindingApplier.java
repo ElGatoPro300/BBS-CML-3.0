@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.formula;
 import mchorse.bbs_mod.forms.FormPropertyPaths;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.formula.FormulaMath.Values;
 import mchorse.bbs_mod.modifiers.formula.FormulaPoseApplier.Operation;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -37,7 +38,7 @@ public final class FormulaBindingApplier
     }
 
     /** The pose-track bindings of the modifier onto an ephemeral pose; {@code hostPath} is the path from the stack owner to the form of the pose. */
-    public static void applyPose(FormulaModifier modifier, Operation operation, Pose pose, String hostPath, ModifierEnv env)
+    public static void applyPose(AxisModifier modifier, Operation operation, Pose pose, String hostPath, ModifierEnv env)
     {
         if (pose == null || pose.transforms.isEmpty() || modifier.replayBindings.getAllTyped().isEmpty())
         {
@@ -56,7 +57,7 @@ public final class FormulaBindingApplier
         float tick = env.tick();
         String instanceId = modifier.instanceId.get();
         List<String> defaults = ModifierReplayOverlay.poseMaskDefaults(modifier);
-        FormulaEvaluation evaluation = null;
+        Values evaluation = null;
 
         for (ModifierReplayBinding binding : modifier.replayBindings.getAllTyped())
         {
@@ -92,7 +93,7 @@ public final class FormulaBindingApplier
     }
 
     /** The form-value and numeric-property bindings of the modifier onto the runtime values of the form. */
-    public static void applyProperties(FormulaModifier modifier, Operation operation, Form form, ModifierEnv env)
+    public static void applyProperties(AxisModifier modifier, Operation operation, Form form, ModifierEnv env)
     {
         if (modifier.replayBindings.getAllTyped().isEmpty())
         {
@@ -106,7 +107,7 @@ public final class FormulaBindingApplier
             return;
         }
 
-        FormulaEvaluation evaluation = null;
+        Values evaluation = null;
 
         for (ModifierReplayBinding binding : modifier.replayBindings.getAllTyped())
         {
@@ -125,11 +126,11 @@ public final class FormulaBindingApplier
 
     @SuppressWarnings("rawtypes")
     private static void applyBinding(
-        FormulaModifier modifier,
+        AxisModifier modifier,
         Operation operation,
         Form form,
         ModifierReplayBinding binding,
-        FormulaEvaluation evaluation,
+        Values evaluation,
         float strength,
         ModifierEnv env
     )

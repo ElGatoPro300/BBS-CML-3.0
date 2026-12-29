@@ -164,7 +164,7 @@ public class UICurveClip extends UIClip<CurveClip>
                     }
                     else
                     {
-                        this.clip.channels.addChannel(s, CurveClip.getFactory(s));
+                        this.addChannel(s);
                         existing.add(s);
                     }
 
@@ -222,6 +222,18 @@ public class UICurveClip extends UIClip<CurveClip>
             this.keyframes.view.getGraph().clearSelection();
         });
         this.edit.keys().register(Keys.FORMS_EDIT, () -> this.edit.clickItself());
+    }
+
+    @SuppressWarnings("unchecked")
+    private void addChannel(String id)
+    {
+        KeyframeChannel<Object> channel = (KeyframeChannel<Object>) this.clip.channels.addChannel(id, CurveClip.getFactory(id));
+        Object start = SkyCurves.getStart(id);
+
+        if (start != null)
+        {
+            channel.insert(0F, start);
+        }
     }
 
     private void collectGroupSheets(UIKeyframeGroup group, List<UIKeyframeSheet> out)

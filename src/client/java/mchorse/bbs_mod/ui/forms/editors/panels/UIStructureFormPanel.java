@@ -2,6 +2,9 @@ package mchorse.bbs_mod.ui.forms.editors.panels;
 
 import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.structure.StructureManager;
+import mchorse.bbs_mod.forms.structure.StructureParts;
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIBiomePickerOverlay;
@@ -13,9 +16,13 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.colors.Color;
+
+import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * UIStructureFormPanel
@@ -25,6 +32,10 @@ import mchorse.bbs_mod.utils.colors.Color;
  */
 public class UIStructureFormPanel extends UIFormPanel<StructureForm>
 {
+    /** From how many blocks on it asks before separating them, and how many it separates at most. */
+    private static final int MANY_PARTS = 50;
+    private static final int MAX_PARTS = 200;
+
     public UIButton pickStructure;
     public UIButton reloadStructure;
     public UITextbox structure;
@@ -44,6 +55,9 @@ public class UIStructureFormPanel extends UIFormPanel<StructureForm>
     public UIToggle skyOcclusion;
     public UIToggle animateBlockEntities;
     public UIToggle renderEntities;
+
+    public UIButton separate;
+    public UIButton restore;
 
     public UITrackpad repeatX;
     public UITrackpad repeatY;
@@ -92,6 +106,11 @@ public class UIStructureFormPanel extends UIFormPanel<StructureForm>
         this.skyOcclusion = new UIToggle(UIKeys.FORMS_EDITORS_STRUCTURE_SKY_OCCLUSION, (t) -> this.form.skyOcclusion.set(t.getValue()));
         this.animateBlockEntities = new UIToggle(UIKeys.FORMS_EDITORS_STRUCTURE_ANIMATE_BLOCK_ENTITIES, (t) -> this.form.animateBlockEntities.set(t.getValue()));
         this.renderEntities = new UIToggle(UIKeys.FORMS_EDITORS_STRUCTURE_RENDER_ENTITIES, (t) -> this.form.renderEntities.set(t.getValue()));
+
+        /* Blocks that move as body parts */
+        this.separate = new UIButton(UIKeys.FORMS_EDITORS_STRUCTURE_SEPARATE, (b) -> this.openSeparate());
+        this.restore = new UIButton(UIKeys.FORMS_EDITORS_STRUCTURE_RESTORE, (b) -> this.openRestore());
+        this.separate.tooltip(UIKeys.FORMS_EDITORS_STRUCTURE_SEPARATE_TOOLTIP);
 
         /* Copies side by side */
         this.repeatX = new UITrackpad((v) -> this.form.repeatX.set(v.intValue())).limit(1, 64, true);
@@ -142,7 +161,9 @@ public class UIStructureFormPanel extends UIFormPanel<StructureForm>
             this.solidHitbox.marginTop(4),
             this.skyOcclusion.marginTop(4),
             this.animateBlockEntities.marginTop(4),
-            this.renderEntities.marginTop(4)
+            this.renderEntities.marginTop(4),
+            this.separate.marginTop(8),
+            this.restore.marginTop(4)
         );
 
         this.repeatSection = new UISection(
@@ -171,6 +192,61 @@ public class UIStructureFormPanel extends UIFormPanel<StructureForm>
             this.repeatSection.marginTop(4),
             this.slicingSection.marginTop(4)
         );
+    }
+
+    private void openSeparate()
+    {
+        List<StructureParts.Moving> blocks = StructureParts.find(this.form);
+
+        if (blocks.isEmpty())
+        {
+            this.getContext().notifyInfo(UIKeys.FORMS_EDITORS_STRUCTURE_SEPARATE_NONE);
+
+            return;
+        }
+
+        UIOverlay.addOverlay(this.getContext(), new UIStructurePartsOverlayPanel(blocks, this::separate), 0.5F, 0.7F);
+    }
+
+    private void separate(List<StructureParts.Moving> blocks)
+    {
+        if (blocks.size() > MAX_PARTS)
+        {
+            this.getContext().notifyError(UIKeys.FORMS_EDITORS_STRUCTURE_SEPARATE_MAX.format(MAX_PARTS));
+        }
+        else if (blocks.size() >= MANY_PARTS)
+        {
+            this.confirm(UIKeys.FORMS_EDITORS_STRUCTURE_SEPARATE, UIKeys.FORMS_EDITORS_STRUCTURE_SEPARATE_MANY.format(blocks.size()), (form) -> StructureParts.separate(form, blocks));
+        }
+        else
+        {
+            this.edit((form) -> StructureParts.separate(form, blocks));
+        }
+    }
+
+    private void openRestore()
+    {
+        if (!this.form.hiddenBlocks.get().isEmpty())
+        {
+            this.confirm(UIKeys.FORMS_EDITORS_STRUCTURE_RESTORE, UIKeys.FORMS_EDITORS_STRUCTURE_RESTORE_CONFIRM, StructureParts::restore);
+        }
+    }
+
+    private void confirm(IKey title, IKey message, Consumer<StructureForm> callback)
+    {
+        UIOverlay.addOverlay(this.getContext(), new UIConfirmOverlayPanel(title, message, (confirmed) ->
+        {
+            if (confirmed)
+            {
+                this.edit(callback);
+            }
+        }));
+    }
+
+    private void edit(Consumer<StructureForm> callback)
+    {
+        BaseValue.edit(this.form, callback);
+        this.editor.editor.refreshFormList();
     }
 
     private void openStructurePicker()

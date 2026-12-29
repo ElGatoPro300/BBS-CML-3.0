@@ -32,6 +32,8 @@ public class StructureForm extends Form
 
     public final ValueInt paletteIndex = new ValueInt("palette_index", 0, 0, 256);
     public final ValueString blockOverrides = new ValueString("block_overrides", "");
+    /** The blocks that are not drawn, because they are body parts (see {@code StructureHidden}). */
+    public final ValueString hiddenBlocks = new ValueString("hidden_blocks", "");
     public final ValueBoolean skyOcclusion = new ValueBoolean("sky_occlusion", false);
     public final ValueBoolean animateBlockEntities = new ValueBoolean("animate_block_entities", true);
     public final ValueBoolean renderEntities = new ValueBoolean("render_entities", false);
@@ -73,6 +75,9 @@ public class StructureForm extends Form
 
         this.blockOverrides.invisible();
         this.add(this.blockOverrides);
+
+        this.hiddenBlocks.invisible();
+        this.add(this.hiddenBlocks);
 
         this.skyOcclusion.invisible();
         this.add(this.skyOcclusion);

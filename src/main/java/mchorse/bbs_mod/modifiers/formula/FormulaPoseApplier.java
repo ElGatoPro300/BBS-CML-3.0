@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.formula;
 
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.effects.PoseTarget;
+import mchorse.bbs_mod.modifiers.formula.FormulaMath.Values;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierComponentMaskWeights;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
@@ -33,7 +34,7 @@ public final class FormulaPoseApplier
     {
     }
 
-    public static void apply(FormulaModifier modifier, Operation operation, PoseTarget target, ModifierEnv env)
+    public static void apply(AxisModifier modifier, Operation operation, PoseTarget target, ModifierEnv env)
     {
         /* The replay pose bindings go first and are independent of the Form and Limb scopes, as the Shake's */
         FormulaBindingApplier.applyPose(modifier, operation, target.pose(), target.positionPath(), env);
@@ -46,7 +47,7 @@ public final class FormulaPoseApplier
         }
 
         /* Once per target: the variables of the tick and the instance, and the formula (or the two around the tick) */
-        FormulaEvaluation evaluation = modifier.evaluation(env);
+        Values evaluation = modifier.evaluation(env);
         ToDoubleFunction<String> mask = ModifierComponentMaskWeights.resolver(
             env.keyContext(), env.maps(), modifier.instanceId.get(), env.tick(), modifier.componentMask, defaults(modifier)
         );
@@ -66,7 +67,7 @@ public final class FormulaPoseApplier
      * One target: Math scales the value (an amplitude, as the Shake scales its sample), Replace scales the weight of each component
      * (the mix between the base and the value).
      */
-    static void operate(Operation operation, Transform transform, ToDoubleFunction<String> mask, FormulaEvaluation evaluation, float strength)
+    static void operate(Operation operation, Transform transform, ToDoubleFunction<String> mask, Values evaluation, float strength)
     {
         if (operation == Operation.ADD)
         {
@@ -78,7 +79,7 @@ public final class FormulaPoseApplier
         }
     }
 
-    private static List<String> defaults(FormulaModifier modifier)
+    private static List<String> defaults(AxisModifier modifier)
     {
         IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
 

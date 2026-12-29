@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film.converter.io.mineimator;
 
-import mchorse.bbs_mod.audio.Wave;
+import mchorse.bbs_mod.audio.Loudness;
+import mchorse.bbs_mod.audio.SoundBand;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorKeyframe;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorLoudness;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProject;
@@ -13,14 +14,9 @@ import java.util.Map;
 /** Measures the sounds of a project for the objects that move with them. */
 final class MineimatorVisualizer implements MineimatorLoudness
 {
-    private static final int LEVELS = 60;
-    /** The seconds it takes to follow a sound with all of the smoothing. */
-    private static final double SLOWEST = 0.25D;
-
     private final MineimatorProject project;
     private final MineimatorSounds sounds;
-    /** The energy of each part of a second of a sound; the loudest one is 1. */
-    private final Map<MineimatorSounds.Sound, double[]> energies = new HashMap<>();
+    private final Map<MineimatorSounds.Sound, Loudness> measured = new HashMap<>();
 
     MineimatorVisualizer(MineimatorProject project, MineimatorSounds sounds)
     {
@@ -58,54 +54,8 @@ final class MineimatorVisualizer implements MineimatorLoudness
 
         double at = (start / MineimatorSounds.getNumber(audio, last, MineimatorValue.SOUND_PITCH) + passed) % sound.seconds();
 
-        return this.measure(sound, at, smoothing) * Math.min(1D, MineimatorSounds.getNumber(audio, last, MineimatorValue.SOUND_VOLUME));
-    }
+        Loudness loudness = this.measured.computeIfAbsent(sound, (key) -> Loudness.create(this.sounds.read(key)));
 
-    private double measure(MineimatorSounds.Sound sound, double at, double smoothing)
-    {
-        double[] levels = this.energies.computeIfAbsent(sound, (key) -> read(this.sounds.read(key)));
-        int end = Math.min(levels.length, (int) (at * LEVELS) + 1);
-        int start = Math.max(0, end - Math.max(1, (int) Math.round(smoothing * SLOWEST * LEVELS)));
-        double energy = 0D;
-
-        for (int i = start; i < end; i++)
-        {
-            energy += levels[i];
-        }
-
-        return end <= start ? 0D : Math.sqrt(energy / (end - start));
-    }
-
-    private static double[] read(Wave wave)
-    {
-        if (wave == null)
-        {
-            return new double[0];
-        }
-
-        Wave samples = wave.getBytesPerSample() == 2 ? wave : wave.convertTo16();
-        int count = samples.data.length / 2;
-        int size = Math.max(1, samples.sampleRate * samples.numChannels / LEVELS);
-        double[] energies = new double[(count + size - 1) / size];
-        double most = 0D;
-
-        for (int i = 0; i < count; i++)
-        {
-            double sample = (short) (samples.data[i * 2] & 0xFF | samples.data[i * 2 + 1] << 8) / 32768D;
-
-            energies[i / size] += sample * sample / size;
-        }
-
-        for (double energy : energies)
-        {
-            most = Math.max(most, energy);
-        }
-
-        for (int i = 0; most > 0D && i < energies.length; i++)
-        {
-            energies[i] /= most;
-        }
-
-        return energies;
+        return loudness.get(SoundBand.ALL, at, smoothing) * Math.min(1D, MineimatorSounds.getNumber(audio, last, MineimatorValue.SOUND_VOLUME));
     }
 }

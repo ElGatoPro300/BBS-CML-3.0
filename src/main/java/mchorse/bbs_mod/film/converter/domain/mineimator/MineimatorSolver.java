@@ -195,7 +195,7 @@ final class MineimatorSolver
             }
 
             position.add(MineimatorModifiers.shakePoint(node, this.seconds));
-            points.add(MineimatorPath.createPoint(position, node.get(MineimatorValue.PATH_POINT_ANGLE), node.get(MineimatorValue.PATH_POINT_SCALE)));
+            points.add(MineimatorPath.createPoint(position.x, position.y, position.z, node.get(MineimatorValue.PATH_POINT_ANGLE), node.get(MineimatorValue.PATH_POINT_SCALE)));
         }
 
         path.path = MineimatorPath.create(path.timeline.data(), points.toArray(new float[0][]), path.path);

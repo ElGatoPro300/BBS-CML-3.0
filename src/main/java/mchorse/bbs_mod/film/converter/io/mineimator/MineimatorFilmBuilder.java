@@ -8,6 +8,7 @@ import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProject;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorRecording;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorScene;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorSkeleton;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorValue;
 import mchorse.bbs_mod.film.groups.GroupPaths;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
@@ -31,6 +32,7 @@ import com.google.gson.JsonObject;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +48,8 @@ public final class MineimatorFilmBuilder
     /** More than an hour at 24 frames for each second. */
     private static final int MAX_FRAMES = 100000;
     private static final double NORMALS = 0.01D;
+    /** The colors of the markers of Mine-imator, a bit less bright than with its dark theme. */
+    private static final int[] MARKERS = {0xff6059, 0xff9040, 0xf0d84a, 0x74de58, 0x3fd97c, 0x3dd4c5, 0x86acff, 0xcf87f5, 0xff86b8};
     private static final String FOLDER = "folder";
     private static final Set<String> MODELS = Set.of("char", "spblock", "model", "bodypart");
     /** What only holds or moves other objects. */
@@ -59,6 +63,7 @@ public final class MineimatorFilmBuilder
     private final Vector3d origin;
     private final Film film = new Film();
     private final Map<MineimatorNode, MineimatorHost> hosts = new LinkedHashMap<>();
+    private final Map<MineimatorHost, Replay> replays = new HashMap<>();
     /** The path of the group of each folder. */
     private final Map<MineimatorNode, String> groups = new HashMap<>();
 
@@ -92,6 +97,12 @@ public final class MineimatorFilmBuilder
         this.scene.update(0);
         this.createHosts();
 
+        for (MineimatorHost host : this.hosts.values())
+        {
+            host.follower = MineimatorFollower.create(host, this.hosts);
+            host.beat = host.follower == null ? MineimatorBeat.create(host, sounds::getOnly) : null;
+        }
+
         for (int frame = 0; frame <= last; frame++)
         {
             this.scene.update(frame);
@@ -104,6 +115,9 @@ public final class MineimatorFilmBuilder
             }
         }
 
+        this.hosts.values().forEach(MineimatorHost::choose);
+        this.hosts.values().forEach(MineimatorHost::wrap);
+
         for (MineimatorHost host : this.hosts.values())
         {
             if (host.holder == null)
@@ -112,7 +126,16 @@ public final class MineimatorFilmBuilder
             }
         }
 
+        for (MineimatorHost host : this.hosts.values())
+        {
+            if (host.follower != null)
+            {
+                host.follower.write(this.film, this.project, this.replays, this.origin);
+            }
+        }
+
         this.createGround();
+        this.createMarkers();
 
         cameras.write(this.film, this.origin);
         sky.write(this.film);
@@ -121,6 +144,27 @@ public final class MineimatorFilmBuilder
         this.reportLosses();
 
         return this.film;
+    }
+
+    private void createMarkers()
+    {
+        for (MineimatorProject.Marker marker : this.project.markers())
+        {
+            this.film.markers.addMarker(Math.max(0, Math.round(this.project.toTick(marker.frame()))), marker.name(), MARKERS[Math.floorMod(marker.color(), MARKERS.length)]);
+        }
+    }
+
+    /** The paths that something follows. */
+    private Set<MineimatorNode> findPaths()
+    {
+        Set<MineimatorNode> paths = new HashSet<>();
+
+        for (MineimatorNode node : this.scene.getNodes())
+        {
+            paths.add(node.getConstantTarget(MineimatorValue.PATH_OBJ));
+        }
+
+        return paths;
     }
 
     private void reportLosses()
@@ -148,6 +192,11 @@ public final class MineimatorFilmBuilder
                     this.report.addFeature(MineimatorFeature.PATH_SHAPE, this.getName(node));
                 }
 
+                if (MineimatorLights.isLight(node) && this.props.isPartial(node))
+                {
+                    this.report.addFeature(MineimatorFeature.LIGHT_PATTERN, this.getName(node));
+                }
+
                 if (MineimatorSpawners.isSpawner(node) && this.props.isPartial(node))
                 {
                     this.report.addFeature(MineimatorFeature.PARTICLES, this.getName(node));
@@ -170,9 +219,11 @@ public final class MineimatorFilmBuilder
             }
         }
 
+        Set<MineimatorNode> paths = this.findPaths();
+
         for (MineimatorNode node : this.scene.getNodes())
         {
-            if (node.getOwner() != null || HOLDERS.contains(node.timeline.type()) && !node.isTube() || this.props.isEmpty(node))
+            if (node.getOwner() != null || HOLDERS.contains(node.timeline.type()) && !node.isTube() && !(paths.contains(node) && node.timeline.is("path")) || this.props.isEmpty(node))
             {
                 continue;
             }
@@ -181,12 +232,19 @@ public final class MineimatorFilmBuilder
 
             if (host == null)
             {
+                /* One that shows nothing is not missed */
+                if (node.timeline.is("path") && !node.isTube())
+                {
+                    continue;
+                }
+
                 this.report.add(MODELS.contains(node.timeline.type()) ? MineimatorReport.Reason.MODEL : MineimatorReport.Reason.OBJECT, this.getName(node));
 
                 continue;
             }
 
             this.hosts.put(node, host);
+            host.curve = host.tracks.stream().filter(MineimatorCurve.class::isInstance).map(MineimatorCurve.class::cast).findFirst().orElse(null);
 
             if (host.holder != null)
             {
@@ -285,11 +343,12 @@ public final class MineimatorFilmBuilder
         String group = folder == null ? "" : this.createGroup(folder);
         Replay replay = this.film.replays.addReplay();
 
+        this.replays.put(host, replay);
         replay.group.set(group);
         replay.label.set(this.getName(host.node));
         /* Nothing in a project has a round shadow */
         replay.shadow.set(false);
-        replay.form.set(host.form);
+        replay.form.set(host.getOuterForm());
         replay.keyframes.x.insert(0F, this.origin.x + host.start.x);
         replay.keyframes.y.insert(0F, this.origin.y + host.start.y);
         replay.keyframes.z.insert(0F, this.origin.z + host.start.z);
@@ -374,7 +433,26 @@ public final class MineimatorFilmBuilder
             part.hole.set(host.isHole());
         }
 
-        this.write(replay, form.transform, host.place, MineimatorTracks::createTransform);
+        if (host.isWrapped())
+        {
+            this.write(replay, host.getOuterForm().transform, host.getPlaces().getAround(), MineimatorTracks::createTransform);
+            this.write(replay, form.transform, host.getPlaces().getInside(), MineimatorTracks::createTransform);
+        }
+        else
+        {
+            this.write(replay, form.transform, host.getPlaces().getWhole(), MineimatorTracks::createTransform);
+        }
+
+        if (host.follower != null && host.follower.getProgress() != null)
+        {
+            this.write(replay, host.getOuterForm().pathProgress, host.follower.getProgress(), (value) -> (float) value[0]);
+        }
+
+        if (host.beat != null)
+        {
+            host.beat.write(host.getOuterForm());
+        }
+
         this.write(replay, form.visible, host.visible, (value) -> value[0] > 0D);
 
         if (!light && form.get("color") instanceof ValueColor color)
@@ -401,7 +479,7 @@ public final class MineimatorFilmBuilder
             host.colors.write(replay, form);
         }
 
-        if (!host.straight || host.skeleton != null && !host.skeleton.isStraight())
+        if (host.isApproximate())
         {
             this.report.add(MineimatorReport.Reason.SKEWED, this.getName(host.node));
         }

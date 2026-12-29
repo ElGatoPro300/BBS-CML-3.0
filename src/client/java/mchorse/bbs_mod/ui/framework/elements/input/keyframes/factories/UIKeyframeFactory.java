@@ -4,6 +4,7 @@ import mchorse.bbs_mod.camera.clips.hud.BossBarContent;
 import mchorse.bbs_mod.camera.clips.hud.HudProperty;
 import mchorse.bbs_mod.camera.clips.modifiers.TrackerClip;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
+import mchorse.bbs_mod.film.replays.FormProperties;
 import mchorse.bbs_mod.film.replays.pov.PovHandTracks;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.Keys;
@@ -16,7 +17,6 @@ import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragEndEvent;
 import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragStartEvent;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
-import mchorse.bbs_mod.film.replays.FormProperties;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.IUIKeyframeGraph;
@@ -57,6 +57,7 @@ public abstract class UIKeyframeFactory <T> extends UIElement
     public static void setup()
     {
         register(KeyframeFactories.ANCHOR, UIAnchorKeyframeFactory::new);
+        register(KeyframeFactories.ACTOR_LINK, UIActorLinkKeyframeFactory::new);
         register(KeyframeFactories.MOUNT_LINK, UIMountLinkKeyframeFactory::new);
         register(KeyframeFactories.BOOLEAN, UIBooleanKeyframeFactory::new);
         register(KeyframeFactories.COLOR, UIColorKeyframeFactory::new);
@@ -88,9 +89,11 @@ public abstract class UIKeyframeFactory <T> extends UIElement
         register(KeyframeFactories.SHAPE_KEYS, UIShapeKeysKeyframeFactory::new);
         register(KeyframeFactories.PARTICLE_SETTINGS, UIParticleSettingsKeyframeFactory::new);
         register(KeyframeFactories.IK, UIIKKeyframeFactory::new);
+        register(KeyframeFactories.IK_REACH, UIIKReachKeyframeFactory::new);
         register(KeyframeFactories.PHYSICS, UIPhysicsKeyframeFactory::new);
         register(KeyframeFactories.BONE_CONSTRAINTS, UIBoneConstraintsKeyframeFactory::new);
         register(KeyframeFactories.WIND, UIWindKeyframeFactory::new);
+        register(KeyframeFactories.PATH_POINTS, UIPathPointsKeyframeFactory::new);
         register(KeyframeFactories.FRAMEBUFFER_RESOLUTION, UIFramebufferResolutionKeyframeFactory::new);
         register(KeyframeFactories.FRAMEBUFFER_VIEW_EXTENT, UIFramebufferViewExtentKeyframeFactory::new);
 

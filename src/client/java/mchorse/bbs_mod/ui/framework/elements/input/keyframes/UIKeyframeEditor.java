@@ -6,9 +6,11 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.replays.PerLimbService;
+import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIKeyframeFactory;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPathPointsKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPoseKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPoseTransformKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UITransformKeyframeFactory;
@@ -449,6 +451,11 @@ public class UIKeyframeEditor extends UIElement
                 }
             }
         }
+        else if (editor instanceof UIPathPointsKeyframeFactory path)
+        {
+            bone = StringUtils.combinePaths(path.getFormPath(), PathForm.POINT + path.points.getIndex());
+            space = path.points.transform.getSpace();
+        }
 
         if (bone != null)
         {
@@ -473,6 +480,10 @@ public class UIKeyframeEditor extends UIElement
         else if (editor instanceof UIPoseTransformKeyframeFactory poseTransform)
         {
             return poseTransform.transform.getSpace();
+        }
+        else if (editor instanceof UIPathPointsKeyframeFactory path)
+        {
+            return path.points.transform.getSpace();
         }
 
         return TransformSpace.LOCAL;

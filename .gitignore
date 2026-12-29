@@ -66,6 +66,7 @@ translation_workspace/
 .video_*/
 *.pyc
 __pycache__/
+tools/target/
 
 # Agy prompts
 agy-prompts/*

@@ -26,6 +26,7 @@ import mchorse.bbs_mod.forms.structure.StructureColor;
 import mchorse.bbs_mod.forms.structure.StructureDecorEntities;
 import mchorse.bbs_mod.forms.structure.StructureFilter;
 import mchorse.bbs_mod.forms.structure.StructureGpuBuffer;
+import mchorse.bbs_mod.forms.structure.StructureHidden;
 import mchorse.bbs_mod.forms.structure.StructureManager;
 import mchorse.bbs_mod.forms.structure.StructureMatter;
 import mchorse.bbs_mod.forms.structure.StructureRenderData;
@@ -80,6 +81,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
     private int lastPaletteIndex;
     private BlockGridLayout lastCopies;
     private String lastBlockOverrides = "";
+    private String lastHiddenBlocks = "";
     private boolean lastSkyOcclusion;
     private boolean lastCapCutFaces;
     private StructureFilter.DiscreteKey lastCapKey;
@@ -115,6 +117,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         boolean renderFluid = this.form.renderFluid.get();
         int paletteIndex = this.form.paletteIndex.get();
         String overrides = this.form.blockOverrides.get();
+        String hidden = this.form.hiddenBlocks.get();
         boolean skyOcclusion = this.form.skyOcclusion.get();
 
         if (generation != this.lastGeneration || !Objects.equals(structure, this.lastStructure))
@@ -138,14 +141,16 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         boolean variantChanged = this.data == null
             || !copies.equals(this.lastCopies)
             || paletteIndex != this.lastPaletteIndex
-            || !Objects.equals(overrides, this.lastBlockOverrides);
+            || !Objects.equals(overrides, this.lastBlockOverrides)
+            || !Objects.equals(hidden, this.lastHiddenBlocks);
 
         if (variantChanged)
         {
             this.lastPaletteIndex = paletteIndex;
             this.lastBlockOverrides = overrides;
+            this.lastHiddenBlocks = hidden;
             this.lastCopies = copies;
-            this.data = this.baseData.withVariant(paletteIndex, overrides).repeated(copies);
+            this.data = this.baseData.withVariant(paletteIndex, overrides).repeated(copies).without(StructureHidden.parse(hidden));
             this.world = null;
             this.bakeWorld = null;
             this.baked = null;

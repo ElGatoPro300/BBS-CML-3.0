@@ -21,8 +21,10 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /** The sounds of a project as audio clips. Each keyframe of the object plays one from start to end, whatever comes after it. */
 final class MineimatorSounds
@@ -123,6 +125,44 @@ final class MineimatorSounds
     static double getNumber(MineimatorTimeline timeline, MineimatorKeyframe keyframe, MineimatorValue value)
     {
         return timeline.get(keyframe, value) instanceof Number number ? number.doubleValue() : value.fallback;
+    }
+
+    /** The file that an object plays, or {@code null} when it plays more than one or it is also of another object. */
+    Link getOnly(MineimatorTimeline timeline)
+    {
+        Set<Link> own = this.getLinks(timeline);
+
+        if (own.size() != 1 || timeline.hidden())
+        {
+            return null;
+        }
+
+        for (MineimatorTimeline other : this.project.timelines())
+        {
+            if (other != timeline && other.is("audio") && !other.hidden() && this.getLinks(other).containsAll(own))
+            {
+                return null;
+            }
+        }
+
+        return own.iterator().next();
+    }
+
+    private Set<Link> getLinks(MineimatorTimeline timeline)
+    {
+        Set<Link> links = new HashSet<>();
+
+        for (MineimatorKeyframe keyframe : timeline.keyframes())
+        {
+            Sound sound = this.get(timeline, keyframe);
+
+            if (sound != null)
+            {
+                links.add(sound.link);
+            }
+        }
+
+        return links;
     }
 
     /** What a keyframe plays, or {@code null}. */

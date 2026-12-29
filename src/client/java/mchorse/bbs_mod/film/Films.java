@@ -101,7 +101,7 @@ public class Films
 
         if (withCamera && !film.hasFirstPerson())
         {
-            PlayCameraController controller = new PlayCameraController(film.camera);
+            PlayCameraController controller = new PlayCameraController(film.camera, () -> filmController.paused);
 
             controller.getContext().entities.putAll(filmController.getEntities());
             controller.getContext().history = new FilmActorHistory(filmController);

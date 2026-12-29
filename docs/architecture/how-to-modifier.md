@@ -483,6 +483,7 @@ Use as **starting labels**; revise when implementation proves otherwise.
 | Translate / Rotate / Scale | S–M | Scale semantics (add vs multiply) still open |
 | Shake | S–M | Procedural noise; component mask |
 | Math / Replace | M (implemented) | One formula (one to three values, x y z) added to or replacing the base values; see [math-replace-modifiers-blueprint.md](math-replace-modifiers-blueprint.md) |
+| Sound | M (implemented) | Adds how loud the film sounds, for each axis; shares `AxisModifier` with Math and Replace. The loudness comes from the film variables of `ModifierEnv` |
 | Sequencer / Stepped | M | Parser context + keyframe channels |
 | Remapper | M | Curve UI; inspired by camera Remapper clip (that clip remaps **time**, not values: the modifier that sets values is Replace) |
 | Outline | L | RENDER compositing |

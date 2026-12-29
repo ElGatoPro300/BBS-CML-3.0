@@ -85,6 +85,11 @@ final class MineimatorProps
     /** Whether a spawner has something that the particles of this mod do not. */
     boolean isPartial(MineimatorNode node)
     {
+        if (MineimatorLights.isLight(node))
+        {
+            return this.lights.isPartial(node);
+        }
+
         JsonObject template = this.getTemplate(node);
 
         return template != null && MineimatorParticles.isPartial(MineimatorProjectReader.object(template, "particles"));
@@ -108,9 +113,9 @@ final class MineimatorProps
             return this.videos.create(node);
         }
 
-        if (node.isTube())
+        if (node.timeline.is("path"))
         {
-            return this.createTube(node);
+            return this.createPath(node);
         }
 
         JsonObject template = this.getTemplate(node);
@@ -167,7 +172,25 @@ final class MineimatorProps
         return prop;
     }
 
-    /** What a path shows along its curve. */
+    /** A path that something follows, or that shows a shape. */
+    private MineimatorProp createPath(MineimatorNode node)
+    {
+        MineimatorCurve curve = MineimatorCurve.create(node);
+
+        if (curve == null)
+        {
+            return node.isTube() ? this.createTube(node) : null;
+        }
+
+        return new MineimatorProp(curve.getForm(), new Vector3d(), List.of(curve, this.createTubeTexture(node, curve.getForm().texture)));
+    }
+
+    private MineimatorChoice<Link> createTubeTexture(MineimatorNode node, ValueLink property)
+    {
+        return new MineimatorChoice<>(node, property, node::getTexture, (id) -> orWhite(this.assets.getTexture(id)));
+    }
+
+    /** What a path shows along its curve, as a model of how it is now. */
     private MineimatorProp createTube(MineimatorNode node)
     {
         ModelForm form = new ModelForm();
@@ -187,7 +210,7 @@ final class MineimatorProps
             return null;
         }
 
-        return new MineimatorProp(form, new Vector3d(), List.of(new MineimatorChoice<>(node, form.texture, node::getTexture, (id) -> orWhite(this.assets.getTexture(id)))));
+        return new MineimatorProp(form, new Vector3d(), List.of(this.createTubeTexture(node, form.texture)));
     }
 
     private MineimatorChoice<Link> createTexture(MineimatorNode node, ValueLink property, String own)

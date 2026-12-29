@@ -5,6 +5,8 @@ public final class MineimatorDaylight
 {
     private static final double DAY = 24000D;
     private static final int PHASES = 8;
+    /** How far under the horizon nothing is seen, as the height of the sun. */
+    private static final double FADE = 0.15D;
 
     private MineimatorDaylight()
     {}
@@ -43,6 +45,12 @@ public final class MineimatorDaylight
     private static double getSun(double time)
     {
         return (time * 2D + 0.5D - Math.cos(time * Math.PI) / 2D) / 3D;
+    }
+
+    /** How much of the sun is seen (0 to 1): under the horizon it fades. The moon is on the other side. */
+    public static double getOpacity(double degrees)
+    {
+        return Math.clamp(1D + Math.cos(Math.toRadians(degrees)) / FADE, 0D, 1D);
     }
 
     /** How many ticks later a time has a phase of the moon (0 is full). */
