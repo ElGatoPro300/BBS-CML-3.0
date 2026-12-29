@@ -9,6 +9,9 @@ public final class FrameWaiter
 {
     private static final long TIMEOUT_MS = 5000L;
 
+    /** The actors of a film are made again on a tick, and many frames can go by before it */
+    private static final long SETTLE_MS = 200L;
+
     private long frames;
 
     public void register()
@@ -26,9 +29,11 @@ public final class FrameWaiter
     public synchronized void await(int count) throws InterruptedException
     {
         long target = this.frames + count;
-        long end = System.currentTimeMillis() + TIMEOUT_MS;
+        long start = System.currentTimeMillis();
+        long end = start + TIMEOUT_MS;
+        long settled = start + SETTLE_MS;
 
-        while (this.frames < target)
+        while (this.frames < target || System.currentTimeMillis() < settled)
         {
             long left = end - System.currentTimeMillis();
 

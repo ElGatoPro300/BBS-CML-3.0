@@ -104,6 +104,17 @@ public final class DocumentTools
 
         DocumentEditorApi.write(kind, DataPatch.apply(DocumentEditorApi.read(kind), patch));
 
+        if (kind == Kind.MODELS)
+        {
+            /* A model keeps any key, so a wrong name would look as if it had worked */
+            List<String> unknown = patch.keySet().stream().filter((key) -> DocumentEditorApi.getModelSettings().get(key) == null).toList();
+
+            if (!unknown.isEmpty())
+            {
+                return "Done, but these are not in the list of settings and may do nothing: " + String.join(", ", unknown) + ". Read the document with all to see the list";
+            }
+        }
+
         return DataPatch.isApplied(DataJson.toJson(DocumentEditorApi.read(kind)), patch) ? "Done"
             : "Done, but some of the data was not taken as it was given: read the document to see what it has now";
     }

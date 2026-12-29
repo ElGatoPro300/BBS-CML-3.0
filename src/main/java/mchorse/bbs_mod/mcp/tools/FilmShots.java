@@ -5,6 +5,7 @@ import mchorse.bbs_mod.camera.clips.overwrite.KeyframeClip;
 import mchorse.bbs_mod.camera.data.Angle;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
@@ -47,7 +48,7 @@ public final class FilmShots
             .number("degrees", "How much an orbit turns, 360 by default; negative turns the other way")
             .string("easing", "Interpolation of bbs_catalog for the whole movement of dolly and orbit, linear by default")
             .number("fov", "Field of view in degrees, 70 by default")
-            .integer("layer", "Layer of the clip; the first free one when left out", 0L, 1000L);
+            .integer("layer", "Layer of the clip; when left out, one above the clips of that moment, so that the shot is what is seen", 0L, 1000L);
     }
 
     /** @return the index of the new clip of the camera */
@@ -63,7 +64,7 @@ public final class FilmShots
             throw new McpToolException("Unknown interpolation " + arguments.get("easing").getAsString());
         }
 
-        KeyframeClip clip = (KeyframeClip) FilmEdits.addClip(film.camera, "bbs:keyframe", tick, duration, McpArguments.getInt(arguments, "layer", -1), null);
+        KeyframeClip clip = (KeyframeClip) FilmEdits.addClip(film.camera, "bbs:keyframe", tick, duration, McpArguments.getInt(arguments, "layer", getTopLayer(film, tick, duration)), null);
         double lastYaw = Double.NaN;
 
         int step = Math.max(1, Math.min(MAX_STEP, duration / KEYFRAMES));
@@ -94,6 +95,22 @@ public final class FilmShots
         insert(clip.fov, 0, McpArguments.getFloat(arguments, "fov", 70F));
 
         return film.camera.getIndex(clip);
+    }
+
+    /** Upper clips are the ones that are seen, and a new film already has one that is not at the bottom */
+    private static int getTopLayer(Film film, int tick, int duration)
+    {
+        int layer = 0;
+
+        for (Clip clip : film.camera.get())
+        {
+            if (clip.tick.get() < tick + duration && clip.tick.get() + clip.duration.get() > tick)
+            {
+                layer = Math.max(layer, clip.layer.get() + 1);
+            }
+        }
+
+        return layer;
     }
 
     private static Vector3d getCamera(Film film, JsonObject arguments, String kind, int tick, double progress, Vector3d target)

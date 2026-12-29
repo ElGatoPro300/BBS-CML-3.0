@@ -41,6 +41,8 @@ public class FilmEditorException extends RuntimeException
         READ_ONLY,
         /** A take or a video export is running */
         BUSY,
+        /** Something is missing in the settings, such as FFmpeg for the videos */
+        NOT_SET_UP,
         /** Another addon owns the open document */
         DELEGATED,
         /** The open film changed while the edit was being made */

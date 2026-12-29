@@ -7,6 +7,7 @@ import mchorse.bbs_mod.utils.StringUtils;
 
 import com.google.gson.JsonObject;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Base64;
@@ -28,20 +29,24 @@ public final class AssetTools
         registerConfirmed(registry, "asset_write", "Writes a file of the assets folder, new or not. The user accepts it in the game, and a replaced file is kept apart.",
             createPath().optional().string("text", "Content of a text file").string("base64", "Content of any other file"), (arguments) ->
         {
+            createFolder().check(getPath(arguments));
+            getContent(arguments);
+        }, (arguments) ->
+        {
             createFolder().write(getPath(arguments), getContent(arguments));
 
             return McpToolResult.text("Written");
         });
 
         registerConfirmed(registry, "asset_import", "Copies a file of the computer into the assets folder. The user accepts it in the game, and a replaced file is kept apart.",
-            createPath().string("source", "Full path of the file, with the same extension"), (arguments) ->
+            createPath().string("source", "Full path of the file, with the same extension"), (arguments) -> createFolder().check(getPath(arguments)), (arguments) ->
         {
             createFolder().copyFrom(arguments.get("source").getAsString(), getPath(arguments));
 
             return McpToolResult.text("Imported");
         });
 
-        registerConfirmed(registry, "asset_remove", "Takes a file out of the assets folder, once the user accepts it in the game. The file is kept apart.", createPath(), (arguments) ->
+        registerConfirmed(registry, "asset_remove", "Takes a file out of the assets folder, once the user accepts it in the game. The file is kept apart.", createPath(), (arguments) -> createFolder().requireFile(getPath(arguments)), (arguments) ->
         {
             createFolder().remove(getPath(arguments));
 
@@ -49,14 +54,14 @@ public final class AssetTools
         });
 
         registerConfirmed(registry, "film_rename", "Renames a film or moves it to another folder, once the user accepts it in the game.",
-            new JsonSchemaBuilder().string("film", "Id of the film").string("to", "New id; / makes folders"), (arguments) ->
+            new JsonSchemaBuilder().string("film", "Id of the film").string("to", "New id; / makes folders"), (arguments) -> {}, (arguments) ->
         {
             ClientThreadCall.await(() -> FilmEditorApi.renameFilm(arguments.get("film").getAsString(), arguments.get("to").getAsString()));
 
             return McpToolResult.text("Renamed");
         });
 
-        registerConfirmed(registry, "film_delete", "Deletes a film, once the user accepts it in the game.", new JsonSchemaBuilder().string("film", "Id of the film"), (arguments) ->
+        registerConfirmed(registry, "film_delete", "Deletes a film, once the user accepts it in the game.", new JsonSchemaBuilder().string("film", "Id of the film"), (arguments) -> {}, (arguments) ->
         {
             ClientThreadCall.await(() -> FilmEditorApi.deleteFilm(arguments.get("film").getAsString()));
 
@@ -64,9 +69,22 @@ public final class AssetTools
         });
     }
 
-    private static void registerConfirmed(McpToolRegistry registry, String name, String description, JsonSchemaBuilder schema, McpTool.Handler handler)
+    /** @param check refuses what could not be done anyway, so that the user is not asked about it */
+    private static void registerConfirmed(McpToolRegistry registry, String name, String description, JsonSchemaBuilder schema, Check check, McpTool.Handler handler)
     {
-        registry.register(new McpTool(name, description, McpPermission.FILES, schema.build(), (arguments) -> true, handler));
+        registry.register(new McpTool(name, description, McpPermission.FILES, schema.build(), (arguments) ->
+        {
+            try
+            {
+                check.run(arguments);
+            }
+            catch (IOException exception)
+            {
+                throw new McpToolException("The path cannot be used: " + exception.getMessage(), exception);
+            }
+
+            return true;
+        }, handler));
     }
 
     private static JsonSchemaBuilder createPath()
@@ -124,4 +142,10 @@ public final class AssetTools
 
     private AssetTools()
     {}
+
+    @FunctionalInterface
+    private interface Check
+    {
+        void run(JsonObject arguments) throws IOException;
+    }
 }

@@ -130,6 +130,12 @@ public final class AssetFolder
         this.keep(path, this.requireFile(path));
     }
 
+    /** Refuses a path that cannot be written, before anybody is asked about it. */
+    public void check(String path) throws IOException
+    {
+        this.resolve(path);
+    }
+
     /* Paths */
 
     private void put(String path, Writer writer) throws IOException
@@ -171,7 +177,7 @@ public final class AssetFolder
         Files.move(file, destination, StandardCopyOption.REPLACE_EXISTING);
     }
 
-    private Path requireFile(String path) throws IOException
+    public Path requireFile(String path) throws IOException
     {
         Path file = this.resolve(path);
 

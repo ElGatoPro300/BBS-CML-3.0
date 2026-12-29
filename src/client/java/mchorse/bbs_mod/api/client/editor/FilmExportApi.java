@@ -44,7 +44,7 @@ public final class FilmExportApi
 
         if (!FFMpegUtils.checkFFMPEG())
         {
-            throw new IllegalStateException("FFmpeg is not set up in the video settings");
+            throw new FilmEditorException(Reason.NOT_SET_UP, "FFmpeg does not run with the path of the video settings: the user has to fix it there");
         }
 
         if (panel.isRunning())
