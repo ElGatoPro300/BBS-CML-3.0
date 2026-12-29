@@ -37,6 +37,9 @@ Reading is always allowed. The rest is up to the permissions of the same section
 | Exporting | Off | Record the open film as a video |
 | Commands | Off | Run Minecraft commands with your permissions. **Each one is confirmed** |
 
+- **Accept files automatically** and **Accept commands automatically** skip these confirmations. Both are off. With them
+  a program can delete films or change the world without asking you, so turn them on only for one that you trust, and
+  off again when it is done.
 - A confirmation opens a window in BBS with all that the program asks for. Only its button accepts. Closing it, or
   50 seconds without an answer, is a no.
 - An icon in the menu bar shows that a program is using BBS now. Press it to see the latest calls.

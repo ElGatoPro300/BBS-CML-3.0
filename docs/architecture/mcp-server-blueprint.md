@@ -112,6 +112,7 @@ A local port that can edit is a real attack surface: any web page open in the br
 4. `Host` must be the local address and `Origin`, when present, must be allowed; otherwise 403.
 5. Permission groups: read, edit, files, export, world. New installs start with read and edit.
 6. **Confirmation in game** for deleting, overwriting a file and running commands. It cannot be answered through MCP.
+   The user can turn it off in the settings, for files and for commands apart; it is on by default.
 7. No tool can read or change the MCP settings, the token or the CDN token.
 8. File access stays inside the assets folder, with the real path checked (links included). Importing takes a file from
    outside only after a confirmation.

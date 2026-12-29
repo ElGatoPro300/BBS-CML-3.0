@@ -149,8 +149,10 @@ public class BBSSettings {
     public static ValueInt mcpPort;
     public static ValueBoolean mcpEdit;
     public static ValueBoolean mcpFiles;
+    public static ValueBoolean mcpFilesAuto;
     public static ValueBoolean mcpExport;
     public static ValueBoolean mcpWorld;
+    public static ValueBoolean mcpWorldAuto;
     public static ValueInt blockPickerDefaultMode;
     public static ValueInt structurePickerReach;
     public static ValueInt structurePickerReachExtended;
@@ -1196,8 +1198,10 @@ public class BBSSettings {
 		mcpPort = builder.getInt("port", 25585, 1024, 65535);
 		mcpEdit = builder.getBoolean("edit", true);
 		mcpFiles = builder.getBoolean("files", false);
+		mcpFilesAuto = builder.getBoolean("files_auto", false);
 		mcpExport = builder.getBoolean("export", false);
 		mcpWorld = builder.getBoolean("world", false);
+		mcpWorldAuto = builder.getBoolean("world_auto", false);
 
 		builder.category("developer");
 		devMode = builder.getBoolean("dev_mode", false);

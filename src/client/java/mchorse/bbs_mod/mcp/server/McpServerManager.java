@@ -19,6 +19,7 @@ import mchorse.bbs_mod.mcp.tools.FilmReadTools;
 import mchorse.bbs_mod.mcp.tools.FormTools;
 import mchorse.bbs_mod.mcp.tools.McpActivity;
 import mchorse.bbs_mod.mcp.tools.McpPermission;
+import mchorse.bbs_mod.mcp.tools.McpTool;
 import mchorse.bbs_mod.mcp.tools.McpToolRegistry;
 import mchorse.bbs_mod.mcp.tools.McpToolRunner;
 import mchorse.bbs_mod.mcp.tools.ModelBlockTools;
@@ -206,7 +207,7 @@ public final class McpServerManager
         try
         {
             McpToolRunner runner = new McpToolRunner(this.registry, this::createAccess,
-                new McpRateLimit(CALLS_PER_SECOND, System::nanoTime), this.confirmation, this.activity::add);
+                new McpRateLimit(CALLS_PER_SECOND, System::nanoTime), this::confirm, this.activity::add);
             McpServerInfo info = new McpServerInfo(BBSMod.MOD_ID, getVersion(), INSTRUCTIONS);
 
             this.server = new McpHttpServer(port, new McpRequestGuard(port, this.token), new McpDispatcher(info, runner));
@@ -260,6 +261,19 @@ public final class McpServerManager
 
             return false;
         }
+    }
+
+    /** Each permission has its own option to go without asking; what an addon confirms with another one is always asked. */
+    private boolean confirm(McpTool tool, JsonObject arguments) throws InterruptedException
+    {
+        boolean automatic = switch (tool.permission())
+        {
+            case FILES -> BBSSettings.mcpFilesAuto.get();
+            case WORLD -> BBSSettings.mcpWorldAuto.get();
+            default -> false;
+        };
+
+        return automatic || this.confirmation.ask(tool, arguments);
     }
 
     private McpAccess createAccess()
