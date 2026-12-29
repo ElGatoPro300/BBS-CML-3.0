@@ -186,7 +186,7 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
              * remove the rig's standing pivot height and keep the head at that origin. */
             float pivotHeight = root.getRestTranslation().y;
             float bodyYaw = MathHelper.lerpAngleDegrees(transition, target.getPrevBodyYaw(), target.getBodyYaw());
-            float yaw = state.sleepYaw() + bodyYaw + 180F;
+            float yaw = bodyYaw + 180F - state.sleepYaw();
             float headOffset = 28F * units - pivotHeight;
 
             transform.rotate.x += 90F * degrees;
