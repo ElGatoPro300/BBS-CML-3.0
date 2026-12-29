@@ -122,6 +122,22 @@ public final class FilmEditorApi
         return FilmDocuments.create(Objects.requireNonNull(id)).thenApply((film) -> null);
     }
 
+    /** Gives a film another id, which can put it in another folder. The open film stays open. */
+    public static CompletableFuture<Void> renameFilm(String id, String to)
+    {
+        requireThread();
+
+        return FilmDocuments.rename(Objects.requireNonNull(id), Objects.requireNonNull(to));
+    }
+
+    /** Deletes a film without asking the player, which is up to the addon. The open film is closed. */
+    public static CompletableFuture<Void> deleteFilm(String id)
+    {
+        requireThread();
+
+        return FilmDocuments.delete(Objects.requireNonNull(id));
+    }
+
     /** Saves the open film if it has changes. On a server it is sent, not confirmed. */
     public static void save()
     {

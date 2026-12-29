@@ -8,8 +8,10 @@ import mchorse.bbs_mod.mcp.security.McpAccess;
 import mchorse.bbs_mod.mcp.security.McpRateLimit;
 import mchorse.bbs_mod.mcp.security.McpRequestGuard;
 import mchorse.bbs_mod.mcp.security.McpToken;
+import mchorse.bbs_mod.mcp.tools.AssetTools;
 import mchorse.bbs_mod.mcp.tools.CatalogTools;
 import mchorse.bbs_mod.mcp.tools.DocumentTools;
+import mchorse.bbs_mod.mcp.tools.ExportTools;
 import mchorse.bbs_mod.mcp.tools.FilmEditTools;
 import mchorse.bbs_mod.mcp.tools.FilmReadTools;
 import mchorse.bbs_mod.mcp.tools.FormTools;
@@ -76,6 +78,8 @@ public final class McpServerManager
         FormTools.register(this.registry);
         ModelBlockTools.register(this.registry);
         DocumentTools.register(this.registry);
+        AssetTools.register(this.registry);
+        new ExportTools().register(this.registry);
 
         this.apply();
     }
