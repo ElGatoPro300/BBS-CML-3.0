@@ -660,6 +660,13 @@ public class BBSRendering
                 return getEntityTranslucentProgram();
             }
 
+            if (pipeline == RenderPipelines.ENTITY_CUTOUT)
+            {
+                GlProgram shader = IrisUtils.getProgram(pipeline);
+
+                return shader != null ? shader : getEntityTranslucentProgram();
+            }
+
             if (path.startsWith("pipeline/draw_position_color") || pipeline == RenderPipelines.GLINT)
             {
                 GlProgram shader = IrisUtils.getProgram(pipeline);
