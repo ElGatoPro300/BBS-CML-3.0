@@ -4,6 +4,7 @@ import mchorse.bbs_mod.api.client.editor.EditorCatalogApi;
 import mchorse.bbs_mod.api.client.editor.FilmEditorApi;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.mcp.server.ClientThreadCall;
+import mchorse.bbs_mod.mcp.server.McpLimitsGuard;
 
 import com.google.gson.JsonObject;
 
@@ -24,6 +25,8 @@ public final class AnimationTools
 
     private static JsonObject pose(JsonObject arguments)
     {
+        McpLimitsGuard.requireOpenFilm();
+
         AtomicInteger count = new AtomicInteger();
 
         FilmEditorApi.edit((film) ->
@@ -43,6 +46,8 @@ public final class AnimationTools
 
     private static JsonObject shoot(JsonObject arguments)
     {
+        McpLimitsGuard.requireOpenFilm();
+
         AtomicInteger index = new AtomicInteger();
 
         FilmEditorApi.edit((film) -> index.set(FilmShots.add(film, arguments)));

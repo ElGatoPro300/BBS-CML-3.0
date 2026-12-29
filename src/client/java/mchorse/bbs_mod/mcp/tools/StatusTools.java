@@ -5,6 +5,7 @@ import mchorse.bbs_mod.api.client.editor.ViewportCaptureApi;
 import mchorse.bbs_mod.mcp.security.McpAccess;
 import mchorse.bbs_mod.mcp.server.ClientThreadCall;
 import mchorse.bbs_mod.mcp.server.FrameWaiter;
+import mchorse.bbs_mod.mcp.server.McpLimitsGuard;
 import mchorse.bbs_mod.mcp.server.McpRulesFiles;
 
 import net.minecraft.SharedConstants;
@@ -84,7 +85,13 @@ public final class StatusTools
             status.add("film", open);
         }
 
+        JsonObject limits = McpLimitsGuard.describe();
         JsonObject rules = McpRulesFiles.describe();
+
+        if (limits != null)
+        {
+            status.add("limits", limits);
+        }
 
         if (rules != null)
         {

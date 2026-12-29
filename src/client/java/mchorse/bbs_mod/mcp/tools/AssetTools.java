@@ -3,6 +3,7 @@ package mchorse.bbs_mod.mcp.tools;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.api.client.editor.FilmEditorApi;
 import mchorse.bbs_mod.mcp.server.ClientThreadCall;
+import mchorse.bbs_mod.mcp.server.McpLimitsGuard;
 import mchorse.bbs_mod.utils.StringUtils;
 
 import com.google.gson.JsonObject;
@@ -29,7 +30,7 @@ public final class AssetTools
         registerConfirmed(registry, "asset_write", "Writes a file of the assets folder, new or not. The user accepts it in the game, and a replaced file is kept apart.",
             createPath().optional().string("text", "Content of a text file").string("base64", "Content of any other file"), (arguments) ->
         {
-            createFolder().check(getPath(arguments));
+            checkPath(arguments);
             getContent(arguments);
         }, (arguments) ->
         {
@@ -39,14 +40,18 @@ public final class AssetTools
         });
 
         registerConfirmed(registry, "asset_import", "Copies a file of the computer into the assets folder. The user accepts it in the game, and a replaced file is kept apart.",
-            createPath().string("source", "Full path of the file, with the same extension"), (arguments) -> createFolder().check(getPath(arguments)), (arguments) ->
+            createPath().string("source", "Full path of the file, with the same extension"), AssetTools::checkPath, (arguments) ->
         {
             createFolder().copyFrom(arguments.get("source").getAsString(), getPath(arguments));
 
             return McpToolResult.text("Imported");
         });
 
-        registerConfirmed(registry, "asset_remove", "Takes a file out of the assets folder, once the user accepts it in the game. The file is kept apart.", createPath(), (arguments) -> createFolder().requireFile(getPath(arguments)), (arguments) ->
+        registerConfirmed(registry, "asset_remove", "Takes a file out of the assets folder, once the user accepts it in the game. The file is kept apart.", createPath(), (arguments) ->
+        {
+            checkPath(arguments);
+            createFolder().requireFile(getPath(arguments));
+        }, (arguments) ->
         {
             createFolder().remove(getPath(arguments));
 
@@ -54,14 +59,18 @@ public final class AssetTools
         });
 
         registerConfirmed(registry, "film_rename", "Renames a film or moves it to another folder, once the user accepts it in the game.",
-            new JsonSchemaBuilder().string("film", "Id of the film").string("to", "New id; / makes folders"), (arguments) -> {}, (arguments) ->
+            new JsonSchemaBuilder().string("film", "Id of the film").string("to", "New id; / makes folders"), (arguments) ->
+        {
+            McpLimitsGuard.requireFilm(arguments.get("film").getAsString());
+            McpLimitsGuard.requireFilm(arguments.get("to").getAsString());
+        }, (arguments) ->
         {
             ClientThreadCall.await(() -> FilmEditorApi.renameFilm(arguments.get("film").getAsString(), arguments.get("to").getAsString()));
 
             return McpToolResult.text("Renamed");
         });
 
-        registerConfirmed(registry, "film_delete", "Deletes a film, once the user accepts it in the game.", new JsonSchemaBuilder().string("film", "Id of the film"), (arguments) -> {}, (arguments) ->
+        registerConfirmed(registry, "film_delete", "Deletes a film, once the user accepts it in the game.", new JsonSchemaBuilder().string("film", "Id of the film"), (arguments) -> McpLimitsGuard.requireFilm(arguments.get("film").getAsString()), (arguments) ->
         {
             ClientThreadCall.await(() -> FilmEditorApi.deleteFilm(arguments.get("film").getAsString()));
 
@@ -100,6 +109,13 @@ public final class AssetTools
 
             return removed.resolve(StringUtils.createTimestampFilename());
         });
+    }
+
+    /** The limits are looked at after the path, which can no longer lead to another folder */
+    private static void checkPath(JsonObject arguments) throws IOException
+    {
+        createFolder().check(getPath(arguments));
+        McpLimitsGuard.requireFile(getPath(arguments));
     }
 
     private static String getPath(JsonObject arguments)

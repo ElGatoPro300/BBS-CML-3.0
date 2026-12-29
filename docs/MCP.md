@@ -58,6 +58,22 @@ name things, which easing you like, to look at the result before it says that it
   with the world, so one that you download cannot bring rules of others. Renaming the folder of a world leaves its rules behind.
 - No tool can change them.
 
+## Limits
+
+Limits do hold: BBS refuses the call, whatever the permissions and the automatic acceptance say. They are lists
+separated by commas, and an empty one limits nothing.
+
+| Option | What it does |
+|---|---|
+| Protected films | These films, and all the films inside of these folders, cannot be changed, renamed or deleted. They can be read |
+| Only these folders | Files can only be written, imported and removed inside of these folders of the assets |
+| Only these commands | Only these can run. `time` lets all of its forms run, and `weather clear` only that one |
+
+- Some commands run others or change films: `execute`, `function`, `schedule`, `return` and the ones of BBS. Letting them
+  run opens more than their name says.
+- The folders are for the file tools. The particle and model editors save their own files with the editing permission.
+- `/bbs system config` cannot change the MCP section, nor the video one while the server is on.
+
 ## Security
 
 - The server is off until you turn it on, and only takes connections of this computer.

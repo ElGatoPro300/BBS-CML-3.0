@@ -285,6 +285,7 @@ public void onMcpTools(RegisterMcpToolsEvent event)
 - The handler runs on a thread of the server. Go through `ClientThreadCall` for anything of the game.
 - The description is for the AI and stays in English. Say what the tool does and when it is refused.
 - Pick the permission that fits what the tool does, and use the constructor with a confirmation for what cannot be undone.
+- If the tool changes the open film, call `McpLimitsGuard.requireOpenFilm()` before it, in the same `ClientThreadCall`. `requireFilm`, `requireFile` and `requireCommand` are for the other limits of the user.
 - Throw `McpToolException` with what the AI has to know to try again.
 
 ## Film editor interface

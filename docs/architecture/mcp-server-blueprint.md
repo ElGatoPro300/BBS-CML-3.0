@@ -57,6 +57,7 @@ AI client ──HTTP──> McpHttpServer ──> McpDispatcher ──> McpToolR
 | `mcp.protocol.McpDispatcher` | domain | Answers both eras: `server/discover`, `initialize`, `tools/list`, `tools/call`, errors |
 | `mcp.protocol.McpCall`, `McpVersions` | domain | Reads the envelope, the version and the headers of a message |
 | `mcp.tools.McpTool`, `McpToolRegistry`, `McpToolResult` | domain | Name, description, schema, permission and handler; stable order |
+| `mcp.rules` | domain | `McpRules`, texts that the user writes for the programs, and `McpLimits`, what BBS refuses |
 | `mcp.tools.McpToolRunner` | domain | Permission, rate, schema and confirmation, then the tool |
 | `mcp.tools.JsonSchemaBuilder`, `JsonSchemaValidator` | domain | Input schemas without JSON written by hand, and their check |
 | `mcp.tools.DataJson` | domain | `BaseType` to and from JSON; numbers take the type of the value they replace |

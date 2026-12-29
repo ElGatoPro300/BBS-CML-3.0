@@ -3,6 +3,7 @@ package mchorse.bbs_mod.mcp.tools;
 import mchorse.bbs_mod.api.client.editor.FilmEditorApi;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.mcp.server.ClientThreadCall;
+import mchorse.bbs_mod.mcp.server.McpLimitsGuard;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -31,7 +32,19 @@ public final class FilmEditTools
         {
             boolean undo = arguments.get("action").getAsString().equals("undo");
 
-            ClientThreadCall.run(undo ? FilmEditorApi::undo : FilmEditorApi::redo);
+            ClientThreadCall.run(() ->
+            {
+                McpLimitsGuard.requireOpenFilm();
+
+                if (undo)
+                {
+                    FilmEditorApi.undo();
+                }
+                else
+                {
+                    FilmEditorApi.redo();
+                }
+            });
 
             return McpToolResult.text("Done");
         }));
@@ -39,7 +52,11 @@ public final class FilmEditTools
         registry.register(new McpTool("film_save", "Saves the open film. Without it, changes are lost when the user closes it.",
             McpPermission.EDIT, new JsonSchemaBuilder().build(), (arguments) ->
         {
-            ClientThreadCall.run(FilmEditorApi::save);
+            ClientThreadCall.run(() ->
+            {
+                McpLimitsGuard.requireOpenFilm();
+                FilmEditorApi.save();
+            });
 
             return McpToolResult.text("Saved");
         }));
@@ -48,6 +65,8 @@ public final class FilmEditTools
             McpPermission.EDIT, new JsonSchemaBuilder().string("film", "Id of the new film; / makes folders").build(), (arguments) ->
         {
             String id = arguments.get("film").getAsString();
+
+            McpLimitsGuard.requireFilm(id);
 
             ClientThreadCall.await(() -> FilmEditorApi.createFilm(id));
 
@@ -65,6 +84,8 @@ public final class FilmEditTools
     {
         return McpToolResult.json(ClientThreadCall.run(() ->
         {
+            McpLimitsGuard.requireOpenFilm();
+
             JsonObject result = new JsonObject();
             List<List<String>> changed = FilmEditorApi.edit((film) -> result.add("result", edit.apply(film)));
             JsonArray paths = new JsonArray();

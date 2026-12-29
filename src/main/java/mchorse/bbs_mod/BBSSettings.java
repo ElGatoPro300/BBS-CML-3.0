@@ -153,6 +153,9 @@ public class BBSSettings {
     public static ValueBoolean mcpExport;
     public static ValueBoolean mcpWorld;
     public static ValueBoolean mcpWorldAuto;
+    public static ValueString mcpProtectedFilms;
+    public static ValueString mcpAssetFolders;
+    public static ValueString mcpCommands;
     public static ValueInt blockPickerDefaultMode;
     public static ValueInt structurePickerReach;
     public static ValueInt structurePickerReachExtended;
@@ -1202,6 +1205,9 @@ public class BBSSettings {
 		mcpExport = builder.getBoolean("export", false);
 		mcpWorld = builder.getBoolean("world", false);
 		mcpWorldAuto = builder.getBoolean("world_auto", false);
+		mcpProtectedFilms = builder.getString("protected_films", "");
+		mcpAssetFolders = builder.getString("asset_folders", "");
+		mcpCommands = builder.getString("commands", "");
 
 		builder.category("developer");
 		devMode = builder.getBoolean("dev_mode", false);

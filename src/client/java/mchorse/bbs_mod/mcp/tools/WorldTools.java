@@ -2,6 +2,7 @@ package mchorse.bbs_mod.mcp.tools;
 
 import mchorse.bbs_mod.mcp.server.ChatCollector;
 import mchorse.bbs_mod.mcp.server.ClientThreadCall;
+import mchorse.bbs_mod.mcp.server.McpLimitsGuard;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -39,7 +40,12 @@ public final class WorldTools
             (arguments) -> McpToolResult.json(ClientThreadCall.run(() -> describe(McpArguments.getInt(arguments, "radius", 16))))));
 
         registry.register(new McpTool("world_command", "Runs one Minecraft command as the player, with their permissions, once the user accepts it in the game. It gives back what the chat answers.",
-            McpPermission.WORLD, new JsonSchemaBuilder().string("command", "The command, with or without the first /").build(), (arguments) -> true, this::run));
+            McpPermission.WORLD, new JsonSchemaBuilder().string("command", "The command, with or without the first /").build(), (arguments) ->
+        {
+            getCommand(arguments);
+
+            return true;
+        }, this::run));
     }
 
     private static JsonObject describe(int radius)
@@ -81,14 +87,7 @@ public final class WorldTools
     /** One at a time, so each command gets its own answer */
     private synchronized McpToolResult run(JsonObject arguments) throws InterruptedException
     {
-        String command = arguments.get("command").getAsString().strip();
-        String text = command.startsWith("/") ? command.substring(1) : command;
-
-        if (text.isEmpty() || text.length() > MAX_COMMAND || text.chars().anyMatch((character) -> character < ' ' || character == 127 || character == '\u00a7'))
-        {
-            throw new McpToolException("Not a command: it has to be one line, without control characters");
-        }
-
+        String text = getCommand(arguments);
         List<String> answer;
 
         this.chat.start();
@@ -108,6 +107,22 @@ public final class WorldTools
         result.add("chat", ValueTreeJson.toArray(answer));
 
         return McpToolResult.json(result);
+    }
+
+    /** @return the command without its slash, if it is one and the user lets it run */
+    private static String getCommand(JsonObject arguments)
+    {
+        String command = arguments.get("command").getAsString().strip();
+        String text = command.startsWith("/") ? command.substring(1).strip() : command;
+
+        if (text.isEmpty() || text.length() > MAX_COMMAND || text.chars().anyMatch((character) -> character < ' ' || character == 127 || character == '\u00a7'))
+        {
+            throw new McpToolException("Not a command: it has to be one line, without control characters");
+        }
+
+        McpLimitsGuard.requireCommand(text);
+
+        return text;
     }
 
     private static JsonArray toArray(Vec3d position)
