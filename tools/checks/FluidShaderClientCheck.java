@@ -1,6 +1,4 @@
 import mchorse.bbs_mod.BBSModClient;
-import com.mojang.renderpearl.api.GpuFormat;
-import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.api.BBSAddonMod;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
@@ -13,12 +11,11 @@ import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.FluidForm;
 import mchorse.bbs_mod.forms.renderers.FluidFormRenderer;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
-import mchorse.bbs_mod.graphics.Framebuffer;
-import mchorse.bbs_mod.graphics.PixelReadScope;
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.RenderPassState;
-import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.graphics.RenderPearlDraw;
 import mchorse.bbs_mod.graphics.texture.Texture;
-import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 import mchorse.bbs_mod.rendering.soft.SoftBatch;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
@@ -28,7 +25,6 @@ import mchorse.bbs_mod.utils.resources.Pixels;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameType;
@@ -37,21 +33,12 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
-import net.irisshaders.iris.pipeline.programs.IrisProgram;
-
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.ProjectionType;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
-import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-
-import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
 
 import java.nio.ByteBuffer;
 import java.util.Arrays;
@@ -88,21 +75,17 @@ public final class FluidShaderClientCheck implements BBSAddonMod
 
     private static void whiteTexture()
     {
-        try (TextureUploadState state = new TextureUploadState())
+        Texture texture = BBSModClient.getTextures().createTexture(WHITE);
+        Pixels pixels = Pixels.fromSize(4, 4);
+        for (int x = 0; x < 4; x++)
         {
-            Texture texture = BBSModClient.getTextures().createTexture(WHITE);
-            texture.bind();
-            Pixels pixels = Pixels.fromSize(4, 4);
-            for (int x = 0; x < 4; x++)
+            for (int y = 0; y < 4; y++)
             {
-                for (int y = 0; y < 4; y++)
-                {
-                    pixels.setColor(x, y, Color.white());
-                }
+                pixels.setColor(x, y, Color.white());
             }
-            pixels.rewindBuffer();
-            texture.uploadTexture(pixels);
         }
+        pixels.rewindBuffer();
+        texture.uploadTexture(pixels);
     }
 
     private static int[] draw(int mode, boolean queued, boolean picking)
@@ -112,36 +95,15 @@ public final class FluidShaderClientCheck implements BBSAddonMod
 
     private static int[] draw(int mode, boolean queued, boolean picking, float opacity)
     {
-        TextureTarget caller = new TextureTarget("fluid caller", 128, 128, GpuFormat.RGBA8_UNORM, GpuFormat.D32_FLOAT);
-        boolean pack = BBSRendering.isIrisShadersEnabled() && !picking;
-        try (RenderPassState state = new RenderPassState(true))
+        try (RenderPassState state = new RenderPassState(); GameCanvas canvas = new GameCanvas("fluid caller", 128, BBSRendering.isIrisShadersEnabled() && !picking))
         {
             BBSRendering.setProjectionMatrix(DepthConvention.ortho(new Matrix4f(), -2F, 2F, -2F, 2F, -10F, 10F), ProjectionType.ORTHOGRAPHIC);
             RenderSystem.getModelViewStack().pushMatrix().identity();
             try
             {
-                Framebuffer.bindMinecraft(caller);
-                int output = Framebuffer.getMinecraftId(caller);
-                int[] viewport = {0, 0, 128, 128};
-                if (pack)
-                {
-                    GlProgram shader = BBSShaders.program(RenderPipelines.ENTITY_TRANSLUCENT);
-                    require(shader instanceof IrisProgram, "Fluid world program bypasses Iris");
-                    try (ShaderDrawScope probe = new ShaderDrawScope(shader, new Matrix4f()))
-                    {
-                        output = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-                        GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
-                    }
-                    GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, output);
-                }
-                GlStateManager._disableScissorTest();
-                GlStateManager._colorMask(15);
-                GL11.glColorMask(true, true, true, true);
-                GlStateManager._depthMask(true);
-                GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
-                GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {(float) DepthConvention.FARTHEST});
-                /* The draw must choose the pack target itself; the old vanilla-only route writes into caller instead. */
-                Framebuffer.bindMinecraft(caller);
+                canvas.bind();
+                require(picking || !BBSRendering.isIrisShadersEnabled() || RenderPearlDraw.isPackDraw(BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT)), "Fluid world program bypasses Iris");
+                canvas.clear();
                 FluidForm form = new FluidForm();
                 form.mode.set(mode);
                 form.quality.set(0);
@@ -184,17 +146,11 @@ public final class FluidShaderClientCheck implements BBSAddonMod
                         soft.getQueue().restore(held);
                     }
                 }
-                GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, output);
-                GL11.glReadBuffer(GL30.GL_COLOR_ATTACHMENT0);
-                ByteBuffer pixels = BufferUtils.createByteBuffer(viewport[2] * viewport[3] * 4);
-                try (PixelReadScope read = new PixelReadScope())
-                {
-                    GL11.glReadPixels(0, 0, viewport[2], viewport[3], GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
-                }
+                ByteBuffer pixels = canvas.read();
                 int count = 0;
                 int alpha = 0;
                 int red = 0;
-                for (int i = 0; i < viewport[2] * viewport[3]; i++)
+                for (int i = 0; i < 128 * 128; i++)
                 {
                     int r = Byte.toUnsignedInt(pixels.get(i * 4));
                     int g = Byte.toUnsignedInt(pixels.get(i * 4 + 1));
@@ -211,10 +167,6 @@ public final class FluidShaderClientCheck implements BBSAddonMod
             {
                 RenderSystem.getModelViewStack().popMatrix();
             }
-        }
-        finally
-        {
-            caller.destroyBuffers();
         }
     }
 
@@ -278,13 +230,13 @@ public final class FluidShaderClientCheck implements BBSAddonMod
                 client.stop();
             }
         });
-        LevelRenderEvents.AFTER_SOLID_FEATURES.register(context ->
+        LevelRenderEvents.END_MAIN.register(context ->
         {
             if (++this.frames < 90 || this.phase == 1 || this.phase == 3)
             {
                 return;
             }
-            try (RenderPassState state = new RenderPassState(true))
+            try (RenderPassState state = new RenderPassState())
             {
                 check();
                 this.phase = this.phase == 0 ? 1 : 3;

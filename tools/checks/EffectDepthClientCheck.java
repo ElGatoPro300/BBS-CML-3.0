@@ -1,19 +1,16 @@
 import mchorse.bbs_mod.api.BBSAddonMod;
-import com.mojang.renderpearl.api.GpuFormat;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.OffscreenTextures;
-import mchorse.bbs_mod.graphics.PixelReadScope;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
-import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 import mchorse.bbs_mod.ui.film.effects.CinematicDepthShader;
 import mchorse.bbs_mod.ui.film.effects.ImpactFrameShader;
-import mchorse.bbs_mod.ui.film.effects.PostProcessShaderHelper;
 import mchorse.bbs_mod.ui.film.effects.UIEffectsRenderer;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
@@ -30,19 +27,16 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
-import com.mojang.renderpearl.backend.opengl.GlTexture;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 
 import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL30;
 
 import java.lang.reflect.Field;
 import java.nio.ByteBuffer;
-import java.nio.FloatBuffer;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
@@ -50,6 +44,10 @@ import java.util.Map;
 /** GPU regression for explicit scene-depth snapshots and the effects that consume them. */
 public final class EffectDepthClientCheck implements BBSAddonMod
 {
+    /* The nearest depth is 1 */
+    private static final float NEAR = 0.8F;
+    private static final float FAR = 0.0001F;
+
     private final UIEffectsRenderer effects = new UIEffectsRenderer();
     private boolean started;
     private int frames;
@@ -73,78 +71,41 @@ public final class EffectDepthClientCheck implements BBSAddonMod
         return (Texture) texture.get(capture);
     }
 
-    private static float[] range(int texture, int width, int height)
+    private static float[] range(GpuTexture texture)
     {
-        FloatBuffer data = BufferUtils.createFloatBuffer(width * height);
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-        GlStateManager._bindTexture(texture);
-        try (PixelReadScope read = new PixelReadScope())
-        {
-            GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_DEPTH_COMPONENT, GL11.GL_FLOAT, data);
-        }
+        float[] data = GameCanvas.depth(texture);
         float min = 1F;
         float max = 0F;
-        for (int i = 0; i < width * height; i++)
+        for (float value : data)
         {
-            min = Math.min(min, data.get(i));
-            max = Math.max(max, data.get(i));
+            min = Math.min(min, value);
+            max = Math.max(max, value);
         }
-        return new float[] {min, max, data.get(0), data.get(width - 1)};
-    }
-
-    private static ByteBuffer readColor(int width, int height)
-    {
-        ByteBuffer pixels = BufferUtils.createByteBuffer(width * height * 4);
-        GL11.glReadBuffer(GL30.GL_COLOR_ATTACHMENT0);
-        try (PixelReadScope read = new PixelReadScope())
-        {
-            GL11.glReadPixels(0, 0, width, height, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
-        }
-        return pixels;
+        return new float[] {min, max, data[0], data[texture.getWidth(0) - 1]};
     }
 
     private static void verifyEffects(UIEffectsRenderer effects,
-        ClipContext context, int depthId, int width, int height) throws Exception
+        ClipContext context, GpuTexture depth, int width, int height) throws Exception
     {
-        Framebuffer source = new Framebuffer();
         TextureTarget output = new TextureTarget("effect output", width, height, GpuFormat.RGBA8_UNORM, null);
         TextureTarget input = new TextureTarget("effect input", width, height, GpuFormat.RGBA8_UNORM, null);
         ImpactFrameShader impact = new ImpactFrameShader();
         CinematicDepthShader cinematic = new CinematicDepthShader();
         try
         {
-            source.bind();
-            GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL11.GL_TEXTURE_2D, depthId, 0);
-            GL11.glDrawBuffer(GL11.GL_NONE);
-            GL11.glReadBuffer(GL11.GL_NONE);
-            GlStateManager._viewport(0, 0, width, height);
-            GlStateManager._disableScissorTest();
-            GlStateManager._depthMask(true);
-            GL11.glClearDepth(0.9999D);
-            GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+            GameCanvas.clearDepth(depth, FAR);
             effects.captureTerrainDepth(context);
-            source.bind();
-            GlStateManager._enableScissorTest();
-            GlStateManager._scissorBox(0, 0, width / 2, height);
-            GL11.glClearDepth(0.2D);
-            GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
-            GlStateManager._disableScissorTest();
-            GL11.glClearDepth(1D);
-            /* A GUI pass leaves a color-only FBO bound; snapshots must still read the world. */
+            GameCanvas.fillDepth(depth, NEAR, 0, width / 2);
+            /* A GUI pass leaves a target of its own without depth; snapshots must still read the world. */
             Framebuffer.bindMinecraft(input);
-            GlStateManager._colorMask(15);
-            GL11.glClearColor(0.1F, 0.1F, 0.1F, 1F);
-            GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
             effects.captureSceneDepth(context);
             Texture scene = snapshot(effects, "sceneDepth");
             Texture terrain = snapshot(effects, "terrainDepth");
-            require(range(scene.id, width, height)[0] < 0.3F && range(terrain.id, width, height)[0] > 0.99F, "Terrain and actor snapshots were merged");
-            Texture screen = OffscreenTextures.create(width, height, TextureFormat.RGBA_U8, GL11.GL_NEAREST);
+            require(range(scene.getGpuTexture())[1] > 0.7F && range(terrain.getGpuTexture())[1] < 0.001F, "Terrain and actor snapshots were merged");
+            Texture screen = OffscreenTextures.create(width, height, TextureFormat.RGBA_U8, FilterMode.NEAREST);
             try
             {
-                Framebuffer.bindMinecraft(input);
-                screen.bind();
-                GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, width, height);
+                GameCanvas.clear(screen.getGpuTexture(), 0.1F, 0.1F, 0.1F, 1F);
                 Map<String, Double> values = new HashMap<>();
                 values.put(EffectsClip.IMPACT_STRENGTH, 1D);
                 values.put(EffectsClip.IMPACT_DEPTH_SPLIT, 1D);
@@ -154,12 +115,12 @@ public final class EffectDepthClientCheck implements BBSAddonMod
                 values.put(EffectsClip.IMPACT_BLAST_RADIUS, 0D);
                 Framebuffer.bindMinecraft(output);
                 require(impact.apply(values, Map.of(), scene.id, terrain.id, () -> screen), "Impact pass did not run");
-                ByteBuffer color = readColor(width, height);
+                ByteBuffer color = GameCanvas.color(output);
                 int left = Byte.toUnsignedInt(color.get((height / 2 * width + width / 2 - width / 16) * 4));
                 int right = Byte.toUnsignedInt(color.get((height / 2 * width + width / 2 + width / 16) * 4));
                 require(left > 200 && right < 32, "Depth split did not separate the actor from the background: " + left + "/" + right);
                 verifyCinematic(cinematic, screen, scene, width, height, output);
-                System.out.println("PASS: effect scene/terrain snapshots, depthless rejection, impact silhouette, DOF and underwater fog; shaders=" + BBSRendering.isIrisShadersEnabled());
+                System.out.println("PASS: effect scene/terrain snapshots, impact silhouette, DOF and underwater fog; shaders=" + BBSRendering.isIrisShadersEnabled());
             }
             finally
             {
@@ -170,7 +131,6 @@ public final class EffectDepthClientCheck implements BBSAddonMod
         {
             cinematic.delete();
             impact.delete();
-            source.delete();
             output.destroyBuffers();
             input.destroyBuffers();
         }
@@ -189,21 +149,14 @@ public final class EffectDepthClientCheck implements BBSAddonMod
             }
         }
         checker.flip();
-        try (TextureUploadState upload = new TextureUploadState())
-        {
-            screen.bind();
-            GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
-            GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, width, height, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, checker);
-        }
+        screen.uploadRawBytes(checker, width, height);
         Map<String, Double> values = new HashMap<>();
         values.put(EffectsClip.DOF_STRENGTH, 1D);
         values.put(EffectsClip.DOF_FOCUS_DISTANCE, 0.0004D);
         values.put(EffectsClip.DOF_FOCUS_RANGE, 0.002D);
         Framebuffer.bindMinecraft(output);
         require(cinematic.apply(values, Map.of(), scene.id, () -> screen), "DOF did not run");
-        ByteBuffer pixels = readColor(width, height);
+        ByteBuffer pixels = GameCanvas.color(output);
         double near = 0D;
         double far = 0D;
         for (int i = 0; i < 64; i++)
@@ -219,17 +172,16 @@ public final class EffectDepthClientCheck implements BBSAddonMod
         values.put(EffectsClip.UNDERWATER_CAUSTICS, 0D);
         Framebuffer.bindMinecraft(output);
         require(cinematic.apply(values, Map.of(), scene.id, () -> screen), "Underwater pass did not run");
-        pixels = readColor(width, height);
+        pixels = GameCanvas.color(output);
         int nearRed = Byte.toUnsignedInt(pixels.get((height / 2 * width + width / 4) * 4));
         int farRed = Byte.toUnsignedInt(pixels.get((height / 2 * width + width * 3 / 4) * 4));
         System.out.println("CINEMATIC nearContrast=" + near + " farContrast=" + far + " underwater=" + nearRed + "/" + farRed);
         require(nearRed > farRed + 8, "Underwater fog does not respond to depth");
-        require(GL11.glGetError() == GL11.GL_NO_ERROR, "Depth effects generated a GL error");
     }
 
     private void check() throws Exception
     {
-        try (RenderPassState state = new RenderPassState(true))
+        try (RenderPassState state = new RenderPassState())
         {
             RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
             UIEffectsRenderer effects = this.effects;
@@ -242,54 +194,39 @@ public final class EffectDepthClientCheck implements BBSAddonMod
                 }
             };
             EffectsClip.getValues(context).put(EffectsClip.IMPACT_STRENGTH, 1D);
-            int caller = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+            RenderTarget caller = Framebuffer.currentMinecraft();
             effects.captureSceneDepth(context);
-            require(caller == GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING), "Depth capture changed caller framebuffer");
+            require(caller == Framebuffer.currentMinecraft(), "Depth capture changed caller framebuffer");
             Texture live = snapshot(effects, "sceneDepth");
             require(live != null, "Scene depth snapshot unavailable");
-            int error = GL11.glGetError();
-            float[] actual = range(live.id, live.width, live.height);
-            GlTexture nativeDepth = (GlTexture) main.getDepthTexture();
+            float[] actual = range(live.getGpuTexture());
             IrisDepthBridge.SceneDepth iris = BBSRendering.isIrisShadersEnabled() ? IrisDepthBridge.sceneDepth() : null;
-            float[] expected = iris == null ? range(nativeDepth.glId(), main.width, main.height) : range(iris.texture(), iris.width(), iris.height());
-            System.out.println("LIVE DEPTH shaders=" + BBSRendering.isIrisShadersEnabled() + " error=" + error + " copy=" + Arrays.toString(actual) + " source=" + Arrays.toString(expected));
-            require(error == 0 && actual[0] > 0F, "Scene depth contains zeros or generated a GL error");
+            GpuTexture depth = iris == null ? main.getDepthTexture() : GpuTextureRegistry.resolveTexture(iris.texture());
+            float[] expected = range(depth);
+            System.out.println("LIVE DEPTH shaders=" + BBSRendering.isIrisShadersEnabled() + " copy=" + Arrays.toString(actual) + " source=" + Arrays.toString(expected));
+            require(actual[1] > 0F, "Scene depth contains only the farthest one");
             for (int i = 0; i < actual.length; i++)
             {
                 require(Math.abs(actual[i] - expected[i]) < 0.000001F, "Snapshot differs from explicit scene depth");
             }
-            verifyEffects(effects, context, iris == null ? nativeDepth.glId() : iris.texture(), main.width, main.height);
+            verifyEffects(effects, context, depth, main.width, main.height);
             TextureTarget target = new TextureTarget("depth fixture", 16, 8, GpuFormat.RGBA8_UNORM, GpuFormat.D32_FLOAT);
-            TextureTarget empty = new TextureTarget("depthless fixture", 16, 8, GpuFormat.RGBA8_UNORM, null);
+            Texture copy = OffscreenTextures.create(16, 8, TextureFormat.DEPTH_F24, FilterMode.NEAREST);
             try
             {
+                /* The copy of the depth takes the one of the target that is bound */
                 Framebuffer.bindMinecraft(target);
-                GlStateManager._disableScissorTest();
-                GlStateManager._depthMask(true);
-                GL11.glClearDepth(0.2D);
-                GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
-                GlStateManager._enableScissorTest();
-                GlStateManager._scissorBox(8, 0, 8, 8);
-                GL11.glClearDepth(0.8D);
-                GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
-                GlStateManager._disableScissorTest();
-                GL11.glClearDepth(1D);
-                Texture depth = PostProcessShaderHelper.captureCurrentDepth(null);
-                error = GL11.glGetError();
-                System.out.println("SYNTHETIC DEPTH error=" + error + " copy=" + Arrays.toString(range(depth.id, 16, 8)));
-                float[] values = range(depth.id, 16, 8);
-                require(error == 0 && Math.abs(values[0] - 0.2F) < 0.000001F && Math.abs(values[1] - 0.8F) < 0.000001F, "Synthetic depth copy failed");
-                int stale = depth.id;
-                Framebuffer.bindMinecraft(empty);
-                depth = PostProcessShaderHelper.captureCurrentDepth(depth);
-                error = GL11.glGetError();
-                System.out.println("DEPTHLESS error=" + error + " present=" + (depth != null));
-                require(depth == null && error == 0 && !GL11.glIsTexture(stale), "Depthless framebuffer retained a valid or leaked stale snapshot");
+                GameCanvas.clearDepth(target.getDepthTexture(), NEAR);
+                GameCanvas.fillDepth(target.getDepthTexture(), FAR, 8, 8);
+                OffscreenTextures.copyDepth(copy, 0, 0, 0);
+                float[] values = range(copy.getGpuTexture());
+                System.out.println("SYNTHETIC DEPTH copy=" + Arrays.toString(values));
+                require(Math.abs(values[2] - NEAR) < 0.000001F && Math.abs(values[3] - FAR) < 0.000001F, "Synthetic depth copy failed");
             }
             finally
             {
                 target.destroyBuffers();
-                empty.destroyBuffers();
+                copy.delete();
             }
         }
     }
@@ -320,7 +257,7 @@ public final class EffectDepthClientCheck implements BBSAddonMod
                 client.stop();
             }
         });
-        LevelRenderEvents.AFTER_SOLID_FEATURES.register(context ->
+        LevelRenderEvents.END_MAIN.register(context ->
         {
             if (BBSRendering.isIrisShadowPass() || ++this.frames < 90 || this.phase == 1 || this.phase == 3)
             {

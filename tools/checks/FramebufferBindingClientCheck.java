@@ -9,75 +9,67 @@ import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.FramebufferFormRenderer;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FramebufferPool;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
 
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
-import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL20;
-import org.lwjgl.opengl.GL30;
-
 import java.nio.ByteBuffer;
-import java.nio.FloatBuffer;
 
-/** Exercises allocation on an Iris-reserved texture unit with a live GL context. */
+/** Checks that allocating and filling framebuffers leaves the textures, the target and the writes of the caller as they were. */
 public final class FramebufferBindingClientCheck implements BBSAddonMod
 {
+    /** The last texture slot: the fill of a framebuffer form uses others. */
+    private static final int SLOT = 7;
+
     private boolean tested;
 
     private static void checkMaskedClear()
     {
-        try (RenderPassState state = new RenderPassState(true))
+        try (RenderPassState state = new RenderPassState())
         {
             FramebufferPool pool = BBSModClient.getFramebuffers().getFormFramebuffers();
             Framebuffer target = pool.get(64, 64);
-            target.bind();
-            GlStateManager._colorMask(15);
-            GlStateManager._depthMask(true);
-            GL11.glClearColor(1F, 0F, 1F, 1F);
-            target.clear();
-            GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {0F});
+            GameCanvas.clear(target.getMainTexture().getGpuTexture(), 1F, 0F, 1F, 1F);
+            GameCanvas.clearDepth(target.getDepthTexture(), DepthConvention.NEAREST);
             pool.release(target);
+            state.restoreTarget();
 
-            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
-            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, state.read);
-            GlStateManager._colorMask(0);
-            GlStateManager._depthMask(false);
             FramebufferForm form = new FramebufferForm();
             form.width.set(64);
             form.height.set(64);
-            new FramebufferFormRenderer(form).renderBodyParts(new FormRenderingContext()
+
+            try (GlState.WriteScope writes = GlState.overrideWrites(false, false))
+            {
+                new FramebufferFormRenderer(form).renderBodyParts(new FormRenderingContext()
                 .set(null, new StubEntity(), new PoseStack(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0F).inUI());
+            }
 
             target = pool.get(64, 64);
 
             try
             {
-                target.bind();
-                ByteBuffer pixel = BufferUtils.createByteBuffer(4);
-                GL11.glReadPixels(0, 0, 1, 1, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixel);
+                ByteBuffer pixel = GameCanvas.color(target.getMainTexture().getGpuTexture());
 
                 if (pixel.get(3) != 0)
                 {
                     throw new AssertionError("Framebuffer clear retained old alpha when caller writes were disabled");
                 }
 
-                FloatBuffer depth = BufferUtils.createFloatBuffer(1);
-                GL11.glReadPixels(0, 0, 1, 1, GL11.GL_DEPTH_COMPONENT, GL11.GL_FLOAT, depth);
-
-                if (depth.get(0) < 0.999F)
+                if (GameCanvas.depth(target.getDepthTexture())[0] != (float) DepthConvention.FARTHEST)
                 {
                     throw new AssertionError("Framebuffer clear retained old depth when caller writes were disabled");
                 }
@@ -93,45 +85,35 @@ public final class FramebufferBindingClientCheck implements BBSAddonMod
 
     private static void checkPackScope(Texture sentinel)
     {
-        int last = GL11.glGetInteger(GL20.GL_MAX_TEXTURE_IMAGE_UNITS) - 1;
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0 + last);
-        int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        GlStateManager._bindTexture(sentinel.id);
-        int sampler = ShaderDrawScope.getShaderTexture(7);
-        ShaderDrawScope.setShaderTexture(7, sentinel.id);
+        int previous = ShaderDrawScope.getShaderTexture(SLOT);
+
+        ShaderDrawScope.setShaderTexture(SLOT, sentinel.id);
 
         try
         {
-            try (RenderPassState state = new RenderPassState(true))
+            try (RenderPassState state = new RenderPassState())
             {
-                GlStateManager._activeTexture(GL13.GL_TEXTURE0 + 7);
-                GlStateManager._bindTexture(0);
-                GlStateManager._activeTexture(GL13.GL_TEXTURE0 + last);
-                GlStateManager._bindTexture(0);
-                ShaderDrawScope.setShaderTexture(7, 0);
+                ShaderDrawScope.setShaderTexture(SLOT, 0);
             }
 
-            if (GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D) != sentinel.id
-                || ShaderDrawScope.getShaderTexture(7) != sentinel.id)
+            if (ShaderDrawScope.getShaderTexture(SLOT) != sentinel.id)
             {
-                throw new AssertionError("Pack sampler or texture unit " + last + " was not restored");
+                throw new AssertionError("The texture of slot " + SLOT + " was not restored");
             }
 
-            System.out.println("PASS: pack scope preserves high texture units and Minecraft sampler cache");
+            System.out.println("PASS: pack scope restores the textures of the caller");
         }
         finally
         {
-            ShaderDrawScope.setShaderTexture(7, sampler);
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0 + last);
-            GlStateManager._bindTexture(previous);
+            ShaderDrawScope.setShaderTexture(SLOT, previous);
         }
     }
 
     private static void check() throws Exception
     {
-        int active = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0 + 7);
-        int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        int previous = ShaderDrawScope.getShaderTexture(SLOT);
+        Framebuffer bound = Framebuffer.current();
+        RenderTarget boundGame = Framebuffer.currentMinecraft();
         Texture sentinel = new Texture();
         sentinel.setSize(4, 4);
         FramebufferPool pool = new FramebufferPool();
@@ -141,24 +123,21 @@ public final class FramebufferBindingClientCheck implements BBSAddonMod
         {
             for (int size : new int[] {16, 16, 32})
             {
-                GlStateManager._activeTexture(GL13.GL_TEXTURE0 + 7);
-                GlStateManager._bindTexture(sentinel.id);
+                ShaderDrawScope.setShaderTexture(SLOT, sentinel.id);
                 Framebuffer target = pool.get(size, size);
 
-                if (GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE) != GL13.GL_TEXTURE0 + 7
-                    || GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D) != sentinel.id)
+                if (ShaderDrawScope.getShaderTexture(SLOT) != sentinel.id || Framebuffer.current() != bound || Framebuffer.currentMinecraft() != boundGame)
                 {
                     failures++;
-                    System.err.println("FAIL: pool allocation overwrote texture unit 7 (size=" + size + ")");
+                    System.err.println("FAIL: pool allocation changed the textures or the target of the caller (size=" + size + ")");
                 }
 
-                GlStateManager._bindTexture(sentinel.id);
                 FramebufferEmission.begin(target);
 
-                if (GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D) != sentinel.id)
+                if (ShaderDrawScope.getShaderTexture(SLOT) != sentinel.id)
                 {
                     failures++;
-                    System.err.println("FAIL: PBR attachment allocation overwrote texture unit 7 (size=" + size + ")");
+                    System.err.println("FAIL: PBR attachment allocation overwrote the texture of the caller (size=" + size + ")");
                 }
 
                 FramebufferEmission.end(target);
@@ -173,20 +152,13 @@ public final class FramebufferBindingClientCheck implements BBSAddonMod
             checkPackScope(sentinel);
             checkMaskedClear();
 
-            if (GL11.glGetError() != GL11.GL_NO_ERROR)
-            {
-                throw new AssertionError("OpenGL error during framebuffer allocation");
-            }
-
-            System.out.println("PASS: framebuffer allocation preserves Iris texture bindings (cold, reused, resized, PBR)");
+            System.out.println("PASS: framebuffer allocation preserves the textures and the target of the caller (cold, reused, resized, PBR)");
         }
         finally
         {
             pool.delete();
             sentinel.delete();
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0 + 7);
-            GlStateManager._bindTexture(previous);
-            GlStateManager._activeTexture(active);
+            ShaderDrawScope.setShaderTexture(SLOT, previous);
         }
     }
 
@@ -204,8 +176,8 @@ public final class FramebufferBindingClientCheck implements BBSAddonMod
 
             try
             {
-                GlProgram glint = BBSShaders.getEnchantGlint();
-                if (glint == null || glint.getProgramId() <= 0)
+                RenderPipeline glint = BBSShaders.getEnchantGlint();
+                if (glint == null || RenderSystem.getCompiledPipelineNullable(glint, RenderPassLayouts.COLOR_DEPTH.subpass(0)) == null)
                 {
                     throw new AssertionError("Updated glint program did not compile");
                 }

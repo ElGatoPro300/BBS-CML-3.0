@@ -17,11 +17,8 @@ import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
-import mchorse.bbs_mod.graphics.Framebuffer;
-import mchorse.bbs_mod.graphics.PixelReadScope;
-import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.graphics.RenderPearlDraw;
 import mchorse.bbs_mod.graphics.texture.Texture;
-import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 import mchorse.bbs_mod.math.molang.MolangParser;
 import mchorse.bbs_mod.models.mineimator.MineimatorModelReader;
 import mchorse.bbs_mod.rendering.soft.SoftBatch;
@@ -46,14 +43,9 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 import net.irisshaders.iris.Iris;
-import net.irisshaders.iris.pipeline.programs.IrisProgram;
 
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
@@ -142,21 +134,17 @@ public final class SecondaryCameraClientCheck implements BBSAddonMod
 
     private void setup() throws Exception
     {
-        try (TextureUploadState state = new TextureUploadState())
+        Texture texture = BBSModClient.getTextures().createTexture(WHITE);
+        Pixels pixels = Pixels.fromSize(4, 4);
+        for (int x = 0; x < 4; x++)
         {
-            Texture texture = BBSModClient.getTextures().createTexture(WHITE);
-            texture.bind();
-            Pixels pixels = Pixels.fromSize(4, 4);
-            for (int x = 0; x < 4; x++)
+            for (int y = 0; y < 4; y++)
             {
-                for (int y = 0; y < 4; y++)
-                {
-                    pixels.setColor(x, y, Color.white());
-                }
+                pixels.setColor(x, y, Color.white());
             }
-            pixels.rewindBuffer();
-            texture.uploadTexture(pixels);
         }
+        pixels.rewindBuffer();
+        texture.uploadTexture(pixels);
         checkQueueScope();
         MolangParser parser = new MolangParser();
         String source = "{\"texture_size\":[16,16],\"parts\":[{\"name\":\"test\",\"shapes\":[{\"type\":\"plane\",\"from\":[-6,-6,0],\"to\":[6,6,0]}]}]}";
@@ -193,13 +181,13 @@ public final class SecondaryCameraClientCheck implements BBSAddonMod
                 require(BBSRendering.isRenderingOffscreen() && !BBSRendering.isRenderingIsolatedContent(), "Secondary view confused with isolated form capture");
                 if (BBSRendering.isIrisShadersEnabled())
                 {
-                    require(BBSRendering.getEntityTranslucentProgram() instanceof IrisProgram, "Secondary model bypasses Iris");
+                    require(RenderPearlDraw.isPackDraw(BBSRendering.getEntityTranslucentProgram()), "Secondary model bypasses Iris");
                     require(Iris.getPipelineManager().getPipelineNullable() != this.primaryPipeline, "Secondary camera reused primary pipeline");
                 }
                 BBSRendering.renderOffscreen(() ->
                 {
                     require(BBSRendering.isRenderingIsolatedContent(), "Nested form capture lost isolation");
-                    require(!(BBSRendering.getEntityTranslucentProgram() instanceof IrisProgram), "Nested form capture uses world shaders");
+                    require(!RenderPearlDraw.isPackDraw(BBSRendering.getEntityTranslucentProgram()), "Nested form capture uses world shaders");
                 });
                 checkShadow();
                 this.callback = true;
@@ -226,27 +214,18 @@ public final class SecondaryCameraClientCheck implements BBSAddonMod
         TextureTarget image = this.view.getLastImage();
         require(image != null, "Secondary image unavailable");
         int count = 0;
-        try (RenderPassState state = new RenderPassState(true))
+        ByteBuffer pixels = GameCanvas.color(image);
+        for (int y = 55; y < 125; y++)
         {
-            Framebuffer.bindMinecraft(image);
-            GL11.glReadBuffer(GL30.GL_COLOR_ATTACHMENT0);
-            ByteBuffer pixels = BufferUtils.createByteBuffer(320 * 180 * 4);
-            try (PixelReadScope read = new PixelReadScope())
+            for (int x = 120; x < 200; x++)
             {
-                GL11.glReadPixels(0, 0, 320, 180, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
-            }
-            for (int y = 55; y < 125; y++)
-            {
-                for (int x = 120; x < 200; x++)
+                int i = (y * 320 + x) * 4;
+                int r = Byte.toUnsignedInt(pixels.get(i));
+                int g = Byte.toUnsignedInt(pixels.get(i + 1));
+                int b = Byte.toUnsignedInt(pixels.get(i + 2));
+                if (r > 32 && r > g * 2 && r > b * 2)
                 {
-                    int i = (y * 320 + x) * 4;
-                    int r = Byte.toUnsignedInt(pixels.get(i));
-                    int g = Byte.toUnsignedInt(pixels.get(i + 1));
-                    int b = Byte.toUnsignedInt(pixels.get(i + 2));
-                    if (r > 32 && r > g * 2 && r > b * 2)
-                    {
-                        count++;
-                    }
+                    count++;
                 }
             }
         }
@@ -282,7 +261,7 @@ public final class SecondaryCameraClientCheck implements BBSAddonMod
                 client.stop();
             }
         });
-        LevelRenderEvents.AFTER_SOLID_FEATURES.register(context ->
+        LevelRenderEvents.END_MAIN.register(context ->
         {
             if (SecondarySceneRenderer.get().isRendering() || this.phase == 1 || this.phase == 3 || ++this.frames < 90)
             {

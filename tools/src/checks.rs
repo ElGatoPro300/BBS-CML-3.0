@@ -30,6 +30,9 @@ enum CheckKind {
     SharedLibrary,
 }
 
+/* Sources that go with every fixture: what the client checks draw on */
+const SHARED_SOURCES: &[&str] = &["GameCanvas"];
+
 const CHECKS: &[(&str, CheckKind)] = &[
     ("action_overlay", CheckKind::Remap("tools/checks/ActionOverlayCheck.java")),
     ("actor_hold", CheckKind::Remap("tools/checks/ActorHoldCheck.java")),
@@ -391,7 +394,7 @@ pub fn run_fixture(
         .filter(|p| {
             let fname = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
             fname.ends_with(".java")
-                && (fname.starts_with(name) || fname.starts_with("PovClientCheck"))
+                && (fname.starts_with(name) || SHARED_SOURCES.iter().any(|shared| fname.starts_with(shared)))
         })
         .collect();
     sources.sort();
@@ -452,7 +455,7 @@ pub fn run_fixture(
         if entry.file_type().is_file() {
             let fname = entry.file_name().to_str().unwrap_or("");
             if fname.ends_with(".class")
-                && (fname.starts_with(name) || fname.starts_with("PovClientCheck"))
+                && (fname.starts_with(name) || SHARED_SOURCES.iter().any(|shared| fname.starts_with(shared)))
             {
                 class_files.insert(entry.into_path());
             }

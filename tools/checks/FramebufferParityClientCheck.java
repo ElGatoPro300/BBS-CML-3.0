@@ -1,6 +1,4 @@
 import mchorse.bbs_mod.BBSModClient;
-import com.mojang.renderpearl.api.GpuFormat;
-import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.api.BBSAddonMod;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
@@ -19,12 +17,12 @@ import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.FramebufferFormRenderer;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FramebufferPool;
-import mchorse.bbs_mod.graphics.PixelReadScope;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
-import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 import mchorse.bbs_mod.math.molang.MolangParser;
 import mchorse.bbs_mod.models.mineimator.MineimatorModelReader;
 import mchorse.bbs_mod.rendering.soft.SoftBatch;
@@ -47,15 +45,11 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.ProjectionType;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-
-import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
+import com.mojang.renderpearl.api.GpuFormat;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -77,18 +71,14 @@ public final class FramebufferParityClientCheck implements BBSAddonMod
 
     private static void texture(Link link, int color)
     {
-        try (TextureUploadState state = new TextureUploadState())
+        Texture texture = BBSModClient.getTextures().createTexture(link);
+        Pixels pixels = Pixels.fromSize(16, 16);
+        for (int x = 0; x < 16; x++)
         {
-            Texture texture = BBSModClient.getTextures().createTexture(link);
-            texture.bind();
-            Pixels pixels = Pixels.fromSize(16, 16);
-            for (int x = 0; x < 16; x++)
-            {
-                for (int y = 0; y < 16; y++) pixels.setColor(x, y, new Color().set(color));
-            }
-            pixels.rewindBuffer();
-            texture.uploadTexture(pixels);
+            for (int y = 0; y < 16; y++) pixels.setColor(x, y, new Color().set(color));
         }
+        pixels.rewindBuffer();
+        texture.uploadTexture(pixels);
     }
 
     private static FramebufferForm form(Form child, int size)
@@ -121,7 +111,7 @@ public final class FramebufferParityClientCheck implements BBSAddonMod
     private static int[] draw(FramebufferForm form, boolean bodyPart, boolean picking, Camera camera, float headPitch)
     {
         TextureTarget output = new TextureTarget("framebuffer parity", 128, 128, GpuFormat.RGBA8_UNORM, GpuFormat.D32_FLOAT);
-        try (RenderPassState state = new RenderPassState(true))
+        try (RenderPassState state = new RenderPassState())
         {
             BBSRendering.setProjectionMatrix(DepthConvention.ortho(new Matrix4f(), -1F, 1F, -1F, 1F, -10F, 10F), ProjectionType.ORTHOGRAPHIC);
             RenderSystem.getModelViewStack().pushMatrix();
@@ -129,12 +119,8 @@ public final class FramebufferParityClientCheck implements BBSAddonMod
             try
             {
                 Framebuffer.bindMinecraft(output);
-                GlStateManager._disableScissorTest();
-                GlStateManager._colorMask(15);
-                GL11.glColorMask(true, true, true, true);
-                GlStateManager._depthMask(true);
-                GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
-                GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {(float) DepthConvention.FARTHEST});
+                GameCanvas.clear(output);
+                GlState._disableScissorTest();
                 FormRenderingContext context = new FormRenderingContext().set(null, new StubEntity(), new PoseStack(),
                     LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0F);
                 context.bodyPartNesting = bodyPart ? 1 : 0;
@@ -167,12 +153,7 @@ public final class FramebufferParityClientCheck implements BBSAddonMod
                     soft.getQueue().restore(held);
                     soft.getPostComposite().restore(post);
                 }
-                Framebuffer.bindMinecraft(output);
-                ByteBuffer pixels = BufferUtils.createByteBuffer(128 * 128 * 4);
-                try (PixelReadScope read = new PixelReadScope())
-                {
-                    GL11.glReadPixels(0, 0, 128, 128, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
-                }
+                ByteBuffer pixels = GameCanvas.color(output);
                 int count = 0;
                 int maximum = 0;
                 int alpha = 0;
@@ -262,21 +243,11 @@ public final class FramebufferParityClientCheck implements BBSAddonMod
             try
             {
                 require(target.textures.size() >= 4, "PBR attachments were not allocated");
-                target.bind();
-                GL11.glReadBuffer(GL30.GL_COLOR_ATTACHMENT1);
-                ByteBuffer pixels = BufferUtils.createByteBuffer(64 * 64 * 4);
-                try (PixelReadScope read = new PixelReadScope())
-                {
-                    GL11.glReadPixels(0, 0, 64, 64, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
-                }
+                ByteBuffer pixels = GameCanvas.sample(target.textures.get(1).textureView());
                 int emission = 0;
                 for (int i = 0; i < 64 * 64; i++) emission = Math.max(emission, Byte.toUnsignedInt(pixels.get(i * 4)));
                 require(emission > 16, "PBR emission attachment received no content");
-                GL11.glReadBuffer(GL30.GL_COLOR_ATTACHMENT2);
-                try (PixelReadScope read = new PixelReadScope())
-                {
-                    GL11.glReadPixels(0, 0, 64, 64, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
-                }
+                pixels = GameCanvas.color(target.textures.get(2).getGpuTexture());
                 int smoothness = 0;
                 int reflectance = 0;
                 for (int i = 0; i < 64 * 64; i++)
@@ -286,11 +257,7 @@ public final class FramebufferParityClientCheck implements BBSAddonMod
                 }
                 require(Math.abs(smoothness - 128) <= 2 && Math.abs(reflectance - 64) <= 2,
                     "Framebuffer changed specular channels: " + smoothness + ", " + reflectance);
-                GL11.glReadBuffer(GL30.GL_COLOR_ATTACHMENT3);
-                try (PixelReadScope read = new PixelReadScope())
-                {
-                    GL11.glReadPixels(0, 0, 64, 64, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
-                }
+                pixels = GameCanvas.color(target.textures.get(3).getGpuTexture());
                 int normal = 0;
                 for (int i = 0; i < 64 * 64; i++) normal = Math.max(normal, Math.abs(Byte.toUnsignedInt(pixels.get(i * 4)) - 128));
                 require(normal > 20, "Framebuffer normal attachment kept only its flat default");
@@ -364,10 +331,10 @@ public final class FramebufferParityClientCheck implements BBSAddonMod
             }
             else if (this.phase == 3) client.stop();
         });
-        LevelRenderEvents.AFTER_SOLID_FEATURES.register(context ->
+        LevelRenderEvents.END_MAIN.register(context ->
         {
             if (++this.frames < 90 || this.phase == 1 || this.phase == 3) return;
-            try (RenderPassState state = new RenderPassState(true))
+            try (RenderPassState state = new RenderPassState())
             {
                 check();
                 this.phase = this.phase == 0 ? 1 : 3;

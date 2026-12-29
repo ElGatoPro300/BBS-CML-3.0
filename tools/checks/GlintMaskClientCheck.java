@@ -1,6 +1,4 @@
 import mchorse.bbs_mod.BBSModClient;
-import com.mojang.renderpearl.api.GpuFormat;
-import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.api.BBSAddonMod;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
@@ -17,12 +15,11 @@ import mchorse.bbs_mod.cubic.render.vao.ModelVAOData;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
-import mchorse.bbs_mod.graphics.Framebuffer;
-import mchorse.bbs_mod.graphics.PixelReadScope;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.graphics.RenderPearlDraw;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
-import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 import mchorse.bbs_mod.math.molang.MolangParser;
 import mchorse.bbs_mod.modifiers.glint.GlintBlend;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
@@ -36,7 +33,6 @@ import mchorse.bbs_mod.utils.resources.Pixels;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameType;
@@ -48,15 +44,10 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.ProjectionType;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
-import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
+import com.mojang.renderpearl.api.textures.FilterMode;
 
 import java.nio.ByteBuffer;
 import java.util.Set;
@@ -80,41 +71,33 @@ public final class GlintMaskClientCheck implements BBSAddonMod
 
     private static void whiteTexture()
     {
-        try (TextureUploadState state = new TextureUploadState())
+        Texture texture = BBSModClient.getTextures().createTexture(WHITE);
+        Pixels pixels = Pixels.fromSize(4, 4);
+        for (int x = 0; x < 4; x++)
         {
-            Texture texture = BBSModClient.getTextures().createTexture(WHITE);
-            texture.bind();
-            Pixels pixels = Pixels.fromSize(4, 4);
-            for (int x = 0; x < 4; x++)
+            for (int y = 0; y < 4; y++)
             {
-                for (int y = 0; y < 4; y++)
-                {
-                    pixels.setColor(x, y, Color.white());
-                }
+                pixels.setColor(x, y, Color.white());
             }
-            pixels.rewindBuffer();
-            texture.uploadTexture(pixels);
         }
+        pixels.rewindBuffer();
+        texture.uploadTexture(pixels);
     }
 
     private static void patternTexture()
     {
-        try (TextureUploadState state = new TextureUploadState())
+        Texture texture = BBSModClient.getTextures().createTexture(PATTERN);
+        Pixels pixels = Pixels.fromSize(64, 64);
+        for (int y = 0; y < 64; y++)
         {
-            Texture texture = BBSModClient.getTextures().createTexture(PATTERN);
-            texture.bind();
-            Pixels pixels = Pixels.fromSize(64, 64);
-            for (int y = 0; y < 64; y++)
+            for (int x = 0; x < 64; x++)
             {
-                for (int x = 0; x < 64; x++)
-                {
-                    float value = (x % 8) < 4 ? 1F : 0F;
-                    pixels.setColor(x, y, new Color().set(value, value, value, 1F));
-                }
+                float value = (x % 8) < 4 ? 1F : 0F;
+                pixels.setColor(x, y, new Color().set(value, value, value, 1F));
             }
-            pixels.rewindBuffer();
-            texture.uploadTexture(pixels);
         }
+        pixels.rewindBuffer();
+        texture.uploadTexture(pixels);
     }
 
     private static void check()
@@ -122,19 +105,16 @@ public final class GlintMaskClientCheck implements BBSAddonMod
         whiteTexture();
         patternTexture();
         Texture mask;
-        try (TextureUploadState upload = new TextureUploadState())
+        Pixels pixels = Pixels.fromSize(4, 4);
+        for (int y = 0; y < 4; y++)
         {
-            Pixels pixels = Pixels.fromSize(4, 4);
-            for (int y = 0; y < 4; y++)
+            for (int x = 0; x < 4; x++)
             {
-                for (int x = 0; x < 4; x++)
-                {
-                    pixels.setColor(x, y, new Color().set(1F, 1F, 1F, x < 2 ? 0F : 1F));
-                }
+                pixels.setColor(x, y, new Color().set(1F, 1F, 1F, x < 2 ? 0F : 1F));
             }
-            pixels.rewindBuffer();
-            mask = Texture.textureFromPixels(pixels, GL11.GL_NEAREST);
         }
+        pixels.rewindBuffer();
+        mask = Texture.textureFromPixels(pixels, FilterMode.NEAREST);
         float[] positions = {-0.8F,-0.8F,0F, 0.8F,-0.8F,0F, 0.8F,0.8F,0F, -0.8F,-0.8F,0F, 0.8F,0.8F,0F, -0.8F,0.8F,0F};
         float[] normals = {0F,0F,1F, 0F,0F,1F, 0F,0F,1F, 0F,0F,1F, 0F,0F,1F, 0F,0F,1F};
         float[] uv = {0F,0F, 1F,0F, 1F,1F, 0F,0F, 1F,1F, 0F,1F};
@@ -160,32 +140,18 @@ public final class GlintMaskClientCheck implements BBSAddonMod
     private static void drawGlint(ModelVAO mesh, int mask,
         GlintMapping mapping, boolean shared, boolean pattern)
     {
-        TextureTarget caller = new TextureTarget("glint caller", 64, 64, GpuFormat.RGBA8_UNORM, GpuFormat.D32_FLOAT);
         boolean pack = BBSRendering.isIrisShadersEnabled();
-        GlProgram program = pack ? BBSRendering.getImmediateProgram(RenderPipelines.GLINT) : BBSShaders.getEnchantGlint();
+        RenderPipeline program = pack ? GlintAlphaMask.programOf(GlintFamily.ENTITY) : BBSShaders.getEnchantGlint();
         require(!pack || GlintAlphaMask.supports(program), "Iris glint alpha-mask patch is missing");
-        try (RenderPassState state = new RenderPassState(true))
+        try (RenderPassState state = new RenderPassState(); GameCanvas canvas = new GameCanvas("glint caller", 64, pack))
         {
             BBSRendering.setProjectionMatrix(DepthConvention.ortho(new Matrix4f(), -1F, 1F, -1F, 1F, -10F, 10F), ProjectionType.ORTHOGRAPHIC);
             RenderSystem.getModelViewStack().pushMatrix().identity();
             try
             {
-                Framebuffer.bindMinecraft(caller);
-                int output = Framebuffer.getMinecraftId(caller);
-                if (pack)
-                {
-                    try (ShaderDrawScope probe = new ShaderDrawScope(program, new Matrix4f()))
-                    {
-                        output = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-                    }
-                }
-                GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, output);
-                GlStateManager._disableScissorTest();
-                GlStateManager._colorMask(15);
-                GlStateManager._depthMask(true);
-                GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
-                GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {(float) DepthConvention.FARTHEST});
-                Framebuffer.bindMinecraft(caller);
+                canvas.bind();
+                require(!pack || RenderPearlDraw.isPackDraw(program), "Glint world program bypasses Iris");
+                canvas.clear();
                 GlintStyle style = new GlintStyle(
                     1F, 0F, 1F, 0F, 0F, 0xFFFFFFFF, 0F, false, 0F, true, 0F, 1F,
                     GlintBlend.VANILLA, mapping, pattern ? PATTERN : WHITE);
@@ -196,13 +162,7 @@ public final class GlintMaskClientCheck implements BBSAddonMod
                     GlintModelPass.render(table, 0.5F,
                         GlintFamily.ENTITY, null, stack, mask,
                         LightTexture.FULL_BRIGHT, (selected, color, light) -> drawMesh(selected.get(), mesh, stack, color, light, shared)));
-                GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, output);
-                GL11.glReadBuffer(GL30.GL_COLOR_ATTACHMENT0);
-                ByteBuffer pixels = BufferUtils.createByteBuffer(64 * 64 * 4);
-                try (PixelReadScope read = new PixelReadScope())
-                {
-                    GL11.glReadPixels(0, 0, 64, 64, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
-                }
+                ByteBuffer pixels = canvas.read();
                 int left = 0;
                 int right = 0;
                 int minimum = 255;
@@ -234,13 +194,9 @@ public final class GlintMaskClientCheck implements BBSAddonMod
                 RenderSystem.getModelViewStack().popMatrix();
             }
         }
-        finally
-        {
-            caller.destroyBuffers();
-        }
     }
 
-    private static void drawMesh(GlProgram program, ModelVAO mesh, PoseStack stack, Color color, int light, boolean shared)
+    private static void drawMesh(RenderPipeline program, ModelVAO mesh, PoseStack stack, Color color, int light, boolean shared)
     {
         if (!shared)
         {
@@ -288,13 +244,13 @@ public final class GlintMaskClientCheck implements BBSAddonMod
                 client.stop();
             }
         });
-        LevelRenderEvents.AFTER_SOLID_FEATURES.register(context ->
+        LevelRenderEvents.END_MAIN.register(context ->
         {
             if (++this.frames < 90 || this.phase == 1 || this.phase == 3)
             {
                 return;
             }
-            try (RenderPassState state = new RenderPassState(true))
+            try (RenderPassState state = new RenderPassState())
             {
                 check();
                 this.phase = this.phase == 0 ? 1 : 3;

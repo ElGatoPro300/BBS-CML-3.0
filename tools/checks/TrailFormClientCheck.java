@@ -1,6 +1,4 @@
 import mchorse.bbs_mod.BBSModClient;
-import com.mojang.renderpearl.api.GpuFormat;
-import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.api.BBSAddonMod;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
@@ -14,12 +12,12 @@ import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.TrailFormRenderer;
 import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.InverseView;
-import mchorse.bbs_mod.graphics.PixelReadScope;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.graphics.RenderPearlDraw;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
-import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.resources.Pixels;
@@ -40,23 +38,19 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 
 import com.mojang.blaze3d.ProjectionType;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
+import com.mojang.renderpearl.api.GpuFormat;
 
 import java.lang.reflect.Field;
 import java.nio.ByteBuffer;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Map;
+import java.util.Objects;
 
 /** Real trail sampling and native/Iris vertex-color checks in a disposable client. */
 public final class TrailFormClientCheck implements BBSAddonMod
@@ -141,78 +135,62 @@ public final class TrailFormClientCheck implements BBSAddonMod
 
     private static void whiteTexture()
     {
-        try (TextureUploadState state = new TextureUploadState())
+        Texture texture = BBSModClient.getTextures().createTexture(WHITE);
+        Pixels pixels = Pixels.fromSize(4, 4);
+        for (int x = 0; x < 4; x++)
         {
-            Texture texture = BBSModClient.getTextures().createTexture(WHITE);
-            texture.bind();
-            Pixels pixels = Pixels.fromSize(4, 4);
-            for (int x = 0; x < 4; x++)
+            for (int y = 0; y < 4; y++)
             {
-                for (int y = 0; y < 4; y++)
-                {
-                    pixels.setColor(x, y, Color.white());
-                }
+                pixels.setColor(x, y, Color.white());
             }
-            pixels.rewindBuffer();
-            texture.uploadTexture(pixels);
         }
+        pixels.rewindBuffer();
+        texture.uploadTexture(pixels);
     }
 
-    private static int[] pixel(GlProgram shader, float red, float green, float alpha)
+    private static int[] pixel(RenderPipeline shader, float red, float green, float alpha)
     {
-        TextureTarget target = new TextureTarget("trail vertex color", 32, 32, GpuFormat.RGBA8_UNORM, GpuFormat.D32_FLOAT);
         ModelVAO mesh = new ModelVAO(new ModelVAOData(
             new float[] {-0.9F, -0.9F, 0F, 0.9F, -0.9F, 0F, 0F, 0.9F, 0F},
             new float[] {0F, 0F, 1F, 0F, 0F, 1F, 0F, 0F, 1F},
             new float[] {1F, 1F, 1F, 1F, 1F, 1F, 1F, 1F, 1F, 1F, 1F, 1F},
             new float[] {0.5F, 0.5F, 0.5F, 0.5F, 0.5F, 0.5F}));
-        try (RenderPassState state = new RenderPassState(true))
+        try (RenderPassState state = new RenderPassState(); GameCanvas canvas = new GameCanvas("trail vertex color", 32, BBSRendering.isIrisShadersEnabled()))
         {
+            canvas.bind();
+            require(!BBSRendering.isIrisShadersEnabled() || RenderPearlDraw.isPackDraw(shader), "Trail world program bypasses Iris");
+            canvas.clear();
             BBSModClient.getTextures().bindTexture(WHITE);
             BBSRendering.setProjectionMatrix(new Matrix4f(), ProjectionType.ORTHOGRAPHIC);
             try (ShaderDrawScope scope = new ShaderDrawScope(shader, new Matrix4f()))
             {
-                /* Pack setup owns its target; select the diagnostic target after setup. */
-                Framebuffer.bindMinecraft(target);
-                GlStateManager._viewport(0, 0, 32, 32);
-                GlStateManager._disableScissorTest();
-                GlStateManager._disableCull();
-                GlStateManager._disableBlend(0);
-                GlStateManager._enableDepthTest();
-                GlStateManager._depthMask(true);
-                GlStateManager._colorMask(15);
-                GL11.glColorMask(true, true, true, true);
-                GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
-                GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {(float) DepthConvention.FARTHEST});
+                GlState._disableCull();
+                GlState._disableBlend();
+                GlState._enableDepthTest();
                 mesh.render(DefaultVertexFormat.POSITION_TEX_COLOR, red, green, 0.05F, alpha, 0, 0);
             }
-            Framebuffer.bindMinecraft(target);
-            ByteBuffer data = BufferUtils.createByteBuffer(4);
-            try (PixelReadScope read = new PixelReadScope())
-            {
-                GL11.glReadPixels(16, 16, 1, 1, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, data);
-            }
-            return new int[] {Byte.toUnsignedInt(data.get(0)), Byte.toUnsignedInt(data.get(1)),
-                Byte.toUnsignedInt(data.get(2)), Byte.toUnsignedInt(data.get(3))};
+            ByteBuffer data = canvas.read();
+            int center = (16 * 32 + 16) * 4;
+            return new int[] {Byte.toUnsignedInt(data.get(center)), Byte.toUnsignedInt(data.get(center + 1)),
+                Byte.toUnsignedInt(data.get(center + 2)), Byte.toUnsignedInt(data.get(center + 3))};
         }
         finally
         {
             mesh.delete();
-            target.destroyBuffers();
         }
     }
 
     private static void check() throws Exception
     {
         boolean world = BBSRendering.renderingWorld;
-        try (RenderPassState state = new RenderPassState(true))
+        try (RenderPassState state = new RenderPassState())
         {
             BBSRendering.renderingWorld = true;
             checkSampling();
             whiteTexture();
             RenderPipeline pipeline = (RenderPipeline) field("TRAIL_PIPELINE", null);
-            GlProgram shader = BBSRendering.getImmediateProgram(pipeline);
-            require(shader != null && shader.getProgramId() > 0, "Trail program unavailable");
+            RenderPipeline shader = BBSRendering.resolveImmediatePipeline(pipeline);
+            require(shader != null, "Trail program unavailable");
             int[] red = pixel(shader, 0.9F, 0.05F, 1F);
             int[] green = pixel(shader, 0.05F, 0.9F, 1F);
             int[] faded = pixel(shader, 0.9F, 0.05F, 0.5F);
@@ -259,31 +237,24 @@ public final class TrailFormClientCheck implements BBSAddonMod
             (Map<FormRenderType, ArrayDeque<TrailFormRenderer.Trail>>) field("record", renderer);
         records.put(FormRenderType.ENTITY, points);
         TextureTarget target = new TextureTarget("trail ribbon", 32, 32, GpuFormat.RGBA8_UNORM, GpuFormat.D32_FLOAT);
-        try (RenderPassState state = new RenderPassState(true))
+        try (RenderPassState state = new RenderPassState())
         {
             RenderSystem.getModelViewStack().pushMatrix().identity();
             try
             {
                 BBSRendering.setProjectionMatrix(new Matrix4f(), ProjectionType.ORTHOGRAPHIC);
                 Framebuffer.bindMinecraft(target);
-                GlStateManager._disableScissorTest();
-                GlStateManager._disableCull();
-                GlStateManager._depthMask(true);
-                GlStateManager._colorMask(15);
-                GL11.glColorMask(true, true, true, true);
-                GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
-                GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {(float) DepthConvention.FARTHEST});
+                GlState._disableScissorTest();
+                GlState._disableCull();
+                GameCanvas.clear(target);
+                Boolean depthWrite = GlState.getDepthWriteOverride();
                 FormRenderingContext context = new FormRenderingContext().set(FormRenderType.ENTITY,
                     new StubEntity(), new PoseStack(), LightTexture.FULL_BRIGHT,
                     OverlayTexture.NO_OVERLAY, 0F);
                 renderer.sample(context);
                 require(points.size() == 2, "Paused Trail changed its history");
-                require(GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK), "Additive Trail leaked its depth mask");
-                ByteBuffer data = BufferUtils.createByteBuffer(32 * 32 * 4);
-                try (PixelReadScope read = new PixelReadScope())
-                {
-                    GL11.glReadPixels(0, 0, 32, 32, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, data);
-                }
+                require(Objects.equals(GlState.getDepthWriteOverride(), depthWrite), "Additive Trail leaked its depth mask");
+                ByteBuffer data = GameCanvas.color(target);
                 int left = (16 * 32 + 8) * 4;
                 int right = (16 * 32 + 24) * 4;
                 require(Byte.toUnsignedInt(data.get(left + 1)) > Byte.toUnsignedInt(data.get(left)),
@@ -330,7 +301,7 @@ public final class TrailFormClientCheck implements BBSAddonMod
                 client.stop();
             }
         });
-        LevelRenderEvents.AFTER_SOLID_FEATURES.register(context ->
+        LevelRenderEvents.END_MAIN.register(context ->
         {
             if (++this.frames < 90 || this.phase == 1 || this.phase == 3)
             {

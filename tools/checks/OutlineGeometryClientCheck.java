@@ -1,6 +1,4 @@
 import mchorse.bbs_mod.BBSMod;
-import com.mojang.renderpearl.api.GpuFormat;
-import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.api.BBSAddonMod;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
@@ -13,10 +11,10 @@ import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryRenderer;
-import mchorse.bbs_mod.graphics.Framebuffer;
-import mchorse.bbs_mod.graphics.PixelReadScope;
+import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.RenderPassState;
-import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.graphics.RenderPearlDraw;
 import mchorse.bbs_mod.math.molang.MolangParser;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineFaceColors;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
@@ -29,7 +27,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameType;
@@ -42,15 +39,9 @@ import org.joml.Matrix4f;
 import org.joml.Vector2f;
 
 import com.mojang.blaze3d.ProjectionType;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
-import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
 
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -82,31 +73,17 @@ public final class OutlineGeometryClientCheck implements BBSAddonMod
 
     private static int[] draw(ModelInstance instance, int tint, boolean masked, Link image)
     {
-        TextureTarget caller = new TextureTarget("outline caller", 64, 64, GpuFormat.RGBA8_UNORM, GpuFormat.D32_FLOAT);
         boolean pack = BBSRendering.isIrisShadersEnabled();
-        GlProgram program = pack ? BBSShaders.program(RenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
-        try (RenderPassState state = new RenderPassState(true))
+        RenderPipeline program = BBSShaders.program(BbsRenderPipelines.ENTITY_TRANSLUCENT_CULL);
+        try (RenderPassState state = new RenderPassState(); GameCanvas canvas = new GameCanvas("outline caller", 64, pack))
         {
             BBSRendering.setProjectionMatrix(DepthConvention.ortho(new Matrix4f(), -1F, 1F, -1F, 1F, -10F, 10F), ProjectionType.ORTHOGRAPHIC);
             RenderSystem.getModelViewStack().pushMatrix().identity();
             try
             {
-                Framebuffer.bindMinecraft(caller);
-                int output = Framebuffer.getMinecraftId(caller);
-                if (pack)
-                {
-                    try (ShaderDrawScope probe = new ShaderDrawScope(program, new Matrix4f()))
-                    {
-                        output = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-                    }
-                }
-                GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, output);
-                GlStateManager._disableScissorTest();
-                GlStateManager._colorMask(15);
-                GlStateManager._depthMask(true);
-                GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
-                GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {(float) DepthConvention.FARTHEST});
-                Framebuffer.bindMinecraft(caller);
+                canvas.bind();
+                require(!pack || RenderPearlDraw.isPackDraw(program), "Outline world program bypasses Iris");
+                canvas.clear();
                 OutlineGeometryStyle style = OutlineGeometryStyle.of(
                     tint, 1F, OutlineGeometryColorMode.SOLID,
                     OutlineFaceColors.DEFAULT, 1F, 1F, 0F, false, masked);
@@ -114,13 +91,7 @@ public final class OutlineGeometryClientCheck implements BBSAddonMod
                 table.contribute(style, Set.of(), true);
                 OutlineGeometryRenderer.drawColor(instance, new PoseStack(), table, 1F,
                     LightTexture.FULL_BRIGHT, image);
-                GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, output);
-                GL11.glReadBuffer(GL30.GL_COLOR_ATTACHMENT0);
-                ByteBuffer pixels = BufferUtils.createByteBuffer(64 * 64 * 4);
-                try (PixelReadScope read = new PixelReadScope())
-                {
-                    GL11.glReadPixels(0, 0, 64, 64, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
-                }
+                ByteBuffer pixels = canvas.read();
                 int count = 0;
                 int magenta = 0;
                 int white = 0;
@@ -141,10 +112,6 @@ public final class OutlineGeometryClientCheck implements BBSAddonMod
             {
                 RenderSystem.getModelViewStack().popMatrix();
             }
-        }
-        finally
-        {
-            caller.destroyBuffers();
         }
     }
 
@@ -231,13 +198,13 @@ public final class OutlineGeometryClientCheck implements BBSAddonMod
                 client.stop();
             }
         });
-        LevelRenderEvents.AFTER_SOLID_FEATURES.register(context ->
+        LevelRenderEvents.END_MAIN.register(context ->
         {
             if (++this.frames < 90 || this.phase == 1 || this.phase == 3)
             {
                 return;
             }
-            try (RenderPassState state = new RenderPassState(true))
+            try (RenderPassState state = new RenderPassState())
             {
                 this.check();
                 this.phase = this.phase == 0 ? 1 : 3;

@@ -18,7 +18,7 @@ import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Framebuffer;
-import mchorse.bbs_mod.graphics.PixelReadScope;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.Renderbuffer;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.math.molang.MolangParser;
@@ -39,13 +39,10 @@ import net.irisshaders.iris.shaderpack.materialmap.NamespacedId;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.ProjectionType;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.api.textures.FilterMode;
 
-import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
 import org.lwjgl.stb.STBImageWrite;
 
 import java.nio.ByteBuffer;
@@ -104,25 +101,19 @@ public final class Merge262FramebufferClientCheck implements BBSAddonMod
         Framebuffer target = new Framebuffer().deleteTextures();
         Texture colorTarget = new Texture();
         colorTarget.setSize(256, 256);
-        colorTarget.setFilter(GL11.GL_NEAREST);
-        target.attach(colorTarget, GL30.GL_COLOR_ATTACHMENT0);
+        colorTarget.setFilter(FilterMode.NEAREST);
+        target.attach(colorTarget);
         target.attach(new Renderbuffer());
         target.resize(256, 256);
         ModelOutlineRenderer outlines = ModelOutlineRenderer.get();
         try
         {
-            GlStateManager._depthMask(true);
-            GlStateManager._colorMask(15);
-            GL11.glClearColor(0F, 0F, 0F, 0F);
             target.applyClear();
             target.apply();
-            GlStateManager._disableScissorTest();
-            GlStateManager._enableDepthTest();
+            GlState._disableScissorTest();
+            GlState._enableDepthTest();
             DepthConvention.depthCloserOrEqual();
-            GlStateManager._depthMask(true);
-            GlStateManager._disableCull();
-
-
+            GlState._disableCull();
 
             if (world)
             {
@@ -133,21 +124,17 @@ public final class Merge262FramebufferClientCheck implements BBSAddonMod
                 FormRenderingContext context = new FormRenderingContext().set(null, new StubEntity(), new PoseStack(), 0xF000F0, OverlayTexture.NO_OVERLAY, 0F);
                 context.ui = !world;
                 context.stack.translate(0.25F, 0F, 0F);
-                int cullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+                boolean front = GlState.isFrontFaceCulled();
                 FormUtilsClient.render(form, context);
-                require(!GL11.glIsEnabled(GL11.GL_CULL_FACE), "Framebuffer draw leaked face culling");
-                require(GL11.glGetInteger(GL11.GL_CULL_FACE_MODE) == cullFace, "Framebuffer draw changed the culled face");
+                require(!GlState.isCullEnabled(), "Framebuffer draw leaked face culling");
+                require(GlState.isFrontFaceCulled() == front, "Framebuffer draw changed the culled face");
             }
             if (world)
             {
                 outlines.finishWorld();
             }
-            require(GL30.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING) == target.id, "Framebuffer binding leaked: parent=" + parent + " inner=" + inner + " nested=" + nested + " world=" + world + " expected=" + target.id + " actual=" + GL30.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING));
-            ByteBuffer pixels = BufferUtils.createByteBuffer(256 * 256 * 4);
-            try (PixelReadScope read = new PixelReadScope())
-            {
-                GL11.glReadPixels(0, 0, 256, 256, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
-            }
+            require(Framebuffer.current() == target, "Framebuffer binding leaked: parent=" + parent + " inner=" + inner + " nested=" + nested + " world=" + world);
+            ByteBuffer pixels = GameCanvas.color(target.getColorTexture());
             int[] counts = new int[3];
             for (int i = 0; i < 256 * 256; i++)
             {
@@ -171,7 +158,6 @@ public final class Merge262FramebufferClientCheck implements BBSAddonMod
             require(counts[2] > 50, "Missing framebuffer content");
             require(parent ? counts[0] > 20 : counts[0] == 0, "Parent outline: " + counts[0]);
             require(inner ? counts[1] > 10 : counts[1] == 0, "Internal outline: " + counts[1]);
-            require(GL11.glGetError() == GL11.GL_NO_ERROR, "OpenGL error");
             return counts;
         }
         finally
@@ -207,7 +193,7 @@ public final class Merge262FramebufferClientCheck implements BBSAddonMod
         Framebuffer target = new Framebuffer().deleteTextures();
         Texture texture = new Texture();
         texture.setSize(256, 256);
-        target.attach(texture, GL30.GL_COLOR_ATTACHMENT0);
+        target.attach(texture);
         target.attach(new Renderbuffer());
         target.resize(256, 256);
         ModelForm form = style(false, 0xFFFFFFFF);
@@ -221,13 +207,9 @@ public final class Merge262FramebufferClientCheck implements BBSAddonMod
                 target.apply();
                 require(renderer.renderArmPreview(new PoseStack(), LightTexture.FULL_BRIGHT, null, hand),
                     "Arm preview rejected a valid hand slot");
-                require(GL30.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING) == target.id,
+                require(Framebuffer.current() == target,
                     "Arm preview escaped its editor framebuffer");
-                ByteBuffer pixels = BufferUtils.createByteBuffer(256 * 256 * 4);
-                try (PixelReadScope read = new PixelReadScope())
-                {
-                    GL11.glReadPixels(0, 0, 256, 256, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
-                }
+                ByteBuffer pixels = GameCanvas.color(target.getColorTexture());
                 int opaque = 0;
                 for (int i = 3; i < pixels.capacity(); i += 4)
                 {
@@ -282,8 +264,7 @@ public final class Merge262FramebufferClientCheck implements BBSAddonMod
                     }
                     pixels.rewindBuffer();
                     texture = new Texture();
-                    GlStateManager._bindTexture(texture.id);
-                    texture.setFilter(GL11.GL_NEAREST);
+                    texture.setFilter(FilterMode.NEAREST);
                     texture.uploadTexture(pixels);
                     BBSModClient.getTextures().textures.put(TEXTURE, texture);
                 }

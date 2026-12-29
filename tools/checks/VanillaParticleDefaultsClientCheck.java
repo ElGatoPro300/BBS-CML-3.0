@@ -1,5 +1,4 @@
 import mchorse.bbs_mod.api.BBSAddonMod;
-import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
 import mchorse.bbs_mod.client.BBSRendering;
@@ -11,8 +10,9 @@ import mchorse.bbs_mod.forms.particles.VanillaParticleEffects;
 import mchorse.bbs_mod.forms.particles.VanillaParticleEmitter;
 import mchorse.bbs_mod.forms.particles.VanillaParticlePreviewRenderer;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Framebuffer;
-import mchorse.bbs_mod.graphics.PixelReadScope;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -40,13 +40,8 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 
 import com.mojang.blaze3d.ProjectionType;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
 
 import java.nio.ByteBuffer;
 import java.util.List;
@@ -102,28 +97,19 @@ public final class VanillaParticleDefaultsClientCheck implements BBSAddonMod
     private static void preview(List<Particle> particles, String name)
     {
         RenderTarget target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
-        try (RenderPassState state = new RenderPassState(true))
+        try (RenderPassState state = new RenderPassState())
         {
             Matrix4f projection = DepthConvention.ortho(new Matrix4f(), -1F, 1F, -1F, 1F, 0.01F, 10F);
             BBSRendering.setProjectionMatrix(projection, ProjectionType.ORTHOGRAPHIC);
             Framebuffer.bindMinecraft(target);
-            GlStateManager._disableScissorTest();
-            GlStateManager._depthMask(true);
-            GlStateManager._colorMask(15);
-            GL11.glColorMask(true, true, true, true);
-            GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
-            GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {(float) DepthConvention.FARTHEST});
+            GlState._disableScissorTest();
+            GameCanvas.clear(target);
             FormRenderingContext context = new FormRenderingContext().set(null, new StubEntity(), new PoseStack(),
                 LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0F);
             context.modelRenderer = true;
             context.camera.projection.set(projection);
             BBSRendering.renderOffscreen(() -> new VanillaParticlePreviewRenderer().render(particles, context, 0.5F));
-            Framebuffer.bindMinecraft(target);
-            ByteBuffer pixels = BufferUtils.createByteBuffer(target.width * target.height * 4);
-            try (PixelReadScope read = new PixelReadScope())
-            {
-                GL11.glReadPixels(0, 0, target.width, target.height, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
-            }
+            ByteBuffer pixels = GameCanvas.color(target);
             int visible = 0;
             for (int i = 0; i < target.width * target.height; i++)
             {
@@ -201,13 +187,13 @@ public final class VanillaParticleDefaultsClientCheck implements BBSAddonMod
                 client.stop();
             }
         });
-        LevelRenderEvents.AFTER_SOLID_FEATURES.register(context ->
+        LevelRenderEvents.END_MAIN.register(context ->
         {
             if (++this.frames < 90 || this.phase == 1 || this.phase == 3)
             {
                 return;
             }
-            try (RenderPassState state = new RenderPassState(true))
+            try (RenderPassState state = new RenderPassState())
             {
                 check();
                 this.phase = this.phase == 0 ? 1 : 3;

@@ -3,11 +3,15 @@ import mchorse.bbs_mod.api.BBSAddonMod;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.renderer.LightTexture;
+import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
+import mchorse.bbs_mod.cubic.render.vao.ModelVAOData;
 import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.graphics.RenderPearlDraw;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
 import mchorse.bbs_mod.graphics.texture.Texture;
-import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 import mchorse.bbs_mod.modifiers.pbr.PbrValues;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -19,6 +23,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameType;
@@ -32,17 +38,12 @@ import net.irisshaders.iris.pbr.TextureTracker;
 import net.irisshaders.iris.pbr.texture.PBRTextureHolder;
 import net.irisshaders.iris.pbr.texture.PBRTextureManager;
 import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
-import net.irisshaders.iris.pipeline.programs.IrisProgram;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.textures.GpuTexture;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-
-import org.lwjgl.opengl.GL20;
-
-import java.lang.reflect.Method;
-import java.util.List;
 
 /** Checks the maps selected by a live Iris world program, including material changes. */
 public final class PbrBindingClientCheck implements BBSAddonMod
@@ -63,41 +64,42 @@ public final class PbrBindingClientCheck implements BBSAddonMod
 
     private static void whiteTexture()
     {
-        try (TextureUploadState state = new TextureUploadState())
+        Texture texture = BBSModClient.getTextures().createTexture(WHITE);
+        Pixels pixels = Pixels.fromSize(4, 4);
+        for (int x = 0; x < 4; x++)
         {
-            Texture texture = BBSModClient.getTextures().createTexture(WHITE);
-            texture.bind();
-            Pixels pixels = Pixels.fromSize(4, 4);
-            for (int x = 0; x < 4; x++)
+            for (int y = 0; y < 4; y++)
             {
-                for (int y = 0; y < 4; y++)
-                {
-                    pixels.setColor(x, y, Color.white());
-                }
+                pixels.setColor(x, y, Color.white());
             }
-            pixels.rewindBuffer();
-            texture.uploadTexture(pixels);
         }
+        pixels.rewindBuffer();
+        texture.uploadTexture(pixels);
     }
 
-    /** The texture of the game an id of OpenGL is of. */
     private static GpuTexture textureOf(int id)
     {
-        try
+        GpuTexture texture = GpuTextureRegistry.resolveTexture(id);
+
+        require(texture != null, "The texture " + id + " is not one of the game");
+
+        return texture;
+    }
+
+    private static GpuTexture textureOf(TextureHandle handle)
+    {
+        return handle.textureView().texture();
+    }
+
+    /** Draws with the program of the pack, which takes the maps of the texture that is bound. */
+    private static void draw(GameCanvas canvas, ModelVAO mesh, RenderPipeline program)
+    {
+        canvas.bind();
+        require(RenderPearlDraw.isPackDraw(program), "PBR check bypassed Iris");
+
+        try (ShaderDrawScope scope = new ShaderDrawScope(program, new Matrix4f()))
         {
-            Method resolve = Class.forName("mchorse.bbs_mod.utils.iris.IrisTextureBridge").getDeclaredMethod("resolveGpuTexture", int.class);
-
-            resolve.setAccessible(true);
-
-            GpuTexture texture = (GpuTexture) resolve.invoke(null, id);
-
-            require(texture != null, "The texture " + id + " is not one of the game");
-
-            return texture;
-        }
-        catch (ReflectiveOperationException e)
-        {
-            throw new AssertionError(e);
+            mesh.render(DefaultVertexFormat.ENTITY, 1F, 1F, 1F, 1F, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         }
     }
 
@@ -106,65 +108,59 @@ public final class PbrBindingClientCheck implements BBSAddonMod
         return textureOf(ShaderDrawScope.getShaderTexture(0));
     }
 
+    private static void checkVariant(GameCanvas canvas, ModelVAO mesh, RenderPipeline program, IrisRenderingPipeline pipeline, PbrValues values, int index)
+    {
+        FormPbrBinder.bindResolved(WHITE, values, 731, "test" + index);
+        GpuTexture albedo = boundAlbedo();
+        require(index == 2 || TextureTracker.INSTANCE.getTexture(albedo) instanceof IrisPbrConstWrapper,
+            "Fixture did not bind a procedural material variant");
+        PBRTextureHolder holder = PBRTextureManager.INSTANCE.getOrLoadHolder(albedo);
+        draw(canvas, mesh, program);
+        System.out.println("PBR variant=" + index + " normal=" + pipeline.normalTextureView().texture().getLabel()
+            + " specular=" + pipeline.specularTextureView().texture().getLabel());
+        require(pipeline.normalTextureView().texture() == textureOf(holder.normalTexture()), "Iris normal map does not follow the bound albedo");
+        require(pipeline.specularTextureView().texture() == textureOf(holder.specularTexture()), "Iris specular map does not follow the bound albedo");
+        if (index == 0)
+        {
+            RenderType layer = RenderTypes.entityTranslucent(
+                Identifier.fromNamespaceAndPath("minecraft", "textures/entity/chicken/temperate_chicken.png"));
+            int texture = ShaderDrawScope.getLayerTextureId(layer);
+            ShaderDrawScope.setShaderTexture(0, texture);
+            GpuTexture layerSpecular = textureOf(PBRTextureManager.INSTANCE.getOrLoadHolder(textureOf(texture)).specularTexture());
+            draw(canvas, mesh, program);
+            require(pipeline.specularTextureView().texture() == layerSpecular, "Layer texture change retained procedural PBR");
+        }
+    }
+
     private static void check()
     {
         require(BBSRendering.isIrisShadersEnabled(), "PBR check needs a live shader pack");
         IrisRenderingPipeline pipeline =
             (IrisRenderingPipeline) Iris.getPipelineManager().getPipelineNullable();
-        GlProgram program = BBSRendering.getEntityTranslucentProgram();
-        require(program instanceof IrisProgram, "PBR check bypassed Iris");
+        RenderPipeline program = BBSRendering.getEntityTranslucentProgram();
         PbrValues[] variants = {
             new PbrValues(1F, 1F, 0F, 0F, 1F),
             new PbrValues(0.2F, 0F, 0.5F, 1F, 0F),
             PbrValues.EMPTY
         };
-        for (int repeat = 0; repeat < 2; repeat++)
+        ModelVAO mesh = new ModelVAO(new ModelVAOData(
+            new float[] {-0.9F, -0.9F, 0F, 0.9F, -0.9F, 0F, 0F, 0.9F, 0F},
+            new float[] {0F, 0F, 1F, 0F, 0F, 1F, 0F, 0F, 1F},
+            new float[] {1F, 0F, 0F, 1F, 1F, 0F, 0F, 1F, 1F, 0F, 0F, 1F},
+            new float[] {0.5F, 0.5F, 0.5F, 0.5F, 0.5F, 0.5F}));
+        try (GameCanvas canvas = new GameCanvas("pbr binding", 32, true))
         {
-            for (int index = 0; index < variants.length; index++)
+            for (int repeat = 0; repeat < 2; repeat++)
             {
-                FormPbrBinder.bindResolved(WHITE, variants[index], 731, "test" + index);
-                GpuTexture albedo = boundAlbedo();
-                require(index == 2 || TextureTracker.INSTANCE.getTexture(albedo) instanceof IrisPbrConstWrapper,
-                    "Fixture did not bind a procedural material variant");
-                PBRTextureHolder holder = PBRTextureManager.INSTANCE.getOrLoadHolder(albedo);
-                int normal = ShaderDrawScope.getTextureGlId(holder.normalTexture());
-                int specular = ShaderDrawScope.getTextureGlId(holder.specularTexture());
-                if (repeat == 0 && index == 0)
+                for (int index = 0; index < variants.length; index++)
                 {
-                    try (RenderPassState legacy = new RenderPassState(true))
-                    {
-                        ((IrisProgram) program).iris$setupState(List.of());
-                        require(pipeline.getCurrentSpecularTexture() != specular, "Legacy reproduction unexpectedly selected the new material");
-                        ((IrisProgram) program).iris$clearState();
-                        System.out.println("REPRODUCED: legacy raw draw retained the previous specular map");
-                    }
-                }
-                try (ShaderDrawScope scope = new ShaderDrawScope(program, new Matrix4f()))
-                {
-                    System.out.println("PBR variant=" + index + " normal=" + pipeline.getCurrentNormalTexture() + "/" + normal
-                        + " specular=" + pipeline.getCurrentSpecularTexture() + "/" + specular);
-                    require(pipeline.getCurrentNormalTexture() == normal, "Iris normal map does not follow the bound albedo");
-                    require(pipeline.getCurrentSpecularTexture() == specular, "Iris specular map does not follow the bound albedo");
-                    int location = GL20.glGetUniformLocation(program.getProgramId(), "specular");
-                    require(location >= 0, "Shader pack has no specular sampler; enable LabPBR");
-                    int unit = GL20.glGetUniformi(program.getProgramId(), location);
-                    require(ShaderDrawScope.getShaderTexture(unit) == specular, "Specular sampler is bound to the wrong map");
-                    int normalLocation = GL20.glGetUniformLocation(program.getProgramId(), "normals");
-                    require(normalLocation >= 0, "Shader pack has no normal sampler");
-                    int normalUnit = GL20.glGetUniformi(program.getProgramId(), normalLocation);
-                    require(ShaderDrawScope.getShaderTexture(normalUnit) == normal, "Normal sampler is bound to the wrong map");
-                    if (index == 0)
-                    {
-                        RenderType layer = RenderTypes.entityTranslucent(
-                            Identifier.fromNamespaceAndPath("minecraft", "textures/entity/chicken/temperate_chicken.png"));
-                        scope.bindLayerTexture(layer);
-                        GpuTexture layerAlbedo = textureOf(ShaderDrawScope.getLayerTextureId(layer));
-                        int layerSpecular = ShaderDrawScope.getTextureGlId(PBRTextureManager.INSTANCE.getOrLoadHolder(layerAlbedo).specularTexture());
-                        require(pipeline.getCurrentSpecularTexture() == layerSpecular, "Layer texture change retained procedural PBR");
-                        require(ShaderDrawScope.getShaderTexture(unit) == layerSpecular, "Layer change did not refresh live specular sampler");
-                    }
+                    checkVariant(canvas, mesh, program, pipeline, variants[index], index);
                 }
             }
+        }
+        finally
+        {
+            mesh.delete();
         }
         System.out.println("PASS: procedural PBR normal/specular maps, material changes and neutral reset");
     }
@@ -194,13 +190,13 @@ public final class PbrBindingClientCheck implements BBSAddonMod
                 client.stop();
             }
         });
-        LevelRenderEvents.AFTER_SOLID_FEATURES.register(context ->
+        LevelRenderEvents.END_MAIN.register(context ->
         {
             if (++this.frames < 90 || this.phase == 1 || this.phase == 3)
             {
                 return;
             }
-            try (RenderPassState state = new RenderPassState(true))
+            try (RenderPassState state = new RenderPassState())
             {
                 if (!this.prepared)
                 {

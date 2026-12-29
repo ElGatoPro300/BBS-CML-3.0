@@ -12,7 +12,6 @@ import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.graphics.Framebuffer;
-import mchorse.bbs_mod.graphics.PixelReadScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.ui.UIValueFactory;
@@ -42,9 +41,7 @@ import mchorse.bbs_mod.utils.undo.UndoManager;
 
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 
-import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
+import com.mojang.renderpearl.api.textures.FilterMode;
 
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
@@ -323,8 +320,7 @@ public final class MergeCommonUiClientCheck implements BBSAddonMod
     private void opacity(Framebuffer target, int width, int height, double scale)
     {
         target.apply();
-        GL11.glClearColor(0F, 0F, 0F, 1F);
-        target.clear();
+        GameCanvas.clear(target.getColorTexture(), 0F, 0F, 0F, 1F);
         FormRenderCommands.get().getHudGui().render(target, (float) (width / scale), (float) (height / scale), batcher ->
         {
             UIRenderingContext rendering = new UIRenderingContext(batcher.getContext());
@@ -343,12 +339,7 @@ public final class MergeCommonUiClientCheck implements BBSAddonMod
             menu.renderMenu(rendering, -100, -100);
             rendering.executeRunnables();
         });
-        target.apply();
-        ByteBuffer pixels = BufferUtils.createByteBuffer(width * height * 4);
-        try (PixelReadScope read = new PixelReadScope())
-        {
-            GL11.glReadPixels(0, 0, width, height, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
-        }
+        ByteBuffer pixels = GameCanvas.color(target.getColorTexture());
         int y = 10 + (this.markRow - 16) / 2;
         int dim = this.brightness(pixels, width, height, scale, 14, y);
         int full = this.brightness(pixels, width, height, scale, 14, y + this.markRow);
@@ -385,8 +376,8 @@ public final class MergeCommonUiClientCheck implements BBSAddonMod
             int surfaceHeight = client.getWindow().getHeight();
             double scale = client.getWindow().getGuiScale();
             color.setSize(surfaceWidth, surfaceHeight);
-            color.setFilter(GL11.GL_NEAREST);
-            target.attach(color, GL30.GL_COLOR_ATTACHMENT0);
+            color.setFilter(FilterMode.NEAREST);
+            target.attach(color);
             try (HudRenderScope scope = new HudRenderScope())
             {
                 snapshots();
