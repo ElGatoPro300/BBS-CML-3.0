@@ -2,12 +2,14 @@ package mchorse.bbs_mod.mcp.server;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.api.client.events.RegisterMcpToolsEvent;
 import mchorse.bbs_mod.mcp.protocol.McpDispatcher;
 import mchorse.bbs_mod.mcp.protocol.McpServerInfo;
 import mchorse.bbs_mod.mcp.security.McpAccess;
 import mchorse.bbs_mod.mcp.security.McpRateLimit;
 import mchorse.bbs_mod.mcp.security.McpRequestGuard;
 import mchorse.bbs_mod.mcp.security.McpToken;
+import mchorse.bbs_mod.mcp.tools.AnimationTools;
 import mchorse.bbs_mod.mcp.tools.AssetTools;
 import mchorse.bbs_mod.mcp.tools.CatalogTools;
 import mchorse.bbs_mod.mcp.tools.DocumentTools;
@@ -78,12 +80,14 @@ public final class McpServerManager
         CatalogTools.register(this.registry);
         FilmReadTools.register(this.registry);
         FilmEditTools.register(this.registry);
+        AnimationTools.register(this.registry);
         FormTools.register(this.registry);
         ModelBlockTools.register(this.registry);
         DocumentTools.register(this.registry);
         AssetTools.register(this.registry);
         new ExportTools().register(this.registry);
         new WorldTools(this.chat).register(this.registry);
+        BBSMod.events.post(new RegisterMcpToolsEvent(this.registry));
 
         this.apply();
     }

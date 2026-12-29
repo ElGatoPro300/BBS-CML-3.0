@@ -1,6 +1,6 @@
 # Native MCP server — blueprint
 
-> **Status: signed off (2026-12-29).** M0 to M5 are implemented (`bbs-tools check mcp_protocol`).
+> **Status: signed off (2026-12-29).** All the phases are implemented (`bbs-tools check mcp_protocol`).
 >
 > **Decision (2026-12-29):** the MCP server is **native**, in the client side of the core, to reach every editor.
 > It replaces the decision of 2026-12-22 (a separate addon) in
@@ -89,12 +89,12 @@ Few tools, with paths and catalogs, instead of one per button: a long list costs
 | Group | Tools |
 |---|---|
 | State | `bbs_status`, `bbs_catalog`, `bbs_describe_model`, `bbs_capture` |
-| Films | `film_list`, `film_open`, `film_create`, `film_read`, `film_edit`, `film_keyframes`, `film_save`, `film_history`, `film_playback` |
+| Films | `film_list`, `film_open`, `film_create`, `film_read`, `film_edit`, `film_keyframes`, `film_save`, `film_history`, `film_playback`, `film_describe_replay` |
 | Animation help | `film_pose`, `film_camera_shot` (orbit, dolly, follow, static) |
-| Model blocks | `block_list`, `block_read`, `block_edit` |
-| Forms | `form_read`, `form_edit`, `form_morph` |
-| Particles and models | `particle_read`, `particle_edit`, `model_settings_read`, `model_settings_edit` |
-| Assets | `asset_list`, `asset_read`, `asset_import` |
+| Model blocks | `model_block_list`, `model_block_read`, `model_block_edit`, `model_block_history` |
+| Forms | `form_describe`, `player_form`, `player_morph` |
+| Particles and models | `document_list`, `document_open`, `document_read`, `document_edit`, `document_action` |
+| Files | `asset_read`, `asset_write`, `asset_import`, `asset_remove`, `film_rename`, `film_delete` |
 | Export | `export_start`, `export_status`, `export_cancel` |
 | World | `world_info`, `world_command` |
 

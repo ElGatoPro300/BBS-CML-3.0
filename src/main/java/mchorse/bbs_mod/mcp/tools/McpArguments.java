@@ -1,7 +1,9 @@
 package mchorse.bbs_mod.mcp.tools;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,6 +45,30 @@ public final class McpArguments
         }
 
         return strings;
+    }
+
+    /** @return a list with this many numbers, such as a point */
+    public static double[] getNumbers(JsonObject arguments, String name, int count)
+    {
+        double[] numbers = new double[count];
+        JsonArray array = arguments.get(name) instanceof JsonArray list ? list : new JsonArray();
+
+        if (array.size() != count)
+        {
+            throw new McpToolException(name + " has to be a list of " + count + " numbers");
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            if (!(array.get(i) instanceof JsonPrimitive number) || !number.isNumber() || !Double.isFinite(number.getAsDouble()))
+            {
+                throw new McpToolException(name + " has to be a list of " + count + " numbers");
+            }
+
+            numbers[i] = number.getAsDouble();
+        }
+
+        return numbers;
     }
 
     /** @return an argument that takes any data and that here has to be an object */
