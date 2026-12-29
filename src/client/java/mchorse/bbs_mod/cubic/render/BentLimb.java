@@ -42,7 +42,7 @@ public final class BentLimb extends LimbMesh
             this.mesh = mesh;
             this.positions = new float[mesh.getVertexCount() * 3];
             this.normals = new float[mesh.getVertexCount() * 3];
-            this.uvs = new float[mesh.getVertexCount() * 2];
+            this.uvs = mesh.getUvs();
         }
 
         this.angle.set(angle);
@@ -50,7 +50,7 @@ public final class BentLimb extends LimbMesh
         this.faces.clear();
         this.change();
 
-        mesh.deform(deformer, this.positions, this.normals, this.uvs);
+        mesh.deform(deformer, this.positions, this.normals);
     }
 
     /**

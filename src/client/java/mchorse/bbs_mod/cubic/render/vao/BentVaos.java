@@ -105,9 +105,7 @@ public final class BentVaos
             /* A wall is seen from one side of its face, and each slice of a bent face has a side of its own */
             if (this.source.getPlanes() != null)
             {
-                float slice = ((this.mesh.getPosition(i) - this.joint.offset) / this.joint.getSpan() + 0.5F) * BendMesh.SLICES;
-
-                slices[i] = Math.max(-1, Math.min(BendMesh.SLICES, (int) Math.floor(slice)));
+                slices[i] = this.mesh.getSlice(i);
             }
         }
 
@@ -155,7 +153,7 @@ public final class BentVaos
 
         for (int i = 0; i < this.piecePosition.length; i++)
         {
-            this.piecePosition[i] = this.joint.offset + this.joint.getSpan() * ((ranges.get(i)[3] + 0.5F) / BendMesh.SLICES - 0.5F);
+            this.piecePosition[i] = this.mesh.getSlicePosition(ranges.get(i)[3]);
         }
     }
 
@@ -175,13 +173,11 @@ public final class BentVaos
     {
         float[] positions = new float[this.mesh.getVertexCount() * 3];
         float[] normals = new float[positions.length];
+        float[] uvs = this.reorder(this.mesh.getUvs(), 6);
 
-        float[] uvs = new float[this.mesh.getVertexCount() * 2];
-
-        this.mesh.deform(deformer, positions, normals, uvs);
+        this.mesh.deform(deformer, positions, normals);
         shape.positions = this.reorder(positions, 9);
         normals = this.reorder(normals, 9);
-        uvs = this.reorder(uvs, 6);
 
         if (shape.vao == null)
         {
@@ -191,7 +187,6 @@ public final class BentVaos
         else
         {
             shape.vao.updateGeometry(shape.positions, normals);
-            shape.vao.setTexCoords(uvs);
         }
 
         shape.vao.setPositions(shape.positions);
