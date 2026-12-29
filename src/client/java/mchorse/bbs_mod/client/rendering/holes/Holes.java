@@ -4,9 +4,8 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.forms.structure.BakedStructure;
 import mchorse.bbs_mod.modifiers.geometry.mesh.HoleAmounts;
-
-import net.minecraft.client.renderer.RenderPipelines;
 
 import com.mojang.blaze3d.opengl.GlProgram;
 
@@ -30,8 +29,8 @@ public final class Holes
     /** Whether all the programs that blocks are drawn with leave the holes out. One of a shader pack or of a resource pack may not have taken them. */
     public static boolean areSupportedByBlocks()
     {
-        boolean supported = HoleScope.supports(BBSShaders.program(RenderPipelines.ENTITY_CUTOUT_CULL))
-            && HoleScope.supports(BBSShaders.program(RenderPipelines.ENTITY_TRANSLUCENT_CULL))
+        boolean supported = HoleScope.supports(BBSShaders.program(BakedStructure.getEntityLayer(false).pipeline()))
+            && HoleScope.supports(BBSShaders.program(BakedStructure.getEntityLayer(true).pipeline()))
             && (BBSRendering.isIrisShadersEnabled() || HoleScope.supports(BBSShaders.getModel()));
 
         if (!supported && !warned)
