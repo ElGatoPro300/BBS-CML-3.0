@@ -33,7 +33,9 @@ public final class SmearVariables
         variables.add(variable("squash", ValueType.FLOAT, defaults.squash.get(), PREFIX + "squash"));
         variables.add(variable("entry_time", ValueType.FLOAT, defaults.entryTime.get(), PREFIX + "entry_time"));
         variables.add(variable("noise", ValueType.FLOAT, defaults.noise.get(), PREFIX + "noise"));
-        variables.add(variable("noise_scale", ValueType.FLOAT, defaults.noiseScale.get(), PREFIX + "noise_scale"));
+        variables.add(noiseSize("x", defaults.noiseScaleX.get()));
+        variables.add(noiseSize("y", defaults.noiseScaleY.get()));
+        variables.add(noiseSize("z", defaults.noiseScaleZ.get()));
         variables.add(variable("dissolve", ValueType.FLOAT, defaults.dissolve.get(), PREFIX + "dissolve"));
         variables.add(variable("dissolve_start", ValueType.FLOAT, defaults.dissolveStart.get(), PREFIX + "dissolve_start"));
         variables.add(variable("block_size", ValueType.FLOAT, defaults.blockSize.get(), MODIFIERS + "transition_texture.block_size"));
@@ -63,6 +65,11 @@ public final class SmearVariables
             "limb", ALL.stream().filter((variable) -> params.contains(variable.id())).toList(),
             MODIFIERS + "var.shake.limb.title", MODIFIERS + "var.overlay_pose.limb.name", PREFIX + "limb_description"
         );
+    }
+
+    private static ExposedVariable noiseSize(String axis, double value)
+    {
+        return ExposedVariable.instance("noise_scale_" + axis, ValueType.FLOAT, value, PREFIX + "noise_scale_" + axis, TIP + "noise_scale");
     }
 
     private static ExposedVariable copySize(String axis, double value)

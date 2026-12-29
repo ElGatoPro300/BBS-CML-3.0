@@ -568,7 +568,7 @@ billboard that faces the camera takes only the travel of its centre as motion, o
 | `manual_x`, `manual_y`, `manual_z` | float, keyed | 0 | Blocks, the way the smear is left behind |
 | `manual_world` | bool, stored | off | Off: it turns with the form |
 | `separate_bones` | bool, stored | off | Limb scope |
-| `noise`, `noise_scale` | float, keyed | 0, 2 | Curved only. The second one is the width of each part, in texels |
+| `noise`, `noise_scale_x`, `noise_scale_y`, `noise_scale_z` | float, keyed | 0, 2 | Curved only. The last three are the width of each part on each axis, in texels (one `noise_scale` until section 63) |
 | `dissolve` | float, keyed | 0 | 0 to 1: how much is gone at the tip |
 | `dissolve_start` | float, keyed | 0 | 0 to 1: how far from the leading side it starts |
 | `block_size` | float, keyed | 1 | Texels, as in the Texture Transition |
@@ -2835,14 +2835,14 @@ It is what the order means for every modifier: each one works on what the ones b
 - [ ] A Trail and copies of the smear: each copy with its own lines. *Gap*, and a direction by hand in both.
 - [ ] A punch in the *Limbs* scope, in its first ticks and when it stops.
 
-## 63. Values with one number for each axis (2026-12-28)
+## 63. Values with one number for each axis ✅ (2026-12-28)
 
 Both modifiers were looked through for what could have X, Y and Z, as the size of the last copy has. The user chose two:
 
 | Phase | Value | What for |
 |---|---|---|
 | AX1 ✅ | *Spread* of the Motion Lines | Lines in a band, in a thin column, or open to the sides |
-| AX2 | *Strand width* of the Smear Frames (`noise_scale`) | Bands, vertical strips or thin sheets at the ragged end. Only in Curved |
+| AX2 ✅ | *Strand width* of the Smear Frames (`noise_scale`) | Bands, vertical strips or thin sheets at the ragged end. Only in Curved |
 
 **Left with one number:** *Squash* already goes by where the form moves, so an axis would do nothing at times and change along a turn. *Amount* and the lengths would turn the direction away from the way. *Lead*, *Gap* and the reach of the copies go along the way or are time. The width of a line is the one of a flat ribbon, and the dissolve goes by pixels.
 
@@ -2860,3 +2860,18 @@ Both modifiers were looked through for what could have X, Y and Z, as the size o
 - [ ] The row in the panel, with Space held, and its tracks and keyframes.
 - [ ] Y at 0 on a player who runs: all the lines at half its height.
 - [ ] An arm in the *Limbs* scope with one axis at 0, while it turns.
+
+### AX2. Strand width
+
+- `noise_scale_x`, `noise_scale_y` and `noise_scale_z` take the place of `noise_scale`, keyed and exposed to the rules. A `noise_scale` of a film from before is not read, nor are its keyframes. It is not a value by limb, as it was not before.
+- The axes are always the ones of the limb at rest, as the pattern is stuck to it: also in the Form scope, and with the limb bent.
+- **An edge is cut by the width there is along it** (`SmearNoise#along`), so wide bands do not cost what thin strands do. What is stuck to a limb goes on by the narrowest of the three. A form with too many faces has a least size, as before, on each axis.
+- The panel has them in one row, as the spread, and only in Curved.
+
+**Checked outside of the game:** with the same number on the three, 16,000 points and 1,600 edges of 400 poses, in a dash and in a spin, are the same to the last bit as with the code of before. With other numbers, bands, vertical strips and thin sheets, and the cuts do not change in 3,000 poses. The 39 checks of the project pass. The panel was only compiled.
+
+**To see in the game**
+
+- [ ] *Irregularity* at 1 in Curved, with 16, 1 and 16: horizontal bands. With 1, 32 and 1: vertical strips.
+- [ ] The same on a limb that bends, and with an image stuck to the face.
+- [ ] The row goes away in Simple, and so do its tracks.

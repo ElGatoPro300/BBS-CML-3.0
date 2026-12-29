@@ -71,7 +71,9 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
     public final ValueFloat entryTime = new ValueFloat("entry_time", 0F, 0F, MAX_ENTRY);
     /** Curved: how much shorter some parts of its end are, and how wide they are in texels. */
     public final ValueFloat noise = new ValueFloat("noise", 0F, 0F, 1F);
-    public final ValueFloat noiseScale = new ValueFloat("noise_scale", 2F, MIN_NOISE_SCALE, 256F);
+    public final ValueFloat noiseScaleX = new ValueFloat("noise_scale_x", 2F, MIN_NOISE_SCALE, 256F);
+    public final ValueFloat noiseScaleY = new ValueFloat("noise_scale_y", 2F, MIN_NOISE_SCALE, 256F);
+    public final ValueFloat noiseScaleZ = new ValueFloat("noise_scale_z", 2F, MIN_NOISE_SCALE, 256F);
     /** How much is gone at the end of it, how far from the leading side that starts, and the side of the blocks in texels. */
     public final ValueFloat dissolve = new ValueFloat("dissolve", 0F, 0F, 1F);
     public final ValueFloat dissolveStart = new ValueFloat("dissolve_start", 0F, 0F, 1F);
@@ -119,7 +121,9 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
         this.add(this.squash);
         this.add(this.entryTime);
         this.add(this.noise);
-        this.add(this.noiseScale);
+        this.add(this.noiseScaleX);
+        this.add(this.noiseScaleY);
+        this.add(this.noiseScaleZ);
         this.add(this.dissolve);
         this.add(this.dissolveStart);
         this.add(this.blockSize);
@@ -268,9 +272,15 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
 
         return !(noise > 0F) ? SmearNoise.NONE : new SmearNoise(
             Math.min(1F, noise),
-            Math.max(MIN_NOISE_SCALE, this.keyedFloat(env, "noise_scale", this.noiseScale.get())) / 16F,
+            new Vector3f(this.noiseSize(env, this.noiseScaleX), this.noiseSize(env, this.noiseScaleY), this.noiseSize(env, this.noiseScaleZ)),
             this.pattern(env)
         );
+    }
+
+    /** @return in blocks */
+    private float noiseSize(ModifierEnv env, ValueFloat texels)
+    {
+        return Math.max(MIN_NOISE_SCALE, this.value(env, null, texels)) / 16F;
     }
 
     private SmearDissolve dissolve(ModifierEnv env, String limb)

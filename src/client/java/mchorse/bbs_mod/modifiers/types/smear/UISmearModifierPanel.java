@@ -79,7 +79,9 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
     private final UITrackpad entryTime;
     private final UIToggle stickBodyParts;
     private final UITrackpad noise;
-    private final UITrackpad noiseScale;
+    private final UITrackpad noiseScaleX;
+    private final UITrackpad noiseScaleY;
+    private final UITrackpad noiseScaleZ;
     private final UITrackpad dissolve;
     private final UITrackpad dissolveStart;
     private final UITrackpad blockSize;
@@ -176,7 +178,9 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         this.stickBodyParts = this.stored(SmearLabels.own("stick_body_parts"), (smear) -> smear.stickBodyParts, () -> {});
         this.stickBodyParts.tooltip(SmearLabels.tip("stick_body_parts"), Direction.BOTTOM);
         this.noise = this.number("noise", (smear) -> smear.noise).limit(0D, 1D);
-        this.noiseScale = this.number("noise_scale", (smear) -> smear.noiseScale).limit(SmearModifier.MIN_NOISE_SCALE);
+        this.noiseScaleX = this.noiseSize("x", (smear) -> smear.noiseScaleX);
+        this.noiseScaleY = this.noiseSize("y", (smear) -> smear.noiseScaleY);
+        this.noiseScaleZ = this.noiseSize("z", (smear) -> smear.noiseScaleZ);
         this.dissolve = this.number("dissolve", (smear) -> smear.dissolve).limit(0D, 1D);
         this.dissolveStart = this.number("dissolve_start", (smear) -> smear.dissolveStart).limit(0D, 1D);
         this.blockSize = this.number("block_size", (smear) -> smear.blockSize).limit(1D, SmearModifier.MAX_BLOCK_SIZE);
@@ -188,6 +192,11 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
     private UITrackpad number(String param, Function<SmearModifier, ValueFloat> value)
     {
         return this.number(param, value, SmearLabels.tip(param));
+    }
+
+    private UITrackpad noiseSize(String axis, Function<SmearModifier, ValueFloat> value)
+    {
+        return this.number("noise_scale_" + axis, value, SmearLabels.tip("noise_scale_axes")).limit(SmearModifier.MIN_NOISE_SCALE);
     }
 
     private UITrackpad copySize(String axis, Function<SmearModifier, ValueFloat> value)
@@ -243,10 +252,15 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
             this.stickBodyParts
         };
         this.shapeSection = UIModifierSections.section("smear.shape", L10n.lang("bbs.ui.camera.panels.effects.subgroup.shape"), true, this.shapeRows);
-        this.curvedRows = List.of(UI.labelRow(SmearLabels.own("noise"), this.noise), UI.labelRow(SmearLabels.own("noise_scale"), this.noiseScale));
+        this.curvedRows = List.of(
+            UI.labelRow(SmearLabels.own("noise"), this.noise),
+            UI.label(SmearLabels.own("noise_scale")),
+            new UIAxisRow(this.noiseScaleX, this.noiseScaleY, this.noiseScaleZ)
+        );
         this.raggedRows = new UIElement[] {
             this.curvedRows.get(0),
             this.curvedRows.get(1),
+            this.curvedRows.get(2),
             this.noDissolve,
             UI.labelRow(SmearLabels.own("dissolve"), this.dissolve),
             UI.labelRow(SmearLabels.own("dissolve_start"), this.dissolveStart),
@@ -429,7 +443,9 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         this.copyShadows.setValue(this.smear.copyShadows.get());
         this.syncCopyLimbs();
         this.noise.setValue(this.read("noise", this.smear.noise));
-        this.noiseScale.setValue(this.read("noise_scale", this.smear.noiseScale));
+        this.noiseScaleX.setValue(this.read("noise_scale_x", this.smear.noiseScaleX));
+        this.noiseScaleY.setValue(this.read("noise_scale_y", this.smear.noiseScaleY));
+        this.noiseScaleZ.setValue(this.read("noise_scale_z", this.smear.noiseScaleZ));
         this.dissolve.setValue(this.read("dissolve", this.smear.dissolve));
         this.dissolveStart.setValue(this.read("dissolve_start", this.smear.dissolveStart));
         this.blockSize.setValue(this.read("block_size", this.smear.blockSize));

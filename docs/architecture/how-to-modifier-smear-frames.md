@@ -77,7 +77,7 @@ A teleport or a cut makes no smear, and neither does the way before a sharp chan
 
 | Parameter | What it does |
 |---|---|
-| **Irregularity**, **Strand width** | Curved only. Some parts of the end are shorter, and how wide they are. |
+| **Irregularity**, **Strand width** (X, Y, Z) | Curved only. Some parts of the end are shorter, and how wide they are on each axis of the limb: 16, 1 and 16 are horizontal bands, 1, 32 and 1 vertical strips. Hold Space while dragging to change the three. |
 | **Dissolve** | The end goes away in pixels. |
 | **Dissolve start** | How far along the smear it begins. |
 | **Pixel block** | The side of what goes away, in pixels of the texture. |

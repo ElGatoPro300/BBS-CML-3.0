@@ -20,14 +20,14 @@ public class SmearModifierType extends MotionModifierType
 {
     /** Every keyed row but the package one. */
     private static final List<String> DOPE_PARAMS = List.of(
-        "amount", "max_length", "lead", "squash", "entry_time", "noise", "noise_scale", "dissolve", "dissolve_start", "block_size", "seed",
+        "amount", "max_length", "lead", "squash", "entry_time", "noise", "noise_scale_x", "noise_scale_y", "noise_scale_z", "dissolve", "dissolve_start", "block_size", "seed",
         "copy_reach", "copy_max_separation", "copy_opacity", "copy_scale_x", "copy_scale_y", "copy_scale_z", "copy_dissolve", "copy_min_speed", "copy_speed_fade", "copy_min_turn", "copy_turn_fade",
         MotionTracks.WINDOW, "min_speed", "speed_fade", "min_turn", "turn_fade", "manual_x", "manual_y", "manual_z", "envelope"
     );
 
     /** What the end of the smear looks like, and what of it only does something in the Curved mode. */
-    private static final List<String> RAGGED = List.of("noise", "noise_scale", "dissolve", "dissolve_start", "block_size", "seed");
-    private static final List<String> CURVED = List.of("noise", "noise_scale");
+    private static final List<String> RAGGED = List.of("noise", "noise_scale_x", "noise_scale_y", "noise_scale_z", "dissolve", "dissolve_start", "block_size", "seed");
+    private static final List<String> CURVED = List.of("noise", "noise_scale_x", "noise_scale_y", "noise_scale_z");
     /** What only does something with copies, and what of it only when they are apart in time. */
     private static final List<String> COPIES = List.of(
         "copy_reach", "copy_max_separation", "copy_opacity", "copy_scale_x", "copy_scale_y", "copy_scale_z", "copy_dissolve", "copy_min_speed", "copy_speed_fade", "copy_min_turn", "copy_turn_fade"
