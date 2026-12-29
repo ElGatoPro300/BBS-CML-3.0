@@ -1,9 +1,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 use anyhow::Result;
 use rayon::prelude::*;
+use regex::Regex;
 use serde::Serialize;
 use serde_json::ser::{PrettyFormatter, Serializer};
 use serde_json::Value;
@@ -239,12 +241,210 @@ fn check_parity(root: &Path, targets: &[PathBuf], verbose: bool) -> Result<bool>
     Ok(parity_ok)
 }
 
+fn placeholder_regex() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r"(?:%(?:\d+\$)?[+\-#0,(]*\d*(?:\.\d+)?[sdfxXeEgGaAcbBhHo%]|\{\d+\})").unwrap()
+    })
+}
+
+fn normalize_placeholder(p: &str) -> String {
+    // Normalize positional %1$s / %2$s to %s so legitimate word-order changes in CJK/TR/UR pass
+    if let Some(rest) = p.strip_prefix('%') {
+        if let Some(dollar) = rest.find('$') {
+            if rest[..dollar].chars().all(|c| c.is_ascii_digit()) {
+                return format!("%{}", &rest[dollar + 1..]);
+            }
+        }
+    }
+    p.to_string()
+}
+
+fn extract_placeholders(s: &str) -> Vec<String> {
+    let mut out: Vec<String> = placeholder_regex()
+        .find_iter(s)
+        .map(|m| m.as_str())
+        .filter(|p| *p != "%%")
+        .map(normalize_placeholder)
+        .collect();
+    out.sort();
+    out
+}
+
+fn audit_translations(root: &Path, targets: &[PathBuf], verbose: bool) -> Result<bool> {
+    let mut audit_ok = true;
+    let mut dirs_to_check: Vec<PathBuf> = Vec::new();
+    if !targets.is_empty() {
+        for t in targets {
+            let abs = if t.is_absolute() {
+                t.clone()
+            } else {
+                root.join(t)
+            };
+            if abs.is_dir() {
+                if !dirs_to_check.contains(&abs) {
+                    dirs_to_check.push(abs);
+                }
+            } else if let Some(parent) = abs.parent() {
+                let p = parent.to_path_buf();
+                if !dirs_to_check.contains(&p) {
+                    dirs_to_check.push(p);
+                }
+            }
+        }
+    } else {
+        for d in default_lang_dirs(root) {
+            if d.exists() {
+                dirs_to_check.push(d);
+            }
+        }
+    }
+
+    println!("\n--- Translation Audit (Placeholders & Untranslated Hints) ---");
+    let mut all_en_keys: BTreeSet<String> = BTreeSet::new();
+
+    for d in &dirs_to_check {
+        let rel_dir = d
+            .strip_prefix(root)
+            .unwrap_or(d)
+            .to_string_lossy()
+            .replace('\\', "/");
+        let en_path = d.join("en_us.json");
+        if !en_path.exists() {
+            continue;
+        }
+        let en_val: Value = serde_json::from_str(&fs::read_to_string(&en_path)?)?;
+        let Some(en_map) = en_val.as_object() else {
+            continue;
+        };
+        for k in en_map.keys() {
+            all_en_keys.insert(k.clone());
+        }
+
+        let mut dir_files: Vec<PathBuf> = fs::read_dir(d)?
+            .filter_map(|e| e.ok())
+            .map(|e| e.path())
+            .filter(|p| p.is_file() && p.extension().and_then(|s| s.to_str()) == Some("json"))
+            .collect();
+        dir_files.sort();
+
+        for fp in dir_files {
+            let fname = fp.file_name().and_then(|n| n.to_str()).unwrap_or("");
+            if fname == "en_us.json" {
+                continue;
+            }
+            let val: Value = serde_json::from_str(&fs::read_to_string(&fp)?)?;
+            let Some(map) = val.as_object() else {
+                continue;
+            };
+
+            let mut placeholder_errors = Vec::new();
+            let mut same_as_en = 0usize;
+
+            for (key, en_v) in en_map {
+                let Some(en_str) = en_v.as_str() else {
+                    continue;
+                };
+                let Some(loc_str) = map.get(key).and_then(|v| v.as_str()) else {
+                    continue;
+                };
+                let en_ph = extract_placeholders(en_str);
+                let loc_ph = extract_placeholders(loc_str);
+                if en_ph != loc_ph {
+                    placeholder_errors.push(format!(
+                        "{key} (en={en_ph:?} vs {fname}={loc_ph:?})"
+                    ));
+                }
+                if en_str.len() >= 12 && en_str.contains(' ') && loc_str == en_str {
+                    same_as_en += 1;
+                }
+            }
+
+            if !placeholder_errors.is_empty() {
+                audit_ok = false;
+                println!(
+                    "  [PLACEHOLDER ERROR] {rel_dir}/{fname} ({} mismatches):",
+                    placeholder_errors.len()
+                );
+                for err in placeholder_errors.iter().take(10) {
+                    println!("    - {err}");
+                }
+                if placeholder_errors.len() > 10 {
+                    println!("    ... and {} more", placeholder_errors.len() - 10);
+                }
+            } else if verbose {
+                println!("  [OK] {rel_dir}/{fname}: placeholders match");
+            }
+            if same_as_en > 0 && verbose {
+                println!(
+                    "  [INFO] {rel_dir}/{fname}: {same_as_en} multi-word strings identical to en_us"
+                );
+            }
+        }
+    }
+
+    // Cross-check literal IKey.lang("...") references in Java against en_us.json
+    let src_dir = root.join("src");
+    if src_dir.exists() && !all_en_keys.is_empty() {
+        let key_re = Regex::new(r#"IKey\.lang\(\s*"([a-z0-9_.\-]+)"\s*\)"#)?;
+        let java_files: Vec<PathBuf> = WalkDir::new(&src_dir)
+            .into_iter()
+            .filter_map(|e| e.ok())
+            .filter(|e| e.file_type().is_file())
+            .map(|e| e.into_path())
+            .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("java"))
+            .collect();
+
+        let used_keys: BTreeSet<String> = java_files
+            .par_iter()
+            .flat_map_iter(|p| {
+                fs::read_to_string(p)
+                    .ok()
+                    .map(|text| {
+                        key_re
+                            .captures_iter(&text)
+                            .map(|c| c[1].to_string())
+                            .collect::<Vec<_>>()
+                    })
+                    .unwrap_or_default()
+            })
+            .collect();
+
+        let missing_in_json: Vec<&String> = used_keys.difference(&all_en_keys).collect();
+        if !missing_in_json.is_empty() {
+            println!(
+                "  [WARN] {} IKey.lang(...) keys referenced in Java not found in en_us.json:",
+                missing_in_json.len()
+            );
+            for k in missing_in_json.iter().take(15) {
+                println!("    - {k}");
+            }
+            if missing_in_json.len() > 15 {
+                println!("    ... and {} more", missing_in_json.len() - 15);
+            }
+        } else {
+            println!(
+                "  [OK] All {} literal IKey.lang(...) keys in Java exist in en_us.json.",
+                used_keys.len()
+            );
+        }
+    }
+
+    if audit_ok {
+        println!("Translation placeholder audit passed!");
+    } else {
+        println!("Translation placeholder audit found errors.");
+    }
+    Ok(audit_ok)
+}
+
 pub fn run(
     root: &Path,
     targets: &[PathBuf],
     dry_run: bool,
     check: bool,
     parity: bool,
+    audit: bool,
     verbose: bool,
 ) -> Result<u8> {
     let is_dry = dry_run || check;
@@ -269,11 +469,16 @@ pub fn run(
     );
 
     let mut parity_ok = true;
-    if parity || check {
+    if parity || check || audit {
         parity_ok = check_parity(root, targets, verbose)?;
     }
 
-    if (check && modified_count > 0) || (parity && !parity_ok) {
+    let mut audit_ok = true;
+    if audit {
+        audit_ok = audit_translations(root, targets, verbose)?;
+    }
+
+    if (check && modified_count > 0) || ((parity || audit) && !parity_ok) || (audit && !audit_ok) {
         Ok(1)
     } else {
         Ok(0)

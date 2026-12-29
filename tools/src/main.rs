@@ -2,9 +2,12 @@ mod actions_stuff;
 mod build_addon_example;
 mod checks;
 mod classpath;
+mod hooks;
+mod lint;
 mod neoforge_launch;
 mod organize_imports;
 mod organize_lang;
+mod shaders;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -51,9 +54,38 @@ enum Commands {
         /// Check key parity across all language files against en_us.json
         #[arg(long)]
         parity: bool,
+        /// Audit placeholders (%s, %d, {0}) and cross-check Java IKey.lang() keys
+        #[arg(long)]
+        audit: bool,
         /// Print status for all scanned files
         #[arg(short, long)]
         verbose: bool,
+    },
+    /// Run AST-based architectural & style linter (Domain/Adapter, LOC limits, static state)
+    Lint {
+        /// Optional Java files or directories to lint (defaults to src/)
+        targets: Vec<PathBuf>,
+        /// Fail (exit 1) on warnings as well as errors
+        #[arg(long)]
+        strict: bool,
+        /// Only report critical errors (e.g. Domain/Adapter violations)
+        #[arg(long)]
+        errors_only: bool,
+        /// Maximum number of findings to print (0 = unlimited)
+        #[arg(long, default_value_t = 50)]
+        limit: usize,
+    },
+    /// Validate GLSL shaders (#moj_import/#include, unused uniforms, <=30 uniform limit)
+    CheckShaders {
+        /// Fail (exit 1) on warnings as well as errors
+        #[arg(long)]
+        strict: bool,
+    },
+    /// Install a fast Git pre-commit hook for staged Java & translation files
+    InstallHooks {
+        /// Overwrite an existing unmanaged pre-commit hook
+        #[arg(long)]
+        force: bool,
     },
     /// Run a check script (replaces all tools/check_*.py)
     Check {
@@ -62,6 +94,12 @@ enum Commands {
         /// List all available checks
         #[arg(long)]
         list: bool,
+        /// Run all non-client checks in parallel
+        #[arg(long)]
+        all: bool,
+        /// Max concurrent JVM workers for --all
+        #[arg(short, long, default_value_t = 4)]
+        jobs: usize,
         /// Run fixture checks inside Minecraft client (slow, opens game)
         #[arg(long)]
         client: bool,
@@ -156,15 +194,35 @@ fn main() -> ExitCode {
             dry_run,
             check,
             parity,
+            audit,
             verbose,
-        } => organize_lang::run(&root, &targets, dry_run, check, parity, verbose),
+        } => organize_lang::run(&root, &targets, dry_run, check, parity, audit, verbose),
+        Commands::Lint {
+            targets,
+            strict,
+            errors_only,
+            limit,
+        } => lint::run(&root, &targets, strict, errors_only, limit),
+        Commands::CheckShaders { strict } => shaders::run(&root, strict),
+        Commands::InstallHooks { force } => hooks::install(&root, force),
         Commands::Check {
             name,
             list,
+            all,
+            jobs,
             client,
             gpu,
             game_dir,
-        } => checks::run(&root, name.as_deref(), list, client, gpu, game_dir.as_deref()),
+        } => checks::run(
+            &root,
+            name.as_deref(),
+            list,
+            all,
+            jobs,
+            client,
+            gpu,
+            game_dir.as_deref(),
+        ),
         Commands::CheckFixture {
             name,
             client,

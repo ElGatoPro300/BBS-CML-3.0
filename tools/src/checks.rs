@@ -4,8 +4,10 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::time::Instant;
 
 use anyhow::{bail, Context, Result};
+use rayon::prelude::*;
 use serde_json::json;
 use sha2::{Digest, Sha256};
 use tempfile::Builder as TempBuilder;
@@ -70,10 +72,15 @@ pub fn run(
     root: &Path,
     name: Option<&str>,
     list: bool,
+    all: bool,
+    jobs: usize,
     client: bool,
     gpu: bool,
     game_dir: Option<&Path>,
 ) -> Result<u8> {
+    if all {
+        return run_all(root, jobs);
+    }
     if list || name.is_none() {
         println!("Available checks ({}):", CHECKS.len());
         for (check_name, _) in CHECKS {
@@ -98,6 +105,190 @@ pub fn run(
         CheckKind::Fixture(fixture) => run_fixture(root, fixture, client, game_dir),
         CheckKind::ColorEffects => run_color_effects(root, gpu),
         CheckKind::SharedLibrary => run_shared_library(root),
+    }
+}
+
+fn run_all(root: &Path, jobs: usize) -> Result<u8> {
+    let max_jobs = jobs.max(1);
+    let total_start = Instant::now();
+    println!(
+        "Running all {} non-client checks in parallel (jobs={max_jobs})...",
+        CHECKS.len()
+    );
+
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(max_jobs)
+        .build()?;
+
+    let results: Vec<(&str, bool, u128, String)> = pool.install(|| {
+        CHECKS
+            .par_iter()
+            .map(|(check_name, kind)| {
+                let start = Instant::now();
+                let res = run_check_captured(root, check_name, kind);
+                let elapsed = start.elapsed().as_millis();
+                match res {
+                    Ok((true, _)) => (*check_name, true, elapsed, String::new()),
+                    Ok((false, out)) => (*check_name, false, elapsed, out),
+                    Err(e) => (*check_name, false, elapsed, format!("{e:#}")),
+                }
+            })
+            .collect()
+    });
+
+    let mut passed = 0usize;
+    let mut failed = Vec::new();
+    for (name, ok, ms, detail) in &results {
+        if *ok {
+            passed += 1;
+            println!("  [PASS] {name:<26} ({ms:>5} ms)");
+        } else {
+            println!("  [FAIL] {name:<26} ({ms:>5} ms)");
+            failed.push((*name, detail.clone()));
+        }
+    }
+
+    println!(
+        "\nSummary: {passed}/{} checks passed in {:.2}s.",
+        results.len(),
+        total_start.elapsed().as_secs_f64()
+    );
+
+    if !failed.is_empty() {
+        println!("\n--- Failure details ---");
+        for (name, detail) in failed {
+            println!("\n[{name}]:\n{}", detail.trim());
+        }
+        return Ok(1);
+    }
+    Ok(0)
+}
+
+fn run_check_captured(root: &Path, name: &str, kind: &CheckKind) -> Result<(bool, String)> {
+    let java = find_java_bin("java");
+    match kind {
+        CheckKind::Remap(java_rel) => {
+            let entries = remap_classpath_entries(root)?;
+            let mut cp_parts = Vec::with_capacity(entries.len() + 1);
+            cp_parts.push(normalize_slashes(&root.join("build/classes/java/main")));
+            for e in entries {
+                cp_parts.push(normalize_slashes(&e));
+            }
+            let dir = TempBuilder::new().prefix(&format!("bbs-{name}-")).tempdir()?;
+            let args_file = dir.path().join("java.args");
+            fs::write(
+                &args_file,
+                format!("-cp\n\"{}\"\n\"{java_rel}\"\n", cp_parts.join(PATH_SEP)),
+            )?;
+            let out = Command::new(&java)
+                .arg(format!("@{}", args_file.display()))
+                .current_dir(root)
+                .output()?;
+            let combined = format!(
+                "{}{}",
+                String::from_utf8_lossy(&out.stdout),
+                String::from_utf8_lossy(&out.stderr)
+            );
+            Ok((out.status.success(), combined))
+        }
+        CheckKind::Fixture(fixture) => {
+            let source = root.join("tools/checks").join(format!("{fixture}.java"));
+            let classpath = workspace_classpath(root)?;
+            let dir = TempBuilder::new().prefix("bbs-java-fixture-").tempdir()?;
+            let args_file = dir.path().join("check.args");
+            fs::write(
+                &args_file,
+                format!(
+                    "-cp\n\"{}\"\n\"{}\"\n",
+                    classpath.replace('\\', "/"),
+                    normalize_slashes(&source)
+                ),
+            )?;
+            let out = Command::new(&java)
+                .arg(format!("@{}", args_file.display()))
+                .current_dir(root)
+                .output()?;
+            let combined = format!(
+                "{}{}",
+                String::from_utf8_lossy(&out.stdout),
+                String::from_utf8_lossy(&out.stderr)
+            );
+            Ok((out.status.success(), combined))
+        }
+        CheckKind::ColorEffects => {
+            let mut combined = String::new();
+            for check in [
+                "tools/checks/ColorEffectsCheck.java",
+                "tools/checks/ColorMaskCheck.java",
+            ] {
+                let out = Command::new(&java)
+                    .args(["-cp", "build/classes/java/main", check])
+                    .current_dir(root)
+                    .output()?;
+                combined.push_str(&String::from_utf8_lossy(&out.stdout));
+                combined.push_str(&String::from_utf8_lossy(&out.stderr));
+                if !out.status.success() {
+                    return Ok((false, combined));
+                }
+            }
+            Ok((true, combined))
+        }
+        CheckKind::SharedLibrary => {
+            let entries = remap_classpath_entries(root)?;
+            let gson = entries
+                .iter()
+                .find(|p| {
+                    p.file_name()
+                        .and_then(|n| n.to_str())
+                        .map(|n| n.starts_with("gson-"))
+                        .unwrap_or(false)
+                })
+                .context("gson jar not found in remapClasspath.txt")?;
+            let output = root.join("build/shared-library-check");
+            fs::create_dir_all(&output)?;
+            let source = root.join("src/main/java/mchorse/bbs_mod/storage");
+            let mut files: Vec<PathBuf> = [
+                "AtomicFiles",
+                "LibraryDocuments",
+                "LibraryPaths",
+                "PreferenceStore",
+            ]
+            .iter()
+            .map(|n| source.join(format!("{n}.java")))
+            .collect();
+            files.push(root.join("tools/checks/SharedLibraryCheck.java"));
+            let javac = find_java_bin("javac");
+            let mut compile = Command::new(&javac);
+            compile
+                .args(["-encoding", "UTF-8", "-cp"])
+                .arg(gson)
+                .arg("-d")
+                .arg(&output);
+            for f in &files {
+                compile.arg(f);
+            }
+            let c_out = compile.output()?;
+            if !c_out.status.success() {
+                return Ok((
+                    false,
+                    format!(
+                        "{}{}",
+                        String::from_utf8_lossy(&c_out.stdout),
+                        String::from_utf8_lossy(&c_out.stderr)
+                    ),
+                ));
+            }
+            let run_cp = format!("{}{PATH_SEP}{}", output.display(), gson.display());
+            let out = Command::new(&java)
+                .args(["-cp", &run_cp, "SharedLibraryCheck"])
+                .output()?;
+            let combined = format!(
+                "{}{}",
+                String::from_utf8_lossy(&out.stdout),
+                String::from_utf8_lossy(&out.stderr)
+            );
+            Ok((out.status.success(), combined))
+        }
     }
 }
 

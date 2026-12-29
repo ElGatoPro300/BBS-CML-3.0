@@ -6,6 +6,7 @@ use std::sync::OnceLock;
 use anyhow::Result;
 use rayon::prelude::*;
 use regex::{Captures, Regex};
+use tree_sitter::Parser;
 use walkdir::WalkDir;
 
 const IMPORT_GROUPS: &[&str] = &[
@@ -229,6 +230,45 @@ fn sort_imports(imports: &[String]) -> Vec<String> {
     result
 }
 
+fn collect_ast_identifiers<'a>(parser: &mut Parser, code: &'a str) -> HashSet<&'a str> {
+    let Some(tree) = parser.parse(code, None) else {
+        return HashSet::new();
+    };
+    let mut words = HashSet::new();
+    let mut cursor = tree.walk();
+    let mut reached_root = false;
+    while !reached_root {
+        let node = cursor.node();
+        let kind = node.kind();
+        if matches!(kind, "identifier" | "type_identifier") {
+            if let Ok(text) = node.utf8_text(code.as_bytes()) {
+                words.insert(text);
+            }
+        }
+        // Skip descending into comments/strings for speed
+        if !matches!(
+            kind,
+            "line_comment" | "block_comment" | "string_literal" | "character_literal"
+        ) && cursor.goto_first_child()
+        {
+            continue;
+        }
+        if cursor.goto_next_sibling() {
+            continue;
+        }
+        loop {
+            if !cursor.goto_parent() {
+                reached_root = true;
+                break;
+            }
+            if cursor.goto_next_sibling() {
+                break;
+            }
+        }
+    }
+    words
+}
+
 fn collect_word_tokens(code: &str) -> HashSet<&str> {
     let mut words = HashSet::new();
     let mut start: Option<usize> = None;
@@ -255,7 +295,13 @@ enum FileOutcome {
     Error(String),
 }
 
-fn process_file(root: &Path, filepath: &Path, dry_run: bool, verbose: bool) -> FileOutcome {
+fn process_file(
+    parser: &mut Parser,
+    root: &Path,
+    filepath: &Path,
+    dry_run: bool,
+    verbose: bool,
+) -> FileOutcome {
     let content = match fs::read_to_string(filepath) {
         Ok(c) => c,
         Err(e) => return FileOutcome::Error(format!("[ERROR] processing {}: {e}", filepath.display())),
@@ -366,8 +412,21 @@ fn process_file(root: &Path, filepath: &Path, dry_run: bool, verbose: bool) -> F
         })
         .into_owned();
 
-    let code_only_body = strip_literals_comments_regex().replace_all(&new_body, " ");
-    let used_words = collect_word_tokens(&code_only_body);
+    let ast_words = collect_ast_identifiers(parser, &new_body);
+    let code_only_body = if ast_words.is_empty() {
+        Some(strip_literals_comments_regex().replace_all(&new_body, " ").into_owned())
+    } else {
+        None
+    };
+    let fallback_words = code_only_body
+        .as_deref()
+        .map(collect_word_tokens)
+        .unwrap_or_default();
+    let used_words = if ast_words.is_empty() {
+        &fallback_words
+    } else {
+        &ast_words
+    };
 
     let mut filtered_imports = Vec::with_capacity(imports.len());
     for imp in &imports {
@@ -484,10 +543,17 @@ pub fn run(
     let mode_label = if is_dry { " (dry run)" } else { "" };
     println!("Scanning {} Java files{mode_label}...", files.len());
 
-    // Process in parallel with rayon, preserving deterministic order for output
+    // Process in parallel with rayon, reusing one tree-sitter Parser per worker thread
     let outcomes: Vec<FileOutcome> = files
         .par_iter()
-        .map(|f| process_file(root, f, is_dry, verbose))
+        .map_init(
+            || {
+                let mut p = Parser::new();
+                let _ = p.set_language(&tree_sitter_java::LANGUAGE.into());
+                p
+            },
+            |parser, f| process_file(parser, root, f, is_dry, verbose),
+        )
         .collect();
 
     let mut modified_count = 0usize;
