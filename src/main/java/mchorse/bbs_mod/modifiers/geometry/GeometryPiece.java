@@ -33,10 +33,12 @@ public record GeometryPiece(List<String> bones, List<Part> parts, float weight, 
     public record Part(String bone, AABB box, Matrix4f matrix, Rest rest, PieceMatter matter)
     {
         /** Takes a point, and the direction the surface faces there ({@code null} when nobody asks), back to where they are at rest, in place and in the space of the box. */
-        @FunctionalInterface
         public interface Rest
         {
             void apply(Vector3f point, Vector3f normal);
+
+            /** Takes a point that is at rest to where its joint has it now, the same way. */
+            void undo(Vector3f point);
         }
 
         public Part(String bone, AABB box, Matrix4f matrix)

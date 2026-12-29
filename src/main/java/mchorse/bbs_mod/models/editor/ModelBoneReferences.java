@@ -20,7 +20,7 @@ public final class ModelBoneReferences
                 result.putString(key, to);
             }
         }
-        for (String key : new String[]{"items_main", "items_off", "disabled_bones"})
+        for (String key : new String[]{"items_main", "items_off", "disabledBones", "ik_bones", "ik_looks"})
         {
             ListType list = result.getList(key);
             for (int i = 0; i < list.size(); i++)
@@ -40,6 +40,12 @@ public final class ModelBoneReferences
         for (String key : result.getMap("armor_slots").keys())
         {
             renameAttachment(result.getMap("armor_slots").getMap(key), from, to);
+        }
+        MapType curves = result.getMap("ik_curves");
+        if (curves.has(from))
+        {
+            curves.put(to, curves.get(from));
+            curves.remove(from);
         }
         MapType sneak = result.getMap("sneaking_pose");
         if (sneak.has(from))

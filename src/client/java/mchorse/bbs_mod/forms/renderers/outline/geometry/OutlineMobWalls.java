@@ -68,7 +68,7 @@ final class OutlineMobWalls
      *
      * @param sideColors four numbers for each side of the Faces mode, or {@code null}
      */
-    private record Paint(Matrix4f matrix, Matrix4f normals, float[] color, float[] sideColors, boolean faces, int light, boolean upNormals, Uv uv)
+    private record Paint(GeometrySheet sheet, Matrix4f matrix, Matrix4f normals, float[] color, float[] sideColors, boolean faces, int light, boolean upNormals, Uv uv)
     {
         private void write(BufferBuilder builder, float[] quad, int[] order, int side)
         {
@@ -89,7 +89,7 @@ final class OutlineMobWalls
                 builder.addVertex(position.x, position.y, position.z)
                     .setColor(channel(from[first]), channel(from[first + 1]), channel(from[first + 2]), channel(from[first + 3]))
                     .setUv((this.uv == null ? 0F : this.uv.u(x, y)) + (this.faces && this.sideColors == null ? 2F * side : 0F), this.uv == null ? 0F : this.uv.v(x, y))
-                    .setOverlay(OverlayTexture.NO_OVERLAY)
+                    .setOverlay(this.sheet.spot(x, y, OverlayTexture.NO_OVERLAY))
                     .setLight(this.light)
                     .setNormal(this.upNormals ? 0F : normal.x, this.upNormals ? 1F : normal.y, this.upNormals ? 0F : normal.z);
             }
@@ -100,14 +100,18 @@ final class OutlineMobWalls
     private static final class Vertices
     {
         private final Matrix4f matrix;
+        private final GeometrySheet sheet;
         private float[] positions = new float[3 * 96];
         private float[] normals = new float[3 * 96];
         private float[] uvs = new float[2 * 96];
+        /** Where they are on the picture of the holes, or the plain overlay. */
+        private int[] spots = new int[96];
         private int count;
 
-        private Vertices(Matrix4f matrix)
+        private Vertices(Matrix4f matrix, GeometrySheet sheet)
         {
             this.matrix = matrix;
+            this.sheet = sheet;
         }
 
         private void add(float[] quad, int at, float u, float v)
@@ -117,6 +121,7 @@ final class OutlineMobWalls
                 this.positions = Arrays.copyOf(this.positions, this.positions.length * 2);
                 this.normals = Arrays.copyOf(this.normals, this.normals.length * 2);
                 this.uvs = Arrays.copyOf(this.uvs, this.uvs.length * 2);
+                this.spots = Arrays.copyOf(this.spots, this.spots.length * 2);
             }
 
             Vector3f position = this.matrix.transformPosition(new Vector3f(quad[at], quad[at + 1], quad[at + 2]));
@@ -130,12 +135,16 @@ final class OutlineMobWalls
 
             this.uvs[this.count * 2] = u;
             this.uvs[this.count * 2 + 1] = v;
+            this.spots[this.count] = this.sheet.spot(quad[at + 6], quad[at + 7], OverlayTexture.NO_OVERLAY);
             this.count += 1;
         }
 
-        private float[][] finish()
+        private OutlineMobShells.Scope.Mesh finish()
         {
-            return new float[][] {Arrays.copyOf(this.positions, this.count * 3), Arrays.copyOf(this.normals, this.count * 3), Arrays.copyOf(this.uvs, this.count * 2)};
+            return new OutlineMobShells.Scope.Mesh(
+                Arrays.copyOf(this.positions, this.count * 3), Arrays.copyOf(this.uvs, this.count * 2), Arrays.copyOf(this.normals, this.count * 3), new int[this.count], null, this.count,
+                ShellHoles.of(this.sheet, this.spots)
+            );
         }
     }
 
@@ -414,7 +423,7 @@ final class OutlineMobWalls
 
         BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.ENTITY);
         Vector3f normal = new Vector3f();
-        Paint paint = new Paint(matrix, normals == null ? matrix : normals, color, faces ? sideColors : null, faces, luminous ? LightTexture.FULL_BRIGHT : light, OutlineGeometryPaint.upNormals(luminous), uv);
+        Paint paint = new Paint(sheet, matrix, normals == null ? matrix : normals, color, faces ? sideColors : null, faces, luminous ? LightTexture.FULL_BRIGHT : light, OutlineGeometryPaint.upNormals(luminous), uv);
         boolean mirrored = matrix.determinant() < 0F;
 
         for (int i = 0; i < segments.length; i += 4)
@@ -465,7 +474,7 @@ final class OutlineMobWalls
         try
         {
             FramebufferEmission.onProgram(program);
-            ImmediateDraw.draw(built, BBSShaders.pipelineOf(program), program, true);
+            ShellHoles.during(sheet, program, () -> ImmediateDraw.draw(built, BBSShaders.pipelineOf(program), program, true));
             FramebufferEmission.afterDraw();
         }
         finally
@@ -490,9 +499,8 @@ final class OutlineMobWalls
      *
      * @param depth      how far each layer stands from the plane of the part
      * @param uvPerBlock the UV of the glint that a block of the part covers (the program of a shader pack reads the UV only: the sheet gives it its place on the part, as the UV of a skin does)
-     * @return {@code positions} and {@code normals} (three floats a vertex) and {@code uvs} (two)
      */
-    static float[][] sheetMesh(Matrix4f matrix, GeometrySheet sheet, float[] rects, float depth, float uvPerBlock)
+    static OutlineMobShells.Scope.Mesh sheetMesh(Matrix4f matrix, GeometrySheet sheet, float[] rects, float depth, float uvPerBlock)
     {
         return sheetMesh(matrix, sheet, rects, depth, uvPerBlock, -1);
     }
@@ -501,9 +509,9 @@ final class OutlineMobWalls
      * @param only the one layer of the two to make (0 the one at {@code -depth}, 1 the one at {@code +depth}), or -1 for both: a glint over the far layer alone cannot show the one that is
      *             not seen, whatever the culling does
      */
-    static float[][] sheetMesh(Matrix4f matrix, GeometrySheet sheet, float[] rects, float depth, float uvPerBlock, int only)
+    static OutlineMobShells.Scope.Mesh sheetMesh(Matrix4f matrix, GeometrySheet sheet, float[] rects, float depth, float uvPerBlock, int only)
     {
-        Vertices vertices = new Vertices(matrix);
+        Vertices vertices = new Vertices(matrix, sheet);
         boolean mirrored = matrix.determinant() < 0F;
 
         for (int layer = 0; layer < 2; layer++)
@@ -537,9 +545,8 @@ final class OutlineMobWalls
      * The walls along the boundary as triangles in the space of the draw, with their normals, for the glint: one quad a segment, from {@code -depth} to {@code +depth}.
      *
      * @param uvPerBlock the UV of the glint that a block of the part covers (see {@link #sheetMesh}): along the wall and across it
-     * @return {@code positions} and {@code normals} (three floats a vertex) and {@code uvs} (two)
      */
-    static float[][] wallMesh(Matrix4f matrix, GeometrySheet sheet, float[] segments, float depth, float uvPerBlock)
+    static OutlineMobShells.Scope.Mesh wallMesh(Matrix4f matrix, GeometrySheet sheet, float[] segments, float depth, float uvPerBlock)
     {
         return wallMesh(matrix, sheet, segments, depth, uvPerBlock, false);
     }
@@ -548,9 +555,9 @@ final class OutlineMobWalls
      * @param planar whether the UV are the position in the plane of the part (as the UV of its sheet), so a pattern that runs over the sheet goes on over the wall without a jump at
      *               the edge; false: along the wall and across it (the depth)
      */
-    static float[][] wallMesh(Matrix4f matrix, GeometrySheet sheet, float[] segments, float depth, float uvPerBlock, boolean planar)
+    static OutlineMobShells.Scope.Mesh wallMesh(Matrix4f matrix, GeometrySheet sheet, float[] segments, float depth, float uvPerBlock, boolean planar)
     {
-        Vertices vertices = new Vertices(matrix);
+        Vertices vertices = new Vertices(matrix, sheet);
         Vector3f normal = new Vector3f();
 
         for (int i = 0; i < segments.length; i += 4)
@@ -646,7 +653,7 @@ final class OutlineMobWalls
         }
 
         BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.ENTITY);
-        Paint paint = new Paint(matrix, normals == null ? matrix : normals, color, faces ? sideColors : null, faces, luminous ? LightTexture.FULL_BRIGHT : light, OutlineGeometryPaint.upNormals(luminous), uv);
+        Paint paint = new Paint(sheet, matrix, normals == null ? matrix : normals, color, faces ? sideColors : null, faces, luminous ? LightTexture.FULL_BRIGHT : light, OutlineGeometryPaint.upNormals(luminous), uv);
         boolean mirrored = matrix.determinant() < 0F;
 
         for (int layer = 0; layer < 2; layer++)
@@ -684,7 +691,7 @@ final class OutlineMobWalls
         try
         {
             FramebufferEmission.onProgram(program);
-            ImmediateDraw.draw(built, BBSShaders.pipelineOf(program), program, true);
+            ShellHoles.during(sheet, program, () -> ImmediateDraw.draw(built, BBSShaders.pipelineOf(program), program, true));
             FramebufferEmission.afterDraw();
         }
         finally

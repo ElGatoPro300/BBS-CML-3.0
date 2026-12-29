@@ -1,13 +1,11 @@
 package mchorse.bbs_mod.modifiers.geometry.mesh;
 
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -372,61 +370,53 @@ public final class SkinnedCut
     }
 
     /**
-     * @param choosing the deforms of each bone that leave blocks out
-     * @param shapes   what the matrices of the bones have already of a geometry modifier; it can be {@code null}
-     * @param rest     the vertices of the file with no pose, and the bones and the weights they have
-     * @param posed    the same as the bones pose them
-     * @return whether each triangle is drawn
+     * @param rest   the vertices of the file with no pose
+     * @param scale  how big a unit of it is in blocks
+     * @param toBody from there to the body its bone is
+     * @return a block where it is on that body
      */
-    boolean[] kept(List<List<MeshDeform>> choosing, BoneDeform[] deforms, Matrix4f[] shapes, float[] scales, float[] rest, int[] bones, float[] weights, float[] posed)
+    GeometryBlock block(int i, float[] rest, float scale, Matrix4f toBody)
     {
-        boolean[] chosen = new boolean[this.blocks.size()];
-        boolean[] kept = new boolean[this.triangleBlocks.length];
+        Vector3f place = this.blocks.at(rest, i, new Vector3f()).mul(scale);
+        Vector3f normal = facing(rest, this.blockTriangles[i], new Vector3f()).normalize();
 
-        Arrays.fill(chosen, true);
+        normal = normal.isFinite() ? normal : normal.zero();
 
-        for (int i = 0; i < chosen.length; i++)
-        {
-            int bone = this.strongest(i, bones, weights);
+        return new GeometryBlock("", 0, i, 0, 0, toBody.transformPosition(place, new Vector3f()), toBody.transformDirection(normal, new Vector3f()), new GeometryBlock.Rest(place, normal));
+    }
 
-            if (bone < 0 || bone >= deforms.length || choosing.get(bone).isEmpty())
-            {
-                continue;
-            }
+    /**
+     * @param posed the vertices of the file as the bones pose them
+     * @param rest  as in {@link #block}, and so is {@code scale}
+     * @return a block where the mesh is posed
+     */
+    GeometryBlock posedBlock(int i, float[] posed, float[] rest, float scale)
+    {
+        Vector3f normal = facing(posed, this.blockTriangles[i], new Vector3f()).normalize();
+        Vector3f restNormal = facing(rest, this.blockTriangles[i], new Vector3f()).normalize();
+        GeometryBlock.Rest still = new GeometryBlock.Rest(this.blocks.at(rest, i, new Vector3f()).mul(scale), restNormal.isFinite() ? restNormal : restNormal.zero());
 
-            BoneDeform deform = deforms[bone];
-            Vector3f centre = this.blocks.at(posed, i, new Vector3f());
-            Vector3f normal = facing(posed, this.blockTriangles[i], new Vector3f());
-            Vector3f restNormal = facing(rest, this.blockTriangles[i], new Vector3f()).normalize();
-            Matrix4f back = shapes == null || shapes[bone] == null ? null : new Matrix4f(shapes[bone]).invert();
+        return new GeometryBlock("", 0, i, 0, 0, this.blocks.at(posed, i, new Vector3f()), normal.isFinite() ? normal : normal.zero(), still);
+    }
 
-            if (back != null && back.isFinite())
-            {
-                /* The deforms want it where it was before the matrix of the bone took it further */
-                back.transformPosition(centre);
-                back.normal(new Matrix3f()).transform(normal);
-            }
+    int blockCount()
+    {
+        return this.blocks.size();
+    }
 
-            normal.normalize();
+    /** @param triangle one of the ones there are now */
+    int blockOf(int triangle)
+    {
+        return this.triangleBlocks[triangle];
+    }
 
-            GeometryBlock block = new GeometryBlock(
-                deform.body().bone(), 0, i, 0, 0, centre, normal.isFinite() ? normal : normal.zero(),
-                new GeometryBlock.Rest(this.blocks.at(rest, i, new Vector3f()).mul(scales[bone]), restNormal.isFinite() ? restNormal : restNormal.zero())
-            );
-
-            chosen[i] = choosing.get(bone).stream().allMatch((each) -> each.keeps(block, deform));
-        }
-
-        for (int i = 0; i < kept.length; i++)
-        {
-            kept[i] = chosen[this.triangleBlocks[i]];
-        }
-
-        return kept;
+    Mix vertices()
+    {
+        return this.vertices;
     }
 
     /** @return the bone that moves the middle of a block the most, or -1 */
-    private int strongest(int block, int[] bones, float[] weights)
+    int strongest(int block, int[] bones, float[] weights)
     {
         int first = block * CORNERS;
         int strongest = -1;

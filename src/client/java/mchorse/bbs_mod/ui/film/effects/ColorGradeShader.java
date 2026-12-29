@@ -27,7 +27,7 @@ public class ColorGradeShader
     private static final List<String> ACTIVE_KEYS = List.of(
         EffectsClip.GRADE_EXPOSURE, EffectsClip.GRADE_BRIGHTNESS, EffectsClip.GRADE_CONTRAST,
         EffectsClip.GRADE_SATURATION, EffectsClip.GRADE_VIBRANCE, EffectsClip.GRADE_HUE,
-        EffectsClip.GRADE_TEMPERATURE, EffectsClip.GRADE_TINT, EffectsClip.GRADE_LEVELS_BLACK,
+        EffectsClip.GRADE_INVERT, EffectsClip.GRADE_TEMPERATURE, EffectsClip.GRADE_TINT, EffectsClip.GRADE_LEVELS_BLACK,
         EffectsClip.GRADIENT_STRENGTH, EffectsClip.VIGNETTE_STRENGTH, EffectsClip.GRAIN_STRENGTH,
         EffectsClip.VINTAGE_STRENGTH, EffectsClip.VINTAGE_DUST, EffectsClip.LIGHT_LEAK_STRENGTH
     );
@@ -51,6 +51,7 @@ public class ColorGradeShader
     private int uSaturation;
     private int uVibrance;
     private int uHue;
+    private int uInvert;
     private int uWhiteBalance;
     private int uLevels;
     private int uLift;
@@ -91,6 +92,7 @@ public class ColorGradeShader
         this.uSaturation = GL20.glGetUniformLocation(this.program, "u_saturation");
         this.uVibrance = GL20.glGetUniformLocation(this.program, "u_vibrance");
         this.uHue = GL20.glGetUniformLocation(this.program, "u_hue");
+        this.uInvert = GL20.glGetUniformLocation(this.program, "u_invert");
         this.uWhiteBalance = GL20.glGetUniformLocation(this.program, "u_whiteBalance");
         this.uLevels = GL20.glGetUniformLocation(this.program, "u_levels");
         this.uLift = GL20.glGetUniformLocation(this.program, "u_lift");
@@ -187,6 +189,7 @@ public class ColorGradeShader
         GL20.glUniform1f(this.uSaturation, v.getOrDefault(EffectsClip.GRADE_SATURATION, 0D).floatValue());
         GL20.glUniform1f(this.uVibrance, v.getOrDefault(EffectsClip.GRADE_VIBRANCE, 0D).floatValue());
         GL20.glUniform1f(this.uHue, v.getOrDefault(EffectsClip.GRADE_HUE, 0D).floatValue());
+        GL20.glUniform1f(this.uInvert, v.getOrDefault(EffectsClip.GRADE_INVERT, 0D).floatValue());
 
         GL20.glUniform2f(this.uWhiteBalance,
             v.getOrDefault(EffectsClip.GRADE_TEMPERATURE, 0D).floatValue(),

@@ -232,30 +232,20 @@ public final class OutlineHullLayout
         }
     }
 
+    /** @return the vertex of the mesh one of the hull was made from */
+    public int vertexOf(int vertex)
+    {
+        int back = vertex - this.count;
+
+        return back < 0 ? vertex : vertex < this.base ? this.backs[back / 3] * 3 + BACK_ORDER[back % 3] : this.wallSource[vertex - this.base];
+    }
+
     /** @return the triangle of the mesh a triangle of the hull goes around: itself, the one it is a copy of, or the one its wall stands on */
     public int triangleOf(int triangle)
     {
         int walls = triangle - this.base / 3;
 
         return triangle < this.count / 3 ? triangle : walls < 0 ? this.backs[triangle - this.count / 3] : this.walls[walls / 2] / 3;
-    }
-
-    /**
-     * Leaves without area what goes around some triangles: they are not drawn, and neither are their copies and their walls.
-     *
-     * @param kept whether each triangle of the mesh is drawn
-     * @param out  the positions {@link #extrude} gave
-     */
-    public void leaveOut(boolean[] kept, float[] out)
-    {
-        for (int i = 0; i < this.total / 3; i++)
-        {
-            if (!kept[this.triangleOf(i)])
-            {
-                System.arraycopy(out, i * 9, out, i * 9 + 3, 3);
-                System.arraycopy(out, i * 9, out, i * 9 + 6, 3);
-            }
-        }
     }
 
     /** @return the vertices of the mesh, then the corners of the copies; the first wall vertex is {@link #base()} */

@@ -3,7 +3,6 @@ package mchorse.bbs_mod.effects.color.render;
 import com.mojang.blaze3d.opengl.GlProgram;
 
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL20;
 
 /**
@@ -28,21 +27,13 @@ public final class PackBodyMask implements AutoCloseable
     private final int useLocation;
     private final int samplerLocation;
     private final int opacityLocation;
-    private final int unit;
-    private final int previousActive;
-    private final int previousBinding;
+    private final SpareTextureUnit unit;
     private final int previousSampler;
 
     /** @return whether the program reads the silhouette of the body */
     public static boolean supports(GlProgram shader)
     {
         return shader != null && GL20.glGetUniformLocation(shader.getProgramId(), "bbsUseMask") >= 0 && GL20.glGetUniformLocation(shader.getProgramId(), "bbsBodyMask") >= 0;
-    }
-
-    /** The texture unit of the mask: one of the last, which the units a pack hands out one after another do not reach. */
-    private static int unit(int below)
-    {
-        return Math.max(1, Math.min(GL11.glGetInteger(GL20.GL_MAX_TEXTURE_IMAGE_UNITS), 32) - 1 - below);
     }
 
     public PackBodyMask(GlProgram shader, int texture)
@@ -69,17 +60,10 @@ public final class PackBodyMask implements AutoCloseable
         this.useLocation = GL20.glGetUniformLocation(this.program, "bbsUseMask");
         this.samplerLocation = GL20.glGetUniformLocation(this.program, "bbsBodyMask");
         this.opacityLocation = GL20.glGetUniformLocation(this.program, "bbsMaskedOpacity");
-        this.unit = unit(below);
-        this.previousActive = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-
-        GL13.glActiveTexture(GL13.GL_TEXTURE0 + this.unit);
-
-        this.previousBinding = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         this.previousSampler = this.samplerLocation < 0 ? 0 : GL20.glGetUniformi(this.program, this.samplerLocation);
+        this.unit = new SpareTextureUnit(texture, below);
 
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
-        GL13.glActiveTexture(this.previousActive);
-        this.set(this.unit, mode, opacity);
+        this.set(this.unit.unit(), mode, opacity);
     }
 
     private void set(int sampler, int use, float opacity)
@@ -108,8 +92,6 @@ public final class PackBodyMask implements AutoCloseable
     public void close()
     {
         this.set(this.previousSampler, 0, 0F);
-        GL13.glActiveTexture(GL13.GL_TEXTURE0 + this.unit);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.previousBinding);
-        GL13.glActiveTexture(this.previousActive);
+        this.unit.close();
     }
 }

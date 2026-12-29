@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film.clips;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.clips.misc.CurveClip;
+import mchorse.bbs_mod.camera.clips.misc.SkyCurves;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -467,6 +468,11 @@ public final class UIShaderCurvePickerOverlayPanel extends UIWindowOverlayPanel
         cards.add(new WorldCurveCard(CurveClip.SUN_PATH_ROTATION, UIKeys.WORLD_SUN_PATH_ROTATION));
         cards.add(new WorldCurveCard(ShaderCurves.WEATHER, UIKeys.CAMERA_PANELS_CURVES_WEATHER));
         cards.add(new WorldCurveCard(CurveClip.CHROMA_SKY, UIKeys.CHROMA_SKY_TITLE));
+
+        for (String id : SkyCurves.getIds())
+        {
+            cards.add(new WorldCurveCard(id, CurveClipTrackCatalog.getSkyTitle(id)));
+        }
 
         List<UIElement> pending = new ArrayList<>();
 

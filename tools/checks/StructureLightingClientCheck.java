@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.renderers.StructureFormRenderer;
 import mchorse.bbs_mod.forms.structure.BakedStructure;
+import mchorse.bbs_mod.forms.structure.StructureBaker;
 import mchorse.bbs_mod.forms.structure.StructureFilter;
 import mchorse.bbs_mod.forms.structure.StructureGpuBuffer;
 import mchorse.bbs_mod.forms.structure.StructureManager;
@@ -128,7 +129,7 @@ public final class StructureLightingClientCheck implements BBSAddonMod
         require(rebuilt != this.cached && rebuilt.isValidFor(this.bakeWorld), "Live structure did not rebuild its lighting");
         require(field(this.gpu, "baked") == null && this.sheets().isEmpty(),
             "GPU buffers from the previous shading mode survived the rebuild");
-        BakedStructure fresh = BakedStructure.bake(this.data, this.bakeWorld, false);
+        BakedStructure fresh = StructureBaker.bake(this.data, this.bakeWorld, false);
         require(colors(rebuilt).equals(colors(fresh)), "Rebuilt lighting differs from a fresh bake in the current mode");
         if (this.phase == 2)
         {

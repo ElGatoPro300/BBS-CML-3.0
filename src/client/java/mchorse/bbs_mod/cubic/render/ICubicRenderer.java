@@ -6,6 +6,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -34,6 +35,13 @@ public interface ICubicRenderer
         Vector3f pivot = group.current.pivot;
 
         stack.translate(pivot.x / 16F, pivot.y / 16F, pivot.z / 16F);
+
+        Matrix4f unscale = group.createUnscaleMatrix();
+
+        if (unscale != null)
+        {
+            stack.last().pose().mul(unscale);
+        }
     }
 
     public static void rotateGroup(PoseStack stack, ModelGroup group)
@@ -51,7 +59,16 @@ public interface ICubicRenderer
     {
         Vector3f scale = group.current.scale;
 
+        if (group.scaleAxes == null || scale.x == 1F && scale.y == 1F && scale.z == 1F)
+        {
+            MatrixStackUtils.scaleStack(stack, scale.x, scale.y, scale.z);
+
+            return;
+        }
+
+        stack.mulPose(group.scaleAxes);
         MatrixStackUtils.scaleStack(stack, scale.x, scale.y, scale.z);
+        stack.mulPose(new Quaternionf(group.scaleAxes).conjugate());
     }
 
     public static void moveBackFromGroupPivot(PoseStack stack, ModelGroup group)

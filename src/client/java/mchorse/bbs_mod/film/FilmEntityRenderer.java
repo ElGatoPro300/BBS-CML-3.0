@@ -5,13 +5,13 @@ import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
 import mchorse.bbs_mod.effects.color.render.ColorReplayView;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replays;
+import mchorse.bbs_mod.film.replays.runtime.ActorHold;
 import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobBoneFrame;
@@ -122,7 +122,7 @@ final class FilmEntityRenderer
 
         if (!relative)
         {
-            Pair<Matrix4f, Float> pair = getTotalMatrix(entities, form.anchor.get(), defaultMatrix, cx, cy, cz, transition, 0);
+            Pair<Matrix4f, Float> pair = getTotalMatrix(entities, form.getHold(), defaultMatrix, cx, cy, cz, transition, 0);
 
             target = pair.a;
             opacity = pair.b;
@@ -300,19 +300,12 @@ final class FilmEntityRenderer
         }
     }
 
-    static Pair<Matrix4f, Float> getTotalMatrix(IntObjectMap<IEntity> entities, Anchor value, Matrix4f defaultMatrix, double cx, double cy, double cz, float transition, int i)
+    static Pair<Matrix4f, Float> getTotalMatrix(IntObjectMap<IEntity> entities, ActorHold value, Matrix4f defaultMatrix, double cx, double cy, double cz, float transition, int i)
     {
         AnchorResolver.Result result = AnchorResolver.resolve(new FilmAnchorResolver(entities, cx, cy, cz, transition), value, defaultMatrix);
         Matrix4f matrix = result.shadow() == 1F && result.matrix().equals(defaultMatrix) ? null : result.matrix();
 
         return new Pair<>(matrix, result.shadow());
-    }
-
-    static Matrix4f getEntityMatrix(IntObjectMap<IEntity> entities, double cameraX, double cameraY, double cameraZ, Anchor anchor, Matrix4f defaultMatrix, float transition, int i)
-    {
-        Anchor endpoint = anchor.copy();
-
-        return AnchorResolver.resolve(new FilmAnchorResolver(entities, cameraX, cameraY, cameraZ, transition), endpoint, defaultMatrix).matrix();
     }
 
     static Matrix4f getMatrixForRenderWithRotation(IEntity entity, double cameraX, double cameraY, double cameraZ, float tickDelta)

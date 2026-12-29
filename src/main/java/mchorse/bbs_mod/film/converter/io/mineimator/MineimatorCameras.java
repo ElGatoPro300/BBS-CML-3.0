@@ -24,11 +24,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 /** The cameras of a project as clips: one for each stretch that a camera is the one that is seen. */
 final class MineimatorCameras
 {
     private static final Link EFFECTS = Link.bbs("effects");
+
+    /** The place of the turn in the recording of a view. */
+    private static final int YAW = 3;
 
     private final MineimatorProject project;
     /** The last one of the project that is shown is the one that is seen. */
@@ -46,9 +50,23 @@ final class MineimatorCameras
 
             if (timeline.is("camera") && scene.getNodes().contains(node))
             {
-                this.views.add(new MineimatorView(node));
+                this.views.add(new MineimatorView(node, this.project));
             }
         }
+    }
+
+    /** A camera, whichever it is, or {@code null}. */
+    MineimatorNode getNode()
+    {
+        return this.views.isEmpty() ? null : this.views.get(0).getNode();
+    }
+
+    /** Where the one that is seen looks at in the last frame, in degrees, or {@code null}. */
+    Double getYaw()
+    {
+        MineimatorView view = this.seen.isEmpty() ? null : this.seen.get(this.seen.size() - 1);
+
+        return view == null ? null : view.getRecording().getLast()[YAW];
     }
 
     void record()
@@ -144,19 +162,21 @@ final class MineimatorCameras
 
         /* The client has a class of its own for it */
         EffectsClip clip = (EffectsClip) BBSMod.getFactoryCameraClips().create(EFFECTS);
-        MineimatorRecording vignette = view.getEffects().getVignetteColor(from, to - 1);
-        List<MineimatorRecording.Key> color = vignette == null ? List.of() : vignette.getKeys(from, to - 1);
-        boolean animated = color.size() > 1 || tracks.values().stream().anyMatch((keys) -> keys.size() > 1);
+        Map<String, List<MineimatorRecording.Key>> colors = new LinkedHashMap<>();
+
+        for (MineimatorEffects.Track track : view.getEffects().getColors(from, to - 1))
+        {
+            colors.put(track.id(), track.recording().getKeys(from, to - 1));
+        }
+
+        boolean animated = Stream.concat(colors.values().stream(), tracks.values().stream()).anyMatch((keys) -> keys.size() > 1);
         ValueChannels channels = animated ? clip.channels : clip.staticValues;
 
         this.place(clip, view, from, to);
         clip.animated.set(animated);
         tracks.forEach((id, keys) -> this.write(channels.addChannel(id), keys, from, (value) -> value[0]));
 
-        if (!color.isEmpty())
-        {
-            this.write(channels.addChannel(EffectsClip.VIGNETTE_COLOR, KeyframeFactories.COLOR), color, from, (value) -> MineimatorTracks.createColor(value, 0));
-        }
+        colors.forEach((id, keys) -> this.write(channels.addChannel(id, KeyframeFactories.COLOR), keys, from, (value) -> MineimatorTracks.createColor(value, 0)));
 
         clip.layer.set(1);
         clip.layer.set(film.camera.findFreeLayer(clip));

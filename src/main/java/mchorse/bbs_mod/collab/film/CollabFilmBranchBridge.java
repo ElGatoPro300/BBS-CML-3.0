@@ -67,21 +67,17 @@ public final class CollabFilmBranchBridge
         }
     }
 
-    public static void save(String filmId, String branch, Film workingFilm)
+    /** @return whether what is on the disk is the working film */
+    public static boolean save(String filmId, String branch, Film workingFilm)
     {
         Handler h = handler;
 
         if (h != null)
         {
-            h.save(filmId, branch, workingFilm);
-
-            return;
+            return h.save(filmId, branch, workingFilm);
         }
 
-        if (workingFilm != null)
-        {
-            BBSMod.getFilms().save(filmId, workingFilm.toData().asMap());
-        }
+        return workingFilm != null && BBSMod.getFilms().save(filmId, workingFilm.toData().asMap());
     }
 
     public static boolean isDefaultBranch(String filmId, String branch)
@@ -111,6 +107,7 @@ public final class CollabFilmBranchBridge
             this.setWorking(filmId, branch, data);
         }
 
-        void save(String filmId, String branch, Film workingFilm);
+        /** @return whether what is on the disk is the working film, also when it already was */
+        boolean save(String filmId, String branch, Film workingFilm);
     }
 }

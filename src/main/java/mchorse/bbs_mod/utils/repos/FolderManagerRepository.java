@@ -42,6 +42,12 @@ public class FolderManagerRepository <T extends ValueGroup> implements IReposito
     }
 
     @Override
+    public void save(String id, MapType data, Consumer<Boolean> callback)
+    {
+        this.manager.saveDeferred(id, data, callback);
+    }
+
+    @Override
     public void rename(String id, String name)
     {
         this.manager.rename(id, name);

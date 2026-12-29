@@ -31,7 +31,7 @@ import org.joml.Vector3f;
  * Package-private viewport picking, raytracing context menu, and player
  * teleportation collaborator for {@link UIReplaysEditor}.
  */
-final class ReplayViewportInput
+public final class ReplayViewportInput
 {
     private ReplayViewportInput()
     {}
@@ -207,7 +207,7 @@ final class ReplayViewportInput
     }
 
     /** The point of the world under the pointer, snapped to the block with Shift, or null when there is only sky. */
-    static Vector3d traceWorld(UIFilmPanel filmPanel, UIContext context, Area area)
+    public static Vector3d traceWorld(UIFilmPanel filmPanel, UIContext context, Area area)
     {
         Level world = Minecraft.getInstance().level;
         Camera camera = filmPanel.getCamera();

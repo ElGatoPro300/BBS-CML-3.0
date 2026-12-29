@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.film.variables;
 
+import mchorse.bbs_mod.audio.SoundBand;
+import mchorse.bbs_mod.resources.Link;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -27,6 +30,7 @@ public final class FilmVariablesResolver
 {
     private final VariableTracks locals;
     private final VariableTracks globals;
+    private final SoundLevels sounds;
 
     private Sample sample;
     private double sampleTick;
@@ -37,6 +41,13 @@ public final class FilmVariablesResolver
      */
     public FilmVariablesResolver(VariableTracks locals, VariableTracks globals)
     {
+        this(locals, globals, SoundLevels.SILENCE);
+    }
+
+    /** @param sounds how loud the film is */
+    public FilmVariablesResolver(VariableTracks locals, VariableTracks globals, SoundLevels sounds)
+    {
+        this.sounds = sounds;
         this.locals = locals;
         this.globals = globals;
     }
@@ -98,7 +109,14 @@ public final class FilmVariablesResolver
         @Override
         public boolean has(String formulaName)
         {
-            return formulaName != null && this.tracks.containsKey(formulaName);
+            return formulaName != null && (this.tracks.containsKey(formulaName) || SoundBand.of(formulaName) != null);
+        }
+
+        /** Not kept: the clips change without the tracks knowing, and a file may still be being measured. */
+        @Override
+        public double sound(Link file, SoundBand band, double smoothing)
+        {
+            return FilmVariablesResolver.this.sounds.get(this.tick, file, band, smoothing);
         }
 
         @Override
@@ -107,6 +125,13 @@ public final class FilmVariablesResolver
             if (formulaName == null)
             {
                 return 0D;
+            }
+
+            SoundBand band = SoundBand.of(formulaName);
+
+            if (band != null)
+            {
+                return this.sound(null, band, SoundLevels.SMOOTHING);
             }
 
             Double cached = this.values.get(formulaName);

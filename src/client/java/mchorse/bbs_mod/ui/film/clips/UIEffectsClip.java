@@ -73,6 +73,10 @@ public class UIEffectsClip extends UIClip<EffectsClip>
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_GLITCH, Icons.CONSOLE, 0xFFFF33AA, EffectsClip.GROUP_GLITCH),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_CRT, Icons.CAMERA, 0xFF44AA88, EffectsClip.GROUP_CRT),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_HALFTONE, Icons.PARTICLE, 0xFFEE8844, EffectsClip.GROUP_HALFTONE),
+        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_CARTOON, Icons.MATERIAL, 0xFFFF9F5A, EffectsClip.GROUP_CARTOON),
+        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_OUTLINE, Icons.POSE, 0xFFA0B0C0, EffectsClip.GROUP_OUTLINE),
+        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_SORT, Icons.GRAPH, 0xFFE066C2, EffectsClip.GROUP_SORT),
+        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_SWIRL, Icons.REFRESH, 0xFF3FA7D6, EffectsClip.GROUP_SWIRL),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_SPEEDLINES, Icons.SHARD, 0xFF66CCFF, EffectsClip.GROUP_SPEEDLINES),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_COLOR, Icons.COLOR, 0xFFDC143C, EffectsClip.GROUP_COLOR),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_LETTERBOX, Icons.FILM, 0xFF2F4F4F, EffectsClip.GROUP_LETTERBOX),
@@ -171,7 +175,7 @@ public class UIEffectsClip extends UIClip<EffectsClip>
         {
             this.properties.animate();
             this.editor.embedView(this.keyframes);
-            this.keyframes.view.resetView();
+            this.keyframes.view.openView();
             this.keyframes.view.getGraph().clearSelection();
         });
         this.edit.keys().register(Keys.FORMS_EDIT, () -> this.edit.clickItself());
@@ -466,7 +470,7 @@ public class UIEffectsClip extends UIClip<EffectsClip>
         if (data.getString("embed").equals("effects"))
         {
             this.editor.embedView(this.keyframes);
-            this.keyframes.view.resetView();
+            this.keyframes.view.openView();
         }
 
         super.applyUndoData(data);

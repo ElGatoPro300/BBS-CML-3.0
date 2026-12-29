@@ -16,6 +16,11 @@ public class IrisFormPipelines
         return format == IrisVertexFormats.ENTITY;
     }
 
+    public static boolean isTextFormat(VertexFormat format)
+    {
+        return format == IrisVertexFormats.GLYPH;
+    }
+
     public static void register(RenderPipeline pipeline, RenderPipeline source)
     {
         register(pipeline, source, true);

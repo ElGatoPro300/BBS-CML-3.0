@@ -18,8 +18,12 @@ import java.util.function.ToDoubleFunction;
  */
 public final class ImportedLightForm
 {
-    /** A number that goes from one keyframe to the next one. */
-    public record Amount(BaseValueBasic<Float> property, ToDoubleFunction<ImportedLight> source, double tolerance)
+    /**
+     * A number that goes from one keyframe to the next one.
+     *
+     * @param angle whether it is in degrees, so from 359 to 1 it goes on to 361
+     */
+    public record Amount(BaseValueBasic<Float> property, ToDoubleFunction<ImportedLight> source, double tolerance, boolean angle)
     {}
 
     /** A color that goes from one keyframe to the next one. */
@@ -43,7 +47,15 @@ public final class ImportedLightForm
     /** @param tolerance how far the keyframes may be from the light, in the units of the property */
     public ImportedLightForm amount(BaseValueBasic<Float> property, ToDoubleFunction<ImportedLight> source, double tolerance)
     {
-        this.amounts.add(new Amount(property, source, tolerance));
+        this.amounts.add(new Amount(property, source, tolerance, false));
+
+        return this;
+    }
+
+    /** The same for an angle in degrees, which takes the short way from one keyframe to the next one. */
+    public ImportedLightForm angle(BaseValueBasic<Float> property, ToDoubleFunction<ImportedLight> source, double tolerance)
+    {
+        this.amounts.add(new Amount(property, source, tolerance, true));
 
         return this;
     }

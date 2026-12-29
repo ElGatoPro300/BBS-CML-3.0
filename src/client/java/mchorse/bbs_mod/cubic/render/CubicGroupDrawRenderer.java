@@ -45,7 +45,7 @@ public final class CubicGroupDrawRenderer extends CubicCubeRenderer
         if (built != null)
         {
             OutlineCubeMarking.limb(group);
-            GlintModelPass.fadedByLimb(group.color.a, () -> ImmediateDraw.draw(built, BBSShaders.pipelineOf(this.shader.get()), this.shader.get(), true));
+            this.renderer.drawHoled(this.shader.get(), () -> GlintModelPass.fadedByLimb(group.color.a, () -> ImmediateDraw.draw(built, BBSShaders.pipelineOf(this.shader.get()), this.shader.get(), true)));
         }
 
         return result;

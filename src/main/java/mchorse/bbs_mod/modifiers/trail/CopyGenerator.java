@@ -5,6 +5,9 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.motion.MotionFrame;
+import mchorse.bbs_mod.modifiers.motion.MotionSettings;
+
+import org.joml.Vector3d;
 
 import java.util.List;
 import java.util.Map;
@@ -48,6 +51,22 @@ public interface CopyGenerator
     default boolean keepsLimbs(ModifierKeyframeMaps maps)
     {
         return this.measuresLimbs(maps);
+    }
+
+    /**
+     * How fast a limb has to go for a copy to show it.
+     *
+     * @return {@code null} when its copies show all their limbs, also the ones that stand still
+     */
+    default MotionSettings moves(List<Modifier> ordered, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        return null;
+    }
+
+    /** @return how many times the size of the form, on each axis, the last of the copies {@link #moves} is asked for is; the ones before go from the form to it */
+    default Vector3d lastSize(List<Modifier> ordered, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        return new Vector3d(1D);
     }
 
     /** Which motion of the limbs counts when it measures them. */

@@ -1,4 +1,4 @@
-/* Init script of tools/workspace.py: writes the libraries of the client to a file, without a change to the build of the project. */
+/* Init script of bbs-tools (tools/src/classpath.rs): writes the libraries of the client to a file, without a change to the build of the project. */
 rootProject {
 	afterEvaluate {
 		tasks.register('bbsPrintClasspath') {

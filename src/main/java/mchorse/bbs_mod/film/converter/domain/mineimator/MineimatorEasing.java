@@ -4,6 +4,9 @@ import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.InterpContext;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
+import mchorse.bbs_mod.utils.keyframes.curves.KeyframeTimingCurve;
+
+import com.google.gson.JsonObject;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -46,6 +49,45 @@ public record MineimatorEasing(IInterp curve, float[] points)
     public static MineimatorEasing of(String name, float[] points)
     {
         return name.equals("bezier") ? new MineimatorEasing(null, points) : new MineimatorEasing(CURVES.getOrDefault(name, Interpolations.LINEAR), null);
+    }
+
+    /** How a keyframe goes to the next one, or the nearest that Mine-imator has to it. */
+    public static MineimatorEasing of(Keyframe<?> keyframe)
+    {
+        KeyframeTimingCurve timing = keyframe.curves.findTiming();
+
+        if (timing != null && timing.enabled.get())
+        {
+            return new MineimatorEasing(null, new float[] {timing.x1.get(), timing.y1.get(), timing.x2.get(), timing.y2.get()});
+        }
+
+        IInterp curve = keyframe.getInterpolation().getInterp();
+
+        return CURVES.containsValue(curve) ? new MineimatorEasing(curve, null) : LINEAR;
+    }
+
+    /** Writes it to the values of a keyframe. */
+    void write(JsonObject values)
+    {
+        if (this.points != null)
+        {
+            values.addProperty("TRANSITION", "bezier");
+            values.addProperty("EASE_IN_X", MineimatorFramesWriter.number(this.points[0]));
+            values.addProperty("EASE_IN_Y", MineimatorFramesWriter.number(this.points[1]));
+            values.addProperty("EASE_OUT_X", MineimatorFramesWriter.number(this.points[2]));
+            values.addProperty("EASE_OUT_Y", MineimatorFramesWriter.number(this.points[3]));
+
+            return;
+        }
+
+        String name = "linear";
+
+        for (Map.Entry<String, IInterp> entry : CURVES.entrySet())
+        {
+            name = entry.getValue() == this.curve ? entry.getKey() : name;
+        }
+
+        values.addProperty("TRANSITION", name);
     }
 
     boolean isInstant()

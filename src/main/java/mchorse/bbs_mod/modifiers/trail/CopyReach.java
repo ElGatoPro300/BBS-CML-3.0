@@ -42,6 +42,13 @@ public final class CopyReach
         boolean fades(Form form);
     }
 
+    /** How much of what a copy shows of a bone is left, 0 to 1; {@link PieceReach#FORM} is a form without bones, or what is outside of them. */
+    @FunctionalInterface
+    public interface Part
+    {
+        float of(Form form, String bone);
+    }
+
     /**
      * What is shown of a form.
      *
@@ -49,9 +56,15 @@ public final class CopyReach
      * @param self  whether its own base transform was chosen
      * @param bones how much each bone was chosen by itself, 0 to 1. All the bones are there, but for a form that is shown whole, which does not look at them
      * @param fades see {@link Bones#fades}
+     * @param faint the opacity of all of it, for a form whose bones cannot have one of their own
      */
-    public record Shown(float whole, boolean self, Map<String, Float> bones, boolean fades)
+    public record Shown(float whole, boolean self, Map<String, Float> bones, boolean fades, float faint)
     {
+        public Shown(float whole, boolean self, Map<String, Float> bones, boolean fades)
+        {
+            this(whole, self, bones, fades, 1F);
+        }
+
         private static boolean isSeen(float weight)
         {
             return weight > HIDDEN;
@@ -87,7 +100,7 @@ public final class CopyReach
         /** @return the opacity the form is drawn with; the one of its bones is apart ({@link #weights}) when they can have it */
         public float opacity()
         {
-            return !this.bones.isEmpty() && (this.fades || this.hasLimbs()) ? 1F : this.whole;
+            return !this.bones.isEmpty() && (this.fades || this.hasLimbs()) ? this.faint : this.whole;
         }
 
         /** @return how much is seen of each bone, and of what is outside of them ({@link PieceReach#FORM}); {@code null} for all of it */
@@ -102,7 +115,7 @@ public final class CopyReach
             Map<String, Float> weights = new HashMap<>();
 
             this.bones.forEach((bone, weight) -> weights.put(bone, whether ? isSeen(Math.max(this.whole, weight)) ? 1F : 0F : Math.max(this.whole, weight)));
-            weights.put(PieceReach.FORM, whether && isSeen(this.whole) ? 1F : this.whole);
+            weights.merge(PieceReach.FORM, whether && isSeen(this.whole) ? 1F : this.whole, Math::max);
 
             return weights;
         }
@@ -228,6 +241,20 @@ public final class CopyReach
         return false;
     }
 
+    /**
+     * @param root   the form of the actor
+     * @param copied the one that is copied, which can be one of its body parts
+     * @param reach  what is shown of it, or {@code null} for everything
+     * @param left   how much of that is left
+     * @return the same one when nothing is lost
+     */
+    public static CopyReach moved(Form root, Form copied, CopyReach reach, Bones bones, Part left)
+    {
+        CopyReach moved = new CopyReach();
+
+        return moved.collect(root, root == copied, copied, reach, bones, left) ? moved : reach;
+    }
+
     /** @param chosen by target id, from the root ({@link #chosen}) */
     public CopyReach(Form root, Map<String, Float> chosen, Bones bones)
     {
@@ -238,6 +265,80 @@ public final class CopyReach
     public CopyReach(Form root, Map<String, Float> chosen, Bones bones, Form alone)
     {
         this.collect(root, "", 0F, chosen, bones, alone);
+    }
+
+    private CopyReach()
+    {}
+
+    /** @return whether something is lost */
+    private boolean collect(Form form, boolean inside, Form copied, CopyReach reach, Bones bones, Part left)
+    {
+        Shown before = reach == null ? new Shown(1F, false, Map.of(), bones.fades(form)) : reach.of(form);
+
+        if (before == null)
+        {
+            return false;
+        }
+
+        Shown shown = inside ? left(form, before, bones, left) : before;
+        boolean lost = shown != before;
+        boolean any = !shown.isHidden();
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() != null)
+            {
+                lost |= this.collect(part.getForm(), inside || part.getForm() == copied, copied, reach, bones, left);
+                any |= this.forms.containsKey(part.getForm());
+            }
+        }
+
+        if (any)
+        {
+            this.forms.put(form, shown);
+        }
+
+        return lost;
+    }
+
+    private static Shown left(Form form, Shown before, Bones bones, Part left)
+    {
+        Map<String, String> owners = before.isHidden() ? Map.of() : bones.of(form);
+
+        if (owners.isEmpty())
+        {
+            float part = before.isHidden() ? 1F : left.of(form, PieceReach.FORM);
+
+            return part >= 1F ? before : new Shown(before.whole() * part, before.self(), before.bones(), before.fades());
+        }
+
+        Map<String, Float> parts = new HashMap<>();
+        Map<String, Float> weights = new HashMap<>();
+        float most = 0F;
+        boolean lost = false;
+
+        for (Map.Entry<String, String> entry : owners.entrySet())
+        {
+            float had = Math.max(before.whole(), before.bones().getOrDefault(entry.getKey(), 0F));
+            /* An empty owner is the name of the form too */
+            float part = had > 0F ? parts.computeIfAbsent(entry.getValue(), (owner) -> left.of(form, owner)) : 1F;
+
+            weights.put(entry.getKey(), had * part);
+            most = Math.max(most, had * part);
+            lost |= part < 1F;
+        }
+
+        if (!lost)
+        {
+            return before;
+        }
+
+        if (before.whole() > 0F)
+        {
+            weights.put(PieceReach.FORM, before.whole() * parts.computeIfAbsent(PieceReach.FORM, (bone) -> left.of(form, bone)));
+        }
+
+        return new Shown(0F, false, Collections.unmodifiableMap(weights), before.fades(), before.fades() ? 1F : most);
     }
 
     /**

@@ -219,6 +219,7 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme> 
     public void fillToolsMenu(ContextMenuManager menu)
     {
         menu.action(Icons.REFRESH, UIKeys.SNOWSTORM_RESTART_EMITTER, this::restartEmitter);
+        menu.action(Icons.DOWNLOAD, UIKeys.SNOWSTORM_IMPORT_MINEIMATOR, () -> MineimatorParticleActions.chooseImport(this));
     }
 
     @Override

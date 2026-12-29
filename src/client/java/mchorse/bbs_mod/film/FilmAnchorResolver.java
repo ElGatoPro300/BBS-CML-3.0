@@ -1,8 +1,10 @@
 package mchorse.bbs_mod.film;
 
+import mchorse.bbs_mod.film.replays.runtime.ActorHold;
 import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 
@@ -52,8 +54,16 @@ public final class FilmAnchorResolver implements AnchorResolver.Source
         {
             Form form = entity.getForm();
             return new AnchorResolver.Node(BaseFilmController.getMatrixForRenderWithRotation(entity,
-                this.cameraX, this.cameraY, this.cameraZ, this.transition), form == null ? new Anchor() : form.anchor.get());
+                this.cameraX, this.cameraY, this.cameraZ, this.transition), form == null ? new ActorHold(new Anchor()) : form.getHold());
         });
+    }
+
+    @Override
+    public Matrix4f curve(int replay, String path, float progress)
+    {
+        IEntity entity = this.entities.get(replay);
+
+        return entity == null ? null : PathForm.getMatrix(entity.getForm(), path, progress);
     }
 
     @Override

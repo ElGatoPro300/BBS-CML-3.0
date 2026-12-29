@@ -2,10 +2,14 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.renderer.LightTexture;
+import mchorse.bbs_mod.client.rendering.holes.HoleBatch;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
+import mchorse.bbs_mod.client.rendering.holes.Spots;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuads;
+import mchorse.bbs_mod.modifiers.geometry.mesh.QuadSink;
 import mchorse.bbs_mod.modifiers.geometry.mesh.ShellSpace;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
@@ -30,7 +34,7 @@ import org.lwjgl.opengl.GL14;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 
 /**
  * Mesh builder and triangle submitter for {@link OutlineMobShells}.
@@ -39,6 +43,8 @@ final class OutlineMobMesh
 {
     /** The faces of the shells, of the ones that are cut too. */
     private static final GeometryQuads QUADS = new GeometryQuads("shell");
+    /** The overlay of a face with no holes. */
+    private static final int[] PLAIN = {OverlayTexture.NO_OVERLAY, OverlayTexture.NO_OVERLAY, OverlayTexture.NO_OVERLAY, OverlayTexture.NO_OVERLAY};
 
     /** The triangles as they are made: a face that is cut has more of them. */
     private static final class Writer
@@ -50,6 +56,8 @@ final class OutlineMobMesh
         private float[] normals;
         private float[] inForm;
         private int[] faceOf;
+        /** Where they are on the picture of the holes, or the plain overlay. */
+        private int[] spots;
         private int at;
         private final Vector3f position = new Vector3f();
         private final Vector3f normal = new Vector3f();
@@ -63,6 +71,7 @@ final class OutlineMobMesh
             this.normals = new float[vertices * 3];
             this.inForm = inFormToo ? new float[vertices * 3] : null;
             this.faceOf = new int[vertices];
+            this.spots = new int[vertices];
         }
 
         private void grow()
@@ -74,13 +83,15 @@ final class OutlineMobMesh
             this.normals = Arrays.copyOf(this.normals, size * 3);
             this.inForm = this.inFormToo ? Arrays.copyOf(this.inForm, size * 3) : null;
             this.faceOf = Arrays.copyOf(this.faceOf, size);
+            this.spots = Arrays.copyOf(this.spots, size);
         }
 
         /**
          * @param quad    the four corners of what is left of a face: where each one is, its normal, its texture, and where it was before anything moved it
+         * @param spots   where the corners are on the picture of the holes, or their plain overlay
          * @param upwards whether it is lit from above, whatever way it faces
          */
-        private void quad(Matrix4f matrix, float[][] quad, int side, boolean mirrored, boolean upwards)
+        private void quad(Matrix4f matrix, float[][] quad, int[] spots, int side, boolean mirrored, boolean upwards)
         {
             if (this.at + OutlineShellBuilder.TRIANGLES.length > this.faceOf.length)
             {
@@ -89,7 +100,8 @@ final class OutlineMobMesh
 
             for (int t = 0; t < OutlineShellBuilder.TRIANGLES.length; t++)
             {
-                float[] corner = quad[OutlineShellBuilder.TRIANGLES[mirrored ? OutlineShellBuilder.TRIANGLES.length - 1 - t : t]];
+                int from = OutlineShellBuilder.TRIANGLES[mirrored ? OutlineShellBuilder.TRIANGLES.length - 1 - t : t];
+                float[] corner = quad[from];
 
                 matrix.transformPosition(this.position.set(corner[0], corner[1], corner[2]));
                 this.normal.set(corner[3], corner[4], corner[5]);
@@ -100,6 +112,7 @@ final class OutlineMobMesh
                 }
 
                 this.faceOf[this.at] = side;
+                this.spots[this.at] = spots[from];
                 this.uvs[this.at * 2] = corner[6];
                 this.uvs[this.at * 2 + 1] = corner[7];
                 put(this.drawn, this.at, this.position);
@@ -126,6 +139,7 @@ final class OutlineMobMesh
 
     static OutlineMobShells.Scope.Mesh build(Matrix4f toForm, List<OutlineMobCuboid> cuboids, float grow, Map<OutlineMobCuboid, boolean[]> keep, boolean inFormToo, boolean luminous)
     {
+        HoleBatch holes = Holes.areSupportedByBlocks() ? new HoleBatch() : null;
         boolean upwards = OutlineGeometryPaint.upNormals(luminous);
         Writer writer = new Writer(toForm, inFormToo, Math.max(1, cuboids.size()) * OutlineShellBuilder.NORMALS.length * OutlineShellBuilder.TRIANGLES.length);
         Vector3f normal = new Vector3f();
@@ -144,6 +158,7 @@ final class OutlineMobMesh
             boolean mirrored = matrix.determinant() < 0F;
             boolean[] kept = keep.get(cuboid);
             GeometryQuads.Run run = cuboid.deform == null ? null : QUADS.run(cuboid.deform, new ShellSpace(cuboid.bounds(), grow));
+            GeometryQuads.Apart told = run == null || holes == null ? null : run.apart();
 
             for (int face = 0; face < OutlineShellBuilder.NORMALS.length; face++)
             {
@@ -175,22 +190,28 @@ final class OutlineMobMesh
 
                 if (run == null)
                 {
-                    writer.quad(matrix, corners, side, mirrored, upwards);
+                    writer.quad(matrix, corners, PLAIN, side, mirrored, upwards);
                 }
                 else
                 {
-                    deform(run, corners, (quad) -> writer.quad(matrix, quad, side, mirrored, upwards));
+                    deform(run, told, holes, corners, (quad, spots) -> writer.quad(matrix, quad, spots, side, mirrored, upwards));
                 }
             }
         }
 
-        return new OutlineMobShells.Scope.Mesh(writer.drawn, writer.uvs, writer.normals, writer.faceOf, writer.inForm, writer.at);
+        return new OutlineMobShells.Scope.Mesh(writer.drawn, writer.uvs, writer.normals, writer.faceOf, writer.inForm, writer.at, holes == null || holes.isEmpty() ? null : new ShellHoles(writer.spots, holes.toHoles()));
     }
 
-    /** Gives what is left of a face of a shell once the points of its cuboid are moved, four corners at a time. */
-    private static void deform(GeometryQuads.Run run, float[][] corners, Consumer<float[][]> out)
+    /**
+     * Gives a face of a shell once the points of its cuboid are moved, four corners at a time, with where they are on the picture of the holes.
+     *
+     * @param apart what it loses, or {@code null}
+     * @param holes gets it
+     */
+    private static void deform(GeometryQuads.Run run, GeometryQuads.Apart apart, HoleBatch holes, float[][] corners, BiConsumer<float[][], int[]> out)
     {
         float[][] quad = new float[4][];
+        int[] places = PLAIN.clone();
         int[] count = {0};
 
         for (int k = 0; k < 4; k++)
@@ -200,7 +221,8 @@ final class OutlineMobMesh
             run.corner(k, new Vector3f(corner[0], corner[1], corner[2]), new Vector3f(corner[3], corner[4], corner[5]), corner[6], corner[7]);
         }
 
-        run.write((x, y, z, normalX, normalY, normalZ, weights) ->
+        Spots spots = apart == null ? null : holes.spotsOf(apart.fitting(), OverlayTexture.NO_OVERLAY);
+        QuadSink sink = (x, y, z, normalX, normalY, normalZ, weights) ->
         {
             float[] corner = {x, y, z, normalX, normalY, normalZ, 0F, 0F, 0F, 0F, 0F};
 
@@ -213,13 +235,16 @@ final class OutlineMobMesh
             }
 
             quad[count[0]] = corner;
+            places[count[0]] = spots == null ? OverlayTexture.NO_OVERLAY : spots.at(weights);
             count[0] = (count[0] + 1) % 4;
 
             if (count[0] == 0)
             {
-                out.accept(quad);
+                out.accept(quad, places);
             }
-        });
+        };
+
+        run.write(sink);
     }
 
     static MeshData maskBuffer(OutlineMobShells.Scope.Mesh mesh)
@@ -231,7 +256,7 @@ final class OutlineMobMesh
             builder.addVertex(mesh.drawn()[i * 3], mesh.drawn()[i * 3 + 1], mesh.drawn()[i * 3 + 2])
                 .setColor(255, 255, 255, 255)
                 .setUv(mesh.uvs()[i * 2], mesh.uvs()[i * 2 + 1])
-                .setOverlay(OverlayTexture.NO_OVERLAY)
+                .setOverlay(ShellHoles.overlayOf(mesh.holes(), i))
                 .setLight(0)
                 .setNormal(mesh.normals()[i * 3], mesh.normals()[i * 3 + 1], mesh.normals()[i * 3 + 2]);
         }
@@ -239,7 +264,7 @@ final class OutlineMobMesh
         return builder.build();
     }
 
-    static void drawTwoPass(GlProgram program, OutlineGeometryStyle style, int image, int white, float[] drawn, float[] imageUv, float[] gradientUv, OutlineGradient spread, int[] faceOf, int at, byte[] sides, float[] solid, float[] normals, int light, float alpha)
+    static void drawTwoPass(GlProgram program, OutlineGeometryStyle style, int image, int white, float[] drawn, float[] imageUv, float[] gradientUv, OutlineGradient spread, int[] faceOf, int at, byte[] sides, float[] solid, float[] normals, int light, float alpha, ShellHoles holes)
     {
         OutlineTextureMode mode = style.textureMode();
         float[] plain = {1F, 1F, 1F, alpha};
@@ -254,12 +279,12 @@ final class OutlineMobMesh
             if (mode == OutlineTextureMode.MULTIPLY)
             {
                 ShaderDrawScope.setShaderTexture(0, image);
-                submit(program, true, drawn, imageUv, faceOf, at, null, plain, normals, light);
+                submit(program, true, drawn, imageUv, faceOf, at, null, plain, normals, light, holes);
 
                 ShaderDrawScope.setShaderTexture(0, OutlineGradientTexture.of(spread));
                 GlStateManager._depthMask(false);
                 GlStateManager._blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
-                submit(program, true, drawn, gradientUv, faceOf, at, null, plain, normals, LightTexture.FULL_BRIGHT);
+                submit(program, true, drawn, gradientUv, faceOf, at, null, plain, normals, LightTexture.FULL_BRIGHT, holes);
 
                 return;
             }
@@ -267,12 +292,12 @@ final class OutlineMobMesh
             if (gradientUv != null)
             {
                 ShaderDrawScope.setShaderTexture(0, OutlineGradientTexture.of(spread));
-                submit(program, true, drawn, gradientUv, faceOf, at, null, plain, normals, light);
+                submit(program, true, drawn, gradientUv, faceOf, at, null, plain, normals, light, holes);
             }
             else
             {
                 ShaderDrawScope.setShaderTexture(0, white);
-                submit(program, true, drawn, imageUv, faceOf, at, sides, solid, normals, light);
+                submit(program, true, drawn, imageUv, faceOf, at, sides, solid, normals, light, holes);
             }
 
             GlStateManager._depthMask(false);
@@ -292,7 +317,7 @@ final class OutlineMobMesh
             }
 
             ShaderDrawScope.setShaderTexture(0, image);
-            submit(program, true, drawn, imageUv, faceOf, at, null, plain, normals, LightTexture.FULL_BRIGHT);
+            submit(program, true, drawn, imageUv, faceOf, at, null, plain, normals, LightTexture.FULL_BRIGHT, holes);
         }
         finally
         {
@@ -302,7 +327,7 @@ final class OutlineMobMesh
         }
     }
 
-    static void submit(GlProgram program, boolean pack, float[] drawn, float[] uvs, int[] faceOf, int at, byte[] colors, float[] color, float[] normals, int light)
+    static void submit(GlProgram program, boolean pack, float[] drawn, float[] uvs, int[] faceOf, int at, byte[] colors, float[] color, float[] normals, int light, ShellHoles holes)
     {
         BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.ENTITY);
 
@@ -316,7 +341,7 @@ final class OutlineMobMesh
                     colors == null ? channel(color[3]) : colors[i * 4 + 3] & 255
                 )
                 .setUv(uvs[i * 2] + (pack ? 0F : 2F * faceOf[i]), uvs[i * 2 + 1])
-                .setOverlay(OverlayTexture.NO_OVERLAY)
+                .setOverlay(ShellHoles.overlayOf(holes, i))
                 .setLight(light)
                 .setNormal(normals[i * 3], normals[i * 3 + 1], normals[i * 3 + 2]);
         }
@@ -333,9 +358,10 @@ final class OutlineMobMesh
 
             try
             {
-            FramebufferEmission.onProgram(program);
-                ImmediateDraw.draw(built, BBSShaders.pipelineOf(program), program, true);
-            FramebufferEmission.afterDraw();
+                /* A framebuffer form being filled: the effect programs write (or darken) its second attachment and keep the alpha of the buffer (see FramebufferEmission) */
+                FramebufferEmission.onProgram(program);
+                ShellHoles.during(holes, program, () -> ImmediateDraw.draw(built, BBSShaders.pipelineOf(program), program, true));
+                FramebufferEmission.afterDraw();
             }
             finally
             {

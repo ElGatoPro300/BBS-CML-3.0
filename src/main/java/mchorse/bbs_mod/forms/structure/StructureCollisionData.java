@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.structure;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.forms.forms.utils.BlockGridLayout;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.StructureSaver;
 
@@ -44,10 +45,12 @@ public final class StructureCollisionData
 
     public final List<AABB> localBoxes;
     public final AABB localBounds;
+    private final Vec3i size;
     private final Map<Long, int[]> spatialGrid;
 
-    private StructureCollisionData(List<AABB> localBoxes, AABB localBounds, Map<Long, int[]> spatialGrid)
+    private StructureCollisionData(Vec3i size, List<AABB> localBoxes, AABB localBounds, Map<Long, int[]> spatialGrid)
     {
+        this.size = size;
         this.localBoxes = List.copyOf(localBoxes);
         this.localBounds = localBounds;
         this.spatialGrid = spatialGrid;
@@ -74,6 +77,35 @@ public final class StructureCollisionData
     public static void clearCache()
     {
         CACHE.clear();
+    }
+
+    /** Where the boxes of all the copies of a layout are. */
+    public AABB getBounds(BlockGridLayout layout)
+    {
+        double x = (layout.repeatX - 1) * this.size.getX() / 2D;
+        double z = (layout.repeatZ - 1) * this.size.getZ() / 2D;
+        AABB bounds = this.localBounds;
+
+        return new AABB(bounds.minX - x, bounds.minY, bounds.minZ - z, bounds.maxX + x, bounds.maxY + (layout.repeatY - 1) * this.size.getY(), bounds.maxZ + z);
+    }
+
+    /** The same as {@link #forEachOverlapping(AABB, Consumer)} for the boxes of all the copies of a layout. */
+    public void forEachOverlapping(AABB localQuery, BlockGridLayout layout, Consumer<AABB> consumer)
+    {
+        for (int y = 0; y < layout.repeatY; y++)
+        {
+            for (int z = 0; z < layout.repeatZ; z++)
+            {
+                for (int x = 0; x < layout.repeatX; x++)
+                {
+                    double offsetX = (x - (layout.repeatX - 1) / 2D) * this.size.getX();
+                    double offsetY = y * this.size.getY();
+                    double offsetZ = (z - (layout.repeatZ - 1) / 2D) * this.size.getZ();
+
+                    this.forEachOverlapping(localQuery.move(-offsetX, -offsetY, -offsetZ), (box) -> consumer.accept(box.move(offsetX, offsetY, offsetZ)));
+                }
+            }
+        }
     }
 
     /**
@@ -305,7 +337,7 @@ public final class StructureCollisionData
 
         AABB bounds = new AABB(boundsMinX, boundsMinY, boundsMinZ, boundsMaxX, boundsMaxY, boundsMaxZ);
 
-        return new StructureCollisionData(boxes, bounds, buildSpatialGrid(boxes));
+        return new StructureCollisionData(size, boxes, bounds, buildSpatialGrid(boxes));
     }
 
     public static CompoundTag readStructureNbt(String pathString)
@@ -373,7 +405,7 @@ public final class StructureCollisionData
 
     private static StructureCollisionData empty()
     {
-        return new StructureCollisionData(List.of(), new AABB(0, 0, 0, 0, 0, 0), Map.of());
+        return new StructureCollisionData(Vec3i.ZERO, List.of(), new AABB(0, 0, 0, 0, 0, 0), Map.of());
     }
 
     private static boolean isFullBlockCube(VoxelShape shape)

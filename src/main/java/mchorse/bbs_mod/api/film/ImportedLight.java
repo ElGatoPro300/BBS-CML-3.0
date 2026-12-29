@@ -3,6 +3,8 @@ package mchorse.bbs_mod.api.film;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
+import org.joml.Vector3dc;
+
 /**
  * What a light of a project of another program is at a moment. It points along the Z axis of its form.
  *
@@ -14,10 +16,13 @@ import mchorse.bbs_mod.utils.colors.Color;
  * @param size how wide the lamp is, in blocks: it softens the shadows
  * @param volume how much it is seen in the air, 0 when it is not
  * @param mask the picture a spotlight projects, or {@code null}
+ * @param maskScale how big that picture is: 1 when it fills the cone, and around a smaller one there is no light
+ * @param direction where it points, in the axes of the world
+ * @param up where the top of the lamp and of its picture is, in the axes of the world
  */
 public record ImportedLight(
     Kind kind, Color color, double strength, double range, double fade, double angle, double sharpness,
-    double size, boolean shadows, double volume, Link mask
+    double size, boolean shadows, double volume, Link mask, double maskScale, Vector3dc direction, Vector3dc up
 )
 {
     public enum Kind

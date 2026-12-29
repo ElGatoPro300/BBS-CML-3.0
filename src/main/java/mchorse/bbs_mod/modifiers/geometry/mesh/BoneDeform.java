@@ -96,36 +96,34 @@ public record BoneDeform(GeometryChain chain, Matrix4f toRoot, Matrix4f toBody, 
         return this.toBody.transformDirection(this.toRoot.transformDirection(way)).length();
     }
 
-    /** Whether the faces are left the same wherever the bone is: nothing moves them, and the blocks that are left out are the ones of a pattern stuck to them. */
-    public boolean isStill()
+    /** How its joint has the body: where the corners of its box are with it straight. Nothing for a body without a joint. */
+    public GeometryKey joint()
     {
-        return this.chain.matrix() != null && this.chain.deforms().stream().noneMatch((deform) -> deform instanceof MeshDeform mesh && mesh.followsPose());
-    }
-
-    /**
-     * What the faces are left as depends on, for who always gives the same faces: without where the bone is when that does not matter ({@link #isStill}), so a limb that moves is not worked
-     * out again in each frame.
-     */
-    public GeometryKey still()
-    {
-        if (!this.isStill())
-        {
-            return this.key;
-        }
-
+        GeometryKey key = new GeometryKey();
+        GeometryPiece.Part.Rest rest = this.body.rest();
         AABB box = this.body.box();
-        GeometryKey still = new GeometryKey().add(GeometryDetail.times()).add(new Matrix4f(this.toBody).mul(this.toRoot))
-            .add((float) box.x).add((float) box.y).add((float) box.z).add((float) box.w).add((float) box.h).add((float) box.d);
 
-        for (GeometryDeform deform : this.chain.deforms())
+        for (int corner = 0; rest != null && corner < 8; corner++)
         {
-            key(still, deform, false);
+            Vector3f place = new Vector3f((float) (box.x + (corner & 1) * box.w), (float) (box.y + (corner >> 1 & 1) * box.h), (float) (box.z + (corner >> 2) * box.d));
+
+            key.add(place);
+            rest.apply(place, null);
+            key.add(place);
         }
 
-        return still;
+        return key;
     }
 
-    /** Whether the points are moved. If not, only some cells are left out, and the matrix of the chain does the rest when it is drawn. */
+    /** @return the same without the blocks that are left out ({@link HoleOrder}), or {@code null} when nothing is left that moves the points of the faces */
+    public BoneDeform shape()
+    {
+        BoneDeform shape = of(this.chain.each((deform) -> deform instanceof MeshDeform mesh && mesh.choosesBlocks() ? mesh.shape() : deform), this.toRoot, this.body);
+
+        return shape == null || !shape.moves() ? null : shape;
+    }
+
+    /** Whether the points are moved. If not, only some blocks are left out, and the matrix of the chain does the rest when it is drawn. */
     public boolean moves()
     {
         return this.chain.matrix() == null;

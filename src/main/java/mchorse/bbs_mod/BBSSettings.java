@@ -66,6 +66,8 @@ public class BBSSettings {
 	public static ValueBoolean uiAnimations;
 	public static ValueBoolean confirmWindowClose;
 	public static ValueString recentProjects;
+	/** Where the Mine-imator of the person is, for what comes with it. */
+	public static ValueString mineimatorFolder;
 	public static ValueString unlockedEasterEggs;
     public static ValueStringKeys readNews;
     public static ValueStringKeys shownPriorityAnnouncements;
@@ -329,7 +331,10 @@ public class BBSSettings {
 	public static ValueBoolean recordingOverlays;
 	public static ValueInt recordingTransformOverlays;
 	public static ValueInt recordingPoseOverlays;
+	/** The camera of a film in the editor and while an actor is recorded. */
 	public static ValueBoolean recordingCameraPreview;
+	/** The same while a film plays in the world. */
+	public static ValueBoolean recordingCameraPreviewPlaying;
 	public static ValueInt recordingCameraPreviewFutureCount;
 	public static ValueBoolean recordingAutoCaptureMobs;
 	public static ValueBoolean recordingAutoCaptureProjectiles;
@@ -739,6 +744,8 @@ public class BBSSettings {
 		/* Trail of projects most recently opened, newest first, as "type:id" entries */
 		recentProjects = builder.getString("recent_projects", "");
 		recentProjects.invisible();
+		mineimatorFolder = builder.getString("mineimator_folder", "");
+		mineimatorFolder.invisible();
 		unlockedEasterEggs = builder.getString("unlocked_easter_eggs", "");
 		unlockedEasterEggs.invisible();
         readNews = new ValueStringKeys("read_news");
@@ -1029,6 +1036,7 @@ public class BBSSettings {
 		recordingTransformOverlays = builder.getInt("transform_overlays", 0, 0, 42);
 		recordingPoseOverlays = builder.getInt("pose_overlays", 0, 0, 42);
 		recordingCameraPreview = builder.getBoolean("camera_preview", true);
+		recordingCameraPreviewPlaying = builder.getBoolean("camera_preview_playing", false);
 		recordingCameraPreviewFutureCount = builder.getInt("camera_preview_future_count", 3, 1, 8);
 		recordingItemPositionCorrection = builder.getBoolean("item_position_correction", false);
 		recordingItemPositionCorrectionTicks = builder.getInt("item_position_correction_ticks", 10, 2, 200);

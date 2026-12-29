@@ -16,6 +16,8 @@ final class MineimatorTrack
     private final Map<MineimatorValue, Object> fixed;
     private final Map<MineimatorValue, Object> current = new EnumMap<>(MineimatorValue.class);
     private final Set<MineimatorValue> animated = EnumSet.noneOf(MineimatorValue.class);
+    private double start;
+    private double frame;
 
     static
     {
@@ -59,8 +61,16 @@ final class MineimatorTrack
         return this.animated.contains(value) || !this.fixed.get(value).equals(TABLE.get(value));
     }
 
+    /** Whether it is the same in all the film. */
+    boolean isFixed(MineimatorValue value)
+    {
+        return this.keyframes.stream().map((keyframe) -> keyframe.values().getOrDefault(value, this.fixed.get(value))).distinct().count() <= 1;
+    }
+
     void evaluate(double frame)
     {
+        this.frame = frame;
+
         if (this.keyframes.isEmpty())
         {
             return;
@@ -75,6 +85,8 @@ final class MineimatorTrack
 
         MineimatorKeyframe a = this.keyframes.get(Math.max(0, next - 1));
         MineimatorKeyframe b = this.keyframes.get(Math.min(next, this.keyframes.size() - 1));
+        this.start = a.frame();
+
         double progress = a == b || next == 0 ? 0D : a.easing().at((frame - a.frame()) / (b.frame() - a.frame()));
 
         for (MineimatorValue value : this.animated)
@@ -101,6 +113,18 @@ final class MineimatorTrack
         }
 
         return from + (to - from) * progress;
+    }
+
+    /** The frame of the last keyframe, or of the first one before it. */
+    double getStart()
+    {
+        return this.start;
+    }
+
+    /** Whether it got to a keyframe with this frame, and was not already there when the film started. */
+    boolean isAtKeyframe()
+    {
+        return this.start > 0D && this.start <= this.frame && this.start > this.frame - 1D;
     }
 
     double get(MineimatorValue value)

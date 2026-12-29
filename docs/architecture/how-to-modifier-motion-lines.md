@@ -19,7 +19,7 @@ For several limbs with values of their own, use the limb icon in the header of t
 
 | Parameter | What it does |
 |---|---|
-| **Count** | Lines of each piece: the whole form, each body part, or each chosen limb. |
+| **Count** | Lines of each piece: the whole form, each body part, or each chosen limb. On a structure they are spread along its longest side, so a thin trunk has its own. |
 | **Length** | Times the way it came. Over 1 they go on past where the motion started. |
 | **Maximum length** | In blocks. 0 is no limit. It only makes lines shorter: for longer ones, raise *Length* or *Time window*. |
 | **Length variation** | How much shorter some are than others. At 0 all are as long as their way. |
@@ -31,8 +31,8 @@ For several limbs with values of their own, use the limb icon in the header of t
 |---|---|
 | **Width** | In blocks of the world, next to the form. |
 | **Taper** | 1 ends in a point, 0 keeps the width. |
-| **Spread** | How big the place they start from is: 1 is the form, 0 a point in its middle. |
-| **Gap** | Blocks between the form and the start of a line. At 0 they start inside of the form. |
+| **Spread** (X, Y, Z) | How big the place they start from is on each axis: 1 is the form, 0 leaves them all in its middle. On a limb the axes are the ones of its bone. Hold Space while dragging to change the three. |
+| **Gap** | Blocks between the form and the start of a line, counted from the side it comes out of. At 0 they start right there. |
 | **Start color**, **End color** | With their opacity. The end is see-through by default. |
 | **Color source** | *Average of the texture* multiplies both by the average color of what each line leaves from (the limb, the armor, the item, the block of a structure): leave them white to have exactly that one. |
 | **Luminous** | They do not take the light of the place. With a shader pack they are drawn after it, so they are as bright as their color and do not glow by themselves: add a Glow in their layer for that. |
@@ -65,7 +65,8 @@ An effect in the **Limbs** scope reaches the lines that leave from those bones, 
 | Trail or Array, then Motion Lines | The same, with the values they have now |
 | With a Trail in the Limbs scope | Each copy has the lines of the limbs it shows |
 | With a Step Interpolation | They stay while the pose is held. The time window has to be one whole step at least |
-| With a Smear Frames | The lines leave from the form as it is posed, so a smear can cover them: raise *Gap* |
+| Smear Frames, then Motion Lines | The lines leave from the end of the smear. Their *Time window* has to be longer than the one of the smear, or they get very short when a motion starts or stops |
+| Motion Lines, then Smear Frames | The lines leave from the form as it is posed, so the smear can cover them: raise *Gap* |
 | Two Motion Lines | Both are drawn, the first one under the second |
 
 ## Examples

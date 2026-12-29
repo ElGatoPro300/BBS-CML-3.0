@@ -355,7 +355,7 @@ See the reusable [addon template](../tools/templates/addon/README.md). It regist
 
 ```powershell
 ./gradlew build
-python tools/build_addon_example.py --verify
+tools/target/release/bbs-tools build-addon-example --verify
 ```
 
 The resulting **named development JAR** is `build/addon-example/bbs-example-verify-dev.jar`. It is not a remapped distribution artifact. Include it in the Fabric development launch with `-Dfabric.addMods=<absolute jar path>`. Set `-Dbbs.example.reportDir=<absolute results directory>` to store common/client test results. Verification entrypoints are included only with `--verify`. A production addon must use its own Loom/remap workflow before distribution.

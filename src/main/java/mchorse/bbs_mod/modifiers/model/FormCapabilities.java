@@ -36,6 +36,7 @@ public final class FormCapabilities
     public final Set<String> limbsWithGeometry;
     /** Whether the form itself draws with a texture of its own. */
     public final boolean hasTexture;
+    private final boolean empty;
 
     public FormCapabilities(String formTypeId, boolean hasBoneRig, boolean hasBodyParts, Set<String> limbsWithGeometry)
     {
@@ -44,6 +45,13 @@ public final class FormCapabilities
 
     public FormCapabilities(String formTypeId, boolean hasBoneRig, boolean hasBodyParts, Set<String> limbsWithGeometry, boolean hasTexture)
     {
+        this(formTypeId, hasBoneRig, hasBodyParts, limbsWithGeometry, hasTexture, false);
+    }
+
+    /** @param empty whether the form shows nothing the way it is set, although its type can have a body */
+    public FormCapabilities(String formTypeId, boolean hasBoneRig, boolean hasBodyParts, Set<String> limbsWithGeometry, boolean hasTexture, boolean empty)
+    {
+        this.empty = empty;
         this.hasTexture = hasTexture;
         this.formTypeId = formTypeId == null ? "" : formTypeId;
         this.hasBoneRig = hasBoneRig;
@@ -56,6 +64,6 @@ public final class FormCapabilities
     /** Whether the form draws a body of its own, and not only particles, a light or what hangs from it. */
     public boolean hasBody()
     {
-        return !BODILESS.contains(this.formTypeId);
+        return !this.empty && !BODILESS.contains(this.formTypeId);
     }
 }

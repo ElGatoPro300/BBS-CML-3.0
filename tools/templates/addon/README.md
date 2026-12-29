@@ -21,7 +21,7 @@ Customize the following before distributing your addon:
 
 For optional fork integrations, call `ForkDetection.getForkId()` and compare it with `"CML"`. This helper does not call a CML-only BBS method, so unidentified forks can retain generic behavior. The host BBS mod declares `custom.bbs:fork_id`; do not copy that host identity into your addon's metadata. See [fork identification](../../../docs/ADDONS.md#fork-identification-for-multi-fork-addons) for the contract and compatibility limits.
 
-From the BBS workspace, first compile BBS with `./gradlew build`, then run `python tools/build_addon_example.py` or add `--verify` for the regression fixture. The script asks Gradle for the libraries of the branch, without changing its configuration. You can override the compilation classpath with `--classpath`.
+From the BBS workspace, first compile BBS with `./gradlew build`, then run `tools/target/release/bbs-tools build-addon-example` or add `--verify` for the regression fixture. The tool asks Gradle for the libraries of the branch, without changing its configuration. You can override the compilation classpath with `--classpath`.
 
 The JAR is compiled in named development mappings. Load it through Fabric development `fabric.addMods`, not a production installation. Use the matching Loom remap workflow in your own addon project to produce a distribution JAR.
 

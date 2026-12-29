@@ -8,6 +8,7 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryMesh;
 import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMask;
 
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
@@ -56,11 +57,11 @@ public record SmearDissolve(float amount, float start, float size, int seed)
 
     /**
      * @param behind how far to the end of the smear a block is, 0 to 1
-     * @return how many of the blocks there are gone; none up to 0
+     * @return how many of the blocks there are gone: none up to 0, and {@link #amount} at most
      */
     float part(float behind)
     {
-        return Math.min(1F, (behind - this.start) / (1F - this.start)) * this.amount;
+        return (behind - this.start) / (1F - this.start) * this.amount;
     }
 
     /**
@@ -83,9 +84,9 @@ public record SmearDissolve(float amount, float start, float size, int seed)
 
     /**
      * @param sticks whether what hangs from a limb loses the blocks the limb has there
-     * @param part   how many of the blocks there are gone, 0 to 1
+     * @return the block is gone when more than this are, 0 to 1
      */
-    boolean keeps(GeometryBlock block, BoneDeform bone, boolean sticks, float part)
+    float order(GeometryBlock block, BoneDeform bone, boolean sticks)
     {
         BoneDeform limb = sticks && bone.limb() != null ? bone.limb() : bone;
         Vector3f point = new Vector3f();
@@ -103,7 +104,7 @@ public record SmearDissolve(float amount, float start, float size, int seed)
             normal.set(block.rest().normal());
         }
 
-        return this.noise(point, normal, limb.body().box()) >= part;
+        return this.noise(point, normal, limb.body().box());
     }
 
     private int place(Vector3f point, int axis)
@@ -113,6 +114,32 @@ public record SmearDissolve(float amount, float start, float size, int seed)
 
     void key(GeometryKey key)
     {
-        key.add(this.amount).add(this.start).add(this.size).add(this.seed);
+        this.orderKey(key);
+        key.add(this.amount).add(this.start);
+    }
+
+    /** Writes what the pattern depends on, whatever it is on. */
+    private void orderKey(GeometryKey key)
+    {
+        key.add(this.size).add(this.seed);
+    }
+
+    /**
+     * @param sticks as in {@link #order}
+     * @return what the order of the blocks of something depends on
+     */
+    GeometryKey orderKey(BoneDeform bone, boolean sticks)
+    {
+        BoneDeform on = sticks && bone.limb() != null ? bone.limb() : bone;
+
+        GeometryKey key = new GeometryKey().add(new Matrix4f(on.toBody()).mul(on.toRoot())).add(on != bone);
+        AABB box = on.body().box();
+
+        /* All that counts of the box, which is another one with each angle of a joint */
+        key.add(box.w > THIN).add(box.h > THIN).add(box.d > THIN);
+        this.orderKey(key);
+
+        /* Where something is on a limb that bends */
+        return on == bone ? key : key.add(on.joint());
     }
 }

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.holes.HoleBatch;
 import mchorse.bbs_mod.effects.glint.render.GlintContext;
 import mchorse.bbs_mod.effects.glint.render.GlintLayers;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
@@ -66,8 +67,22 @@ public class RenderLayerMixin
         /* The glint redraws are not part of the silhouette: their layers hold the glint of the form, not its geometry */
         if (!GlintContext.isActive())
         {
-            ModelOutlineRenderer.get().captureLayer(buffer, cuts);
+            ModelOutlineRenderer.get().captureLayer(buffer, cuts, HoleBatch.holesOf((RenderType) (Object) this));
         }
+
+        if (HoleBatch.isWaiting(self))
+        {
+            RenderPipeline source = self.pipeline();
+            RenderPipeline pipeline = FormUtilsClient.getProvider().resolvePipeline(source);
+
+            HoleBatch.begin(self, HoleBatch.programOf(pipeline), pipeline != source);
+        }
+    }
+
+    @Inject(method = "draw(Lcom/mojang/blaze3d/vertex/MeshData;)V", at = @At("RETURN"))
+    private void bbs$afterDraw(MeshData buffer, CallbackInfo info)
+    {
+        HoleBatch.end();
     }
 
     @Inject(method = "draw", at = @At("RETURN"))

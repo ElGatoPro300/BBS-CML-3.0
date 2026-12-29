@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film.variables;
 
+import mchorse.bbs_mod.audio.SoundBand;
 import mchorse.bbs_mod.math.MathBuilder;
 import mchorse.bbs_mod.math.Variable;
 
@@ -7,7 +8,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * A math engine that can name the variables of the timeline: {@code bbs.local.<id>} and {@code bbs.global.<id>}. The variable is
+ * A math engine that can name the variables of the timeline: {@code bbs.local.<id>} and {@code bbs.global.<id>}, and the loudness of
+ * the film: {@code sound}, {@code sound.low}, {@code sound.mid} and {@code sound.high}. The variable is
  * created when a formula names it (any well formed name, whether or not a track exists, so a track made later is picked up
  * without compiling again) and the caller fills them from a {@link FilmVariablesLookup} before evaluating. The one place that
  * knows how a formula reaches the timeline: the Modifier Math profile, the Variables rules, the field expressions of the
@@ -23,7 +25,7 @@ public class TimelineMathBuilder extends MathBuilder
     {
         Variable variable = super.getVariable(name);
 
-        if (variable == null && name.startsWith("bbs.") && VariableScope.of(name) != null)
+        if (variable == null && (VariableScope.of(name) != null || SoundBand.of(name) != null))
         {
             variable = this.register(name);
             this.timelineVariables.put(name, variable);
