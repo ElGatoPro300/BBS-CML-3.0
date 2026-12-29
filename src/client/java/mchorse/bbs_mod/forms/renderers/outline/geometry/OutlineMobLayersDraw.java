@@ -79,7 +79,7 @@ final class OutlineMobLayersDraw
                 {
                     try
                     {
-                        contour.drawIntoMask(buffer);
+                        contour.drawIntoMask(buffer, mesh.holes() == null ? null : mesh.holes().holes());
                     }
                     finally
                     {
@@ -137,7 +137,7 @@ final class OutlineMobLayersDraw
         {
             OutlineMobShells.Scope.Mesh faces = scope.build(group.getValue(), 0F, new IdentityHashMap<>(), false, true);
 
-            parts.add(new OutlineMobMask.Part(group.getKey(), faces.drawn(), faces.uvs(), faces.faceOf(), faces.at()));
+            parts.add(new OutlineMobMask.Part(group.getKey(), faces.drawn(), faces.uvs(), faces.faceOf(), faces.at(), faces.holes()));
         }
 
         return parts;
@@ -260,15 +260,16 @@ final class OutlineMobLayersDraw
 
             for (OutlineMobCuboid.FlatFace face : cuboid.flat)
             {
-                OutlineFlatPass.Prepared prepared = OutlineFlatPass.prepare(null, true, false, true, null, cuboid.surface(face), image, true, grow, 1, false, null);
+                FlatMesh surface = cuboid.surface(face);
+                OutlineFlatPass.Prepared prepared = OutlineFlatPass.prepare(null, true, false, true, null, surface, image, true, grow, 1, false, null);
 
-                BuiltBuffer buffer = OutlineFlatPass.buffer(scope.root, cuboid.flatMatrix(face), prepared.mesh(), null, new float[] {1F, 1F, 1F, 1F}, 0, true);
+                BuiltBuffer buffer = OutlineFlatPass.buffer(scope.root, cuboid.flatMatrix(face), surface.sheet(), prepared.mesh(), null, new float[] {1F, 1F, 1F, 1F}, 0, true);
 
                 if (buffer != null)
                 {
                     try
                     {
-                        contour.drawIntoMask(buffer);
+                        contour.drawIntoMask(buffer, surface.holes());
                     }
                     finally
                     {
@@ -488,7 +489,7 @@ final class OutlineMobLayersDraw
 
         if (twoPass)
         {
-            OutlineMobMesh.drawTwoPass(program, style, image, white, mesh.drawn(), mesh.uvs(), gradientUv, spread, mesh.faceOf(), mesh.at(), colors, color, mesh.normals(), light, alpha);
+            OutlineMobMesh.drawTwoPass(program, style, image, white, mesh.drawn(), mesh.uvs(), gradientUv, spread, mesh.faceOf(), mesh.at(), colors, color, mesh.normals(), light, alpha, mesh.holes());
 
             return;
         }
@@ -500,7 +501,7 @@ final class OutlineMobLayersDraw
             color = new float[] {1F, 1F, 1F, alpha};
         }
 
-        OutlineMobMesh.submit(program, pack, mesh.drawn(), mesh.uvs(), mesh.faceOf(), mesh.at(), colors, color, mesh.normals(), light);
+        OutlineMobMesh.submit(program, pack, mesh.drawn(), mesh.uvs(), mesh.faceOf(), mesh.at(), colors, color, mesh.normals(), light, mesh.holes());
     }
 
     private static int imageOf(OutlineGeometryStyle style, int groupTexture)

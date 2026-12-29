@@ -3,13 +3,13 @@ package mchorse.bbs_mod.modifiers.smear;
 import mchorse.bbs_mod.modifiers.geometry.GeometryDeform;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
-import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryBlock;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryEdge;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryGrain;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryPoints;
 import mchorse.bbs_mod.modifiers.geometry.mesh.MeshDeform;
+import mchorse.bbs_mod.modifiers.geometry.mesh.OrderedHoles;
 import mchorse.bbs_mod.utils.AABB;
 
 import org.joml.Matrix4f;
@@ -204,7 +204,7 @@ public final class SmearCurve implements MeshDeform
         this.nearest = nearest;
     }
 
-    private SmearCurve(SmearCurve curve, float grain)
+    private SmearCurve(SmearCurve curve, float grain, SmearTip tip)
     {
         this.ways = curve.ways;
         this.lead = curve.lead;
@@ -212,14 +212,14 @@ public final class SmearCurve implements MeshDeform
         this.noise = curve.noise.atLeast(grain);
         this.sticks = curve.sticks;
         this.grain = grain;
-        this.tip = curve.tip;
+        this.tip = tip;
         this.nearest = curve.nearest;
     }
 
     @Override
     public GeometryDeform grained(DoubleSupplier grain)
     {
-        return this.noise.isNone() ? this : new SmearCurve(this, (float) grain.getAsDouble());
+        return this.noise.isNone() ? this : new SmearCurve(this, (float) grain.getAsDouble(), this.tip);
     }
 
     @Override
@@ -282,15 +282,15 @@ public final class SmearCurve implements MeshDeform
     }
 
     @Override
-    public int blocks(GeometryEdge edge)
+    public OrderedHoles holes()
     {
-        return this.tip.blocks(edge);
+        return this.tip;
     }
 
     @Override
-    public boolean keeps(GeometryBlock block, BoneDeform bone)
+    public GeometryDeform shape()
     {
-        return this.tip.keeps(block, bone);
+        return this.tip == null ? this : new SmearCurve(this, this.grain, null);
     }
 
     @Override

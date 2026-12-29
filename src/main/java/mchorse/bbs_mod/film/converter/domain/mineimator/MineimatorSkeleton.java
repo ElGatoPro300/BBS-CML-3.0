@@ -45,6 +45,8 @@ public final class MineimatorSkeleton
         /** Where the part is at rest in the model, in the axes of the file. */
         final Matrix4d rest;
         final Matrix4d restInverse;
+        /** The turn to the axes the bone is scaled along: the ones of the part, but for a bone of another model. */
+        final Matrix4d axes;
         /** The joint of the part in the bone model. */
         final Vector3d place;
         /** How far that is from the pivot of the bone. */
@@ -67,6 +69,7 @@ public final class MineimatorSkeleton
             }
 
             this.restInverse = this.rest.invert(new Matrix4d());
+            this.axes = pivot == null ? MineimatorMath.removePosition(new Matrix4d(TURN).mul(this.rest)) : new Matrix4d();
             this.place = TURN.transformPosition(this.rest.getTranslation(new Vector3d()));
             this.pivot = pivot == null ? new Vector3d() : new Vector3d(this.place).sub(pivot);
             this.recording = new MineimatorRecording(node, MineimatorRecording.BONE);
@@ -182,7 +185,7 @@ public final class MineimatorSkeleton
         return this.single;
     }
 
-    /** The id of the texture of a place that a recording saved, {@code ""} for the one of the model. */
+    /** The text of the pictures ({@link MineimatorPictures}) of a place that a recording saved, {@code ""} for the ones of the model. */
     public String getTexture(double place)
     {
         return this.textures.get((int) place);
@@ -251,9 +254,9 @@ public final class MineimatorSkeleton
         double[] value = bone.recording.create();
         double[] tint = bone.node.getTint();
         double[] whole = this.getTint();
-        String texture = bone.node.getTexture();
+        String texture = bone.node.getPictures().toText();
 
-        this.straight &= MineimatorPlacement.write(matrix, value, bone.recording.getLast());
+        this.straight &= MineimatorPlacement.write(matrix, bone.axes, value, bone.recording.getLast());
 
         Vector3d moved = matrix.transformPosition(new Vector3d(bone.place)).sub(bone.place);
 
@@ -277,9 +280,11 @@ public final class MineimatorSkeleton
             value[12 + i] = whole[i] <= 0D ? 1D : Math.min(1D, tint[i] / whole[i]);
         }
 
+        value[16] = Math.min(1D, bone.node.getEmission());
+
         /* A model that is not shown does not show its parts, so they do not need a keyframe for it */
-        value[16] = !this.isVisible() || bone.node.isShown() ? 1D : 0D;
-        value[17] = texture.equals(this.owner.getTexture()) ? 0D : this.getTexturePlace(texture);
+        value[17] = !this.isVisible() || bone.node.isShown() ? 1D : 0D;
+        value[18] = texture.equals(this.owner.getPictures().toText()) ? 0D : this.getTexturePlace(texture);
         bone.recording.add(value);
     }
 

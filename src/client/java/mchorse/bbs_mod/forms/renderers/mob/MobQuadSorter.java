@@ -298,6 +298,8 @@ public final class MobQuadSorter implements AutoCloseable
             target.overlay(this.ints[i + 4], this.ints[i + 5]);
             target.light(this.ints[i + 6], this.ints[i + 7]);
             target.normal(this.floats[f + 5], this.floats[f + 6], this.floats[f + 7]);
+            /* The formats with room for the place of the holes have it after all the rest (PlacedFormats); a buffer whose vertex is whole already ignores it */
+            target.overlay(this.ints[i + 4], this.ints[i + 5]);
             target.next();
         }
 

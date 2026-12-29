@@ -126,7 +126,7 @@ Each phase compiles and is one commit.
 BD0 to BD4 are the usable feature; BD6 and BD7 bring the outline and the armor along. The column on the right is what each
 phase asks for: what was really checked is in the section of each phase, and what is left is in section 18.
 
-IK that solves the elbow by itself is a series of its own: the solvers work on bones, and a bend is not one.
+IK that solves the elbow by itself is a series of its own: [bend-ik-blueprint.md](bend-ik-blueprint.md).
 
 ## 8. Risks
 
@@ -291,7 +291,7 @@ Everything below was only checked with fixtures outside the game, or by compilin
 - [ ] Water ripples of an actor that walks in: their place changed for every cubic model, not only the bent ones (section 16).
 - [ ] Iron, dyed leather, trimmed and enchanted armor on bent arms, legs and body, solid and at half opacity, with Iris off and on. Elytra on a bent body.
 
-Known limits: the IK does not count a bend inside its chain (section 13); a texture wave on a posed snapshot moves each bone whole
+Known limits: the IK does not count a bend inside its chain (section 13), except in a chain that folds it ([bend-ik-blueprint.md](bend-ik-blueprint.md)); a texture wave on a posed snapshot moves each bone whole
 (section 16); BOBJ and scene models are out of scope.
 
 ## 19. Sharp corner, as the blocky style of Mine-imator

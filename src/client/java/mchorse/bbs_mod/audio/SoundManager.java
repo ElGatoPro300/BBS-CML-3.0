@@ -398,6 +398,8 @@ public class SoundManager implements IWatchDogListener
             return;
         }
 
+        BBSMod.getLoudness().forget(link);
+
         if (this.buffers.containsKey(link))
         {
             this.stop(link);

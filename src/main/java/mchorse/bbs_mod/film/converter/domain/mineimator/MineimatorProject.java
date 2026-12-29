@@ -13,12 +13,18 @@ import java.util.Map;
  * @param realistic whether the joints without a size are curves
  * @param templates by id: what the timelines show
  * @param resources by id: files of the folder of the project
+ * @param markers the notes on its timeline
  */
 public record MineimatorProject(
     String name, double tempo, JsonObject render, boolean realistic, JsonObject background,
-    Map<String, JsonObject> templates, Map<String, JsonObject> resources, List<MineimatorTimeline> timelines
+    Map<String, JsonObject> templates, Map<String, JsonObject> resources, List<MineimatorTimeline> timelines,
+    List<Marker> markers
 )
 {
+    /** @param color which one of the nine colors of the program */
+    public record Marker(double frame, String name, int color)
+    {}
+
     /** The tick of a frame. */
     public float toTick(double frame)
     {

@@ -4,6 +4,8 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.film.UIClips;
+import mchorse.bbs_mod.ui.film.UIClipsPanel;
+import mchorse.bbs_mod.ui.film.markers.FilmMarkerStrip;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
@@ -15,12 +17,21 @@ public class UIFilmKeyframes extends UIKeyframes
     public IUIClipsDelegate editor;
     public boolean absolute;
     private boolean scrubbingRuler;
+    private final FilmMarkerStrip markers;
 
     public UIFilmKeyframes(IUIClipsDelegate delegate, Consumer<Keyframe> callback)
     {
         super(callback);
 
         this.editor = delegate;
+        this.markers = new FilmMarkerStrip(
+            () -> this.editor instanceof UIClipsPanel panel ? panel.filmPanel : null,
+            this.graphArea,
+            (tick) -> this.toGraphX(tick - this.getClipOffset()),
+            (x) -> this.fromGraphX((int) x) + this.getClipOffset()
+        );
+
+        this.context((menu) -> this.markers.fillMenu(this.getContext(), menu));
     }
 
     public UIFilmKeyframes absolute()
@@ -115,6 +126,11 @@ public class UIFilmKeyframes extends UIKeyframes
     @Override
     protected boolean subMouseClicked(UIContext context)
     {
+        if (this.markers.mouseClicked(context))
+        {
+            return true;
+        }
+
         if (this.graphArea.isInside(context) && !this.contentArea.isInside(context) && context.mouseButton == 0)
         {
             this.scrubbingRuler = true;
@@ -130,6 +146,7 @@ public class UIFilmKeyframes extends UIKeyframes
     protected boolean subMouseReleased(UIContext context)
     {
         this.scrubbingRuler = false;
+        this.markers.mouseReleased();
 
         return super.subMouseReleased(context);
     }
@@ -148,6 +165,7 @@ public class UIFilmKeyframes extends UIKeyframes
     @Override
     protected void renderForeground(UIContext context)
     {
+        this.markers.render(context);
 
         if (this.editor != null)
         {

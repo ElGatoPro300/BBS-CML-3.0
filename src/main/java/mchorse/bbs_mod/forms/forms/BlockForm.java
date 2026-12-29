@@ -30,6 +30,8 @@ public class BlockForm extends Form
     public final ValueBoolean repeatSymmetricZ = new ValueBoolean("repeat_symmetric_z", false);
     public final ValueFloat repeatSpacing = new ValueFloat("repeat_spacing", 0F, 0F, 16F);
     public final ValueBoolean repeatHollow = new ValueBoolean("repeat_hollow", false);
+    /** Each copy of a block with several models shows one of them, as in the world. */
+    public final ValueBoolean randomModels = new ValueBoolean("random_models", false);
 
     public BlockForm()
     {
@@ -66,6 +68,9 @@ public class BlockForm extends Form
 
         this.repeatHollow.invisible();
         this.add(this.repeatHollow);
+
+        this.randomModels.invisible();
+        this.add(this.randomModels);
     }
 
     @Override

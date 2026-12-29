@@ -51,6 +51,7 @@ final class MineimatorBend
             bend.size = data.get("size").getAsFloat() * unit;
         }
 
+        bend.length = MineimatorValues.number(data, "end_offset", 0F) * Math.abs(unit);
         bend.inherit = MineimatorValues.flag(state, "INHERIT_BEND", MineimatorValues.flag(data, "inherit_bend", false));
         rotation.getNormalizedRotation(bend.frame);
         readAngles(bend, data, state);

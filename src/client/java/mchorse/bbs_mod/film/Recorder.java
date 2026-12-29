@@ -23,8 +23,6 @@ import mchorse.bbs_mod.utils.PlayerUtils;
 import mchorse.bbs_mod.utils.joml.Matrices;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.render.BufferBuilder;
@@ -67,11 +65,6 @@ public class Recorder extends WorldFilmController
     public final PovCapture pov;
     private final Replay targetReplay;
     private final Runnable returnToEditor;
-
-    public static void renderCameraPreview(Position position, Camera camera, MatrixStack stack)
-    {
-        renderCameraPreview(position, camera, stack, 1F, 1F, 1F, 1F, true);
-    }
 
     /** The frustum of a camera in a color; the line that goes straight ahead is only drawn for the current camera. */
     public static void renderCameraPreview(Position position, Camera camera, MatrixStack stack, float r, float g, float b, float a, boolean drawForward)
@@ -338,11 +331,10 @@ public class Recorder extends WorldFilmController
         }
     }
 
-    public void render(WorldRenderContext context)
+    @Override
+    protected boolean isCameraShown()
     {
-        super.render(context);
-
-        renderCameraPreview(this.position, context.camera(), context.matrixStack());
+        return BBSSettings.recordingCameraPreview.get();
     }
 
     @Override

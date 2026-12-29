@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.film;
 
 import mchorse.bbs_mod.ui.film.clips.renderer.UIClipRenderers;
+import mchorse.bbs_mod.ui.film.markers.FilmMarkerStrip;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Scale;
@@ -56,6 +57,8 @@ public interface ClipTimelineRenderHost
     int getLoopMin();
 
     int getLoopMax();
+
+    FilmMarkerStrip getMarkers();
 
     Area fillClipArea(Clip clip, Area area, int h);
 }

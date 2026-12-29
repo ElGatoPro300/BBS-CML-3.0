@@ -19,10 +19,10 @@ For **copies of earlier moments**, raise **Copies** in the section of that name.
 
 - **Separation** is the ticks from one copy to the next. With a *Time window* at least as long, the smear of each copy reaches the next one.
 - **Maximum separation** is the blocks from one copy to the next at most: in a fast turn they come closer, and the trail lasts less, so raise *Copies* for a longer one. 0 is no limit. It is measured half a block away from the joints: for something long, as a sword, use a smaller number.
-- **Opacity** and **Size of the last copy**: the ones before go little by little from the form to it. A limb changes around its joint.
+- **Opacity** and **Size of the last copy**: the ones before go little by little from the form to it. A limb changes around its joint, also when it is the only thing a copy shows.
 - **Dissolve of the last copy:** each copy loses more blocks than the one before, all over it. It is apart from the *Dissolve* of *Ragged ends*, which only eats the end of each smear, and uses its blocks and its seed. At 1 nothing is left of the last one.
 - **Limbs:** the ones that smear, with all that hangs from them, or others. The base transform is the whole form.
-- **Hide when still** (on): a copy is only seen once its limbs moved away from it. They show with any motion, also with less than the *Tolerance* of the smear asks for.
+- **Hide when still** (on): a copy only shows the limbs and the body parts that moved since then faster than the *Tolerance* of the smear asks for, and what hangs from them. A punch leaves copies of the arm and of what it holds, and a dash of all the actor. How fast a limb goes is seen from the actor, as in the smear: a runner leaves no copies of his arms because he runs. For slower motions, lower the *Minimum speed*. To copy only some limbs, choose them in *Limbs*. Off, the copies are always there, whole.
 - The *envelope* and the *entry time* of the smear reach its copies too.
 - With less than all the motion (*Motion that counts*) they go with the actor. With a direction by hand they are along it, and the last one is at its end.
 - They stand where the Smear is in the list, as the ones of a Trail do: what is above it is copied as it was at that moment, and what is below runs at the present in all of them.

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.client;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.rendering.holes.HoleScope;
 import mchorse.bbs_mod.modifiers.color.ColorLimits;
 
 import net.minecraft.client.MinecraftClient;
@@ -14,6 +15,8 @@ import net.minecraft.util.Identifier;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
+
+import org.slf4j.LoggerFactory;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -37,6 +40,7 @@ public class BBSShaders
     private static ShaderProgram multiLink;
     private static ShaderProgram subtitles;
     private static ShaderProgram imageOverlay;
+    private static ShaderProgram flatImage;
     private static ShaderProgram outlineMask;
     private static ShaderProgram outlineGeometry;
     private static ShaderProgram outlineGeometryCapture;
@@ -86,6 +90,7 @@ public class BBSShaders
         if (multiLink != null) multiLink.close();
         if (subtitles != null) subtitles.close();
         if (imageOverlay != null) imageOverlay.close();
+        if (flatImage != null) flatImage.close();
         if (outlineMask != null) outlineMask.close();
         if (outlineGeometry != null) outlineGeometry.close();
         if (outlineGeometryCapture != null) outlineGeometryCapture.close();
@@ -126,6 +131,7 @@ public class BBSShaders
             multiLink = new ShaderProgram(factory, "multilink", VertexFormats.POSITION_TEXTURE_COLOR);
             subtitles = new ShaderProgram(factory, "subtitles", VertexFormats.POSITION_TEXTURE_COLOR);
             imageOverlay = new ShaderProgram(factory, "image_overlay", VertexFormats.POSITION_TEXTURE_COLOR);
+            flatImage = new ShaderProgram(factory, "flat_image", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
             outlineMask = new ShaderProgram(factory, "outline_mask", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
             outlineGeometry = new ShaderProgram(factory, "outline_geometry", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
             outlineGeometryCapture = new ShaderProgram(factory, "outline_geometry_capture", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
@@ -147,6 +153,12 @@ public class BBSShaders
             pickerParticles = new ShaderProgram(factory, "picker_particles", VertexFormats.POSITION_COLOR_TEXTURE_LIGHT);
             pickerModels = new ShaderProgram(factory, "picker_models", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
             particleMask = new ShaderProgram(factory, "particle_mask", VertexFormats.POSITION_TEXTURE_COLOR_LIGHT);
+
+            /* They are put in while a program loads (ShaderProgramHolesMixin). Without them all is drawn, only slower */
+            if (!HoleScope.supports(model))
+            {
+                LoggerFactory.getLogger("BBS/Holes").warn("The programs were loaded without the holes of a dissolve: what dissolves is cut into its blocks, which is slower");
+            }
         }
         catch (IOException e)
         {
@@ -293,6 +305,12 @@ public class BBSShaders
     public static ShaderProgram getSubtitlesProgram()
     {
         return subtitles;
+    }
+
+    /** An image with no light, as {@code position_tex_color} of the game, that can have the holes of a dissolve. */
+    public static ShaderProgram getFlatImage()
+    {
+        return flatImage;
     }
 
     public static ShaderProgram getImageOverlayProgram()

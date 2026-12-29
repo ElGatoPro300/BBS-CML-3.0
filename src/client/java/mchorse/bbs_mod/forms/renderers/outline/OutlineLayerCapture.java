@@ -1,10 +1,14 @@
 package mchorse.bbs_mod.forms.renderers.outline;
 
+import mchorse.bbs_mod.client.rendering.VertexOffsets;
+import mchorse.bbs_mod.client.rendering.holes.HoleSourcePatch;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.cubic.render.vao.Attributes;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormatElement;
 import net.minecraft.client.render.VertexFormats;
@@ -29,33 +33,16 @@ final class OutlineLayerCapture implements AutoCloseable
     /** Two shorts a vertex: the marks of the buffer that is drawn. */
     private ByteBuffer markData;
 
-    /** @return the byte where an element of a vertex begins, or -1 when the format does not have it */
-    static int offsetOf(VertexFormat format, VertexFormatElement element)
-    {
-        int index = format.getElements().indexOf(element);
-
-        if (index < 0)
-        {
-            return -1;
-        }
-
-        int offset = 0;
-
-        for (int i = 0; i < index; i++)
-        {
-            offset += format.getElements().get(i).getByteLength();
-        }
-
-        return offset;
-    }
-
     void draw(BufferBuilder.BuiltBuffer buffer, ShaderProgram shader)
     {
-        this.draw(buffer, shader, null);
+        this.draw(buffer, shader, null, null);
     }
 
-    /** @param quads the mark of the cube of every quad of the buffer, or {@code null} when it has none */
-    void draw(BufferBuilder.BuiltBuffer buffer, ShaderProgram shader, int[] quads)
+    /**
+     * @param quads the mark of the cube of every quad of the buffer, or {@code null} when it has none
+     * @param holes what is left out of it, which its vertices say in their overlay (in their light, for a text), or {@code null}
+     */
+    void draw(BufferBuilder.BuiltBuffer buffer, ShaderProgram shader, int[] quads, Holes holes)
     {
         BufferBuilder.DrawParameters parameters = buffer.getParameters();
         VertexFormat format = parameters.format();
@@ -88,11 +75,18 @@ final class OutlineLayerCapture implements AutoCloseable
             GL20.glVertexAttrib4f(1, 1F, 1F, 1F, 1F);
         }
 
+        boolean holed = holes != null && Holes.areSupportedBy(shader) && this.places(format);
+
         this.marks(quads);
 
         RenderSystem.ShapeIndexBuffer indices = RenderSystem.getSequentialBuffer(parameters.mode());
         indices.bindAndGrow(parameters.indexCount());
         ModelVAORenderer.setupUniforms(new MatrixStack(), shader);
+        if (holed)
+        {
+            holes.begin(shader, OverlayTexture.DEFAULT_UV);
+        }
+
         shader.bind();
 
         try
@@ -102,7 +96,30 @@ final class OutlineLayerCapture implements AutoCloseable
         finally
         {
             shader.unbind();
+
+            if (holed)
+            {
+                holes.finish();
+            }
+
+            GL20.glDisableVertexAttribArray(HoleSourcePatch.PLACE_LOCATION);
         }
+    }
+
+    /** Gives the places of the holes from where the vertices have them. @return whether they have them */
+    private boolean places(VertexFormat format)
+    {
+        VertexFormatElement element = format.getElements().contains(VertexFormats.OVERLAY_ELEMENT) ? VertexFormats.OVERLAY_ELEMENT : VertexFormats.LIGHT_ELEMENT;
+
+        if (!format.getElements().contains(element))
+        {
+            return false;
+        }
+
+        GL20.glEnableVertexAttribArray(HoleSourcePatch.PLACE_LOCATION);
+        GL30.glVertexAttribIPointer(HoleSourcePatch.PLACE_LOCATION, 2, GL11.GL_UNSIGNED_SHORT, format.getVertexSizeByte(), VertexOffsets.of(format, element));
+
+        return true;
     }
 
     /** The marks go in the slot of the overlay, which the program of the mask has no use for. */
@@ -141,7 +158,7 @@ final class OutlineLayerCapture implements AutoCloseable
 
     private void attribute(VertexFormat format, VertexFormatElement element, int index, int count, int type, boolean normalized)
     {
-        int offset = offsetOf(format, element);
+        int offset = VertexOffsets.of(format, element);
 
         if (offset < 0)
         {

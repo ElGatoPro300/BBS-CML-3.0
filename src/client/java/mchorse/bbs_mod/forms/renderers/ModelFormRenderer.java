@@ -155,7 +155,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     }
 
     @Override
-    protected MatrixCache motionBones(IEntity entity, float transition)
+    public MatrixCache motionBones(IEntity entity, float transition)
     {
         return this.worldDraw.motionBones(entity, transition);
     }

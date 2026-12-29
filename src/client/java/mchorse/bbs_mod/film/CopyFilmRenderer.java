@@ -27,6 +27,7 @@ import mchorse.bbs_mod.modifiers.trail.CopyAdapters;
 import mchorse.bbs_mod.modifiers.trail.CopyEnvironment;
 import mchorse.bbs_mod.modifiers.trail.CopyInstance;
 import mchorse.bbs_mod.modifiers.trail.CopyLimbFilter;
+import mchorse.bbs_mod.modifiers.trail.CopyMoves;
 import mchorse.bbs_mod.modifiers.trail.CopyNesting;
 import mchorse.bbs_mod.modifiers.trail.CopyReach;
 import mchorse.bbs_mod.modifiers.trail.CopyRenderer;
@@ -106,8 +107,11 @@ public final class CopyFilmRenderer
      * @param lead     the time they start from, which a Step can hold
      * @param window   how far back they reach, in ticks
      * @param measured whether they look at how far the limbs went
+     * @param moves    leaves out of each one what did not move, or {@code null}
      */
-    private record Pass(CopySource source, CopyTravels axes, CopyEnvironment environment, List<CopyInstance> plan, CopyReach shown, float lead, double window, boolean measured)
+    private record Pass(
+        CopySource source, CopyTravels axes, CopyEnvironment environment, List<CopyInstance> plan, CopyReach shown, float lead, double window, boolean measured, CopyMoves moves
+    )
     {
         private static Pass of(CopySource source, FilmControllerContext context, Form form, boolean moves, float now)
         {
@@ -135,7 +139,7 @@ public final class CopyFilmRenderer
             return new Pass(
                 source, axes, environment, CopyNesting.plan(levels, lead), CopyLimbFilter.reach(source, source.generator(), form, ModifierKeyframeContext.FILM_REPLAY, maps, now), lead,
                 /* They start from the stepped time, which can be behind now by a step: the past has to reach back that much more */
-                CopyNesting.window(levels) + timeline.lagOf(TimeTarget.ANY, now, source.generator().modifier()), measured
+                CopyNesting.window(levels) + timeline.lagOf(TimeTarget.ANY, now, source.generator().modifier()), measured, null
             );
         }
 
@@ -161,7 +165,8 @@ public final class CopyFilmRenderer
             this.axes.measure(this.source, form, ModifierKeyframeContext.FILM_REPLAY, maps, now, (bones, frame, cut) -> motion.travel(this.travel(), bones, frame, cut));
 
             return new Pass(
-                this.source, this.axes, this.environment, CopyNesting.plan(levels(this.source, maps, this.environment, now), this.lead), this.shown, this.lead, this.window, true
+                this.source, this.axes, this.environment, CopyNesting.plan(levels(this.source, maps, this.environment, now), this.lead), this.shown, this.lead, this.window, true,
+                CopyMoves.of(this.source, form, this.shown, CopyAdapters.BONES, motion.moves(), this.window, ModifierKeyframeContext.FILM_REPLAY, maps, now)
             );
         }
 
@@ -260,7 +265,12 @@ public final class CopyFilmRenderer
             {
                 for (CopyInstance instance : pass.drawn())
                 {
-                    drawCopy(context, form, motion, saved, pass, sources, instance, moments, cx, cy, cz, relative, now);
+                    CopyMoves.Seen seen = pass.moves() == null ? new CopyMoves.Seen(instance, pass.shown()) : pass.moves().see(instance, pass.lead());
+
+                    if (seen.reach() == null || !seen.reach().isEmpty())
+                    {
+                        drawCopy(context, form, motion, saved, pass, sources, seen, moments, cx, cy, cz, relative, now);
+                    }
                 }
             }
         }
@@ -311,7 +321,7 @@ public final class CopyFilmRenderer
         FilmEntityState present,
         Pass pass,
         List<CopySource> sources,
-        CopyInstance instance,
+        CopyMoves.Seen seen,
         Moments moments,
         double cx,
         double cy,
@@ -323,7 +333,8 @@ public final class CopyFilmRenderer
         Replay replay = context.replay;
         IEntity entity = context.entity;
         CopySource source = pass.source();
-        CopyReach shown = pass.shown();
+        CopyInstance instance = seen.instance();
+        CopyReach shown = seen.reach();
         float lead = pass.lead();
         float shift = moments.held() ? 0F : now - lead;
         /* Each group reads the copies at its own time: the pose and the properties are not stepped when their chip is off */
@@ -333,12 +344,6 @@ public final class CopyFilmRenderer
         InstanceDrawState state = CopyRenderer.stateOf(
             source.generator(), instance, source.ordered(), source.generators(), ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, now
         );
-
-        if (CopyRenderer.isLeftOut(state))
-        {
-            return;
-        }
-
         /* The place of the copy is read at its time; its pose, properties and animation at the pose time (the present for a copy that keeps only its position) */
         float time = (float) instance.time();
         float poseT = (float) instance.poseTime(lead);
@@ -398,7 +403,7 @@ public final class CopyFilmRenderer
         {
             /* Anchored forms (to a bone of another entity) keep their anchor for the copies too. */
             Pair<Matrix4f, Float> anchored = BaseFilmController.getTotalMatrix(
-                context.entities, form.anchor.get(), target, cx, cy, cz, 0F, 0
+                context.entities, form.getHold(), target, cx, cy, cz, 0F, 0
             );
 
             if (anchored.a != null)
@@ -462,7 +467,8 @@ public final class CopyFilmRenderer
 
         stack.pop();
 
-        if (!relative && state.shadow() && (context.shadowRadius > 0F || context.shadowRadiusZ > 0F))
+        /* The round shadow is of the whole form: under a copy of a limb it would be one more on the one the form has */
+        if (!relative && state.shadow() && shown == pass.shown() && (context.shadowRadius > 0F || context.shadowRadiusZ > 0F))
         {
             stack.push();
             stack.translate(x + context.shadowOffsetX - cx, y - cy, z + context.shadowOffsetZ - cz);

@@ -90,7 +90,7 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
     public final ValueFloat copyMaxSeparation = new ValueFloat("copy_max_separation", 0F, 0F, 100000F);
     /** The limbs that leave copies, or none for the ones that smear. Stored, not keyed. */
     public final ValueStringKeys copyLimbs = new ValueStringKeys("copy_limbs");
-    /** Whether a copy is only seen once its limbs have moved away from it, and whether they cast shadows. Stored, not keyed. */
+    /** Whether a copy is only seen once its limbs have moved away from it, and whether they have the round shadow of the game (the one of a shader pack is always cast). Stored, not keyed. */
     public final ValueBoolean copyHideStill = new ValueBoolean("copy_hide_still", true);
     public final ValueBoolean copyShadows = new ValueBoolean("copy_shadows", false);
 
@@ -328,6 +328,25 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
         return this.copies.get() > 0 && this.measuresLimbs(maps);
     }
 
+    /** Off the ones that stand still, by the same tolerance the smear has. */
+    @Override
+    public MotionSettings moves(List<Modifier> ordered, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        return this.copyHideStill.get() && !this.manual.get() && !this.isMuted() ? this.motion(this.copiesEnv(ordered, context, maps, tick)) : null;
+    }
+
+    @Override
+    public double lastSize(List<Modifier> ordered, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        return this.sizeAt(this.copiesEnv(ordered, context, maps, tick));
+    }
+
+    /** @return the size of the last copy */
+    private float sizeAt(ModifierEnv env)
+    {
+        return Math.max(0F, this.keyedFloat(env, "copy_scale", this.copyScale.get()));
+    }
+
     @Override
     public MotionFrame measuredFrame()
     {
@@ -383,7 +402,7 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
             Math.max(0, this.copiesAt(maps)),
             Math.max(0F, this.keyedFloat(env, "copy_delay", this.copyDelay.get())),
             this.keyedFloat(env, "copy_opacity", this.copyOpacity.get()),
-            Math.max(0F, this.keyedFloat(env, "copy_scale", this.copyScale.get())),
+            this.sizeAt(env),
             this.copiesStrength(env),
             this.copyHideStill.get(),
             this.copyShadows.get(),

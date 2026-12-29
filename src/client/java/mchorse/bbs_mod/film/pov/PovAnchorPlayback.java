@@ -13,11 +13,13 @@ import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.film.GroupApplication;
 import mchorse.bbs_mod.film.pov.compat.PovIrisHandPass;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.runtime.ActorHold;
 import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
@@ -222,7 +224,7 @@ public final class PovAnchorPlayback
                 PovAnchorSource source = new PovAnchorSource(entities, povIndex, rightCache, leftCache,
                     rightFallback, leftFallback, viewRotation, camX, camY, camZ, transition);
                 Matrix4f fallback = new Matrix4f(viewRotation).mul(BaseFilmController.getMatrixForRenderWithRotation(entity, camX, camY, camZ, transition));
-                AnchorResolver.Result result = AnchorResolver.resolve(source, form.anchor.get(), fallback, i);
+                AnchorResolver.Result result = AnchorResolver.resolve(source, form.getHold(), fallback, i);
 
                 if (!result.valid())
                 {
@@ -639,7 +641,7 @@ public final class PovAnchorPlayback
         {
             if (replay == this.povIndex)
             {
-                return new AnchorResolver.Node(new Matrix4f(), new Anchor());
+                return new AnchorResolver.Node(new Matrix4f(), new ActorHold(new Anchor()));
             }
 
             IEntity entity = this.entities.get(replay);
@@ -655,8 +657,16 @@ public final class PovAnchorPlayback
                 Matrix4f matrix = new Matrix4f(this.viewRotation).mul(BaseFilmController.getMatrixForRenderWithRotation(
                     entity, this.cameraX, this.cameraY, this.cameraZ, this.transition));
 
-                return new AnchorResolver.Node(matrix, form == null ? new Anchor() : form.anchor.get());
+                return new AnchorResolver.Node(matrix, form == null ? new ActorHold(new Anchor()) : form.getHold());
             });
+        }
+
+        @Override
+        public Matrix4f curve(int replay, String path, float progress)
+        {
+            IEntity entity = replay == this.povIndex ? null : this.entities.get(replay);
+
+            return entity == null ? null : PathForm.getMatrix(entity.getForm(), path, progress);
         }
 
         /** The arms of the point of view are not moved by the groups of its replay. */

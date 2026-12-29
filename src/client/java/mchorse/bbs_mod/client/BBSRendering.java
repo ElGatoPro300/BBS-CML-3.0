@@ -391,6 +391,12 @@ public class BBSRendering
         BBSRenderingWorldPass.setWorldDiffuseViewMatrix(view);
     }
 
+    /** @return how the camera of the world that is being drawn is turned, which 1.20.4 only gives in the stack; it is not to be changed */
+    public static Matrix4f getWorldView()
+    {
+        return BBSRenderingWorldPass.getWorldView();
+    }
+
     public static void setupWorldLevelDiffuseLighting()
     {
         BBSRenderingWorldPass.setupWorldLevelDiffuseLighting();
@@ -511,6 +517,22 @@ public class BBSRendering
     public static Double getWeather()
     {
         return BBSRenderingCurves.getWeather();
+    }
+
+    /** A number of one of the {@link SkyCurves}, or {@code null} when nothing changes it. */
+    public static Double getSkyNumber(String id)
+    {
+        return BBSRenderingCurves.getSkyNumber(id);
+    }
+
+    public static Integer getSkyColor(String id)
+    {
+        return BBSRenderingCurves.getSkyColor(id);
+    }
+
+    public static Link getSkyLink(String id)
+    {
+        return BBSRenderingCurves.getSkyLink(id);
     }
 
     public static boolean isChromaSkyEnabled()

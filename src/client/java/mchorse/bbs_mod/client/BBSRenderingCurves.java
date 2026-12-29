@@ -7,11 +7,14 @@ import mchorse.bbs_mod.camera.controller.CameraWorkCameraController;
 import mchorse.bbs_mod.client.world.WorldControlHelper;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.WorldFilmController;
+import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.iris.ShaderCurves;
 
 import net.minecraft.client.MinecraftClient;
 
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * Evaluates active camera curve overrides (sun rotation, sun path rotation, time of day,
@@ -106,46 +109,34 @@ final class BBSRenderingCurves
         return value != null && Double.isFinite(value) ? value : null;
     }
 
+    /** A number of a curve of the sky, or {@code null}. */
+    static Double getSkyNumber(String id)
+    {
+        return getFiniteCurveValue(id);
+    }
+
+    static Integer getSkyColor(String id)
+    {
+        return findCurveColor(id);
+    }
+
+    static Link getSkyLink(String id)
+    {
+        return find(CurveClip::getLinkValues, id);
+    }
+
     private static Double findCurveDouble(String key)
     {
-        if (!MinecraftClient.getInstance().isOnThread())
-        {
-            return null;
-        }
-
-        if (BBSModClient.getCameraController().getCurrent() instanceof CameraWorkCameraController controller)
-        {
-            Map<String, Double> values = CurveClip.getValues(controller.getContext());
-            Double v = values == null ? null : values.get(key);
-
-            if (v != null)
-            {
-                return v;
-            }
-        }
-
-        if (BBSModClient.getFilms() != null)
-        {
-            for (BaseFilmController controller : BBSModClient.getFilms().getControllers())
-            {
-                if (controller instanceof WorldFilmController worldFilm && worldFilm.getContext() != null)
-                {
-                    Map<String, Double> values = CurveClip.getValues(worldFilm.getContext());
-                    Double v = values == null ? null : values.get(key);
-
-                    if (v != null)
-                    {
-                        return v;
-                    }
-                }
-            }
-        }
-
-        return null;
+        return find(CurveClip::getValues, key);
     }
 
     private static Integer findCurveColor(String key)
     {
+        return find(CurveClip::getColorValues, key);
+    }
+
+    private static <T> T find(Function<ClipContext, Map<String, T>> getter, String key)
+    {
         if (!MinecraftClient.getInstance().isOnThread())
         {
             return null;
@@ -153,12 +144,12 @@ final class BBSRenderingCurves
 
         if (BBSModClient.getCameraController().getCurrent() instanceof CameraWorkCameraController controller)
         {
-            Map<String, Integer> values = CurveClip.getColorValues(controller.getContext());
-            Integer v = values == null ? null : values.get(key);
+            Map<String, T> values = getter.apply(controller.getContext());
+            T value = values == null ? null : values.get(key);
 
-            if (v != null)
+            if (value != null)
             {
-                return v;
+                return value;
             }
         }
 
@@ -168,12 +159,12 @@ final class BBSRenderingCurves
             {
                 if (controller instanceof WorldFilmController worldFilm && worldFilm.getContext() != null)
                 {
-                    Map<String, Integer> values = CurveClip.getColorValues(worldFilm.getContext());
-                    Integer v = values == null ? null : values.get(key);
+                    Map<String, T> values = getter.apply(worldFilm.getContext());
+                    T value = values == null ? null : values.get(key);
 
-                    if (v != null)
+                    if (value != null)
                     {
-                        return v;
+                        return value;
                     }
                 }
             }

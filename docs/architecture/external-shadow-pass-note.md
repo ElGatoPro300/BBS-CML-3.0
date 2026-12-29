@@ -8,7 +8,7 @@
 
 **Addon side (done).** `ExternalShadowPass` opens the bracket around each caster draw (`CasterGeometry.emit`). It looks the two methods up by name, so an older CML without them keeps working.
 
-**Repository move.** The addon was written in the standalone `bbs-irlights-addon-cml-port` repository, which no longer exists. Its code was merged into [IRL-CAL](https://github.com/ElGatoPro300/IRL-CAL) (package `elgatopro300.irlcal`), and this class is now `core/light/shadow/ExternalShadowPass.java` there, still opened from `CasterGeometry.emit` in the same package. IRL-CAL targets CML 3.0-beta-12.
+**Repository move.** The addon was written in the standalone `bbs-irlights-addon-cml-port` repository, which no longer exists. Its code was merged into [IRL-CAL](https://github.com/ElGatoPro300/IRL-CAL) (package `elgatopro300.irlcal`), and this class is now `core/light/shadow/ExternalShadowPass.java` there, still opened from `CasterGeometry.emit` in the same package. IRL-CAL needs CML 3.1 or later.
 
 **Renderers covered**
 

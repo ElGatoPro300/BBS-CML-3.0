@@ -18,6 +18,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public class FilmManager extends BaseManager<Film>
@@ -64,9 +65,7 @@ public class FilmManager extends BaseManager<Film>
 
                     Film film = this.create(id, data);
 
-                    CollabFilmBranchBridge.save(id, branch, film);
-
-                    return true;
+                    return CollabFilmBranchBridge.save(id, branch, film);
                 }
                 finally
                 {
@@ -88,6 +87,22 @@ public class FilmManager extends BaseManager<Film>
         {
             return this.documents.canWrite(id) && super.saveDeferred(id, data);
         }
+    }
+
+    @Override
+    public void saveDeferred(String id, MapType data, Consumer<Boolean> callback)
+    {
+        synchronized (this.documents)
+        {
+            if (this.documents.canWrite(id))
+            {
+                super.saveDeferred(id, data, callback);
+
+                return;
+            }
+        }
+
+        callback.accept(false);
     }
 
     @Override

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.utils.iris.IrisVertexAttributes;
 
@@ -42,6 +43,10 @@ public class ModelVAO implements IModelVAO
     private byte[] vertexColorKey;
     private int uvBuffer;
     private float[] uvKey;
+    /* Where each vertex is on the picture of the holes of the limb, and what they are in the next draw; null when it has none */
+    private int spotBuffer;
+    private int[] spots;
+    private Holes holes;
     /* The data of a VAO made from a limb, and its versions bent with it */
     private ModelVAOData data;
     private BentVaos bent;
@@ -49,11 +54,7 @@ public class ModelVAO implements IModelVAO
 
     public ModelVAO(ModelVAOData data)
     {
-        int currentVAO = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
-
         this.upload(data);
-
-        GL30.glBindVertexArray(currentVAO);
     }
 
     public void delete()
@@ -94,6 +95,14 @@ public class ModelVAO implements IModelVAO
             this.uvKey = null;
         }
 
+        if (this.spotBuffer != 0)
+        {
+            GL30.glDeleteBuffers(this.spotBuffer);
+            this.spotBuffer = 0;
+            this.spots = null;
+            this.holes = null;
+        }
+
         if (this.colorBuffer != 0)
         {
             GL30.glDeleteBuffers(this.colorBuffer);
@@ -124,6 +133,10 @@ public class ModelVAO implements IModelVAO
     public void upload(ModelVAOData data)
     {
         this.delete();
+
+        /* Minecraft remembers which one it left bound: with another one it would draw without indices, which the driver may not survive */
+        int currentVAO = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+
         this.vao = GL30.glGenVertexArrays();
         this.vao2 = GL30.glGenVertexArrays();
 
@@ -178,6 +191,8 @@ public class ModelVAO implements IModelVAO
         GL30.glEnableVertexAttribArray(1);
         GL30.glDisableVertexAttribArray(2);
         GL30.glDisableVertexAttribArray(3);
+
+        GL30.glBindVertexArray(currentVAO);
 
         this.count = data.vertices().length / 3;
     }
@@ -491,6 +506,34 @@ public class ModelVAO implements IModelVAO
         this.replaceBuffer(this.buffers[2], tangents);
     }
 
+    /**
+     * Gives it the holes of the next draws, which are left out when a program that knows them draws it ({@link Holes}).
+     *
+     * @param spots where each vertex is on their picture, or {@code null} for no holes. The same ones are not sent again
+     */
+    public void setHoles(Holes holes, int[] spots)
+    {
+        this.holes = spots == null ? null : holes;
+
+        if (spots == null || spots == this.spots)
+        {
+            return;
+        }
+
+        int previous = GL30.glGetInteger(GL30.GL_ARRAY_BUFFER_BINDING);
+
+        this.spotBuffer = this.spotBuffer == 0 ? GL30.glGenBuffers() : this.spotBuffer;
+        this.spots = spots;
+        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.spotBuffer);
+        GL30.glBufferData(GL30.GL_ARRAY_BUFFER, spots, GL30.GL_DYNAMIC_DRAW);
+        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, previous);
+    }
+
+    public Holes getHoles()
+    {
+        return this.holes;
+    }
+
     /** Replaces the UV of the vertices (two floats each). */
     public void setTexCoords(float[] texCoords)
     {
@@ -544,6 +587,8 @@ public class ModelVAO implements IModelVAO
         {
             this.formUv = new ModelVAO(this.formUvSource.get());
         }
+
+        this.formUv.setHoles(this.holes, this.spots);
 
         return this.formUv;
     }
@@ -646,6 +691,12 @@ public class ModelVAO implements IModelVAO
 
         GL30.glBindVertexArray(vao);
 
+        boolean holed = this.holes != null && this.holes.areDrawn();
+        int slot = holed ? Holes.slotOf(this.holes.program()) : -1;
+
+        /* The other layout has the light where this one has the overlay */
+        holed &= vao == this.vao || slot != Attributes.OVERLAY_UV;
+
         if (vao == this.vao)
         {
             GL30.glVertexAttrib4f(Attributes.COLOR, r, g, b, a);
@@ -667,10 +718,26 @@ public class ModelVAO implements IModelVAO
         if (irisAttributes) GL30.glEnableVertexAttribArray(IrisVertexAttributes.TANGENTS);
         else GL30.glDisableVertexAttribArray(IrisVertexAttributes.TANGENTS);
 
+        if (holed)
+        {
+            /* The place on the picture usually takes the one of the overlay, which goes to the program by itself */
+            int previous = GL30.glGetInteger(GL30.GL_ARRAY_BUFFER_BINDING);
+
+            GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.spotBuffer);
+            GL30.glVertexAttribIPointer(slot, 2, GL30.GL_UNSIGNED_SHORT, 0, 0);
+            GL30.glEnableVertexAttribArray(slot);
+            GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, previous);
+        }
+
         int[] glintBlend = GlintModelPass.beforeDraw();
 
         arrays.run();
         GlintModelPass.afterDraw(glintBlend);
+
+        if (holed)
+        {
+            GL30.glDisableVertexAttribArray(slot);
+        }
 
         GL30.glBindVertexArray(0);
     }
