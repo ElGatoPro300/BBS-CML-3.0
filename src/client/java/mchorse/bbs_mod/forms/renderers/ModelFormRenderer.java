@@ -28,6 +28,7 @@ import mchorse.bbs_mod.forms.renderers.model.ArmBoneVisibilityScope;
 import mchorse.bbs_mod.forms.renderers.model.BobjPoseSnapshot;
 import mchorse.bbs_mod.forms.renderers.model.CopyAnimatorVariants;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormDrawPipeline;
+import mchorse.bbs_mod.forms.renderers.model.ModelFormFirstPerson;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormGeometry;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormUiPreview;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormWorldDraw;
@@ -87,6 +88,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     private boolean partsDrawn;
     private final ModelFormUiPreview uiPreview;
     private final ModelFormWorldDraw worldDraw;
+    private final ModelFormFirstPerson firstPerson;
     /** Baked poses for Trail copies (memory only, see TrailPoseBake). */
     public final TrailPoseBake poseBake = new TrailPoseBake();
 
@@ -108,7 +110,10 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
         this.drawPipeline = new ModelFormDrawPipeline(form, this.bones, this::getPose, this::getAnimator);
         this.uiPreview = new ModelFormUiPreview(new UiPreviewHost());
-        this.worldDraw = new ModelFormWorldDraw(new WorldDrawHost());
+        WorldDrawHost worldHost = new WorldDrawHost();
+
+        this.worldDraw = new ModelFormWorldDraw(worldHost);
+        this.firstPerson = new ModelFormFirstPerson(worldHost);
     }
 
     @Override
@@ -487,6 +492,19 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     public boolean renderArm(FormRenderingContext context, Hand hand)
     {
         return this.worldDraw.renderArm(context, hand);
+    }
+
+    public boolean animatesFirstPerson()
+    {
+        ModelInstance model = this.getModel();
+
+        return model != null && model.getAnimationController() != null && !model.getAnimationController().firstPerson.isEmpty();
+    }
+
+    /** Draws both hands with what they hold, when the model animates them itself (see {@link ModelFormFirstPerson}). */
+    public boolean renderFirstPerson(FormRenderingContext context, Predicate<String> arms, boolean bobbing, MatrixCache matrices)
+    {
+        return this.firstPerson.render(context, arms, bobbing, matrices);
     }
 
     @Override
@@ -963,6 +981,12 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         public void renderArmParts(FormRenderingContext context, String root)
         {
             ModelFormRenderer.this.renderArmParts(context, root);
+        }
+
+        @Override
+        public void collectDrawnMatrices(FormRenderingContext context, MatrixCache matrices)
+        {
+            ModelFormRenderer.this.collectRenderedMatrices(context.entity, context.stack, matrices, "", context.getTransition(), null);
         }
 
         @Override
