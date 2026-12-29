@@ -164,10 +164,10 @@ public final class CopyFilmRenderer
 
             this.axes.measure(this.source, form, ModifierKeyframeContext.FILM_REPLAY, maps, now, (bones, frame, cut) -> motion.travel(this.travel(), bones, frame, cut));
 
-            return new Pass(
-                this.source, this.axes, this.environment, CopyNesting.plan(levels(this.source, maps, this.environment, now), this.lead), this.shown, this.lead, this.window, true,
-                CopyMoves.of(this.source, form, this.shown, CopyAdapters.BONES, motion.moves(), this.window, ModifierKeyframeContext.FILM_REPLAY, maps, now)
-            );
+            CopyMoves moves = CopyMoves.of(this.source, form, this.shown, CopyAdapters.BONES, motion.moves(), this.window, ModifierKeyframeContext.FILM_REPLAY, maps, now);
+            CopyEnvironment environment = this.environment.with(moves);
+
+            return new Pass(this.source, this.axes, environment, CopyNesting.plan(levels(this.source, maps, environment, now), this.lead), this.shown, this.lead, this.window, true, moves);
         }
 
         /** @return the ones to draw, the oldest first: the newest copies and the original end up on top */

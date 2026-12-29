@@ -88,10 +88,29 @@ public final class MotionMoves
             to += 1;
         }
 
+        /* Nothing is known of a shorter time than the first one: what is closer than that counts as it does */
+        if (to == 1)
+        {
+            return counted.get(1);
+        }
+
         double from = this.ages.get(to - 1);
         float before = counted.get(to - 1);
 
         return before + (counted.get(to) - before) * (float) ((age - from) / (this.ages.get(to) - from));
+    }
+
+    /** @return how much the fastest moment since then of the bone that went the fastest counts, 0 to 1 */
+    public float fastest(double age)
+    {
+        float fastest = 0F;
+
+        for (String bone : this.counted.keySet())
+        {
+            fastest = Math.max(fastest, this.since(bone, age));
+        }
+
+        return fastest;
     }
 
     /** Works out one more part of the past. */

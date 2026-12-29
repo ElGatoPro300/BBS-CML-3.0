@@ -11,13 +11,16 @@ import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.motion.MotionTolerance;
 import mchorse.bbs_mod.modifiers.smear.SmearCopies;
 import mchorse.bbs_mod.modifiers.smear.SmearMode;
 import mchorse.bbs_mod.modifiers.smear.SmearModifier;
 import mchorse.bbs_mod.modifiers.smear.SmearVariables;
+import mchorse.bbs_mod.modifiers.types.motion.MotionLabels;
 import mchorse.bbs_mod.modifiers.types.motion.MotionLimbValues;
 import mchorse.bbs_mod.modifiers.types.motion.UIMotionModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierModeRows;
+import mchorse.bbs_mod.modifiers.ui.panel.UIAxisRow;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
@@ -52,14 +55,22 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
     /** Only for a smear whose copies are of a Trail made with that menu. */
     private final UIButton copiesApart = new UIButton(SmearCopiesMenu.label(), (b) -> this.openCopiesApart());
     private final UITrackpad copies;
-    private final UITrackpad copyDelay;
+    private final UITrackpad copyReach;
     private final UITrackpad copyOpacity;
-    private final UITrackpad copyScale;
+    private final UITrackpad copyScaleX;
+    private final UITrackpad copyScaleY;
+    private final UITrackpad copyScaleZ;
     private final UITrackpad copyDissolve;
     private final UITrackpad copyMaxSeparation;
     private final UIText noCopyDissolve = new UIText().color(Colors.ORANGE, true);
     private final UIButton copyLimbs = new UIButton(SmearLabels.own("copy_limbs_same"), (b) -> this.openCopyLimbs());
     private final UIToggle copyHideStill;
+    private final UIToggle copyOwnTolerance;
+    private final UIModifierChoiceStrip copyToleranceBy;
+    private final UITrackpad copyMinSpeed;
+    private final UITrackpad copySpeedFade;
+    private final UITrackpad copyMinTurn;
+    private final UITrackpad copyTurnFade;
     private final UIToggle copyShadows;
     private final UITrackpad amount;
     private final UITrackpad maxLength;
@@ -68,7 +79,9 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
     private final UITrackpad entryTime;
     private final UIToggle stickBodyParts;
     private final UITrackpad noise;
-    private final UITrackpad noiseScale;
+    private final UITrackpad noiseScaleX;
+    private final UITrackpad noiseScaleY;
+    private final UITrackpad noiseScaleZ;
     private final UITrackpad dissolve;
     private final UITrackpad dissolveStart;
     private final UITrackpad blockSize;
@@ -82,6 +95,9 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
     private UIElement[] shapeRows;
     private UIElement[] raggedRows;
     private UIElement[] copiesRows;
+    private UIElement copyToleranceByRow;
+    private List<UIElement> copySpeedRows;
+    private List<UIElement> copyTurnRows;
     /** The ones that only do something in the Curved mode. */
     private List<UIElement> curvedRows;
     private SmearModifier smear;
@@ -135,25 +151,36 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         });
         this.copies.limit(0D, 1000D, true).withoutSlider();
         this.copies.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_COPIES_TOOLTIP);
-        this.copyDelay = this.number("copy_delay", (smear) -> smear.copyDelay).limit(0D);
+        this.copyReach = this.number("copy_reach", (smear) -> smear.copyReach).limit(0D);
         this.copyOpacity = this.number("copy_opacity", (smear) -> smear.copyOpacity).limit(0D, 1D);
-        this.copyScale = this.number("copy_scale", (smear) -> smear.copyScale).limit(0D);
+        this.copyScaleX = this.copySize("x", (smear) -> smear.copyScaleX);
+        this.copyScaleY = this.copySize("y", (smear) -> smear.copyScaleY);
+        this.copyScaleZ = this.copySize("z", (smear) -> smear.copyScaleZ);
         this.copyDissolve = this.number("copy_dissolve", (smear) -> smear.copyDissolve).limit(0D, 1D);
         this.copyMaxSeparation = this.number("copy_max_separation", (smear) -> smear.copyMaxSeparation).limit(0D);
         this.copyLimbs.tooltip(SmearLabels.own("copy_limbs_intro"));
-        this.copyHideStill = this.stored(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_HIDE_WHEN_STILL, (smear) -> smear.copyHideStill);
+        this.copyHideStill = this.stored(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_HIDE_WHEN_STILL, (smear) -> smear.copyHideStill, this::syncRows);
         this.copyHideStill.tooltip(SmearLabels.tip("copy_hide_still"), Direction.BOTTOM);
-        this.copyShadows = this.stored(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SHADOWS, (smear) -> smear.copyShadows);
+        this.copyOwnTolerance = this.stored(SmearLabels.own("copies_own_tolerance"), (smear) -> smear.copyOwnTolerance, this::syncRows);
+        this.copyOwnTolerance.tooltip(SmearLabels.tip("copy_own_tolerance"), Direction.BOTTOM);
+        this.copyToleranceBy = this.toleranceStrip((motion) -> ((SmearModifier) motion).copyToleranceBy, this::syncRows);
+        this.copyMinSpeed = this.copyTolerance("min_speed", (smear) -> smear.copyMinSpeed, MotionLabels.tip("min_speed")).limit(0D);
+        this.copySpeedFade = this.copyTolerance("speed_fade", (smear) -> smear.copySpeedFade, SmearLabels.tip("copy_speed_fade")).limit(0D);
+        this.copyMinTurn = this.copyTolerance("min_turn", (smear) -> smear.copyMinTurn, MotionLabels.tip("min_turn")).limit(0D, 360D);
+        this.copyTurnFade = this.copyTolerance("turn_fade", (smear) -> smear.copyTurnFade, SmearLabels.tip("copy_turn_fade")).limit(0D, 360D);
+        this.copyShadows = this.stored(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SHADOWS, (smear) -> smear.copyShadows, () -> {});
         this.copyShadows.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SHADOWS_TOOLTIP);
         this.amount = this.number("amount", (smear) -> smear.amount).limit(0D);
         this.maxLength = this.number("max_length", (smear) -> smear.maxLength).limit(0D);
         this.lead = this.number("lead", (smear) -> smear.lead).limit(0D, 1D);
         this.squash = this.number("squash", (smear) -> smear.squash).limit(0D, 1D);
         this.entryTime = this.number("entry_time", (smear) -> smear.entryTime).limit(0D, SmearModifier.MAX_ENTRY);
-        this.stickBodyParts = this.stored(SmearLabels.own("stick_body_parts"), (smear) -> smear.stickBodyParts);
+        this.stickBodyParts = this.stored(SmearLabels.own("stick_body_parts"), (smear) -> smear.stickBodyParts, () -> {});
         this.stickBodyParts.tooltip(SmearLabels.tip("stick_body_parts"), Direction.BOTTOM);
         this.noise = this.number("noise", (smear) -> smear.noise).limit(0D, 1D);
-        this.noiseScale = this.number("noise_scale", (smear) -> smear.noiseScale).limit(SmearModifier.MIN_NOISE_SCALE);
+        this.noiseScaleX = this.noiseSize("x", (smear) -> smear.noiseScaleX);
+        this.noiseScaleY = this.noiseSize("y", (smear) -> smear.noiseScaleY);
+        this.noiseScaleZ = this.noiseSize("z", (smear) -> smear.noiseScaleZ);
         this.dissolve = this.number("dissolve", (smear) -> smear.dissolve).limit(0D, 1D);
         this.dissolveStart = this.number("dissolve_start", (smear) -> smear.dissolveStart).limit(0D, 1D);
         this.blockSize = this.number("block_size", (smear) -> smear.blockSize).limit(1D, SmearModifier.MAX_BLOCK_SIZE);
@@ -164,21 +191,43 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
 
     private UITrackpad number(String param, Function<SmearModifier, ValueFloat> value)
     {
+        return this.number(param, value, SmearLabels.tip(param));
+    }
+
+    private UITrackpad noiseSize(String axis, Function<SmearModifier, ValueFloat> value)
+    {
+        return this.number("noise_scale_" + axis, value, SmearLabels.tip("noise_scale_axes")).limit(SmearModifier.MIN_NOISE_SCALE);
+    }
+
+    private UITrackpad copySize(String axis, Function<SmearModifier, ValueFloat> value)
+    {
+        return this.number("copy_scale_" + axis, value, SmearLabels.tip("copy_scale_axes")).limit(0D);
+    }
+
+    /** A value of the tolerance of the copies. */
+    private UITrackpad copyTolerance(String param, Function<SmearModifier, ValueFloat> value, IKey tip)
+    {
+        return this.number("copy_" + param, value, tip);
+    }
+
+    private UITrackpad number(String param, Function<SmearModifier, ValueFloat> value, IKey tip)
+    {
         UITrackpad trackpad = this.keyedFloat(SmearModifier.class, param, (smear, v) -> value.apply(smear).set(v));
 
-        trackpad.tooltip(SmearLabels.tip(param), Direction.BOTTOM);
+        trackpad.tooltip(tip, Direction.BOTTOM);
 
         return trackpad;
     }
 
     /** A switch that is stored and not keyed. */
-    private UIToggle stored(IKey label, Function<SmearModifier, ValueBoolean> value)
+    private UIToggle stored(IKey label, Function<SmearModifier, ValueBoolean> value, Runnable after)
     {
         return new UIToggle(label, false, (b) ->
         {
             if (this.smear != null)
             {
                 value.apply(this.smear).set(b.getValue());
+                after.run();
             }
         });
     }
@@ -203,10 +252,15 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
             this.stickBodyParts
         };
         this.shapeSection = UIModifierSections.section("smear.shape", L10n.lang("bbs.ui.camera.panels.effects.subgroup.shape"), true, this.shapeRows);
-        this.curvedRows = List.of(UI.labelRow(SmearLabels.own("noise"), this.noise), UI.labelRow(SmearLabels.own("noise_scale"), this.noiseScale));
+        this.curvedRows = List.of(
+            UI.labelRow(SmearLabels.own("noise"), this.noise),
+            UI.label(SmearLabels.own("noise_scale")),
+            new UIAxisRow(this.noiseScaleX, this.noiseScaleY, this.noiseScaleZ)
+        );
         this.raggedRows = new UIElement[] {
             this.curvedRows.get(0),
             this.curvedRows.get(1),
+            this.curvedRows.get(2),
             this.noDissolve,
             UI.labelRow(SmearLabels.own("dissolve"), this.dissolve),
             UI.labelRow(SmearLabels.own("dissolve_start"), this.dissolveStart),
@@ -215,16 +269,26 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         };
         this.raggedSection = UIModifierSections.section("smear.ragged", SmearLabels.own("ragged"), false, this.raggedRows);
 
+        this.copySpeedRows = List.of(UI.labelRow(MotionLabels.own("min_speed"), this.copyMinSpeed), UI.labelRow(MotionLabels.own("speed_fade"), this.copySpeedFade));
+        this.copyTurnRows = List.of(UI.labelRow(MotionLabels.own("min_turn"), this.copyMinTurn), UI.labelRow(MotionLabels.own("turn_fade"), this.copyTurnFade));
+        this.copyToleranceByRow = UI.labelRow(MotionLabels.own("tolerance_by"), this.copyToleranceBy);
         this.copiesRows = new UIElement[] {
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_COPIES, this.copies),
-            UI.labelRow(SmearLabels.own("copies_separation"), this.copyDelay),
+            UI.labelRow(SmearLabels.own("copies_reach"), this.copyReach),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_MAX_SEPARATION, this.copyMaxSeparation),
             UI.labelRow(SmearLabels.own("copies_opacity"), this.copyOpacity),
-            UI.labelRow(SmearLabels.own("copies_scale"), this.copyScale),
+            UI.label(SmearLabels.own("copies_scale")),
+            new UIAxisRow(this.copyScaleX, this.copyScaleY, this.copyScaleZ),
             UI.labelRow(SmearLabels.own("copies_dissolve"), this.copyDissolve),
             this.noCopyDissolve,
             this.copyLimbs,
             this.copyHideStill,
+            this.copyOwnTolerance,
+            this.copyToleranceByRow,
+            this.copySpeedRows.get(0),
+            this.copySpeedRows.get(1),
+            this.copyTurnRows.get(0),
+            this.copyTurnRows.get(1),
             this.copyShadows
         };
         this.copiesSection = UIModifierSections.section("smear.copies", UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_COPIES, true, this.copiesRows);
@@ -290,6 +354,18 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
             return row == this.copiesRows[0];
         }
 
+        if (row == this.copyOwnTolerance)
+        {
+            return this.smear.copyHideStill.get() && !this.smear.manual.get();
+        }
+
+        MotionTolerance.By by = MotionTolerance.By.fromId(this.smear.copyToleranceBy.get());
+
+        if (row == this.copyToleranceByRow || this.copySpeedRows.contains(row) || this.copyTurnRows.contains(row))
+        {
+            return this.smear.usesCopyTolerance() && (by.usesSpeed() || !this.copySpeedRows.contains(row)) && (by.usesTurn() || !this.copyTurnRows.contains(row));
+        }
+
         boolean inTime = row == this.copiesRows[1] || row == this.copiesRows[2] || row == this.copyHideStill;
 
         return row == this.noCopyDissolve ? noMesh : !(inTime && this.smear.manual.get());
@@ -350,16 +426,26 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         this.entryTime.setValue(this.read("entry_time", this.smear.entryTime));
         this.stickBodyParts.setValue(this.smear.stickBodyParts.get());
         this.copies.setValue(this.smear.copies.get());
-        this.copyDelay.setValue(this.read("copy_delay", this.smear.copyDelay));
+        this.copyReach.setValue(this.read("copy_reach", this.smear.copyReach));
         this.copyOpacity.setValue(this.read("copy_opacity", this.smear.copyOpacity));
-        this.copyScale.setValue(this.read("copy_scale", this.smear.copyScale));
+        this.copyScaleX.setValue(this.read("copy_scale_x", this.smear.copyScaleX));
+        this.copyScaleY.setValue(this.read("copy_scale_y", this.smear.copyScaleY));
+        this.copyScaleZ.setValue(this.read("copy_scale_z", this.smear.copyScaleZ));
         this.copyDissolve.setValue(this.read("copy_dissolve", this.smear.copyDissolve));
         this.copyMaxSeparation.setValue(this.read("copy_max_separation", this.smear.copyMaxSeparation));
         this.copyHideStill.setValue(this.smear.copyHideStill.get());
+        this.copyOwnTolerance.setValue(this.smear.copyOwnTolerance.get());
+        this.copyToleranceBy.setValue(MotionTolerance.By.fromId(this.smear.copyToleranceBy.get()).ordinal());
+        this.copyMinSpeed.setValue(this.read("copy_min_speed", this.smear.copyMinSpeed));
+        this.copySpeedFade.setValue(this.read("copy_speed_fade", this.smear.copySpeedFade));
+        this.copyMinTurn.setValue(this.read("copy_min_turn", this.smear.copyMinTurn));
+        this.copyTurnFade.setValue(this.read("copy_turn_fade", this.smear.copyTurnFade));
         this.copyShadows.setValue(this.smear.copyShadows.get());
         this.syncCopyLimbs();
         this.noise.setValue(this.read("noise", this.smear.noise));
-        this.noiseScale.setValue(this.read("noise_scale", this.smear.noiseScale));
+        this.noiseScaleX.setValue(this.read("noise_scale_x", this.smear.noiseScaleX));
+        this.noiseScaleY.setValue(this.read("noise_scale_y", this.smear.noiseScaleY));
+        this.noiseScaleZ.setValue(this.read("noise_scale_z", this.smear.noiseScaleZ));
         this.dissolve.setValue(this.read("dissolve", this.smear.dissolve));
         this.dissolveStart.setValue(this.read("dissolve_start", this.smear.dissolveStart));
         this.blockSize.setValue(this.read("block_size", this.smear.blockSize));

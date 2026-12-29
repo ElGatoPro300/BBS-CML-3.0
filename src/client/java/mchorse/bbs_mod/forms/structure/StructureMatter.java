@@ -8,6 +8,7 @@ import net.minecraft.block.BlockRenderType;
 import net.minecraft.block.BlockState;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.shape.VoxelShape;
 
 import org.joml.Vector3f;
@@ -16,6 +17,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.IntSupplier;
 
 /** The blocks of a structure that are seen, each one with its own box and its own color: what is between them is air. */
@@ -32,8 +34,9 @@ public final class StructureMatter implements PieceMatter
     private final IntSupplier tint;
     private final Map<BlockState, Integer> colors = new HashMap<>();
     /** Once somebody asks: most of the time a structure is only measured. */
-    private List<BlockPos> blocks;
     private Map<BlockPos, BlockState> states;
+    /** The blocks that can be seen from outside, by where they are along the longest side of all of them; each one is there once for each of its sides that is seen. */
+    private List<List<BlockPos>> slices;
 
     /**
      * @param filter which blocks are shown
@@ -65,20 +68,68 @@ public final class StructureMatter implements PieceMatter
 
     private void gather()
     {
-        if (this.blocks != null)
+        if (this.states == null)
         {
-            return;
+            this.states = this.data.filtered(this.filter).getBlocks();
+        }
+    }
+
+    /** A few blocks can be a big part of what is seen, as the trunk of a tree under all its leaves: a place along the structure is chosen first, and then one of the blocks that are there. */
+    private List<List<BlockPos>> getSlices()
+    {
+        if (this.slices != null)
+        {
+            return this.slices;
         }
 
-        this.blocks = new ArrayList<>();
-        this.states = this.data.filtered(this.filter).getBlocks();
+        this.gather();
+
+        List<BlockPos> sides = new ArrayList<>();
+        BlockPos.Mutable next = new BlockPos.Mutable();
+        BlockPos.Mutable min = new BlockPos.Mutable(Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE);
+        BlockPos.Mutable max = new BlockPos.Mutable(Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE);
+
         this.states.forEach((pos, state) ->
         {
-            if (this.isSeen(state))
+            for (Direction side : this.isSeen(state) ? Direction.values() : new Direction[0])
             {
-                this.blocks.add(pos);
+                if (!this.isCovered(next.set(pos, side)))
+                {
+                    sides.add(pos);
+                    min.set(Math.min(min.getX(), pos.getX()), Math.min(min.getY(), pos.getY()), Math.min(min.getZ(), pos.getZ()));
+                    max.set(Math.max(max.getX(), pos.getX()), Math.max(max.getY(), pos.getY()), Math.max(max.getZ(), pos.getZ()));
+                }
             }
         });
+
+        Direction.Axis longest = Direction.Axis.Y;
+
+        for (Direction.Axis axis : Direction.Axis.values())
+        {
+            if (max.getComponentAlongAxis(axis) - min.getComponentAlongAxis(axis) > max.getComponentAlongAxis(longest) - min.getComponentAlongAxis(longest))
+            {
+                longest = axis;
+            }
+        }
+
+        Map<Integer, List<BlockPos>> slices = new TreeMap<>();
+
+        for (BlockPos pos : sides)
+        {
+            slices.computeIfAbsent(pos.getComponentAlongAxis(longest), (key) -> new ArrayList<>()).add(pos);
+        }
+
+        this.slices = new ArrayList<>(slices.values());
+
+        return this.slices;
+    }
+
+    /** Whether a block hides the side of the one next to it. */
+    private boolean isCovered(BlockPos pos)
+    {
+        BlockState state = this.states.get(pos);
+
+        return state != null && this.isSeen(state) && state.isFullCube(this.world, pos);
     }
 
     /** @return the box around a block, in its own space; the whole block for one that has none (water) */
@@ -131,14 +182,17 @@ public final class StructureMatter implements PieceMatter
     @Override
     public boolean place(AABB box, double pick, float x, float y, float z, Vector3f dest)
     {
-        this.gather();
+        List<List<BlockPos>> slices = this.getSlices();
 
-        if (this.blocks.isEmpty())
+        if (slices.isEmpty())
         {
             return false;
         }
 
-        BlockPos pos = this.blocks.get(Math.min(this.blocks.size() - 1, (int) (pick * this.blocks.size())));
+        double place = pick * slices.size();
+        int slice = Math.min(slices.size() - 1, (int) place);
+        List<BlockPos> blocks = slices.get(slice);
+        BlockPos pos = blocks.get(Math.min(blocks.size() - 1, (int) ((place - slice) * blocks.size())));
         AABB block = this.boxOf(pos, this.states.get(pos));
 
         dest.set((float) (pos.getX() + block.x + block.w * x), (float) (pos.getY() + block.y + block.h * y), (float) (pos.getZ() + block.z + block.d * z));

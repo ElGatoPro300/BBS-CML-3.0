@@ -21,13 +21,14 @@ import java.util.function.Supplier;
  *                 after it move around the form (the form plus the places of the copy) instead of the path of the form alone
  * @param form     what is copied, or {@code null} when it is not known
  * @param bones    what is known of its bones and of the ones of its body parts, or {@code null}
+ * @param pace     how fast its limbs went, or {@code null} when it is not known: then every copy is as far as it can be
  */
-public record CopyEnvironment(TrailAxisProvider axes, double[] formSize, ObjectOffsets objects, FormPath path, Form form, CopyReach.Bones bones)
+public record CopyEnvironment(TrailAxisProvider axes, double[] formSize, ObjectOffsets objects, FormPath path, Form form, CopyReach.Bones bones, CopyPace pace)
 {
     /** Without the form. */
     public CopyEnvironment(TrailAxisProvider axes, double[] formSize, ObjectOffsets objects, FormPath path)
     {
-        this(axes, formSize, objects, path, null, null);
+        this(axes, formSize, objects, path, null, null, null);
     }
 
     /** Without the path of the form. */
@@ -45,7 +46,13 @@ public record CopyEnvironment(TrailAxisProvider axes, double[] formSize, ObjectO
     /** The same with the form that is copied. */
     public CopyEnvironment with(Form form, CopyReach.Bones bones)
     {
-        return new CopyEnvironment(this.axes, this.formSize, this.objects, this.path, form, bones);
+        return new CopyEnvironment(this.axes, this.formSize, this.objects, this.path, form, bones, this.pace);
+    }
+
+    /** The same once it is known how fast its limbs went. */
+    public CopyEnvironment with(CopyPace pace)
+    {
+        return new CopyEnvironment(this.axes, this.formSize, this.objects, this.path, this.form, this.bones, pace);
     }
 
     /** Where the form has been. */

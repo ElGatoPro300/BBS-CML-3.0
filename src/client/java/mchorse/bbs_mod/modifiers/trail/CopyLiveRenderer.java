@@ -160,8 +160,12 @@ public final class CopyLiveRenderer
             axes.measure(source, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock, (bones, frame, cut) -> MotionBakes.travel(form, MotionScene.live(clock), travel, bones, frame, cut, now - clock));
         }
 
+        CopyReach reach = CopyLimbFilter.reach(source, generator, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
+        CopyMotion motion = axes.isEmpty() ? null : MotionBakes.moves(form, MotionScene.live(clock), now - clock);
+        CopyMoves moved = motion == null ? null : CopyMoves.of(source, form, reach, CopyAdapters.BONES, motion, window, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
+
         /* The first age may have moved with the record: plan with the final one. */
-        levels = CopyAdapters.levels(trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, state.firstAge(), now, true, environment);
+        levels = CopyAdapters.levels(trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, state.firstAge(), now, true, environment.with(moved));
 
         TrailSampler<double[]> sampler = new TrailSampler<>(state.history(), TrailLiveState.BLEND, null);
         /* With a Step Interpolation the copies are generated at the stepped time of the body: they all change when it steps */
@@ -177,9 +181,6 @@ public final class CopyLiveRenderer
         double curY = Lerps.lerp(living.prevY, living.getY(), partial);
         double curZ = Lerps.lerp(living.prevZ, living.getZ(), partial);
         double curYaw = Lerps.lerp(living.prevBodyYaw, living.bodyYaw, partial);
-        CopyReach reach = CopyLimbFilter.reach(source, generator, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
-        CopyMotion motion = axes.isEmpty() ? null : MotionBakes.moves(form, MotionScene.live(clock), now - clock);
-        CopyMoves moved = motion == null ? null : CopyMoves.of(source, form, reach, CopyAdapters.BONES, motion, window, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
 
         /* With a Step Interpolation the body is drawn at its held position and angle: the copies that travel with the form go there.
          * The other copies stay at the absolute positions of the past (the stack is at the real position of the entity). */

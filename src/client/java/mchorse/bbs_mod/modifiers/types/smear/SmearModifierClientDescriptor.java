@@ -59,12 +59,12 @@ public class SmearModifierClientDescriptor implements IModifierClientDescriptor
 
         return switch (paramId)
         {
-            case "max_length", "lead", "squash", "entry_time", "noise", "noise_scale", "dissolve", "dissolve_start" -> SmearLabels.own(paramId);
-            case "copy_delay" -> SmearLabels.own("copies_separation");
+            case "max_length", "lead", "squash", "entry_time", "noise", "noise_scale_x", "noise_scale_y", "noise_scale_z", "dissolve", "dissolve_start" -> SmearLabels.own(paramId);
+            case "copy_reach" -> SmearLabels.own("copies_reach");
             case "copy_max_separation" -> UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_MAX_SEPARATION;
             case "copy_dissolve" -> SmearLabels.own("copies_dissolve");
             case "copy_opacity" -> SmearLabels.own("copies_opacity");
-            case "copy_scale" -> SmearLabels.own("copies_scale");
+            case "copy_scale_x", "copy_scale_y", "copy_scale_z", "copy_min_speed", "copy_speed_fade", "copy_min_turn", "copy_turn_fade" -> SmearLabels.own(paramId.replace("copy_", "copies_"));
             case "block_size" -> SmearLabels.blockSize();
             case "seed" -> SmearLabels.seed();
             default -> IModifierClientDescriptor.super.getAnimatableParamLabel(paramId);

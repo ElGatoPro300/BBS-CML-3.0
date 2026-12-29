@@ -218,7 +218,7 @@ public class UICurveClip extends UIClip<CurveClip>
         this.edit = new UIButton(UIKeys.CAMERA_PANELS_EDIT_KEYFRAMES, (b) ->
         {
             this.editor.embedView(this.keyframes);
-            this.keyframes.view.resetView();
+            this.keyframes.view.openView();
             this.keyframes.view.getGraph().clearSelection();
         });
         this.edit.keys().register(Keys.FORMS_EDIT, () -> this.edit.clickItself());
@@ -421,7 +421,7 @@ public class UICurveClip extends UIClip<CurveClip>
         if (data.getString("embed").equals("curve"))
         {
             this.editor.embedView(this.keyframes);
-            this.keyframes.view.resetView();
+            this.keyframes.view.openView();
         }
 
         super.applyUndoData(data);

@@ -175,7 +175,7 @@ public class UIEffectsClip extends UIClip<EffectsClip>
         {
             this.properties.animate();
             this.editor.embedView(this.keyframes);
-            this.keyframes.view.resetView();
+            this.keyframes.view.openView();
             this.keyframes.view.getGraph().clearSelection();
         });
         this.edit.keys().register(Keys.FORMS_EDIT, () -> this.edit.clickItself());
@@ -470,7 +470,7 @@ public class UIEffectsClip extends UIClip<EffectsClip>
         if (data.getString("embed").equals("effects"))
         {
             this.editor.embedView(this.keyframes);
-            this.keyframes.view.resetView();
+            this.keyframes.view.openView();
         }
 
         super.applyUndoData(data);

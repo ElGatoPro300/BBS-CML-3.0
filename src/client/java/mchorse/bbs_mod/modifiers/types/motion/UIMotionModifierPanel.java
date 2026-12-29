@@ -13,6 +13,7 @@ import mchorse.bbs_mod.modifiers.ui.panel.ModifierModeRows;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
+import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -95,18 +96,7 @@ public abstract class UIMotionModifierPanel extends UIModifierPanel
         this.frame.option(Icons.LIMB, MotionLabels.own("frame_own"));
         this.frame.tooltip(MotionLabels.tip("frame"));
 
-        this.toleranceBy = new UIModifierChoiceStrip((b) ->
-        {
-            if (this.motion != null)
-            {
-                this.motion.toleranceBy.set(MotionTolerance.By.values()[b.getValue()].id);
-                this.syncRows();
-            }
-        });
-        this.toleranceBy.option(Icons.HORIZONTAL_ARROW, UIKeys.FORMS_EDITORS_MODIFIERS_SPEED);
-        this.toleranceBy.option(Icons.REFRESH, L10n.lang("bbs.ui.keyframes.track_group.rotation"));
-        this.toleranceBy.option(Icons.ALL_DIRECTIONS, MotionLabels.own("by_either"));
-        this.toleranceBy.tooltip(MotionLabels.tip("tolerance_by"));
+        this.toleranceBy = this.toleranceStrip((motion) -> motion.toleranceBy, this::syncRows);
 
         this.manual = this.stored("manual", (motion) -> motion.manual, () ->
         {
@@ -116,6 +106,26 @@ public abstract class UIMotionModifierPanel extends UIModifierPanel
         });
         this.manualWorld = this.stored("manual_world", (motion) -> motion.manualWorld, () -> {});
         this.separateBones = this.stored("separate_bones", (motion) -> motion.separateBones, () -> {});
+    }
+
+    /** What a tolerance looks at. */
+    protected final UIModifierChoiceStrip toleranceStrip(Function<MotionModifier, ValueString> value, Runnable after)
+    {
+        UIModifierChoiceStrip strip = new UIModifierChoiceStrip((b) ->
+        {
+            if (this.motion != null)
+            {
+                value.apply(this.motion).set(MotionTolerance.By.values()[b.getValue()].id);
+                after.run();
+            }
+        });
+
+        strip.option(Icons.HORIZONTAL_ARROW, UIKeys.FORMS_EDITORS_MODIFIERS_SPEED);
+        strip.option(Icons.REFRESH, L10n.lang("bbs.ui.keyframes.track_group.rotation"));
+        strip.option(Icons.ALL_DIRECTIONS, MotionLabels.own("by_either"));
+        strip.tooltip(MotionLabels.tip("tolerance_by"));
+
+        return strip;
     }
 
     private UITrackpad number(String param, Function<MotionModifier, ValueFloat> value, String tip)
@@ -217,8 +227,9 @@ public abstract class UIMotionModifierPanel extends UIModifierPanel
         MotionTolerance.By by = MotionTolerance.By.fromId(this.motion.toleranceBy.get());
         boolean manual = this.motion.manual.get();
 
-        List<UIElement> unused = by == MotionTolerance.By.SPEED ? List.of(this.turnRows) : by == MotionTolerance.By.ROTATION ? List.of(this.speedRows) : List.of();
-        boolean changed = this.modeRows.layout(this.toleranceSection, this.toleranceRows, (row) -> !unused.contains(row));
+        List<UIElement> speed = List.of(this.speedRows);
+        List<UIElement> turn = List.of(this.turnRows);
+        boolean changed = this.modeRows.layout(this.toleranceSection, this.toleranceRows, (row) -> (by.usesSpeed() || !speed.contains(row)) && (by.usesTurn() || !turn.contains(row)));
 
         changed |= this.modeRows.layout(this.directionSection, this.manualRows, (row) -> manual || row == this.manual);
 

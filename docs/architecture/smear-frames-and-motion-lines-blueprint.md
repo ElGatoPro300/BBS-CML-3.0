@@ -1,6 +1,7 @@
 # Smear Frames and Motion Lines blueprint (SF0)
 
 > **Status:** Smear Frames is done whole (SF0 to SF16, 2026-12-26), with its checks in the game still open (section 13.1). **Motion Lines is done whole too** (ML1 to ML4, sections 50 to 55), with session 7 of the same checks open. Guides: [Smear Frames](how-to-modifier-smear-frames.md), [Motion Lines](how-to-modifier-motion-lines.md).
+> The copies of the Smear were improved in three phases (section 58): **CP3 to CP5 done**, with their checks in the game open.
 > The table of section 12 says what each phase has. Decisions signed off in conversation (2026-12-22), none left open. Follows [how-to-modifier.md](how-to-modifier.md).
 > Work happens on `master`, for 3.0.1, since `master-for-smart` was merged into it (2026-12-26).
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
@@ -567,7 +568,7 @@ billboard that faces the camera takes only the travel of its centre as motion, o
 | `manual_x`, `manual_y`, `manual_z` | float, keyed | 0 | Blocks, the way the smear is left behind |
 | `manual_world` | bool, stored | off | Off: it turns with the form |
 | `separate_bones` | bool, stored | off | Limb scope |
-| `noise`, `noise_scale` | float, keyed | 0, 2 | Curved only. The second one is the width of each part, in texels |
+| `noise`, `noise_scale_x`, `noise_scale_y`, `noise_scale_z` | float, keyed | 0, 2 | Curved only. The last three are the width of each part on each axis, in texels (one `noise_scale` until section 63) |
 | `dissolve` | float, keyed | 0 | 0 to 1: how much is gone at the tip |
 | `dissolve_start` | float, keyed | 0 | 0 to 1: how far from the leading side it starts |
 | `block_size` | float, keyed | 1 | Texels, as in the Texture Transition |
@@ -617,7 +618,7 @@ instance variables, as it is not a generator.
 | `max_length` | float, keyed | 128 | Blocks; 0 is no limit. It was 2 until ML1: the lines of a giant or of a structure that falls have to be long (the author, 2026-12-26) |
 | `length_random` | float, keyed | 0.5 | 0 to 1 |
 | `width`, `taper` | float, keyed | 0.03, 1 | Blocks; taper 0 keeps the width, 1 ends in a point |
-| `spread` | float, keyed | 1 | Times the box of the piece: where the lines start |
+| `spread_x`, `spread_y`, `spread_z` | float, keyed | 1 | Times the box of the piece on each axis: where the lines start (one `spread` until section 63) |
 | `gap` | float, keyed | 0 | Blocks between the form and the start of a line |
 | `start_color_*`, `end_color_*` | float, keyed | white, white with alpha 0 | Four channels each |
 | `color_source` | stored | Own | Own, Average of the texture of the form |
@@ -1781,7 +1782,7 @@ Found in the game by the user: a player spins fast with a tree in front. The pla
 
 **Why.** In a turn, a point is left behind by its distance to the pivot **as a part of the furthest point of its piece**, and in the Form scope a body part is a piece of its own. The edge of the player is the furthest point of the player, so it has all of the smear. The base of the tree is as far from the same pivot, and next to the 7 blocks of the tree that is nothing.
 
-**Now a body part knows how much further it goes than what carries it** (`GeometryCarrier#held`), so it also knows how far behind the one that carries it would be at each place. `SmearSpan` takes it half way there. All the way there the base would be where the hand is, and the tree would be left almost straight: drawn from above, half is where both can be seen.
+**Now a body part knows how much further it goes than what carries it** (`GeometryCarrier#held`), so it also knows how far behind the one that carries it would be at each place. `SmearSpan` takes it half way there (since section 59, by one amount for all of it). All the way there the base would be where the hand is, and the tree would be left almost straight: drawn from above, half is where both can be seen.
 
 | Degrees behind, in a turn of 1.2 radians a tick at an amount of 0.5 | Before | Now |
 |---|---|---|
@@ -1956,7 +1957,7 @@ With the Smear in the Limb scope on that same arm both were the same before too.
 - **When it is seen:** the tolerance is looked at as in a Smear. A limb counts for what it does by itself, and for what the piece does as a whole. So an arm that swings leaves the body without lines, and a dash gives them to the arm too. The speed is known before any line is made.
 - **A sharp change of direction:** what came before it gets shorter until it is gone, in about a tick, instead of vanishing (D-SF29).
 - **`length` over 1** goes on past where the motion started, little by little for something that starts.
-- **`gap`** is measured from where the line comes out of the boxes of the piece, and not from the place inside of it where it starts.
+- **`gap`** is measured from where the line comes out of the boxes of the piece, and not from the place inside of it where it starts. At 0 too, since section 60.
 - **`max_length` of a body part** is measured on what carries it (`GeometryCarrier`), as in section 35.
 - **By hand** all of them go the same way, also on a form that stands still.
 - They leave from the form **as it is posed**: next to a Smear, a part of them can be under it. `gap` is for that.
@@ -2107,7 +2108,7 @@ Asked for by the author: simple, as in BBSVFX, with no other modifier. In two ph
 ### 57.1 CP1 ✅: the copies in the Smear, as they are in the code
 
 - **No second system.** `SmearModifier` is one more `CopyGenerator`, next to the Trail and the Array, so its copies work in films, on live forms, in the preview, with mobs, inside of a body part and nested with other generators. `SmearCopyPlan` has the maths: the ones in time are planned by `TrailPlanner`.
-- **`copies` is 0 by default**, so no film changes. The other rows and tracks are only there with copies: `copy_delay`, `copy_opacity`, `copy_scale` (keyed), `copy_limbs`, `copy_hide_still`, `copy_shadows` (stored).
+- **`copies` is 0 by default**, so no film changes. The other rows and tracks are only there with copies: `copy_delay` (`copy_reach` since 58.1), `copy_opacity`, `copy_scale` (three since 58.3) (keyed), `copy_limbs`, `copy_hide_still`, `copy_shadows` (stored).
 - **What asked whether a modifier was a Trail now asks the generator** (`limbs`, `takesLimbsWhole`, `measuresLimbs`, `measuredFrame`, `cutDistance`).
 - **A chosen limb brings all that hangs from it** (`CopyReach#whole`), as in the smear, and only the outermost ones are resized (`CopyReach#outermost`).
 - **Which motion counts** (`MotionFrame`): with less than all of it a copy goes with the actor (`CopyInstance#along`) and its way is measured without the rest (`TrailLimbTravel`), or an actor that runs would leave copies its smear does not have.
@@ -2202,7 +2203,7 @@ Asked for by the author: simple, as in BBSVFX, with no other modifier. In two ph
 Two reports of the user. **Lines out of the air of a structure:** it was measured as one box, and a line starts at any place of it. **One color for all:** *Average of the texture* was the average of the whole image, also for what hangs from the form.
 
 - `GeometryPiece.Part` has a `PieceMatter`: whether there is something at a point of its box, a place where there is, and the color there. With none it is full and painted as the form. The Smear does not read it, so its shapes are the same.
-- **Structures** (`StructureMatter`): a line starts in the box of a block that is seen (no air, barriers, nor blocks that are cut or not revealed yet), and `gap` counts from where it leaves the blocks. It has the color of that block, with the biome of the form.
+- **Structures** (`StructureMatter`, which block is chosen since section 61): a line starts in the box of a block that is seen (no air, barriers, nor blocks that are cut or not revealed yet), and `gap` counts from where it leaves the blocks. It has the color of that block, with the biome of the form.
 - **Limbs** (`LimbSkins#matterOf`, `PaintedFaces`): what is seen on their own faces, by how big each one is, with the texture of the bone, the one of its material, and the color of the pose. A limb where nothing is seen takes the whole image.
 - **The rest:** an item has its own, each cube of an armor or an elytra its texture and its dye (not the trim), each cube of a mob the texture of its layer, and a body part its own.
 - **An image that could not be read** was never asked for again until it was loaded again. It is tried up to 6 more times in some 30 seconds, but not one of the network, which would stop the game each time.
@@ -2556,3 +2557,321 @@ It can be done in all of them, with the same holes as before. What was found and
 - [ ] *Size of the last copy* at 0.5 with a punch and with a dash.
 - [ ] The same as a morph. A Smear with copies inside of a body part, and under a Trail.
 - [ ] Dragging the film and playing it give the same copies.
+
+## 58. Copies that go with the smear (2026-12-28)
+
+Asked for by the user after trying the copies, and compared with BBSVFX before writing it (its code was read, none was copied). Nobody else has used the modifier yet, so nothing old is converted.
+
+| Phase | What | State |
+|---|---|---|
+| CP3 | The copies share the *Time window* | ✅ |
+| CP4 | A tolerance of their own | ✅ |
+| CP5 | *Size of the last copy* in X, Y and Z, and the limit of Motion Lines in its guide | ✅ |
+
+**Decided**
+
+- `copies` stays as it is: 1 is one real copy besides the form. It is hard to see because it is also the last one, whose opacity is 0.1 by default. That default stays too.
+- Motion Lines go on leaving from the form as it is posed, and not from what a Smear stretched: *Gap* takes them out of it. (They can since section 62, by their order.)
+- Not taken from BBSVFX: its 16 faint copies between the solid ones (ours are stretched along the way, and each copy is one more draw), and the loss of color towards the last copy, which can be an option later.
+
+### 58.1 CP3 ✅: the copies share the time window, as it is in the code
+
+**What was wrong:** the copies were a fixed number of ticks apart (`copy_delay`), whatever the window was. With a window of 0.2 the smear was over at once and 5 copies went on for 5 ticks.
+
+- **`copy_reach` takes the place of `copy_delay`:** how far back the last copy is, in time windows, 1 by default. Copy *k* of *n* is `window * reach * k / n` ticks behind, as in BBSVFX (the times are the ones of 58.7 now). More copies are closer together, and not further behind.
+- It is keyed and exposed to the rules, as the other one was. A `copy_delay` of a film from before is not read, nor are its keyframes.
+- **Copies less than a tick apart are not dimmed.** *Hide when still* let a copy be complete only from 0.27 blocks away from the form, so with a window of 0.2 they were almost gone. That distance is now as many times shorter as the copies are closer than a tick (`SmearCopyPlan#settings`), and `MotionMoves` no longer counts less what is closer than the first moment it looks at.
+- The old menu (*Change copies...*), of a Trail and a Variables modifier, keeps its *Separation* in ticks.
+
+**Limits**
+
+- Each copy has its own smear, which goes one window further back than the copy.
+- Under a Step Interpolation the smear looks back one whole step at least, and the copies do not: with a window shorter than the step they are only there right after each change. Raise the *Reach*.
+
+**Checked outside of the game:** the time of each copy with windows of 0, 0.2, 2 and 6 ticks, 1, 4 and 8 copies, and a reach of 1 and 2; the opacity at several speeds and separations; steady, still and stopped motion. The 39 checks of the project pass and the 22 languages have the same keys. The drawing was only compiled.
+
+**To see in the game**
+
+- [ ] A punch with 4 copies and a window of 0.2, 2 and 6: the copies come and go with the smear.
+- [ ] The same with 1, 4 and 12 copies: they get closer together, and the last one stays where it was.
+- [ ] *Reach* at 0.5, 1 and 3. Keys on it and on the *Time window*.
+- [ ] A stop after a dash: the copies go away one by one, with no jump. With a shader pack too.
+
+### 58.2 CP4 ✅: a tolerance for the copies, as it is in the code (2026-12-28)
+
+Since 57.17 the copies show what goes over the *Tolerance* of the smear. Now they can have another one: a smear for any motion and copies only for the fastest hits, or copies of something too slow to smear. BBSVFX has nothing like it.
+
+- **`copy_own_tolerance`** (stored, off by default): off, nothing changes. On, `SmearModifier#moves` gives `CopyMoves` the same motion with the other tolerance (`MotionSettings#withTolerance`). The smear itself is not touched.
+- **Its values** are the ones of the tolerance of the smear, with the same defaults: `copy_tolerance_by` (stored), `copy_min_speed`, `copy_speed_fade`, `copy_min_turn`, `copy_turn_fade` (keyed and exposed to the rules).
+- **Rows and tracks** are only there when they do something: with copies, *Hide when still* on, no direction by hand, and the ones of the speed or of the rotation by *Measured by*. The tracks are in the group of the copies.
+- What a tolerance looks at is asked to `MotionTolerance.By` (`usesSpeed`, `usesTurn`), and the strip that chooses it is made in one place (`UIMotionModifierPanel#toleranceStrip`).
+
+**Limits**
+
+- The values are the same for all the limbs. By limb would be an extension.
+- As before, a copy looks at the fastest moment since the time it shows, so after a stop they go one by one. The keyed values are read at the present for all of them.
+
+**Checked outside of the game:** which tolerance is used with each option, the tracks that are shown, and saving. The 39 checks of the project pass and the 22 languages have the same keys. The panel and the drawing were only compiled.
+
+**To see in the game**
+
+- [ ] A slow swing and a punch, with a minimum of the copies between the two speeds: both smear and only the punch leaves copies.
+- [ ] A minimum under the one of the smear: copies of something that does not smear.
+- [ ] A head that turns, by rotation. Keys on the minimum speed of the copies.
+- [ ] The rows and the tracks come and go with *Own tolerance*, *Measured by*, *Hide when still* and *Manual direction*.
+
+### 58.3 CP5 ✅: the size of the last copy by axis, as it is in the code (2026-12-28)
+
+- **`copy_scale_x`, `copy_scale_y` and `copy_scale_z` take the place of `copy_scale`**, keyed and exposed to the rules, 1 by default. A `copy_scale` of a film from before is not read, nor are its keyframes.
+- The size goes through as one number for each axis: `SmearCopyPlan`, `CopyInstance#withScale`, `CopyLimbDeltas#scaled`, and `CopyGenerator#lastSize` for `CopyMoves`.
+- **`UIAxisRow`** is the row of the three fields, with the colors of the axes. With Space held **while one of them is dragged** all three take its value, and Space does not play the film meanwhile. Typing a value changes only that one. Any other panel can use it.
+- With it a copy can be long and thin, as the *stretch* of BBSVFX does (longer in Y, thinner in X and Z), but with each axis apart.
+
+**Limits**
+
+- When all the form is seen in a copy the axes are the ones of the form. On a limb by itself they are the ones of its bone: in *Hide when still*, a dash gets taller with Y and a punch gets a longer arm.
+- With an axis at 0 the last copy is flat, and a limb by itself in it changes around the origin of the form and not around its joint.
+- As before, it does nothing on the limbs of a mob, and on the whole mob it does.
+- **Motion Lines** leave from the form as it is posed, not from what a Smear stretched. It is in the limits of its guide.
+
+**Checked outside of the game:** the size of each copy by axis, on the form and on a limb, in time and by hand, and saving. The 39 checks of the project pass and the 22 languages have the same keys. The panel, the Space key and the drawing were only compiled.
+
+**To see in the game**
+
+- [ ] A dash with 4 copies and a size of 0.5, 2, 0.5. The same with a punch.
+- [ ] Dragging a field with Space and without it. Space with no drag plays the film, as always.
+- [ ] Keys on one axis, in the timeline and in the panel.
+- [ ] With *Hide when still* on and off, and with a shader pack.
+
+### 58.4 The first copy was under the form ✅ (2026-12-28)
+
+**Seen by the user:** 0 copies and 1 looked the same, also with the opacity of the last copy at 1.
+
+**Cause:** the smear of the form goes back over the whole *Time window*, and the copies were shared out over that same time. With a reach of 1 the only copy was right at the end of that smear, which covered it, and more copies were all inside of it. BBSVFX can put them there because it does not stretch the form along its way. Section 58.1 copied the times and missed that.
+
+**How it is now**
+
+- **The copies start where the smear of the form ends** (changed in 58.7: only the last one is counted from there)**:** copy *k* of *n* is `window * (behind + reach * k / n)` ticks back. `behind` is the part of its way the smear takes behind the form, `amount * (1 - lead)`, with an amount of 1 at most (`SmearModifier#smearBehind`). With no smear, or one that is all in front, they start at the form.
+- In the planner of the copies it was `TrailHost#gap`, gone in 58.7.
+- With a direction by hand the same: the last copy is one whole direction past the end of the smear.
+
+**Limits**
+
+- An *Amount* over 1 can still reach the first copies, as they do not wait longer for it: raise the *Reach*.
+- They are apart by what the form moves in that time. With a very short window (0.2) something slow is still nearly over itself: raise the *Reach* too.
+
+**Checked outside of the game:** 72 mixes of window, copies, amount and lead: every copy is behind the end of the smear. The maximum separation, a direction by hand and a form that stands still. The 39 checks of the project pass.
+
+**To see in the game**
+
+- [ ] A dash with 0 copies and with 1, opacity of the last copy at 1: the copy is seen behind the smear.
+- [ ] The same with a window of 0.2, 2 and 6, with 4 copies, and with a direction by hand.
+
+### 58.5 A reach of 0, and what the ranges say ✅ (2026-12-28)
+
+- **With a reach of 0 the copies are on the form.** Since 58.4 they stayed at the end of its smear. Under 1 that end comes closer with the reach (`behind * min(1, reach)`), so there is no jump; from 1 on nothing changes. With *Hide when still* on they are not drawn there, as they have not moved away from the form. A direction by hand has no reach.
+- **The two ranges of the copies have a tooltip of their own.** They changed the opacity and not the distance, until 58.6.
+
+**Found, and solved in 58.6:** the opacity of the copies changed by itself in two more places than the range, also with the range at 0 and the opacity at 1. A copy fades over the last 0.25 blocks of way before the place where the form stopped (`TrailThreshold`, less when the copies are closer than a tick), and over the quarter of a tick between two moments that are looked at (`MotionMoves#since`).
+
+### 58.6 The speed tells how far the copies are, and not their opacity ✅ (2026-12-28)
+
+**Asked for by the user:** with the opacity at 1 and a range of 0, the copies still went see-through after a sharp stop. The opacity has to be the one that is set.
+
+- **A copy is there or not.** Its opacity is *Opacity of the last copy*, times the envelope and the entry time. The fade by distance is a cut now (`SmearCopyPlan#settings`), and a limb that `CopyMoves` shows is shown whole.
+- **The range tells the distance.** A copy is as much of its way behind as its fastest moment counts for the tolerance (`TrailHost#away`, 1 for a Trail): at the minimum it is on the form, and with the whole range over it, at its place. So copies leave the form as it gets faster and go back to it. With a range of 0 they are at their place at once.
+- `CopyMoves` measures it (`CopyPace#fastest`) and goes to the generators in `CopyEnvironment#pace`, so it is made before the copies are planned. The films already know the past of the moments in between.
+- It holds for the tolerance of the smear too, when the copies have none of their own.
+
+**About the limbs:** a copy is one moment of the whole form, so all its limbs are as far back in time. How far each one is in space comes from how fast it goes: in a spin the hands are further from the form than the shoulders. The time is told by the fastest limb the copies show.
+
+**Limits**
+
+- A limb that goes over the minimum when another one is already fast comes in at the distance of that copy, and not from the form.
+- Without the motion (the preview of the form editor), with *Hide when still* off or with a direction by hand, the copies are always at their whole distance.
+
+**Checked outside of the game:** four motions (sharp and eased, with and without a range) at 20 frames per tick: the opacity is always the one that is set, and a copy comes and goes at 0.13 blocks of the form at most, when they get up to 3.65 blocks away. The 39 checks of the project pass. The renderers were only compiled.
+
+**To see in the game**
+
+- [ ] A spin that stops at once, opacity of the last copy at 1: the copies reach the form and are gone, never see-through. The same with a shader pack.
+- [ ] A dash that speeds up little by little, with a range of 0, 0.5 and 2: the copies leave the form sooner or later.
+- [ ] A punch while the body stands still, and one while it turns. A morph.
+- [ ] A Trail and an Array: the same as before.
+
+### 58.7 The hole between a fast spin and its first copy ✅ (2026-12-28)
+
+**Seen by the user:** with the film paused in a fast spin there was a hole between the form and copy 1, wider than between the copies.
+
+**Cause:** 58.4 started the copies where the smear of the form ends if it takes its whole way. In a turn it does not: it never goes past half a turn, and in Simple it is a straight stretch. With a window of 2, a spin of 125 degrees per tick had its smear end at 123 degrees and its first of 4 copies at 313.
+
+**How it is now**
+
+- **The copies are spread evenly from the form to the last one.** The last one is where it was, `window * (reach + behind * min(1, reach))` ticks back, and copy *k* of *n* is at `k / n` of that (`SmearModifier#copyDelay`). A single copy is still past the smear.
+- *Maximum separation* is counted from the form too, so it closes the hole as well as the space between copies.
+- With a direction by hand the same: they are spread evenly along it and once more past its end.
+- `TrailHost#gap` is gone.
+
+**Limits**
+
+- In a slow or straight motion the smear can cover the first copies. The last ones are past it.
+- In a very fast spin two copies can be more than a turn apart, and in a pause they look as if they were anywhere: a shorter window, more copies or a *Maximum separation*.
+
+**Checked outside of the game:** 216 mixes of window, copies, reach, amount and lead: from the form to the first copy there is the same time as between the others. The maximum separation, and a direction by hand. The 39 checks of the project pass.
+
+**To see in the game**
+
+- [ ] The spin of the film test3, paused, with 4 and 12 copies: no hole after the form.
+- [ ] The same with a *Maximum separation* of 0.5. A dash with 1 copy: it is still seen behind the smear.
+
+## 59. The end that is held was twisted ✅ (2026-12-28)
+
+**Seen by the user:** in Curved, a player that spins with a tree lying in front of him. The trunk followed the curve, but its base was deformed, wide as a bell.
+
+**Cause:** since section 45 what is held is half way between its own curve and the one of who holds it, **at the distance of each point**. The player bends all he does in half a block, and the base of the tree is right there: it copied that. In a spin of 150 degrees in the window it went from 59 to 79 degrees behind in 0.2 blocks, and its corners, which are further from the pivot, were more behind than its middle. Any body part that starts next to the body and goes much further had it, and not only a structure.
+
+**Now it takes one amount from who holds it,** the one at the place it is held by, and from there it goes on by its own curve to its tip: `held + (1 - held) * own` (`SmearSpan#reach`). The place it is held by is the one of its boxes nearest to its origin (`SmearSpan#holdOf`).
+
+| A tree held at 0.63 blocks, 150 degrees in the window | Base | 0.2 blocks on | 0.9 | 3 | Tip |
+|---|---|---|---|---|---|
+| Degrees behind, before | 59 | 79 | 86 | 109 | 141 |
+| Now | 60 | 62 | 70 | 99 | 139 |
+| Width of the trunk (1 at rest), before | 1.31 | 1.18 | 1.06 | 1.16 | 1.24 |
+| Now | 1.02 | 1.03 | 1.08 | 1.19 | 1.28 |
+
+**As before:** Simple, a straight line, and what hangs from something the same modifier does not change. The base is still not as far behind as the hands (section 45).
+
+**Limit.** Something held right at the pivot starts from nothing there, so it bends later than before.
+
+**Checked outside of the game:** seven things held at several places (a tree, a pole of 30 blocks, a small block, a sword) in spins of 25, 75 and 150 degrees, before and after. The 39 checks of the project pass. The drawing was only compiled.
+
+**To see in the game**
+
+- [ ] The film test3: the player that spins with the tree, with a window of 0.2 and of 1. The base is straight, and nothing opens between the blocks of the trunk.
+- [ ] *Dissolve* on it, and copies. A sword and a block in the hand, in a swing and in a spin.
+
+## 60. Motion Lines leave from the side of the form, also with no gap ✅ (2026-12-28)
+
+**Seen by the user:** with *Gap* over 0 the lines left from behind the form, and at 0 they jumped forward, into it. The order in the stack made no difference.
+
+**Cause:** it was made so. At 0 a line started at its place inside of the form, and with anything over 0 *Gap* was counted from where it comes out. From 0 to 0.001 the start of a line went up to the whole depth of the form: 0.5 blocks in a player and 6 in a tree that dashes lengthwise.
+
+**Now** it is always counted from where the line comes out (`MotionLineTracer#line`), so 0 is right at the form and nothing jumps.
+
+**What changes at 0:** the lines do not start inside of the form, so they are shorter by that part, and one that never comes out of it is not there.
+
+**As before:** they leave from the form as it is posed, whatever a Smear does to it and wherever each one is in the stack. A Smear Frames above them could take their start along with it, which would give the order a meaning: noted as an idea, and made in section 62.
+
+**Checked outside of the game:** the start of 200 lines with a gap of 0, 0.001, 0.1 and 0.5, on a player and on a tree. The usual 9 lines cost the same, and 100 of them in a spin of a model with 60 bones went from 0.53 to 0.85 ms. The 39 checks of the project pass. The drawing was only compiled.
+
+**To see in the game**
+
+- [ ] *Gap* from 0 up, little by little: the lines go away from the form with no jump. A player, the tree and an item.
+- [ ] Films with lines at 0: they start at the side of the form.
+- [ ] A manual direction on a still pose.
+
+## 61. The lines of a structure are spread along it ✅ (2026-12-28)
+
+**Seen by the user:** the leaves of a tree had motion lines and its trunk did not, as if solid blocks could not have them.
+
+**Cause:** they can, but every block had the same chance. The tree of the mod has 51 leaves and 3 logs, one of them under the leaves: with the usual 9 lines the part of the trunk that is seen had 0.3 of them, and none at all with 72 % of the seeds.
+
+**Now** a line chooses a place along the longest side of the structure first, and then one of the blocks that are there (`StructureMatter#getSlices`). Only the ones with a side that is seen count, and the ones with more of them more often. What covers a side is a whole block that is shown. BBSVFX has no lines on structures, but it spreads the ones of a limb along it in the same way.
+
+| With the real blocks of the tree | Before | Now |
+|---|---|---|
+| Lines of 9 on the trunk that is seen | 0.3 | 3 |
+| Seeds with none on it | 72 % | 3 % |
+
+**What changes:** the lines of a structure are in other places with the same seed, and the biggest part of it has fewer. Other forms are as they were.
+
+**Limits**
+
+- In a spin the lines of what is near the pivot are still shorter: each one follows the way of its own place.
+- A long and thin part that lies across the longest side is one slice of it, with the lines of one.
+
+**Checked outside of the game:** the tree, one log, only air, 40 loose slabs and a house of 35,100 blocks, with the blocks of the game: always a block that is there. The slices of the house take 7 to 12 ms, once for each change of what is shown of it. The 39 checks of the project pass. The drawing was only compiled.
+
+**To see in the game**
+
+- [ ] The tree of the film test3: brown lines from the trunk with *Average of the texture*.
+- [ ] A structure that is revealed little by little, with lines: the frame rate.
+
+## 62. Motion Lines that leave from the smeared form, by their order in the stack ✅ (2026-12-28)
+
+Asked for by the user, after sections 58 and 60.
+
+| Order in the list, from the top | The lines leave from |
+|---|---|
+| Smear Frames, then Motion Lines | The form as the smear draws it |
+| Motion Lines, then Smear Frames | The form as it is posed, as until now |
+
+It is what the order means for every modifier: each one works on what the ones before it left.
+
+**How it is made**
+
+- The walk of the stacks says what came before each modifier (`ModifierCapability.Pass#visited`), and each entry of `MotionLinesTable` keeps it (`before`).
+- `FormGeometry#chainsOf` gives the shape only those modifiers make. When they are all the ones that change it, it is the very same shape the form is drawn with; if not, another one is prepared, once for each Motion Lines.
+- `MotionLineShape` moves the point of the side a line comes out of, by the same maths as the faces (`GeometryDriver#place`). So it works for Curved, for Simple, with *Squash* and with irregular ends, and nothing in it knows of a Smear.
+- **From there the line goes on along the way of that point** (`MotionLineTracer#smeared`). A curved smear leaves it right on that way. Simple leaves it somewhere else in a turn, and the line gets to the way little by little.
+- **It is as long as it was before.** The way is followed further back by as much as the smear takes, or with the same *Time window* in both there would be nothing left of it.
+- `gap` counts from the side of the smeared form.
+
+**What changes in a film of before:** one with the Motion Lines under a Smear Frames.
+
+**Limits**
+
+- When a motion starts or stops, the smear covers all of the way there is. Lines with a *Time window* as long as the one of the smear, or shorter, get very short then: theirs has to be longer. By default it is (4 ticks and 2).
+- A Smear in the *Limbs* scope that takes a body part along with the limb: the lines a Motion Lines gives to that body part as a form of its own only follow it when every smear is before them, or do not follow it at all in Simple.
+- It goes by the bone a line starts in. One that comes out through another limb, which moves in another way, can leave from a little off it.
+
+**Checked outside of the game:** a player with a tree, seen from above, in a spin and in a dash, in both modes and orders, also with the same window in both. After the smear each line starts at 0.012 blocks of the drawn side at most, as long as before it; before the smear they are as they were. 100 lines take 0.24 ms instead of 0.15. The 39 checks of the project pass. The renderers were only compiled.
+
+**To see in the game**
+
+- [ ] The film test3 with the two orders: moving Motion Lines over and under the Smear in the list changes where the lines start.
+- [ ] Curved and Simple. The tree, an item in the hand, a mob, an emoticon.
+- [ ] Two smears with the lines between them. A muted smear over them: as if it was not there.
+- [ ] A Trail and copies of the smear: each copy with its own lines. *Gap*, and a direction by hand in both.
+- [ ] A punch in the *Limbs* scope, in its first ticks and when it stops.
+
+## 63. Values with one number for each axis ✅ (2026-12-28)
+
+Both modifiers were looked through for what could have X, Y and Z, as the size of the last copy has. The user chose two:
+
+| Phase | Value | What for |
+|---|---|---|
+| AX1 ✅ | *Spread* of the Motion Lines | Lines in a band, in a thin column, or open to the sides |
+| AX2 ✅ | *Strand width* of the Smear Frames (`noise_scale`) | Bands, vertical strips or thin sheets at the ragged end. Only in Curved |
+
+**Left with one number:** *Squash* already goes by where the form moves, so an axis would do nothing at times and change along a turn. *Amount* and the lengths would turn the direction away from the way. *Lead*, *Gap* and the reach of the copies go along the way or are time. The width of a line is the one of a flat ribbon, and the dissolve goes by pixels.
+
+### AX1. Spread
+
+- `spread_x`, `spread_y` and `spread_z` take the place of `spread`: keyed, exposed to the rules, and by limb. A `spread` of a film from before is not read, nor are its keyframes.
+- The axes are the ones of the form. For a chosen limb they are the ones of its bone (`MotionLines#axesOf`), so they turn with it.
+- The panel has them in one row (`UIAxisRow`): with Space held while dragging, the three change. In the values by limb they are one thing to mark.
+- On the axis it moves along, a value between 0 and 1 hardly shows: a line leaves from the side of the form in any case.
+
+**Checked outside of the game:** each axis alone, on a form and on a limb that is tilted; the same number on the three is the same as before. The 39 checks of the project pass. The panel was only compiled.
+
+**To see in the game**
+
+- [ ] The row in the panel, with Space held, and its tracks and keyframes.
+- [ ] Y at 0 on a player who runs: all the lines at half its height.
+- [ ] An arm in the *Limbs* scope with one axis at 0, while it turns.
+
+### AX2. Strand width
+
+- `noise_scale_x`, `noise_scale_y` and `noise_scale_z` take the place of `noise_scale`, keyed and exposed to the rules. A `noise_scale` of a film from before is not read, nor are its keyframes. It is not a value by limb, as it was not before.
+- The axes are always the ones of the limb at rest, as the pattern is stuck to it: also in the Form scope, and with the limb bent.
+- **An edge is cut by the width there is along it** (`SmearNoise#along`), so wide bands do not cost what thin strands do. What is stuck to a limb goes on by the narrowest of the three. A form with too many faces has a least size, as before, on each axis.
+- The panel has them in one row, as the spread, and only in Curved.
+
+**Checked outside of the game:** with the same number on the three, 16,000 points and 1,600 edges of 400 poses, in a dash and in a spin, are the same to the last bit as with the code of before. With other numbers, bands, vertical strips and thin sheets, and the cuts do not change in 3,000 poses. The 39 checks of the project pass. The panel was only compiled.
+
+**To see in the game**
+
+- [ ] *Irregularity* at 1 in Curved, with 16, 1 and 16: horizontal bands. With 1, 32 and 1: vertical strips.
+- [ ] The same on a limb that bends, and with an image stuck to the face.
+- [ ] The row goes away in Simple, and so do its tracks.
