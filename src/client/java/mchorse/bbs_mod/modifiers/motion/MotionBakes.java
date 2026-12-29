@@ -415,7 +415,7 @@ public final class MotionBakes
 
         bones.forEach((form, limbs) ->
         {
-            TrailAxis travel = TrailLimbTravel.of(motion(form, known).samples(window, known.film()), limbs, frame, known.now() + clock, cutDistance);
+            TrailAxis travel = TrailLimbTravel.of(motion(form, known).samples(window), limbs, frame, known.now() + clock, cutDistance);
 
             if (travel != null)
             {
@@ -569,7 +569,7 @@ public final class MotionBakes
             {
                 links.add(0, new FormMotion.Link("", MotionHolds.NONE, (time, held) -> FormPlace.NEUTRAL));
 
-                return new FormMotion(scene.now(), scene.first(), null, (time, held) -> ActorPlace.REST, links);
+                return new FormMotion(scene.now(), scene.first(), null, (time, held) -> ActorPlace.REST, links, scene.film());
             }
 
             part = partOf(at);
@@ -581,7 +581,7 @@ public final class MotionBakes
         MotionPast<ActorPlace> actor = (time, held) -> root == null ? null : root.actor.at(time, held, scene.evaluated());
 
         return new FormMotion(
-            scene.now(), scene.first(), scene.holds(at).actor(scene.film()), scene.copy() == null ? actor : scene.copy().of(actor, scene.now()), links
+            scene.now(), scene.first(), scene.holds(at).actor(scene.film()), scene.copy() == null ? actor : scene.copy().of(actor, scene.now()), links, scene.film()
         );
     }
 

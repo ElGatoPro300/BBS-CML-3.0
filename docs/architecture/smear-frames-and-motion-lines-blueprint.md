@@ -2959,3 +2959,39 @@ Before, playing, there were from 0.4 to 1.4 copies on the form in each stop; now
 - [ ] The dash that stops, with windows of 0.2, 0.4 and 1: played several times, and after going back in the timeline.
 - [ ] A limb that stops at once (a punch), and a model with physics.
 - [ ] The frame rate with several actors with a Smear.
+
+## 66. Review of both modifiers, and of the dissolve pattern ✅ (2026-12-29)
+
+Asked for by the user after section 65. The code of both was read, and tried with motions at random: dashes, spins, punches, swings, sharp turns, starts and stops, looking for what jumps from one frame to the next or is not a number (nothing was).
+
+**Found and solved**
+
+| What was seen | Cause | Now |
+|---|---|---|
+| In a sharp turn of 90 to 135 degrees the smear, its copies and the lines flickered between two shapes | The turn fell inside of a step of the way, and it was found in some frames and not in others | In a film the whole ticks are samples of the way too (`FormMotion`), so the turn is always between two steps |
+| With a *Lead* over 0.5 the smear in Simple was gone at once a quarter of a tick after a stop | The way ahead was told by the last step, where nothing moved: a division by zero | It is told by a tenth of the way at least (`MotionCurve#at`) |
+| Nothing seen, found by reading: in Curved with *Squash*, an item taken or left could keep the old shape while nothing else changed | The middle of the piece across its way was not in the key of the mesh | It is (`SmearCurve#key`) |
+| A little work for nothing: with a direction by hand and no copies the film was evaluated once in a tick (since section 65) | | It is not |
+
+How far a corner goes away and comes back in a turn, in blocks, with the window and the amount by default at 60 frames in a second:
+
+| Turn | Simple, before | Now | Curved, before | Now |
+|---|---|---|---|---|
+| 90 | 0.55 | 0.09 | 1.64 | 0.09 |
+| 135 | 0.48 | 0.28 | 0.80 | 0.15 |
+
+**The dissolve pattern (DP1 and DP2):** nothing wrong was found.
+
+**Limits that are left**
+
+- With an *Amount*, or a *Length* of the lines, over 1, a turn that leaves the window still makes them jump once: what goes on past the way follows its last half, and that is another direction then.
+- With an *Amount* of 3 and a *Lead* of 1, something that spins and dashes goes some blocks ahead for a moment when it stops.
+- In a Curved smear a turn of less than 90 degrees changes its leading side at once, as before.
+- Outside of a film the whole ticks are not known, and it is as it was.
+
+**Checked outside of the game:** the numbers above; the stop of section 65 gives the same; the 28 checks of the project that need nothing of the game. The drawing was only compiled.
+
+**To see in the game**
+
+- [ ] A dash that turns a corner of 90 degrees, in both modes, with copies and with Motion Lines.
+- [ ] A dash that stops with a *Lead* of 0.75 and of 1.

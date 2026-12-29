@@ -48,6 +48,7 @@ public final class FormMotion implements MotionSource
     private final DoubleUnaryOperator actorHold;
     private final MotionPast<ActorPlace> actor;
     private final List<Link> links;
+    private final boolean ticks;
 
     /**
      * @param now       the moment that is drawn
@@ -55,14 +56,16 @@ public final class FormMotion implements MotionSource
      * @param actorHold the time the actor is shown at when a Step holds it, or {@code null}
      * @param actor     where the actor was drawn
      * @param links     from the form of the actor to the one that is asked for; at least one
+     * @param ticks     whether the whole ticks are looked at too: what a film moves stops and turns at once on them, and a step with that in the middle hides it in some frames and not in others
      */
-    public FormMotion(double now, double first, DoubleUnaryOperator actorHold, MotionPast<ActorPlace> actor, List<Link> links)
+    public FormMotion(double now, double first, DoubleUnaryOperator actorHold, MotionPast<ActorPlace> actor, List<Link> links, boolean ticks)
     {
         this.now = now;
         this.first = first;
         this.actorHold = actorHold;
         this.actor = actor;
         this.links = List.copyOf(links);
+        this.ticks = ticks;
     }
 
     /**
@@ -96,12 +99,6 @@ public final class FormMotion implements MotionSource
     @Override
     public List<MotionSample> samples(float window)
     {
-        return this.samples(window, false);
-    }
-
-    /** @param ticks whether the whole ticks are looked at too, for who has to know when it stopped */
-    public List<MotionSample> samples(float window, boolean ticks)
-    {
         MotionTrack actor = this.track(this.actorHold, window);
         List<Reach> reaches = new ArrayList<>();
         double span = actor.span();
@@ -125,7 +122,7 @@ public final class FormMotion implements MotionSource
         List<MotionSample> samples = new ArrayList<>();
         int steps = MotionTrack.steps(span);
 
-        for (double fraction : this.fractions(span, steps, ticks))
+        for (double fraction : this.fractions(span, steps))
         {
             MotionSample sample = this.sample((float) (span * fraction), fraction, actor, reaches, apart);
 
@@ -142,7 +139,7 @@ public final class FormMotion implements MotionSource
     }
 
     /** Where along the span it is looked at, from the present back. */
-    private Collection<Double> fractions(double span, int steps, boolean ticks)
+    private Collection<Double> fractions(double span, int steps)
     {
         TreeSet<Double> fractions = new TreeSet<>(List.of(0D));
 
@@ -151,7 +148,7 @@ public final class FormMotion implements MotionSource
             fractions.add((double) step / steps);
         }
 
-        for (double tick : ticks && steps > 0 ? MotionTrack.ticks(this.now - span, this.now) : List.<Double>of())
+        for (double tick : this.ticks && steps > 0 ? MotionTrack.ticks(this.now - span, this.now) : List.<Double>of())
         {
             double fraction = (this.now - tick) / span;
 

@@ -155,7 +155,11 @@ final class FilmMotion
 
         MotionBakes.edited(this.form, TrailFilmAxes.revision(this.context.replay), this.now);
 
-        this.passTicks();
+        /* With a direction by hand nobody looks back */
+        if (Math.max(this.window, travel) > 0F)
+        {
+            this.passTicks();
+        }
 
         TreeSet<Double> missing = new TreeSet<>();
         MotionScene scene = this.scene;
