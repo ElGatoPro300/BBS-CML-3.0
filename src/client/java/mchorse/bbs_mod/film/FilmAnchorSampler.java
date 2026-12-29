@@ -10,6 +10,7 @@ import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -89,6 +90,14 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
     {
         Sample sample = this.sample(replay);
         return sample == null ? null : sample.node();
+    }
+
+    @Override
+    public Matrix4f curve(int replay, String path, float progress)
+    {
+        Sample sample = this.sample(replay);
+
+        return sample == null ? null : PathForm.getMatrix(sample.entity().getForm(), path, progress);
     }
 
     @Override
@@ -172,7 +181,7 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
             (float) (this.channel(replay, "y", replay.keyframes.y, time, tracks, local) - this.origin.y),
             (float) (this.channel(replay, "z", replay.keyframes.z, time, tracks, local) - this.origin.z))
             .rotateY(MathUtils.toRad((float) -this.channel(replay, "bodyYaw", replay.keyframes.bodyYaw, time, tracks, local)));
-        return new Sample(new AnchorResolver.Node(matrix, form.anchor.get()), entity, fraction);
+        return new Sample(new AnchorResolver.Node(matrix, form.getHold()), entity, fraction);
     }
 
     /** A channel of the movement as the film shows it: at the time a Step reads it, or with the modifiers bound to it. */

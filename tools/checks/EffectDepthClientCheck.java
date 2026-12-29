@@ -1,4 +1,5 @@
 import mchorse.bbs_mod.api.BBSAddonMod;
+import com.mojang.renderpearl.api.GpuFormat;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
@@ -19,21 +20,20 @@ import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.iris.IrisDepthBridge;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.SimpleFramebuffer;
-import net.minecraft.client.texture.GlTexture;
-import net.minecraft.resource.DataConfiguration;
-import net.minecraft.resource.featuretoggle.FeatureFlags;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.GameMode;
-import net.minecraft.world.gen.GeneratorOptions;
-import net.minecraft.world.gen.WorldPresets;
-import net.minecraft.world.level.LevelInfo;
-import net.minecraft.world.rule.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import com.mojang.renderpearl.backend.opengl.GlTexture;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -107,8 +107,8 @@ public final class EffectDepthClientCheck implements BBSAddonMod
         ClipContext context, int depthId, int width, int height) throws Exception
     {
         Framebuffer source = new Framebuffer();
-        SimpleFramebuffer output = new SimpleFramebuffer("effect output", width, height, false);
-        SimpleFramebuffer input = new SimpleFramebuffer("effect input", width, height, false);
+        TextureTarget output = new TextureTarget("effect output", width, height, GpuFormat.RGBA8_UNORM, null);
+        TextureTarget input = new TextureTarget("effect input", width, height, GpuFormat.RGBA8_UNORM, null);
         ImpactFrameShader impact = new ImpactFrameShader();
         CinematicDepthShader cinematic = new CinematicDepthShader();
         try
@@ -132,7 +132,7 @@ public final class EffectDepthClientCheck implements BBSAddonMod
             GL11.glClearDepth(1D);
             /* A GUI pass leaves a color-only FBO bound; snapshots must still read the world. */
             Framebuffer.bindMinecraft(input);
-            GlStateManager._colorMask(true, true, true, true);
+            GlStateManager._colorMask(15);
             GL11.glClearColor(0.1F, 0.1F, 0.1F, 1F);
             GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
             effects.captureSceneDepth(context);
@@ -171,13 +171,13 @@ public final class EffectDepthClientCheck implements BBSAddonMod
             cinematic.delete();
             impact.delete();
             source.delete();
-            output.delete();
-            input.delete();
+            output.destroyBuffers();
+            input.destroyBuffers();
         }
     }
 
     private static void verifyCinematic(CinematicDepthShader cinematic, Texture screen,
-        Texture scene, int width, int height, SimpleFramebuffer output)
+        Texture scene, int width, int height, TextureTarget output)
     {
         ByteBuffer checker = BufferUtils.createByteBuffer(width * height * 4);
         for (int y = 0; y < height; y++)
@@ -231,7 +231,7 @@ public final class EffectDepthClientCheck implements BBSAddonMod
     {
         try (RenderPassState state = new RenderPassState(true))
         {
-            net.minecraft.client.gl.Framebuffer main = MinecraftClient.getInstance().getFramebuffer();
+            RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
             UIEffectsRenderer effects = this.effects;
             ClipContext context = new ClipContext()
             {
@@ -249,18 +249,18 @@ public final class EffectDepthClientCheck implements BBSAddonMod
             require(live != null, "Scene depth snapshot unavailable");
             int error = GL11.glGetError();
             float[] actual = range(live.id, live.width, live.height);
-            GlTexture nativeDepth = (GlTexture) main.getDepthAttachment();
+            GlTexture nativeDepth = (GlTexture) main.getDepthTexture();
             IrisDepthBridge.SceneDepth iris = BBSRendering.isIrisShadersEnabled() ? IrisDepthBridge.sceneDepth() : null;
-            float[] expected = iris == null ? range(nativeDepth.getGlId(), main.textureWidth, main.textureHeight) : range(iris.texture(), iris.width(), iris.height());
+            float[] expected = iris == null ? range(nativeDepth.glId(), main.width, main.height) : range(iris.texture(), iris.width(), iris.height());
             System.out.println("LIVE DEPTH shaders=" + BBSRendering.isIrisShadersEnabled() + " error=" + error + " copy=" + Arrays.toString(actual) + " source=" + Arrays.toString(expected));
             require(error == 0 && actual[0] > 0F, "Scene depth contains zeros or generated a GL error");
             for (int i = 0; i < actual.length; i++)
             {
                 require(Math.abs(actual[i] - expected[i]) < 0.000001F, "Snapshot differs from explicit scene depth");
             }
-            verifyEffects(effects, context, iris == null ? nativeDepth.getGlId() : iris.texture(), main.textureWidth, main.textureHeight);
-            SimpleFramebuffer target = new SimpleFramebuffer("depth fixture", 16, 8, true);
-            SimpleFramebuffer empty = new SimpleFramebuffer("depthless fixture", 16, 8, false);
+            verifyEffects(effects, context, iris == null ? nativeDepth.glId() : iris.texture(), main.width, main.height);
+            TextureTarget target = new TextureTarget("depth fixture", 16, 8, GpuFormat.RGBA8_UNORM, GpuFormat.D32_FLOAT);
+            TextureTarget empty = new TextureTarget("depthless fixture", 16, 8, GpuFormat.RGBA8_UNORM, null);
             try
             {
                 Framebuffer.bindMinecraft(target);
@@ -288,8 +288,8 @@ public final class EffectDepthClientCheck implements BBSAddonMod
             }
             finally
             {
-                target.delete();
-                empty.delete();
+                target.destroyBuffers();
+                empty.destroyBuffers();
             }
         }
     }
@@ -299,14 +299,14 @@ public final class EffectDepthClientCheck implements BBSAddonMod
     {
         ClientTickEvents.END_CLIENT_TICK.register(client ->
         {
-            if (!this.started && client.getOverlay() == null)
+            if (!this.started && client.gui.overlay() == null)
             {
-                require(client.runDirectory.getName().equals("effects-depth-run"), "Use a disposable effects-depth-run directory");
+                require(client.gameDirectory.getName().equals("effects-depth-run"), "Use a disposable effects-depth-run directory");
                 this.started = true;
-                client.createIntegratedServerLoader().createAndStart("effects-" + System.currentTimeMillis(),
-                    new LevelInfo("Depth fixture", GameMode.CREATIVE, false, Difficulty.PEACEFUL, true,
-                        new GameRules(FeatureFlags.DEFAULT_ENABLED_FEATURES), DataConfiguration.SAFE_MODE),
-                    new GeneratorOptions(1L, false, false), WorldPresets::createDemoOptions, client.currentScreen);
+                client.createWorldOpenFlows().createFreshLevel("effects-" + System.currentTimeMillis(),
+                    new LevelSettings("Depth fixture", GameType.CREATIVE, new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true,
+                        WorldDataConfiguration.DEFAULT),
+                    new WorldOptions(1L, false, false), WorldPresets::createNormalWorldDimensions, client.gui.screen());
             }
             else if (this.phase == 1)
             {
@@ -317,10 +317,10 @@ public final class EffectDepthClientCheck implements BBSAddonMod
             else if (this.phase == 3)
             {
                 this.effects.delete();
-                client.scheduleStop();
+                client.stop();
             }
         });
-        WorldRenderEvents.AFTER_ENTITIES.register(context ->
+        LevelRenderEvents.AFTER_SOLID_FEATURES.register(context ->
         {
             if (BBSRendering.isIrisShadowPass() || ++this.frames < 90 || this.phase == 1 || this.phase == 3)
             {

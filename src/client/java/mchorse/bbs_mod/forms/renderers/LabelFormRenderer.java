@@ -4,6 +4,11 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.Tesselator;
+import mchorse.bbs_mod.client.renderer.LightTexture;
+import mchorse.bbs_mod.client.rendering.holes.HoleBatch;
+import mchorse.bbs_mod.client.rendering.holes.HoleTarget;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
+import mchorse.bbs_mod.client.rendering.holes.PlacedFormats;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.client.rendering.soft.SoftOwnerStamp;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
@@ -22,6 +27,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineAfterComposite;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
@@ -38,6 +44,8 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -48,6 +56,9 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import java.util.ArrayList;
@@ -65,9 +76,13 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
     private static final int LINE_HEIGHT = 12;
     private static final float NAMETAG_OFFSET_Y = -0.5F;
     private static final float NAMETAG_ALPHA = 0.125F;
+    private static final Identifier WHITE = Identifier.withDefaultNamespace("textures/misc/white.png");
     /** How far behind the letters the rest is, in pixels of the font. */
     private static final float SHADOW_DEPTH = -0.1F;
+    private static final float OUTLINE_DEPTH = -0.05F;
     private static final float BACKGROUND_DEPTH = -0.2F;
+    /** A plain color. */
+    private static final RenderPipeline BACKGROUND = RenderPipelines.DEBUG_QUADS;
 
     private final LabelOutlinePass outlinePass = new LabelOutlinePass();
     private Set<FlatShellRoutes.Key> routed = Set.of();
@@ -402,6 +417,15 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
                 context.stack.popPose();
             }
 
+            if (!redraw)
+            {
+                Color outlineColor = this.form.outlineColor.get().copy();
+
+                outlineColor.mul(context.color);
+                outlineColor.a = this.alpha(context, outlineColor.a * this.form.color.get().a);
+                this.drawOutline(context, consumers, renderer, layoutLines, outlineColor.getARGBColor(), light);
+            }
+
             this.drawPositionedLines(context, consumers, renderer, layoutLines, 0F, 0F, argb, light);
             GlStateManager._enableDepthTest();
             consumers.endBatch();
@@ -469,11 +493,13 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             context.stack.popPose();
         }
 
+        this.drawOutline(context, consumers, renderer, layout.lines(), Colors.WHITE, context.light);
+
         if (this.form.background.get().a > 0F && consumers.getStream() != null)
         {
             context.stack.pushPose();
             context.stack.translate(0F, 0F, BACKGROUND_DEPTH);
-            this.writeBackground(consumers.getStream().wrap(DiscardingVertexConsumer.create()), context.stack.last().pose(), layout.x(), layout.y(), layout.w(), layout.h(), this.form.background.get());
+            this.writeBackground(consumers.getStream().wrap(DiscardingVertexConsumer.create()), context.stack.last().pose(), layout.x(), layout.y(), layout.w(), layout.h(), this.form.background.get(), false);
             context.stack.popPose();
         }
     }
@@ -520,6 +546,30 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         return out;
     }
 
+    /** The letters once at each side, behind them. */
+    private void drawOutline(FormRenderingContext context, CustomVertexConsumerProvider consumers, Font renderer, List<LabelOutlinePass.OutlineLine> lines, int argb, int light)
+    {
+        float width = this.form.outlineWidth.get();
+
+        if (width <= 0F)
+        {
+            return;
+        }
+
+        context.stack.pushPose();
+        context.stack.translate(0F, 0F, OUTLINE_DEPTH);
+
+        for (int i = 0; i < 9; i++)
+        {
+            if (i != 4)
+            {
+                this.drawPositionedLines(context, consumers, renderer, lines, (i % 3 - 1) * width, (i / 3 - 1) * width, argb, light);
+            }
+        }
+
+        context.stack.popPose();
+    }
+
     private void drawPositionedLines(FormRenderingContext context, CustomVertexConsumerProvider consumers, Font renderer, List<LabelOutlinePass.OutlineLine> lines, float dx, float dy, int argb, int light)
     {
         Matrix4f matrix = context.stack.last().pose();
@@ -530,7 +580,8 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         }
     }
 
-    private void writeBackground(VertexConsumer consumer, Matrix4f matrix, int x, int y, int w, int h, Color color)
+    /** @param holed whether what it is written to has all that the vertices of an entity have, for the holes of a dissolve to be in one of them */
+    private void writeBackground(VertexConsumer consumer, Matrix4f matrix, int x, int y, int w, int h, Color color, boolean holed)
     {
         float offset = this.form.offset.get();
         float[] corners = {x + w + offset, y - offset, x - offset, y - offset, x - offset, y + h + offset, x + w + offset, y + h + offset};
@@ -539,6 +590,14 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         {
             consumer.addVertex(matrix, corners[i], corners[i + 1], 0F);
             consumer.setColor(color.r, color.g, color.b, color.a);
+
+            if (holed)
+            {
+                consumer.setUv(0F, 0F);
+                consumer.setOverlay(OverlayTexture.NO_OVERLAY);
+                consumer.setLight(LightTexture.FULL_BRIGHT);
+                consumer.setNormal(0F, 0F, 1F);
+            }
         }
     }
 
@@ -557,11 +616,15 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         context.stack.pushPose();
         context.stack.translate(0F, 0F, BACKGROUND_DEPTH);
 
-        BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_COLOR);
         GeometryStream stream = FormUtilsClient.getProvider().getStream();
-        VertexConsumer consumer = stream == null ? builder : stream.wrap(builder);
+        /* In the world of a shader pack it is the pack that draws a color */
+        boolean packed = BBSRendering.isIrisShadersEnabled() && !context.ui;
+        HoleBatch batch = stream != null && Holes.areSupportedBy(packed ? HoleBatch.programOf(BACKGROUND) : BBSShaders.getFlatColor()) ? new HoleBatch() : null;
+        VertexFormat holed = packed ? PlacedFormats.of(DefaultVertexFormat.POSITION_COLOR) : DefaultVertexFormat.ENTITY;
+        BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.QUADS, batch == null ? DefaultVertexFormat.POSITION_COLOR : holed);
+        VertexConsumer consumer = stream == null ? builder : stream.wrap(builder, null, batch == null ? null : new HoleTarget(null, batch));
 
-        this.writeBackground(consumer, context.stack.last().pose(), x, y, w, h, color);
+        this.writeBackground(consumer, context.stack.last().pose(), x, y, w, h, color, batch != null);
 
         if (stream != null)
         {
@@ -580,7 +643,24 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         GlStateManager._enableBlend(0);
         GlStateManager._enableDepthTest();
-        ImmediateDraw.draw(built, RenderPipelines.DEBUG_QUADS);
+
+        if (batch == null)
+        {
+            ImmediateDraw.draw(built, BACKGROUND);
+        }
+        else if (packed)
+        {
+            GlProgram program = HoleBatch.programOf(BACKGROUND);
+
+            batch.during(program, () -> ImmediateDraw.draw(built, BACKGROUND, program));
+        }
+        else
+        {
+            /* A color is an image that is all white */
+            ShaderDrawScope.setShaderTexture(0, WHITE);
+            batch.during(BBSShaders.getFlatColor(), () -> ImmediateDraw.draw(built, BBSShaders.flatColorPipeline, BBSShaders.getFlatColor()));
+        }
+
         context.stack.popPose();
     }
 }

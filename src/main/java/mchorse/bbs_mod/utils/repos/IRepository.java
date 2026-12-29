@@ -20,6 +20,13 @@ public interface IRepository<T extends IDataSerializable>
 
     public void save(String id, MapType data);
 
+    /** Saves and tells {@code callback} whether the document was written. It can be called later and on another thread. */
+    public default void save(String id, MapType data, Consumer<Boolean> callback)
+    {
+        this.save(id, data);
+        callback.accept(true);
+    }
+
     public void rename(String id, String name);
 
     public void delete(String id);

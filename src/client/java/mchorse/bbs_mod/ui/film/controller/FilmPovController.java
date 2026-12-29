@@ -23,6 +23,8 @@ import net.minecraft.world.phys.HitResult;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
+import io.netty.util.collection.IntObjectMap;
+
 /**
  * POV mode state, orbit-mode chrome, and first/third-person camera follow.
  *
@@ -134,42 +136,37 @@ public class FilmPovController
             return;
         }
 
-        Vector3d position = new Vector3d();
-        Vector3f rotation = new Vector3f();
-        float distance = 5F;
-
-        position.set(controller.getPrevX(), controller.getPrevY(), controller.getPrevZ());
-        position.lerp(new Vector3d(controller.getX(), controller.getY(), controller.getZ()), transition);
-        position.y += controller.getEyeHeight();
-
-        rotation.set(controller.getPrevPitch(), controller.getPrevHeadYaw(), 0);
-        rotation.lerp(new Vector3f(controller.getPitch(), controller.getHeadYaw(), 0), transition);
-
-        rotation.x = MathUtils.toRad(rotation.x);
-        rotation.y = MathUtils.toRad(rotation.y);
+        /* Whoever moves the actor looks with the mouse, so nothing else can turn the view */
+        IntObjectMap<IEntity> holders = this.host.actorControl().isControlling() ? null : this.host.panel().getController().getEntities();
+        Position eyes = new Position();
 
         if (mode == UIFilmController.CAMERA_MODE_FIRST_PERSON)
         {
-            Position pov = new Position();
             float delta = this.host.panel().getRunner().isRunning() || this.host.actorControl().isControlling() ? transition : 0F;
 
             PovPlaybackFrame frame = PovPlaybackFrame.current(delta);
             if (frame == null)
             {
-                PovCameraRig.apply(pov, controller, delta, 0, 0D, 0D, 0D, MathUtils.toDeg(BBSSettings.getFov()));
+                PovCameraRig.apply(eyes, controller, holders, delta, MathUtils.toDeg(BBSSettings.getFov()));
             }
             else
             {
-                PovCameraRig.apply(pov, frame, this.host.panel().getController().getEntities(), delta,
+                PovCameraRig.apply(eyes, frame, this.host.panel().getController().getEntities(), delta,
                     0, 0D, 0D, 0D, MathUtils.toDeg(BBSSettings.getFov()));
             }
-            pov.apply(camera);
+
+            eyes.apply(camera);
 
             return;
         }
 
-        boolean back = mode == UIFilmController.CAMERA_MODE_THIRD_PERSON_BACK;
-        Vector3f rotate = Matrices.rotation(rotation.x * (back ? 1 : -1), (back ? 0F : MathUtils.PI) - rotation.y);
+        PovCameraRig.apply(eyes, controller, holders, transition, MathUtils.toDeg(BBSSettings.getFov()));
+
+        Vector3d position = new Vector3d(eyes.point.x, eyes.point.y, eyes.point.z);
+        Vector3f rotation = new Vector3f(MathUtils.toRad(eyes.angle.pitch), MathUtils.toRad(eyes.angle.yaw - 180F), 0F);
+        float distance = 5F;
+        boolean front = mode == UIFilmController.CAMERA_MODE_THIRD_PERSON_FRONT;
+        Vector3f rotate = Matrices.rotation(rotation.x * (front ? 1 : -1), (front ? 0F : MathUtils.PI) - rotation.y);
         Level world = Minecraft.getInstance().level;
 
         HitResult result = RayTracing.rayTraceEntity(
@@ -188,7 +185,7 @@ public class FilmPovController
         position.add(rotate);
 
         camera.position.set(position);
-        camera.rotation.set(rotation.x * (back ? -1 : 1), rotation.y + (back ? 0 : MathUtils.PI), 0);
+        camera.rotation.set(rotation.x * (front ? -1 : 1), rotation.y + (front ? 0 : MathUtils.PI), 0);
         camera.fov = BBSSettings.getFov();
     }
 }

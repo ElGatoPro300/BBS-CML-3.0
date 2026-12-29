@@ -136,6 +136,7 @@ public class ClipTimelineRenderer
         String label = TimeUtils.formatTime(this.host.getDelegate().getCursor()) + "/" + TimeUtils.formatTime(this.host.getClips().calculateDuration());
 
         TimelineChrome.render(context, area, area, this.host.getScale(), this.host.getScale().getMult() * 2);
+        this.host.getMarkers().render(context);
         renderCursor(context, label, area, this.host.toGraphX(this.host.getDelegate().getCursor()));
 
         batcher.unclip(context);

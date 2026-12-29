@@ -39,6 +39,9 @@ public class UIEffectsRenderer
     private final ColorGradeShader colorGradeShader = new ColorGradeShader();
     private final StylizedShader stylizedShader = new StylizedShader();
     private final ImpactFrameShader impactShader = new ImpactFrameShader();
+    private final DrawnLookShader drawnLookShader = new DrawnLookShader();
+    private final SwirlShader swirlShader = new SwirlShader();
+    private final PixelSortShader pixelSortShader = new PixelSortShader();
 
     private Texture screenScratchTex;
     private final EffectsDepthCapture sceneDepth = new EffectsDepthCapture();
@@ -56,6 +59,9 @@ public class UIEffectsRenderer
         this.colorGradeShader.delete();
         this.stylizedShader.delete();
         this.impactShader.delete();
+        this.drawnLookShader.delete();
+        this.swirlShader.delete();
+        this.pixelSortShader.delete();
 
         if (this.screenScratchTex != null)
         {
@@ -91,6 +97,7 @@ public class UIEffectsRenderer
         if (this.needsSceneDepth(context))
         {
             this.cameraFocusShader.captureProjection();
+            this.drawnLookShader.captureProjection();
             this.hasSceneDepth = this.sceneDepth.capture();
         }
     }
@@ -124,6 +131,7 @@ public class UIEffectsRenderer
         return values.getOrDefault(EffectsClip.IMPACT_STRENGTH, 0D) > 0.0001D
             || values.getOrDefault(EffectsClip.DOF_STRENGTH, 0D) > 0.0001D
             || CameraFocus.isActive(values)
+            || DrawnLookShader.hasOutline(values)
             || values.getOrDefault(EffectsClip.UNDERWATER_STRENGTH, 0D) > 0.0001D
             || values.getOrDefault(EffectsClip.HALFTONE_STRENGTH, 0D) > 0.0001D;
     }
@@ -182,11 +190,15 @@ public class UIEffectsRenderer
         try (HudRenderScope scope = new HudRenderScope(stack))
         {
             /* 1. GPU Post-processing shader passes (all sharing one scratch texture) */
+            this.drawnLookShader.applyCartoon(values, screenCapture);
+            this.drawnLookShader.applyOutline(values, colorValues, sceneDepthId, screenCapture);
             this.cameraFocusShader.apply(values, sceneDepthId, screenCapture);
             this.cinematicDepthShader.apply(values, colorValues, sceneDepthId, screenCapture);
             this.screenBlurShader.apply(values, screenCapture);
             this.bloomShader.apply(values, screenCapture);
             this.opticalDistortionShader.apply(values, screenCapture);
+            this.swirlShader.apply(values, screenCapture);
+            this.pixelSortShader.apply(values, screenCapture);
             this.colorGradeShader.apply(values, colorValues, screenCapture);
             this.stylizedShader.apply(values, colorValues, sceneDepthId, screenCapture);
             this.impactShader.apply(values, colorValues, sceneDepthId, terrainDepthId, screenCapture);

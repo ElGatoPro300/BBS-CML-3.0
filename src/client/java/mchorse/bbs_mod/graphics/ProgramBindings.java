@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.graphics;
 
+import mchorse.bbs_mod.client.rendering.holes.HoleSourcePatch;
 import mchorse.bbs_mod.mixin.client.GlProgramAccessor;
 
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
@@ -94,6 +95,12 @@ public final class ProgramBindings
         }
     }
 
+    /** The values of the holes are put after the program is decompiled, so their names say nothing. */
+    private static boolean isSourceName(String name)
+    {
+        return !name.startsWith(DECOMPILED_PREFIX) && !name.startsWith(HoleSourcePatch.HOLE);
+    }
+
     /** Decompiled programs only have {@code _uniform_*} and {@code _push_constants} names. */
     private static boolean hasSourceNames(int program)
     {
@@ -115,7 +122,7 @@ public final class ProgramBindings
 
             for (int i = 0; i < uniforms; i++)
             {
-                if (!GL20.glGetActiveUniform(program, i, size, type).startsWith(DECOMPILED_PREFIX))
+                if (isSourceName(GL20.glGetActiveUniform(program, i, size, type)))
                 {
                     return true;
                 }

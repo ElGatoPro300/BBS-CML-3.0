@@ -103,7 +103,7 @@ public class TrackerFrame
         }
 
         Matrix4f formTransform = BaseFilmController.getMatrixForRenderWithRotation(actor.entity(), cx, cy, cz, actor.transition());
-        Pair<Matrix4f, Float> totalMatrix = BaseFilmController.getTotalMatrix(entities, form.anchor.get(), formTransform, cx, cy, cz, actor.liveTransition(), 0);
+        Pair<Matrix4f, Float> totalMatrix = BaseFilmController.getTotalMatrix(entities, form.getHold(), formTransform, cx, cy, cz, actor.liveTransition(), 0);
 
         if (totalMatrix.a != null)
         {

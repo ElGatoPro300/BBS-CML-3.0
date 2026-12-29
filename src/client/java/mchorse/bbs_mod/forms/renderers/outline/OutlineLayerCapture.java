@@ -1,9 +1,14 @@
 package mchorse.bbs_mod.forms.renderers.outline;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.rendering.holes.HoleSourcePatch;
+import mchorse.bbs_mod.client.rendering.holes.HoleSources;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.cubic.render.vao.Attributes;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
+
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
 
@@ -36,11 +41,14 @@ final class OutlineLayerCapture implements AutoCloseable
 
     void draw(MeshData buffer, GlProgram shader)
     {
-        this.draw(buffer, shader, null);
+        this.draw(buffer, shader, null, null);
     }
 
-    /** @param quads the mark of the cube of every quad of the buffer, or {@code null} when it has none */
-    void draw(MeshData buffer, GlProgram shader, int[] quads)
+    /**
+     * @param quads the mark of the cube of every quad of the buffer, or {@code null} when it has none
+     * @param holes what is left out of it, which its vertices say in their overlay (in their light, for a text), or {@code null}
+     */
+    void draw(MeshData buffer, GlProgram shader, int[] quads, Holes holes)
     {
         MeshData.DrawState parameters = buffer.drawState();
         VertexFormat format = parameters.format();
@@ -77,11 +85,19 @@ final class OutlineLayerCapture implements AutoCloseable
             GL20.glVertexAttrib4f(1, 1F, 1F, 1F, 1F);
         }
 
+        boolean holed = holes != null && Holes.areSupportedBy(shader) && this.places(format);
+
         this.marks(quads);
 
         try (ShaderDrawScope scope = new ShaderDrawScope(shader, new Matrix4f(BBSRendering.getModelViewMatrix()), false))
         {
             ModelVAORenderer.setupUniforms(new PoseStack(), shader);
+
+            if (holed)
+            {
+                holes.begin(shader, OverlayTexture.NO_OVERLAY);
+            }
+
             if (parameters.primitiveTopology() == PrimitiveTopology.QUADS)
             {
                 this.ensureEbo(parameters.indexCount());
@@ -92,6 +108,31 @@ final class OutlineLayerCapture implements AutoCloseable
                 GL11.glDrawArrays(toGlMode(parameters.primitiveTopology()), 0, parameters.vertexCount());
             }
         }
+        finally
+        {
+            if (holed)
+            {
+                holes.finish();
+            }
+
+            GL20.glDisableVertexAttribArray(HoleSourcePatch.PLACE_LOCATION);
+        }
+    }
+
+    /** Gives the places of the holes from where the vertices have them. @return whether they have them */
+    private boolean places(VertexFormat format)
+    {
+        VertexFormatElement element = HoleSources.placeOf(format);
+
+        if (element == null)
+        {
+            return false;
+        }
+
+        GL20.glEnableVertexAttribArray(HoleSourcePatch.PLACE_LOCATION);
+        GL30.glVertexAttribIPointer(HoleSourcePatch.PLACE_LOCATION, 2, GL11.GL_UNSIGNED_SHORT, format.getVertexSize(), element.offset());
+
+        return true;
     }
 
     private static int toGlMode(PrimitiveTopology mode)

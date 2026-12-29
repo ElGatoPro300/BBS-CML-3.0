@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film;
 
 import mchorse.bbs_mod.camera.clips.ClipFactoryData;
 import mchorse.bbs_mod.ui.film.clips.renderer.UIClipRenderers;
+import mchorse.bbs_mod.ui.film.markers.FilmMarkerStrip;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Scale;
@@ -229,6 +230,12 @@ final class ClipTimelineHostBridge implements ClipTimelineHost, ClipTimelineDrag
     public int getLoopMax()
     {
         return this.clips.loopMax;
+    }
+
+    @Override
+    public FilmMarkerStrip getMarkers()
+    {
+        return this.clips.markers;
     }
 
     @Override

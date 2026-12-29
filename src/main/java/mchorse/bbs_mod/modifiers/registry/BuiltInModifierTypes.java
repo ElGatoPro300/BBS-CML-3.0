@@ -26,6 +26,7 @@ import mchorse.bbs_mod.modifiers.smear.SmearModifierType;
 import mchorse.bbs_mod.modifiers.step.StepModifierType;
 import mchorse.bbs_mod.modifiers.trail.TrailModifierType;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifierType;
+import mchorse.bbs_mod.modifiers.types.sound.SoundModifierType;
 import mchorse.bbs_mod.modifiers.types.variables.VariablesModifierType;
 
 /**
@@ -63,6 +64,7 @@ public final class BuiltInModifierTypes
         registry.register(new OverlayActionsModifierType());
         registry.register(new MathModifierType());
         registry.register(new ReplaceModifierType());
+        registry.register(new SoundModifierType());
         registry.register(new LeashModifierType());
         registry.register(new FishingLineModifierType());
         registry.register(new ParticleEffectsModifierType());

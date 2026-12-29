@@ -32,7 +32,7 @@ The Modifiers timeline lists modifiers in evaluation order. A modifier receives 
 | Freeze mode / interval | Copies are snapshots taken every *interval* ticks, kept where they were taken and fading with age. The switch is animatable: each copy uses the value active at the instant it represents. |
 | Anchor | Where a frozen copy sits: **World** (stays where it was left), **Follow position** (travels with the form), **Follow rotation** (travels and turns with the entity) and **Follow all** (stays in the world where it was left, like World, but shows the form live **at the lag of the copy**: its transform, the transforms of its body parts, the poses of its limbs and the procedural animation run as the form's do, each copy runs behind the present by a lag that grows with its age in the proportion delay / interval, so the newest copy is the present and the oldest one is `copies * delay` behind just before it drops out; Freeze mode Position only is the same without the lag). In World, Follow position and Follow rotation the captured pose is kept unless Freeze mode says otherwise. |
 | Freeze mode (Everything / Position only) | What a frozen copy keeps of the instant it was left behind. **Everything** (default) is a photograph: position, pose, procedural animation, IK and physics stay at that instant. **Position only** keeps just the place: the copy stays where it was generated while its pose, its procedural animation (the walk cycle of a mob), its IK and its physics run as the form's do now. Not animatable; a rule can set it per copy. It does nothing without Freeze. |
-| Shadows | Copies cast shadows, on the ground and the ones of a shader pack (off: only the base form does). |
+| Shadows | The round shadow of the game on the ground, under each copy (off: only the base form has it). It has nothing to do with a shader pack: there the copies always cast their real shadow, as faint as they are with *Shader shadow dithering*, unless the form itself has its shader shadow off. |
 | Transition / Entry curve / Exit curve | Fixed copies (Freeze on) fade in when they are created and fade out over the last part of their life, instead of appearing at full opacity and vanishing at the minimum. **Transition** is the length (ticks, or blocks with Distance spacing; 0 = off). Each curve is any interpolation (with its arguments, Bezier included) or, with the **Keyframes** switch, a keyframed curve drawn over the progress (x 0 to 100, y the opacity factor), like the envelope of a clip. |
 | Enabled fade | With a keyed **Enabled**, the whole Trail fades in after it is switched on and out after it is switched off over the **Enabled fade** length (ticks, own parameter, 0 = plain switch), using the entry and exit curves. Only the last change counts; without keys it is a plain switch. |
 | Include body parts | Scope Form: the copies also draw the body parts of the form. |
@@ -83,7 +83,7 @@ Each modifier panel has a **?** button (bottom right) that switches to the catal
 |---|---|---|---|
 | `opacity` | float | 1 | Opacity of this copy (1 for the original). |
 | `delay` | float | 0 | Ticks this copy lags behind the present. |
-| `shadow` | bool | 0 | Whether this copy casts a shadow. |
+| `shadow` | bool | 0 | Whether this copy has the round shadow of the game on the ground. |
 | `anchor` | enum | World | Where a frozen copy sits (world, follow position, follow rotation, follow all: in the world, live). |
 | `freeze_mode` | enum | Everything | What a frozen copy keeps of its instant: everything (a photograph) or only its position, the pose running as the form's. |
 | `transform.translate_x`, `_y`, `_z` | float | 0 | Moves this copy along each axis (world / entity space). |
@@ -196,7 +196,7 @@ The Variables modifier exposes no instance variables; its declared variables are
 
 - Instance counts have no cap: cost is copies × rules, assumed by the user.
 - Sounds and running particles are not delayed in copies.
-- Live entities and the form-editor preview: copies have no shadow on the ground and no rules. With a shader pack the copies of a live entity cast its shadows when *Shadows* is on.
+- Live entities and the form-editor preview: copies have no shadow on the ground and no rules. With a shader pack the copies of a live entity always cast its shadows.
 - The Limbs filter, limb weights and body-part switch of nested Trails come from the outermost Trail.
 - Freeze snapshots of an inner Trail are taken relative to the outer copy's time (approximate).
 - Distance spacing: the path is the entity position plus the form transform translation, not rotated by the entity yaw and without bones; with a Time density below 1 the history window is not stretched, so very old copies may hide.

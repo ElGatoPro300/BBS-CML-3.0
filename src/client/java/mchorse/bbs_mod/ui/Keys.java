@@ -56,6 +56,9 @@ public class Keys
     public static final KeyCombo LOOPING_SET_MIN = new KeyCombo("looping_set_min", UIKeys.CAMERA_EDITOR_KEYS_LOOPING_SET_MIN, InputCodes.KEY_LEFT_BRACKET).categoryKey("camera");
     public static final KeyCombo NEXT_CLIP = new KeyCombo("next_clip", UIKeys.CAMERA_EDITOR_KEYS_EDITOR_NEXT_CLIP, InputCodes.KEY_RIGHT, InputCodes.KEY_LEFT_SHIFT).repeatable().categoryKey("camera");
     public static final KeyCombo PREV_CLIP = new KeyCombo("prev_clip", UIKeys.CAMERA_EDITOR_KEYS_EDITOR_PREV_CLIP, InputCodes.KEY_LEFT, InputCodes.KEY_LEFT_SHIFT).repeatable().categoryKey("camera");
+    public static final KeyCombo MARKER_ADD = new KeyCombo("marker_add", UIKeys.FILM_MARKERS_ADD, InputCodes.KEY_K).categoryKey("camera");
+    public static final KeyCombo MARKER_NEXT = new KeyCombo("marker_next", UIKeys.FILM_MARKERS_NEXT, InputCodes.KEY_UP, InputCodes.KEY_LEFT_SHIFT).repeatable().categoryKey("camera");
+    public static final KeyCombo MARKER_PREV = new KeyCombo("marker_prev", UIKeys.FILM_MARKERS_PREVIOUS, InputCodes.KEY_DOWN, InputCodes.KEY_LEFT_SHIFT).repeatable().categoryKey("camera");
     public static final KeyCombo JUMP_FORWARD = new KeyCombo("jump_forward", UIKeys.CAMERA_EDITOR_KEYS_EDITOR_JUMP_FORWARD, InputCodes.KEY_UP).repeatable().categoryKey("camera");
     public static final KeyCombo JUMP_BACKWARD = new KeyCombo("jump_backward", UIKeys.CAMERA_EDITOR_KEYS_EDITOR_JUMP_BACKWARD, InputCodes.KEY_DOWN).repeatable().categoryKey("camera");
     public static final KeyCombo FADE_IN = new KeyCombo("fade_in", UIKeys.CAMERA_EDITOR_KEYS_EDITOR_FADE_IN, InputCodes.KEY_COMMA).categoryKey("camera");

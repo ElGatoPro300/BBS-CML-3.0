@@ -14,6 +14,10 @@ import org.joml.Vector3d;
  */
 record MineimatorPass(double seconds, boolean paths, boolean pose, boolean copies)
 {
+    /** How much a speed of a unit for each second stretches what has physics. */
+    private static final double STRETCH = 0.02D;
+    private static final double THINNEST = 0.05D;
+
     void place(MineimatorNode node)
     {
         MineimatorModifiers modifiers = new MineimatorModifiers(node, this.seconds);
@@ -22,8 +26,9 @@ record MineimatorPass(double seconds, boolean paths, boolean pose, boolean copie
         Vector3d position = new Vector3d(ownPosition).add(modifiers.position);
         Vector3d rotation = new Vector3d(ownRotation).add(modifiers.rotation);
         Matrix4d holder = this.createHolder(node);
+        Vector3d stretch = this.spring(node, holder, ownPosition, position).mul(modifiers.scale);
 
-        node.local.set(MineimatorMath.build(position, rotation, node.vector(MineimatorValue.SCA_X)));
+        node.local.set(MineimatorMath.build(position, rotation, node.vector(MineimatorValue.SCA_X).mul(stretch)));
 
         Vector3d place = holder.transformPosition(position, new Vector3d());
         Matrix4d around = MineimatorMath.removePosition(holder);
@@ -63,7 +68,7 @@ record MineimatorPass(double seconds, boolean paths, boolean pose, boolean copie
 
         if (node.timeline.scaleResize() || !node.timeline.inherits("scale"))
         {
-            matrix = resize(node, around, rotation, turned, solved).setTranslation(matrix.getTranslation(new Vector3d()));
+            matrix = resize(node, around, rotation, stretch, turned, solved).setTranslation(matrix.getTranslation(new Vector3d()));
         }
 
         if (!node.timeline.inherits("position") && node.getTarget(MineimatorValue.POS_TARGET) == null)
@@ -85,6 +90,31 @@ record MineimatorPass(double seconds, boolean paths, boolean pose, boolean copie
         MineimatorInheritance.apply(node, bend);
     }
 
+    /**
+     * Lets the physics of an object take it away from its place.
+     *
+     * @param place where its keyframes put it
+     * @param position takes where it is
+     * @return how much it stretches
+     */
+    private Vector3d spring(MineimatorNode node, Matrix4d holder, Vector3d place, Vector3d position)
+    {
+        MineimatorPhysics physics = node.getPhysics();
+        Vector3d stretch = new Vector3d(1D);
+
+        if (physics == null)
+        {
+            return stretch;
+        }
+
+        Matrix4d back = holder.invert(new Matrix4d());
+
+        position.add(back.transformDirection(physics.update(node, holder.transformPosition(place, new Vector3d()), this.seconds)));
+        stretch.add(back.transformDirection(new Vector3d(physics.velocity)).mul(node.vector(MineimatorValue.MODIFIER_PHYSICS_STRETCH_X)).mul(STRETCH));
+
+        return stretch.max(new Vector3d(THINNEST));
+    }
+
     /** What the place of an object is measured from. */
     private Matrix4d createHolder(MineimatorNode node)
     {
@@ -104,16 +134,16 @@ record MineimatorPass(double seconds, boolean paths, boolean pose, boolean copie
 
         if (followed != null && followed.path != null)
         {
-            holder.mulLocal(followed.path.getMatrix(node.get(MineimatorValue.PATH_OFFSET))).mulLocal(followed.matrix);
+            holder.mulLocal(followed.path.getPlaceMatrix(node.get(MineimatorValue.PATH_OFFSET))).mulLocal(followed.matrix);
         }
 
         return holder.mul(node.rest);
     }
 
     /** The turn with the scales of its parents along its own axes, so a stretched parent does not skew it. */
-    private static Matrix4d resize(MineimatorNode node, Matrix4d around, Vector3d rotation, boolean turned, boolean solved)
+    private static Matrix4d resize(MineimatorNode node, Matrix4d around, Vector3d rotation, Vector3d stretch, boolean turned, boolean solved)
     {
-        Vector3d scale = node.vector(MineimatorValue.SCA_X);
+        Vector3d scale = node.vector(MineimatorValue.SCA_X).mul(stretch);
 
         for (MineimatorNode at = node; at.parent != null && at.timeline.inherits("scale"); at = at.parent)
         {

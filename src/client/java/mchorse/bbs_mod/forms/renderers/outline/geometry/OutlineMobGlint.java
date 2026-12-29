@@ -3,6 +3,8 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.Tesselator;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
+import mchorse.bbs_mod.client.rendering.holes.PlacedFormats;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
@@ -15,14 +17,13 @@ import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 
-import net.minecraft.client.renderer.texture.OverlayTexture;
-
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.vertex.VertexFormat;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
@@ -242,23 +243,19 @@ final class OutlineMobGlint
                         FlatMesh surface = cuboid.surface(face);
                         OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, surface, grow, OutlineMobWalls.isRing(surface, alpha));
                         float uvPerBlock = 16F / Math.max(1, image.width);
-                        float[][] mesh = OutlineMobWalls.sheetMesh(matrix, surface.sheet(), shape.rects(), OutlineMobShells.SLAB, uvPerBlock);
-                        int count = mesh[0].length / 3;
+                        OutlineMobShells.Scope.Mesh mesh = OutlineMobWalls.sheetMesh(matrix, surface.sheet(), shape.rects(), OutlineMobShells.SLAB, uvPerBlock);
 
                         /* Each layer of the sheet is seen from its inside only, as the color is: with culling on, so the glint shows on both sides without the layers
                          * fighting each other */
                         GlStateManager._enableCull();
                         ShaderDrawScope.setShaderTexture(1, white);
-                        draw(program, new OutlineMobShells.Scope.Mesh(mesh[0], mesh[2], mesh[1], new int[count], null, count), r, g, b, flat[3], light);
+                        draw(program, mesh, r, g, b, flat[3], light);
                         GlStateManager._disableCull();
 
                         /* The walls along the boundary (the option of the modifier): they are the large faces of the outline, and the glint covers them too */
                         if (style.walls())
                         {
-                            float[][] walls = OutlineMobWalls.wallMesh(matrix, surface.sheet(), shape.segments(), surface.growZ(grow), uvPerBlock);
-                            int vertices = walls[0].length / 3;
-
-                            draw(program, new OutlineMobShells.Scope.Mesh(walls[0], walls[2], walls[1], new int[vertices], null, vertices), r, g, b, flat[3], light);
+                            draw(program, OutlineMobWalls.wallMesh(matrix, surface.sheet(), shape.segments(), surface.growZ(grow), uvPerBlock), r, g, b, flat[3], light);
                         }
                     }
 
@@ -276,20 +273,22 @@ final class OutlineMobGlint
     static void draw(GlProgram program, OutlineMobShells.Scope.Mesh mesh, float r, float g, float b, float a, int light)
     {
         boolean positionOnly = BBSShaders.isPositionTextureProgram(program);
-        BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, positionOnly ? DefaultVertexFormat.POSITION_TEX : DefaultVertexFormat.ENTITY);
+        ShellHoles holes = Holes.areSupportedBy(program) ? mesh.holes() : null;
+        VertexFormat position = holes == null ? DefaultVertexFormat.POSITION_TEX : PlacedFormats.of(DefaultVertexFormat.POSITION_TEX);
+        BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, positionOnly ? position : DefaultVertexFormat.ENTITY);
 
         for (int i = 0; i < mesh.at(); i++)
         {
             if (positionOnly)
             {
-                builder.addVertex(mesh.drawn()[i * 3], mesh.drawn()[i * 3 + 1], mesh.drawn()[i * 3 + 2]).setUv(mesh.uvs()[i * 2], mesh.uvs()[i * 2 + 1]);
+                builder.addVertex(mesh.drawn()[i * 3], mesh.drawn()[i * 3 + 1], mesh.drawn()[i * 3 + 2]).setUv(mesh.uvs()[i * 2], mesh.uvs()[i * 2 + 1]).setOverlay(ShellHoles.overlayOf(holes, i));
             }
             else
             {
                 builder.addVertex(mesh.drawn()[i * 3], mesh.drawn()[i * 3 + 1], mesh.drawn()[i * 3 + 2])
                     .setColor(r, g, b, a)
                     .setUv(mesh.uvs()[i * 2], mesh.uvs()[i * 2 + 1])
-                    .setOverlay(OverlayTexture.NO_OVERLAY)
+                    .setOverlay(ShellHoles.overlayOf(holes, i))
                     .setLight(light)
                     .setNormal(mesh.normals()[i * 3], mesh.normals()[i * 3 + 1], mesh.normals()[i * 3 + 2]);
             }
@@ -312,7 +311,7 @@ final class OutlineMobGlint
         try
         {
             FramebufferEmission.onProgram(program);
-            ImmediateDraw.draw(built, BBSShaders.pipelineOf(program), program, true);
+            ShellHoles.during(holes, program, () -> ImmediateDraw.draw(built, BBSShaders.pipelineOf(program), program, true));
             FramebufferEmission.afterDraw();
         }
         finally

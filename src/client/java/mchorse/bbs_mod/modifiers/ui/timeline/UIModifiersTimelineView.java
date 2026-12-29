@@ -92,8 +92,10 @@ public class UIModifiersTimelineView extends UIElement
     private ModifierKeyframeMaps lastMaps;
     private ModifierStack lastContextStack;
     private String lastFingerprint = "";
-    /** Rebuild sheets without clearing {@link #lastFingerprint} (avoids {@code resetView} zoom). */
+    /** Rebuild sheets without clearing {@link #lastFingerprint}. */
     private boolean forceSheetRebuild;
+    /** Whether the view was set up. It is once, with the first tracks there are: a host without any does not count. */
+    private boolean viewOpened;
     private double stickyAnimatableTick = Double.NaN;
     private String stickyAnimatableInstanceId = "";
     private boolean skipStickyReselect;
@@ -269,8 +271,6 @@ public class UIModifiersTimelineView extends UIElement
         {
             this.inspectorSync.captureMountedFocus();
         }
-        /* First mount only — do not use an emptied fingerprint (fold used to). */
-        boolean resetView = this.lastForm == null || this.lastFingerprint.isEmpty();
 
         this.lastForm = form;
         this.lastMaps = maps;
@@ -290,9 +290,10 @@ public class UIModifiersTimelineView extends UIElement
             }
         }
 
-        if (resetView && !this.trackModel.isEmpty())
+        if (!this.viewOpened && !this.trackModel.isEmpty())
         {
-            this.keyframeEditor.view.resetView();
+            this.viewOpened = true;
+            this.keyframeEditor.view.openView();
         }
     }
 

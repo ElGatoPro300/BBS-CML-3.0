@@ -156,6 +156,7 @@ public final class ModelFormDrawPipeline
         );
     }
 
+
     public void captureMatrices(ModelInstance model)
     {
         model.captureMatrices(this.bones);
@@ -286,7 +287,7 @@ public final class ModelFormDrawPipeline
 
         if (stencilMap == null && this.form != null && model.model != null)
         {
-            ModelIKDebug.render(newStack, model.model, this.form, "");
+            ModelIKDebug.render(newStack, model.model, this.form);
             ModelPhysicsDebug.render(newStack, model.model, this.form, target == null ? 0 : target.getAge(), "");
         }
 

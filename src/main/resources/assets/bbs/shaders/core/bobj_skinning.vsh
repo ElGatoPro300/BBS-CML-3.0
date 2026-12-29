@@ -6,6 +6,9 @@ in vec4 weights;
 in ivec4 boneIndices;
 
 uniform mat4 bones[BBS_BONE_COUNT];
+#if BBS_TURNS
+uniform mat3 turns[BBS_BONE_COUNT];
+#endif
 
 out vec3 skinnedPosition;
 out vec3 skinnedNormal;
@@ -22,7 +25,11 @@ void main()
         {
             mat4 bone = bones[boneIndices[slot]];
             position += (bone * vec4(bindPosition, 1.0)) * weights[slot];
+#if BBS_TURNS
+            normal += (turns[boneIndices[slot]] * bindNormal) * weights[slot];
+#else
             normal += (mat3(bone) * bindNormal) * weights[slot];
+#endif
             weighted = true;
         }
     }

@@ -1,0 +1,162 @@
+{
+    "face_controls": {
+        "chains": {
+            "pupil_l": {
+                "enabled": true,
+                "target": "controller_look",
+                "mode": "look",
+                "look": {
+                    "slide": true,
+                    "travel": 3.0,
+                    "min_x": -0.25,
+                    "max_x": 1.0,
+                    "min_y": -0.625,
+                    "max_y": 0.625
+                }
+            },
+            "pupil_r": {
+                "enabled": true,
+                "target": "controller_look",
+                "mode": "look",
+                "look": {
+                    "slide": true,
+                    "travel": 3.0,
+                    "min_x": -1.0,
+                    "max_x": 0.25,
+                    "min_y": -0.625,
+                    "max_y": 0.625
+                }
+            }
+        },
+        "drivers": {
+            "eyebrow_l": [
+                {
+                    "control": "controller_face",
+                    "from": "move_y",
+                    "to": "move_y",
+                    "factor": 0.25,
+                    "min": -1.0,
+                    "max": 0.75
+                },
+                {
+                    "control": "controller_face",
+                    "from": "move_x",
+                    "to": "turn_z",
+                    "factor": -3.0,
+                    "min": -12.0,
+                    "max": 12.0
+                }
+            ],
+            "eyebrow_el": [
+                {
+                    "control": "controller_face",
+                    "from": "move_y",
+                    "to": "move_y",
+                    "factor": -0.5,
+                    "min": 0.0,
+                    "max": 2.0
+                }
+            ],
+            "eyelid_lt": [
+                {
+                    "control": "controller_face",
+                    "from": "move_y",
+                    "to": "move_y",
+                    "factor": 0.23625,
+                    "min": -0.945,
+                    "max": 0.0
+                },
+                {
+                    "control": "controller_face",
+                    "from": "move_y",
+                    "to": "scale_y",
+                    "factor": -0.0375,
+                    "min": 0.0,
+                    "max": 0.15
+                }
+            ],
+            "eyelid_lb": [
+                {
+                    "control": "controller_face",
+                    "from": "move_y",
+                    "to": "move_y",
+                    "factor": -0.23625,
+                    "min": 0.0,
+                    "max": 0.945
+                },
+                {
+                    "control": "controller_face",
+                    "from": "move_y",
+                    "to": "scale_y",
+                    "factor": -0.0375,
+                    "min": 0.0,
+                    "max": 0.15
+                }
+            ],
+            "eyebrow_r": [
+                {
+                    "control": "controller_face",
+                    "from": "move_y",
+                    "to": "move_y",
+                    "factor": 0.25,
+                    "min": -1.0,
+                    "max": 0.75
+                },
+                {
+                    "control": "controller_face",
+                    "from": "move_x",
+                    "to": "turn_z",
+                    "factor": 3.0,
+                    "min": -12.0,
+                    "max": 12.0
+                }
+            ],
+            "eyebrow_er": [
+                {
+                    "control": "controller_face",
+                    "from": "move_y",
+                    "to": "move_y",
+                    "factor": -0.5,
+                    "min": 0.0,
+                    "max": 2.0
+                }
+            ],
+            "eyelid_rt": [
+                {
+                    "control": "controller_face",
+                    "from": "move_y",
+                    "to": "move_y",
+                    "factor": 0.23625,
+                    "min": -0.945,
+                    "max": 0.0
+                },
+                {
+                    "control": "controller_face",
+                    "from": "move_y",
+                    "to": "scale_y",
+                    "factor": -0.0375,
+                    "min": 0.0,
+                    "max": 0.15
+                }
+            ],
+            "eyelid_rb": [
+                {
+                    "control": "controller_face",
+                    "from": "move_y",
+                    "to": "move_y",
+                    "factor": -0.23625,
+                    "min": 0.0,
+                    "max": 0.945
+                },
+                {
+                    "control": "controller_face",
+                    "from": "move_y",
+                    "to": "scale_y",
+                    "factor": -0.0375,
+                    "min": 0.0,
+                    "max": 0.15
+                }
+            ]
+        }
+    }
+}

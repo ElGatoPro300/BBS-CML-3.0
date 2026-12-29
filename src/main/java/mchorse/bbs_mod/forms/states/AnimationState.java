@@ -44,16 +44,16 @@ public class AnimationState extends ValueGroup
     public final VariableTracks localVariables = new VariableTracks("local_variables");
 
     /** Where the global tracks come from when the state plays inside a film; {@code null} in the live world (globals read 0). */
-    private Supplier<VariableTracks> filmGlobals;
+    private Supplier<Film> film;
 
     /**
-     * Gives the state the global tracks of the film it plays in (read-only: a state never writes them). The film is not
+     * Gives the state the film it plays in, for its global tracks and its sound (read-only: a state never writes them). The film is not
      * discoverable from the data of a state, so the runtime that plays a state inside a film attaches it; without it the
      * globals read 0 and are noted.
      */
-    public void attachFilm(Supplier<VariableTracks> globals)
+    public void attachFilm(Supplier<Film> film)
     {
-        this.filmGlobals = globals;
+        this.film = film;
     }
 
     @Override
@@ -71,11 +71,11 @@ public class AnimationState extends ValueGroup
         return VariableTracks.persists(value) && ModifierFolders.persists(value) && super.canPersist(value);
     }
 
-    private VariableTracks globalVariables()
+    private Film getFilm()
     {
-        if (this.filmGlobals != null)
+        if (this.film != null)
         {
-            return this.filmGlobals.get();
+            return this.film.get();
         }
 
         Object node = this.getParent();
@@ -84,7 +84,7 @@ public class AnimationState extends ValueGroup
         {
             if (value instanceof Film film)
             {
-                return film.globalVariables;
+                return film;
             }
 
             node = value.getParent();
@@ -107,7 +107,7 @@ public class AnimationState extends ValueGroup
         this.add(this.localVariables.groups);
 
         /* The expressions and rules of the state read its own tracks and, inside a film, the global ones */
-        this.modifierKeyframes.setVariables(new HostVariables(() -> this.localVariables, this::globalVariables)::lookup);
+        this.modifierKeyframes.setVariables(new HostVariables(() -> this.localVariables, this::getFilm)::lookup);
 
         this.add(this.main);
         this.add(this.keybind);

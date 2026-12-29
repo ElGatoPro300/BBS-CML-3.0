@@ -37,6 +37,7 @@ public class UIBlockFormPanel extends UIFormPanel<BlockForm>
     public UIToggle repeatSymmetricZ;
     public UITrackpad repeatSpacing;
     public UIToggle repeatHollow;
+    public UIToggle randomModels;
 
     public UISection colorSection;
     public UISection blockSection;
@@ -75,6 +76,7 @@ public class UIBlockFormPanel extends UIFormPanel<BlockForm>
         this.repeatSymmetricZ = new UIToggle(UIKeys.FORMS_EDITORS_BLOCK_REPEAT_SYM_Z, (t) -> this.form.repeatSymmetricZ.set(t.getValue()));
         this.repeatSpacing = new UITrackpad((v) -> this.form.repeatSpacing.set(v.floatValue())).limit(0, 16).increment(0.1D);
         this.repeatHollow = new UIToggle(UIKeys.FORMS_EDITORS_BLOCK_REPEAT_HOLLOW, (t) -> this.form.repeatHollow.set(t.getValue()));
+        this.randomModels = new UIToggle(UIKeys.FORMS_EDITORS_BLOCK_RANDOM_MODELS, (t) -> this.form.randomModels.set(t.getValue()));
 
         this.colorSection = new UISection(
             UIKeys.FORMS_EDITORS_MODEL_COLORS,
@@ -97,7 +99,8 @@ public class UIBlockFormPanel extends UIFormPanel<BlockForm>
             UI.row(this.repeatSymmetricX, this.repeatSymmetricY, this.repeatSymmetricZ).marginTop(2),
             UI.label(UIKeys.FORMS_EDITORS_BLOCK_REPEAT_SPACING).marginTop(6),
             this.repeatSpacing.marginTop(2),
-            this.repeatHollow.marginTop(6)
+            this.repeatHollow.marginTop(6),
+            this.randomModels.marginTop(6)
         );
         this.optionsSection = new UISection(
             UIKeys.FORMS_EDITORS_STRUCTURE_OPTIONS,
@@ -143,5 +146,6 @@ public class UIBlockFormPanel extends UIFormPanel<BlockForm>
         this.repeatSymmetricZ.setValue(form.repeatSymmetricZ.get());
         this.repeatSpacing.setValue(form.repeatSpacing.get());
         this.repeatHollow.setValue(form.repeatHollow.get());
+        this.randomModels.setValue(form.randomModels.get());
     }
 }

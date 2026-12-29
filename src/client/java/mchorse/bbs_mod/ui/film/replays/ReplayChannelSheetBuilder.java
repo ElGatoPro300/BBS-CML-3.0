@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.adapter.hud.HotbarReplayCapture;
 import mchorse.bbs_mod.api.replays.ReplayTrack;
+import mchorse.bbs_mod.cubic.ik.IKReaches;
 import mchorse.bbs_mod.entity.ActorInvulnerabilityTrack;
 import mchorse.bbs_mod.film.capture.nbt.NbtTrackId;
 import mchorse.bbs_mod.film.replays.MobNbtConversion;
@@ -12,11 +13,15 @@ import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.film.replays.pov.ReplayPov;
+import mchorse.bbs_mod.film.replays.runtime.ActorLinks;
+import mchorse.bbs_mod.film.replays.runtime.PathFollowers;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.IPosedForm;
 import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.forms.utils.FormBone;
 import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -187,7 +192,30 @@ public final class ReplayChannelSheetBuilder
         List<UIKeyframeSheet> formSheets = new ArrayList<>();
 
         ModelMaterialTracks.prepare(replay.form.get());
-        for (String key : FormUtils.collectPropertyPaths(replay.form.get(), (path) -> hasKeys(replay, path)))
+        List<String> paths = FormUtils.collectPropertyPaths(replay.form.get(), (path) -> hasKeys(replay, path));
+        int anchor = paths.indexOf(PathFollowers.ANCHOR);
+
+        if (anchor >= 0 && (hasKeys(replay, PathFollowers.PROGRESS) || PathFollowers.isFollower(replay)))
+        {
+            paths.add(anchor + 1, PathFollowers.PROGRESS);
+        }
+
+        for (ActorLinks.Kind kind : ActorLinks.Kind.values())
+        {
+            if (anchor >= 0 && hasKeys(replay, kind.track))
+            {
+                paths.add(anchor + 1, kind.track);
+            }
+        }
+
+        int ik = paths.indexOf("ik");
+
+        if (ik >= 0 && (hasKeys(replay, IKReaches.TRACK) || hasChains(replay.form.get())))
+        {
+            paths.add(ik + 1, IKReaches.TRACK);
+        }
+
+        for (String key : paths)
         {
             KeyframeChannel property = replay.properties.getOrCreate(replay.form.get(), key);
             String name = StringUtils.fileName(key);
@@ -230,11 +258,15 @@ public final class ReplayChannelSheetBuilder
                     continue;
                 }
 
+                ActorLinks.Kind link = ActorLinks.Kind.of(key);
+                IKey title = link != null ? ReplayLinkActions.getName(link) : key.equals(IKReaches.TRACK) ? UIKeys.FILM_REPLAY_LINK_REACH : null;
                 UIKeyframeSheet sheet = mobAnimation
                     ? new UIKeyframeSheet(property.getId(), UIKeys.MOB_ANIMATION.get(name), UIReplaysEditor.getColor(key), false, property, formProperty)
-                    : new UIKeyframeSheet(UIReplaysEditor.getColor(key), false, property, formProperty);
+                    : title != null
+                        ? new UIKeyframeSheet(property.getId(), title, UIReplaysEditor.getColor(key), false, property, formProperty)
+                        : new UIKeyframeSheet(UIReplaysEditor.getColor(key), false, property, formProperty);
 
-                formSheets.add(sheet.icon(UIReplaysEditor.getIcon(key)));
+                formSheets.add(sheet.icon(link == null ? UIReplaysEditor.getIcon(key) : ReplayLinkActions.getIcon(link)));
             }
         }
 
@@ -256,6 +288,12 @@ public final class ReplayChannelSheetBuilder
         AddonTrackPresentation.decorate(sheets, poseTabs, poseTabMetas);
 
         return new Result(sheets, poseTabs, poseTabMetas);
+    }
+
+    /** Whether a model has something that can reach. */
+    private static boolean hasChains(Form form)
+    {
+        return form instanceof ModelForm model && model.bones.getAll().stream().anyMatch((value) -> value instanceof FormBone bone && bone.hasChain());
     }
 
     /** Whether a track of the form has keys already: the lists of many entries (a Particle group) leave the empty ones out. */

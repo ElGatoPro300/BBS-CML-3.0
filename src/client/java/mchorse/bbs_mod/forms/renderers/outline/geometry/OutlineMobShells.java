@@ -821,7 +821,13 @@ public final class OutlineMobShells
             }
         }
 
-        record Mesh(float[] drawn, float[] uvs, float[] normals, int[] faceOf, float[] inForm, int at)
-        {}
+        /** @param holes what is left out of it when it is drawn, or {@code null} */
+        record Mesh(float[] drawn, float[] uvs, float[] normals, int[] faceOf, float[] inForm, int at, ShellHoles holes)
+        {
+            Mesh(float[] drawn, float[] uvs, float[] normals, int[] faceOf, float[] inForm, int at)
+            {
+                this(drawn, uvs, normals, faceOf, inForm, at, null);
+            }
+        }
     }
 }

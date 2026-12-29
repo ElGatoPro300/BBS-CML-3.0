@@ -51,6 +51,8 @@ public class UIKeyframes extends UIElement
 {
     /** Default width of the names column when no layout setting is available. */
     public static final int LABEL_WIDTH_DEFAULT = 120;
+    /** Pixels a tick has, about, when the view is opened with no range of keyframes to fit. */
+    private static final double OPEN_ZOOM = 3D;
 
     /* Editing states */
 
@@ -89,6 +91,8 @@ public class UIKeyframes extends UIElement
     public final TransformGraphChannels transformChannels = new TransformGraphChannels(this);
     private final UITransformGraphBar transformBar = new UITransformGraphBar(this, this.transformChannels);
 
+    /** Whether the view was opened before it had a size: it is set up once it has one. */
+    private boolean openPending;
     private final Scale xAxis = new Scale(this.graphArea, ScrollDirection.HORIZONTAL);
 
     private final Consumer<Keyframe> callback;
@@ -656,11 +660,55 @@ public class UIKeyframes extends UIElement
 
     public void resetView()
     {
+        this.openPending = false;
         this.currentGraph.resetView();
     }
 
+    /**
+     * Sets up the view when the editor is opened: it fits the keyframes, as {@link #resetView} does. When there is no range of them to fit, it starts at the beginning, or around
+     * the first keyframe when that is further than what is seen, with ticks that can be told apart, and does not go out to the whole duration. It can be called before the editor is laid out.
+     */
+    public void openView()
+    {
+        if (this.area.w <= 0)
+        {
+            this.openPending = true;
+
+            return;
+        }
+
+        this.resetView();
+
+        double shown = this.area.w / OPEN_ZOOM;
+
+        if (this.getKeyframeRange() == null && this.getDuration() > shown)
+        {
+            double first = this.getFirstTick();
+            double start = first > shown ? first - shown / 2D : 0D;
+
+            this.xAxis.viewOffset(start, start + shown, this.area.w, 30);
+        }
+    }
+
+    /** @return the tick of the first keyframe of any track, or 0 without keyframes */
+    private double getFirstTick()
+    {
+        double first = Double.POSITIVE_INFINITY;
+
+        for (UIKeyframeSheet sheet : this.currentGraph.getSheets())
+        {
+            if (!sheet.channel.isEmpty())
+            {
+                first = Math.min(first, sheet.channel.get(0).getTick());
+            }
+        }
+
+        return Double.isInfinite(first) ? 0D : first;
+    }
+
+    /** @return the first and the last tick of the keyframes, or {@code null} when no track has more than one */
     @SuppressWarnings("rawtypes")
-    public void resetViewX()
+    private int[] getKeyframeRange()
     {
         int c = 0;
         int min = Integer.MAX_VALUE;
@@ -681,11 +729,14 @@ public class UIKeyframes extends UIElement
             c = Math.max(c, keyframes.size());
         }
 
-        if (c <= 1)
-        {
-            min = 0;
-            max = this.getDuration();
-        }
+        return c <= 1 ? null : new int[] {min, max};
+    }
+
+    public void resetViewX()
+    {
+        int[] range = this.getKeyframeRange();
+        int min = range == null ? 0 : range[0];
+        int max = range == null ? this.getDuration() : range[1];
 
         if (Math.abs(max - min) > 0.01F)
         {
@@ -762,6 +813,11 @@ public class UIKeyframes extends UIElement
         if (!Operation.equals(minValue, maxValue))
         {
             this.xAxis.view(minValue, maxValue);
+        }
+
+        if (this.openPending)
+        {
+            this.openView();
         }
     }
 

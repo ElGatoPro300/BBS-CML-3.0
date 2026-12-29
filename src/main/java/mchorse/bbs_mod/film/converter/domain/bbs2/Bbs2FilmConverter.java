@@ -4,6 +4,7 @@ import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.converter.domain.fs.FsReplayGroups;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
+import mchorse.bbs_mod.film.converter.domain.tracks.FilmMarkerMigrator;
 import mchorse.bbs_mod.film.converter.domain.tracks.FsFields;
 import mchorse.bbs_mod.film.converter.domain.tracks.ImageSizes;
 
@@ -51,7 +52,7 @@ public final class Bbs2FilmConverter
         }
 
         film.remove(VERSION);
-        FsFields.drop(film, "markers", "", context);
+        FilmMarkerMigrator.migrate(film, "label");
         FsFields.drop(film, "mob_recording_radius", 0F, context);
 
         Bbs2RelativeCoordinates.apply(film);

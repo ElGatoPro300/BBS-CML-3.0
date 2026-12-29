@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.mixin.client.iris;
 
+import mchorse.bbs_mod.client.rendering.holes.HoleSourcePatch;
 import mchorse.bbs_mod.rendering.shadow.ShadowDitherSource;
 
 import net.irisshaders.iris.opengl.GlLooseUniforms;
@@ -37,6 +38,10 @@ public abstract class IrisGlLooseUniformsMixin
         "bbsSurfaceMode",
         "bbsToForm",
         "bbsUseMask",
+        HoleSourcePatch.HOLES,
+        HoleSourcePatch.AMOUNTS,
+        HoleSourcePatch.ENDS,
+        HoleSourcePatch.REST,
         ShadowDitherSource.UNIFORM
     );
 

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.geometry.mesh;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.BiFunction;
 import java.util.function.IntPredicate;
 
 /** A mesh with one of its cuts, before anything is moved: where its points are, how they are lit and where they are on the texture. Zero-UI. */
@@ -22,12 +23,19 @@ final class CutRest
     private List<GeometryCell> cells;
     /** The ones that were asked for last. */
     private CutBlocks blocks;
+    private int[] quads;
     /** All the cells written at rest: only where they are and how they are lit changes from one pose to another. With it, the place and the normal of each corner. */
-    private DeformedMesh whole;
-    private int[] cornerPlaces;
-    private int[] cornerNormals;
+    private Written whole;
     /** Whether it was written before: a limb that bends has another one in each frame, which is not worth it. */
     private boolean written;
+
+    /**
+     * Some cells written at rest.
+     *
+     * @param places  where the place of each corner is, and the same for its normal
+     */
+    private record Written(DeformedMesh mesh, int[] places, int[] normals)
+    {}
 
     /** A mix of two lights is shorter than them. */
     private static void normalize(float[] values, int at)
@@ -101,6 +109,31 @@ final class CutRest
         return this.normals;
     }
 
+    /**
+     * @param count how many quads the faces were made of, two triangles each
+     * @return the first cell of each quad, and the end of the last one
+     */
+    int[] quads(int count)
+    {
+        if (this.quads == null)
+        {
+            this.quads = new int[count + 1];
+
+            /* The cells are in the order of the faces, and those in the one of the quads */
+            for (int cell = 0; cell < this.cut.cellCount(); cell++)
+            {
+                this.quads[this.mesh.faces().get(this.cut.faceOf(cell)).source() / 2 + 1] = cell + 1;
+            }
+
+            for (int quad = 1; quad <= count; quad++)
+            {
+                this.quads[quad] = Math.max(this.quads[quad], this.quads[quad - 1]);
+            }
+        }
+
+        return this.quads;
+    }
+
     /** @param parts the blocks along each edge */
     CutBlocks blocks(int[] parts)
     {
@@ -150,46 +183,32 @@ final class CutRest
      *
      * @param positions three for each place
      * @param normals   three for each normal
-     * @param kept      whether each cell is drawn, or {@code null} for all of them
      */
-    DeformedMesh write(float[] positions, float[] normals, boolean[] kept)
+    DeformedMesh write(float[] positions, float[] normals)
     {
-        if (kept != null || !this.written)
+        if (!this.written)
         {
-            this.written = kept == null;
+            this.written = true;
 
-            return this.writeCells(positions, normals, kept);
+            return this.writeCells(positions, normals);
         }
 
         if (this.whole == null)
         {
-            this.whole = this.writeCells(this.positions, this.normals, null);
-            this.gatherCorners();
+            this.whole = this.gatherCorners(this.writeCells(this.positions, this.normals));
         }
 
-        return this.whole.at(pick(positions, this.cornerPlaces), pick(normals, this.cornerNormals));
+        return this.whole.mesh().at(pick(positions, this.whole.places()), pick(normals, this.whole.normals()));
     }
 
-    /** @return the same mesh with nothing left out, which says what would be */
-    DeformedMesh writeWhole(float[] positions, float[] normals, boolean[] kept)
-    {
-        DeformedMesh mesh = this.write(positions, normals, null);
-        boolean[] drawn = new boolean[mesh.sources().length];
-
-        for (int cell = 0, triangle = 0; cell < this.cut.cellCount(); cell++)
-        {
-            for (int second = 1; second + 1 < this.cut.pointsOf(cell).length; second++)
-            {
-                drawn[triangle] = kept[cell];
-                triangle += 1;
-            }
-        }
-
-        return mesh.drawn(drawn);
-    }
-
-    /** @return only where the triangles of some faces were and are, with nothing left out, or {@code null} for none */
-    DeformedMesh writeFaces(float[] positions, boolean[] kept, IntPredicate faces)
+    /**
+     * Writes only some faces, for what is stuck to them.
+     *
+     * @param positions as in {@link #write}
+     * @param blocks    gives the ones of some of all its triangles, which are told by where they are on the faces and which ones they are
+     * @return {@code null} for none
+     */
+    GeometrySurface.Faces writeFaces(float[] positions, IntPredicate faces, BiFunction<CutPlaces, int[], FaceBlocks> blocks)
     {
         int count = 0;
 
@@ -201,19 +220,20 @@ final class CutRest
         float[] moved = new float[count * 9];
         float[] rest = new float[count * 9];
         int[] sources = new int[count];
-        boolean[] drawn = new boolean[count];
+        int[] triangles = new int[count];
+        int all = 0;
         int triangle = 0;
 
         for (int cell = 0; cell < this.cut.cellCount() && triangle < count; cell++)
         {
-            int face = this.cut.faceOf(cell);
+            int[] corners = this.cut.pointsOf(cell);
 
-            if (!faces.test(face))
+            if (!faces.test(this.cut.faceOf(cell)))
             {
+                all += Math.max(0, corners.length - 2);
+
                 continue;
             }
-
-            int[] corners = this.cut.pointsOf(cell);
 
             for (int second = 1; second + 1 < corners.length; second++)
             {
@@ -225,21 +245,21 @@ final class CutRest
                     System.arraycopy(this.positions, place, rest, triangle * 9 + i * 3, 3);
                 }
 
-                sources[triangle] = face;
-                drawn[triangle] = kept == null || kept[cell];
+                sources[triangle] = this.cut.faceOf(cell);
+                triangles[triangle] = all;
                 triangle += 1;
+                all += 1;
             }
         }
 
-        return count == 0 ? null : DeformedMesh.surface(moved, rest, sources, drawn);
+        return count == 0 ? null : new GeometrySurface.Faces(rest, moved, sources, blocks.apply(this.cut.triangles(), triangles));
     }
 
-    private void gatherCorners()
+    private Written gatherCorners(DeformedMesh mesh)
     {
         int count = 0;
-
-        this.cornerPlaces = new int[this.whole.corners()];
-        this.cornerNormals = new int[this.whole.corners()];
+        int[] places = new int[mesh.corners()];
+        int[] normals = new int[mesh.corners()];
 
         for (int cell = 0; cell < this.cut.cellCount(); cell++)
         {
@@ -251,15 +271,17 @@ final class CutRest
                 {
                     int point = corners[i == 0 ? 0 : second + i - 1];
 
-                    this.cornerPlaces[count] = this.cut.placeOf(point) * 3;
-                    this.cornerNormals[count] = this.cut.normalOf(point) * 3;
+                    places[count] = this.cut.placeOf(point) * 3;
+                    normals[count] = this.cut.normalOf(point) * 3;
                     count += 1;
                 }
             }
         }
+
+        return new Written(mesh, places, normals);
     }
 
-    private DeformedMesh writeCells(float[] positions, float[] normals, boolean[] kept)
+    private DeformedMesh writeCells(float[] positions, float[] normals)
     {
         DeformedMesh.Writer writer = new DeformedMesh.Writer(this.mesh.pieces(), this.cut.cellCount() * 2);
         float[] middle = new float[2];
@@ -267,11 +289,6 @@ final class CutRest
 
         for (int cell = 0; cell < this.cut.cellCount(); cell++)
         {
-            if (kept != null && !kept[cell])
-            {
-                continue;
-            }
-
             int index = this.cut.faceOf(cell);
             GeometryFace face = this.mesh.faces().get(index);
             int[] corners = this.cut.pointsOf(cell);
@@ -295,23 +312,17 @@ final class CutRest
             }
         }
 
-        return writer.finish();
+        return writer.finish(this.cut.triangles());
     }
 
-    /** Writes the cells as they are, with the last corner twice in the ones that have three. */
-    void writeQuads(float[] positions, float[] normals, boolean[] kept, QuadSink sink)
-    {
-        this.writeQuads(positions, normals, kept, 0, this.cut.cellCount(), sink);
-    }
-
-    /** The same with only some cells, from one to another that is not written. */
-    void writeQuads(float[] positions, float[] normals, boolean[] kept, int first, int end, QuadSink sink)
+    /** Writes some cells as they are, from one to another that is not written, with the last corner twice in the ones that have three. */
+    void writeQuads(float[] positions, float[] normals, int first, int end, QuadSink sink)
     {
         for (int cell = first; cell < end; cell++)
         {
             int[] corners = this.cut.pointsOf(cell);
 
-            if (corners.length < 3 || kept != null && !kept[cell])
+            if (corners.length < 3)
             {
                 continue;
             }

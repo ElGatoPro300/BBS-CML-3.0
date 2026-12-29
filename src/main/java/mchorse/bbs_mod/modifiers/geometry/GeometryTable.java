@@ -7,6 +7,7 @@ import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 /**
  * What the geometry modifiers of a form ask for in one frame, in stack order. None replaces another: the ones that reach the same bone add up (see
@@ -41,6 +42,16 @@ public final class GeometryTable
     public List<Entry> entries()
     {
         return Collections.unmodifiableList(this.entries);
+    }
+
+    /** @return the same with only what some modifiers ask for: this one when it is everything, and {@code null} for nothing */
+    public GeometryTable only(Set<String> modifiers)
+    {
+        GeometryTable only = new GeometryTable();
+
+        this.entries.stream().filter((entry) -> modifiers.contains(entry.modifier())).forEach(only.entries::add);
+
+        return only.isEmpty() ? null : only.entries.size() == this.entries.size() ? this : only;
     }
 
     public boolean isEmpty()

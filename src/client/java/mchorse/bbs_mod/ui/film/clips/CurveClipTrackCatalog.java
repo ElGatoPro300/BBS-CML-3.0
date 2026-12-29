@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.film.clips;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.clips.misc.CurveClip;
+import mchorse.bbs_mod.camera.clips.misc.SkyCurves;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -158,6 +159,11 @@ public final class CurveClipTrackCatalog
         return KeyframeTrackCatalog.subcategoryTone(subcategory.category.color, subcategory.order);
     }
 
+    public static IKey getSkyTitle(String id)
+    {
+        return L10n.lang("bbs.ui.camera.panels.curves." + id);
+    }
+
     public static IKey getTrackTitle(String channelId, Context context)
     {
         if (channelId == null)
@@ -182,6 +188,11 @@ public final class CurveClipTrackCatalog
         if (builtin != null)
         {
             return builtin;
+        }
+
+        if (SkyCurves.isSky(channelId))
+        {
+            return getSkyTitle(channelId);
         }
 
         String optionId = ShaderCurveCatalog.stripShaderPrefix(channelId);

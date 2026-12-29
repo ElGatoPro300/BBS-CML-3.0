@@ -1,14 +1,9 @@
 package mchorse.bbs_mod.modifiers.formula;
 
-import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.modifiers.effects.IChannelModifier;
-import mchorse.bbs_mod.modifiers.effects.IPoseModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
-import mchorse.bbs_mod.modifiers.effects.PoseTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver.StringBlend;
 import mchorse.bbs_mod.modifiers.math.ModifierFormula;
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierFormulaRuntime;
 
@@ -23,7 +18,7 @@ import java.util.List;
  * <p>The evaluation cache (the builder with the visible variables, the compiled formulas) is a {@link ModifierFormulaRuntime} owned
  * by the modifier instance: not saved, not thread-safe, used by the host that evaluates it.</p>
  */
-public abstract class FormulaModifier extends Modifier implements IPoseModifier, IChannelModifier
+public abstract class FormulaModifier extends AxisModifier
 {
     public static final String FORMULA = "formula";
 
@@ -36,35 +31,7 @@ public abstract class FormulaModifier extends Modifier implements IPoseModifier,
     {
         this.formula = new ValueFormula(FORMULA, defaultFormula);
 
-        this.componentMask.setSelected(ModifierTransformComponent.SHAKE_DEFAULT_IDS);
         this.add(this.formula);
-    }
-
-    /** What the modifier does with the value of its formula: Math adds it, Replace mixes the base toward it. */
-    public abstract FormulaPoseApplier.Operation operation();
-
-    @Override
-    public void applyPose(PoseTarget target, ModifierEnv env)
-    {
-        FormulaPoseApplier.apply(this, this.operation(), target, env);
-    }
-
-    @Override
-    public void overlayFormProperties(Form form, ModifierEnv env)
-    {
-        FormulaBindingApplier.applyProperties(this, this.operation(), form, env);
-    }
-
-    @Override
-    public double applyReplayTrack(String trackId, double value, ModifierEnv env)
-    {
-        return FormulaChannelApplier.applyReplayTrack(this, trackId, value, env);
-    }
-
-    @Override
-    public double applyClipTrack(String clipUid, String trackId, double value, ModifierEnv env)
-    {
-        return FormulaChannelApplier.applyClipTrack(this, clipUid, trackId, value, env);
     }
 
     public ModifierFormulaRuntime runtime()
@@ -116,6 +83,7 @@ public abstract class FormulaModifier extends Modifier implements IPoseModifier,
      * of that tick and of the instance loaded into the runtime, and the change between the two keys. Call it once per target and ask
      * the result for as many axes and base values as needed.
      */
+    @Override
     public FormulaEvaluation evaluation(ModifierEnv env)
     {
         /* A walk that did not prepare the host (the form editor) still knows the built-ins and var.value */

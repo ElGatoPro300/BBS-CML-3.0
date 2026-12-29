@@ -89,8 +89,8 @@ public class UIEnvelope extends UIElement
         this.editKeyframes = new UIButton(UIKeys.CAMERA_PANELS_EDIT_KEYFRAMES, (b) ->
         {
             this.panel.editor.embedView(this.channel);
-            this.channel.view.resetView();
             this.channel.view.editSheet(this.channel.view.getGraph().getSheets().get(0));
+            this.channel.view.openView();
             this.channel.view.getGraph().clearSelection();
         });
         this.channel = UIClip.inspect(new UIKeyframeEditor((consumer) -> new UIFilmKeyframes(this.panel.editor, consumer)), this.panel.editor);
@@ -144,7 +144,7 @@ public class UIEnvelope extends UIElement
 
     public void initiate()
     {
-        this.channel.view.resetView();
+        this.channel.view.openView();
 
         TimeUtilsClient.configure(this.fadeIn, 0);
         TimeUtilsClient.configure(this.fadeOut, 0);

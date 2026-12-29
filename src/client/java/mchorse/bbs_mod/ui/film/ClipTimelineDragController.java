@@ -2,6 +2,8 @@ package mchorse.bbs_mod.ui.film;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.clips.misc.AudioClip;
+import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.markers.FilmMarker;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
@@ -133,6 +135,16 @@ public class ClipTimelineDragController
         {
             this.snappingPoints.add(otherClip.tick.get());
             this.snappingPoints.add(otherClip.tick.get() + otherClip.duration.get());
+        }
+
+        Film film = this.host.getDelegate().getFilm();
+
+        if (film != null)
+        {
+            for (FilmMarker marker : film.markers.getList())
+            {
+                this.snappingPoints.add(marker.tick.get());
+            }
         }
 
         this.initialX = mouseX;

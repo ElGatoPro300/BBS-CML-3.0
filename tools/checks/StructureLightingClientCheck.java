@@ -2,33 +2,33 @@ import mchorse.bbs_mod.api.BBSAddonMod;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.renderers.StructureFormRenderer;
 import mchorse.bbs_mod.forms.structure.BakedStructure;
+import mchorse.bbs_mod.forms.structure.StructureBaker;
 import mchorse.bbs_mod.forms.structure.StructureFilter;
 import mchorse.bbs_mod.forms.structure.StructureGpuBuffer;
 import mchorse.bbs_mod.forms.structure.StructureManager;
 import mchorse.bbs_mod.forms.structure.StructureRenderData;
 import mchorse.bbs_mod.forms.structure.StructureRenderWorld;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.modifiers.runtime.ModifierFrameClock;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.resource.DataConfiguration;
-import net.minecraft.resource.featuretoggle.FeatureFlags;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3i;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.GameMode;
-import net.minecraft.world.gen.GeneratorOptions;
-import net.minecraft.world.gen.WorldPresets;
-import net.minecraft.world.level.LevelInfo;
-import net.minecraft.world.rule.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -93,14 +93,19 @@ public final class StructureLightingClientCheck implements BBSAddonMod
         return "[count=" + count + ",sum=" + total + ",min=" + minimum + ",max=" + maximum + "]";
     }
 
+    private List<?> sheets() throws Exception
+    {
+        return (List<?>) field(field(this.gpu, "sheets"), "sheets");
+    }
+
     private void check() throws Exception
     {
         if (this.data == null)
         {
             Map<BlockPos, BlockState> blocks = new LinkedHashMap<>();
-            blocks.put(new BlockPos(0, 0, 0), Blocks.STONE.getDefaultState());
-            blocks.put(new BlockPos(1, 0, 0), Blocks.OAK_LEAVES.getDefaultState());
-            blocks.put(new BlockPos(0, 1, 0), Blocks.OAK_LEAVES.getDefaultState());
+            blocks.put(new BlockPos(0, 0, 0), Blocks.STONE.defaultBlockState());
+            blocks.put(new BlockPos(1, 0, 0), Blocks.OAK_LEAVES.defaultBlockState());
+            blocks.put(new BlockPos(0, 1, 0), Blocks.OAK_LEAVES.defaultBlockState());
             this.data = StructureRenderData.create(StructureManager.nextPreviewId(),
                 new Vec3i(2, 2, 1), blocks, Map.of());
             StructureManager.setPreview(this.data);
@@ -122,21 +127,24 @@ public final class StructureLightingClientCheck implements BBSAddonMod
         BakedStructure rebuilt = (BakedStructure) field(this.renderer, "baked");
         this.bakeWorld = (StructureRenderWorld) field(this.renderer, "bakeWorld");
         require(rebuilt != this.cached && rebuilt.isValidFor(this.bakeWorld), "Live structure did not rebuild its lighting");
-        require(field(this.gpu, "cachedBaked") == null && ((List<?>) field(this.gpu, "layers")).isEmpty(),
+        require(field(this.gpu, "baked") == null && this.sheets().isEmpty(),
             "GPU buffers from the previous shading mode survived the rebuild");
-        BakedStructure fresh = BakedStructure.bake(this.data, this.bakeWorld, false);
+        BakedStructure fresh = StructureBaker.bake(this.data, this.bakeWorld, false);
         require(colors(rebuilt).equals(colors(fresh)), "Rebuilt lighting differs from a fresh bake in the current mode");
         if (this.phase == 2)
         {
             require(!colors(this.cached).equals(colors(rebuilt)), "Fixture did not reproduce the shader/vanilla shading difference");
         }
-        Method upload = this.gpu.getClass().getDeclaredMethod("ensureUploaded", BakedStructure.class, int.class);
-        upload.setAccessible(true);
-        require((Boolean) upload.invoke(this.gpu, rebuilt, LightmapTextureManager.MAX_LIGHT_COORDINATE),
-            "Rebuilt structure could not upload its GPU buffers");
-        require(field(this.gpu, "cachedBaked") == rebuilt, "GPU cache retained the old mesh");
+        Method sheetOf = this.gpu.getClass().getDeclaredMethod("sheetOf", BakedStructure.class, int.class);
+        sheetOf.setAccessible(true);
+        require(sheetOf.invoke(this.gpu, rebuilt, LightTexture.FULL_BRIGHT) == null, "A light was uploaded in the first frame it was asked for");
+        /* A sheet is uploaded in the second frame its light is asked for */
+        ModifierFrameClock.advance();
+        Object sheet = sheetOf.invoke(this.gpu, rebuilt, LightTexture.FULL_BRIGHT);
+        require(sheet != null, "Rebuilt structure could not upload its GPU buffers");
+        require(field(this.gpu, "baked") == rebuilt && this.sheets().size() == 1, "GPU cache retained the old mesh");
         ensureBaked.invoke(this.renderer, StructureFilter.NONE);
-        require(field(this.renderer, "baked") == rebuilt && field(this.gpu, "cachedBaked") == rebuilt,
+        require(field(this.renderer, "baked") == rebuilt && sheetOf.invoke(this.gpu, rebuilt, LightTexture.FULL_BRIGHT) == sheet,
             "Unchanged structures rebuild every frame");
         this.cached = rebuilt;
         System.out.println("PASS: structure shading, GPU cache replacement and stable reuse; phase=" + this.phase
@@ -148,14 +156,14 @@ public final class StructureLightingClientCheck implements BBSAddonMod
     {
         ClientTickEvents.END_CLIENT_TICK.register(client ->
         {
-            if (!this.started && client.getOverlay() == null)
+            if (!this.started && client.gui.overlay() == null)
             {
-                require(client.runDirectory.getName().equals("structure-lighting-run"), "Use a disposable structure-lighting-run directory");
+                require(client.gameDirectory.getName().equals("structure-lighting-run"), "Use a disposable structure-lighting-run directory");
                 this.started = true;
-                client.createIntegratedServerLoader().createAndStart("structure-lighting-" + System.currentTimeMillis(),
-                    new LevelInfo("Structure lighting", GameMode.CREATIVE, false, Difficulty.PEACEFUL, true,
-                        new GameRules(FeatureFlags.DEFAULT_ENABLED_FEATURES), DataConfiguration.SAFE_MODE),
-                    new GeneratorOptions(1L, false, false), WorldPresets::createDemoOptions, client.currentScreen);
+                client.createWorldOpenFlows().createFreshLevel("structure-lighting-" + System.currentTimeMillis(),
+                    new LevelSettings("Structure lighting", GameType.CREATIVE, new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true,
+                        WorldDataConfiguration.DEFAULT),
+                    new WorldOptions(1L, false, false), WorldPresets::createNormalWorldDimensions, client.gui.screen());
             }
             else if (this.phase == 1 || this.phase == 3)
             {
@@ -176,10 +184,10 @@ public final class StructureLightingClientCheck implements BBSAddonMod
                     this.gpu.delete();
                 }
                 StructureManager.setPreview(null);
-                client.scheduleStop();
+                client.stop();
             }
         });
-        WorldRenderEvents.AFTER_ENTITIES.register(context ->
+        LevelRenderEvents.AFTER_SOLID_FEATURES.register(context ->
         {
             if (++this.frames < 90 || this.phase == 1 || this.phase == 3 || this.phase == 5 || this.phase == 7)
             {

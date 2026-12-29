@@ -17,6 +17,12 @@ public record MotionSettings(float window, MotionFrame frame, float cutDistance,
     /** A shorter vector (blocks) says nothing. */
     private static final float NOTHING = 1.0E-4F;
 
+    /** The same with another tolerance. */
+    public MotionSettings withTolerance(MotionTolerance tolerance)
+    {
+        return new MotionSettings(this.window, this.frame, this.cutDistance, tolerance, this.manual, this.manualWorld);
+    }
+
     /** How far back the past is needed: nothing with a direction by hand. */
     public float reach()
     {

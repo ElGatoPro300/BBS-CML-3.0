@@ -144,7 +144,7 @@ public final class OutlineBobjHull
 
                 if (count > 0)
                 {
-                    this.drawRun(program, shell, stack, images, runImage, r, g, b, runAlpha, light, overlay, first, count);
+                    this.drawRun(program, shell, shells.holes(), stack, images, runImage, r, g, b, runAlpha, light, overlay, first, count);
                 }
 
                 first = part.first();
@@ -155,7 +155,7 @@ public final class OutlineBobjHull
 
             if (count > 0)
             {
-                this.drawRun(program, shell, stack, images, runImage, r, g, b, runAlpha, light, overlay, first, count);
+                this.drawRun(program, shell, shells.holes(), stack, images, runImage, r, g, b, runAlpha, light, overlay, first, count);
             }
         }
         finally
@@ -178,14 +178,21 @@ public final class OutlineBobjHull
         }
     }
 
-    private void drawRun(GlProgram program, OutlineBobjShells.Shell shell, PoseStack stack, OutlineHullImages images, Link image, float r, float g, float b, float alpha, int light, int overlay, int first, int count)
+    private void drawRun(GlProgram program, OutlineBobjShells.Shell shell, OutlineHullHoles holes, PoseStack stack, OutlineHullImages images, Link image, float r, float g, float b, float alpha, int light, int overlay, int first, int count)
     {
         if (images != null)
         {
             images.bind(image);
         }
 
-        ModelVAORenderer.renderRange(program, shell.vao, stack, r, g, b, alpha, light, overlay, first, count);
+        if (holes == null)
+        {
+            ModelVAORenderer.renderRange(program, shell.vao, stack, r, g, b, alpha, light, overlay, first, count);
+
+            return;
+        }
+
+        holes.draw(shell.vao, first, count, (from, size) -> ModelVAORenderer.renderRange(program, shell.vao, stack, r, g, b, alpha, light, overlay, from, size));
     }
 
     /** The hull in the pose the model has now, made again when it changed. */
@@ -196,7 +203,7 @@ public final class OutlineBobjHull
             OutlineHullSource.Posed posed = this.source.pose();
 
             this.drawn = posed.cuts() == null ? this.whole : this.cut(posed.cuts());
-            this.drawn.pose(posed.positions(), posed.normals(), posed.kept());
+            this.drawn.pose(posed.positions(), posed.normals(), posed.holes(), posed.counts());
         }
 
         return this.drawn;
