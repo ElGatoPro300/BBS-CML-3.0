@@ -45,6 +45,17 @@ public final class McpArguments
         return strings;
     }
 
+    /** @return an argument that takes any data and that here has to be an object */
+    public static JsonObject getObject(JsonObject arguments, String name)
+    {
+        if (arguments.get(name) instanceof JsonObject object)
+        {
+            return object;
+        }
+
+        throw new McpToolException(name + " has to be an object");
+    }
+
     private McpArguments()
     {}
 }

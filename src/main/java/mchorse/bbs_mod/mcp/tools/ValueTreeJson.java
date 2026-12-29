@@ -112,7 +112,8 @@ public final class ValueTreeJson
         return object;
     }
 
-    private static JsonObject limit(JsonObject object)
+    /** @return the same object, when it is not longer than what a model can take */
+    public static JsonObject limit(JsonObject object)
     {
         int length = object.toString().length();
 

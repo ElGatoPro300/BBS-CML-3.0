@@ -3,7 +3,7 @@ package mchorse.bbs_mod.api.client.editor;
 import mchorse.bbs_mod.api.Experimental;
 
 /**
- * The film editor refused a request and changed nothing. The message is technical and in English: an addon that shows
+ * An editor refused a request and changed nothing. The message is technical and in English: an addon that shows
  * it to a player must translate the {@link Reason} instead.
  */
 @Experimental

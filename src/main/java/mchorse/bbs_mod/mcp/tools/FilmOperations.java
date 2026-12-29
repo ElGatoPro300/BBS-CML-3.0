@@ -14,10 +14,8 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonPrimitive;
 
 import java.util.List;
-import java.util.Map;
 
 /** Makes in a film the changes that a client describes. They go in order, and each one sees what the ones before did. */
 public final class FilmOperations
@@ -174,7 +172,7 @@ public final class FilmOperations
         BaseType now = FilmEdits.set(film, path, DataJson.toData(written, current));
         JsonElement value = now == null ? null : DataJson.toJson(now);
 
-        if (value == null || !contains(value, written))
+        if (value == null || !DataPatch.isApplied(value, written))
         {
             result.addProperty("warning", "The value did not take the data as it was given");
 
@@ -293,59 +291,6 @@ public final class FilmOperations
         }
 
         return McpArguments.getInt(operation, name, 0);
-    }
-
-    /** @return whether a value is what was written, which for a group can be only some of its keys */
-    private static boolean contains(JsonElement value, JsonElement written)
-    {
-        if (written instanceof JsonObject object)
-        {
-            for (Map.Entry<String, JsonElement> entry : object.entrySet())
-            {
-                if (!(value instanceof JsonObject now) || !now.has(entry.getKey()) || !contains(now.get(entry.getKey()), entry.getValue()))
-                {
-                    return false;
-                }
-            }
-
-            return true;
-        }
-
-        if (written instanceof JsonArray array)
-        {
-            if (!(value instanceof JsonArray now) || now.size() != array.size())
-            {
-                return false;
-            }
-
-            for (int i = 0; i < array.size(); i++)
-            {
-                if (!contains(now.get(i), array.get(i)))
-                {
-                    return false;
-                }
-            }
-
-            return true;
-        }
-
-        if (value instanceof JsonPrimitive a && written instanceof JsonPrimitive b)
-        {
-            return toComparable(a).equals(toComparable(b));
-        }
-
-        return value.equals(written);
-    }
-
-    /** Numbers as the least precise type that keeps them, and booleans as the numbers they are saved as */
-    private static Object toComparable(JsonPrimitive primitive)
-    {
-        if (primitive.isBoolean())
-        {
-            return primitive.getAsBoolean() ? 1F : 0F;
-        }
-
-        return primitive.isNumber() ? (Object) primitive.getAsFloat() : primitive.getAsString();
     }
 
     private FilmOperations()

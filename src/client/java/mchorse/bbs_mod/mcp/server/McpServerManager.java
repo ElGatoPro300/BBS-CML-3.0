@@ -9,12 +9,15 @@ import mchorse.bbs_mod.mcp.security.McpRateLimit;
 import mchorse.bbs_mod.mcp.security.McpRequestGuard;
 import mchorse.bbs_mod.mcp.security.McpToken;
 import mchorse.bbs_mod.mcp.tools.CatalogTools;
+import mchorse.bbs_mod.mcp.tools.DocumentTools;
 import mchorse.bbs_mod.mcp.tools.FilmEditTools;
 import mchorse.bbs_mod.mcp.tools.FilmReadTools;
+import mchorse.bbs_mod.mcp.tools.FormTools;
 import mchorse.bbs_mod.mcp.tools.McpActivity;
 import mchorse.bbs_mod.mcp.tools.McpPermission;
 import mchorse.bbs_mod.mcp.tools.McpToolRegistry;
 import mchorse.bbs_mod.mcp.tools.McpToolRunner;
+import mchorse.bbs_mod.mcp.tools.ModelBlockTools;
 import mchorse.bbs_mod.mcp.tools.StatusTools;
 
 import net.fabricmc.loader.api.FabricLoader;
@@ -70,6 +73,9 @@ public final class McpServerManager
         CatalogTools.register(this.registry);
         FilmReadTools.register(this.registry);
         FilmEditTools.register(this.registry);
+        FormTools.register(this.registry);
+        ModelBlockTools.register(this.registry);
+        DocumentTools.register(this.registry);
 
         this.apply();
     }
