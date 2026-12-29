@@ -11,8 +11,9 @@ import org.joml.Vector3f;
  */
 final class BendCorner
 {
-    /** How far the corner may reach for each pixel of thickness. More closed than this it is cut flat instead of growing a point. */
-    private static final float MAX_OUTER = 1.2F;
+    /** How far from the joint the outer side of a right angle reaches, for each pixel of thickness. More closed, it goes back to 1 as in Mine-imator. */
+    private static final float RIGHT_ANGLE = (float) Math.sqrt(2D);
+    /** How far along the limb the inner side is cut for each pixel of thickness, at most. */
     private static final float MAX_INNER = 1.75F;
     /** The part of the size of the joint whose texture stretches over the outer side of the corner. */
     private static final float STRETCH = 0.25F;
@@ -25,6 +26,7 @@ final class BendCorner
     private final Vector3f across = new Vector3f();
     private final Quaternionf fold = new Quaternionf();
     private final float twist;
+    /** How far from the joint the corner is on the outer side, for each pixel of thickness. */
     private final float outer;
     private final float inner;
     /** The plane between the halves, seen from the side: its direction in {@link #along} and {@link #across}. */
@@ -74,7 +76,7 @@ final class BendCorner
                 this.across.set(this.along).mul(cos).sub(turned).normalize();
             }
 
-            this.outer = Math.min(slope, MAX_OUTER);
+            this.outer = getOuter(half);
             this.inner = Math.min(slope, MAX_INNER);
             this.planeAlong = (float) -Math.sin(half);
             this.planeAcross = (float) -Math.cos(half);
@@ -84,6 +86,21 @@ final class BendCorner
             this.outer = 0F;
             this.inner = 0F;
         }
+    }
+
+    /** @param half half of the angle of the fold, in radians */
+    private static float getOuter(double half)
+    {
+        double open = 2D - half * 4D / Math.PI;
+
+        if (open >= 1D)
+        {
+            return (float) (1D / Math.cos(half));
+        }
+
+        open = Math.max(0D, open);
+
+        return 1F + (RIGHT_ANGLE - 1F) * (float) (open * open * open);
     }
 
     /** The turn of the half a position is in, with the twist it has there. */
@@ -114,13 +131,15 @@ final class BendCorner
         }
 
         float side = point.dot(this.across);
-        float shift = -side * (side < 0F ? this.inner : this.outer);
+        boolean inside = side < 0F;
+        float shift = inside ? -side * this.inner : 0F;
         /* Where the end of the half meets the plane. Sliding gets there, unless the corner is cut flat: then it is pushed across too */
-        float reach = side * this.planeAcross - shift * this.planeAlong;
+        float reach = inside ? side * this.planeAcross - shift * this.planeAlong : -side * this.outer;
         float end = -reach * this.planeAlong;
-        float push = (reach * this.planeAcross - side) * Math.max(0F, 1F - distance / Math.max(this.size / 2F, Math.abs(shift)));
+        float stretched = Math.max(0F, 1F - distance / (this.size * STRETCH));
+        float push = (reach * this.planeAcross - side) * (inside ? Math.max(0F, 1F - distance / Math.max(this.size / 2F, shift)) : stretched);
         /* On the inner side the plane only cuts; on the outer one the last bit of the half stretches to it */
-        float slid = end > 0F ? Math.max(distance, end) : distance + end * Math.max(0F, 1F - distance / (this.size * STRETCH));
+        float slid = end > 0F ? Math.max(distance, end) : distance + end * stretched;
 
         point.fma(position > 0F ? slid - distance : distance - slid, this.along).fma(push, this.across);
 

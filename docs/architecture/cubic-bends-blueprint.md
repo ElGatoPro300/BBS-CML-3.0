@@ -307,7 +307,8 @@ Known limits: the IK does not count a bend inside its chain (section 13), except
 - The texture only changes at the corner: cut on the inner side, stretched over a quarter of `size` on the outer one.
 - On the inner side the UV of a cut point moves along with it (`BendDeformer.getCut`), inside the UV of its own face, so the pixels
   are cut by the plane and not squeezed against it. A bent limb therefore has its own UV, which `BendMesh.deform` fills.
-- More closed than about 100 degrees, the corner is cut flat instead of growing a point. More closed than about 120 the halves go
+- Past 90 degrees the outer corner goes back in, down to the thickness of the limb at 180, by the same curve as the one of Mine-imator,
+  and only the last pixel of the outer side reaches it (`BendCorner.getOuter`). More closed than about 120 the halves go
   into each other, and their sides can flicker where they cross.
 - A twist around the limb is still spread over `size`. Without it a sharp joint does not use the size, and its field is disabled.
 - The points at one position no longer move as one piece: `BendDeformer.getMatrix` is then only the turn of a half, for normals
