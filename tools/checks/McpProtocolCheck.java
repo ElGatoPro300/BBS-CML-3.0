@@ -330,7 +330,7 @@ public final class McpProtocolCheck
             asked += 1;
 
             return accepts;
-        }));
+        }, (tool, result) -> {}));
     }
 
     private static McpResponse send(McpDispatcher dispatcher, String version, String method, String params)

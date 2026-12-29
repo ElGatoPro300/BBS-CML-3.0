@@ -9,7 +9,9 @@ import mchorse.bbs_mod.mcp.security.McpRateLimit;
 import mchorse.bbs_mod.mcp.security.McpRequestGuard;
 import mchorse.bbs_mod.mcp.security.McpToken;
 import mchorse.bbs_mod.mcp.tools.CatalogTools;
+import mchorse.bbs_mod.mcp.tools.FilmEditTools;
 import mchorse.bbs_mod.mcp.tools.FilmReadTools;
+import mchorse.bbs_mod.mcp.tools.McpActivity;
 import mchorse.bbs_mod.mcp.tools.McpPermission;
 import mchorse.bbs_mod.mcp.tools.McpToolRegistry;
 import mchorse.bbs_mod.mcp.tools.McpToolRunner;
@@ -48,6 +50,8 @@ public final class McpServerManager
 
     private final FrameWaiter frames = new FrameWaiter();
     private final McpToolRegistry registry = new McpToolRegistry();
+    private final McpActivity activity = new McpActivity(System::currentTimeMillis);
+    private final McpConfirmationPrompt confirmation = new McpConfirmationPrompt();
 
     private McpHttpServer server;
     private McpToken token;
@@ -65,6 +69,7 @@ public final class McpServerManager
         StatusTools.register(this.registry, this::createAccess, this.frames);
         CatalogTools.register(this.registry);
         FilmReadTools.register(this.registry);
+        FilmEditTools.register(this.registry);
 
         this.apply();
     }
@@ -95,6 +100,11 @@ public final class McpServerManager
     public State getState()
     {
         return this.state;
+    }
+
+    public McpActivity getActivity()
+    {
+        return this.activity;
     }
 
     public String getUrl()
@@ -178,7 +188,7 @@ public final class McpServerManager
         try
         {
             McpToolRunner runner = new McpToolRunner(this.registry, this::createAccess,
-                new McpRateLimit(CALLS_PER_SECOND, System::nanoTime), (tool, arguments) -> false);
+                new McpRateLimit(CALLS_PER_SECOND, System::nanoTime), this.confirmation, this.activity::add);
             McpServerInfo info = new McpServerInfo(BBSMod.MOD_ID, getVersion(), INSTRUCTIONS);
 
             this.server = new McpHttpServer(port, new McpRequestGuard(port, this.token), new McpDispatcher(info, runner));

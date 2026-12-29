@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 
 /** Runs a tool once everything allows it: the permissions, the rate, the schema and, when it needs it, the user. */
@@ -20,14 +21,19 @@ public final class McpToolRunner
     private final Supplier<McpAccess> access;
     private final McpRateLimit rate;
     private final Confirmation confirmation;
+    private final BiConsumer<McpTool, McpToolResult> listener;
 
-    /** @param access asked on every call, so a permission that the user takes away is gone at once */
-    public McpToolRunner(McpToolRegistry registry, Supplier<McpAccess> access, McpRateLimit rate, Confirmation confirmation)
+    /**
+     * @param access asked on every call, so a permission that the user takes away is gone at once
+     * @param listener told about every call when it ends, on the thread that made it
+     */
+    public McpToolRunner(McpToolRegistry registry, Supplier<McpAccess> access, McpRateLimit rate, Confirmation confirmation, BiConsumer<McpTool, McpToolResult> listener)
     {
         this.registry = registry;
         this.access = access;
         this.rate = rate;
         this.confirmation = confirmation;
+        this.listener = listener;
     }
 
     /** @return the tools that the user allows */
@@ -46,7 +52,15 @@ public final class McpToolRunner
     public McpToolResult call(String name, JsonObject arguments)
     {
         McpTool tool = this.registry.get(name);
+        McpToolResult result = this.run(tool, arguments);
 
+        this.listener.accept(tool, result);
+
+        return result;
+    }
+
+    private McpToolResult run(McpTool tool, JsonObject arguments)
+    {
         if (!this.access.get().allows(tool.permission()))
         {
             return McpToolResult.error("The user has not allowed the permission \"" + tool.permission().id + "\" in the settings");
@@ -85,7 +99,7 @@ public final class McpToolRunner
         }
         catch (Exception exception)
         {
-            LOGGER.error("The MCP tool {} failed", name, exception);
+            LOGGER.error("The MCP tool {} failed", tool.name(), exception);
 
             return McpToolResult.error("The tool failed because of an internal error, which is in the log of the game");
         }

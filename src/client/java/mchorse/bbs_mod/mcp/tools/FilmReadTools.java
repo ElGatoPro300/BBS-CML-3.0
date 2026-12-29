@@ -52,20 +52,8 @@ public final class FilmReadTools
         {
             int index = McpArguments.getInt(arguments, "replay", 0);
 
-            return McpToolResult.json(ClientThreadCall.run(() -> describeReplay(getReplay(FilmEditorApi.copyOpenFilm(), index))));
+            return McpToolResult.json(ClientThreadCall.run(() -> describeReplay(FilmOperations.getReplay(FilmEditorApi.copyOpenFilm(), index))));
         }));
-    }
-
-    static Replay getReplay(Film film, int index)
-    {
-        List<Replay> replays = film.replays.getList();
-
-        if (index < 0 || index >= replays.size())
-        {
-            throw new McpToolException("There is no replay " + index + ": the film has " + replays.size());
-        }
-
-        return replays.get(index);
     }
 
     private static McpToolResult read(JsonObject arguments) throws InterruptedException

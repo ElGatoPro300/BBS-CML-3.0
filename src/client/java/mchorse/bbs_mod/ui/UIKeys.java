@@ -179,6 +179,12 @@ public class UIKeys
 
     public static final KeyCollection MOB_ANIMATION = new KeyCollection("bbs.ui.forms.editors.mob.animation.^");
 
+    public static final IKey MCP_ACTIVITY = L10n.lang("bbs.ui.mcp.activity");
+    public static final IKey MCP_ACTIVITY_EMPTY = L10n.lang("bbs.ui.mcp.activity_empty");
+    public static final IKey MCP_ALLOW = L10n.lang("bbs.ui.mcp.allow");
+    public static final IKey MCP_BADGE_TOOLTIP = L10n.lang("bbs.ui.mcp.badge_tooltip");
+    public static final IKey MCP_CONFIRM_MESSAGE = L10n.lang("bbs.ui.mcp.confirm_message");
+    public static final IKey MCP_CONFIRM_TITLE = L10n.lang("bbs.ui.mcp.confirm_title");
     public static final IKey MCP_COPY_SETUP = L10n.lang("bbs.ui.mcp.copy_setup");
     public static final IKey MCP_COPY_SETUP_TOOLTIP = L10n.lang("bbs.ui.mcp.copy_setup_tooltip");
     public static final IKey MCP_NEW_TOKEN = L10n.lang("bbs.ui.mcp.new_token");

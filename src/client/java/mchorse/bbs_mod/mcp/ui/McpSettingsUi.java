@@ -31,6 +31,8 @@ public final class McpSettingsUi
                 token.tooltip(UIKeys.MCP_NEW_TOKEN_TOOLTIP);
                 options.options().add(new UIText(() -> describeState().get()).updates().marginTop(8));
                 options.options().add(UI.row(copy, token).marginTop(8));
+                options.options().add(new UIButton(UIKeys.MCP_ACTIVITY, (button) ->
+                    UIOverlay.addOverlay(button.getContext(), new UIMcpActivityOverlayPanel(), 280, 220)).marginTop(4));
             }
         });
     }
