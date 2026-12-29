@@ -59,7 +59,7 @@ final class UISmearPatternRows
         for (int i = 0; i < 3; i++)
         {
             this.pads[ROTATION + i].degrees();
-            this.pads[SCALE + i].limit(SmearModifier.MIN_PATTERN_SCALE, SmearModifier.MAX_PATTERN_SCALE);
+            this.pads[SCALE + i].limit(SmearModifier.MIN_PATTERN_SCALE, SmearModifier.MAX_PATTERN_SCALE).withoutSlider();
         }
 
         UILabel title = UI.label(SmearLabels.own("dissolve_pattern"));
