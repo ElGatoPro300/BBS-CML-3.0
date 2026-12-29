@@ -5,12 +5,11 @@ import mchorse.bbs_mod.effects.color.mask.SpatialColorMask.Shape;
 import mchorse.bbs_mod.effects.color.mask.SpatialColorMask.Vector;
 import mchorse.bbs_mod.effects.color.render.ColorMaskUniformScope;
 import mchorse.bbs_mod.effects.color.render.iris.ColorMaskShaderTransformer;
+import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 
 import org.joml.Matrix4f;
 
 import org.lwjgl.BufferUtils;
-import org.lwjgl.glfw.GLFW;
-import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
@@ -58,8 +57,9 @@ public final class ColorMaskShaderCheck
         }
     }
 
-    private static void pixels(boolean masked)
+    private static void pixels(int program, boolean masked) throws Exception
     {
+        HiddenGl.upload(program);
         GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 6);
         ByteBuffer pixels = BufferUtils.createByteBuffer(16);
         GL11.glReadPixels(0, 0, 2, 2, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
@@ -113,18 +113,8 @@ public final class ColorMaskShaderCheck
         catch (IllegalArgumentException expected)
         {}
 
-        require(GLFW.glfwInit(), "GLFW unavailable");
-        GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_FALSE);
-        GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MAJOR, 3);
-        GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MINOR, 2);
-        GLFW.glfwWindowHint(GLFW.GLFW_OPENGL_PROFILE, GLFW.GLFW_OPENGL_CORE_PROFILE);
-        long window = GLFW.glfwCreateWindow(2, 2, "Mask check", 0L, 0L);
-        require(window != 0L, "OpenGL context unavailable");
-
-        try
+        try (HiddenGl context = new HiddenGl("Mask check", 2))
         {
-            GLFW.glfwMakeContextCurrent(window);
-            GL.createCapabilities();
             checkRealProgram(dynamic);
             checkRealProgram(offset);
             checkGPU(sources);
@@ -136,15 +126,10 @@ public final class ColorMaskShaderCheck
                 checkRealProgram(ColorMaskShaderTransformer.transform(Files.readString(Path.of(args[0])), Files.readString(Path.of(args[1]))));
             }
         }
-        finally
-        {
-            GLFW.glfwDestroyWindow(window);
-            GLFW.glfwTerminate();
-        }
         System.out.println("Color mask GPU: AST recognition, overlapping UVs, alpha, nested scopes and cleanup passed.");
     }
 
-    private static void checkRealProgram(ColorMaskShaderTransformer.Sources sources)
+    private static void checkRealProgram(ColorMaskShaderTransformer.Sources sources) throws Exception
     {
         int vertex = compile(GL20.GL_VERTEX_SHADER, sources.vertex());
         int fragment = compile(GL20.GL_FRAGMENT_SHADER, sources.fragment());
@@ -153,14 +138,14 @@ public final class ColorMaskShaderCheck
         GL20.glAttachShader(program, fragment);
         GL20.glLinkProgram(program);
         require(GL20.glGetProgrami(program, GL20.GL_LINK_STATUS) != 0, GL20.glGetProgramInfoLog(program));
-        require(ColorMaskUniformScope.supports(program), "Real shader mask uniforms missing");
+        require(HiddenGl.reads(program, BBSUniforms.COLOR_MASK), "Real shader mask uniforms missing");
         GL20.glDeleteProgram(program);
         GL20.glDeleteShader(vertex);
         GL20.glDeleteShader(fragment);
         System.out.println("Real Iris entity shader compiled and linked with active mask uniforms.");
     }
 
-    private static void checkGPU(ColorMaskShaderTransformer.Sources sources)
+    private static void checkGPU(ColorMaskShaderTransformer.Sources sources) throws Exception
     {
         int vertex = compile(GL20.GL_VERTEX_SHADER, sources.vertex());
         int fragment = compile(GL20.GL_FRAGMENT_SHADER, sources.fragment());
@@ -170,7 +155,7 @@ public final class ColorMaskShaderCheck
         GL20.glBindAttribLocation(program, 0, "iris_Position");
         GL20.glLinkProgram(program);
         require(GL20.glGetProgrami(program, GL20.GL_LINK_STATUS) != 0, GL20.glGetProgramInfoLog(program));
-        require(ColorMaskUniformScope.supports(program), "Mask uniforms missing");
+        require(HiddenGl.reads(program, BBSUniforms.COLOR_MASK), "Mask uniforms missing");
         int vao = GL30.glGenVertexArrays();
         int buffer = GL15.glGenBuffers();
         GL30.glBindVertexArray(vao);
@@ -198,27 +183,28 @@ public final class ColorMaskShaderCheck
         GL20.glUniformMatrix4fv(GL20.glGetUniformLocation(program, "iris_ModelViewMat"), false, new Matrix4f().get(new float[16]));
         SpatialColorMask mask = new SpatialColorMask(true, Shape.BOX, new Vector(-0.5F, 0F, 0F), Vector.ZERO, new Vector(1F, 2F, 2F), 0F);
         ColorEffects effects = new ColorEffects(0F, 1F, 120F, 1F, mask);
-        pixels(false);
-        try (ColorMaskUniformScope scope = new ColorMaskUniformScope(program, effects, new Matrix4f()))
+        pixels(program, false);
+        try (ColorMaskUniformScope scope = new ColorMaskUniformScope(effects, new Matrix4f()))
         {
-            pixels(true);
-            try (ColorMaskUniformScope nested = new ColorMaskUniformScope(program, new ColorEffects(0F, 1F, 0F, 1F, mask), new Matrix4f()))
+            pixels(program, true);
+            try (ColorMaskUniformScope nested = new ColorMaskUniformScope(new ColorEffects(0F, 1F, 0F, 1F, mask), new Matrix4f()))
             {
-                pixels(false);
+                pixels(program, false);
                 throw new IllegalStateException("Expected test exception");
             }
             catch (IllegalStateException expected)
             {}
-            pixels(true);
+            pixels(program, true);
         }
-        pixels(false);
+        pixels(program, false);
         SpatialColorMask rightMask = new SpatialColorMask(true, Shape.BOX, new Vector(0.5F, 0F, 0F),
             Vector.ZERO, new Vector(1F, 2F, 2F), 0F);
         SurfaceColor paint = new SurfaceColor(0F, 0F, 1F, 1F, rightMask);
         ColorEffects independent = new ColorEffects(0F, 1F, 120F, 1F, mask, paint, SurfaceColor.DISABLED);
 
-        try (ColorMaskUniformScope scope = new ColorMaskUniformScope(program, independent, new Matrix4f()))
+        try (ColorMaskUniformScope scope = new ColorMaskUniformScope(independent, new Matrix4f()))
         {
+            HiddenGl.upload(program);
             GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 6);
             ByteBuffer colored = BufferUtils.createByteBuffer(16);
             GL11.glReadPixels(0, 0, 2, 2, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, colored);
@@ -231,7 +217,7 @@ public final class ColorMaskShaderCheck
                 require(Byte.toUnsignedInt(colored.get(pixel * 4 + 3)) == 128, "Independent paint alpha preserved");
             }
         }
-        pixels(false);
+        pixels(program, false);
         GL30.glDeleteFramebuffers(fbo);
         GL11.glDeleteTextures(texture);
         GL11.glDeleteTextures(target);

@@ -29,9 +29,9 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
-import com.mojang.blaze3d.GpuFormat;
-import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.opengl.GlTexture;
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import com.mojang.renderpearl.backend.opengl.GlTexture;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 
@@ -107,8 +107,8 @@ public final class Merge262EffectsClientCheck implements BBSAddonMod
         ClipContext context, int depthId, int width, int height) throws Exception
     {
         Framebuffer source = new Framebuffer();
-        TextureTarget output = new TextureTarget("effect output", width, height, false, GpuFormat.RGBA8_UNORM);
-        TextureTarget input = new TextureTarget("effect input", width, height, false, GpuFormat.RGBA8_UNORM);
+        TextureTarget output = new TextureTarget("effect output", width, height, GpuFormat.RGBA8_UNORM, null);
+        TextureTarget input = new TextureTarget("effect input", width, height, GpuFormat.RGBA8_UNORM, null);
         ImpactFrameShader impact = new ImpactFrameShader();
         CinematicDepthShader cinematic = new CinematicDepthShader();
         try
@@ -259,8 +259,8 @@ public final class Merge262EffectsClientCheck implements BBSAddonMod
                 require(Math.abs(actual[i] - expected[i]) < 0.000001F, "Snapshot differs from explicit scene depth");
             }
             verifyEffects(effects, context, iris == null ? nativeDepth.glId() : iris.texture(), main.width, main.height);
-            TextureTarget target = new TextureTarget("depth fixture", 16, 8, true, GpuFormat.RGBA8_UNORM);
-            TextureTarget empty = new TextureTarget("depthless fixture", 16, 8, false, GpuFormat.RGBA8_UNORM);
+            TextureTarget target = new TextureTarget("depth fixture", 16, 8, GpuFormat.RGBA8_UNORM, GpuFormat.D32_FLOAT);
+            TextureTarget empty = new TextureTarget("depthless fixture", 16, 8, GpuFormat.RGBA8_UNORM, null);
             try
             {
                 Framebuffer.bindMinecraft(target);

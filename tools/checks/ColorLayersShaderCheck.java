@@ -4,6 +4,7 @@ import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
 import mchorse.bbs_mod.effects.color.render.ColorLayerUniformScope;
 import mchorse.bbs_mod.effects.color.render.ColorMaskUniformScope;
 import mchorse.bbs_mod.effects.color.render.iris.ColorMaskShaderTransformer;
+import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.modifiers.color.ColorLimits;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -18,9 +19,8 @@ import org.joml.Matrix4d;
 import org.joml.Matrix4f;
 
 import org.lwjgl.BufferUtils;
-import org.lwjgl.glfw.GLFW;
-import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
@@ -95,15 +95,16 @@ public final class ColorLayersShaderCheck
     }
 
     /** Pixel order of glReadPixels: bottom-left, bottom-right, top-left, top-right. */
-    private static void expect(String name, int program, ColorPassPlan plan, int[]... colors)
+    private static void expect(String name, int program, ColorPassPlan plan, int[]... colors) throws Exception
     {
         expectIn(name, program, plan, null, colors);
     }
 
-    private static void expectIn(String name, int program, ColorPassPlan plan, ColorBounds bounds, int[]... colors)
+    private static void expectIn(String name, int program, ColorPassPlan plan, ColorBounds bounds, int[]... colors) throws Exception
     {
-        try (ColorLayerUniformScope scope = new ColorLayerUniformScope(program, plan, bounds, new Matrix4f()))
+        try (ColorLayerUniformScope scope = new ColorLayerUniformScope(plan, bounds, new Matrix4f()))
         {
+            HiddenGl.upload(program);
             GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
             GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 6);
 
@@ -126,11 +127,12 @@ public final class ColorLayersShaderCheck
     }
 
     /** A redraw of the form for a modifier (mode 2 a glow, mode 3 a luminous paint): raw RGBA, since alpha carries the weight; where the weight is 0 the fragment is discarded and the cleared pixel stays. */
-    private static void expectSurface(String name, int program, SurfaceColor surface, int mode, ColorPassPlan layers, int[]... rgba)
+    private static void expectSurface(String name, int program, SurfaceColor surface, int mode, ColorPassPlan layers, int[]... rgba) throws Exception
     {
-        try (ColorMaskUniformScope legacy = new ColorMaskUniformScope(program, new ColorEffects(0F, 1F, 0F, 1F, SpatialColorMask.DISABLED), new Matrix4f(), surface, mode);
-            ColorLayerUniformScope scope = new ColorLayerUniformScope(program, layers, null, new Matrix4f()))
+        try (ColorMaskUniformScope legacy = new ColorMaskUniformScope(new ColorEffects(0F, 1F, 0F, 1F, SpatialColorMask.DISABLED), new Matrix4f(), surface, mode);
+            ColorLayerUniformScope scope = new ColorLayerUniformScope(layers, null, new Matrix4f()))
         {
+            HiddenGl.upload(program);
             GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
             GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 6);
 
@@ -154,38 +156,15 @@ public final class ColorLayersShaderCheck
     {
         ColorMaskShaderTransformer.Sources sources = ColorMaskShaderTransformer.transform(VERTEX, FRAGMENT);
 
-        if (!GLFW.glfwInit())
+        try (HiddenGl context = new HiddenGl("Layers check", 2))
         {
-            throw new AssertionError("GLFW unavailable");
-        }
-
-        GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_FALSE);
-        GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MAJOR, 3);
-        GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MINOR, 2);
-        GLFW.glfwWindowHint(GLFW.GLFW_OPENGL_PROFILE, GLFW.GLFW_OPENGL_CORE_PROFILE);
-
-        long window = GLFW.glfwCreateWindow(2, 2, "Layers check", 0L, 0L);
-
-        if (window == 0L)
-        {
-            throw new AssertionError("OpenGL context unavailable");
-        }
-
-        try
-        {
-            GLFW.glfwMakeContextCurrent(window);
-            GL.createCapabilities();
             run(sources);
 
             /* The same expectations with the arrays at the size of a higher limit: the strides of the masks change */
             ColorLimits.compile(new ColorLimits(8, 8));
+            BBSUniforms.rebuildColorFx(8, 8);
             run(ColorMaskShaderTransformer.transform(VERTEX, FRAGMENT));
             ColorLimits.compile(ColorLimits.DEFAULT);
-        }
-        finally
-        {
-            GLFW.glfwDestroyWindow(window);
-            GLFW.glfwTerminate();
         }
 
         if (failures != 0)
@@ -197,7 +176,7 @@ public final class ColorLayersShaderCheck
         System.out.println("Color layers GPU: tints, grades, shapes, operations, strength, invert and cleanup passed.");
     }
 
-    private static void run(ColorMaskShaderTransformer.Sources sources)
+    private static void run(ColorMaskShaderTransformer.Sources sources) throws Exception
     {
         int vertex = compile(GL20.GL_VERTEX_SHADER, sources.vertex());
         int fragment = compile(GL20.GL_FRAGMENT_SHADER, sources.fragment());
@@ -213,7 +192,7 @@ public final class ColorLayersShaderCheck
             throw new AssertionError(GL20.glGetProgramInfoLog(program));
         }
 
-        require(ColorLayerUniformScope.supports(program), "the layer uniforms exist in the transformed program");
+        require(HiddenGl.reads(program, BBSUniforms.colorFx()), "the layer uniforms exist in the transformed program");
 
         int vao = GL30.glGenVertexArrays();
         int buffer = GL15.glGenBuffers();
@@ -286,8 +265,9 @@ public final class ColorLayersShaderCheck
         /* The WORLD space: the view is 10 blocks east of the world origin, so the right half of the quad is x 10 to 11 */
         ColorMaskVolume worldRight = new ColorMaskVolume(ColorMaskShape.BOX, ColorMaskSpace.WORLD, 10.5D, 0D, 0D, 0D, 0D, 0D, 1D, 4D, 4D, 0F, false);
 
-        try (ColorLayerUniformScope world = new ColorLayerUniformScope(program, tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, layer(worldRight, ColorMaskOp.UNION, false, 1F)), null, new Matrix4f(), () -> new Matrix4d().translate(10D, 0D, 0D)))
+        try (ColorLayerUniformScope world = new ColorLayerUniformScope(tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, layer(worldRight, ColorMaskOp.UNION, false, 1F)), null, new Matrix4f(), () -> new Matrix4d().translate(10D, 0D, 0D)))
         {
+            HiddenGl.upload(program);
             GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
             GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 6);
 
@@ -319,8 +299,15 @@ public final class ColorLayersShaderCheck
         ColorMaskVolume picture = new ColorMaskVolume(ColorMaskShape.TEXTURE, ColorMaskSpace.MODEL, 0D, 0D, 0D, 0D, 0D, 0D, 2D, 2D, 2D, 0F, false);
         ColorMaskLayer picked = new ColorMaskLayer(picture, ColorMaskOp.UNION, false, 1F, heart);
 
-        try (ColorLayerUniformScope images = new ColorLayerUniformScope(program, tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, picked), null, new Matrix4f(), null, (link) -> link == heart ? image : 0))
+        try (ColorLayerUniformScope images = new ColorLayerUniformScope(tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, picked), null, new Matrix4f(), null, (link) -> link == heart ? image : 0))
         {
+            /* The scope only gives the image to a program of the game: what it does then */
+            BBSUniforms.colorFx().setVecAt("bbsFxShape", 0, ColorMaskShape.TEXTURE.ordinal(), 0F, 1F);
+            GL13.glActiveTexture(GL13.GL_TEXTURE5);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, image);
+            GL13.glActiveTexture(GL13.GL_TEXTURE0);
+            GL20.glUniform1i(GL20.glGetUniformLocation(program, "bbsMaskTexture"), 5);
+            HiddenGl.upload(program);
             GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
             GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 6);
 
@@ -392,6 +379,7 @@ public final class ColorLayersShaderCheck
             new int[] {0, 0, 0, 0}, new int[] {255, 0, 0, 128}, new int[] {0, 0, 0, 0}, new int[] {255, 0, 0, 128});
 
         /* The count is back to zero outside the scope */
+        HiddenGl.upload(program);
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
         GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 6);
 

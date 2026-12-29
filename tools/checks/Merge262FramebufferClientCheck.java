@@ -39,7 +39,7 @@ import net.irisshaders.iris.shaderpack.materialmap.NamespacedId;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.ProjectionType;
-import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -248,7 +248,7 @@ public final class Merge262FramebufferClientCheck implements BBSAddonMod
     @Subscribe
     public void ready(BBSClientReadyEvent event)
     {
-        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> ScreenEvents.afterExtract(screen).register((current, draw, x, y, delta) ->
+        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> ScreenEvents.afterExtract(screen).register((current, draw) ->
         {
             if (this.tested || client.gui.overlay() != null)
             {

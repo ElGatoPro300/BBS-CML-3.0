@@ -91,7 +91,7 @@ public final class FilmCaptureClientCheck implements BBSAddonMod
     @Subscribe
     public void ready(BBSClientReadyEvent event)
     {
-        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> ScreenEvents.afterExtract(screen).register((current, draw, x, y, delta) ->
+        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> ScreenEvents.afterExtract(screen).register((current, draw) ->
         {
             if (this.tested || client.gui.overlay() != null) return;
             this.tested = true;

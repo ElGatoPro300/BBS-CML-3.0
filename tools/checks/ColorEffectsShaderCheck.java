@@ -1,14 +1,12 @@
+import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
+
 import org.lwjgl.BufferUtils;
-import org.lwjgl.glfw.GLFW;
-import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 
 import java.nio.ByteBuffer;
-import java.nio.file.Files;
-import java.nio.file.Path;
 
 /** Executes the shipped fragment shader in a hidden GL context and checks pixels, not a CPU replica. */
 public final class ColorEffectsShaderCheck
@@ -17,12 +15,7 @@ public final class ColorEffectsShaderCheck
     {
         int shader = GL20.glCreateShader(type);
 
-        String source = Files.readString(Path.of("src/main/resources/assets/bbs/shaders/core", name));
-        source = source.replace("#moj_import <bbs:bbs_color_adjustments.glsl>",
-            Files.readString(Path.of("src/main/resources/assets/bbs/shaders/include/bbs_color_adjustments.glsl")));
-        source = source.replace("#moj_import <bbs:bbs_surface_color.glsl>",
-            Files.readString(Path.of("src/main/resources/assets/bbs/shaders/include/bbs_surface_color.glsl")));
-        GL20.glShaderSource(shader, source);
+        GL20.glShaderSource(shader, HiddenGl.source("core/" + name));
         GL20.glCompileShader(shader);
 
         if (GL20.glGetShaderi(shader, GL20.GL_COMPILE_STATUS) == GL11.GL_FALSE)
@@ -33,9 +26,10 @@ public final class ColorEffectsShaderCheck
         return shader;
     }
 
-    private static ByteBuffer draw(int adjustments, float brightness, float contrast, float hue, float saturation)
+    private static ByteBuffer draw(int program, float brightness, float contrast, float hue, float saturation) throws Exception
     {
-        GL20.glUniform4f(adjustments, brightness, contrast, hue, saturation);
+        BBSUniforms.COLOR_EFFECTS.set("Adjustments", brightness, contrast, hue, saturation);
+        HiddenGl.upload(program);
         GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 6);
         ByteBuffer result = BufferUtils.createByteBuffer(16);
 
@@ -61,34 +55,9 @@ public final class ColorEffectsShaderCheck
 
     public static void main(String[] args) throws Exception
     {
-        if (!GLFW.glfwInit())
+        try (HiddenGl context = new HiddenGl("Color effects check", 2))
         {
-            throw new AssertionError("GLFW could not initialize");
-        }
-
-        GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_FALSE);
-        GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MAJOR, 3);
-        GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MINOR, 2);
-        GLFW.glfwWindowHint(GLFW.GLFW_OPENGL_PROFILE, GLFW.GLFW_OPENGL_CORE_PROFILE);
-        GLFW.glfwWindowHint(GLFW.GLFW_OPENGL_FORWARD_COMPAT, GLFW.GLFW_TRUE);
-        long window = GLFW.glfwCreateWindow(2, 2, "Color effects check", 0L, 0L);
-
-        if (window == 0L)
-        {
-            GLFW.glfwTerminate();
-            throw new AssertionError("OpenGL 3.2 context unavailable");
-        }
-
-        try
-        {
-            GLFW.glfwMakeContextCurrent(window);
-            GL.createCapabilities();
             checkShader();
-        }
-        finally
-        {
-            GLFW.glfwDestroyWindow(window);
-            GLFW.glfwTerminate();
         }
     }
 
@@ -147,39 +116,38 @@ public final class ColorEffectsShaderCheck
         GL11.glDisable(GL11.GL_DITHER);
         GL20.glUseProgram(program);
         GL20.glUniform1i(GL20.glGetUniformLocation(program, "Sampler0"), 0);
-        int adjustments = GL20.glGetUniformLocation(program, "Adjustments");
 
-        ByteBuffer neutral = draw(adjustments, 0F, 1F, 0F, 1F);
+        ByteBuffer neutral = draw(program, 0F, 1F, 0F, 1F);
 
         for (int i = 0; i < input.length; i++)
         {
             near(neutral, i, input[i]);
         }
 
-        ByteBuffer gray = draw(adjustments, 0F, 1F, 0F, 0F);
+        ByteBuffer gray = draw(program, 0F, 1F, 0F, 0F);
         near(gray, 0, 54);
         near(gray, 1, 54);
         near(gray, 2, 54);
-        ByteBuffer green = draw(adjustments, 0F, 1F, 1F / 3F, 1F);
+        ByteBuffer green = draw(program, 0F, 1F, 1F / 3F, 1F);
         near(green, 0, 0);
         near(green, 1, 255);
         near(green, 2, 0);
-        ByteBuffer midpoint = draw(adjustments, 0F, 0F, 0F, 1F);
+        ByteBuffer midpoint = draw(program, 0F, 0F, 0F, 1F);
         near(midpoint, 0, 128);
         near(midpoint, 1, 128);
-        ByteBuffer bright = draw(adjustments, 1F, 1F, 0F, 1F);
+        ByteBuffer bright = draw(program, 1F, 1F, 0F, 1F);
         near(bright, 0, 255);
         near(bright, 1, 255);
         near(bright, 2, 255);
 
-        ByteBuffer dark = draw(adjustments, -0.25F, 1F, 0F, 1F);
+        ByteBuffer dark = draw(program, -0.25F, 1F, 0F, 1F);
         near(dark, 0, 191);
         near(dark, 1, 0);
-        ByteBuffer invertedContrast = draw(adjustments, 0F, -1F, 0F, 1F);
+        ByteBuffer invertedContrast = draw(program, 0F, -1F, 0F, 1F);
         near(invertedContrast, 0, 0);
         near(invertedContrast, 1, 255);
         near(invertedContrast, 2, 255);
-        ByteBuffer invertedSaturation = draw(adjustments, 0F, 1F, 0F, -1F);
+        ByteBuffer invertedSaturation = draw(program, 0F, 1F, 0F, -1F);
         near(invertedSaturation, 0, 0);
         near(invertedSaturation, 1, 108);
         near(invertedSaturation, 2, 108);
@@ -192,20 +160,20 @@ public final class ColorEffectsShaderCheck
             }
         }
 
-        ByteBuffer reset = draw(adjustments, 0F, 1F, -2F, 1F);
-        GL20.glUniform4f(GL20.glGetUniformLocation(program, "SurfaceTint"), 0F, 0F, 1F, 1F);
-        ByteBuffer painted = draw(adjustments, 0F, 1F, 0F, 1F);
+        ByteBuffer reset = draw(program, 0F, 1F, -2F, 1F);
+        BBSUniforms.COLOR_EFFECTS.set("SurfaceTint", 0F, 0F, 1F, 1F);
+        ByteBuffer painted = draw(program, 0F, 1F, 0F, 1F);
         near(painted, 0, 0);
         near(painted, 1, 0);
         near(painted, 2, 255);
         near(painted, 3, 128);
-        GL20.glUniform1i(GL20.glGetUniformLocation(program, "SurfaceMode"), 2);
-        GL20.glUniform4f(GL20.glGetUniformLocation(program, "SurfaceTint"), 1F, 1F, 1F, 0.5F);
-        ByteBuffer emitted = draw(adjustments, 0F, 1F, 0F, 1F);
+        BBSUniforms.COLOR_EFFECTS.set("SurfaceMode", 2);
+        BBSUniforms.COLOR_EFFECTS.set("SurfaceTint", 1F, 1F, 1F, 0.5F);
+        ByteBuffer emitted = draw(program, 0F, 1F, 0F, 1F);
         near(emitted, 0, 255);
         near(emitted, 3, 64);
-        GL20.glUniform1i(GL20.glGetUniformLocation(program, "SurfaceMode"), 0);
-        GL20.glUniform4f(GL20.glGetUniformLocation(program, "SurfaceTint"), 1F, 1F, 1F, 0F);
+        BBSUniforms.COLOR_EFFECTS.set("SurfaceMode", 0);
+        BBSUniforms.COLOR_EFFECTS.set("SurfaceTint", 1F, 1F, 1F, 0F);
         GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
 
         for (int i = 0; i < input.length; i++)

@@ -3,16 +3,13 @@ package mchorse.bbs_mod.mixin.client.iris;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.film.pov.PovHandPlayback;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
-import mchorse.bbs_mod.film.pov.compat.PovIrisHandPass;
 import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
 
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.world.InteractionHand;
 
 import net.irisshaders.iris.pathways.HandRenderer;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
@@ -69,15 +66,13 @@ public class HandRendererMixin
         }
     }
 
-    @Inject(method = "isHandTranslucent(Lnet/minecraft/world/InteractionHand;)Z", at = @At("HEAD"), cancellable = true, require = 0)
-    private void bbs$povTranslucency(InteractionHand hand, CallbackInfoReturnable<Boolean> info)
+    /** Iris leaves the solid pass out by the items of the player, and the ones of the film are others. Its body parts are drawn in that pass too. */
+    @Inject(method = "iris$isAnyHandSolid", at = @At("HEAD"), cancellable = true, remap = false)
+    private void bbs$povHasSolidHand(CallbackInfoReturnable<Boolean> info)
     {
-        PovPlaybackFrame frame = PovPlaybackFrame.current(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
-
-        if (frame != null)
+        if (PovPlaybackFrame.current(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false)) != null)
         {
-            info.setReturnValue(PovIrisHandPass.translucent(PovHandPlayback.sampleItem(frame, hand)));
+            info.setReturnValue(true);
         }
     }
-
 }
