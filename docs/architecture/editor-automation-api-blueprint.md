@@ -1,5 +1,8 @@
 # Editor automation API — blueprint
 
+> **Amended (2026-12-29):** the MCP server will be native, see [mcp-server-blueprint.md](mcp-server-blueprint.md)
+> (signed off). The API below does not change.
+>
 > **Decision (2026-12-22):** the MCP server lives in a **separate addon**, not in core. Core only gives
 > the entry points that such an addon needs, all marked `@Experimental`. Nothing here opens a port,
 > starts a thread of its own or knows about MCP, so scripts and importers can use it too.
