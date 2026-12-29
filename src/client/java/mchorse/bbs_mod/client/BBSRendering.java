@@ -661,7 +661,7 @@ public class BBSRendering
 
             if (pipeline == RenderPipelines.ENTITY_CUTOUT)
             {
-                ShaderProgram shader = IrisUtils.getProgram(pipeline);
+                GlProgram shader = IrisUtils.getProgram(pipeline);
 
                 return shader != null ? shader : getEntityTranslucentProgram();
             }
