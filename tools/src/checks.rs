@@ -517,95 +517,30 @@ fn run_color_effects(root: &Path, gpu: bool) -> Result<u8> {
     }
 
     let entries = libraries(root)?;
-    let modules = ["lwjgl", "lwjgl-glfw", "lwjgl-opengl"];
-    let system = if cfg!(windows) {
-        "windows"
-    } else if cfg!(target_os = "macos") {
-        "macos"
-    } else {
-        "linux"
-    };
-    let arch = if cfg!(target_arch = "aarch64") {
-        "-arm64"
-    } else {
-        ""
-    };
-    let classifier = format!("natives-{system}{arch}");
-
-    let mut jars: Vec<PathBuf> = Vec::new();
-    for jar in &entries {
-        let fname = jar.file_name().and_then(|n| n.to_str()).unwrap_or("");
-        if modules
-            .iter()
-            .any(|lib| fname.starts_with(&format!("{lib}-3.")))
-            && !fname.contains("natives")
-        {
-            jars.push(jar.clone());
-            if let Some(grandparent) = jar.parent().and_then(|p| p.parent()) {
-                for entry in WalkDir::new(grandparent).into_iter().filter_map(|e| e.ok()) {
-                    let n = entry.file_name().to_str().unwrap_or("");
-                    if n.ends_with(&format!("-{classifier}.jar")) {
-                        jars.push(entry.into_path());
-                    }
-                }
-            }
-        }
-    }
-    if jars.len() != 6 {
-        bail!("Expected three LWJGL libraries and their matching cached natives; run gradlew runClient first.");
-    }
-
-    let jars_cp = jars
-        .iter()
-        .map(|p| p.to_string_lossy().to_string())
-        .collect::<Vec<_>>()
-        .join(PATH_SEP);
-
-    for check in [
-        "tools/checks/ColorEffectsShaderCheck.java",
-        "tools/checks/GlowShaderCheck.java",
-    ] {
-        let status = Command::new(&java)
-            .args(["--enable-native-access=ALL-UNNAMED", "-cp", &jars_cp, check])
-            .current_dir(root)
-            .status()?;
-        if !status.success() {
-            return Ok(1);
-        }
-    }
-
-    let mut mask_cp = vec![
+    let mut classpath = vec![
         root.join("build/classes/java/main"),
         root.join("build/classes/java/client"),
         root.join("src/main/resources"),
     ];
-    mask_cp.extend(jars);
-    for entry in &entries {
-        let fname = entry.file_name().and_then(|n| n.to_str()).unwrap_or("");
-        if ["glsl-transformer-", "antlr4-runtime-", "joml-"]
-            .iter()
-            .any(|k| fname.contains(k))
-        {
-            mask_cp.push(entry.clone());
-        }
-    }
-    let mask_cp_str = mask_cp
+    classpath.extend(entries);
+    let classpath = classpath
         .iter()
-        .map(|p| p.to_string_lossy().to_string())
+        .map(|p| p.to_string_lossy().replace('\\', "/"))
         .collect::<Vec<_>>()
         .join(PATH_SEP);
+    /* Longer than a command line can be on Windows */
+    let args = root.join("build/color-effects.args");
+    fs::write(&args, format!("-cp\n\"{classpath}\"\n"))?;
 
     for check in [
+        "tools/checks/ColorEffectsShaderCheck.java",
+        "tools/checks/GlowShaderCheck.java",
         "tools/checks/ColorMaskShaderCheck.java",
         "tools/checks/ColorLayersShaderCheck.java",
     ] {
         let status = Command::new(&java)
-            .args([
-                "--enable-native-access=ALL-UNNAMED",
-                "-cp",
-                &mask_cp_str,
-                check,
-            ])
+            .arg(format!("@{}", args.display()))
+            .args(["--enable-native-access=ALL-UNNAMED", check])
             .current_dir(root)
             .status()?;
         if !status.success() {

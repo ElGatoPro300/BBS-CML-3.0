@@ -36,11 +36,13 @@ import net.irisshaders.iris.pipeline.programs.IrisProgram;
 
 import org.joml.Matrix4f;
 
+import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import org.lwjgl.opengl.GL20;
 
-import java.util.HashMap;
+import java.lang.reflect.Method;
+import java.util.List;
 
 /** Checks the maps selected by a live Iris world program, including material changes. */
 public final class PbrBindingClientCheck implements BBSAddonMod
@@ -78,6 +80,32 @@ public final class PbrBindingClientCheck implements BBSAddonMod
         }
     }
 
+    /** The texture of the game an id of OpenGL is of. */
+    private static GpuTexture textureOf(int id)
+    {
+        try
+        {
+            Method resolve = Class.forName("mchorse.bbs_mod.utils.iris.IrisTextureBridge").getDeclaredMethod("resolveGpuTexture", int.class);
+
+            resolve.setAccessible(true);
+
+            GpuTexture texture = (GpuTexture) resolve.invoke(null, id);
+
+            require(texture != null, "The texture " + id + " is not one of the game");
+
+            return texture;
+        }
+        catch (ReflectiveOperationException e)
+        {
+            throw new AssertionError(e);
+        }
+    }
+
+    private static GpuTexture boundAlbedo()
+    {
+        return textureOf(ShaderDrawScope.getShaderTexture(0));
+    }
+
     private static void check()
     {
         require(BBSRendering.isIrisShadersEnabled(), "PBR check needs a live shader pack");
@@ -95,7 +123,7 @@ public final class PbrBindingClientCheck implements BBSAddonMod
             for (int index = 0; index < variants.length; index++)
             {
                 FormPbrBinder.bindResolved(WHITE, variants[index], 731, "test" + index);
-                int albedo = ShaderDrawScope.getShaderTexture(0);
+                GpuTexture albedo = boundAlbedo();
                 require(index == 2 || TextureTracker.INSTANCE.getTexture(albedo) instanceof IrisPbrConstWrapper,
                     "Fixture did not bind a procedural material variant");
                 PBRTextureHolder holder = PBRTextureManager.INSTANCE.getOrLoadHolder(albedo);
@@ -105,7 +133,7 @@ public final class PbrBindingClientCheck implements BBSAddonMod
                 {
                     try (RenderPassState legacy = new RenderPassState(true))
                     {
-                        ((IrisProgram) program).iris$setupState(new HashMap<>(), null);
+                        ((IrisProgram) program).iris$setupState(List.of());
                         require(pipeline.getCurrentSpecularTexture() != specular, "Legacy reproduction unexpectedly selected the new material");
                         ((IrisProgram) program).iris$clearState();
                         System.out.println("REPRODUCED: legacy raw draw retained the previous specular map");
@@ -130,7 +158,7 @@ public final class PbrBindingClientCheck implements BBSAddonMod
                         RenderType layer = RenderTypes.entityTranslucent(
                             Identifier.fromNamespaceAndPath("minecraft", "textures/entity/chicken/temperate_chicken.png"));
                         scope.bindLayerTexture(layer);
-                        int layerAlbedo = ShaderDrawScope.getLayerTextureId(layer);
+                        GpuTexture layerAlbedo = textureOf(ShaderDrawScope.getLayerTextureId(layer));
                         int layerSpecular = ShaderDrawScope.getTextureGlId(PBRTextureManager.INSTANCE.getOrLoadHolder(layerAlbedo).specularTexture());
                         require(pipeline.getCurrentSpecularTexture() == layerSpecular, "Layer texture change retained procedural PBR");
                         require(ShaderDrawScope.getShaderTexture(unit) == layerSpecular, "Layer change did not refresh live specular sampler");
@@ -181,7 +209,7 @@ public final class PbrBindingClientCheck implements BBSAddonMod
                     for (int index = 0; index < variants.length; index++)
                     {
                         FormPbrBinder.bindResolved(WHITE, variants[index], 731, "test" + index);
-                        PBRTextureManager.INSTANCE.getOrLoadHolder(ShaderDrawScope.getShaderTexture(0));
+                        PBRTextureManager.INSTANCE.getOrLoadHolder(boundAlbedo());
                     }
                     this.prepared = true;
                     this.frames = 85;

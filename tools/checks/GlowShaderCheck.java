@@ -1,6 +1,6 @@
+import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
+
 import org.lwjgl.BufferUtils;
-import org.lwjgl.glfw.GLFW;
-import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL15;
@@ -8,8 +8,6 @@ import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 
 import java.nio.FloatBuffer;
-import java.nio.file.Files;
-import java.nio.file.Path;
 
 /** Exercises shipped visibility and halo kernels in a hidden GL context. */
 public final class GlowShaderCheck
@@ -23,13 +21,8 @@ public final class GlowShaderCheck
 
     private static int program(String fragment) throws Exception
     {
-        String vertex = "#version 150\nin vec3 Position; out vec2 uv; void main(){uv=Position.xy*0.5+0.5;gl_Position=vec4(Position,1.0);}";
-        String source = Files.readString(Path.of("src/main/resources/assets/bbs/shaders/core", fragment + ".fsh"));
-        for (String include : new String[] {"outline_visibility", "glow_blur"})
-        {
-            source = source.replace("#moj_import <bbs:" + include + ".glsl>",
-                Files.readString(Path.of("src/main/resources/assets/bbs/shaders/include", include + ".glsl")));
-        }
+        String vertex = "#version 330\n#extension GL_ARB_separate_shader_objects : require\nlayout(location = 0) in vec3 Position; layout(location = 0) out vec2 uv; void main(){uv=Position.xy*0.5+0.5;gl_Position=vec4(Position,1.0);}";
+        String source = HiddenGl.source("core/" + fragment + ".fsh");
         int result = GL20.glCreateProgram();
         for (int i = 0; i < 2; i++)
         {
@@ -65,11 +58,12 @@ public final class GlowShaderCheck
         return pixels.flip();
     }
 
-    private static FloatBuffer draw(int shader, int target, int... sources)
+    private static FloatBuffer draw(int shader, int target, int... sources) throws Exception
     {
         GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, target, 0);
         require(GL30.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER) == GL30.GL_FRAMEBUFFER_COMPLETE, "FBO complete");
         GL20.glUseProgram(shader);
+        HiddenGl.upload(shader);
         for (int i = 0; i < sources.length; i++)
         {
             GL13.glActiveTexture(GL13.GL_TEXTURE0 + i);
@@ -85,12 +79,14 @@ public final class GlowShaderCheck
 
     public static void main(String[] args) throws Exception
     {
-        require(GLFW.glfwInit(), "GLFW");
-        GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_FALSE);
-        long window = GLFW.glfwCreateWindow(SIZE, SIZE, "Glow check", 0L, 0L);
-        require(window != 0L, "Window");
-        GLFW.glfwMakeContextCurrent(window);
-        GL.createCapabilities();
+        try (HiddenGl context = new HiddenGl("Glow check", SIZE))
+        {
+            check();
+        }
+    }
+
+    private static void check() throws Exception
+    {
         int vao = GL30.glGenVertexArrays();
         GL30.glBindVertexArray(vao);
         int vbo = GL15.glGenBuffers();
@@ -104,9 +100,9 @@ public final class GlowShaderCheck
         FloatBuffer input = constant(0F);
         input.put((16 * SIZE + 16) * 4, 4F);
         int source = texture(input);
-        int behind = texture(constant(0.6F));
+        int behind = texture(constant(0.2F));
         int scene = texture(constant(0.4F));
-        int front = texture(constant(0.2F));
+        int front = texture(constant(0.6F));
         int output = texture(null);
         int horizontal = texture(null);
         int fbo = GL30.glGenFramebuffers();
@@ -118,12 +114,10 @@ public final class GlowShaderCheck
         require(visible.get((16 * SIZE + 16) * 4) == 4F, "HDR source preserved");
         for (float radius : new float[] {4F, 12F})
         {
-            GL20.glUseProgram(blur);
-            GL20.glUniform2f(GL20.glGetUniformLocation(blur, "Direction"), radius / SIZE, 0F);
+            BBSUniforms.SCREEN_PASS.set("Direction", radius / SIZE, 0F);
             draw(blur, horizontal, output);
-            GL20.glUseProgram(composite);
-            GL20.glUniform2f(GL20.glGetUniformLocation(composite, "Direction"), 0F, radius / SIZE);
-            GL20.glUniform1f(GL20.glGetUniformLocation(composite, "Fade"), 1F);
+            BBSUniforms.SCREEN_PASS.set("Direction", 0F, radius / SIZE);
+            BBSUniforms.SCREEN_PASS.set("Fade", 1F);
             FloatBuffer halo = draw(composite, output, horizontal);
             require(halo.get((16 * SIZE + 16) * 4) > 0F, "Halo center");
             float distant = halo.get((16 * SIZE + 23) * 4);
@@ -136,8 +130,6 @@ public final class GlowShaderCheck
         GL30.glDeleteFramebuffers(fbo);
         GL15.glDeleteBuffers(vbo);
         GL30.glDeleteVertexArrays(vao);
-        GLFW.glfwDestroyWindow(window);
-        GLFW.glfwTerminate();
         System.out.println("Glow GPU: occlusion, HDR capture, finite output and independent radius passed.");
     }
 }

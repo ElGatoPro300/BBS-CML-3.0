@@ -49,10 +49,10 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.GpuFormat;
+import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.blaze3d.ProjectionType;
-import com.mojang.blaze3d.opengl.GlProgram;
-import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -185,7 +185,7 @@ public final class Merge262GlintClientCheck implements BBSAddonMod
     private static void drawGlint(ModelVAO mesh, int mask,
         GlintMapping mapping, boolean shared, boolean pattern, boolean nativeTexture)
     {
-        TextureTarget caller = new TextureTarget("glint caller", 64, 64, true, GpuFormat.RGBA8_UNORM);
+        TextureTarget caller = new TextureTarget("glint caller", 64, 64, GpuFormat.RGBA8_UNORM, GpuFormat.D32_FLOAT);
         boolean pack = BBSRendering.isIrisShadersEnabled();
         GlProgram program = pack ? BBSRendering.getImmediateProgram(RenderPipelines.GLINT) : BBSShaders.getEnchantGlint();
         if (pack && !GlintAlphaMask.supports(program))
