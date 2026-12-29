@@ -58,10 +58,16 @@ public final class PovHandPlayback
 
             FirstPersonHandBobbing.apply(FirstPersonHandBobbing.Sample.fromPov(frame), matrices);
 
-            float pitch = frame.replay().keyframes.pitch.interpolate(frame.tick()).floatValue();
-            float yaw = frame.replay().keyframes.headYaw.interpolate(frame.tick()).floatValue();
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees((pitch - tracks.renderPitch.interpolate(frame.tick(), pitch)) * 0.1F));
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(MathHelper.wrapDegrees(yaw - tracks.renderYaw.interpolate(frame.tick(), yaw)) * 0.1F));
+            boolean animated = PovAnimatedHands.handles(frame, player, main, off);
+
+            if (!animated)
+            {
+                float pitch = frame.replay().keyframes.pitch.interpolate(frame.tick()).floatValue();
+                float yaw = frame.replay().keyframes.headYaw.interpolate(frame.tick()).floatValue();
+                matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees((pitch - tracks.renderPitch.interpolate(frame.tick(), pitch)) * 0.1F));
+                matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(MathHelper.wrapDegrees(yaw - tracks.renderYaw.interpolate(frame.tick(), yaw)) * 0.1F));
+            }
+
             Transform offset = tracks.cameraOffset.interpolate(frame.tick());
 
             if (offset != null)
@@ -69,8 +75,16 @@ public final class PovHandPlayback
                 MatrixStackUtils.applyTransform(matrices, offset);
             }
 
-            renderHand(frame, capture, held, player, matrices, consumers, light, Hand.MAIN_HAND, main);
-            renderHand(frame, capture, held, player, matrices, consumers, light, Hand.OFF_HAND, off);
+            if (animated)
+            {
+                PovAnimatedHands.render(frame, capture, player, matrices, light, main, off);
+            }
+            else
+            {
+                renderHand(frame, capture, held, player, matrices, consumers, light, Hand.MAIN_HAND, main);
+                renderHand(frame, capture, held, player, matrices, consumers, light, Hand.OFF_HAND, off);
+            }
+
             PovBodyPartPlayback.render(frame, matrices, light);
             PovAnchorPlayback.render(frame, capture, light);
             if (!BBSRendering.isIrisShadersEnabled())
