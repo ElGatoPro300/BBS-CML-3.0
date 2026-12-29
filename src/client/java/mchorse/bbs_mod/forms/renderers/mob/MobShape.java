@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
 import mchorse.bbs_mod.client.render.EntityPreviewRenderHelper;
+import mchorse.bbs_mod.client.rendering.holes.HoleTarget;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.renderers.FormGeometry;
 import mchorse.bbs_mod.modifiers.geometry.CutQuads;
@@ -52,7 +53,7 @@ public final class MobShape
     /**
      * What is done to the points of a bone.
      *
-     * @param faces what the faces are of
+     * @param faces      what the faces are of
      */
     private record Points(GeometryChain chain, GeometryPiece.Part faces, GeometryQuads quads)
     {
@@ -78,6 +79,8 @@ public final class MobShape
         private final List<DeformingVertexConsumer> writing = new ArrayList<>();
         /** Whether the vertices of the mob come here, and what is drawn now: a part, or an item and all that it draws. */
         private boolean moving;
+        /** Whether some of its points lose something. */
+        private final boolean holed;
         private boolean noted;
         private boolean part;
         private boolean item;
@@ -90,6 +93,7 @@ public final class MobShape
             this.shape = shape;
             this.root = new Matrix4f(root);
             this.back = new Matrix4f(root).invert();
+            this.holed = shape.points.values().stream().anyMatch((points) -> points.chain().choosesBlocks());
         }
 
         @Override
@@ -109,14 +113,17 @@ public final class MobShape
         {
             this.flush();
 
-            VertexConsumer buffer = provider.getBuffer(layer);
+            HoleTarget.take();
+
+            VertexConsumer buffer = provider instanceof CustomVertexConsumerProvider consumers ? consumers.getBuffer(layer, this.holed) : provider.getBuffer(layer);
+            HoleTarget target = HoleTarget.take();
 
             if (layer.getDrawMode() != VertexFormat.DrawMode.QUADS)
             {
                 return buffer;
             }
 
-            DeformingVertexConsumer consumer = new DeformingVertexConsumer(buffer, this, this.noted ? CutQuads.of(CustomVertexConsumerProvider.lastLayer()) : null);
+            DeformingVertexConsumer consumer = new DeformingVertexConsumer(buffer, this, this.noted ? CutQuads.of(CustomVertexConsumerProvider.lastLayer()) : null, target);
 
             this.writing.add(consumer);
 
@@ -193,7 +200,7 @@ public final class MobShape
     private static Scope current;
 
     /**
-     * @param quads what was needed to cut the faces of each bone in other draws, which is added to
+     * @param quads      what was needed to cut the faces of each bone in other draws, which is added to
      * @return what is done to a mob, or {@code null} for nothing
      */
     public static MobShape of(FormGeometry geometry, MobGeometrySource source, Map<String, GeometryQuads> quads)

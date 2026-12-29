@@ -2,6 +2,7 @@ package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
@@ -13,6 +14,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -29,30 +31,17 @@ public class ModelVAORenderer
     /** @param piece the limb piece to draw, or -1 for the entire mesh */
     public static void render(ShaderProgram shader, IModelVAO modelVAO, MatrixStack stack, float r, float g, float b, float a, int light, int overlay, int piece)
     {
-        if (shader == null || shader == ShaderProgram.INVALID || modelVAO == null)
+        draw(shader, modelVAO, stack, overlay, () ->
         {
-            return;
-        }
-
-        try (ShaderDrawScope scope = new ShaderDrawScope(shader,
-            new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.peek().getPositionMatrix())))
-        {
-            setupUniforms(stack, shader);
-
-            if (OutlineBodyMask.drawing())
-            {
-                GL11.glColorMask(true, true, true, true);
-            }
-
             if (piece >= 0 && modelVAO instanceof ModelVAO limb)
             {
-                limb.render(BBSShaders.pipelineOf(shader).getVertexFormat(), r, g, b, a, light, overlay, piece);
+                limb.render(formatOf(shader), r, g, b, a, light, overlay, piece);
             }
             else
             {
-                modelVAO.render(BBSShaders.pipelineOf(shader).getVertexFormat(), r, g, b, a, light, overlay);
+                modelVAO.render(formatOf(shader), r, g, b, a, light, overlay);
             }
-        }
+        });
     }
 
     public static int getTexture()
@@ -73,45 +62,55 @@ public class ModelVAORenderer
     /** Draws a run of vertices of a limb (see {@link ModelVAO#renderRange}) with the same state as {@link #render}. */
     public static void renderRange(ShaderProgram shader, ModelVAO limb, MatrixStack stack, float r, float g, float b, float a, int light, int overlay, int first, int count)
     {
-        if (shader == null || shader == ShaderProgram.INVALID || limb == null)
-        {
-            return;
-        }
-
-        try (ShaderDrawScope scope = new ShaderDrawScope(shader,
-            new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.peek().getPositionMatrix())))
-        {
-            setupUniforms(stack, shader);
-
-            if (OutlineBodyMask.drawing())
-            {
-                GL11.glColorMask(true, true, true, true);
-            }
-
-            limb.renderRange(BBSShaders.pipelineOf(shader).getVertexFormat(), r, g, b, a, light, overlay, first, count);
-        }
+        draw(shader, limb, stack, overlay, () -> limb.renderRange(formatOf(shader), r, g, b, a, light, overlay, first, count));
     }
 
     /** Draws all the pieces of a limb in some order (see {@link ModelVAO#renderOrdered}) with the same state as {@link #render}. */
     public static void renderOrdered(ShaderProgram shader, ModelVAO limb, MatrixStack stack, float r, float g, float b, float a, int light, int overlay, int[] order)
     {
-        if (shader == null || shader == ShaderProgram.INVALID || limb == null)
+        draw(shader, limb, stack, overlay, () -> limb.renderOrdered(formatOf(shader), r, g, b, a, light, overlay, order));
+    }
+
+    private static VertexFormat formatOf(ShaderProgram shader)
+    {
+        return BBSShaders.pipelineOf(shader).getVertexFormat();
+    }
+
+    private static void draw(ShaderProgram shader, IModelVAO modelVAO, MatrixStack stack, int overlay, Runnable arrays)
+    {
+        if (shader == null || shader == ShaderProgram.INVALID || modelVAO == null)
         {
             return;
         }
 
-        try (ShaderDrawScope scope = new ShaderDrawScope(shader,
-            new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.peek().getPositionMatrix())))
+        Holes holes = modelVAO instanceof ModelVAO limb ? limb.getHoles() : null;
+
+        try (ShaderDrawScope scope = new ShaderDrawScope(shader, new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.peek().getPositionMatrix())))
         {
             setupUniforms(stack, shader);
 
-            /* The silhouette of the body: the program leaves the color mask at nothing once bound, and the mask would receive no color */
-            if (OutlineBodyMask.drawing())
+            if (holes != null)
             {
-                GL11.glColorMask(true, true, true, true);
+                holes.begin(shader, overlay);
             }
 
-            limb.renderOrdered(BBSShaders.pipelineOf(shader).getVertexFormat(), r, g, b, a, light, overlay, order);
+            try
+            {
+                /* The silhouette of the body: the program leaves the color mask at nothing once bound, and the mask would receive no color */
+                if (OutlineBodyMask.drawing())
+                {
+                    GL11.glColorMask(true, true, true, true);
+                }
+
+                arrays.run();
+            }
+            finally
+            {
+                if (holes != null)
+                {
+                    holes.finish();
+                }
+            }
         }
     }
 

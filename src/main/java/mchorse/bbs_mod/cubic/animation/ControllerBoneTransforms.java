@@ -39,7 +39,7 @@ public final class ControllerBoneTransforms
         RigBone parent = bone.getParentBone();
         Vector3f offset = new Vector3f(bone.getBoneTransform().translate);
         if (parent != null && bone instanceof ModelGroup) offset.sub(origin(parent));
-        return currentMatrix(parent).translate(offset).rotate(bone.evaluatedRotation()).scale(bone.getBoneTransform().scale);
+        return currentMatrix(parent).translate(offset).rotate(bone.evaluatedRotation()).mul(scale(bone, bone.getBoneTransform().scale));
     }
 
     public static Vector3f origin(RigBone bone)
@@ -61,7 +61,12 @@ public final class ControllerBoneTransforms
         float radians = (float) (Math.PI / 180D);
         return matrix.translate(offset.x + value[0], offset.y + value[1], offset.z + value[2])
             .rotateZYX((rotation.z + value[5]) * radians, (rotation.y - value[4]) * radians, (rotation.x - value[3]) * radians)
-            .scale(value[6], value[7], value[8]);
+            .mul(scale(bone, new Vector3f(value[6], value[7], value[8])));
+    }
+
+    private static Matrix4f scale(RigBone bone, Vector3f scale)
+    {
+        return bone instanceof ModelGroup group ? new Matrix4f(group.createScale(scale)) : new Matrix4f().scale(scale);
     }
 
     public static void entityRotation(RigBone bone, Map<String, float[]> pose, float[] channels)

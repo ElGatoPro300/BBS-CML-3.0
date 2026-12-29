@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.FormRenderCommands;
+import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
@@ -22,11 +23,14 @@ import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.render.block.entity.BlockEntityRenderManager;
+import net.minecraft.client.render.block.entity.BlockEntityRenderer;
 import net.minecraft.client.render.block.entity.state.BlockEntityRenderState;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.state.CameraRenderState;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.Vec3i;
 import net.minecraft.world.World;
 
@@ -222,6 +226,25 @@ public class StructureBlockEntities
         }
     }
 
+    /**
+     * What the manager does, but it skips the ones that are far from the camera by their
+     * position, which here is the one inside of the structure and not the one in the world.
+     */
+    private static void renderBlockEntity(BlockEntityRenderManager dispatcher, BlockEntity blockEntity, World world, float tickDelta, MatrixStack matrices, OrderedRenderCommandQueue queue)
+    {
+        BlockEntityRenderer<BlockEntity, BlockEntityRenderState> renderer = dispatcher.get(blockEntity);
+
+        if (renderer == null || world == null || !blockEntity.getType().supports(blockEntity.getCachedState()) || BBSRendering.shouldHideChromaBlockEntity(blockEntity))
+        {
+            return;
+        }
+
+        BlockEntityRenderState state = renderer.createRenderState();
+
+        renderer.updateRenderState(blockEntity, state, tickDelta, Vec3d.ofCenter(blockEntity.getPos()), null);
+        renderer.render(state, matrices, queue, new CameraRenderState());
+    }
+
     private int drawBlockEntities(
         StructureForm form,
         MatrixStack matrices,
@@ -243,6 +266,17 @@ public class StructureBlockEntities
             FormRenderCommands.get().render((queue) ->
             {
                 int total = this.entities.size();
+                MatrixStack own = SoftFlatDraw.copyOf(matrices);
+
+                /* Before drawing any, because a half of a double chest asks for the light of the other one */
+                if (targetWorld != null)
+                {
+                    for (BlockEntity blockEntity : this.entities)
+                    {
+                        blockEntity.setWorld(targetWorld);
+                    }
+                }
+
                 for (int item = 0; item < total; item++)
                 {
                     BlockEntity blockEntity = this.entities.get(item);
@@ -262,31 +296,23 @@ public class StructureBlockEntities
 
                     index[0] += 1;
 
-                    if (targetWorld != null)
-                    {
-                        blockEntity.setWorld(targetWorld);
-                    }
-
-                    matrices.push();
-                    matrices.translate(pos.getX(), pos.getY(), pos.getZ());
+                    own.push();
+                    own.translate(pos.getX(), pos.getY(), pos.getZ());
 
                     try
                     {
-                        BlockEntityRenderState state = dispatcher.getRenderState(blockEntity, form.animateBlockEntities.get() ? tickDelta : 0F, null);
-
-                        if (state != null)
-                        {
-                            dispatcher.render(state, matrices, queue, new CameraRenderState());
-                        }
+                        renderBlockEntity(dispatcher, blockEntity, targetWorld, form.animateBlockEntities.get() ? tickDelta : 0F, own, queue);
                     }
                     catch (Exception ex)
                     {
+                        /* It may have left more in the stack than it took */
                         this.errored.add(pos);
+                        own = SoftFlatDraw.copyOf(matrices);
+
+                        continue;
                     }
-                    finally
-                    {
-                        matrices.pop();
-                    }
+
+                    own.pop();
                 }
             });
         }

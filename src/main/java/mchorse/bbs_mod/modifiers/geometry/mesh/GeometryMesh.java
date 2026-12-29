@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.geometry.mesh;
 
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -25,6 +26,7 @@ public final class GeometryMesh
     /** Whether its edges are measured as they are here, and not as they were when the faces were found. */
     private final boolean measured;
     private List<GeometryEdge> edges;
+    private GeometryKey placesKey;
     /** The rest of the last cuts that were asked for, from the one used last to the one used longest ago. */
     private final List<CutRest> rests = new ArrayList<>();
 
@@ -210,6 +212,57 @@ public final class GeometryMesh
     float[] uvs()
     {
         return this.uvs;
+    }
+
+    /** Where the corners of the faces are. */
+    GeometryKey placesKey()
+    {
+        if (this.placesKey == null)
+        {
+            GeometryKey places = new GeometryKey();
+
+            for (float position : this.positions)
+            {
+                places.add(position);
+            }
+
+            /* A long list, for something that is asked about over and over */
+            this.placesKey = new GeometryKey().add(places.hashCode()).add(this.positions.length);
+        }
+
+        return this.placesKey;
+    }
+
+    /** What does not change while a joint bends the faces or a shape key moves them: with the same one, a picture of their holes serves for both. */
+    public Object joins()
+    {
+        return this.topology;
+    }
+
+    /**
+     * @param fromRest from the space of the positions the faces were found with, without joints nor shape keys, to the one of these faces
+     * @param last     another one of these faces, or {@code null}
+     * @return the blocks of the faces in the order they are left out, with a tile for each face, or {@code null} when there are too many for a picture. It is not kept here
+     */
+    public HolePicture picture(HoleOrder order, Matrix4f fromRest, HolePicture last)
+    {
+        return HolePicture.again(this.straight(fromRest), order, null, last);
+    }
+
+    /** @return the same faces with no joint and no shape key, with their blocks as the {@link #picture} has them */
+    GeometryMesh straight(Matrix4f fromRest)
+    {
+        float[] rest = this.topology.rest().clone();
+
+        GeometryDriver.transform(rest, fromRest);
+
+        return new GeometryMesh(this.topology, rest, this.normals, this.uvs);
+    }
+
+    /** The same for a shell that goes around a bone. */
+    public HolePicture picture(HoleOrder order, ShellSpace shell, HolePicture last)
+    {
+        return HolePicture.again(this, order, shell, last);
     }
 
     /**

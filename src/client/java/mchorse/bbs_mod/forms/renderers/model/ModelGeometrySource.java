@@ -157,7 +157,7 @@ final class ModelGeometrySource extends LimbGeometrySource
         ModelGroup limb = group.getLimb();
         BendDeformer deformer = limb.createDeformer();
 
-        return deformer == null ? null : new BendRest(limb.joint, deformer, limb.initial.pivot)::restore;
+        return deformer == null ? null : new BendRest(limb.joint, deformer, limb.initial.pivot);
     }
 
     /** All the groups of a limb are one thing, in the space of the first of them. */
@@ -222,9 +222,14 @@ final class ModelGeometrySource extends LimbGeometrySource
                 BoneDeform deform = limb.group().shape == null ? null : limb.group().shape.faces();
                 LimbMesh mesh = deform == null ? null : this.model.getLimbMesh(limb.group());
 
-                if (mesh != null && mesh.getDeformed() != null)
+                if (mesh != null)
                 {
-                    surface.add(mesh.getDeformed(), limb.position(), deform.key());
+                    GeometrySurface.Faces faces = mesh.getFaces(deform);
+
+                    if (faces != null)
+                    {
+                        surface.add(() -> faces, limb.position(), deform.key());
+                    }
                 }
             }
 

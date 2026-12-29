@@ -196,7 +196,7 @@ public class ActionPlayer
         actor.setForm(FormUtils.copy(replay.form.get()));
         if (actor.getForm() != null)
         {
-            actor.getForm().attachFilmVariables(() -> this.film.globalVariables);
+            actor.getForm().attachFilm(() -> this.film);
         }
 
         actor.setDamageListener(lost ->

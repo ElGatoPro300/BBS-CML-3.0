@@ -157,10 +157,10 @@ public class Replay extends ValueGroup
         return VariableTracks.persists(value) && ModifierFolders.persists(value) && super.canPersist(value);
     }
 
-    /** The global tracks of the film this replay is in, or {@code null} when it is in none. */
-    private VariableTracks globalVariables()
+    /** The film this replay is in, or {@code null} when it is in none. */
+    private Film getFilm()
     {
-        return this.getParent() instanceof Replays replays && replays.getParent() instanceof Film film ? film.globalVariables : null;
+        return this.getParent() instanceof Replays replays && replays.getParent() instanceof Film film ? film : null;
     }
 
     /** Whether the numbers of the track say when something happened in the world (see {@link WorldTimeTrack}). */
@@ -207,7 +207,7 @@ public class Replay extends ValueGroup
         this.add(this.actions);
 
         /* The expressions of the modifier parameters read the local tracks of this replay and the global ones of its film */
-        this.modifierKeyframes.setVariables(new HostVariables(() -> this.localVariables, this::globalVariables)::lookup);
+        this.modifierKeyframes.setVariables(new HostVariables(() -> this.localVariables, this::getFilm)::lookup);
 
         this.add(this.enabled);
         this.add(this.category);

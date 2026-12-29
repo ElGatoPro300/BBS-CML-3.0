@@ -74,8 +74,10 @@ public final class DeferredWriter
     /**
      * Queues {@code data} to be written to {@code file}. If a write of the same file is still
      * waiting, it is replaced by this one (only the newest version matters).
+     *
+     * @return whether the file was written, once it is known: the writer that threw did not. It is completed on the thread of the writer
      */
-    public void submit(File file, MapType data, Writer writer)
+    public CompletableFuture<Boolean> submit(File file, MapType data, Writer writer)
     {
         Path key = key(file);
         Job job;
@@ -88,7 +90,7 @@ public final class DeferredWriter
             {
                 waiting.data = data;
 
-                return;
+                return waiting.done.copy();
             }
 
             job = new Job(data, writer);
@@ -104,6 +106,8 @@ public final class DeferredWriter
             /* The JVM is going down and the worker is gone: write here rather than lose it */
             this.run(key, file, job);
         }
+
+        return job.done.copy();
     }
 
     /** Blocks until the newest queued write of {@code file}, if any, has finished. */
@@ -160,6 +164,7 @@ public final class DeferredWriter
     private void run(Path key, File file, Job job)
     {
         MapType data;
+        boolean written = false;
 
         synchronized (this.lock)
         {
@@ -170,6 +175,7 @@ public final class DeferredWriter
         try
         {
             job.writer.write(file, data);
+            written = true;
         }
         catch (Exception exception)
         {
@@ -185,7 +191,7 @@ public final class DeferredWriter
                 }
             }
 
-            job.done.complete(null);
+            job.done.complete(written);
         }
     }
 
@@ -214,7 +220,7 @@ public final class DeferredWriter
     private static final class Job
     {
         private final Writer writer;
-        private final CompletableFuture<Void> done = new CompletableFuture<>();
+        private final CompletableFuture<Boolean> done = new CompletableFuture<>();
         private MapType data;
         private boolean started;
 

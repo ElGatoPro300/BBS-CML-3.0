@@ -121,6 +121,12 @@ public final class BOBJSkinning
         return changed;
     }
 
+    /** The matrices of the normals of the pose there is now, 16 numbers for each bone. They are read and never changed. */
+    public float[] normalPalette()
+    {
+        return this.normalPalette;
+    }
+
     /** A stretch leans the faces the other way than it does the normals. */
     private float[] shapedNormals(Matrix4f[] shapes)
     {

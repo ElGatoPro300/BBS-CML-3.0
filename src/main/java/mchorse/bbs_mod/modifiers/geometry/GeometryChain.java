@@ -1,10 +1,13 @@
 package mchorse.bbs_mod.modifiers.geometry;
 
+import mchorse.bbs_mod.modifiers.geometry.mesh.MeshDeform;
+
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.DoubleSupplier;
+import java.util.function.UnaryOperator;
 
 /**
  * Everything the stack does to the shape of a bone in one draw, in order. It belongs to a bone and not to a piece, as two modifiers can group the same
@@ -70,6 +73,24 @@ public final class GeometryChain
         return chain;
     }
 
+    /**
+     * @param changed gives what goes in the place of each deform, or {@code null} for nothing
+     * @return the chain of all of them, or {@code null} when none is left
+     */
+    public GeometryChain each(UnaryOperator<GeometryDeform> changed)
+    {
+        GeometryChain chain = null;
+
+        for (GeometryDeform deform : this.deforms)
+        {
+            GeometryDeform given = changed.apply(deform);
+
+            chain = given == null ? chain : new GeometryChain(chain, given);
+        }
+
+        return chain;
+    }
+
     /** @return the deforms, in the order they act; there is at least one */
     public List<GeometryDeform> deforms()
     {
@@ -88,6 +109,12 @@ public final class GeometryChain
         }
 
         return false;
+    }
+
+    /** Whether some of them leaves blocks out. */
+    public boolean choosesBlocks()
+    {
+        return this.deforms.stream().anyMatch((deform) -> deform instanceof MeshDeform mesh && mesh.choosesBlocks());
     }
 
     /**

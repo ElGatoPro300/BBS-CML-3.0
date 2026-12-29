@@ -14,6 +14,7 @@ uniform float u_contrast;
 uniform float u_saturation;
 uniform float u_vibrance;
 uniform float u_hue;
+uniform float u_invert;
 
 /* White Balance (x = temperature, y = tint) */
 uniform vec2 u_whiteBalance;
@@ -178,7 +179,14 @@ void main()
         rgb = hsl2rgb(hsl);
     }
 
-    /* 7. Levels (Black Point, White Point, Midtone Gamma) */
+    /* 7. Inverted colors */
+    if (u_invert > 0.0001)
+    {
+        rgb = clamp(rgb, 0.0, 1.0);
+        rgb = mix(rgb, 1.0 - rgb, min(u_invert, 1.0));
+    }
+
+    /* 8. Levels (Black Point, White Point, Midtone Gamma) */
     if (u_levels.x > 0.0001 || abs(u_levels.y - 1.0) > 0.0001 || abs(u_levels.z - 1.0) > 0.0001)
     {
         float range = u_levels.y - u_levels.x;
@@ -193,7 +201,7 @@ void main()
         rgb = pow(levels, vec3(1.0 / max(u_levels.z, 0.05)));
     }
 
-    /* 8. Directional 2-Color Gradient Colorize */
+    /* 9. Directional 2-Color Gradient Colorize */
     if (u_gradientStrength > 0.0001)
     {
         vec2 aspect = vec2(u_aspect, 1.0);
@@ -206,7 +214,7 @@ void main()
         rgb = mix(rgb, colored, clamp(u_gradientStrength, 0.0, 1.0));
     }
 
-    /* 9. Radial Smooth Vignette */
+    /* 10. Radial Smooth Vignette */
     if (u_vignette.x > 0.001)
     {
         vec2 uv = v_uv - vec2(0.5);
@@ -217,7 +225,7 @@ void main()
         rgb = mix(rgb, u_vigColor, clamp(alpha, 0.0, 1.0));
     }
 
-    /* 10. Film Grain */
+    /* 11. Film Grain */
     if (u_grain.x > 0.001)
     {
         vec2 texSize = vec2(textureSize(u_sampler, 0));
@@ -227,7 +235,7 @@ void main()
         rgb += (noise - 0.5) * u_grain.x * 2.0;
     }
 
-    /* 11. Vintage Flicker & Scratches */
+    /* 12. Vintage Flicker & Scratches */
     if (u_filmFinish.x > 0.001)
     {
         float flicker = sin(u_time * 73.0) * cos(u_time * 59.0) * 0.07 * u_filmFinish.x;
@@ -240,7 +248,7 @@ void main()
         }
     }
 
-    /* 12. Light Leak */
+    /* 13. Light Leak */
     if (u_filmFinish.z > 0.001)
     {
         float leakPulse = 0.7 + 0.3 * sin(u_time * 1.8);
@@ -250,7 +258,7 @@ void main()
         rgb += leakColor;
     }
 
-    /* 13. Dust & Projector Specks */
+    /* 14. Dust & Projector Specks */
     if (u_filmFinish.y > 0.001)
     {
         float dustTime = floor(u_time * 12.0);

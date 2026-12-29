@@ -41,6 +41,16 @@ if (!SoftFlatDraw.tryDefer(alpha, context.ui, picking, true, distance, softDraw)
 5. Previews (`context.ui`), picking and the shadow pass are never deferred: pass them to the gate, do not decide yourself.
 6. A replay must leave no GL state behind (blend, colour, depth mask, lightmap). `SoftEntryRunner` restores the common ones; vanilla render layers set their own state, so reset it in your hijack hook for queued draws.
 
+### A form that is long as it is seen (a structure)
+
+One entry is sorted by one point. If it also leaves its depth, whatever is behind its front but nearer than that point is drawn after it, fails the depth test and is not seen at all. So a big form uses `SoftFlatDraw.tryDeferSlices` (and `tryDeferSlicesPostComposite`):
+
+- `SoftSlices.ofBox` cuts its box across the view (`SoftSlicing`: 0.75 blocks each, 12 at most). Each slice is an entry sorted by its own middle, and the callback draws only what is in its `SoftRange`, with **no depth**.
+- `end` runs once, sorted by the nearest point of the form: the depth, the glint and what goes over all of it.
+- `SoftDrawQueue#beginFlush` joins the slices that have nothing among them. The copies of the same form (Trail, Array, Smear Frames) do not count as something among them, so with nothing else there each one is one draw, as before.
+
+Limit: the other forms in one entry (`tryDefer` with `depthWrite`: a repeated block, a mob, an extruded image, a BOBJ model) still leave their depth at their own point. They are seldom thicker than what is behind them is far, but a very big one can hide something see-through that is almost inside of it.
+
 ## 3. Model forms
 
 Cubic models go through `ModelFormSoftDraw#submit(Request)`, called by `ModelFormDrawPipeline`. It sorts the limbs into live, soft and No shading, restores the pose of the moment for each queued draw (`ModelPoseSnapshot`: forms share one model instance), and draws the colour effects once around the geometry (`MeshDraw#wrap`). BOBJ and scene models are not queued yet. If you add a model kind, give it a pose snapshot first.

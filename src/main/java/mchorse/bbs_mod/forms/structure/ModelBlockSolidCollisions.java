@@ -4,6 +4,7 @@ import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.StructureForm;
+import mchorse.bbs_mod.forms.forms.utils.BlockGridLayout;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.entity.Entity;
@@ -156,8 +157,9 @@ public final class ModelBlockSolidCollisions
             return;
         }
 
+        BlockGridLayout copies = BlockGridLayout.from(structure);
         Matrix4f matrix = buildStructureWorldMatrix(entity, structure);
-        Box worldBounds = transformBox(data.localBounds, matrix);
+        Box worldBounds = transformBox(data.getBounds(copies), matrix);
 
         if (!worldBounds.intersects(query))
         {
@@ -167,7 +169,7 @@ public final class ModelBlockSolidCollisions
         Matrix4f inverse = new Matrix4f(matrix).invert();
         Box localQuery = transformBox(query, inverse).expand(0.05D);
 
-        data.forEachOverlapping(localQuery, (local) ->
+        data.forEachOverlapping(localQuery, copies, (local) ->
         {
             Box worldBox = transformBox(local, matrix);
 
@@ -297,8 +299,9 @@ public final class ModelBlockSolidCollisions
             return false;
         }
 
+        BlockGridLayout copies = BlockGridLayout.from(structure);
         Matrix4f matrix = buildStructureWorldMatrix(entity, structure);
-        Box worldBounds = transformBox(data.localBounds, matrix);
+        Box worldBounds = transformBox(data.getBounds(copies), matrix);
 
         if (!worldBounds.intersects(probe))
         {
@@ -309,7 +312,7 @@ public final class ModelBlockSolidCollisions
         Box localQuery = transformBox(probe, inverse).expand(0.05D);
         boolean[] found = new boolean[1];
 
-        data.forEachOverlapping(localQuery, (local) ->
+        data.forEachOverlapping(localQuery, copies, (local) ->
         {
             if (found[0])
             {

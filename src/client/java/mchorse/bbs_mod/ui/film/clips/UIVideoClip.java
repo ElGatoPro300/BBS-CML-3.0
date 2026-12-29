@@ -319,7 +319,7 @@ public class UIVideoClip extends UIClip<VideoClientClip>
         this.edit = new UIButton(UIKeys.GENERAL_EDIT, (b) ->
         {
             this.editor.embedView(this.keyframes);
-            this.keyframes.view.resetView();
+            this.keyframes.view.openView();
             this.keyframes.view.getGraph().clearSelection();
         });
         this.edit.keys().register(Keys.FORMS_EDIT, () -> this.edit.clickItself());
@@ -665,7 +665,7 @@ public class UIVideoClip extends UIClip<VideoClientClip>
         if (data.getString("embed").equals("video_keyframes") && this.clip.useKeyframes.get())
         {
             this.editor.embedView(this.keyframes);
-            this.keyframes.view.resetView();
+            this.keyframes.view.openView();
         }
     }
 

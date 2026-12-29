@@ -40,8 +40,8 @@ public class UIRemapperClip extends UIClip<RemapperClip>
         this.edit = new UIButton(UIKeys.CAMERA_PANELS_EDIT_KEYFRAMES, (b) ->
         {
             this.editor.embedView(this.keyframes);
-            this.keyframes.view.resetView();
             this.keyframes.view.editSheet(this.keyframes.view.getGraph().getSheets().get(0));
+            this.keyframes.view.openView();
             this.keyframes.view.getGraph().clearSelection();
         });
 
@@ -74,7 +74,7 @@ public class UIRemapperClip extends UIClip<RemapperClip>
         {
             this.editor.embedView(this.keyframes);
             this.keyframes.view.editSheet(this.keyframes.view.getGraph().getSheets().get(0));
-            this.keyframes.view.resetView();
+            this.keyframes.view.openView();
         }
     }
 

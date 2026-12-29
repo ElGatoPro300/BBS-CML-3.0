@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.client.rendering.soft.SoftSlices;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintAtlasPass;
@@ -10,6 +11,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.StructureForm;
+import mchorse.bbs_mod.forms.forms.utils.BlockGridLayout;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.mob.MobPackColorPass;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
@@ -18,11 +20,13 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineStructureHull;
 import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.structure.BakedStructure;
+import mchorse.bbs_mod.forms.structure.StructureBaker;
 import mchorse.bbs_mod.forms.structure.StructureBlockEntities;
 import mchorse.bbs_mod.forms.structure.StructureColor;
 import mchorse.bbs_mod.forms.structure.StructureDecorEntities;
 import mchorse.bbs_mod.forms.structure.StructureFilter;
 import mchorse.bbs_mod.forms.structure.StructureGpuBuffer;
+import mchorse.bbs_mod.forms.structure.StructureHidden;
 import mchorse.bbs_mod.forms.structure.StructureManager;
 import mchorse.bbs_mod.forms.structure.StructureMatter;
 import mchorse.bbs_mod.forms.structure.StructureRenderData;
@@ -37,6 +41,7 @@ import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
+import mchorse.bbs_mod.rendering.soft.SoftRange;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -59,8 +64,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
-import java.util.function.DoubleSupplier;
+import java.util.function.Supplier;
 
 /**
  * FormRenderer orchestrator for StructureForm: replays baked structure buffers
@@ -73,7 +79,9 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
     private int lastGeneration = -1;
     private boolean lastRenderFluid;
     private int lastPaletteIndex;
+    private BlockGridLayout lastCopies;
     private String lastBlockOverrides = "";
+    private String lastHiddenBlocks = "";
     private boolean lastSkyOcclusion;
     private boolean lastCapCutFaces;
     private StructureFilter.DiscreteKey lastCapKey;
@@ -109,6 +117,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         boolean renderFluid = this.form.renderFluid.get();
         int paletteIndex = this.form.paletteIndex.get();
         String overrides = this.form.blockOverrides.get();
+        String hidden = this.form.hiddenBlocks.get();
         boolean skyOcclusion = this.form.skyOcclusion.get();
 
         if (generation != this.lastGeneration || !Objects.equals(structure, this.lastStructure))
@@ -128,15 +137,20 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             }
         }
 
+        BlockGridLayout copies = BlockGridLayout.from(this.form);
         boolean variantChanged = this.data == null
+            || !copies.equals(this.lastCopies)
             || paletteIndex != this.lastPaletteIndex
-            || !Objects.equals(overrides, this.lastBlockOverrides);
+            || !Objects.equals(overrides, this.lastBlockOverrides)
+            || !Objects.equals(hidden, this.lastHiddenBlocks);
 
         if (variantChanged)
         {
             this.lastPaletteIndex = paletteIndex;
             this.lastBlockOverrides = overrides;
-            this.data = this.baseData.withVariant(paletteIndex, overrides);
+            this.lastHiddenBlocks = hidden;
+            this.lastCopies = copies;
+            this.data = this.baseData.withVariant(paletteIndex, overrides).repeated(copies).without(StructureHidden.parse(hidden));
             this.world = null;
             this.bakeWorld = null;
             this.baked = null;
@@ -229,12 +243,12 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                 StructureRenderWorld slicedWorld = new StructureRenderWorld(sliced, this.form.biome.get(), this.form.skyOcclusion.get());
 
                 this.bakeWorld = slicedWorld;
-                this.baked = BakedStructure.bake(sliced, slicedWorld, this.form.renderFluid.get());
+                this.baked = StructureBaker.bake(sliced, slicedWorld, this.form.renderFluid.get());
             }
             else
             {
                 this.bakeWorld = this.world;
-                this.baked = BakedStructure.bake(this.data, this.world, this.form.renderFluid.get());
+                this.baked = StructureBaker.bake(this.data, this.world, this.form.renderFluid.get());
             }
         }
 
@@ -278,6 +292,11 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         boolean plain = !picking && !active && effect == null && hook == null && (filter == null || !filter.isActive());
 
         if (plain && StructureGpuBuffer.canBeUsed() && this.gpuBuffer.draw(this.baked, stack, illumination, shade))
+        {
+            return;
+        }
+
+        if (plain && this.baked.drawHoled(stack, consumers, illumination, shade))
         {
             return;
         }
@@ -417,7 +436,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             {
                 this.softDraw.draw(this.baked, null, matrices, LightmapTextureManager.MAX_LIGHT_COORDINATE, tint, false,
                     () -> this.renderBlockEntities(matrices, consumers, LightmapTextureManager.MAX_LIGHT_COORDINATE, set, set.a, true, null, tickDelta, filter),
-                    new StructureColor(ColorPassPlan.EMPTY, ColorBounds.UNIT, null, set), null, meshFilter);
+                    new StructureColor(ColorPassPlan.EMPTY, ColorBounds.UNIT, null, set), null, meshFilter, SoftRange.ALL, true);
             }
             else if (opacity == SoftClass.OPAQUE)
             {
@@ -465,11 +484,15 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         };
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         Runnable trace = () -> baked.trace(drawStack.peek(), consumers);
-        DoubleSupplier distance = () -> SoftFlatDraw.eyeDistanceSq(drawStack, size.getX() / 2F, size.getY() / 2F, size.getZ() / 2F);
+        Vector3f box = new Vector3f(size.getX(), size.getY(), size.getZ());
+        /* The effects of the colour are passes of all the blocks, so with them they stay together */
+        Supplier<SoftSlices> slices = () -> SoftSlices.ofBox(this.form, new Matrix4f(BBSRendering.getModelViewMatrix()).mul(SoftFlatDraw.seen(drawStack, new Vector3f(box).mul(0.5F))), box, color.active());
+        BiConsumer<SoftRange, Boolean> flat = (range, closes) -> VanillaFormColorPass.forcingNativePrograms(() -> this.softDraw.draw(baked, null, drawStack, light, tint, true,
+            () -> this.outlineHull.draw(this.form, baked, this.surfaceBounds(), drawStack, tintColor.a, formOpacity, light, false, false), color, null, meshFilter, range, closes));
+        BiConsumer<SoftRange, Boolean> draw = (range, closes) -> this.softDraw.draw(baked, this.gpuBuffer, drawStack, light, tint, false, entities, color,
+            this.glintOf(drawStack, baked, tintColor, light, tint, meshFilter), meshFilter, range, closes);
 
-        if (SoftFlatDraw.tryDeferPostComposite(tintColor.a, this.form.noshadingOpacity.get(), context.ui, false, false, true, distance,
-            () -> VanillaFormColorPass.forcingNativePrograms(() -> this.softDraw.draw(baked, null, drawStack, light, tint, true,
-                () -> this.outlineHull.draw(this.form, baked, this.surfaceBounds(), drawStack, tintColor.a, formOpacity, light, false, false), color, null, meshFilter))))
+        if (SoftFlatDraw.tryDeferSlicesPostComposite(tintColor.a, this.form.noshadingOpacity.get(), context.ui, false, slices, (range) -> flat.accept(range, false), () -> flat.accept(null, true)))
         {
             consumers.foresee(trace);
             this.renderBlockEntities(context.stack, consumers, light, tintColor, formOpacity, false, color, tickDelta, entityFilter);
@@ -478,8 +501,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             return true;
         }
 
-        boolean deferred = SoftFlatDraw.tryDefer(tintColor.a, context.ui, false, false, distance,
-            () -> this.softDraw.draw(baked, this.gpuBuffer, drawStack, light, tint, false, entities, color, this.glintOf(drawStack, baked, tintColor, light, tint, meshFilter), meshFilter));
+        boolean deferred = SoftFlatDraw.tryDeferSlices(tintColor.a, context.ui, false, slices, (range) -> draw.accept(range, false), () -> draw.accept(null, true));
 
         if (deferred)
         {

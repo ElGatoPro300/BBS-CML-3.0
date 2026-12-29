@@ -4,6 +4,8 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
+import mchorse.bbs_mod.client.rendering.holes.PlacedFormats;
 import mchorse.bbs_mod.cubic.animation.ActionsConfig;
 import mchorse.bbs_mod.cubic.animation.controller.ControllerProfile;
 import mchorse.bbs_mod.cubic.bend.BoneBends;
@@ -13,6 +15,8 @@ import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.data.model.ModelOuterLayers;
 import mchorse.bbs_mod.cubic.data.model.ModelRenderOrder;
+import mchorse.bbs_mod.cubic.ik.IKBones;
+import mchorse.bbs_mod.cubic.ik.RigBones;
 import mchorse.bbs_mod.cubic.model.ArmorSlot;
 import mchorse.bbs_mod.cubic.model.ArmorType;
 import mchorse.bbs_mod.cubic.model.View;
@@ -74,6 +78,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -100,6 +105,11 @@ public class ModelInstance implements IModelInstance
     /** Whether the procedural animation keeps the tiny yaw and roll that vanilla gives the legs of a standing player (the legs a little apart). */
     public boolean proceduralLegNudge;
     public final ActionsConfig actions = new ActionsConfig();
+    /** The limbs that get the bones an IK chain needs ({@link IKBones}). */
+    public List<String> ikBones = new ArrayList<>();
+    /** The eyes that get controls and the points of the curve of each chain ({@link RigBones}). */
+    public List<String> ikLooks = new ArrayList<>();
+    public Map<String, Integer> ikCurves = new LinkedHashMap<>();
     public boolean culling = true;
     public boolean onCpu;
     public String anchorGroup = "";
@@ -294,7 +304,7 @@ public class ModelInstance implements IModelInstance
         });
     }
 
-    /** The geometry of a limb as its joint and the geometry modifiers leave it now, or {@code null} when it is the one it has at rest. */
+    /** The geometry of a limb as its joint and the geometry modifiers leave it now, {@code null} when it is as at rest. What it loses is there: who draws it leaves it out. */
     public LimbMesh getLimbMesh(ModelGroup group)
     {
         return this.limbMeshes.get(group, null);
@@ -324,7 +334,7 @@ public class ModelInstance implements IModelInstance
         return box == null ? null : AABB.fromTwoPoints(box[0], box[1], box[2], box[3], box[4], box[5]);
     }
 
-    /** The buffer to draw a limb from, as it is now. {@code null} for a group without geometry, or with none of it left. */
+    /** The buffer to draw a limb from, as it is now ({@link #getLimbMesh}). {@code null} for a group without geometry, or with none of it left. */
     public ModelVAO getDrawVao(ModelGroup group)
     {
         ModelVAO vao = this.vaos.get(group);
@@ -339,6 +349,22 @@ public class ModelInstance implements IModelInstance
         if (this.model instanceof Model model)
         {
             this.bends.apply(model);
+        }
+    }
+
+    /** Adds the bones for the IK the config asks for. Only right after loading, before the model is shared or drawn. */
+    public void createIKBones()
+    {
+        if (!this.ikBones.isEmpty() && this.model instanceof Model model)
+        {
+            IKBones.create(model, this.ikBones);
+            this.applyBends();
+        }
+
+        if ((!this.ikLooks.isEmpty() || !this.ikCurves.isEmpty()) && this.model instanceof Model model)
+        {
+            RigBones.create(model, this.ikLooks, this.ikCurves);
+            this.applyBends();
         }
     }
 
@@ -434,6 +460,35 @@ public class ModelInstance implements IModelInstance
             this.applyBends();
         }
         if (config.has("anchor")) this.anchorGroup = config.getString("anchor");
+        if (config.has(IKBones.KEY))
+        {
+            this.ikBones.clear();
+
+            for (BaseType type : config.getList(IKBones.KEY))
+            {
+                this.ikBones.add(type.asString());
+            }
+        }
+        if (config.has(RigBones.LOOKS_KEY))
+        {
+            this.ikLooks.clear();
+
+            for (BaseType type : config.getList(RigBones.LOOKS_KEY))
+            {
+                this.ikLooks.add(type.asString());
+            }
+        }
+        if (config.has(RigBones.CURVES_KEY))
+        {
+            MapType curves = config.getMap(RigBones.CURVES_KEY);
+
+            this.ikCurves.clear();
+
+            for (String tip : curves.keys())
+            {
+                this.ikCurves.put(tip, curves.getInt(tip));
+            }
+        }
         if (config.has("disabledBones"))
         {
             ListType list = config.getList("disabledBones");
@@ -671,7 +726,7 @@ public class ModelInstance implements IModelInstance
     {
         if (BBSShaders.isPositionTextureProgram(shader))
         {
-            return VertexFormats.POSITION_TEXTURE;
+            return Holes.areSupportedBy(shader) ? PlacedFormats.of(VertexFormats.POSITION_TEXTURE) : VertexFormats.POSITION_TEXTURE;
         }
 
         return VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL;
@@ -708,7 +763,7 @@ public class ModelInstance implements IModelInstance
             boolean isVao = this.isVAORendered();
             CubicCubeRenderer renderProcessor = isVao
                 ? new CubicVAORenderer(program, this, light, overlay, stencilMap, keys)
-                : new CubicCubeRenderer(light, overlay, stencilMap, keys).withMeshes(this.limbMeshes);
+                : new CubicCubeRenderer(light, overlay, stencilMap, keys).withMeshes(this.limbMeshes, program);
 
             renderProcessor.setColor(color.r, color.g, color.b, color.a);
 
@@ -744,8 +799,9 @@ public class ModelInstance implements IModelInstance
             }
             else
             {
-                /* The glint takes its strength from one uniform and has no color slot: each group is drawn with the strength faded by its own alpha. An outline around every cube takes the mark of the group from one too */
-                if (GlintModelPass.isDrawingLayer() || OutlineCubeMarking.active())
+                /* The glint takes its strength from one uniform and has no color slot: each group is drawn with the strength faded by its own alpha. An outline around every cube takes the mark of the group
+                 * from one too, and so do the holes of a dissolve, which each limb has its own of */
+                if (GlintModelPass.isDrawingLayer() || OutlineCubeMarking.active() || model.getAllGroups().stream().anyMatch((group) -> group.shape != null && group.shape.holed() != null && group.shape.holed().order() != null))
                 {
                     CubicRenderer.processRenderModel(new CubicGroupDrawRenderer(renderProcessor, () -> program, BBSShaders.pipelineOf(program).getVertexFormat()), null, stack, model);
 

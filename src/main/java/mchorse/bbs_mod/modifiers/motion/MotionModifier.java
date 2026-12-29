@@ -79,7 +79,7 @@ public abstract class MotionModifier extends Modifier
             Math.min(MAX_WINDOW, this.keyedFloat(env, "window", this.window.get())),
             MotionFrame.fromId(this.motion.get()),
             this.cutDistance.get(),
-            this.tolerance(env),
+            this.tolerance(env, this.toleranceBy, this.minSpeed, this.speedFade, this.minTurn, this.turnFade),
             manual,
             this.manualWorld.get()
         );
@@ -143,14 +143,15 @@ public abstract class MotionModifier extends Modifier
         return Math.min(1F, this.positive(env, limb, param));
     }
 
-    private MotionTolerance tolerance(ModifierEnv env)
+    /** Reads a tolerance from the parameters it is stored in: the shared one, or another a type has. */
+    protected final MotionTolerance tolerance(ModifierEnv env, ValueString by, ValueFloat minSpeed, ValueFloat speedFade, ValueFloat minTurn, ValueFloat turnFade)
     {
         return new MotionTolerance(
-            MotionTolerance.By.fromId(this.toleranceBy.get()),
-            this.keyedFloat(env, "min_speed", this.minSpeed.get()),
-            this.keyedFloat(env, "speed_fade", this.speedFade.get()),
-            this.keyedFloat(env, "min_turn", this.minTurn.get()),
-            this.keyedFloat(env, "turn_fade", this.turnFade.get())
+            MotionTolerance.By.fromId(by.get()),
+            this.value(env, null, minSpeed),
+            this.value(env, null, speedFade),
+            this.value(env, null, minTurn),
+            this.value(env, null, turnFade)
         );
     }
 }

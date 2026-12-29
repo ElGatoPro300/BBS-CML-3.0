@@ -12,6 +12,6 @@ public class ValuePhysicsDebug extends ValueModelDebug
 
     public ValuePhysicsDebug(String id)
     {
-        super(id, false, 0xe6ebf2, 0.2F, true, 0xffffff, 0.12F);
+        super(id, false, false, 0xe6ebf2, 0.2F, true, 0xffffff, 0.12F);
     }
 }

@@ -19,6 +19,7 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.ParticleForm;
 import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
 import mchorse.bbs_mod.forms.forms.ParticleStreamForm;
+import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.forms.TrailForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
@@ -47,6 +48,7 @@ import mchorse.bbs_mod.ui.forms.editors.forms.UIModelForm;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIParticleForm;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIParticleGroupForm;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIParticleStreamForm;
+import mchorse.bbs_mod.ui.forms.editors.forms.UIPathForm;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIStructureForm;
 import mchorse.bbs_mod.ui.forms.editors.forms.UITrailForm;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIVanillaParticleForm;
@@ -159,6 +161,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         register(StructureForm.class, UIStructureForm::new);
         register(ItemForm.class, UIItemForm::new);
         register(AnchorForm.class, UIAnchorForm::new);
+        register(PathForm.class, UIPathForm::new);
         register(MobForm.class, UIMobForm::new);
         register(VanillaParticleForm.class, UIVanillaParticleForm::new);
         register(ParticleGroupForm.class, UIParticleGroupForm::new);
@@ -741,6 +744,12 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
     public void applyUndoData(MapType data)
     {
         super.applyUndoData(data);
+
+        /* The palette is still open after the form is left, and what is undone then is not of this editor */
+        if (this.form == null)
+        {
+            return;
+        }
 
         this.refreshFormList();
 

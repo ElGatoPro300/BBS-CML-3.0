@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.adapter;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.modifiers.model.FormCapabilities;
 import mchorse.bbs_mod.modifiers.overlay.OverlayTextureTracks;
 
@@ -29,6 +30,6 @@ public final class FormCapabilitiesBuilder
 
         boolean hasTexture = OverlayTextureTracks.textureOf(form) != null;
 
-        return new FormCapabilities(form.getFormId(), hasBoneRig, !form.parts.getAllTyped().isEmpty(), Collections.emptySet(), hasTexture);
+        return new FormCapabilities(form.getFormId(), hasBoneRig, !form.parts.getAllTyped().isEmpty(), Collections.emptySet(), hasTexture, form instanceof PathForm path && !path.hasShape());
     }
 }

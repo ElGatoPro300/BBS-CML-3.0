@@ -2,6 +2,10 @@ package mchorse.bbs_mod.forms;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.holes.HoleBatch;
+import mchorse.bbs_mod.client.rendering.holes.HoleTarget;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
+import mchorse.bbs_mod.client.rendering.holes.PlacedLayer;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
@@ -49,6 +53,8 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
     private Function<VertexConsumer, VertexConsumer> substitute;
     private Function<RenderLayer, RenderLayer> layerSubstitute;
     private GeometryStream stream;
+    /** The holes of what is drawn now, when it has a picture of its own for them, or {@code null}. */
+    private Holes holes;
     private boolean ui;
     private boolean doubleSided;
     private RenderPassState drawState;
@@ -237,6 +243,27 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
     }
 
     /**
+     * Runs a draw whose points are where they have to be already, and that has a picture of its own for what it loses. It gives an overlay to all its vertices.
+     *
+     * @param holes {@code null} for nothing
+     */
+    public void holed(Holes holes, Runnable draw)
+    {
+        Holes previous = this.holes;
+
+        this.holes = holes;
+
+        try
+        {
+            this.deforming(null, draw);
+        }
+        finally
+        {
+            this.holes = previous;
+        }
+    }
+
+    /**
      * For a draw that went to a queue: what is stuck to it is drawn before, and has to know where its points are going to be. The draw is made with nothing written, and only when something asks;
      * what is worked out serves for the one that waits too.
      *
@@ -266,6 +293,12 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         {
             this.tracing = previous;
         }
+    }
+
+    /** Whether nothing of what is written now is drawn: it only says where its points go. */
+    public boolean isTracing()
+    {
+        return this.tracing;
     }
 
     /** @return what is done to the points of the draw in progress, for one that is going to wait in a queue, or {@code null} */
@@ -307,6 +340,12 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
     @Override
     public VertexConsumer getBuffer(RenderLayer renderLayer)
     {
+        return this.getBuffer(renderLayer, this.stream == null ? this.holes != null : this.stream.isHoled());
+    }
+
+    /** @param holed whether what is going to be written can lose something, and gives all its vertices an overlay to say where if the layer it goes to asks for it ({@link HoleTarget#needsPlace}) */
+    public VertexConsumer getBuffer(RenderLayer renderLayer, boolean holed)
+    {
         if (MobPoseRenderContext.isCollecting())
         {
             return DiscardingVertexConsumer.create();
@@ -337,8 +376,23 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
             renderLayer = mapped;
         }
 
+        if (holed && renderLayer.getDrawMode() == VertexFormat.DrawMode.QUADS)
+        {
+            renderLayer = PlacedLayer.of(renderLayer);
+        }
+
         lastLayer = renderLayer;
+
+        if (HoleBatch.ownOf(renderLayer) != (this.stream == null ? this.holes : null))
+        {
+            /* What has a picture of its own shares its draw with nothing */
+            this.draw(renderLayer);
+            HoleBatch.forget(renderLayer);
+        }
+
         VertexConsumer buffer = super.getBuffer(renderLayer);
+
+        HoleTarget.note(renderLayer, null);
 
         if (this.substitute != null)
         {
@@ -351,7 +405,7 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         }
 
         /* Only faces can be cut: a layer of lines goes as it is */
-        return this.stream == null || renderLayer.getDrawMode() != VertexFormat.DrawMode.QUADS ? buffer : this.stream.wrap(buffer, CutQuads.of(renderLayer));
+        return this.stream == null || renderLayer.getDrawMode() != VertexFormat.DrawMode.QUADS ? buffer : this.stream.wrap(buffer, CutQuads.of(renderLayer), HoleTarget.take());
     }
 
     public void drawBuffer(RenderLayer layer, BuiltBuffer buffer)

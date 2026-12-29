@@ -5,6 +5,7 @@ import mchorse.bbs_mod.modifiers.color.ColorLimits;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 
+import java.util.Set;
 import java.util.function.Supplier;
 
 /**
@@ -22,8 +23,9 @@ public final class ModifierCapability<R>
      * @param limits   the sizes the colour shader was compiled with
      * @param realTick the tick of the original when the form is a copy, or the one of the form: a modifier whose tick is behind it is held or
      *                 delayed, which matters to what runs on the wall clock
+     * @param visited  the modifiers that took part until now, by instance id: what comes before the one that is asked in the order of the stack
      */
-    public record Pass(Form form, ColorLimits limits, float realTick)
+    public record Pass(Form form, ColorLimits limits, float realTick, Set<String> visited)
     {}
 
     /** Writes one modifier on the table. It is called in the order of the stack, and only for a modifier that is on. */

@@ -168,6 +168,7 @@ public final class EffectsClipTrackCatalog
             case EffectsClip.GRADE_SATURATION -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_SATURATION;
             case EffectsClip.GRADE_VIBRANCE -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_VIBRANCE;
             case EffectsClip.GRADE_HUE -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_HUE;
+            case EffectsClip.GRADE_INVERT -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_INVERT;
             case EffectsClip.GRADE_TEMPERATURE -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_TEMPERATURE;
             case EffectsClip.GRADE_TINT -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_TINT;
             case EffectsClip.GRADE_LEVELS_BLACK -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_LEVELS_BLACK;
@@ -251,6 +252,42 @@ public final class EffectsClipTrackCatalog
             case EffectsClip.SPEEDLINES_SPEED -> UIKeys.CAMERA_PANELS_EFFECTS_SPEEDLINES_SPEED;
             case EffectsClip.SPEEDLINES_COLOR -> UIKeys.CAMERA_PANELS_EFFECTS_SPEEDLINES_COLOR;
 
+            /* Swirl */
+            case EffectsClip.SWIRL_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_SWIRL_STRENGTH;
+            case EffectsClip.SWIRL_ANGLE -> UIKeys.CAMERA_PANELS_EFFECTS_SWIRL_ANGLE;
+            case EffectsClip.SWIRL_RADIUS -> UIKeys.CAMERA_PANELS_EFFECTS_SWIRL_RADIUS;
+
+            /* Cartoon */
+            case EffectsClip.CARTOON_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_CARTOON_STRENGTH;
+            case EffectsClip.CARTOON_RADIUS -> UIKeys.CAMERA_PANELS_EFFECTS_CARTOON_RADIUS;
+            case EffectsClip.CARTOON_LEVELS -> UIKeys.CAMERA_PANELS_EFFECTS_CARTOON_LEVELS;
+            case EffectsClip.CARTOON_BRIGHTNESS -> UIKeys.CAMERA_PANELS_EFFECTS_CARTOON_BRIGHTNESS;
+            case EffectsClip.CARTOON_CONTRAST -> UIKeys.CAMERA_PANELS_EFFECTS_CARTOON_CONTRAST;
+            case EffectsClip.CARTOON_EDGES -> UIKeys.CAMERA_PANELS_EFFECTS_CARTOON_EDGES;
+            case EffectsClip.CARTOON_DOTS -> UIKeys.CAMERA_PANELS_EFFECTS_CARTOON_DOTS;
+            case EffectsClip.CARTOON_DOT_SIZE -> UIKeys.CAMERA_PANELS_EFFECTS_CARTOON_DOT_SIZE;
+            case EffectsClip.CARTOON_DOT_SOFTNESS -> UIKeys.CAMERA_PANELS_EFFECTS_CARTOON_DOT_SOFTNESS;
+
+            /* Outline of the shapes */
+            case EffectsClip.OUTLINE_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_OUTLINE_STRENGTH;
+            case EffectsClip.OUTLINE_COLOR -> UIKeys.CAMERA_PANELS_EFFECTS_OUTLINE_COLOR;
+            case EffectsClip.OUTLINE_RADIUS -> UIKeys.CAMERA_PANELS_EFFECTS_OUTLINE_RADIUS;
+            case EffectsClip.OUTLINE_DEPTH -> UIKeys.CAMERA_PANELS_EFFECTS_OUTLINE_DEPTH;
+            case EffectsClip.OUTLINE_DEPTH_FADE -> UIKeys.CAMERA_PANELS_EFFECTS_OUTLINE_DEPTH_FADE;
+            case EffectsClip.OUTLINE_NORMAL -> UIKeys.CAMERA_PANELS_EFFECTS_OUTLINE_NORMAL;
+            case EffectsClip.OUTLINE_NORMAL_THRESHOLD -> UIKeys.CAMERA_PANELS_EFFECTS_OUTLINE_NORMAL_THRESHOLD;
+            case EffectsClip.OUTLINE_NORMAL_FADE -> UIKeys.CAMERA_PANELS_EFFECTS_OUTLINE_NORMAL_FADE;
+            case EffectsClip.OUTLINE_BLEND -> UIKeys.CAMERA_PANELS_EFFECTS_OUTLINE_BLEND;
+
+            /* Pixel Sorting */
+            case EffectsClip.SORT_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_SORT_STRENGTH;
+            case EffectsClip.SORT_LENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_SORT_LENGTH;
+            case EffectsClip.SORT_DIRECTION -> UIKeys.CAMERA_PANELS_EFFECTS_SORT_DIRECTION;
+            case EffectsClip.SORT_MODE -> UIKeys.CAMERA_PANELS_EFFECTS_SORT_MODE;
+            case EffectsClip.SORT_LOW -> UIKeys.CAMERA_PANELS_EFFECTS_SORT_LOW;
+            case EffectsClip.SORT_HIGH -> UIKeys.CAMERA_PANELS_EFFECTS_SORT_HIGH;
+            case EffectsClip.SORT_INVERT -> UIKeys.CAMERA_PANELS_EFFECTS_SORT_INVERT;
+
             /* Color Tint */
             case EffectsClip.COLOR_TINT -> UIKeys.CAMERA_PANELS_EFFECTS_COLOR_TINT;
             case EffectsClip.COLOR_OPACITY -> UIKeys.CAMERA_PANELS_EFFECTS_COLOR_OPACITY;
@@ -301,6 +338,25 @@ public final class EffectsClipTrackCatalog
         };
     }
 
+    /** The names of the choices of a parameter, or nothing for one that is an amount. */
+    public static List<IKey> getChoices(String channelId)
+    {
+        return switch (channelId)
+        {
+            case EffectsClip.OUTLINE_BLEND -> List.of(
+                UIKeys.CAMERA_PANELS_IMAGE_BLEND_MODE_NORMAL, UIKeys.CAMERA_PANELS_IMAGE_BLEND_MODE_ADD, UIKeys.CAMERA_PANELS_IMAGE_BLEND_MODE_SCREEN,
+                UIKeys.CAMERA_PANELS_IMAGE_BLEND_MODE_MULTIPLY, UIKeys.CAMERA_PANELS_IMAGE_BLEND_MODE_OVERLAY
+            );
+            case EffectsClip.SORT_DIRECTION -> List.of(
+                UIKeys.ENGINE_TASK_BAR_RIGHT, UIKeys.ENGINE_TASK_BAR_LEFT, UIKeys.ACTIONS_BLOCK_DIRECTION_DOWN, UIKeys.ACTIONS_BLOCK_DIRECTION_UP
+            );
+            case EffectsClip.SORT_MODE -> List.of(
+                UIKeys.CAMERA_PANELS_CURVES_BRIGHTNESS, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_VAR_HUE, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_VAR_SATURATION
+            );
+            default -> List.of();
+        };
+    }
+
     static Icon getTrackIcon(String channelId)
     {
         String category = EffectsClip.getChannelCategory(channelId);
@@ -327,6 +383,10 @@ public final class EffectsClipTrackCatalog
             case "glitch" -> Icons.CONSOLE;
             case "crt" -> Icons.CAMERA;
             case "halftone" -> Icons.PARTICLE;
+            case "swirl" -> Icons.REFRESH;
+            case "cartoon" -> Icons.MATERIAL;
+            case "outline" -> Icons.POSE;
+            case "sort" -> Icons.GRAPH;
             case "speedlines" -> Icons.SHARD;
             case "color" -> Icons.COLOR;
             case "letterbox" -> Icons.FILM;
@@ -362,6 +422,10 @@ public final class EffectsClipTrackCatalog
             case "glitch" -> 0xFFFF33AA;
             case "crt" -> 0xFF44AA88;
             case "halftone" -> 0xFFEE8844;
+            case "swirl" -> 0xFF3FA7D6;
+            case "cartoon" -> 0xFFFF9F5A;
+            case "outline" -> 0xFFA0B0C0;
+            case "sort" -> 0xFFE066C2;
             case "speedlines" -> 0xFF66CCFF;
             case "color" -> 0xFFDC143C;
             case "letterbox" -> 0xFF2F4F4F;

@@ -1,5 +1,10 @@
 package mchorse.bbs_mod.modifiers.geometry;
 
+import mchorse.bbs_mod.client.rendering.holes.HoleBatch;
+import mchorse.bbs_mod.client.rendering.holes.HoleTarget;
+import mchorse.bbs_mod.client.rendering.holes.Spots;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuads;
+
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.util.math.ColorHelper;
 
@@ -26,10 +31,18 @@ public final class DeformingVertexConsumer implements VertexConsumer
     private final QuadRoute route;
     /** Where the quads are noted before they are cut, or {@code null}. */
     private final CutQuads cuts;
+    /** Where they can have their holes, or {@code null} when they are drawn whole. */
+    private final HoleTarget target;
+    /** Whether all the vertices need an overlay, for their place to be in it. */
+    private final boolean placed;
+    /** Where the quad that is being written is on the picture of its holes, or {@code null}. */
+    private Spots spots;
+    /** What tells it, of {@link #has}. */
+    private int slot;
     private int written;
     /** The ones of the quad that is being written. */
     private GeometryStream stream;
-    private VertexConsumer target;
+    private VertexConsumer buffer;
     private final Vector3f[] positions = {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
     private final Vector3f[] normals = {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
     private final float[] uvs = new float[8];
@@ -40,9 +53,14 @@ public final class DeformingVertexConsumer implements VertexConsumer
     private int count;
     private int has;
 
-    /** @param cuts where the quads are noted before they are cut, or {@code null} */
-    public DeformingVertexConsumer(VertexConsumer consumer, QuadRoute route, CutQuads cuts)
+    /**
+     * @param cuts   where the quads are noted before they are cut, or {@code null}
+     * @param target where they can have their holes, or {@code null} when they are drawn whole
+     */
+    public DeformingVertexConsumer(VertexConsumer consumer, QuadRoute route, CutQuads cuts, HoleTarget target)
     {
+        this.target = target;
+        this.placed = target != null && target.needsPlace();
         this.cuts = cuts;
         this.consumer = consumer;
         this.route = route;
@@ -58,7 +76,7 @@ public final class DeformingVertexConsumer implements VertexConsumer
 
         this.count = 0;
         this.stream = this.route.stream();
-        this.target = this.route.target(this.consumer);
+        this.buffer = this.route.target(this.consumer);
         this.written = 0;
 
         if (this.cuts != null)
@@ -81,7 +99,7 @@ public final class DeformingVertexConsumer implements VertexConsumer
                 this.stream.quads().corner(i, this.positions[i], this.normals[i], this.uvs[i * 2], this.uvs[i * 2 + 1]);
             }
 
-            this.stream.quads().write(this::write);
+            this.writeMoved();
         }
 
         if (this.cuts != null)
@@ -97,6 +115,19 @@ public final class DeformingVertexConsumer implements VertexConsumer
         }
     }
 
+    /** Writes the quad, that is set already, as the stream leaves it. */
+    private void writeMoved()
+    {
+        GeometryQuads.Apart apart = this.target == null ? null : this.stream.apart();
+        HoleBatch.Lane lane = apart == null ? HoleBatch.Lane.WHOLE : this.target.lane();
+        int first = lane == HoleBatch.Lane.LIT ? 6 : 4;
+
+        this.slot = lane == HoleBatch.Lane.LIT ? LIGHT : OVERLAY;
+        this.spots = lane == HoleBatch.Lane.WHOLE ? null : this.target.open().spotsOf(apart.fitting(), this.numbers[first] & 0xFFFF | this.numbers[first + 1] << 16);
+        this.stream.quads().write(this::write);
+        this.spots = null;
+    }
+
     private void write(float x, float y, float z, float normalX, float normalY, float normalZ, float[] weights)
     {
         this.stream.toDraw(this.position.set(x, y, z), this.normal.set(normalX, normalY, normalZ));
@@ -106,32 +137,38 @@ public final class DeformingVertexConsumer implements VertexConsumer
     /** One statement per call and never a chain: some consumers give back the one they wrap. */
     private void write(Vector3f position, Vector3f normal, float[] weights)
     {
-        this.target.vertex(position.x, position.y, position.z);
+        this.buffer.vertex(position.x, position.y, position.z);
         this.written += 1;
 
         if ((this.has & COLOR) != 0)
         {
-            this.target.color(this.mix(0, weights), this.mix(1, weights), this.mix(2, weights), this.mix(3, weights));
+            this.buffer.color(this.mix(0, weights), this.mix(1, weights), this.mix(2, weights), this.mix(3, weights));
         }
 
         if ((this.has & TEXTURE) != 0)
         {
-            this.target.texture(this.mixUv(0, weights), this.mixUv(1, weights));
+            this.buffer.texture(this.mixUv(0, weights), this.mixUv(1, weights));
         }
 
-        if ((this.has & OVERLAY) != 0)
+        if ((this.has & OVERLAY) != 0 || this.placed)
         {
-            this.target.overlay(this.mix(4, weights), this.mix(5, weights));
+            boolean told = this.spots != null && this.slot == OVERLAY;
+            int spot = told ? this.spots.at(weights) : 0;
+
+            this.buffer.overlay(told ? spot & 0xFFFF : this.mix(4, weights), told ? spot >>> 16 : this.mix(5, weights));
         }
 
         if ((this.has & LIGHT) != 0)
         {
-            this.target.light(this.mix(6, weights), this.mix(7, weights));
+            boolean told = this.spots != null && this.slot == LIGHT;
+            int spot = told ? this.spots.at(weights) : 0;
+
+            this.buffer.light(told ? spot & 0xFFFF : this.mix(6, weights), told ? spot >>> 16 : this.mix(7, weights));
         }
 
         if ((this.has & NORMAL) != 0)
         {
-            this.target.normal(normal.x, normal.y, normal.z);
+            this.buffer.normal(normal.x, normal.y, normal.z);
         }
     }
 

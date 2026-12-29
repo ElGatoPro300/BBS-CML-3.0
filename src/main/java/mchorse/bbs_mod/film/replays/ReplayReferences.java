@@ -2,8 +2,12 @@ package mchorse.bbs_mod.film.replays;
 
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.camera.clips.modifiers.EntityClip;
+import mchorse.bbs_mod.cubic.ik.IKReaches;
+import mchorse.bbs_mod.forms.forms.utils.ActorLink;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
+import mchorse.bbs_mod.forms.values.ValueActorLink;
 import mchorse.bbs_mod.forms.values.ValueAnchor;
+import mchorse.bbs_mod.forms.values.ValueIKReaches;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueForm;
@@ -41,6 +45,24 @@ public final class ReplayReferences
         {
             remap(anchor, indices, anchors);
         }
+        if (value instanceof ValueActorLink property)
+        {
+            remap(property.getOriginalValue(), indices);
+        }
+        if (value instanceof Keyframe<?> frame && frame.getValue() instanceof ActorLink link)
+        {
+            remap(link, indices);
+        }
+        if (value instanceof ValueIKReaches property)
+        {
+            property.getOriginalValue().controls.values().forEach((reach) -> remap(reach.link, indices));
+        }
+
+        if (value instanceof Keyframe<?> frame && frame.getValue() instanceof IKReaches reaches)
+        {
+            reaches.controls.values().forEach((reach) -> remap(reach.link, indices));
+        }
+
         if (value instanceof Keyframe<?> frame && frame.getValue() instanceof MountLink link && link.replay >= 0)
         {
             link.replay = indices.applyAsInt(link.replay);
@@ -71,6 +93,15 @@ public final class ReplayReferences
             {
                 visit(child, indices, values, anchors);
             }
+        }
+    }
+
+    private static void remap(ActorLink link, IntUnaryOperator indices)
+    {
+        if (link.actor != ActorLink.NO_ACTOR)
+        {
+            link.actor = indices.applyAsInt(link.actor);
+            link.attachment = link.actor == ActorLink.NO_ACTOR ? "" : link.attachment;
         }
     }
 

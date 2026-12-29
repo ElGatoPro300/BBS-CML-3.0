@@ -155,7 +155,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     }
 
     @Override
-    protected MatrixCache motionBones(IEntity entity, float transition)
+    public MatrixCache motionBones(IEntity entity, float transition)
     {
         return this.worldDraw.motionBones(entity, transition);
     }
@@ -511,7 +511,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         }
 
         model.fillStencilMap(context.stencilMap, this.form);
-        ModelIKDebug.renderPicking(context.stack, context.stencilMap, model.model, this.form, this.form);
+        ModelIKDebug.renderStencil(context.stack, model.model, this.form, context.stencilMap, this.form);
         ModelPhysicsDebug.renderPicking(context.stack, context.stencilMap, model.model, this.form, this.form);
     }
 

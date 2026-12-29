@@ -4,6 +4,7 @@ import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.FilmTransportActions;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.markers.FilmMarkerActions;
 import mchorse.bbs_mod.ui.film.toolbar.ToolbarItem;
 import mchorse.bbs_mod.ui.film.toolbar.ToolbarSection;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
@@ -33,6 +34,10 @@ public final class ReplaySections
             ToolbarItem.separator(),
             item(Keys.NEXT_CLIP, Icons.FORWARD, () -> FilmTransportActions.nextClip(panel), editing),
             item(Keys.PREV_CLIP, Icons.BACKWARD, () -> FilmTransportActions.previousClip(panel), editing),
+            ToolbarItem.separator(),
+            item(Keys.MARKER_ADD, Icons.BOOKMARK, () -> FilmMarkerActions.addAtCursor(panel), () -> !panel.isFlying() && FilmMarkerActions.canEdit(panel)),
+            item(Keys.MARKER_NEXT, Icons.ARROW_RIGHT, () -> FilmMarkerActions.next(panel), editing),
+            item(Keys.MARKER_PREV, Icons.ARROW_LEFT, () -> FilmMarkerActions.previous(panel), editing),
             ToolbarItem.separator(),
             item(Keys.FILM_CONTROLLER_RESTART_ACTIONS, Icons.REFRESH, () -> panel.getController().restartActions(), loaded)
         );

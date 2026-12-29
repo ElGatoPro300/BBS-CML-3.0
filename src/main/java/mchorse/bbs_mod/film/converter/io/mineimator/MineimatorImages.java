@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.film.converter.io.mineimator;
 
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPattern;
+
 import java.awt.image.BufferedImage;
 
 /** What Mine-imator does to a picture before a model of Minecraft wears it. */
@@ -27,6 +29,67 @@ final class MineimatorImages
             for (int x = 0; x < Math.min(width, image.getWidth()); x++)
             {
                 result.setRGB(x, y, image.getRGB(x, y));
+            }
+        }
+
+        return result;
+    }
+
+    /** A white picture as big as another one. */
+    /** The picture of a light where the pattern places it, black where there is none. */
+    static BufferedImage place(BufferedImage image, MineimatorPattern.Baked pattern, int side)
+    {
+        BufferedImage result = new BufferedImage(side, side, BufferedImage.TYPE_INT_RGB);
+
+        for (int y = 0; y < side; y++)
+        {
+            double v = pattern.getY((y + 0.5D) / side);
+
+            for (int x = 0; x < side; x++)
+            {
+                double u = pattern.getX((x + 0.5D) / side);
+
+                if (u >= 0D && v >= 0D)
+                {
+                    result.setRGB(x, y, image.getRGB((int) (u * image.getWidth()), (int) (v * image.getHeight())));
+                }
+            }
+        }
+
+        return result;
+    }
+
+    static BufferedImage createWhite(BufferedImage like)
+    {
+        BufferedImage result = new BufferedImage(like.getWidth(), like.getHeight(), BufferedImage.TYPE_INT_ARGB);
+
+        for (int y = 0; y < result.getHeight(); y++)
+        {
+            for (int x = 0; x < result.getWidth(); x++)
+            {
+                result.setRGB(x, y, 0xFFFFFFFF);
+            }
+        }
+
+        return result;
+    }
+
+    /** A material of SEUS (smooth, metal and light) as one of LabPBR. */
+    static BufferedImage toLab(BufferedImage image)
+    {
+        BufferedImage result = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_ARGB);
+
+        for (int y = 0; y < result.getHeight(); y++)
+        {
+            for (int x = 0; x < result.getWidth(); x++)
+            {
+                int color = image.getRGB(x, y);
+                int smooth = (int) Math.round((1D - Math.sqrt(1D - (color >> 16 & 0xFF) / 255D)) * 255D);
+                int metal = (color >> 8 & 0xFF) > 127 ? 0xFF : 0;
+                int light = (color & 0xFF) * 254 / 255;
+
+                /* No light at all is written as the most of it */
+                result.setRGB(x, y, (light == 0 ? 0xFF : light) << 24 | smooth << 16 | metal << 8);
             }
         }
 

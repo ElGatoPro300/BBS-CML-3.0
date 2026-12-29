@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.structure;
 
+import mchorse.bbs_mod.forms.forms.utils.BlockGridLayout;
+
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.nbt.NbtCompound;
@@ -15,6 +17,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * StructureRenderData
@@ -199,6 +202,60 @@ public class StructureRenderData
         }
 
         return new StructureRenderData(this.id, this.size, remapped, this.blockEntities, this.entities, this.palettes, this.stateIndices);
+    }
+
+    /** The copies of a layout as one structure, so the faces between them are not drawn. */
+    public StructureRenderData repeated(BlockGridLayout layout)
+    {
+        if (!layout.isRepeated())
+        {
+            return this;
+        }
+
+        Map<BlockPos, BlockState> blocks = new LinkedHashMap<>();
+        Map<BlockPos, NbtCompound> blockEntities = new LinkedHashMap<>();
+        List<EntityEntry> entities = new ArrayList<>();
+
+        for (int y = 0; y < layout.repeatY; y++)
+        {
+            for (int z = 0; z < layout.repeatZ; z++)
+            {
+                for (int x = 0; x < layout.repeatX; x++)
+                {
+                    BlockPos offset = new BlockPos(x * this.size.getX(), y * this.size.getY(), z * this.size.getZ());
+
+                    this.blocks.forEach((pos, state) -> blocks.put(pos.add(offset), state));
+                    this.blockEntities.forEach((pos, nbt) -> blockEntities.put(pos.add(offset), nbt));
+                    this.entities.forEach((entry) -> entities.add(new EntityEntry(entry.pos().add(offset.getX(), offset.getY(), offset.getZ()), entry.nbt())));
+                }
+            }
+        }
+
+        Vec3i size = new Vec3i(this.size.getX() * layout.repeatX, this.size.getY() * layout.repeatY, this.size.getZ() * layout.repeatZ);
+
+        return new StructureRenderData(this.id, size, blocks, blockEntities, entities, List.of(), null);
+    }
+
+    /** The same without the blocks of some places. */
+    public StructureRenderData without(Set<StructureHidden.Cell> hidden)
+    {
+        if (hidden.isEmpty())
+        {
+            return this;
+        }
+
+        Map<BlockPos, BlockState> blocks = new LinkedHashMap<>(this.blocks);
+        Map<BlockPos, NbtCompound> blockEntities = new LinkedHashMap<>(this.blockEntities);
+
+        for (StructureHidden.Cell cell : hidden)
+        {
+            BlockPos pos = new BlockPos(cell.x(), cell.y(), cell.z());
+
+            blocks.remove(pos);
+            blockEntities.remove(pos);
+        }
+
+        return new StructureRenderData(this.id, this.size, blocks, blockEntities, this.entities, this.palettes, this.stateIndices);
     }
 
     /**

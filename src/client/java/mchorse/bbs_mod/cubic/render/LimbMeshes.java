@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.cubic.render;
 
+import mchorse.bbs_mod.client.rendering.holes.HoleTexture;
 import mchorse.bbs_mod.cubic.data.model.LimbSkin;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
@@ -8,7 +9,12 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryDetail;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryGrain;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryMesh;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HoleOrder;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HolePicture;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HoledFaces;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
+
+import org.joml.Matrix4f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -26,12 +32,16 @@ import java.util.function.UnaryOperator;
 public final class LimbMeshes
 {
     private static final int MAX_SHAPES = 16;
+    /** The same for the ones that serve for every pose: there is one for each copy of a form. */
+    private static final int MAX_LASTING = 64;
+    /** What is known of a limb nothing is done to. */
+    private static final GeometryKey STILL = new GeometryKey();
 
     private final BentLimbCache bends = new BentLimbCache();
     private final UnaryOperator<String> names;
     private final Map<ModelGroup, Limb> limbs = new HashMap<>();
     /** {@link #getGrain} by what the limbs are drawn with, from the one used longest ago to the last. */
-    private final Map<List<LimbSkin>, Float> grains = limited();
+    private final Map<List<LimbSkin>, Float> grains = limited(MAX_SHAPES);
     /** The detail of the settings they were worked out with. */
     private float detail;
 
@@ -41,7 +51,11 @@ public final class LimbMeshes
         private final List<Rest> rests = new ArrayList<>();
         private final List<DeformedLimb> shapes = new ArrayList<>();
         /** The last faces of the limb while it was bent, as the next angle has the same ones somewhere else. */
-        private final Map<LimbSkin, GeometryMesh> bent = limited();
+        private final Map<LimbSkin, GeometryMesh> bent = limited(MAX_SHAPES);
+        /** The pictures of its holes. One is enough for all the copies of a form, but with two dissolves of a different pattern there is one for each. */
+        private final Map<HolesOf, HoleTexture> holes = limited(MAX_LASTING);
+        /** The last picture that was made: the next one usually has the same tiles. */
+        private HolePicture lastHoles;
         /** The limb with no shape keys. */
         private LimbTriangles own;
 
@@ -89,10 +103,67 @@ public final class LimbMeshes
             return faces;
         }
 
-        private LimbMesh shape(GeometryMesh faces, BoneDeform deform)
+        /** @return a new shape, or the one of its kind used longest ago when there are too many: the ones of a pose do not take the place of the ones that last */
+        private DeformedLimb free(boolean lasting)
+        {
+            int count = 0;
+            int last = -1;
+
+            for (int i = 0; i < this.shapes.size(); i++)
+            {
+                if (this.shapes.get(i).isLasting() == lasting)
+                {
+                    count += 1;
+                    last = i;
+                }
+            }
+
+            return count < (lasting ? MAX_LASTING : MAX_SHAPES) ? new DeformedLimb() : this.shapes.remove(last);
+        }
+
+        /**
+         * The limb as it is drawn: it is only cut as much as its shape needs, and not at all when nothing moves its points. Its holes are told apart.
+         *
+         * @param fromRest from the space its faces are at rest in to the one of the limb
+         */
+        private LimbMesh drawn(GeometryMesh faces, HoledFaces holed, Matrix4f fromRest)
+        {
+            HoleOrder order = holed.order();
+            HoleTexture texture = order == null ? null : this.holes(faces, order, fromRest);
+            DeformedLimb shape = this.find(faces, holed.shape());
+
+            shape.hole(texture, texture == null ? null : order.amounts(texture.picture().box()), fromRest);
+
+            return shape;
+        }
+
+        /** @return {@code null} when there are too many blocks for a picture */
+        private HoleTexture holes(GeometryMesh faces, HoleOrder order, Matrix4f fromRest)
+        {
+            HolesOf key = new HolesOf(faces.joins(), order.key());
+            HoleTexture texture = this.holes.get(key);
+
+            if (texture == null)
+            {
+                HolePicture picture = faces.picture(order, fromRest, this.lastHoles);
+
+                if (picture == null)
+                {
+                    return null;
+                }
+
+                this.lastHoles = picture;
+                texture = new HoleTexture(picture);
+                this.holes.put(key, texture);
+            }
+
+            return texture;
+        }
+
+        private DeformedLimb find(GeometryMesh faces, BoneDeform deform)
         {
             /* The faces say how the joint is */
-            GeometryKey key = deform.still();
+            GeometryKey key = deform == null ? STILL : deform.key();
 
             for (int i = 0; i < this.shapes.size(); i++)
             {
@@ -106,7 +177,7 @@ public final class LimbMeshes
                 }
             }
 
-            DeformedLimb shape = this.shapes.size() < MAX_SHAPES ? new DeformedLimb() : this.shapes.remove(this.shapes.size() - 1);
+            DeformedLimb shape = this.free(deform == null);
 
             shape.deform(faces, key, deform);
             this.shapes.add(0, shape);
@@ -115,18 +186,22 @@ public final class LimbMeshes
         }
     }
 
+    /** The holes of some faces, however they are bent, in an order. */
+    private record HolesOf(Object joins, GeometryKey order)
+    {}
+
     /** The faces that can be seen of a straight limb with some shape keys, or {@code null} for none. */
     private record Rest(ShapeKeys keys, LimbSkin skin, GeometryMesh faces)
     {}
 
-    private static <K, V> Map<K, V> limited()
+    private static <K, V> Map<K, V> limited(int most)
     {
         return new LinkedHashMap<>(MAX_SHAPES, 0.75F, true)
         {
             @Override
             protected boolean removeEldestEntry(Map.Entry<K, V> eldest)
             {
-                return this.size() > MAX_SHAPES;
+                return this.size() > most;
             }
         };
     }
@@ -139,7 +214,7 @@ public final class LimbMeshes
 
     /**
      * @param keys the shape keys of the form that is drawn, or {@code null}
-     * @return the limb as it is now, or {@code null} when its own geometry is the one to draw
+     * @return the limb as it is now, or {@code null} when its own geometry is the one to draw. What it loses is there: who draws it leaves it out ({@link LimbMesh#getHoles})
      */
     public LimbMesh get(ModelGroup group, ShapeKeys keys)
     {
@@ -158,14 +233,15 @@ public final class LimbMeshes
 
         if (bent == null)
         {
-            return limb.shape(limb.rest(group, name, keyed ? keys : null, skin), deform);
+            GeometryMesh faces = limb.rest(group, name, keyed ? keys : null, skin);
+            return limb.drawn(faces, group.shape.holed(), new Matrix4f());
         }
 
         GeometryMesh faces = bent.getFaces(name, limb.bent.get(skin), skin, group.owner.textureWidth, group.owner.textureHeight);
 
         limb.bent.put(skin, faces);
 
-        return limb.shape(faces, deform);
+        return limb.drawn(faces, group.shape.holed(), BentLimb.fromRest(group.getLimb()));
     }
 
     /**
@@ -212,7 +288,11 @@ public final class LimbMeshes
     public void delete()
     {
         this.bends.delete();
-        this.limbs.values().forEach((limb) -> limb.shapes.forEach(DeformedLimb::delete));
+        this.limbs.values().forEach((limb) ->
+        {
+            limb.shapes.forEach(DeformedLimb::delete);
+            limb.holes.values().forEach(HoleTexture::delete);
+        });
         this.limbs.clear();
         this.grains.clear();
     }

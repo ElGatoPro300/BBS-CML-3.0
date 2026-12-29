@@ -1,8 +1,10 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.camera.clips.misc.SkyCurves;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.lighting.BBSDynamicLights;
 import mchorse.bbs_mod.client.renderer.ChromaSkyRenderer;
+import mchorse.bbs_mod.client.renderer.SkyPictureRenderer;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -33,6 +35,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -50,6 +53,12 @@ import java.util.List;
 @Mixin(WorldRenderer.class)
 public class WorldRendererMixin
 {
+    /** How many blocks the clouds move in a tick, and after how many they are at the same place. */
+    @Unique
+    private static final double BBS$CLOUDS_SPEED = 0.03D;
+    @Unique
+    private static final double BBS$CLOUDS_PERIOD = 3072D;
+
     @Inject(method = "render", at = @At("HEAD"))
     private void bbs$beginDynamicLights(ObjectAllocator allocator, RenderTickCounter tickCounter, boolean renderBlockOutline, Camera camera, Matrix4f positionMatrix, Matrix4f projectionMatrix, Matrix4f frustumMatrix, GpuBufferSlice fogBuffer, Vector4f fogColor, boolean renderSky, CallbackInfo ci)
     {
@@ -138,12 +147,23 @@ public class WorldRendererMixin
             /* The sky is a small dome around the camera, a parallel view would show a piece of it as a wall */
             info.cancel();
         }
+        else if (!BBSRendering.isIrisShadersEnabled() && SkyPictureRenderer.isShown())
+        {
+            /* Shader packs draw their own sky */
+            FramePass pass = frameGraphBuilder.createPass("bbs_sky_picture");
+            Handle<Framebuffer> main = pass.transfer(this.framebufferSet.mainFramebuffer);
+
+            this.framebufferSet.mainFramebuffer = main;
+            pass.setRenderer(() -> SkyPictureRenderer.render(main.get(), new Matrix4f(BBSRendering.getProjectionMatrix())));
+
+            info.cancel();
+        }
     }
 
     @Inject(method = "renderClouds(Lnet/minecraft/client/render/FrameGraphBuilder;Lnet/minecraft/client/option/CloudRenderMode;Lnet/minecraft/util/math/Vec3d;JFIF)V", at = @At("HEAD"), cancellable = true)
     private void bbs$chromaClouds(FrameGraphBuilder frameGraphBuilder, CloudRenderMode renderMode, Vec3d cameraPos, long time, float tickProgress, int color, float cloudHeight, CallbackInfo info)
     {
-        if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyClouds() || this.bbs$isFlatView())
+        if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyClouds() || this.bbs$isFlatView() || this.bbs$areCloudsHidden())
         {
             if (this.framebufferSet.cloudsFramebuffer != null)
             {
@@ -159,6 +179,42 @@ public class WorldRendererMixin
 
             info.cancel();
         }
+    }
+
+    @Unique
+    private boolean bbs$areCloudsHidden()
+    {
+        Double shown = BBSRendering.getSkyNumber(SkyCurves.CLOUDS);
+
+        return shown != null && shown == 0D;
+    }
+
+    /** Sodium and Iris draw clouds of their own, from the same time. */
+    @ModifyArg(method = "render", index = 3, at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/client/render/WorldRenderer;renderClouds(Lnet/minecraft/client/render/FrameGraphBuilder;Lnet/minecraft/client/option/CloudRenderMode;Lnet/minecraft/util/math/Vec3d;JFIF)V"))
+    private long bbs$moveClouds(long time)
+    {
+        double ticks = bbs$getCloudsTicks();
+
+        return Double.isNaN(ticks) ? time : (long) ticks;
+    }
+
+    @ModifyArg(method = "render", index = 4, at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/client/render/WorldRenderer;renderClouds(Lnet/minecraft/client/render/FrameGraphBuilder;Lnet/minecraft/client/option/CloudRenderMode;Lnet/minecraft/util/math/Vec3d;JFIF)V"))
+    private float bbs$moveCloudsBetweenTicks(float delta)
+    {
+        double ticks = bbs$getCloudsTicks();
+
+        return Double.isNaN(ticks) ? delta : (float) (ticks - (long) ticks);
+    }
+
+    /** @return when the game has the clouds where the film wants them, or NaN when it wants nothing */
+    @Unique
+    private static double bbs$getCloudsTicks()
+    {
+        Double offset = BBSRendering.getSkyNumber(SkyCurves.CLOUDS_OFFSET);
+
+        return offset == null ? Double.NaN : (offset - Math.floor(offset / BBS$CLOUDS_PERIOD) * BBS$CLOUDS_PERIOD) / BBS$CLOUDS_SPEED;
     }
 
     /** Shader packs draw their own sky. */

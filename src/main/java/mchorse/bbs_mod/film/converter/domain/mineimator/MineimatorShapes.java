@@ -12,12 +12,16 @@ import java.util.Set;
 /** The shapes that Mine-imator makes by itself (cube, sphere...), as the text of an OBJ model. */
 public final class MineimatorShapes
 {
+    /** The parts of a side of the ground, the blocks of each and how much it is over the one of the world. */
+    private static final int GROUND_PARTS = 48;
+    private static final double GROUND_PART = 16D;
+    private static final double GROUND_HEIGHT = 0.01D;
     private static final Set<String> KINDS = Set.of("cube", "cone", "cylinder", "sphere", "torus", "surface");
     private static final double RADIUS = 8D;
     private static final double UNITS = 16D;
 
     /** In the axes of the project (X, depth, height). */
-    private record Vertex(Vector3d place, Vector3d normal, double u, double v)
+    record Vertex(Vector3d place, Vector3d normal, double u, double v)
     {}
 
     /** Places a point of a sphere or a torus, and says where it looks at. */
@@ -64,7 +68,46 @@ public final class MineimatorShapes
         return shapes.write(type);
     }
 
-    private MineimatorShapes(JsonObject shape)
+    /**
+     * A wide plane where every block repeats a whole texture, in parts as the fog of the game is measured at the corners.
+     *
+     * @param direction the turn of the texture in degrees
+     */
+    public static String createGround(double direction)
+    {
+        StringBuilder text = new StringBuilder();
+        StringBuilder faces = new StringBuilder("g ground\n");
+        double turn = Math.toRadians(90D - direction);
+        double cosine = Math.cos(turn);
+        double sine = Math.sin(turn);
+        int index = 0;
+
+        append(text, "vn", 0D, 1D, 0D);
+
+        for (int i = 0; i <= GROUND_PARTS; i++)
+        {
+            for (int j = 0; j <= GROUND_PARTS; j++)
+            {
+                double x = (i - GROUND_PARTS / 2D) * GROUND_PART;
+                double y = (j - GROUND_PARTS / 2D) * GROUND_PART;
+
+                append(text, "v", -(x * cosine + y * sine), GROUND_HEIGHT, x * sine - y * cosine);
+                append(text, "vt", x, 1D - y);
+                index += 1;
+
+                if (i > 0 && j > 0)
+                {
+                    int left = index - GROUND_PARTS - 1;
+
+                    faces.append(String.format(Locale.ROOT, "f %1$d/%1$d/1 %2$d/%2$d/1 %3$d/%3$d/1 %4$d/%4$d/1\n", left - 1, left, index, index - 1));
+                }
+            }
+        }
+
+        return text.append(faces).toString();
+    }
+
+    MineimatorShapes(JsonObject shape)
     {
         this.shape = shape;
         this.invert = MineimatorProjectReader.flag(shape, "invert", false);
@@ -290,7 +333,7 @@ public final class MineimatorShapes
     }
 
     /** The normals say which side is the front, so the order of the points does not matter. */
-    private void add(Vertex a, Vertex b, Vertex c)
+    void add(Vertex a, Vertex b, Vertex c)
     {
         Vector3d front = new Vector3d(b.place).sub(a.place).cross(new Vector3d(c.place).sub(a.place));
 
@@ -306,7 +349,7 @@ public final class MineimatorShapes
         this.triangles.add(ordered ? new Vertex[] {a, b, c} : new Vertex[] {a, c, b});
     }
 
-    private String write(String name)
+    String write(String name)
     {
         StringBuilder places = new StringBuilder("o " + name + "\n");
         StringBuilder faces = new StringBuilder();

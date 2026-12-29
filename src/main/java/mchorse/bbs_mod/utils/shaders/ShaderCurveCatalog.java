@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.utils.shaders;
 
 import mchorse.bbs_mod.camera.clips.misc.CurveClip;
+import mchorse.bbs_mod.camera.clips.misc.SkyCurves;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -194,9 +195,26 @@ public final class ShaderCurveCatalog
             return new Classification(Category.CHROMA_SKY, null);
         }
 
+        if (SkyCurves.isSky(channelId))
+        {
+            Subcategory subcategory = getSkySubcategory(channelId);
+
+            return new Classification(subcategory.category, subcategory);
+        }
+
         String optionId = stripShaderPrefix(channelId);
 
         return classifyShaderOption(optionId, menu, rawLang);
+    }
+
+    private static Subcategory getSkySubcategory(String channelId)
+    {
+        if (SkyCurves.isSunOrMoon(channelId))
+        {
+            return Subcategory.SUN_MOON;
+        }
+
+        return channelId.startsWith("fog") ? Subcategory.FOG : channelId.startsWith("clouds") ? Subcategory.CLOUDS : Subcategory.SKY;
     }
 
     /**
@@ -319,6 +337,11 @@ public final class ShaderCurveCatalog
         if (isChromaChannel(channelId))
         {
             return CHROMA_CHANNEL_ORDER.indexOf(channelId);
+        }
+
+        if (SkyCurves.isSky(channelId))
+        {
+            return SkyCurves.getIds().indexOf(channelId);
         }
 
         return Integer.MAX_VALUE;

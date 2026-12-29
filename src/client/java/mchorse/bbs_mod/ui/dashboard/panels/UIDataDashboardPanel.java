@@ -48,6 +48,7 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
     private boolean tabsEnabled;
     private long loadGeneration;
 
+    private final DocumentSaveFeedback saveFeedback = new DocumentSaveFeedback();
     private Timer savingTimer = new Timer(0);
     private boolean tabsShown = true;
 
@@ -839,17 +840,52 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
     {
         if (!this.update && this.data != null && this.editor.isEnabled() && BbsOpClientState.canEditPanel(this))
         {
+            this.saveFeedback.request();
             this.forceSave();
             this.dashboard.getEasterEggs().onDocumentSaved(this.data);
-
-            UIContext context = this.getContext();
-
-            if (context != null)
-            {
-                this.notifySaved(context);
-            }
+            this.confirmFinishedSave();
         }
     }
+
+    /** Confirms a save that ended at once; one that is still being written took the confirmation, and gives it when it ends. */
+    private void confirmFinishedSave()
+    {
+        UIContext context = this.getContext();
+
+        if (this.saveFeedback.take() && context != null)
+        {
+            this.notifySaved(context);
+        }
+    }
+
+    /** For a save that was not done: the user is not told that it was. */
+    protected void dropSaveConfirmation()
+    {
+        this.saveFeedback.take();
+    }
+
+    private void onSaveFinished(T document, String id, boolean confirm, boolean written)
+    {
+        boolean open = this.data == document;
+
+        if (!written)
+        {
+            if (open)
+            {
+                this.onSaveFailed();
+            }
+
+            DocumentSaveFeedback.notifyFailed(id);
+        }
+        else if (confirm && open && this.getContext() != null)
+        {
+            this.notifySaved(this.getContext());
+        }
+    }
+
+    /** The open document was not written: a panel that tracks unsaved changes has them again. */
+    protected void onSaveFailed()
+    {}
 
     /** Tells the user the document was saved; a panel can show it its own way. */
     protected void notifySaved(UIContext context)
@@ -870,6 +906,8 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
         /* Saves go to the world that is open now, which would copy there a document of another one */
         if (this.dashboard.worldSession != BBSModClient.getWorldSession())
         {
+            this.dropSaveConfirmation();
+
             return;
         }
 
@@ -891,7 +929,12 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
             return;
         }
 
-        this.getType().getRepository().save(this.data.getId(), this.data.toData().asMap());
+        T document = this.data;
+        String id = document.getId();
+        boolean confirm = this.saveFeedback.take();
+
+        this.getType().getRepository().save(id, document.toData().asMap(), (written) ->
+            MinecraftClient.getInstance().execute(() -> this.onSaveFinished(document, id, confirm, written)));
     }
 
     @Override
@@ -965,8 +1008,9 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
                 }
                 else
                 {
+                    this.saveFeedback.request();
                     this.save();
-                    this.notifySaved(context);
+                    this.confirmFinishedSave();
                 }
             }
         }
