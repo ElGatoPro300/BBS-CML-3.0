@@ -1,7 +1,5 @@
 package mchorse.bbs_mod.film.pov.compat;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 
 import net.irisshaders.iris.pathways.HandRenderer;
@@ -9,16 +7,10 @@ import net.irisshaders.iris.pathways.HandRenderer;
 /** Loaded only when Iris shaders are enabled. Keep each item in its designated hand pass. */
 public final class PovIrisHandPass
 {
-    public static boolean translucent(ItemStack item)
-    {
-        return item.getItem() instanceof BlockItem block
-            && Minecraft.getInstance().getModelManager().getBlockStateModelSet()
-                .getParticleMaterial(block.getBlock().defaultBlockState()).forceTranslucent();
-    }
-
+    /** Whether an item is drawn in the pass in progress. Iris leaves the hands of the other one out by the same answer, any other would lose the item in both. */
     public static boolean accepts(ItemStack item)
     {
-        return HandRenderer.INSTANCE.isRenderingSolid() != translucent(item);
+        return HandRenderer.INSTANCE.isRenderingSolid() != HandRenderer.INSTANCE.isHandTranslucent(item);
     }
 
     private PovIrisHandPass()
