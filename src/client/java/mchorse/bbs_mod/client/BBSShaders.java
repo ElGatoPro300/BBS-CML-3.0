@@ -2,6 +2,7 @@ package mchorse.bbs_mod.client;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.rendering.holes.HoleScope;
 import mchorse.bbs_mod.modifiers.color.ColorLimits;
 
 import net.minecraft.client.MinecraftClient;
@@ -16,6 +17,8 @@ import net.minecraft.util.Identifier;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
+
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +36,7 @@ public class BBSShaders
     public static final ShaderProgramKey MULTILINK_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/multilink"), VertexFormats.POSITION_TEXTURE_COLOR, Defines.EMPTY);
     public static final ShaderProgramKey SUBTITLES_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/subtitles"), VertexFormats.POSITION_TEXTURE_COLOR, Defines.EMPTY);
     public static final ShaderProgramKey IMAGE_OVERLAY_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/image_overlay"), VertexFormats.POSITION_TEXTURE_COLOR, Defines.EMPTY);
+    public static final ShaderProgramKey FLAT_IMAGE_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/flat_image"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
     public static final ShaderProgramKey OUTLINE_MASK_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/outline_mask"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
     public static final ShaderProgramKey OUTLINE_GEOMETRY_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/outline_geometry"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
     public static final ShaderProgramKey OUTLINE_GEOMETRY_CAPTURE_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/outline_geometry_capture"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
@@ -76,6 +80,7 @@ public class BBSShaders
     private static ShaderProgram multiLink;
     private static ShaderProgram subtitles;
     private static ShaderProgram imageOverlay;
+    private static ShaderProgram flatImage;
     private static ShaderProgram outlineMask;
     private static ShaderProgram outlineGeometry;
     private static ShaderProgram outlineGeometryCapture;
@@ -137,6 +142,7 @@ public class BBSShaders
         multiLink = loader.getOrCreateProgram(MULTILINK_KEY);
         subtitles = loader.getOrCreateProgram(SUBTITLES_KEY);
         imageOverlay = loader.getOrCreateProgram(IMAGE_OVERLAY_KEY);
+        flatImage = loader.getOrCreateProgram(FLAT_IMAGE_KEY);
         outlineMask = loader.getOrCreateProgram(OUTLINE_MASK_KEY);
         outlineGeometry = loadColorProgram(loader, OUTLINE_GEOMETRY_KEY, colorDefines);
         outlineGeometryCapture = loadColorProgram(loader, OUTLINE_GEOMETRY_CAPTURE_KEY, colorDefines);
@@ -153,6 +159,13 @@ public class BBSShaders
         pickerParticles = loader.getOrCreateProgram(PICKER_PARTICLES_KEY);
         pickerModels = loader.getOrCreateProgram(PICKER_MODELS_KEY);
         particleMask = loadColorProgram(loader, PARTICLE_MASK_KEY, colorDefines);
+
+
+        /* They are put in while a program loads (ShaderLoaderHolesMixin). Without them all is drawn, only slower */
+        if (!HoleScope.supports(model))
+        {
+            LoggerFactory.getLogger("BBS/Holes").warn("The programs were loaded without the holes of a dissolve: what dissolves is cut into its blocks, which is slower");
+        }
 
         for (Runnable runnable : LOADERS)
         {
@@ -307,6 +320,12 @@ public class BBSShaders
     public static ShaderProgram getSubtitlesProgram()
     {
         return subtitles;
+    }
+
+    /** An image with no light, as {@code position_tex_color} of the game, that can have the holes of a dissolve. */
+    public static ShaderProgram getFlatImage()
+    {
+        return flatImage;
     }
 
     public static ShaderProgram getImageOverlayProgram()

@@ -46,10 +46,10 @@ public final class MotionTracks
 
         if (SPEED.contains(param))
         {
-            return !manual && by != MotionTolerance.By.ROTATION;
+            return !manual && by.usesSpeed();
         }
 
-        return !TURN.contains(param) || !manual && by != MotionTolerance.By.SPEED;
+        return !TURN.contains(param) || !manual && by.usesTurn();
     }
 
     /** Changes whenever {@link #isUsed} does. */

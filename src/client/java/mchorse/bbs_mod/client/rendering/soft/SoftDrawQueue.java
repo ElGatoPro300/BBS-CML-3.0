@@ -50,6 +50,12 @@ public class SoftDrawQueue
     /** Queues a draw, capturing the matrices and fog it will be replayed with. */
     public void submit(SoftDrawSpec spec, Runnable draw)
     {
+        this.submit(spec, draw, null, 0);
+    }
+
+    /** @param slices the form the draw is a slice of, or {@code null} */
+    void submit(SoftDrawSpec spec, Runnable draw, SoftSlices slices, int slice)
+    {
         if (draw == null)
         {
             return;
@@ -68,7 +74,7 @@ public class SoftDrawQueue
             new Vector3f(RenderSystem.shaderLightDirections[0]),
             new Vector3f(RenderSystem.shaderLightDirections[1]),
             ColorReplayView.keeping(OutlineGroupShells.bind(SoftTransparencyBrightness.keeping(held))),
-            onRelease
+            onRelease, slices, slice
         ));
     }
 
@@ -104,7 +110,7 @@ public class SoftDrawQueue
     {
         this.flushing = true;
 
-        return this.batch.drain();
+        return SoftSlices.joined(this.batch.drain());
     }
 
     public void endFlush()

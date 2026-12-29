@@ -66,5 +66,43 @@
                 "target": "controller_body"
             }
         }
+    },
+    "ik_bends": {
+        "chains": {
+            "left_leg_end": {
+                "pole_target": "pole_left_leg",
+                "chain_length": 2,
+                "enabled": true,
+                "target": "controller_left_leg",
+                "bend": true
+            },
+            "left_arm_end": {
+                "pole_target": "pole_left_arm",
+                "chain_length": 2,
+                "enabled": true,
+                "target": "controller_left_arm",
+                "bend": true
+            },
+            "right_leg_end": {
+                "pole_target": "pole_right_leg",
+                "chain_length": 2,
+                "enabled": true,
+                "target": "controller_right_leg",
+                "bend": true
+            },
+            "right_arm_end": {
+                "pole_target": "pole_right_arm",
+                "chain_length": 2,
+                "enabled": true,
+                "target": "controller_right_arm",
+                "bend": true
+            },
+            "body_end": {
+                "pole_target": "pole_body",
+                "chain_length": 3,
+                "enabled": true,
+                "target": "controller_body"
+            }
+        }
     }
 }

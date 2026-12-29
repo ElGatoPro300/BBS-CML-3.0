@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film.converter.domain.mineimator;
 
+import mchorse.bbs_mod.forms.path.PathCurve;
 import mchorse.bbs_mod.models.mineimator.MineimatorAxes;
 import mchorse.bbs_mod.models.mineimator.MineimatorRig;
 
@@ -7,11 +8,14 @@ import org.joml.Matrix4d;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
+import com.google.gson.JsonObject;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /** An object of the scene with where it is at the frame the scene is at. */
@@ -19,11 +23,15 @@ public final class MineimatorNode
 {
     private static final Set<MineimatorValue> MULTIPLIED = EnumSet.of(
         MineimatorValue.SCA_X, MineimatorValue.SCA_Y, MineimatorValue.SCA_Z, MineimatorValue.ALPHA, MineimatorValue.VISIBLE,
-        MineimatorValue.RGB_MUL, MineimatorValue.HSB_MUL, MineimatorValue.GLOW_COLOR
+        MineimatorValue.RGB_MUL, MineimatorValue.HSB_MUL, MineimatorValue.GLOW_COLOR,
+        MineimatorValue.LIGHT_GOBO_SCALE_X, MineimatorValue.LIGHT_GOBO_SCALE_Y
     );
 
-    /** What a shake or a wave needs to move something. */
+    /** What a shake, a wave or a visualizer needs to move something. */
     private static final Set<MineimatorValue> MODIFIERS = EnumSet.copyOf(Arrays.stream(MineimatorValue.values()).filter(MineimatorValue::isMoving).toList());
+
+    /** The units light goes through what is as clear as it can be here. */
+    private static final double SUBSURFACE = 8D;
 
     public final MineimatorTimeline timeline;
     /** The part of the model it moves, or {@code null}. */
@@ -40,6 +48,9 @@ public final class MineimatorNode
     /** Every object of the scene by its id. */
     private final Map<String, MineimatorNode> scene;
     private final boolean modified;
+    MineimatorLoudness loudness = MineimatorLoudness.SILENCE;
+    /** The spring it moves with, once it has one. */
+    private MineimatorPhysics physics;
     MineimatorNode parent;
     /** The model a part belongs to. */
     MineimatorNode owner;
@@ -58,6 +69,10 @@ public final class MineimatorNode
     double jointBend;
     /** The curve of a path, or {@code null}. */
     MineimatorPath path;
+    /** The curve that was made a model, or {@code null}. */
+    private MineimatorPath tube;
+    /** When it is, since the start of the project. */
+    double seconds;
     /** Whether it has to be placed again. */
     boolean stale;
     /** What the bend adds to what hangs from it. */
@@ -71,6 +86,12 @@ public final class MineimatorNode
     double mixAmount;
     int glow = 0xFFFFFF;
     double emissive;
+    double metallic;
+    double roughness = 1D;
+    double subsurface;
+    /** The ids of the pictures of its material and of its normals, {@code ""} when nothing says one. */
+    String material = "";
+    String normal = "";
     /** The hue, saturation and brightness that are added and that multiply. */
     int shiftAdd;
     int shiftSubtract;
@@ -131,6 +152,12 @@ public final class MineimatorNode
         return number;
     }
 
+    /** Whether it is the same in all the film, with the animation layers too. */
+    public boolean isFixed(MineimatorValue value)
+    {
+        return this.track.isFixed(value) && this.layers.stream().allMatch((layer) -> layer.track.isFixed(value));
+    }
+
     public boolean is(MineimatorValue value)
     {
         return this.get(value) > 0D;
@@ -180,6 +207,22 @@ public final class MineimatorNode
     }
 
     /** Whether it reaches for something. */
+    /** What its physics do to it, or {@code null} without them. */
+    MineimatorPhysics getPhysics()
+    {
+        if (this.vector(MineimatorValue.MODIFIER_PHYSICS_STIFFNESS_X).lengthSquared() == 0D)
+        {
+            return null;
+        }
+
+        if (this.physics == null)
+        {
+            this.physics = new MineimatorPhysics();
+        }
+
+        return this.physics;
+    }
+
     boolean isSolved()
     {
         return this.joint != null && this.getTarget(MineimatorValue.IK_TARGET) != null;
@@ -303,6 +346,55 @@ public final class MineimatorNode
         return Math.max(0D, this.emissive);
     }
 
+    /** How smooth it is, how much of a metal, how much light goes through it and how much it shines (0 to 1). */
+    public double[] getSurface()
+    {
+        return new double[] {
+            /* The squares of what a texture pack says */
+            1D - Math.sqrt(Math.max(0D, Math.min(1D, this.roughness))), Math.max(0D, Math.min(1D, this.metallic)),
+            Math.max(0D, Math.min(1D, this.subsurface / SUBSURFACE)), Math.min(1D, this.getEmission())
+        };
+    }
+
+    /** How much of its picture of normals is seen. */
+    public double getNormalStrength()
+    {
+        return Math.max(0D, this.get(MineimatorValue.NORMAL_STRENGTH));
+    }
+
+    /** The pictures it wears at the frame, {@code ""} for the ones of its template. */
+    public MineimatorPictures getPictures()
+    {
+        return new MineimatorPictures(this.getTexture(), this.material, this.normal);
+    }
+
+    /** The frame of the keyframe it is at: what a video counts from. */
+    public double getKeyframeFrame()
+    {
+        return this.track.getStart();
+    }
+
+    /** Whether it gets to that keyframe at this frame. */
+    public boolean isAtKeyframe()
+    {
+        return this.track.isAtKeyframe();
+    }
+
+    /** Where what attracts its particles is, in units and in the axes of the project, or {@code null}. */
+    public Vector3d getAttractor()
+    {
+        MineimatorNode target = this.getTarget(MineimatorValue.ATTRACTOR);
+
+        /* One along a path is another thing */
+        return target == null || target.timeline.is("path") ? null : target.getPosition();
+    }
+
+    /** Red, green and blue of one of its values, and a whole opacity. */
+    public double[] getColor(MineimatorValue value)
+    {
+        return withAmount(this.color(value), 1D);
+    }
+
     private static double[] withAmount(int color, double amount)
     {
         return new double[] {MineimatorMath.channel(color, 16) / 255D, MineimatorMath.channel(color, 8) / 255D, MineimatorMath.channel(color, 0) / 255D, amount};
@@ -322,6 +414,123 @@ public final class MineimatorNode
         }
 
         return "";
+    }
+
+    /** Whether it is a path that is seen: only as it is at the frame, if its points move. */
+    public boolean isTube()
+    {
+        return this.timeline.is("path") && !MineimatorTubes.getKind(this.getPathSettings()).isEmpty();
+    }
+
+    /** What a path shows, as the text of an OBJ model, or {@code null} when it has no curve. */
+    public String createTube()
+    {
+        this.tube = this.path;
+
+        return this.path == null ? null : MineimatorTubes.createObj(this.path, this.getPathSettings());
+    }
+
+    /** Whether the curve of a path is not the one it was made a model of. */
+    public boolean isTubeMoved()
+    {
+        return this.isTube() && this.path != this.tube;
+    }
+
+    /** The points of the curve of a path, as the form of a path has them: five numbers for each one, in blocks and degrees. {@code null} without a curve. */
+    public double[] getPathPoints()
+    {
+        if (this.path == null)
+        {
+            return null;
+        }
+
+        float[][] control = this.path.getControl();
+        double[] points = new double[control.length * 5];
+
+        for (int i = 0; i < control.length; i++)
+        {
+            float[] point = control[i];
+
+            points[i * 5] = point[0] / MineimatorPlacement.BLOCK;
+            points[i * 5 + 1] = point[2] / MineimatorPlacement.BLOCK;
+            points[i * 5 + 2] = point[1] / MineimatorPlacement.BLOCK;
+            /* The axes are swapped, and with them the side it turns to */
+            points[i * 5 + 3] = -point[PathCurve.ANGLE];
+            points[i * 5 + 4] = point[PathCurve.SCALE];
+        }
+
+        return points;
+    }
+
+    /** How far along the path it follows it is, from 0 to 1. */
+    public double getPathProgress()
+    {
+        MineimatorNode followed = this.getTarget(MineimatorValue.PATH_OBJ);
+
+        return followed == null || followed.path == null ? 0D : followed.path.getProgress(this.get(MineimatorValue.PATH_OFFSET));
+    }
+
+    /** Where it would be without what it copies from others, in units and in the axes of the project. */
+    public Vector3d getOwnPlace()
+    {
+        return this.unsolved.getTranslation(new Vector3d());
+    }
+
+    /** How loud what its visualizer listens to is. */
+    public double getLoudness()
+    {
+        MineimatorNode audio = this.getTarget(MineimatorValue.MODIFIER_VISUALIZER_AUDIO_OBJ);
+
+        return audio == null ? 0D : this.loudness.at(audio.timeline, this.seconds, this.get(MineimatorValue.MODIFIER_VISUALIZER_SMOOTHING));
+    }
+
+    /** What a value is all the time, or {@code null} when it changes or something else changes it. */
+    public Object getConstant(MineimatorValue value)
+    {
+        Object constant = this.timeline.defaults().getOrDefault(value, value.fallback);
+
+        for (int i = 0; i < this.timeline.keyframes().size(); i++)
+        {
+            Object at = this.timeline.get(this.timeline.keyframes().get(i), value);
+
+            if (i > 0 && !Objects.equals(constant, at))
+            {
+                return null;
+            }
+
+            constant = at;
+        }
+
+        return this.layers.isEmpty() ? constant : null;
+    }
+
+    /** The object that a value says all the time, or {@code null}. */
+    public MineimatorNode getConstantTarget(MineimatorValue value)
+    {
+        return this.getConstant(value) instanceof String id ? this.scene.get(id) : null;
+    }
+
+    /** Three numbers that never change, or {@code null}. */
+    public Vector3d getConstantVector(MineimatorValue x)
+    {
+        Vector3d vector = new Vector3d();
+
+        for (int i = 0; i < 3; i++)
+        {
+            if (!(this.getConstant(x.axis(i)) instanceof Number number))
+            {
+                return null;
+            }
+
+            vector.setComponent(i, number.doubleValue());
+        }
+
+        return vector;
+    }
+
+    public JsonObject getPathSettings()
+    {
+        return MineimatorProjectReader.object(this.timeline.data(), "path");
     }
 
     boolean bends()

@@ -1,10 +1,13 @@
 package mchorse.bbs_mod.forms.renderers.outline;
 
+import mchorse.bbs_mod.client.rendering.holes.HoleSourcePatch;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.cubic.render.vao.Attributes;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BuiltBuffer;
+import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormatElement;
 import net.minecraft.client.util.math.MatrixStack;
@@ -30,11 +33,14 @@ final class OutlineLayerCapture implements AutoCloseable
 
     void draw(BuiltBuffer buffer, ShaderProgram shader)
     {
-        this.draw(buffer, shader, null);
+        this.draw(buffer, shader, null, null);
     }
 
-    /** @param quads the mark of the cube of every quad of the buffer, or {@code null} when it has none */
-    void draw(BuiltBuffer buffer, ShaderProgram shader, int[] quads)
+    /**
+     * @param quads the mark of the cube of every quad of the buffer, or {@code null} when it has none
+     * @param holes what is left out of it, which its vertices say in their overlay (in their light, for a text), or {@code null}
+     */
+    void draw(BuiltBuffer buffer, ShaderProgram shader, int[] quads, Holes holes)
     {
         BuiltBuffer.DrawParameters parameters = buffer.getDrawParameters();
         VertexFormat format = parameters.format();
@@ -67,11 +73,18 @@ final class OutlineLayerCapture implements AutoCloseable
             GL20.glVertexAttrib4f(1, 1F, 1F, 1F, 1F);
         }
 
+        boolean holed = holes != null && Holes.areSupportedBy(shader) && this.places(format);
+
         this.marks(quads);
 
         RenderSystem.ShapeIndexBuffer indices = RenderSystem.getSequentialBuffer(parameters.mode());
         indices.bindAndGrow(parameters.indexCount());
         ModelVAORenderer.setupUniforms(new MatrixStack(), shader);
+        if (holed)
+        {
+            holes.begin(shader, OverlayTexture.DEFAULT_UV);
+        }
+
         shader.bind();
 
         try
@@ -81,7 +94,30 @@ final class OutlineLayerCapture implements AutoCloseable
         finally
         {
             shader.unbind();
+
+            if (holed)
+            {
+                holes.finish();
+            }
+
+            GL20.glDisableVertexAttribArray(HoleSourcePatch.PLACE_LOCATION);
         }
+    }
+
+    /** Gives the places of the holes from where the vertices have them. @return whether they have them */
+    private boolean places(VertexFormat format)
+    {
+        VertexFormatElement element = format.has(VertexFormatElement.UV_1) ? VertexFormatElement.UV_1 : VertexFormatElement.UV_2;
+
+        if (!format.has(element))
+        {
+            return false;
+        }
+
+        GL20.glEnableVertexAttribArray(HoleSourcePatch.PLACE_LOCATION);
+        GL30.glVertexAttribIPointer(HoleSourcePatch.PLACE_LOCATION, 2, GL11.GL_UNSIGNED_SHORT, format.getVertexSizeByte(), format.getOffset(element));
+
+        return true;
     }
 
     /** The marks go in the slot of the overlay, which the program of the mask has no use for. */

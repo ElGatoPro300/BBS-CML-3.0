@@ -3,9 +3,11 @@ package mchorse.bbs_mod.cubic.render;
 import mchorse.bbs_mod.cubic.bend.BendDeformer;
 import mchorse.bbs_mod.cubic.bend.BendMesh;
 import mchorse.bbs_mod.cubic.data.model.LimbSkin;
+import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryMesh;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.util.HashMap;
@@ -20,6 +22,12 @@ public final class BentLimb extends LimbMesh
     private BendMesh mesh;
     /** For the geometry modifiers, by what the limb is drawn with. */
     private final Map<LimbSkin, GeometryMesh> faces = new HashMap<>();
+
+    /** @return from the space the faces are at rest in ({@link BendMesh#createRest}) to the one of the vertices of the model */
+    static Matrix4f fromRest(ModelGroup limb)
+    {
+        return new Matrix4f().translate(new Vector3f(limb.initial.pivot).div(16F)).rotate(limb.joint.frame);
+    }
 
     boolean matches(Vector3f angle, ShapeKeys keys)
     {

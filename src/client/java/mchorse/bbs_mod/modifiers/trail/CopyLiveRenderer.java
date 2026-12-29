@@ -160,8 +160,12 @@ public final class CopyLiveRenderer
             axes.measure(source, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock, (bones, frame, cut) -> MotionBakes.travel(form, MotionScene.live(clock), travel, bones, frame, cut, now - clock));
         }
 
+        CopyReach reach = CopyLimbFilter.reach(source, generator, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
+        CopyMotion motion = axes.isEmpty() ? null : MotionBakes.moves(form, MotionScene.live(clock), now - clock);
+        CopyMoves moved = motion == null ? null : CopyMoves.of(source, form, reach, CopyAdapters.BONES, motion, window, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
+
         /* The first age may have moved with the record: plan with the final one. */
-        levels = CopyAdapters.levels(trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, state.firstAge(), now, true, environment);
+        levels = CopyAdapters.levels(trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, state.firstAge(), now, true, environment.with(moved));
 
         TrailSampler<double[]> sampler = new TrailSampler<>(state.history(), TrailLiveState.BLEND, null);
         /* With a Step Interpolation the copies are generated at the stepped time of the body: they all change when it steps */
@@ -177,7 +181,6 @@ public final class CopyLiveRenderer
         double curY = Lerps.lerp(living.prevY, living.getY(), partial);
         double curZ = Lerps.lerp(living.prevZ, living.getZ(), partial);
         double curYaw = Lerps.lerp(living.prevBodyYaw, living.bodyYaw, partial);
-        CopyReach reach = CopyLimbFilter.reach(source, generator, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
 
         /* With a Step Interpolation the body is drawn at its held position and angle: the copies that travel with the form go there.
          * The other copies stay at the absolute positions of the past (the stack is at the real position of the entity). */
@@ -205,13 +208,20 @@ public final class CopyLiveRenderer
                 continue;
             }
 
+            CopyMoves.Seen seen = moved == null ? new CopyMoves.Seen(instance, reach) : moved.see(instance, lead);
+
+            if (seen.reach() != null && seen.reach().isEmpty())
+            {
+                continue;
+            }
+
             double[] pose = sample.state();
             double x = instance.followsPosition() ? heldX : pose[0];
             double y = instance.followsPosition() ? heldY : pose[1];
             double z = instance.followsPosition() ? heldZ : pose[2];
             double yaw = instance.followsRotation() ? heldYaw : pose[3];
 
-            draw(form, base, state.held(), source, sources, instance, reach, stack, clock, x - curX, y - curY, z - curZ, yaw, hold, poseShift, moves);
+            draw(form, base, state.held(), source, sources, seen.instance(), seen.reach(), stack, clock, x - curX, y - curY, z - curZ, yaw, hold, poseShift, moves);
         }
 
         return window;
@@ -247,15 +257,6 @@ public final class CopyLiveRenderer
         CopyAdapters.setResultSide(form, source, sources);
         CopyLimbFilter limbs = CopyLimbFilter.apply(reach);
         InstanceDrawState state = CopyRenderer.stateOf(source.generator(), instance, source.ordered(), source.generators(), ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
-
-        if (CopyRenderer.isLeftOut(state))
-        {
-            limbs.restore();
-            frames.restore();
-
-            return;
-        }
-
         FormRenderingContext copy = CopyAdapters.copyOf(base);
 
         /* The baked pose is read at the time of the Pose group, which is not always the one the copy was generated at; a copy that keeps

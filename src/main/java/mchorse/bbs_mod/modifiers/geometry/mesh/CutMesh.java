@@ -74,6 +74,10 @@ final class CutMesh
     private final List<int[]> pointPlaces = new ArrayList<>();
 
     private final List<FaceGrid> grids = new ArrayList<>();
+    /** The points of each face by their row and column, when the cells share them; -1 where the one of another spot is drawn. */
+    private final List<int[][]> gridPoints = new ArrayList<>();
+    /** Where the corners of its triangles are on its faces, once somebody asks. */
+    private CutPlaces triangles;
     /** The face, the row and the column of each cell. */
     private final List<int[]> cells = new ArrayList<>();
     /** The points around each cell, each one once: four, three at the tip of a triangle or where an edge has fewer parts, and even fewer when nothing is left of it. */
@@ -127,6 +131,7 @@ final class CutMesh
         int[][] points = new int[grid.rows() + 1][grid.columns() + 1];
 
         this.grids.add(grid);
+        this.gridPoints.add(points);
 
         for (int[] row : points)
         {
@@ -302,6 +307,54 @@ final class CutMesh
     int cellCount()
     {
         return this.cells.size();
+    }
+
+    /** @return the first cell of each face, and the end of the last one */
+    int[] faceStarts()
+    {
+        int[] starts = new int[this.grids.size() + 1];
+
+        for (int cell = 0; cell < this.cells.size(); cell++)
+        {
+            starts[this.faceOf(cell) + 1] = cell + 1;
+        }
+
+        return starts;
+    }
+
+    /** @return where the corners of the triangles of all the cells are on the faces, in the order they are written */
+    CutPlaces triangles()
+    {
+        if (this.triangles == null)
+        {
+            int[] faces = new int[this.cells.size() * 2];
+            float[] along = new float[faces.length * 6];
+            int count = 0;
+
+            for (int cell = 0; cell < this.cells.size(); cell++)
+            {
+                int[] around = this.pointsOf(cell);
+
+                for (int second = 1; second + 1 < around.length; second++)
+                {
+                    faces[count] = this.faceOf(cell);
+
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float[] weights = this.weightsOf(around[i == 0 ? 0 : second + i - 1]);
+
+                        along[count * 6 + i * 2] = CutPlaces.along(weights);
+                        along[count * 6 + i * 2 + 1] = CutPlaces.down(weights);
+                    }
+
+                    count += 1;
+                }
+            }
+
+            this.triangles = new CutPlaces(Arrays.copyOf(faces, count), Arrays.copyOf(along, count * 6));
+        }
+
+        return this.triangles;
     }
 
     int faceOf(int cell)

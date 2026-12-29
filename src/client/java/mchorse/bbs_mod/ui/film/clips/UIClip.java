@@ -300,7 +300,7 @@ public abstract class UIClip <T extends Clip> extends UIElement
     protected void embedKeyframes(UIKeyframeEditor keyframes)
     {
         this.editor.embedView(keyframes);
-        keyframes.view.resetView();
+        keyframes.view.openView();
         keyframes.view.getGraph().clearSelection();
     }
 
@@ -328,7 +328,7 @@ public abstract class UIClip <T extends Clip> extends UIElement
         }
 
         this.editor.embedView(editor);
-        editor.view.resetView();
+        editor.view.openView();
 
         if (editor.view.getGraph() != null)
         {
@@ -376,7 +376,7 @@ public abstract class UIClip <T extends Clip> extends UIElement
         {
             this.editor.embedView(this.envelope.channel);
             this.envelope.channel.view.editSheet(this.envelope.channel.view.getGraph().getSheets().get(0));
-            this.envelope.channel.view.resetView();
+            this.envelope.channel.view.openView();
         }
     }
 

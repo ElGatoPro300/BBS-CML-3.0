@@ -12,7 +12,6 @@ import net.minecraft.client.gl.VertexBuffer;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
@@ -34,9 +33,15 @@ import java.util.List;
  */
 final class OutlineMobMask
 {
-    /** The faces of some cuboids that share a texture: the triangles as drawn (three floats a vertex), their UV, the side of every vertex and how many vertices. */
-    record Part(int texture, float[] drawn, float[] uvs, int[] faceOf, int count)
-    {}
+    /** The faces of some cuboids that share a texture: the triangles as drawn (three floats a vertex), their UV, the side of every vertex, how many vertices, and what is left out of them, if something is. */
+    record Part(int texture, float[] drawn, float[] uvs, int[] faceOf, int count, ShellHoles holes)
+    {
+        /** With nothing to leave out. */
+        Part(int texture, float[] drawn, float[] uvs, int[] faceOf, int count)
+        {
+            this(texture, drawn, uvs, faceOf, count, null);
+        }
+    }
 
     private OutlineMobMask()
     {}
@@ -225,7 +230,7 @@ final class OutlineMobMask
             builder.vertex(part.drawn()[i * 3], part.drawn()[i * 3 + 1], part.drawn()[i * 3 + 2])
                 .color(255, 255, 255, 255)
                 .texture(part.uvs()[i * 2] + 2F * part.faceOf()[i], part.uvs()[i * 2 + 1])
-                .overlay(OverlayTexture.DEFAULT_UV)
+                .overlay(ShellHoles.overlayOf(part.holes(), i))
                 .light(LightmapTextureManager.MAX_LIGHT_COORDINATE)
                 .normal(0F, 1F, 0F);
         }
@@ -248,7 +253,7 @@ final class OutlineMobMask
         {
             buffer.bind();
             buffer.upload(built);
-            submit(program, buffer, part.texture(), RenderSystem.getModelViewMatrix());
+            ShellHoles.during(part.holes(), program, () -> submit(program, buffer, part.texture(), RenderSystem.getModelViewMatrix()));
         }
         finally
         {

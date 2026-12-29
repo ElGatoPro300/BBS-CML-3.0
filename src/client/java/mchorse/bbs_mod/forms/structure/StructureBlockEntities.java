@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.structure;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
@@ -17,9 +18,12 @@ import mchorse.bbs_mod.utils.colors.Color;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.render.block.entity.BlockEntityRenderDispatcher;
+import net.minecraft.client.render.block.entity.BlockEntityRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.util.math.BlockPos;
@@ -216,6 +220,22 @@ public class StructureBlockEntities
         }
     }
 
+    /**
+     * What the dispatcher does, but it skips the ones that are far from the camera by their
+     * position, which here is the one inside of the structure and not the one in the world.
+     */
+    private static void renderBlockEntity(BlockEntityRenderDispatcher dispatcher, BlockEntity blockEntity, World world, float tickDelta, MatrixStack matrices, CustomVertexConsumerProvider consumers)
+    {
+        BlockEntityRenderer<BlockEntity> renderer = dispatcher.get(blockEntity);
+
+        if (renderer == null || world == null || !blockEntity.getType().supports(blockEntity.getCachedState()) || BBSRendering.shouldHideChromaBlockEntity(blockEntity))
+        {
+            return;
+        }
+
+        renderer.render(blockEntity, tickDelta, matrices, consumers, WorldRenderer.getLightmapCoordinates(world, blockEntity.getPos()), OverlayTexture.DEFAULT_UV);
+    }
+
     private int drawBlockEntities(
         StructureForm form,
         MatrixStack matrices,
@@ -233,6 +253,16 @@ public class StructureBlockEntities
         int total = this.entities.size();
         float effectiveDelta = form.animateBlockEntities.get() ? tickDelta : 0F;
         OutlineMobShells.Scope skipped = null;
+        MatrixStack own = SoftFlatDraw.copyOf(matrices);
+
+        /* Before drawing any, because a half of a double chest asks for the light of the other one */
+        if (targetWorld != null)
+        {
+            for (BlockEntity blockEntity : this.entities)
+            {
+                blockEntity.setWorld(targetWorld);
+            }
+        }
 
         try
         {
@@ -259,26 +289,23 @@ public class StructureBlockEntities
 
                 index += 1;
 
-                if (targetWorld != null)
-                {
-                    blockEntity.setWorld(targetWorld);
-                }
-
-                matrices.push();
-                matrices.translate(pos.getX(), pos.getY(), pos.getZ());
+                own.push();
+                own.translate(pos.getX(), pos.getY(), pos.getZ());
 
                 try
                 {
-                    dispatcher.render(blockEntity, effectiveDelta, matrices, consumers);
+                    renderBlockEntity(dispatcher, blockEntity, targetWorld, effectiveDelta, own, consumers);
                 }
                 catch (Exception ex)
                 {
+                    /* It may have left more in the stack than it took */
                     this.errored.add(pos);
+                    own = SoftFlatDraw.copyOf(matrices);
+
+                    continue;
                 }
-                finally
-                {
-                    matrices.pop();
-                }
+
+                own.pop();
             }
         }
         finally

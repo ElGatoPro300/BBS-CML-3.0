@@ -151,7 +151,7 @@ public final class FluidBoneContacts
         Form form = actor.getForm();
         MatrixCache cache = FormUtilsClient.collectMatrices(form, actor, 1F);
         Matrix4f base = BaseFilmController.getMatrixForRenderWithRotation(actor, 0D, 0D, 0D, 1F);
-        Pair<Matrix4f, Float> anchored = BaseFilmController.getTotalMatrix(owner.getEntities(), form.anchor.get(), base, 0D, 0D, 0D, 1F, 0);
+        Pair<Matrix4f, Float> anchored = BaseFilmController.getTotalMatrix(owner.getEntities(), form.getHold(), base, 0D, 0D, 0D, 1F, 0);
         Matrix4f entity = anchored != null && anchored.a != null ? anchored.a : base;
         List<Pair<String, Vector3f>> all = new ArrayList<>();
 

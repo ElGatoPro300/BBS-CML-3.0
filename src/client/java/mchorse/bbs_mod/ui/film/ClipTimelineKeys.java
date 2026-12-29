@@ -35,6 +35,8 @@ final class ClipTimelineKeys
         menu.custom(new UIPresetContextMenu(clips.copyPasteController, mouseX, mouseY)
             .labels(UIKeys.CAMERA_TIMELINE_CONTEXT_COPY, UIKeys.CAMERA_TIMELINE_CONTEXT_PASTE));
 
+        clips.markers.fillMenu(context, menu);
+
         if (clips.fromLayerY(mouseY) < 0)
         {
             return;

@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.modifiers.geometry.mesh;
 
+import mchorse.bbs_mod.utils.AABB;
+
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -56,6 +58,11 @@ public final class GeometryKey
         }
 
         return this;
+    }
+
+    public GeometryKey add(AABB value)
+    {
+        return this.add((float) value.x).add((float) value.y).add((float) value.z).add((float) value.w).add((float) value.h).add((float) value.d);
     }
 
     public GeometryKey add(Vector3f value)

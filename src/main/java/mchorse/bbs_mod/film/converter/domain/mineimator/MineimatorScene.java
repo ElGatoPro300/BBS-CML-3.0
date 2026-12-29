@@ -28,6 +28,10 @@ public final class MineimatorScene
     /** Every object after its parent. */
     private final List<MineimatorNode> order = new ArrayList<>();
     private final MineimatorSolver solver;
+    /** What the sky is when no object changes it. */
+    private final Map<MineimatorValue, Object> sky;
+    /** The objects that change the sky: the first one that is shown is the one that does. */
+    private final List<MineimatorNode> skies = new ArrayList<>();
 
     /**
      * @param rigs the model of each template that has parts, by the id of the template
@@ -36,6 +40,7 @@ public final class MineimatorScene
     public MineimatorScene(MineimatorProject project, Map<String, MineimatorRig> rigs, Map<String, Vector3d> pivots)
     {
         this.project = project;
+        this.sky = MineimatorProjectReader.readSky(project.background());
         /* An object without a template asks for null, which not every map takes */
         rigs = new HashMap<>(rigs);
         pivots = new HashMap<>(pivots);
@@ -53,6 +58,14 @@ public final class MineimatorScene
         {
             this.target(this.nodes.get(timeline.id()));
             this.link(this.nodes.get(timeline.id()), rigs.get(timeline.template()));
+        }
+
+        for (MineimatorTimeline timeline : project.timelines())
+        {
+            if (timeline.is("background") && !timeline.hidden())
+            {
+                this.skies.add(this.nodes.get(timeline.id()));
+            }
         }
 
         for (MineimatorNode node : this.nodes.values())
@@ -207,6 +220,35 @@ public final class MineimatorScene
     public MineimatorNode get(String id)
     {
         return this.nodes.get(id);
+    }
+
+    /** The object that changes the sky at some frame, or {@code null}. */
+    public MineimatorNode getSkyNode()
+    {
+        return this.skies.isEmpty() ? null : this.skies.get(0);
+    }
+
+    /** A number or a color of the sky at the frame it is at. */
+    public double getSky(MineimatorValue value)
+    {
+        for (MineimatorNode node : this.skies)
+        {
+            if (node.isVisible())
+            {
+                return node.get(value);
+            }
+        }
+
+        return (Double) this.sky.getOrDefault(value, value.fallback);
+    }
+
+    /** @param loudness how loud its sounds are: without it, no visualizer moves anything */
+    public void setLoudness(MineimatorLoudness loudness)
+    {
+        for (MineimatorNode node : this.order)
+        {
+            node.loudness = loudness;
+        }
     }
 
     /** Puts everything where it is at a frame. */

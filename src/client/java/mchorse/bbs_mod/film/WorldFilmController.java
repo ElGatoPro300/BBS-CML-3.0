@@ -95,10 +95,15 @@ public class WorldFilmController extends BaseFilmController
         AudioClientClip.manageSounds(this.context);
     }
 
+    protected boolean isCameraShown()
+    {
+        return BBSSettings.recordingCameraPreviewPlaying.get();
+    }
+
     /** The camera of the film and the ones that come next, while the preview is on */
     private void renderCameraPreview(WorldRenderContext context, int tick)
     {
-        if (BBSSettings.recordingCameraPreview.get())
+        if (this.isCameraShown())
         {
             CameraPreviewTimeline.render(this.context.clips, tick, context.tickCounter().getTickDelta(true), this.duration, this.position, context.camera(), context.matrixStack());
         }

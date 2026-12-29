@@ -96,7 +96,7 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
             BuiltBuffer buffer = builder.endNullable();
             /* With the hooks of a framebuffer form being filled: the texture of the material of the group is bound, so its _s and _n are found */
             OutlineCubeMarking.limb(group);
-            if (buffer != null) GlintModelPass.fadedByLimb(group.color.a, () -> FramebufferEmission.drawCpuMesh(buffer));
+            if (buffer != null) this.renderer.drawHoled(this.shader.get(), () -> GlintModelPass.fadedByLimb(group.color.a, () -> FramebufferEmission.drawCpuMesh(buffer)));
 
             return result;
         }

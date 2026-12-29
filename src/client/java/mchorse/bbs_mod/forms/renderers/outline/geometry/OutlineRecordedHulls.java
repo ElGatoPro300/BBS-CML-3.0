@@ -3,6 +3,8 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.holes.HoleTextures;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.cubic.render.vao.DeformedVaos;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
@@ -22,6 +24,9 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryDriver;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryMesh;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HolePicture;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HolePictures;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HoledFaces;
 import mchorse.bbs_mod.modifiers.geometry.mesh.ShellSpace;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
@@ -49,6 +54,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -95,6 +101,9 @@ public final class OutlineRecordedHulls
         private boolean masked;
         /* The same faces for the geometry modifiers to move their points */
         private GeometryMesh faces;
+        private final HolePictures pictures = new HolePictures();
+        /** The image that the UV of the mesh read. */
+        private IntSupplier image = OutlineRecordedHulls::atlas;
 
         private Handle(OutlineRecordedHull hull, OutlineFlatQuad flat)
         {
@@ -281,6 +290,16 @@ public final class OutlineRecordedHulls
         return handle;
     }
 
+    /** The same for a mesh with an image of its own, and not with the one of the blocks. */
+    public static Handle own(OutlineRecordedMesh mesh, IntSupplier image)
+    {
+        Handle handle = own(mesh);
+
+        handle.image = image;
+
+        return handle;
+    }
+
     /** Draws the outline of a form from a hull that it keeps (see {@link #own}), after the form; the arguments are those of the other {@code draw}. */
     public static void draw(Form form, Handle handle, ColorBounds bounds, MatrixStack stack, float opacity, float formOpacity, int light, boolean writeDepth, boolean picking)
     {
@@ -350,7 +369,7 @@ public final class OutlineRecordedHulls
         int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
         boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
-        RenderSystem.setShaderTexture(0, layer.style().alphaMask() ? atlas() : MinecraftClient.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getGlId());
+        RenderSystem.setShaderTexture(0, layer.style().alphaMask() ? handle.image.getAsInt() : MinecraftClient.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getGlId());
         RenderSystem.enableCull();
         GL11.glCullFace(GL11.GL_FRONT);
 
@@ -444,7 +463,7 @@ public final class OutlineRecordedHulls
         int mask = whole != 0 ? whole : bodyHidden || opacity < OPAQUE || handle.hull.isSeeThrough() ? maskOf(handle, stack, depth) : 0;
         int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
         Matrix4f base = new Matrix4f(stack.peek().getPositionMatrix());
-        int atlas = atlas();
+        int atlas = handle.image.getAsInt();
 
         GL11.glCullFace(GL11.GL_FRONT);
 
@@ -501,7 +520,7 @@ public final class OutlineRecordedHulls
     }
 
     /** The same for a hull the form keeps itself (see {@link #own}). */
-    static void drawIntoMask(Handle handle, MatrixStack stack)
+    public static void drawIntoMask(Handle handle, MatrixStack stack)
     {
         if (handle.flat != null)
         {
@@ -536,7 +555,7 @@ public final class OutlineRecordedHulls
 
             if (mesh != null)
             {
-                OutlineMobMask.drawInto(mesh, handle.hull.isSeeThrough() ? 0 : atlas(), new Matrix4f(stack.peek().getPositionMatrix()));
+                OutlineMobMask.drawInto(mesh, handle.hull.isSeeThrough() ? 0 : handle.image.getAsInt(), new Matrix4f(stack.peek().getPositionMatrix()));
             }
         }
     }
@@ -617,7 +636,7 @@ public final class OutlineRecordedHulls
         }
 
         /* A form that is see-through (leaves, glass) has the silhouette of its boxes: the texels that let the background be seen are not holes in it, or the far faces of the hull would show there */
-        return OutlineMobMask.render(mesh, handle.hull.isSeeThrough() ? 0 : atlas(), stack.peek().getPositionMatrix(), depth);
+        return OutlineMobMask.render(mesh, handle.hull.isSeeThrough() ? 0 : handle.image.getAsInt(), stack.peek().getPositionMatrix(), depth);
     }
 
     /** @return the faces of the form where the geometry modifiers leave them now, or {@code null} when they do not move them */
@@ -641,7 +660,10 @@ public final class OutlineRecordedHulls
             );
         }
 
-        DeformedMesh mesh = GeometryDriver.run(handle.faces, deform);
+        HoledFaces holed = HoledFaces.of(deform);
+        HolePicture picture = holed.order() == null || !Holes.areSupportedByBlocks() ? null : handle.pictures.get(holed.order().key(), (last) -> handle.faces.picture(holed.order(), new Matrix4f(), last));
+        DeformedMesh mesh = GeometryDriver.run(handle.faces, holed.shape());
+        ShellHoles holes = picture == null ? null : new ShellHoles(mesh.places().on(picture), new Holes(HoleTextures.of(picture), holed.order().amounts(picture.box())));
         Vector3f position = new Vector3f();
         float[] drawn = mesh.positions();
 
@@ -653,7 +675,7 @@ public final class OutlineRecordedHulls
             drawn[i + 2] = position.z;
         }
 
-        return new OutlineMobMask.Part(hull.isSeeThrough() ? 0 : atlas(), drawn, mesh.uvs(), new int[mesh.corners()], mesh.corners());
+        return new OutlineMobMask.Part(hull.isSeeThrough() ? 0 : handle.image.getAsInt(), drawn, mesh.uvs(), new int[mesh.corners()], mesh.corners(), holes);
     }
 
     /** @return the faces of the form kept on the GPU, in the space of the mesh, or {@code null} when it has none */
@@ -706,7 +728,6 @@ public final class OutlineRecordedHulls
         /* The sprite is the owner of its group (it leaves its box and its matrix for the parts that draw after it) or a part of one (it takes where its gradients are laid): the gradient of a flat
          * outline is measured in the rectangle of the sprite, whose matrix is the one of the plane */
         OutlineGradientAnchor anchor = OutlineGroupShells.anchorFor(form, () -> OutlineFlatPass.gradientBounds(flat.quadXY(), 0F), drawStack.peek().getPositionMatrix());
-
 
         /* The sheet is made from the exact shape of the sprite with the option on or off (the option decides the walls): the field of the silhouette of the old way is made for a whole image, and a
          * sprite of a few texels does not give the outline a width it can show */

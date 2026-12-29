@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -113,7 +114,11 @@ public final class DeferredWriterCheck
             throw new IllegalStateException("expected failure in the check");
         });
         writer.await(broken);
-        writer.submit(broken, map(9), (f, data) -> done.add("after-failure"));
+        require(!writer.submit(broken, map(0), (f, data) ->
+        {
+            throw new IllegalStateException("expected failure in the check");
+        }).get(5, TimeUnit.SECONDS), "A failed write was told as written");
+        require(writer.submit(broken, map(9), (f, data) -> done.add("after-failure")).get(5, TimeUnit.SECONDS), "A write was told as failed");
         writer.await(broken);
         require(done.contains("after-failure"), "Queue stalled after a failed write");
 
@@ -129,6 +134,16 @@ public final class DeferredWriterCheck
 
         require(saved.isFile() && saved.length() > 0, "Deferred save did not reach the disk");
         require(!new File(saved.getParentFile(), saved.getName() + ".tmp").exists(), "Temporary file was left behind");
+
+        /* The one who saves through a manager is told how it ended: the target of this one is a folder with something in it */
+        CompletableFuture<Boolean> good = new CompletableFuture<>();
+        CompletableFuture<Boolean> bad = new CompletableFuture<>();
+
+        require(new File(manager.getFile("blocked"), "child").mkdirs(), "The folder in the way was not made");
+        manager.saveDeferred("film", map(43), good::complete);
+        manager.saveDeferred("blocked", map(1), bad::complete);
+        require(good.get(10, TimeUnit.SECONDS), "A good save was told as failed");
+        require(!bad.get(10, TimeUnit.SECONDS), "A save that was not written was told as written");
 
         /* Replacing an existing file never exposes a half-written one to a reader */
         for (int i = 0; i < 20; i++)

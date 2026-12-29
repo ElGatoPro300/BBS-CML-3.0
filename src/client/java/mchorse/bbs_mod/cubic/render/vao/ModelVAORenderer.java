@@ -2,6 +2,7 @@ package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.graphics.InverseView;
@@ -30,34 +31,17 @@ public class ModelVAORenderer
     /** @param piece the piece of the limb to draw, or -1 for all of it */
     public static void render(ShaderProgram shader, IModelVAO modelVAO, MatrixStack stack, float r, float g, float b, float a, int light, int overlay, int piece)
     {
-        int currentVAO = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
-        int currentElementArrayBuffer = GL30.glGetInteger(GL30.GL_ELEMENT_ARRAY_BUFFER_BINDING);
-        VertexFormat format = BBSShaders.formatOf(shader);
-
-        setupUniforms(stack, shader);
-
-        shader.bind();
-
-        /* The silhouette of the body: the program leaves the color mask at nothing once bound, and the mask would receive no color */
-        if (OutlineBodyMask.drawing())
+        draw(shader, modelVAO, stack, overlay, () ->
         {
-            GL11.glColorMask(true, true, true, true);
-        }
-
-        if (piece >= 0 && modelVAO instanceof ModelVAO limb)
-        {
-            limb.render(format, r, g, b, a, light, overlay, piece);
-        }
-        else
-        {
-            modelVAO.render(format, r, g, b, a, light, overlay);
-        }
-        bindTexture();
-        shader.unbind();
-        FramebufferEmission.afterDraw();
-
-        GL30.glBindVertexArray(currentVAO);
-        GL30.glBindBuffer(GL30.GL_ELEMENT_ARRAY_BUFFER, currentElementArrayBuffer);
+            if (piece >= 0 && modelVAO instanceof ModelVAO limb)
+            {
+                limb.render(BBSShaders.formatOf(shader), r, g, b, a, light, overlay, piece);
+            }
+            else
+            {
+                modelVAO.render(BBSShaders.formatOf(shader), r, g, b, a, light, overlay);
+            }
+        });
     }
 
     /** Synchronizes texture unit zero with the material selected for this draw on 1.21.4. */
@@ -70,47 +54,50 @@ public class ModelVAORenderer
     /** Draws a run of vertices of a limb (see {@link ModelVAO#renderRange}) with the same state as {@link #render}. */
     public static void renderRange(ShaderProgram shader, ModelVAO limb, MatrixStack stack, float r, float g, float b, float a, int light, int overlay, int first, int count)
     {
-        int currentVAO = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
-        int currentElementArrayBuffer = GL30.glGetInteger(GL30.GL_ELEMENT_ARRAY_BUFFER_BINDING);
-
-        setupUniforms(stack, shader);
-
-        shader.bind();
-
-        /* The silhouette of the body: the program leaves the color mask at nothing once bound, and the mask would receive no color */
-        if (OutlineBodyMask.drawing())
-        {
-            GL11.glColorMask(true, true, true, true);
-        }
-
-        limb.renderRange(BBSShaders.formatOf(shader), r, g, b, a, light, overlay, first, count);
-        bindTexture();
-        shader.unbind();
-        FramebufferEmission.afterDraw();
-
-        GL30.glBindVertexArray(currentVAO);
-        GL30.glBindBuffer(GL30.GL_ELEMENT_ARRAY_BUFFER, currentElementArrayBuffer);
+        draw(shader, limb, stack, overlay, () -> limb.renderRange(BBSShaders.formatOf(shader), r, g, b, a, light, overlay, first, count));
     }
 
     /** Draws all the pieces of a limb in some order (see {@link ModelVAO#renderOrdered}) with the same state as {@link #render}. */
     public static void renderOrdered(ShaderProgram shader, ModelVAO limb, MatrixStack stack, float r, float g, float b, float a, int light, int overlay, int[] order)
     {
+        draw(shader, limb, stack, overlay, () -> limb.renderOrdered(BBSShaders.formatOf(shader), r, g, b, a, light, overlay, order));
+    }
+
+    private static void draw(ShaderProgram shader, IModelVAO modelVAO, MatrixStack stack, int overlay, Runnable arrays)
+    {
         int currentVAO = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
         int currentElementArrayBuffer = GL30.glGetInteger(GL30.GL_ELEMENT_ARRAY_BUFFER_BINDING);
+        Holes holes = modelVAO instanceof ModelVAO limb ? limb.getHoles() : null;
 
         setupUniforms(stack, shader);
 
-        shader.bind();
-
-        /* The silhouette of the body: the program leaves the color mask at nothing once bound, and the mask would receive no color */
-        if (OutlineBodyMask.drawing())
+        if (holes != null)
         {
-            GL11.glColorMask(true, true, true, true);
+            holes.begin(shader, overlay);
         }
 
-        limb.renderOrdered(BBSShaders.formatOf(shader), r, g, b, a, light, overlay, order);
-        shader.unbind();
-        FramebufferEmission.afterDraw();
+        try
+        {
+            shader.bind();
+
+            /* The silhouette of the body: the program leaves the color mask at nothing once bound, and the mask would receive no color */
+            if (OutlineBodyMask.drawing())
+            {
+                GL11.glColorMask(true, true, true, true);
+            }
+
+            arrays.run();
+            bindTexture();
+            shader.unbind();
+            FramebufferEmission.afterDraw();
+        }
+        finally
+        {
+            if (holes != null)
+            {
+                holes.finish();
+            }
+        }
 
         GL30.glBindVertexArray(currentVAO);
         GL30.glBindBuffer(GL30.GL_ELEMENT_ARRAY_BUFFER, currentElementArrayBuffer);

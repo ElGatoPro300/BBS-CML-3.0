@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.block;
 
+import mchorse.bbs_mod.client.rendering.holes.HoleBatch;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.forms.utils.BlockGridLayout;
 import mchorse.bbs_mod.forms.structure.BakedBuffer;
@@ -102,11 +104,17 @@ public class BakedBlockGrid
         }
 
         /* All of them are moved at once, and not one face after another by the provider */
-        List<BakedBuffer> moved = this.faces.run(deform).buffers();
+        BakedFaces.Holed holed = this.faces.drawn(stream, deform, !consumers.isTracing() && Holes.areSupportedByBlocks());
 
-        this.faces.note(stream, deform);
+        consumers.holed(holed.holes(), () -> this.drawHoled(holed, matrices.peek(), consumers, light, overlay));
+    }
 
-        consumers.deforming(null, () -> this.draw(moved.get(0), moved.get(1), matrices.peek(), consumers, light, overlay));
+    private void drawHoled(BakedFaces.Holed holed, MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, int light, int overlay)
+    {
+        List<BakedBuffer> buffers = holed.faces().buffers();
+
+        this.draw(buffers.get(0), holed.faces().spotsOf(0), this.blockLayer, holed.holes(), entry, consumers, light, overlay);
+        this.draw(buffers.get(1), holed.faces().spotsOf(1), TexturedRenderLayers.getItemEntityTranslucentCull(), holed.holes(), entry, consumers, light, overlay);
     }
 
     /** @return how many faces the blocks have */
@@ -119,20 +127,26 @@ public class BakedBlockGrid
 
     private void draw(BakedBuffer blocks, BakedBuffer fluids, MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, int light, int overlay)
     {
-        Matrix4f pose = entry.getPositionMatrix();
-        Matrix3f normalMatrix = entry.getNormalMatrix();
-        int blockLight = light & 0xFFFF;
-        int skyLight = (light >>> 16) & 0xFFFF;
+        this.draw(blocks, null, this.blockLayer, null, entry, consumers, light, overlay);
+        this.draw(fluids, null, TexturedRenderLayers.getItemEntityTranslucentCull(), null, entry, consumers, light, overlay);
+    }
 
-        if (blocks != null && blocks.data() != null && blocks.vertexCount() > 0)
+    /** @param spots where each vertex is on the picture of {@code holes}, or {@code null} for no holes */
+    private void draw(BakedBuffer faces, int[] spots, RenderLayer layer, Holes holes, MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, int light, int overlay)
+    {
+        if (faces == null || faces.data() == null || faces.vertexCount() == 0)
         {
-            replay(consumers.getBuffer(this.blockLayer), blocks, pose, normalMatrix, blockLight, skyLight, overlay);
+            return;
         }
 
-        if (fluids != null && fluids.data() != null && fluids.vertexCount() > 0)
+        VertexConsumer out = consumers.getBuffer(layer);
+
+        if (spots != null && !consumers.isTracing())
         {
-            replay(consumers.getBuffer(TexturedRenderLayers.getItemEntityTranslucentCull()), fluids, pose, normalMatrix, blockLight, skyLight, overlay);
+            HoleBatch.hold(CustomVertexConsumerProvider.lastLayer(), holes);
         }
+
+        replay(out, faces, entry.getPositionMatrix(), entry.getNormalMatrix(), light & 0xFFFF, (light >>> 16) & 0xFFFF, overlay, spots);
     }
 
     public void reset()
@@ -215,10 +229,13 @@ public class BakedBlockGrid
                     }
 
                     pos.set(x, y, z);
-                    random.setSeed(42L);
+
+                    long seed = layout.random ? state.getRenderingSeed(pos) : 42L;
+
+                    random.setSeed(seed);
                     stack.push();
                     stack.translate(layout.cellOffset(x), layout.cellOffset(y), layout.cellOffset(z));
-                    manager.getModelRenderer().render(view, model, state, cull ? pos : BlockPos.ORIGIN, stack, builder, cull, random, 42L, OverlayTexture.DEFAULT_UV);
+                    manager.getModelRenderer().render(view, model, state, cull ? pos : BlockPos.ORIGIN, stack, builder, cull, random, seed, OverlayTexture.DEFAULT_UV);
                     stack.pop();
                 }
             }
@@ -276,7 +293,8 @@ public class BakedBlockGrid
         Matrix3f normalMatrix,
         int blockLight,
         int skyLight,
-        int overlay
+        int overlay,
+        int[] spots
     )
     {
         Vector4f position = new Vector4f();
@@ -304,7 +322,7 @@ public class BakedBlockGrid
             out.vertex(position.x, position.y, position.z)
                 .color(r, g, b, a)
                 .texture(u, v)
-                .overlay(overlay)
+                .overlay(spots == null ? overlay : spots[i])
                 .light(blockLight, skyLight)
                 .normal(normal.x, normal.y, normal.z);
         }

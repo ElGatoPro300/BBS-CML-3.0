@@ -40,6 +40,8 @@ public final class BoneBend implements IMapSerializable
     public final Vector3f max = new Vector3f(180F);
     /** Turns the axes of the limb into the ones of its vertices: an importer that bakes the rest rotation leaves it here. Not in the data. */
     public final Quaternionf frame = new Quaternionf();
+    /** From the joint to the end of the limb, as the file of the model says it, or 0. Not in the data. */
+    public float length;
     /** Whether the angle of the parent bone is added to this one. */
     public boolean inherit;
 
@@ -105,6 +107,7 @@ public final class BoneBend implements IMapSerializable
         bend.min.set(this.min);
         bend.max.set(this.max);
         bend.frame.set(this.frame);
+        bend.length = this.length;
         bend.inherit = this.inherit;
         bend.smooth = this.smooth;
 
@@ -129,6 +132,7 @@ public final class BoneBend implements IMapSerializable
             && this.min.equals(bend.min)
             && this.max.equals(bend.max)
             && this.frame.equals(bend.frame)
+            && this.length == bend.length
             && this.inherit == bend.inherit
             && this.smooth == bend.smooth
             && Arrays.equals(this.enabled, bend.enabled)

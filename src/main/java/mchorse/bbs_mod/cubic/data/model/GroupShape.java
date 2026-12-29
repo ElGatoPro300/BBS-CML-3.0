@@ -3,6 +3,7 @@ package mchorse.bbs_mod.cubic.data.model;
 import mchorse.bbs_mod.modifiers.geometry.GeometryChain;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HoledFaces;
 import mchorse.bbs_mod.utils.AABB;
 
 import org.joml.Matrix3f;
@@ -17,8 +18,9 @@ import org.joml.Vector3f;
  * @param normal   for its normals, which do not keep their length
  * @param faces    what is done to its faces before that, point by point, or {@code null}
  * @param skin     what the limb is drawn with, for {@code faces} to be done only to the ones that can be seen
+ * @param holed    the same as {@code faces} with what they lose told apart, as they are drawn, or {@code null}
  */
-public record GroupShape(Matrix4f position, Matrix3f normal, BoneDeform faces, LimbSkin skin)
+public record GroupShape(Matrix4f position, Matrix3f normal, BoneDeform faces, LimbSkin skin, HoledFaces holed)
 {
     /**
      * @param chain    what is done to the limb, or {@code null}
@@ -38,7 +40,9 @@ public record GroupShape(Matrix4f position, Matrix3f normal, BoneDeform faces, L
             return shape;
         }
 
-        return shape == null ? new GroupShape(new Matrix4f(), new Matrix3f(), faces, skin) : new GroupShape(shape.position, shape.normal, faces, skin);
+        HoledFaces holed = HoledFaces.of(faces);
+
+        return shape == null ? new GroupShape(new Matrix4f(), new Matrix3f(), faces, skin, holed) : new GroupShape(shape.position, shape.normal, faces, skin, holed);
     }
 
     /**
@@ -57,7 +61,7 @@ public record GroupShape(Matrix4f position, Matrix3f normal, BoneDeform faces, L
 
     public GroupShape(Matrix4f position, Matrix3f normal)
     {
-        this(position, normal, null, LimbSkin.UNKNOWN);
+        this(position, normal, null, LimbSkin.UNKNOWN, null);
     }
 
     /**
@@ -85,6 +89,6 @@ public record GroupShape(Matrix4f position, Matrix3f normal, BoneDeform faces, L
 
         Matrix4f shell = new Matrix4f(this.position).translate(centre).scale(scale).translate(centre.negate());
 
-        return shell.isFinite() ? new GroupShape(shell, this.normal, this.faces, this.skin) : this;
+        return shell.isFinite() ? new GroupShape(shell, this.normal, this.faces, this.skin, this.holed) : this;
     }
 }

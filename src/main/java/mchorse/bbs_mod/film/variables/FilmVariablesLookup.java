@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.film.variables;
 
+import mchorse.bbs_mod.audio.SoundBand;
+import mchorse.bbs_mod.resources.Link;
+
 import java.util.List;
 
 /**
@@ -36,6 +39,15 @@ public interface FilmVariablesLookup
 
     /** Whether the context can read that variable (it does not note anything as missing). */
     boolean has(String formulaName);
+
+    /**
+     * How loud the sound of the film is at the tick of the lookup, from 0 to 1 (see {@link SoundLevels}); nothing sounds out of a
+     * film. A formula reads it as {@code sound}, {@code sound.low}, {@code sound.mid} and {@code sound.high}.
+     */
+    default double sound(Link file, SoundBand band, double smoothing)
+    {
+        return 0D;
+    }
 
     /** The value of the variable at the tick of the lookup, or {@code 0} when it cannot be read. */
     double value(String formulaName);

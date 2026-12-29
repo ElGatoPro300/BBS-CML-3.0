@@ -3,6 +3,7 @@ package mchorse.bbs_mod.film;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.groups.ReplayCategoryMigration;
+import mchorse.bbs_mod.film.markers.FilmMarkers;
 import mchorse.bbs_mod.film.replays.Inventory;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.Replays;
@@ -50,6 +51,7 @@ public class Film extends ValueGroup
     );
     /** Global tracks of the variables timeline ({@code bbs.global.*}); written only when there are tracks. */
     public final VariableTracks globalVariables = new VariableTracks("global_variables");
+    private final FilmLoudness loudness = new FilmLoudness(this, (link) -> BBSMod.getLoudness().get(link));
     public final ValueCategoryColors replayCategoryColors = new ValueCategoryColors("replay_category_colors");
 
     public final Inventory inventory = new Inventory("inventory");
@@ -87,6 +89,15 @@ public class Film extends ValueGroup
         }
     };
 
+    /** The notes on the timeline; written only when there are markers. */
+    public final FilmMarkers markers = new FilmMarkers("markers");
+
+    /** How loud its audio clips are. */
+    public FilmLoudness getLoudness()
+    {
+        return this.loudness;
+    }
+
     public Film()
     {
         super("");
@@ -100,7 +111,7 @@ public class Film extends ValueGroup
         this.add(this.globalVariables.groups);
 
         /* The expressions of the modifiers of the clips read the global tracks of this film (there is no host replay) */
-        this.clipModifierKeyframes.setVariables(new HostVariables(() -> null, () -> this.globalVariables)::lookup);
+        this.clipModifierKeyframes.setVariables(new HostVariables(() -> null, () -> this)::lookup);
         this.add(this.replayCategoryColors);
 
         this.add(this.inventory);
@@ -117,12 +128,14 @@ public class Film extends ValueGroup
         this.add(this.timeSpentActive);
         this.add(this.contributors);
         this.add(this.views);
+        this.add(this.markers);
     }
 
     @Override
     public void fromData(BaseType data)
     {
         this.globalVariables.clearIfAbsent(data);
+        this.markers.clearIfAbsent(data);
 
         super.fromData(data);
 
@@ -132,6 +145,11 @@ public class Film extends ValueGroup
     @Override
     protected boolean canPersist(BaseValue value)
     {
+        if (value == this.markers && this.markers.getList().isEmpty())
+        {
+            return false;
+        }
+
         return VariableTracks.persists(value) && (value != this.worldExport || this.worldExport.isCustomized()) && super.canPersist(value);
     }
 

@@ -73,6 +73,15 @@ public final class AtomicFiles
         }
     }
 
+    /** Waits until what was written to a file is on the disk itself, so a power cut after it is swapped in cannot leave it empty. */
+    public static void sync(Path file) throws IOException
+    {
+        try (FileChannel channel = FileChannel.open(file, StandardOpenOption.WRITE))
+        {
+            channel.force(true);
+        }
+    }
+
     private AtomicFiles()
     {}
 }

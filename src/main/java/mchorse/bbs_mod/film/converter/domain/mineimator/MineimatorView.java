@@ -18,11 +18,11 @@ public final class MineimatorView
     private final MineimatorRecording recording;
     private final MineimatorEffects effects;
 
-    public MineimatorView(MineimatorNode node)
+    public MineimatorView(MineimatorNode node, MineimatorProject project)
     {
         this.node = node;
         this.recording = new MineimatorRecording(node, SHAPE);
-        this.effects = new MineimatorEffects(node);
+        this.effects = new MineimatorEffects(node, project);
     }
 
     public MineimatorNode getNode()

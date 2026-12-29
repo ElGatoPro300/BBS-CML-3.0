@@ -30,6 +30,7 @@ import org.joml.Vector3f;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 
 /**
  * What the geometry modifiers do to a form in the draw in course. Each renderer gives the bones of its form as they are posed and says how it takes the
@@ -69,10 +70,10 @@ public class FormGeometry
         this.form = form;
     }
 
-    /** Whether the form has to be measured in this draw: something changes its shape, or there are lines behind it. The picking sees it as it is posed. */
+    /** Whether the form has to be measured in this draw: something changes its shape, there are lines behind it, or its copies ask how big its limbs are. The picking sees it as it is posed. */
     public boolean isAsked(FormRenderingContext context)
     {
-        return this.isShapeAsked(context) || this.hasLines(context);
+        return this.isShapeAsked(context) || this.hasLines(context) || !context.isPicking() && MotionBakes.isMeasured(this.form);
     }
 
     /** They are not picked, and are no part of a silhouette. */
@@ -101,14 +102,33 @@ public class FormGeometry
         this.bones = source.bones();
         this.placed = facing ? context.posedMatrix() : null;
 
+        MotionBakes.measure(this.form, source, facing);
+
         MotionPaths motion = new MotionPaths(MotionBakes.source(this.form), facing);
 
-        this.chains = GeometryChains.of(table, source, new GeometryContext(source.hasMesh(), motion), context.geometryAbove);
+        GeometryContext shapes = new GeometryContext(source.hasMesh(), motion);
+
+        this.chains = GeometryChains.of(table, source, shapes, context.geometryAbove);
         CopyReach.Shown shown = context.shown(this.form);
 
         this.lines = !this.hasLines(context) ? null : MotionLines.of(
-            ModifierFrameTables.of(this.form).get(MotionLinesTable.CAPABILITY), source, motion, context.motionLinesAbove, shown == null ? null : shown.weights(), FormUtils.getPath(this.form).hashCode()
+            ModifierFrameTables.of(this.form).get(MotionLinesTable.CAPABILITY), source, motion, context.motionLinesAbove, shown == null ? null : shown.weights(),
+            (before) -> this.chainsOf(table, context.geometryAbove, before, shapes), source.hasMesh(), FormUtils.getPath(this.form).hashCode()
         );
+    }
+
+    /** @return what only some modifiers do to the shape of the form, or {@code null} for nothing */
+    private GeometryChains chainsOf(GeometryTable table, GeometryAbove above, Set<String> modifiers, GeometryContext context)
+    {
+        GeometryTable own = table == null ? null : table.only(modifiers);
+        GeometryAbove hung = above.only(modifiers);
+
+        if (own == table && hung == above)
+        {
+            return this.chains;
+        }
+
+        return own == null && hung.apart().isEmpty() && hung.along() == null ? null : GeometryChains.of(own, this.source, context, hung);
     }
 
     public void clear()

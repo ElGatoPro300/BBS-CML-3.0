@@ -18,12 +18,14 @@ import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry
 import net.minecraft.block.BlockEntityProvider;
 import net.minecraft.block.BlockRenderType;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.ChestBlock;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.entity.ChestBlockEntity;
 import net.minecraft.block.entity.ChestLidAnimator;
 import net.minecraft.block.entity.EnchantingTableBlockEntity;
 import net.minecraft.block.entity.EnderChestBlockEntity;
 import net.minecraft.block.entity.ShulkerBoxBlockEntity;
+import net.minecraft.block.enums.ChestType;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.OverlayVertexConsumer;
 import net.minecraft.client.render.RenderLayer;
@@ -333,7 +335,7 @@ public class BlockFormMeshDrawer
             this.blockEntity.setWorld(targetWorld);
         }
 
-        this.applyOpenProgress(this.blockEntity, MathUtils.clamp(form.openProgress.get(), 0F, 1F));
+        this.applyOpenProgress(this.blockEntity, MathUtils.clamp(getOpenProgress(form), 0F, 1F));
 
         try
         {
@@ -347,6 +349,21 @@ public class BlockFormMeshDrawer
 
             return false;
         }
+    }
+
+    /** The half of a double chest that hangs from the other one opens with it. */
+    private static float getOpenProgress(BlockForm form)
+    {
+        float progress = form.openProgress.get();
+        BlockState state = form.blockState.get();
+
+        if (state.getBlock() instanceof ChestBlock && state.get(ChestBlock.CHEST_TYPE) != ChestType.SINGLE
+            && form.getParentForm() instanceof BlockForm other && other.blockState.get().isOf(state.getBlock()))
+        {
+            return Math.max(progress, other.openProgress.get());
+        }
+
+        return progress;
     }
 
     private void applyOpenProgress(BlockEntity entity, float progress)

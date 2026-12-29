@@ -6,6 +6,7 @@ import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.FormBone;
+import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
@@ -165,8 +166,19 @@ public abstract class UIChainKeyframeFactory <C extends ChainControl<C>, S exten
         return this.configControl(bone);
     }
 
-    @SuppressWarnings("unchecked")
     protected void edit(Consumer<C> mutation)
+    {
+        this.edit(0, mutation);
+    }
+
+    /** An edit that is undone on its own, and not along with the ones before it. */
+    protected void step(Consumer<C> mutation)
+    {
+        this.edit(IValueListener.FLAG_UNMERGEABLE, mutation);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void edit(int flag, Consumer<C> mutation)
     {
         if (this.syncing || this.selected.isEmpty() || this.editor == null || this.editor.getGraph() == null)
         {
@@ -186,7 +198,7 @@ public abstract class UIChainKeyframeFactory <C extends ChainControl<C>, S exten
                 {
                     S controls = (S) rawControls;
 
-                    frame.preNotify();
+                    frame.preNotify(flag);
 
                     boolean fresh = !controls.controls.containsKey(this.selected);
                     C control = controls.get(this.selected);

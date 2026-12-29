@@ -1,11 +1,15 @@
 package mchorse.bbs_mod.modifiers.motionlines;
 
 import mchorse.bbs_mod.modifiers.geometry.GeometryCarrier;
+import mchorse.bbs_mod.modifiers.geometry.GeometryChains;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.GeometrySource;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.motion.MotionPaths;
 import mchorse.bbs_mod.modifiers.runtime.PieceHandOver;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
+
+import org.joml.Matrix3f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -44,10 +48,12 @@ public final class MotionLines
      * @param motion where the form comes from
      * @param above  what the form it hangs from says about it
      * @param shown  how much is seen of each bone in this draw, 0 to 1 (a copy of some limbs), or {@code null} for all of it. The form is measured whole anyway, for its lines to be the ones it has
+     * @param shapes what the modifiers with some instance ids do to the shape of the form in this draw, or {@code null} for nothing
+     * @param mesh   whether its points are moved one by one
      * @param place  a number of the place of the form in its actor, 0 for the actor itself, so two body parts that are the same do not have the same lines
      * @return {@code null} when no modifier gives lines to the form
      */
-    public static MotionLines of(MotionLinesTable table, GeometrySource source, MotionPaths motion, MotionLinesAbove above, Map<String, Float> shown, int place)
+    public static MotionLines of(MotionLinesTable table, GeometrySource source, MotionPaths motion, MotionLinesAbove above, Map<String, Float> shown, Function<Set<String>, GeometryChains> shapes, boolean mesh, int place)
     {
         if (table == null && above.apart().isEmpty())
         {
@@ -56,7 +62,7 @@ public final class MotionLines
 
         MotionLines lines = new MotionLines(above);
 
-        lines.prepare(table == null ? List.of() : table.entries(), source, motion, above, shown, place);
+        lines.prepare(table == null ? List.of() : table.entries(), source, motion, above, shown, shapes, mesh, place);
 
         return lines;
     }
@@ -81,7 +87,18 @@ public final class MotionLines
         this.carrier = above.carrier();
     }
 
-    private void prepare(List<MotionLinesTable.Entry> own, GeometrySource source, MotionPaths motion, MotionLinesAbove above, Map<String, Float> shown, int place)
+    /** @return the axes of the bone of a chosen limb, or {@code null} for the ones of the form */
+    private static Matrix3f axesOf(PieceReach.Piece piece, GeometryPiece geometry, GeometrySource source)
+    {
+        boolean whole = piece.limb().equals(PieceReach.FORM) || piece.limb().equals(LimbTarget.SELF_SEGMENT);
+        GeometryPiece.Part faces = whole ? null : source.faces(geometry.top());
+
+        return faces == null ? null : new Matrix3f(faces.matrix());
+    }
+
+    private void prepare(
+        List<MotionLinesTable.Entry> own, GeometrySource source, MotionPaths motion, MotionLinesAbove above, Map<String, Float> shown, Function<Set<String>, GeometryChains> shapes, boolean mesh, int place
+    )
     {
         Map<String, List<GeometryPiece.Part>> parts = new HashMap<>();
         Map<String, List<GeometryPiece.Part>> hanging = new HashMap<>();
@@ -103,6 +120,9 @@ public final class MotionLines
 
         for (MotionLinesTable.Entry entry : entries)
         {
+            GeometryChains chains = shapes.apply(entry.before());
+            MotionLineShape shape = chains == null ? null : new MotionLineShape(chains, mesh);
+
             for (PieceReach.Piece piece : entry.reach().pieces(source.bones(), source::parent))
             {
                 MotionLinesSettings settings = entry.settings(piece.limb());
@@ -124,7 +144,8 @@ public final class MotionLines
                     continue;
                 }
 
-                List<MotionLine> lines = MotionLineTracer.trace(settings, new GeometryPiece(piece.bones(), drawn, piece.weight(), parents), place * 31 + name.hashCode(), motion, above.carrier(), shown);
+                GeometryPiece geometry = new GeometryPiece(piece.bones(), drawn, piece.weight(), parents);
+                List<MotionLine> lines = MotionLineTracer.trace(settings, geometry, axesOf(piece, geometry, source), place * 31 + name.hashCode(), motion, above.carrier(), shown, shape);
 
                 if (!lines.isEmpty())
                 {

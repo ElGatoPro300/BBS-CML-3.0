@@ -4,13 +4,14 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryBlock;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryEdge;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
+import mchorse.bbs_mod.modifiers.geometry.mesh.OrderedHoles;
 
 import org.joml.Vector3f;
 
 import java.util.List;
 
 /** What is left of the end of a smear once it dissolves: which blocks of a limb are drawn. Zero-UI. */
-final class SmearTip
+final class SmearTip implements OrderedHoles
 {
     private final SmearDissolve dissolve;
     private final List<SmearPull> pulls;
@@ -35,19 +36,45 @@ final class SmearTip
         return this.dissolve;
     }
 
-    boolean sticks()
+    @Override
+    public boolean sticksBlocks()
     {
         return this.sticks;
     }
 
-    int blocks(GeometryEdge edge)
+    @Override
+    public int blocks(GeometryEdge edge)
     {
         return this.dissolve.blocks(edge);
     }
 
-    boolean keeps(GeometryBlock block, BoneDeform bone)
+    @Override
+    public float amount()
     {
-        Vector3f point = bone.toRoot().transformPosition(block.centre(), new Vector3f());
+        return this.dissolve.amount();
+    }
+
+    @Override
+    public boolean isEven()
+    {
+        return false;
+    }
+
+    @Override
+    public float order(GeometryBlock block, BoneDeform bone)
+    {
+        return this.dissolve.order(block, bone, this.sticks);
+    }
+
+    @Override
+    public GeometryKey orderKey(BoneDeform bone)
+    {
+        return this.dissolve.orderKey(bone, this.sticks);
+    }
+
+    @Override
+    public float amountAt(Vector3f point)
+    {
         Vector3f spare = new Vector3f();
         float behind = 0F;
 
@@ -61,12 +88,11 @@ final class SmearTip
             behind = Math.max(behind, span.back(point, goes) * Math.min(1F, pull.length() / span.width()));
         }
 
-        float part = this.dissolve.part(behind);
-
-        return !(part > 0F) || this.dissolve.keeps(block, bone, this.sticks, part);
+        return this.dissolve.part(behind);
     }
 
-    void key(GeometryKey key)
+    @Override
+    public void key(GeometryKey key)
     {
         this.dissolve.key(key);
         key.add(this.sticks);

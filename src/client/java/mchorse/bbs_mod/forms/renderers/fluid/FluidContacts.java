@@ -69,7 +69,7 @@ public final class FluidContacts
             {
                 Pair<Matrix4f, Float> anchored = BaseFilmController.getTotalMatrix(
                     owner.getEntities(),
-                    form.anchor.get(),
+                    form.getHold(),
                     matrix,
                     0D,
                     0D,
