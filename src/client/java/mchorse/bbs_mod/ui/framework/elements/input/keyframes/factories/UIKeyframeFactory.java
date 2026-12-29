@@ -57,6 +57,7 @@ public abstract class UIKeyframeFactory <T> extends UIElement
     public static void setup()
     {
         register(KeyframeFactories.ANCHOR, UIAnchorKeyframeFactory::new);
+        register(KeyframeFactories.ACTOR_LINK, UIActorLinkKeyframeFactory::new);
         register(KeyframeFactories.MOUNT_LINK, UIMountLinkKeyframeFactory::new);
         register(KeyframeFactories.BOOLEAN, UIBooleanKeyframeFactory::new);
         register(KeyframeFactories.COLOR, UIColorKeyframeFactory::new);
@@ -88,9 +89,11 @@ public abstract class UIKeyframeFactory <T> extends UIElement
         register(KeyframeFactories.SHAPE_KEYS, UIShapeKeysKeyframeFactory::new);
         register(KeyframeFactories.PARTICLE_SETTINGS, UIParticleSettingsKeyframeFactory::new);
         register(KeyframeFactories.IK, UIIKKeyframeFactory::new);
+        register(KeyframeFactories.IK_REACH, UIIKReachKeyframeFactory::new);
         register(KeyframeFactories.PHYSICS, UIPhysicsKeyframeFactory::new);
         register(KeyframeFactories.BONE_CONSTRAINTS, UIBoneConstraintsKeyframeFactory::new);
         register(KeyframeFactories.WIND, UIWindKeyframeFactory::new);
+        register(KeyframeFactories.PATH_POINTS, UIPathPointsKeyframeFactory::new);
         register(KeyframeFactories.FRAMEBUFFER_RESOLUTION, UIFramebufferResolutionKeyframeFactory::new);
         register(KeyframeFactories.FRAMEBUFFER_VIEW_EXTENT, UIFramebufferViewExtentKeyframeFactory::new);
 

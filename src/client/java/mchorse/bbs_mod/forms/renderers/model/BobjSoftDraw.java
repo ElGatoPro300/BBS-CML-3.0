@@ -122,7 +122,7 @@ final class BobjSoftDraw
         boolean[] result = null;
         for (BOBJModelVAO vao : bobj.getVaos())
         {
-            boolean[] around = vao.bonesAround(eye);
+            boolean[] around = vao.getBoxes().bonesAround(eye);
             if (around == null) continue;
             if (result == null) result = around;
             else for (int bone = 0; bone < result.length; bone++) result[bone] |= around[bone];

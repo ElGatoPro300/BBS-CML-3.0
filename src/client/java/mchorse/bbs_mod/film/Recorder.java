@@ -5,7 +5,6 @@ import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.hud.HotbarRecording;
-import mchorse.bbs_mod.client.render.LevelRenderContexts;
 import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.film.capture.MobCaptureRecorder;
 import mchorse.bbs_mod.film.capture.ProjectileCapture;
@@ -25,8 +24,6 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.PlayerUtils;
 import mchorse.bbs_mod.utils.joml.Matrices;
 import mchorse.bbs_mod.utils.joml.Vectors;
-
-import net.fabricmc.fabric.api.client.rendering.v1.level.AbstractLevelRenderContext;
 
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -66,11 +63,6 @@ public class Recorder extends WorldFilmController
     public final PovCapture pov;
     private final Replay targetReplay;
     private final Runnable returnToEditor;
-
-    public static void renderCameraPreview(Position position, Camera camera, PoseStack stack)
-    {
-        renderCameraPreview(position, camera, stack, 1F, 1F, 1F, 1F, true);
-    }
 
     /** The frustum of a camera in a color; the line that goes straight ahead is only drawn for the current camera. */
     public static void renderCameraPreview(Position position, Camera camera, PoseStack stack, float r, float g, float b, float a, boolean drawForward)
@@ -335,11 +327,10 @@ public class Recorder extends WorldFilmController
         }
     }
 
-    public void render(AbstractLevelRenderContext context)
+    @Override
+    protected boolean isCameraShown()
     {
-        super.render(context);
-
-        renderCameraPreview(this.position, Minecraft.getInstance().gameRenderer.mainCamera(), LevelRenderContexts.poseStack(context));
+        return BBSSettings.recordingCameraPreview.get();
     }
 
     @Override

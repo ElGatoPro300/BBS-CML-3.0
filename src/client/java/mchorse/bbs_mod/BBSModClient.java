@@ -511,6 +511,7 @@ public class BBSModClient implements ClientModInitializer
         TextureTweenManager.initialize();
         framebuffers = new FramebufferManager();
         sounds = new SoundManager(provider);
+        BBSMod.getLoudness().setWaits(() -> videoRecorder != null && videoRecorder.isRecording());
 
         /* The game plays a positioned sound with a seed in a client world only for the local player */
         ClientSoundBridge.setPlayer((world, event, category, x, y, z, volume, pitch, seed) ->

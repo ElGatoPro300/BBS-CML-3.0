@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.forms.utils;
 
 import mchorse.bbs_mod.forms.forms.BlockForm;
+import mchorse.bbs_mod.forms.forms.StructureForm;
 
 /**
  * Pure domain layout descriptor for {@link BlockForm} 3D grid repetition,
@@ -11,7 +12,7 @@ public final class BlockGridLayout
     public static final int MAX_AXIS = 64;
     public static final int MAX_CELLS = 16384;
 
-    public static final BlockGridLayout SINGLE = new BlockGridLayout(1, 1, 1, false, false, false, 0F, false);
+    public static final BlockGridLayout SINGLE = new BlockGridLayout(1, 1, 1, false, false, false, 0F, false, false);
 
     public final int repeatX;
     public final int repeatY;
@@ -21,6 +22,8 @@ public final class BlockGridLayout
     public final boolean symmetricZ;
     public final float spacing;
     public final boolean hollow;
+    /** Whether a block with several models shows a different one in each cell, as in the world. */
+    public final boolean random;
 
     private BlockGridLayout(
         int repeatX,
@@ -30,7 +33,8 @@ public final class BlockGridLayout
         boolean symmetricY,
         boolean symmetricZ,
         float spacing,
-        boolean hollow
+        boolean hollow,
+        boolean random
     )
     {
         this.repeatX = repeatX;
@@ -41,13 +45,31 @@ public final class BlockGridLayout
         this.symmetricZ = symmetricZ;
         this.spacing = spacing;
         this.hollow = hollow;
+        this.random = random;
     }
 
     public static BlockGridLayout from(BlockForm form)
     {
-        int rx = clampAxis(form.repeatX.get());
-        int ry = clampAxis(form.repeatY.get());
-        int rz = clampAxis(form.repeatZ.get());
+        float spacing = Math.max(0F, Math.min(16F, form.repeatSpacing.get()));
+
+        return create(
+            form.repeatX.get(), form.repeatY.get(), form.repeatZ.get(),
+            form.repeatSymmetricX.get(), form.repeatSymmetricY.get(), form.repeatSymmetricZ.get(),
+            spacing, form.repeatHollow.get(), form.randomModels.get()
+        );
+    }
+
+    /** The copies of a structure, each one a cell as big as it. It stands on the middle of all of them. */
+    public static BlockGridLayout from(StructureForm form)
+    {
+        return create(form.repeatX.get(), form.repeatY.get(), form.repeatZ.get(), true, false, true, 0F, false, false);
+    }
+
+    private static BlockGridLayout create(int x, int y, int z, boolean symmetricX, boolean symmetricY, boolean symmetricZ, float spacing, boolean hollow, boolean random)
+    {
+        int rx = clampAxis(x);
+        int ry = clampAxis(y);
+        int rz = clampAxis(z);
 
         if (rx == 1 && ry == 1 && rz == 1)
         {
@@ -75,16 +97,7 @@ public final class BlockGridLayout
             }
         }
 
-        float spacing = Math.max(0F, Math.min(16F, form.repeatSpacing.get()));
-
-        return new BlockGridLayout(
-            rx, ry, rz,
-            form.repeatSymmetricX.get(),
-            form.repeatSymmetricY.get(),
-            form.repeatSymmetricZ.get(),
-            spacing,
-            form.repeatHollow.get()
-        );
+        return new BlockGridLayout(rx, ry, rz, symmetricX, symmetricY, symmetricZ, spacing, hollow, random);
     }
 
     public boolean isRepeated()
@@ -181,7 +194,8 @@ public final class BlockGridLayout
             && this.symmetricY == other.symmetricY
             && this.symmetricZ == other.symmetricZ
             && Float.compare(this.spacing, other.spacing) == 0
-            && this.hollow == other.hollow;
+            && this.hollow == other.hollow
+            && this.random == other.random;
     }
 
     @Override
@@ -196,6 +210,7 @@ public final class BlockGridLayout
         result = 31 * result + (this.symmetricZ ? 1 : 0);
         result = 31 * result + Float.floatToIntBits(this.spacing);
         result = 31 * result + (this.hollow ? 1 : 0);
+        result = 31 * result + (this.random ? 1 : 0);
 
         return result;
     }

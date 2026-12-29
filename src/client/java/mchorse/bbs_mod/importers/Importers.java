@@ -4,6 +4,7 @@ import mchorse.bbs_mod.importers.types.AssetCopyImporter;
 import mchorse.bbs_mod.importers.types.FilmProjectImporter;
 import mchorse.bbs_mod.importers.types.GIFImporter;
 import mchorse.bbs_mod.importers.types.IImporter;
+import mchorse.bbs_mod.importers.types.MineimatorParticleImporter;
 import mchorse.bbs_mod.importers.types.MineimatorProjectImporter;
 import mchorse.bbs_mod.importers.types.OldSkinImporter;
 import mchorse.bbs_mod.importers.types.SceneImporter;
@@ -27,6 +28,7 @@ public class Importers
     {
         importers.add(new FilmProjectImporter());
         importers.add(new MineimatorProjectImporter());
+        importers.add(new MineimatorParticleImporter());
         importers.add(new SceneImporter());
         importers.add(new AssetCopyImporter(UIKeys.VIDEO_SETTINGS_TITLE, "video", ".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"));
         importers.add(new ToPNGImporter(UIKeys.IMPORTER_WEBP, ".webp"));

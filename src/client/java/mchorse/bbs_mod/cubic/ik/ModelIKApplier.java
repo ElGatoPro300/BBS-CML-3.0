@@ -54,6 +54,8 @@ public final class ModelIKApplier
         }
 
         List<ModelIKCache.CompiledChain> ordered = new ArrayList<>(chains);
+        /* Those go after the chains, see LookApplier */
+        ordered.removeIf((chain) -> chain.mode() == IKMode.LOOK);
         ordered.sort(Comparator.comparingInt((ModelIKCache.CompiledChain chain) -> rootDepth(model, chain)));
 
         for (List<ModelIKCache.CompiledChain> group : groupOverlapping(ordered))
@@ -64,6 +66,7 @@ public final class ModelIKApplier
             {
                 wanted.add(chain.target());
                 wanted.addAll(chain.chainRootToEffector());
+                wanted.addAll(chain.points());
 
                 if (chain.poleTarget() != null && !chain.poleTarget().isEmpty())
                 {
@@ -74,7 +77,20 @@ public final class ModelIKApplier
             Map<String, PivotFrame> frames = new HashMap<>(wanted.size() * 2);
             ModelPivotFrames.collect(model, wanted, frames, null);
 
-            if (group.size() == 1 && group.get(0).classic())
+            if (group.size() == 1 && group.get(0).mode() == IKMode.CURVE)
+            {
+                IKControl control = controls == null ? IKControl.DEFAULT : controls.getOrDefault(group.get(0).tip(), IKControl.DEFAULT);
+
+                ModelIKRuntime.moveTarget(frames, group.get(0).target(), controllerTargets, targetWeights);
+                ModelIKRuntime.moveTarget(frames, group.get(0).poleTarget(), poleTargets, poleWeights);
+
+                if (!control.enabled || control.weight <= 0F || CurveChainApplier.apply(model, group.get(0), frames, control))
+                {
+                    continue;
+                }
+            }
+
+            if (group.size() == 1 && (group.get(0).bend() || group.get(0).classic()))
             {
                 ModelIKCache.CompiledChain chain = group.get(0);
                 ResolvedChain r = resolveChain(model, chain, frames, controllerTargets, poleTargets, targetWeights, poleWeights, controls);
@@ -84,7 +100,12 @@ public final class ModelIKApplier
                     continue;
                 }
 
-                if (ClassicLimbSolver.apply(model, r.workIds(), frames, r.target(), r.tipTarget(), r.polePoint(), r.poleAngle(), r.softness(), r.weight(), chain.stretch(), chain.squash()))
+                if (chain.bend() && BendLimbApplier.apply(model, r.workIds(), frames, r.target(), r.polePoint(), r.pole() ? r.poleAngle() : 0F, r.softness(), r.weight()))
+                {
+                    continue;
+                }
+
+                if (chain.classic() && ClassicLimbSolver.apply(model, r.workIds(), frames, r.target(), r.tipTarget(), r.polePoint(), r.poleAngle(), r.softness(), r.weight(), chain.stretch(), chain.squash()))
                 {
                     continue;
                 }

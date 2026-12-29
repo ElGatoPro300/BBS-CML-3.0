@@ -4,6 +4,7 @@ import mchorse.bbs_mod.data.IDataSerializable;
 import mchorse.bbs_mod.data.types.MapType;
 
 import java.util.Collection;
+import java.util.function.Consumer;
 
 public interface IManager <T extends IDataSerializable>
 {
@@ -28,6 +29,12 @@ public interface IManager <T extends IDataSerializable>
     public default boolean saveDeferred(String name, MapType mapType)
     {
         return this.save(name, mapType);
+    }
+
+    /** The same, telling {@code callback} whether the document was written. It can be called on another thread. */
+    public default void saveDeferred(String name, MapType mapType, Consumer<Boolean> callback)
+    {
+        callback.accept(this.save(name, mapType));
     }
 
     public boolean rename(String from, String to);

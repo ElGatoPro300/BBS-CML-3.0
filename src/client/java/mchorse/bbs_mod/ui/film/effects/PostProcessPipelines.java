@@ -103,6 +103,7 @@ public final class PostProcessPipelines
         .floatField("u_saturation")
         .floatField("u_vibrance")
         .floatField("u_hue")
+        .floatField("u_invert")
         .floatField("u_gradientStrength")
         .floatField("u_gradientAngle")
         .build();
@@ -152,6 +153,41 @@ public final class PostProcessPipelines
         .floatField("u_invert")
         .build();
 
+    public static final UniformBlock SWIRL = UniformBlock.builder("BBSPostSwirl")
+        .vec2("u_swirl")
+        .floatField("u_aspect")
+        .build();
+
+    public static final UniformBlock CARTOON = UniformBlock.builder("BBSPostCartoon")
+        .vec4("u_paint")
+        .vec3("u_dots")
+        .vec2("u_size")
+        .floatField("u_strength")
+        .floatField("u_edges")
+        .build();
+
+    public static final UniformBlock SCENE_OUTLINE = UniformBlock.builder("BBSPostSceneOutline")
+        .vec4("u_projection")
+        .vec3("u_color")
+        .vec2("u_size")
+        .vec2("u_depth")
+        .vec2("u_normal")
+        .floatField("u_strength")
+        .floatField("u_radius")
+        .floatField("u_useNormal")
+        .intField("u_blend")
+        .build();
+
+    public static final UniformBlock PIXEL_SORT = UniformBlock.builder("BBSPostPixelSort")
+        .vec2("u_range")
+        .floatField("u_strength")
+        .intField("u_step")
+        .intField("u_vertical")
+        .intField("u_reverse")
+        .intField("u_mode")
+        .intField("u_invert")
+        .build();
+
     public static RenderPipeline bloomPipeline;
     public static RenderPipeline screenBlurPipeline;
     public static RenderPipeline cinematicDepthPipeline;
@@ -160,6 +196,10 @@ public final class PostProcessPipelines
     public static RenderPipeline colorGradePipeline;
     public static RenderPipeline stylizedPipeline;
     public static RenderPipeline impactFramePipeline;
+    public static RenderPipeline swirlPipeline;
+    public static RenderPipeline cartoonPipeline;
+    public static RenderPipeline sceneOutlinePipeline;
+    public static RenderPipeline pixelSortPipeline;
 
     static
     {
@@ -171,6 +211,10 @@ public final class PostProcessPipelines
         BBSUniforms.register(COLOR_GRADE);
         BBSUniforms.register(STYLIZED);
         BBSUniforms.register(IMPACT_FRAME);
+        BBSUniforms.register(SWIRL);
+        BBSUniforms.register(CARTOON);
+        BBSUniforms.register(SCENE_OUTLINE);
+        BBSUniforms.register(PIXEL_SORT);
     }
 
     private PostProcessPipelines()
@@ -186,6 +230,10 @@ public final class PostProcessPipelines
         colorGradePipeline = register("post_color_grade", "core/color_grade", COLOR_GRADE, BindGroupLayouts.SAMPLER0);
         stylizedPipeline = register("post_stylized", "core/stylized", STYLIZED, BindGroupLayouts.SAMPLER0_SAMPLER1);
         impactFramePipeline = register("post_impact_frame", "core/impact_frame", IMPACT_FRAME, BindGroupLayouts.SAMPLER0_SAMPLER1_SAMPLER2);
+        swirlPipeline = register("post_scene_swirl", "core/scene_swirl", SWIRL, BindGroupLayouts.SAMPLER0);
+        cartoonPipeline = register("post_scene_cartoon", "core/scene_cartoon", CARTOON, BindGroupLayouts.SAMPLER0);
+        sceneOutlinePipeline = register("post_scene_outline", "core/scene_outline", SCENE_OUTLINE, BindGroupLayouts.SAMPLER0_SAMPLER1);
+        pixelSortPipeline = register("post_pixel_sort", "core/pixel_sort", PIXEL_SORT, BindGroupLayouts.SAMPLER0_SAMPLER1);
     }
 
     private static RenderPipeline register(String id, String fragment, UniformBlock block, BindGroupLayout samplers)

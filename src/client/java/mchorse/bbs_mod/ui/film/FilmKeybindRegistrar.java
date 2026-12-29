@@ -5,6 +5,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dock.FilmDockLayout;
+import mchorse.bbs_mod.ui.film.markers.FilmMarkerActions;
 import mchorse.bbs_mod.ui.film.views.ViewKeybinds;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.UIUtils;
@@ -86,6 +87,9 @@ public final class FilmKeybindRegistrar
         panel.keys().register(Keys.LOOPING_SET_MAX, () -> host.cameraEditor().clips.setLoopMax()).active(active).category(looping);
         panel.keys().register(Keys.JUMP_FORWARD, () -> FilmTransportActions.jump(panel, 1)).active(active).category(editor);
         panel.keys().register(Keys.JUMP_BACKWARD, () -> FilmTransportActions.jump(panel, -1)).active(active).category(editor);
+        panel.keys().register(Keys.MARKER_ADD, () -> FilmMarkerActions.addAtCursor(panel)).active(() -> !host.isFlying() && FilmMarkerActions.canEdit(panel)).category(editor);
+        panel.keys().register(Keys.MARKER_NEXT, () -> FilmMarkerActions.next(panel)).active(() -> !host.isFlying() && host.hasData()).category(editor);
+        panel.keys().register(Keys.MARKER_PREV, () -> FilmMarkerActions.previous(panel)).active(() -> !host.isFlying() && host.hasData()).category(editor);
         host.editorModes().registerCycleKeybind(panel, editor, active);
         panel.keys().register(Keys.FILM_CONTROLLER_NEXT_DOCK_TAB, () ->
         {

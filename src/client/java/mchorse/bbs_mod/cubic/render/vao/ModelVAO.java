@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
+import mchorse.bbs_mod.client.rendering.holes.Holes;
+
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
@@ -37,6 +39,9 @@ public class ModelVAO implements IModelVAO
     private int retainedVersion;
     /* The middle of the UV of the face of each vertex (quad midpoint for cube faces, triangle centroid for meshes) */
     private float[] cpuMidTexCoords;
+    /* Where each vertex is on the picture of the holes of the limb, and what they are in the next draw; null when it has none */
+    private int[] spots;
+    private Holes holes;
     /* The data of a VAO made from a limb, and its versions bent with it */
     private ModelVAOData data;
     private BentVaos bent;
@@ -120,6 +125,8 @@ public class ModelVAO implements IModelVAO
         this.cpuVertexColors = null;
         this.cpuUvOverride = null;
         this.cpuMidTexCoords = null;
+        this.spots = null;
+        this.holes = null;
 
         if (this.retained != null)
         {
@@ -379,6 +386,22 @@ public class ModelVAO implements IModelVAO
         }
     }
 
+    /**
+     * Gives it the holes of the next draws, which are left out when a program that knows them draws it ({@link Holes}).
+     *
+     * @param spots where each vertex is on their picture, or {@code null} for no holes
+     */
+    public void setHoles(Holes holes, int[] spots)
+    {
+        this.holes = spots == null ? null : holes;
+        this.spots = spots;
+    }
+
+    public Holes getHoles()
+    {
+        return this.holes;
+    }
+
     /** Replaces the UV of the vertices (two floats each). */
     public void setTexCoords(float[] texCoords)
     {
@@ -430,6 +453,8 @@ public class ModelVAO implements IModelVAO
         {
             this.formUv = new ModelVAO(this.formUvSource.get());
         }
+
+        this.formUv.setHoles(this.holes, this.spots);
 
         return this.formUv;
     }
@@ -545,9 +570,15 @@ public class ModelVAO implements IModelVAO
                 this.retained = new RetainedModelMesh();
             }
 
+            RenderPearlModelMesh.MeshArrays arrays = new RenderPearlModelMesh.MeshArrays(this.cpuData.vertices(), this.cpuData.normals(), uv, this.cpuVertexColors, null, null, this.cpuMidTexCoords);
+
+            if (this.holes != null && this.holes.areDrawn())
+            {
+                arrays = arrays.withSpots(this.spots, Holes.areInLight(this.holes.pipeline()));
+            }
+
             RenderPearlModelMesh.drawTriangles(
-                new RenderPearlModelMesh.MeshArrays(this.cpuData.vertices(), this.cpuData.normals(), uv, this.cpuVertexColors, null, null, this.cpuMidTexCoords),
-                this.retained, this.retainedVersion, format, null, null,
+                arrays, this.retained, this.retainedVersion, format, null, null,
                 r, g, b, a, light, overlay, first, count, vertices
             );
         }

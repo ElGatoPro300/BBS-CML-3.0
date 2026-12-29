@@ -7,12 +7,15 @@ import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.modifiers.ModifierFrameTables;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.geometry.GeometrySource;
 import mchorse.bbs_mod.modifiers.geometry.GeometryTable;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.motionlines.MotionLinesTable;
+import mchorse.bbs_mod.modifiers.trail.CopyAdapters;
 import mchorse.bbs_mod.modifiers.trail.CopyGenerator;
+import mchorse.bbs_mod.modifiers.trail.CopyMotion;
 import mchorse.bbs_mod.modifiers.trail.TrailAxis;
 import mchorse.bbs_mod.modifiers.trail.TrailLimbTravel;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -372,6 +375,65 @@ public final class MotionBakes
         });
 
         return TrailLimbTravel.furthest(travels);
+    }
+
+    /**
+     * What is known of how an actor moves, before it is drawn, for its copies to show only what does.
+     *
+     * @param clock how much later the clock of the copies is than the one of the scene
+     */
+    public static CopyMotion moves(Form root, MotionScene scene, double clock)
+    {
+        MotionBake bake = bake(root);
+
+        return bake == null ? null : new CopyMotion()
+        {
+            @Override
+            public MotionSource source(Form form, double time)
+            {
+                return motion(form, known(bake, scene.at(time - clock)));
+            }
+
+            @Override
+            public MotionShape shape(Form form)
+            {
+                MotionBake own = bake(form);
+
+                if (own != null)
+                {
+                    own.measured = true;
+                }
+
+                return own != null && own.shape != null ? own.shape : MotionShape.unknown(FormUtilsClient.getBones(form), (bone) -> CopyAdapters.BONES.above(form, bone));
+            }
+
+            @Override
+            public boolean facesCamera(Form form)
+            {
+                MotionBake own = bake(form);
+
+                return own != null && own.facing;
+            }
+        };
+    }
+
+    /** Whether the draw of an actor that is open has to measure one of its forms. */
+    public static boolean isMeasured(Form form)
+    {
+        MotionBake bake = bake(form);
+
+        return bake != null && bake.measured && bake.isArmed();
+    }
+
+    /** A form is measured, once it is posed; it is only noted when {@link #isMeasured}. */
+    public static void measure(Form form, GeometrySource source, boolean facing)
+    {
+        MotionBake bake = bake(form);
+
+        if (bake != null)
+        {
+            bake.measure(source, facing);
+        }
     }
 
     /** The copies of the actor look this far back, in ticks, besides their window: its next draw keeps that much. */

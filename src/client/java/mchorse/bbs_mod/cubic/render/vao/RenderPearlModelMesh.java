@@ -226,14 +226,9 @@ public final class RenderPearlModelMesh
         float[] texCoords = arrays.texCoords();
         byte[] perVertexRgba = arrays.rgba();
         float[] perVertexAlpha = arrays.alpha();
-        int[] perVertexLight = arrays.light();
         boolean posTexOnly = format == DefaultVertexFormat.POSITION_TEX;
         boolean posTexColor = format == DefaultVertexFormat.POSITION_TEX_COLOR;
         boolean posTexLightColor = format == DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR;
-        int overlayU = overlay & 0xFFFF;
-        int overlayV = (overlay >> 16) & 0xFFFF;
-        int lightU = light & 0xFFFF;
-        int lightV = (light >> 16) & 0xFFFF;
         int baseR = toColorByte(r);
         int baseG = toColorByte(g);
         int baseB = toColorByte(b);
@@ -275,14 +270,8 @@ public final class RenderPearlModelMesh
                 va = toColorByte(a * perVertexAlpha[i]);
             }
 
-            int vLightU = lightU;
-            int vLightV = lightV;
-
-            if (perVertexLight != null && i * 2 + 1 < perVertexLight.length)
-            {
-                vLightU = perVertexLight[i * 2];
-                vLightV = perVertexLight[i * 2 + 1];
-            }
+            int vOverlay = arrays.overlayAt(i, overlay);
+            int vLight = arrays.lightAt(i, light);
 
             if (posTexColor)
             {
@@ -290,7 +279,7 @@ public final class RenderPearlModelMesh
             }
             else if (posTexLightColor)
             {
-                builder.addVertex(x, y, z).setUv(u, v).setUv2(vLightU, vLightV).setColor(vr, vg, vb, va);
+                builder.addVertex(x, y, z).setUv(u, v).setUv2(vLight & 0xFFFF, vLight >> 16 & 0xFFFF).setColor(vr, vg, vb, va);
             }
             else
             {
@@ -301,8 +290,8 @@ public final class RenderPearlModelMesh
                 builder.addVertex(x, y, z)
                     .setColor(vr, vg, vb, va)
                     .setUv(u, v)
-                    .setUv1(overlayU, overlayV)
-                    .setUv2(vLightU, vLightV)
+                    .setUv1(vOverlay & 0xFFFF, vOverlay >> 16 & 0xFFFF)
+                    .setUv2(vLight & 0xFFFF, vLight >> 16 & 0xFFFF)
                     .setNormal(nx, ny, nz);
             }
         }
@@ -349,13 +338,44 @@ public final class RenderPearlModelMesh
     /**
      * The arrays a mesh is packed from: three floats a vertex for the positions and the normals, two for the texture,
      * and the optional per-vertex color (four bytes), alpha, light (two ints) and middle of the texture of its face
-     * (two floats, only for the extended formats of Iris).
+     * (two floats, only for the extended formats of Iris), and where the vertices are on the picture of their holes (see {@link #withSpots}).
      */
-    public record MeshArrays(float[] vertices, float[] normals, float[] texCoords, byte[] rgba, float[] alpha, int[] light, float[] midTexCoords)
+    public record MeshArrays(float[] vertices, float[] normals, float[] texCoords, byte[] rgba, float[] alpha, int[] light, float[] midTexCoords, int[] spots, boolean spotsInLight)
     {
         public MeshArrays(float[] vertices, float[] normals, float[] texCoords, byte[] rgba, float[] alpha, int[] light)
         {
             this(vertices, normals, texCoords, rgba, alpha, light, null);
+        }
+
+        public MeshArrays(float[] vertices, float[] normals, float[] texCoords, byte[] rgba, float[] alpha, int[] light, float[] midTexCoords)
+        {
+            this(vertices, normals, texCoords, rgba, alpha, light, midTexCoords, null, false);
+        }
+
+        /**
+         * @param spots   where each vertex is on the picture of the holes that are drawn, which takes the place of its overlay
+         * @param inLight whether it takes the one of its light
+         */
+        public MeshArrays withSpots(int[] spots, boolean inLight)
+        {
+            return new MeshArrays(this.vertices, this.normals, this.texCoords, this.rgba, this.alpha, this.light, this.midTexCoords, spots, inLight);
+        }
+
+        /** @return what goes in the overlay of a vertex */
+        int overlayAt(int vertex, int overlay)
+        {
+            return this.spots == null || this.spotsInLight || vertex >= this.spots.length ? overlay : this.spots[vertex];
+        }
+
+        /** @return what goes in the light of a vertex */
+        int lightAt(int vertex, int light)
+        {
+            if (this.spots != null && this.spotsInLight && vertex < this.spots.length)
+            {
+                return this.spots[vertex];
+            }
+
+            return this.light == null || vertex * 2 + 1 >= this.light.length ? light : this.light[vertex * 2] & 0xFFFF | this.light[vertex * 2 + 1] << 16;
         }
     }
 }

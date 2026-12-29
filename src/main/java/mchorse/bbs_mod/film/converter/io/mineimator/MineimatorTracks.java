@@ -39,17 +39,27 @@ public final class MineimatorTracks
     }
 
     /** @param texture what the last number of the recording stands for */
-    public static PoseTransform createPose(double[] value, Function<Double, Link> texture)
+    public static PoseTransform createPose(double[] value, boolean painted, Function<Double, Link> texture)
     {
         PoseTransform transform = new PoseTransform();
 
         writeTransform(transform, value);
         transform.bend.set((float) value[9], (float) value[10], (float) value[11]);
-        transform.color.copy(createColor(value, 12));
-        transform.visible = value[16] > 0D;
-        transform.texture = value[17] > 0D ? texture.apply(value[17]) : null;
+        transform.color.copy(createColor(value, 12, painted));
+        /* The ones without a painted color have a glow for it */
+        transform.lighting = painted ? (float) value[16] : 0F;
+        transform.visible = value[17] > 0D;
+        transform.texture = value[18] > 0D ? texture.apply(value[18]) : null;
 
         return transform;
+    }
+
+    /** @param painted whether a modifier has the color, and only the opacity is left */
+    static Color createColor(double[] value, int from, boolean painted)
+    {
+        Color color = createColor(value, from);
+
+        return painted ? color.set(1F, 1F, 1F, color.a) : color;
     }
 
     static Color createColor(double[] value, int from)

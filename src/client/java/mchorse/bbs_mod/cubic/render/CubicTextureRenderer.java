@@ -97,7 +97,7 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
             OutlineCubeMarking.limb(group);
             if (buffer != null)
             {
-                GlintModelPass.fadedByLimb(group.color.a, () ->
+                this.renderer.drawHoled(this.program, () -> GlintModelPass.fadedByLimb(group.color.a, () ->
                 {
                     if (GlintModelPass.isDrawingLayer() || OutlineCubeMarking.active())
                     {
@@ -111,7 +111,7 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
                     {
                         ImmediateDraw.draw(buffer, BBSShaders.modelPipeline);
                     }
-                });
+                }));
             }
 
             return result;

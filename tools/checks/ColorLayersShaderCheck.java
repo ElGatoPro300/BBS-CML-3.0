@@ -265,14 +265,14 @@ public final class ColorLayersShaderCheck
         expect("an inverted mask", program, tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, layer(box(-0.5D, 0D, 0D, 1D, 4D, 4D), ColorMaskOp.UNION, true, 1F)), RED, BLUE, RED, BLUE);
         expect("a mask with half strength", program, tint(0F, 0F, 1F, 1F, ColorPassPlan.TintMode.REPLACE, layer(box(-0.5D, 0D, 0D, 1D, 4D, 4D), ColorMaskOp.UNION, false, 0.5F)), new int[] {128, 0, 128}, RED, new int[] {128, 0, 128}, RED);
 
-        /* Paint, before lighting: positive blends toward the colour, negative darkens */
+        /* Paint, before lighting: positive blends toward the colour, negative darkens by the amount and toward the colour */
         ColorPassPlan paintLeft = new ColorPassPlan(List.of(new ColorPassPlan.Step(ColorPassPlan.Kind.PAINT, 0F, 0F, 1F, 0.5F, ColorPassPlan.TintMode.MULTIPLY, List.of(left))));
         ColorPassPlan paintFull = new ColorPassPlan(List.of(new ColorPassPlan.Step(ColorPassPlan.Kind.PAINT, 0F, 0F, 1F, 1F, ColorPassPlan.TintMode.MULTIPLY, List.of(left))));
         ColorPassPlan darken = new ColorPassPlan(List.of(new ColorPassPlan.Step(ColorPassPlan.Kind.PAINT, 0F, 0F, 0F, -0.5F, ColorPassPlan.TintMode.MULTIPLY, List.of(right))));
 
         expect("a paint at half intensity on the left", program, paintLeft, new int[] {128, 0, 128}, RED, new int[] {128, 0, 128}, RED);
         expect("a paint at full intensity on the left", program, paintFull, BLUE, RED, BLUE, RED);
-        expect("a negative paint darkens on the right", program, darken, RED, new int[] {128, 0, 0}, RED, new int[] {128, 0, 0});
+        expect("a negative paint darkens on the right", program, darken, RED, new int[] {64, 0, 0}, RED, new int[] {64, 0, 0});
 
         ColorMaskVolume triangle = new ColorMaskVolume(ColorMaskShape.TRIANGLE, ColorMaskSpace.MODEL, 0D, 0D, 0D, 0D, 0D, 0D, 2D, 2D, 2D, 0F, false);
 

@@ -2,6 +2,9 @@ package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.rendering.holes.HoleSourcePatch;
+import mchorse.bbs_mod.client.rendering.holes.HoleSources;
+import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.utils.iris.IrisFormPipelines;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
 
@@ -9,12 +12,14 @@ import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
+import com.mojang.renderpearl.api.pipeline.UniformType;
 
 import java.util.HashMap;
 import java.util.List;
@@ -35,6 +40,9 @@ public final class PipelineVariants
     private static final Map<RenderPipeline, RenderPipeline> NO_BLEND = new HashMap<>();
     private static final Map<DepthStencilKey, RenderPipeline> DEPTH_STENCIL = new HashMap<>();
     private static final Map<ColorTargetsKey, RenderPipeline> COLOR_TARGETS = new HashMap<>();
+
+    private static final Map<RenderPipeline, RenderPipeline> HOLED = new HashMap<>();
+    private static final BindGroupLayout HOLE_PICTURE = BindGroupLayout.builder().withUniform(HoleSourcePatch.SAMPLER, UniformType.COMBINED_IMAGE_SAMPLER).build();
 
     private record Key(RenderPipeline source, RenderPipeline program, boolean depthWrite, boolean colorWrite, boolean blend, Boolean depthTest)
     {}
@@ -220,6 +228,36 @@ public final class PipelineVariants
             if (BBSRendering.isIrisLoaded())
             {
                 IrisFormPipelines.register(pipeline, src, false);
+            }
+
+            return pipeline;
+        });
+    }
+
+    /** @return the same with a program that leaves out the holes of a dissolve ({@link HoleSources}), or {@code null} when it does not take them */
+    public static RenderPipeline withHoles(RenderPipeline source)
+    {
+        return HOLED.computeIfAbsent(source, (src) ->
+        {
+            String slot = HoleSources.ownSlotOf(src);
+
+            if (slot == null || HoleSources.isBroken(src))
+            {
+                return null;
+            }
+
+            RenderPipeline pipeline = BbsRenderPipelines.register(
+                copy(src, Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/holes_" + HOLED.size()))
+                    .withVertexShader(HoleSources.holed(src.getShaders().get(ShaderType.VERTEX), slot))
+                    .withFragmentShader(HoleSources.holed(src.getShaders().get(ShaderType.FRAGMENT), slot))
+                    .withBindGroupLayout(BBSUniforms.HOLES.getLayout())
+                    .withBindGroupLayout(HOLE_PICTURE)
+                    .build()
+            );
+
+            if (BBSRendering.isIrisLoaded())
+            {
+                IrisFormPipelines.register(pipeline, src, src.getDepthStencilState() != null && src.getDepthStencilState().writeDepth());
             }
 
             return pipeline;

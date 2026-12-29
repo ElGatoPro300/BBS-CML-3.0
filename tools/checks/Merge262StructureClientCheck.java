@@ -1,4 +1,5 @@
 import mchorse.bbs_mod.api.BBSAddonMod;
+import mchorse.bbs_mod.forms.structure.StructureBaker;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
 import mchorse.bbs_mod.client.BBSRendering;
@@ -147,7 +148,7 @@ public final class Merge262StructureClientCheck implements BBSAddonMod
         require(rebuilt != this.cached && rebuilt.isValidFor(this.bakeWorld), "Live structure did not rebuild its lighting");
         require(field(this.gpu, "cachedBaked") == null && ((List<?>) field(this.gpu, "layers")).isEmpty(),
             "GPU buffers from the previous shading mode survived the rebuild");
-        BakedStructure fresh = BakedStructure.bake(this.data, this.bakeWorld, false);
+        BakedStructure fresh = StructureBaker.bake(this.data, this.bakeWorld, false);
         require(colors(rebuilt).equals(colors(fresh)), "Rebuilt lighting differs from a fresh bake in the current mode");
         if (this.phase == 2)
         {

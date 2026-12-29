@@ -1012,6 +1012,12 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         return this.documentController.hasUnsavedChanges();
     }
 
+    @Override
+    protected void onSaveFailed()
+    {
+        this.documentController.markDirty();
+    }
+
     public void markUnsavedChanges()
     {
         this.documentController.markDirty();
@@ -1038,6 +1044,8 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     {
         if (this.documentController.shouldSuppressForceSave())
         {
+            this.dropSaveConfirmation();
+
             return;
         }
 

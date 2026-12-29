@@ -4,9 +4,13 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.client.renderer.LightTexture;
+import mchorse.bbs_mod.client.rendering.holes.HoleSources;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
+
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
 
@@ -27,11 +31,14 @@ final class OutlineLayerCapture implements AutoCloseable
 
     void draw(MeshData buffer, VertexFormat format, RenderPipeline shader)
     {
-        this.draw(buffer, format, shader, null);
+        this.draw(buffer, format, shader, null, null);
     }
 
-    /** @param quads the mark of the cube of every quad of the buffer, or {@code null} when it has none */
-    void draw(MeshData buffer, VertexFormat format, RenderPipeline shader, int[] quads)
+    /**
+     * @param quads the mark of the cube of every quad of the buffer, or {@code null} when it has none
+     * @param holes what is left out of it, which its vertices say in their overlay (in their light, for a text), or {@code null}
+     */
+    void draw(MeshData buffer, VertexFormat format, RenderPipeline shader, int[] quads, Holes holes)
     {
         MeshData.DrawState parameters = buffer.drawState();
 
@@ -43,11 +50,14 @@ final class OutlineLayerCapture implements AutoCloseable
             return;
         }
 
-        this.drawRenderPearl(buffer, format, parameters, pos, uv0, format.getElement("Color"), shader, quads);
+        String slot = holes == null || !Holes.areSupportedBy(shader) ? null : HoleSources.slotOf(format);
+
+        this.drawRenderPearl(buffer, format, parameters, pos, uv0, format.getElement("Color"), shader, quads, slot == null ? null : format.getElement(slot), holes);
     }
 
+    /** @param place where the vertices say they are on the picture of the holes, or {@code null} when they do not */
     private void drawRenderPearl(MeshData buffer, VertexFormat format, MeshData.DrawState parameters,
-        VertexFormatElement pos, VertexFormatElement uv0, VertexFormatElement color, RenderPipeline shader, int[] quads)
+        VertexFormatElement pos, VertexFormatElement uv0, VertexFormatElement color, RenderPipeline shader, int[] quads, VertexFormatElement place, Holes holes)
     {
         int vertexCount = parameters.vertexCount();
 
@@ -87,11 +97,14 @@ final class OutlineLayerCapture implements AutoCloseable
             int b = colorOff >= 0 ? raw.get(offset + colorOff + 2) & 255 : 255;
             int a = colorOff >= 0 ? raw.get(offset + colorOff + 3) & 255 : 255;
 
+            /* The program of the mask has no use for the light either: the place goes there */
+            int spot = place == null ? LightTexture.FULL_BRIGHT : raw.getInt(offset + place.offset());
+
             builder.addVertex(x, y, z)
                 .setColor(r, g, b, a)
                 .setUv(u, v)
                 .setUv1(mark & 0x7FFF, mark >>> 15 & 0x7FFF)
-                .setLight(LightTexture.FULL_BRIGHT)
+                .setLight(spot)
                 .setNormal(0F, 1F, 0F);
         }
 
@@ -105,7 +118,20 @@ final class OutlineLayerCapture implements AutoCloseable
         try (ShaderDrawScope scope = new ShaderDrawScope(shader, new Matrix4f(BBSRendering.getModelViewMatrix()), false))
         {
             ModelVAORenderer.setupUniforms(new PoseStack());
+
+            if (place != null)
+            {
+                holes.begin(BBSShaders.outlineMaskPipeline, OverlayTexture.NO_OVERLAY);
+            }
+
             ImmediateDraw.draw(built, BBSShaders.outlineMaskPipeline, true);
+        }
+        finally
+        {
+            if (place != null)
+            {
+                holes.finish();
+            }
         }
     }
 

@@ -1,0 +1,30 @@
+[package]
+name = "bbs-tools"
+version = "0.1.0"
+edition = "2021"
+description = "Experimental Rust port of BBS CML 3.0 Python tools for benchmarking and comparison"
+
+[[bin]]
+name = "bbs-tools"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+chrono = "0.4"
+clap = { version = "4", features = ["derive"] }
+rayon = "1"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+tempfile = "3"
+tree-sitter = "0.24"
+tree-sitter-java = "0.23"
+uuid = { version = "1", features = ["v3"] }
+walkdir = "2"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

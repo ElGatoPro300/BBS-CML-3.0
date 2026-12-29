@@ -14,6 +14,7 @@ import org.lwjgl.system.MemoryUtil;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
@@ -28,6 +29,49 @@ public final class NativeFolderPicker
     public static void selectFile(IKey title, File initial, Consumer<File> callback)
     {
         select(title, initial, false, callback);
+    }
+
+    /**
+     * Asks where to save a file.
+     *
+     * @param initial the name that it offers, whose extension the file always has
+     */
+    public static void saveFile(IKey title, File initial, Consumer<File> callback)
+    {
+        String name = initial.getName();
+        String extension = name.substring(name.lastIndexOf('.'));
+        String dialogTitle = title.get();
+        String initialPath = initial.getAbsolutePath();
+
+        long window = Minecraft.getInstance().getWindow().handle();
+
+        SDLDialog.SDL_ShowSaveFileDialog(listen((file) ->
+            callback.accept(file == null || file.getName().toLowerCase(Locale.ROOT).endsWith(extension) ? file : findFree(file, extension))), 0L, window, null, initialPath);
+    }
+
+    /** With the extension it is another file, which nobody was asked about if it is there already. */
+    private static File findFree(File file, String extension)
+    {
+        File free = new File(file.getPath() + extension);
+
+        for (int i = 2; free.exists(); i++)
+        {
+            free = new File(file.getPath() + " " + i + extension);
+        }
+
+        return free;
+    }
+
+    /** @param callback what is told the file that was chosen, or {@code null}, in the thread of the game */
+    private static SDL_DialogFileCallback listen(Consumer<File> callback)
+    {
+        return SDL_DialogFileCallback.create((userdata, filelist, filter) ->
+        {
+            long path = filelist == 0L ? 0L : MemoryUtil.memGetAddress(filelist);
+            String selected = path == 0L ? null : MemoryUtil.memUTF8(path);
+
+            Minecraft.getInstance().execute(() -> callback.accept(selected == null ? null : new File(selected)));
+        });
     }
 
     private static void select(IKey title, File initial, boolean folders, Consumer<File> callback)
@@ -67,23 +111,7 @@ public final class NativeFolderPicker
         }
         else
         {
-            SDL_DialogFileCallback cb = SDL_DialogFileCallback.create((userdata, filelist, filter) ->
-            {
-                String selected = null;
-
-                if (filelist != 0L)
-                {
-                    long pathPtr = MemoryUtil.memGetAddress(filelist);
-
-                    if (pathPtr != 0L)
-                    {
-                        selected = MemoryUtil.memUTF8(pathPtr);
-                    }
-                }
-
-                String finalSelected = selected;
-                client.execute(() -> callback.accept(finalSelected == null ? null : new File(finalSelected)));
-            });
+            SDL_DialogFileCallback cb = listen(callback);
 
             if (folders)
             {

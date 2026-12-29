@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.utils;
 
+import mchorse.bbs_mod.client.rendering.holes.HoleTextures;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.utils.CurvedPlaneGeometry;
@@ -7,12 +9,15 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.geometry.ShapedStack;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
-import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySheet;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HolePictures;
+import mchorse.bbs_mod.modifiers.geometry.mesh.SheetPicture;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 /**
@@ -40,6 +45,9 @@ public final class FlatMesh
     private final float stretchX;
     private final float stretchY;
     private final float stretchZ;
+    /** What is left out of it when it is drawn, or {@code null}, and the same with nothing left out. */
+    private Holes holes;
+    private FlatMesh whole = this;
 
     /**
      * @param stack  where it is drawn, with what a geometry modifier does to all of it alike
@@ -49,41 +57,82 @@ public final class FlatMesh
      */
     public static FlatMesh of(PoseStack stack, float[] quadXY, float[] uvXY, CurvedPlaneGeometry.CurveConfig curve)
     {
-        Matrix4f matrix = stack.last().pose();
-
-        return new FlatMesh(matrix, ShapedStack.stretchOf(stack), within(matrix), quadXY, uvXY, curve, true, false);
+        return of(stack, quadXY, uvXY, curve, true);
     }
 
     /** The same for the image a form is, and not for its outline: what is stuck to the form is stuck to it. */
     public static FlatMesh ofForm(PoseStack stack, float[] quadXY, float[] uvXY, CurvedPlaneGeometry.CurveConfig curve)
     {
-        FlatMesh mesh = of(stack, quadXY, uvXY, curve);
+        Matrix4f matrix = stack.last().pose();
         GeometryStream stream = FormUtilsClient.getProvider().getStream();
-        BoneDeform deform = within(stack.last().pose());
+        BoneDeform deform = within(matrix);
 
-        if (deform != null)
+        if (deform == null)
         {
-            stream.note(FlatMesh.class, (surface) ->
-            {
-                DeformedMesh faces = mesh.sheet.faces();
-
-                if (faces != null)
-                {
-                    surface.add(faces, deform.toRoot());
-                }
-            });
+            return of(stack, quadXY, uvXY, curve);
         }
 
-        return mesh;
+        stream.note(FlatMesh.class, (surface) ->
+        {
+            GeometrySurface.Faces faces = rest(quadXY, uvXY, curve).faces(deform, null, true, false, false);
+
+            if (faces != null)
+            {
+                surface.add(faces, deform.toRoot());
+            }
+        });
+
+        return of(stack, quadXY, uvXY, curve);
+    }
+
+    private static FlatMesh of(PoseStack stack, float[] quadXY, float[] uvXY, CurvedPlaneGeometry.CurveConfig curve, boolean whole)
+    {
+        Matrix4f matrix = new Matrix4f(stack.last().pose());
+        GeometryStream stream = FormUtilsClient.getProvider().getStream();
+
+        return moved(matrix, ShapedStack.stretchOf(stack), within(matrix), quadXY, uvXY, curve, whole, false, stream == null ? null : stream.pictures());
+    }
+
+    /**
+     * @param matrix   the one it is drawn with
+     * @param stretch  what a geometry modifier did, which the matrix has already, or {@code null}
+     * @param deform   what one does to its points besides, or {@code null}
+     * @param whole    as in {@link GeometrySheet#picture}, and so is {@code behind}
+     * @param pictures the ones of the holes that are kept from one draw to the next. It is only needed when something is done to its points
+     */
+    public static FlatMesh moved(
+        Matrix4f matrix, Matrix4f stretch, BoneDeform deform, float[] quadXY, float[] uvXY, CurvedPlaneGeometry.CurveConfig curve, boolean whole, boolean behind, HolePictures pictures
+    )
+    {
+        GeometrySheet rest = deform == null && (curve == null || !curve.isCurved()) ? GeometrySheet.FLAT : rest(quadXY, uvXY, curve);
+        GeometrySheet sheet = deform == null ? rest : rest.shaped(deform);
+        SheetPicture picture = deform == null ? null : rest.picture(deform, whole, behind, pictures);
+        FlatMesh mesh = new FlatMesh(matrix, stretch, quadXY, uvXY, sheet);
+
+        if (picture == null)
+        {
+            return mesh;
+        }
+
+        FlatMesh holed = new FlatMesh(matrix, stretch, quadXY, uvXY, sheet.holed(picture));
+
+        holed.holes = new Holes(HoleTextures.of(picture.picture()), picture.amounts());
+        holed.whole = mesh;
+
+        return holed;
+    }
+
+    private static GeometrySheet rest(float[] quadXY, float[] uvXY, CurvedPlaneGeometry.CurveConfig curve)
+    {
+        return curve != null && curve.isCurved() ? curved(quadXY, uvXY, curve) : straight(quadXY);
     }
 
     /** The same for what a text is on, in pixels of the font: it is not one image, so its blocks are as small as the ones of each letter. */
     public static FlatMesh ofText(PoseStack stack, float x, float y, float width, float height)
     {
-        Matrix4f matrix = stack.last().pose();
         float[] quadXY = {x, y, x + width, y, x, y + height, x + width, y + height};
 
-        return new FlatMesh(matrix, ShapedStack.stretchOf(stack), within(matrix), quadXY, new float[quadXY.length], null, false, false);
+        return of(stack, quadXY, new float[quadXY.length], null, false);
     }
 
     private static BoneDeform within(Matrix4f matrix)
@@ -93,20 +142,11 @@ public final class FlatMesh
         return stream == null ? null : stream.within(matrix);
     }
 
-    /**
-     * @param matrix  the one it is drawn with
-     * @param stretch what a geometry modifier did, which the matrix has already, or {@code null}
-     * @param deform  what one does to its points besides, or {@code null}
-     * @param whole   as in {@link GeometrySheet#moved}, and so is {@code behind}
-     */
-    public FlatMesh(Matrix4f matrix, Matrix4f stretch, BoneDeform deform, float[] quadXY, float[] uvXY, CurvedPlaneGeometry.CurveConfig curve, boolean whole, boolean behind)
+    private FlatMesh(Matrix4f matrix, Matrix4f stretch, float[] quadXY, float[] uvXY, GeometrySheet sheet)
     {
         this.quadXY = quadXY;
         this.uvXY = uvXY;
-
-        GeometrySheet rest = curve != null && curve.isCurved() ? curved(quadXY, uvXY, curve) : deform == null ? GeometrySheet.FLAT : straight(quadXY);
-
-        this.sheet = deform == null || rest.isFlat() ? rest : rest.moved(deform, whole, behind);
+        this.sheet = sheet;
 
         Vector3f stretched = stretch == null ? new Vector3f(1F) : stretched(new Matrix4f(stretch).invert().mul(matrix), matrix);
 
@@ -235,6 +275,30 @@ public final class FlatMesh
     public float[] uvXY()
     {
         return this.uvXY;
+    }
+
+    /** What is left out of it by who draws it with a program that knows of them, or {@code null}. Who does not has to draw the one for its program ({@link #with}). */
+    public Holes holes()
+    {
+        return this.holes;
+    }
+
+    /** @return where a place of the rectangle is on the picture of the holes */
+    public int spot(float x, float y)
+    {
+        return this.sheet.spot(x, y, 0);
+    }
+
+    /** @return the one to draw with a program: this one, or the same with nothing to leave out when it does not leave the holes out */
+    public FlatMesh with(RenderPipeline program)
+    {
+        return this.holes == null || Holes.areSupportedBy(program) ? this : this.whole;
+    }
+
+    /** @return the one its outlines and what goes over them are drawn on: this one, or the same with nothing to leave out when their programs do not leave the holes out */
+    public FlatMesh outlined()
+    {
+        return this.holes == null || Holes.areSupportedByBlocks() ? this : this.whole;
     }
 
     public GeometrySheet sheet()

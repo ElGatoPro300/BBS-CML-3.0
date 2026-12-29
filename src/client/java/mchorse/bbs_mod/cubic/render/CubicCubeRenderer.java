@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.cubic.render;
 
 import mchorse.bbs_mod.client.renderer.LightTexture;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelData;
@@ -19,6 +20,7 @@ import org.joml.Vector2f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -54,6 +56,11 @@ public class CubicCubeRenderer implements ICubicRenderer
     private ModelVertex modelVertex = new ModelVertex();
     private ShapeKeys shapeKeys;
     private LimbMeshes meshes;
+    /** Whether the program leaves out the holes of a limb, and the ones of the last limb that was written, or {@code null}. */
+    private boolean holed;
+    private Holes holes;
+    private int[] spots;
+    private int corner;
 
     public static void moveToPivot(PoseStack stack, Vector3f pivot)
     {
@@ -115,10 +122,15 @@ public class CubicCubeRenderer implements ICubicRenderer
         this.a = a;
     }
 
-    /** Lets the limbs change: the shapes come from the ones the model keeps. */
-    public CubicCubeRenderer withMeshes(LimbMeshes meshes)
+    /**
+     * Lets the limbs change: the shapes come from the ones the model keeps.
+     *
+     * @param program the one they are going to be drawn with
+     */
+    public CubicCubeRenderer withMeshes(LimbMeshes meshes, RenderPipeline program)
     {
         this.meshes = meshes;
+        this.holed = Holes.areSupportedBy(program);
 
         return this;
     }
@@ -133,6 +145,9 @@ public class CubicCubeRenderer implements ICubicRenderer
     public boolean renderGroup(BufferBuilder builder, PoseStack stack, ModelGroup group, Model model)
     {
         LimbMesh limb = this.meshes == null ? null : this.meshes.get(group, this.shapeKeys);
+
+        this.holes = limb == null || !this.holed ? null : limb.getHoles();
+        this.spots = this.holes == null ? null : limb.getSpots();
 
         if (limb != null)
         {
@@ -152,6 +167,32 @@ public class CubicCubeRenderer implements ICubicRenderer
         }
 
         return false;
+    }
+
+    /**
+     * Draws what was written of a group.
+     *
+     * @param draw draws the buffer
+     */
+    void drawHoled(RenderPipeline program, Runnable draw)
+    {
+        if (this.holes == null)
+        {
+            draw.run();
+
+            return;
+        }
+
+        this.holes.begin(program, this.overlay);
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            this.holes.finish();
+        }
     }
 
     protected void renderCube(BufferBuilder builder, PoseStack stack, ModelGroup group, ModelCube cube)
@@ -224,6 +265,7 @@ public class CubicCubeRenderer implements ICubicRenderer
 
         for (int i = 0, c = limb.getVertexCount(); i < c; i++)
         {
+            this.corner = i;
             this.modelVertex.vertex.set(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]);
             this.modelVertex.uv.set(uvs[i * 2], uvs[i * 2 + 1]);
             this.normal.set(normals[i * 3], normals[i * 3 + 1], normals[i * 3 + 2]);
@@ -251,7 +293,7 @@ public class CubicCubeRenderer implements ICubicRenderer
         builder.addVertex(this.vertex.x, this.vertex.y, this.vertex.z)
             .setColor(this.r * group.color.r, this.g * group.color.g, this.b * group.color.b, this.a * group.color.a)
             .setUv(vertex.uv.x, vertex.uv.y)
-            .setOverlay(this.overlay);
+            .setOverlay(this.spots == null ? this.overlay : this.spots[this.corner]);
 
         if (this.stencilMap != null)
         {

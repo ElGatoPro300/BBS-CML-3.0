@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySheet;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
@@ -33,13 +34,25 @@ public final class OutlineFlatContour
     private OutlineFlatContour()
     {}
 
+    /** Gives the contour the quad of a flat form ({@link #quad}), with the texture its silhouette is read from. */
+    public static void capture(PoseStack drawStack, FlatMesh surface, Color color, int texture)
+    {
+        ModelOutlineRenderer.get().captureLayer(() ->
+        {
+            ShaderDrawScope.setShaderTexture(0, texture);
+
+            return quad(drawStack, surface, color);
+        }, surface.outlined().holes());
+    }
+
     /**
      * The quad of a flat form, both faces, in the space of the draw: what the contour of a form with no layer of its own is made from.
      *
      * @param color the colour of the vertices; its alpha is what the mask cuts by, unless the contour has an opacity of its own
      */
-    public static MeshData quad(PoseStack drawStack, FlatMesh surface, Color color)
+    private static MeshData quad(PoseStack drawStack, FlatMesh whole, Color color)
     {
+        FlatMesh surface = whole.outlined();
         BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.ENTITY);
         PoseStack.Pose entry = drawStack.last();
 
@@ -56,7 +69,7 @@ public final class OutlineFlatContour
                     builder.addVertex(entry.pose(), quad[at], quad[at + 1], quad[at + 2])
                         .setColor(color.r, color.g, color.b, color.a)
                         .setUv(surface.u(quad[at + 6], quad[at + 7]), surface.v(quad[at + 6], quad[at + 7]))
-                        .setOverlay(OVERLAY)
+                        .setOverlay(surface.sheet().spot(quad[at + 6], quad[at + 7], OVERLAY))
                         .setLight(0)
                         .setNormal(entry, quad[at + 3], quad[at + 4], quad[at + 5]);
                 }
@@ -81,8 +94,10 @@ public final class OutlineFlatContour
     }
 
     /** The same for an image that is not a {@link Texture} of the mod (the atlas of the game, where the sprite of an item is). */
-    public static void captureShells(Form form, PoseStack drawStack, FlatMesh surface, OutlineFlatImage image, boolean still)
+    public static void captureShells(Form form, PoseStack drawStack, FlatMesh whole, OutlineFlatImage image, boolean still)
     {
+        FlatMesh surface = whole.outlined();
+
         if (BBSRendering.isIrisShadowPass() || image == null)
         {
             return;
@@ -105,7 +120,7 @@ public final class OutlineFlatContour
             float grow = growOf(form, membership);
 
             return grow <= 0F ? null : () -> ringBuffer(copy, surface, image, still, grow);
-        });
+        }, surface.holes());
     }
 
     /** @return how far the outermost shell of a group stands from the image, in the units of the form, or 0 when the group draws nothing */
@@ -141,6 +156,6 @@ public final class OutlineFlatContour
         /* The same mesh the shell is drawn with: hollow, with the UV that read the silhouette; the program reads its texture alpha, so no colour is asked of it */
         OutlineFlatPass.Prepared prepared = OutlineFlatPass.prepare(null, true, false, true, null, surface, image, still, grow, 1, false, null);
 
-        return OutlineFlatPass.buffer(drawStack, drawStack.last().pose(), prepared.mesh(), null, new float[] {1F, 1F, 1F, 1F}, 0, true);
+        return OutlineFlatPass.buffer(drawStack, drawStack.last().pose(), surface.sheet(), prepared.mesh(), null, new float[] {1F, 1F, 1F, 1F}, 0, true);
     }
 }

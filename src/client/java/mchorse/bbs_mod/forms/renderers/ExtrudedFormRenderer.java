@@ -7,25 +7,20 @@ import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.cubic.render.vao.DeformedVaos;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
-import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
-import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
-import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.ExtrudedForm;
-import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
-import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatShellRoutes;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatContour;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatPass;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
 import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
+import mchorse.bbs_mod.forms.renderers.utils.VaoPass;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.GlState;
-import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -33,7 +28,6 @@ import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
-import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 import mchorse.bbs_mod.resources.Link;
@@ -41,7 +35,6 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
-import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -50,7 +43,6 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.api.pipeline.BlendFactor;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 
 import java.util.List;
@@ -147,20 +139,8 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
     @Override
     protected void render3D(FormRenderingContext context)
     {
-        Supplier<RenderPipeline> shader = context.isPicking()
-            ? BBSShaders::getPickerModelsProgram
-            : (BBSRendering.useIrisWorldEntityShader(true) ? BBSRendering::getEntityTranslucentProgram : BBSShaders::getModel);
-
-        if (context.captureAlbedo && !context.isPicking())
-        {
-            shader = BBSShaders::getModelCapture;
-        }
-
-        /* An image with a specular or normal texture, drawn into the buffer of a framebuffer form: with the program of the model, which writes the attachments of its PBR (see FramebufferEmission) */
-        if (context.stencilMap == null && !context.ui && FramebufferEmission.inFill() && BBSRendering.isFramebufferContentUnlit())
-        {
-            shader = BBSShaders::getModel;
-        }
+        boolean shading = this.form.shading.get();
+        Supplier<RenderPipeline> shader = this.getShader(context, VaoPass.getProgram(context, shading), VaoPass.getPicker(shading));
 
         boolean inventory = context.type == FormRenderType.ITEM_INVENTORY && !context.framebufferContent;
 
@@ -228,6 +208,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             float[] uvXY = {0F, 0F, 1F, 0F, 0F, 1F, 1F, 1F};
             GeometryStream stream = FormUtilsClient.getProvider().getStream();
             BoneDeform deform = stream == null ? null : stream.within(drawStack.last().pose());
+            VaoPass vao = new VaoPass(() -> shown(data, deform), drawStack, overlay, this.form.pbrNormalIntensity.get(), this.form.pbrSpecularIntensity.get());
             FlatMesh surface = FlatMesh.ofForm(drawStack, quadXY, uvXY, null);
 
             /* The contour of an Outline (Visual): the silhouette of the image in the middle plane, as the outline (Geometry) takes it, and the shells of that outline */
@@ -235,12 +216,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             {
                 Color silhouette = new Color().set(1F, 1F, 1F, opacity);
 
-                ModelOutlineRenderer.get().captureLayer(() ->
-                {
-                    ShaderDrawScope.setShaderTexture(0, image.id);
-
-                    return OutlineFlatContour.quad(drawStack, surface, silhouette);
-                });
+                OutlineFlatContour.capture(drawStack, surface, silhouette, image.id);
                 OutlineFlatContour.captureShells(this.form, drawStack, surface, image, true);
             }
 
@@ -254,8 +230,8 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
                 ShellGroupPasses.each(this.form, wholePlan, formOpacity, opacity, shellGlint, FlatShellRoutes.unrouted(routed, (pass) -> OutlineFlatPass.draw(this.form, pass.plan(), drawStack, surface, image, true, light, pass.opacity(), ui || picking)));
                 if (!SoftFlatDraw.hiddenBody(tint.a, ui, picking))
                 {
-                    this.drawEffects(plan, bounds, shader, data, deform, drawStack, tint, light, overlay);
-                    this.drawGlint(glint, opacity, data, deform, drawStack, BBSModClient.getTextures().getTexture(texture).id, light, overlay);
+                    vao.effects(plan, bounds, shader, tint, light);
+                    vao.glint(glint, opacity, BBSModClient.getTextures().getTexture(texture).id, light);
                 }
                 ShellGroupPasses.each(this.form, wholePlan, formOpacity, opacity, shellGlint, FlatShellRoutes.unrouted(routed, (pass) -> OutlineFlatPass.glint(pass.glint(), this.form, drawStack, surface, image, true, pass.opacity(), light, ui || picking)));
             };
@@ -267,7 +243,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
                     ShellGroupPasses.each(this.form, wholePlan, formOpacity, opacity, shellGlint, FlatShellRoutes.unrouted(routed, (pass) -> OutlineFlatPass.draw(this.form, pass.plan(), drawStack, surface, image, true, light, pass.opacity(), ui || picking)));
 
                     /* After the frame there is nothing of the pack to follow: the programs of the mod, with every effect */
-                    VanillaFormColorPass.forcingNativePrograms(() -> this.drawEffects(all, bounds, BBSShaders::getModel, data, deform, drawStack, tint, light, overlay));
+                    VanillaFormColorPass.forcingNativePrograms(() -> vao.effects(all, bounds, BBSShaders::getModel, tint, light));
                 }))
             {
                 return;
@@ -287,7 +263,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
                     try (GlState.WriteScope writes = GlState.overrideWrites(true, false))
                     {
                         OutlineFlatPass.drawDepth(this.form, drawStack, surface, image, true, light, opacity, ui || picking);
-                        this.drawEffects(ColorPassPlan.EMPTY, bounds, BBSShaders::getModel, data, deform, drawStack, tint, light, overlay);
+                        vao.effects(ColorPassPlan.EMPTY, bounds, BBSShaders::getModel, tint, light);
                     }
                 }));
             }
@@ -313,51 +289,5 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         }
 
         return new float[] {-px, py, px, py, -px, -py, px, -py};
-    }
-
-    /** The form once per pass of the colour effects; with none it is the one draw there always was. */
-    private void drawEffects(ColorPassPlan plan, ColorBounds bounds, Supplier<RenderPipeline> shader, ModelVAO data, BoneDeform deform, PoseStack drawStack, Color tint, int light, int overlay)
-    {
-        VanillaFormColorPass.run(plan, bounds, drawStack, tint, light, shader, (program, shade, illumination) ->
-        {
-            this.drawModel(VanillaFormColorPass.isPlain(program) ? shader : program, shown(data, deform), drawStack, shade.r, shade.g, shade.b, shade.a, illumination, overlay);
-        });
-    }
-
-    /** The glint of the modifier over the form: the geometry drawn again with the glint program, limited by the alpha of the image. */
-    private void drawGlint(GlintTable glint, float opacity, ModelVAO data, BoneDeform deform, PoseStack drawStack, int maskTexture, int light, int overlay)
-    {
-        GlintModelPass.supportingFormUv(() -> GlintModelPass.render(glint, opacity, GlintFamily.ENTITY, null, drawStack, maskTexture, light, (program, tint, illumination) ->
-        {
-            ModelVAO shown = shown(data, deform);
-
-            ModelVAORenderer.render(program.get(), GlintModelPass.isFormUv() ? shown.formUv() : shown, drawStack, 1F, 1F, 1F, 1F, illumination, overlay);
-        }));
-    }
-
-    private void drawModel(Supplier<RenderPipeline> shader, ModelVAO data, PoseStack matrices, float r, float g, float b, float a, int light, int overlay)
-    {
-        /* A redraw of an effect (a glow adds, a darkening one multiplies) brings its own blend, which this must not put the default one over */
-        boolean redrawing = ModelSurfaceColorPass.isRedrawing();
-
-        GlState._enableBlend();
-
-        if (!redrawing)
-        {
-            GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
-        }
-
-        RenderPipeline program = shader.get();
-
-        /* The normal and specular intensity of the form in the program that draws it, as a model form does with its materials */
-        try (MaterialUniformScope intensity = new MaterialUniformScope(this.form.pbrNormalIntensity.get(), this.form.pbrSpecularIntensity.get()))
-        {
-            ModelVAORenderer.render(program, data, matrices, r, g, b, a, light, overlay);
-        }
-
-        if (!redrawing)
-        {
-            GlState._disableBlend();
-        }
     }
 }

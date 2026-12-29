@@ -294,7 +294,7 @@ public class UIVariablesTimelinePanel extends UIElement
 
         if (fresh && !list.isEmpty())
         {
-            view.resetView();
+            view.openView();
         }
 
         this.lastStore = store;

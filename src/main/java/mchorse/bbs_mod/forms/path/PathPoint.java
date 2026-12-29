@@ -1,0 +1,118 @@
+package mchorse.bbs_mod.forms.path;
+
+import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.utils.interps.IInterp;
+import mchorse.bbs_mod.utils.pose.Transform;
+
+import org.joml.Vector3f;
+
+/** A point of a path: its place, in blocks from the path, how much it turns what goes along and how big it makes it. */
+public final class PathPoint
+{
+    /** The same values as a transform, for the editors of transforms: the place, the turn around Z and an even scale. */
+    public final Transform transform = new Transform();
+
+    public PathPoint()
+    {}
+
+    public PathPoint(float x, float y, float z)
+    {
+        this.transform.translate.set(x, y, z);
+    }
+
+    public Vector3f getPlace()
+    {
+        return this.transform.translate;
+    }
+
+    /** Around the curve, in degrees. */
+    public float getTurn()
+    {
+        return (float) Math.toDegrees(this.transform.rotate.z);
+    }
+
+    public void setTurn(float degrees)
+    {
+        this.transform.rotate.set(0F, 0F, (float) Math.toRadians(degrees));
+    }
+
+    public float getSize()
+    {
+        return this.transform.scale.x;
+    }
+
+    public void setSize(float size)
+    {
+        this.transform.scale.set(size);
+    }
+
+    float[] toControl()
+    {
+        Vector3f place = this.getPlace();
+
+        return PathCurve.createPoint(place.x, place.y, place.z, this.getTurn(), this.getSize());
+    }
+
+    void lerp(PathPoint before, PathPoint from, PathPoint to, PathPoint after, IInterp interpolation, float x)
+    {
+        this.transform.lerp(before.transform, from.transform, to.transform, after.transform, interpolation, x);
+    }
+
+    public PathPoint copy()
+    {
+        PathPoint point = new PathPoint();
+
+        point.transform.copy(this.transform);
+
+        return point;
+    }
+
+    public MapType toData()
+    {
+        MapType data = new MapType();
+        Vector3f place = this.getPlace();
+
+        data.putFloat("x", place.x);
+        data.putFloat("y", place.y);
+        data.putFloat("z", place.z);
+
+        if (this.getTurn() != 0F)
+        {
+            data.putFloat("turn", this.getTurn());
+        }
+
+        if (this.getSize() != 1F)
+        {
+            data.putFloat("size", this.getSize());
+        }
+
+        return data;
+    }
+
+    public static PathPoint fromData(BaseType data)
+    {
+        PathPoint point = new PathPoint();
+
+        if (data instanceof MapType map)
+        {
+            point.getPlace().set(map.getFloat("x"), map.getFloat("y"), map.getFloat("z"));
+            point.setTurn(map.getFloat("turn"));
+            point.setSize(map.getFloat("size", 1F));
+        }
+
+        return point;
+    }
+
+    @Override
+    public boolean equals(Object object)
+    {
+        return object instanceof PathPoint point && this.transform.equals(point.transform);
+    }
+
+    @Override
+    public int hashCode()
+    {
+        return this.getPlace().hashCode();
+    }
+}

@@ -35,6 +35,7 @@ import net.minecraft.nbt.TagParser;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -44,6 +45,7 @@ import net.minecraft.world.level.block.entity.EnchantingTableBlockEntity;
 import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.storage.TagValueInput;
 
@@ -326,7 +328,7 @@ public class BlockFormMeshDrawer
             this.blockEntity.setLevel(targetWorld);
         }
 
-        this.applyOpenProgress(this.blockEntity, MathUtils.clamp(form.openProgress.get(), 0F, 1F));
+        this.applyOpenProgress(this.blockEntity, MathUtils.clamp(getOpenProgress(form), 0F, 1F));
 
         try
         {
@@ -346,6 +348,21 @@ public class BlockFormMeshDrawer
 
             return false;
         }
+    }
+
+    /** The half of a double chest that hangs from the other one opens with it. */
+    private static float getOpenProgress(BlockForm form)
+    {
+        float progress = form.openProgress.get();
+        BlockState state = form.blockState.get();
+
+        if (state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE
+            && form.getParentForm() instanceof BlockForm other && other.blockState.get().is(state.getBlock()))
+        {
+            return Math.max(progress, other.openProgress.get());
+        }
+
+        return progress;
     }
 
     private void applyOpenProgress(BlockEntity entity, float progress)

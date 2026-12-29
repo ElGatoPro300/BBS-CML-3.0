@@ -12,6 +12,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.IPosedForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -19,11 +20,13 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
 import mchorse.bbs_mod.ui.film.ICursor;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.path.UIPathPoints;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPathPointsKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPoseKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPoseTransformKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UITransformKeyframeFactory;
@@ -206,6 +209,10 @@ public class UIReplaysEditorUtils
         {
             return keyframeFactory.transform;
         }
+        else if (editor.editor instanceof UIPathPointsKeyframeFactory keyframeFactory)
+        {
+            return keyframeFactory.points.transform;
+        }
 
         return null;
     }
@@ -225,6 +232,13 @@ public class UIReplaysEditorUtils
         }
 
         String path = FormUtils.getPath(form);
+
+        if (form instanceof PathForm)
+        {
+            pickPathPoint(keyframeEditor, cursor, path, PathForm.getPointIndex(bone), insert);
+            return;
+        }
+
         UIKeyframeSheet active = getActivePoseSheet(keyframeEditor, path);
         PerLimbService.PoseBonePath activeBone = active == null ? null : PerLimbService.parsePoseBonePath(active.id);
         String pose = activeBone != null ? activeBone.pose() : active != null ? StringUtils.fileName(active.id) : "pose";
@@ -283,6 +297,25 @@ public class UIReplaysEditorUtils
         if (sheet != null)
         {
             pickProperty(keyframeEditor, cursor, bone, sheet, false);
+        }
+    }
+
+    /** A track without keyframes gets its first one, which holds for the whole film: there would be nothing to move otherwise. */
+    private static void pickPathPoint(UIKeyframeEditor editor, ICursor cursor, String path, int point, boolean insert)
+    {
+        UIKeyframeSheet sheet = editor.view.getGraph().getSheet(path.isEmpty() ? "points" : path + FormUtils.PATH_SEPARATOR + "points");
+
+        if (sheet == null || point < 0)
+        {
+            return;
+        }
+
+        UIPathPoints.select(point);
+        pickProperty(editor, cursor, "", sheet, insert || sheet.channel.isEmpty());
+
+        if (editor.editor instanceof UIPathPointsKeyframeFactory factory)
+        {
+            factory.points.pick(point);
         }
     }
 

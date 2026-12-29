@@ -22,7 +22,7 @@ public class ColorGradeShader
     private static final List<String> ACTIVE_KEYS = List.of(
         EffectsClip.GRADE_EXPOSURE, EffectsClip.GRADE_BRIGHTNESS, EffectsClip.GRADE_CONTRAST,
         EffectsClip.GRADE_SATURATION, EffectsClip.GRADE_VIBRANCE, EffectsClip.GRADE_HUE,
-        EffectsClip.GRADE_TEMPERATURE, EffectsClip.GRADE_TINT, EffectsClip.GRADE_LEVELS_BLACK,
+        EffectsClip.GRADE_INVERT, EffectsClip.GRADE_TEMPERATURE, EffectsClip.GRADE_TINT, EffectsClip.GRADE_LEVELS_BLACK,
         EffectsClip.GRADIENT_STRENGTH, EffectsClip.VIGNETTE_STRENGTH, EffectsClip.GRAIN_STRENGTH,
         EffectsClip.VINTAGE_STRENGTH, EffectsClip.VINTAGE_DUST, EffectsClip.LIGHT_LEAK_STRENGTH
     );
@@ -90,6 +90,7 @@ public class ColorGradeShader
         block.set("u_saturation", v.getOrDefault(EffectsClip.GRADE_SATURATION, 0D).floatValue());
         block.set("u_vibrance", v.getOrDefault(EffectsClip.GRADE_VIBRANCE, 0D).floatValue());
         block.set("u_hue", v.getOrDefault(EffectsClip.GRADE_HUE, 0D).floatValue());
+        block.set("u_invert", v.getOrDefault(EffectsClip.GRADE_INVERT, 0D).floatValue());
 
         block.set("u_whiteBalance",
             v.getOrDefault(EffectsClip.GRADE_TEMPERATURE, 0D).floatValue(),

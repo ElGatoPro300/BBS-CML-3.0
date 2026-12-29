@@ -8,6 +8,8 @@ import java.util.function.Supplier;
  */
 final class BOBJMeshBuffers
 {
+    /** Where the vertices are on the picture of the holes, or {@code null} for none. */
+    private int[] spots;
     private int count;
     private float[] positions;
     private float[] normals;
@@ -28,6 +30,7 @@ final class BOBJMeshBuffers
         this.uvs = uvs;
         this.picking = picking;
         this.lastAlphas = -1;
+        this.spots = null;
         this.version += 1;
     }
 
@@ -75,6 +78,17 @@ final class BOBJMeshBuffers
     RenderPearlModelMesh.MeshArrays arrays(float[] alphas, int[] light)
     {
         return new RenderPearlModelMesh.MeshArrays(this.positions, this.normals, this.uvs, null, alphas, light);
+    }
+
+    /** The same ones are not packed again. */
+    void setSpots(int[] spots)
+    {
+        this.spots = spots;
+    }
+
+    int[] spots()
+    {
+        return this.spots;
     }
 
     RetainedModelMesh retained()

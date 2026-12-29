@@ -39,6 +39,7 @@ import mchorse.bbs_mod.api.events.RegisterPovClipsEvent;
 import mchorse.bbs_mod.api.events.RegisterReplayTracksEvent;
 import mchorse.bbs_mod.api.events.RegisterSettingsEvent;
 import mchorse.bbs_mod.api.events.RegisterSourcePacksEvent;
+import mchorse.bbs_mod.audio.LoudnessLibrary;
 import mchorse.bbs_mod.blocks.ModelBlock;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
@@ -113,6 +114,7 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.ParticleForm;
 import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
 import mchorse.bbs_mod.forms.forms.ParticleStreamForm;
+import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.forms.TrailForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
@@ -213,6 +215,7 @@ public class BBSMod implements ModInitializer
 
     /* Core services */
     private static AssetProvider provider;
+    private static LoudnessLibrary loudness;
     private static DynamicSourcePack dynamicSourcePack;
     private static ExternalAssetsSourcePack originalSourcePack;
 
@@ -502,6 +505,12 @@ public class BBSMod implements ModInitializer
         return provider;
     }
 
+    /** How loud the sound files are. */
+    public static LoudnessLibrary getLoudness()
+    {
+        return loudness;
+    }
+
     public static DynamicSourcePack getDynamicSourcePack()
     {
         return dynamicSourcePack;
@@ -584,6 +593,7 @@ public class BBSMod implements ModInitializer
         provider.register(new WorldStructuresSourcePack());
 
         events.post(new RegisterSourcePacksEvent(provider));
+        loudness = new LoudnessLibrary(provider);
 
         KeyframeFactories.setup();
         events.post(new RegisterKeyframeFactoriesEvent());
@@ -600,6 +610,7 @@ public class BBSMod implements ModInitializer
             .register(Link.bbs("structure"), StructureForm.class, null)
             .register(Link.bbs("item"), ItemForm.class, null)
             .register(Link.bbs("anchor"), AnchorForm.class, null)
+            .register(Link.bbs("path"), PathForm.class, null)
             .register(Link.bbs("mob"), MobForm.class, null)
             .register(Link.bbs("vanilla_particles"), VanillaParticleForm.class, null)
             .register(Link.bbs("particle_group"), ParticleGroupForm.class, null)

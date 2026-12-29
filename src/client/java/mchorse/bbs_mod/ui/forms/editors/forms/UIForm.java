@@ -89,7 +89,7 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
             {
                 this.editor.enableFormTransformGizmoFromGeneralPanel();
             }
-            else if (panel == this.defaultPanel && this.getPoseEditor() != null)
+            else if (panel == this.defaultPanel && this.getPoseGizmoTransform() != null)
             {
                 this.editor.disableFormTransformGizmo();
             }

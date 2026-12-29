@@ -40,6 +40,8 @@ public class UIClipsPanel extends UIElement implements IUIClipsDelegate
     private boolean hasClips;
     private boolean timelineVisible = true;
     private boolean propertiesVisible = true;
+    /** Whether nothing covers the panel of the clip: the one of a keyframe takes its place. */
+    private boolean baseVisible = true;
     private boolean activeEditor = true;
 
     private UIElement target;
@@ -144,9 +146,24 @@ public class UIClipsPanel extends UIElement implements IUIClipsDelegate
     {
         this.propertiesVisible = visible;
 
+        this.updatePanelVisibility();
+        this.updateEmbeddedVisibility();
+    }
+
+    private void updatePanelVisibility()
+    {
         if (this.panel != null)
         {
-            this.panel.setVisible(visible);
+            this.panel.setVisible(this.propertiesVisible && this.baseVisible && (this.target == null || this.isVisible()));
+        }
+    }
+
+    /** The panel of an embedded keyframe is in the inspector too, so it is seen only while this editor owns it. */
+    private void updateEmbeddedVisibility()
+    {
+        if (this.clips.getEmbeddedView() instanceof UIKeyframeEditor editor && editor.hasTarget())
+        {
+            editor.setPropertiesVisible(this.propertiesVisible && this.isVisible());
         }
     }
 
@@ -220,9 +237,10 @@ public class UIClipsPanel extends UIElement implements IUIClipsDelegate
     {
         super.setVisible(visible);
 
-        if (this.panel != null && this.target != null)
+        if (this.target != null)
         {
-            this.panel.setVisible(visible && this.propertiesVisible);
+            this.updatePanelVisibility();
+            this.updateEmbeddedVisibility();
         }
     }
 
@@ -300,7 +318,7 @@ public class UIClipsPanel extends UIElement implements IUIClipsDelegate
 
             this.resize();
             this.panel.fillData();
-            this.panel.setVisible(this.propertiesVisible && this.isVisible());
+            this.updatePanelVisibility();
 
             if (this.filmPanel.isFlying())
             {
@@ -394,6 +412,7 @@ public class UIClipsPanel extends UIElement implements IUIClipsDelegate
         }
 
         this.clips.embedView(element);
+        this.updateEmbeddedVisibility();
     }
 
     @Override
@@ -411,10 +430,9 @@ public class UIClipsPanel extends UIElement implements IUIClipsDelegate
     @Override
     public void setInspectorBaseVisible(boolean visible)
     {
-        if (this.panel != null)
-        {
-            this.panel.setVisible(visible && this.propertiesVisible && this.isVisible());
-        }
+        this.baseVisible = visible;
+
+        this.updatePanelVisibility();
     }
 
     @Override

@@ -11,11 +11,11 @@ import mchorse.bbs_mod.film.pov.PovParticlePlayback;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
+import mchorse.bbs_mod.film.replays.runtime.ActorHold;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.forms.renderers.rope.RopeRenderer;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.mixin.client.ClientPlayerEntityAccessor;
@@ -71,14 +71,9 @@ public abstract class BaseFilmController
         FilmEntityRenderer.renderEntity(context);
     }
 
-    public static Pair<Matrix4f, Float> getTotalMatrix(IntObjectMap<IEntity> entities, Anchor value, Matrix4f defaultMatrix, double cx, double cy, double cz, float transition, int i)
+    public static Pair<Matrix4f, Float> getTotalMatrix(IntObjectMap<IEntity> entities, ActorHold value, Matrix4f defaultMatrix, double cx, double cy, double cz, float transition, int i)
     {
         return FilmEntityRenderer.getTotalMatrix(entities, value, defaultMatrix, cx, cy, cz, transition, i);
-    }
-
-    public static Matrix4f getEntityMatrix(IntObjectMap<IEntity> entities, double cameraX, double cameraY, double cameraZ, Anchor anchor, Matrix4f defaultMatrix, float transition, int i)
-    {
-        return FilmEntityRenderer.getEntityMatrix(entities, cameraX, cameraY, cameraZ, anchor, defaultMatrix, transition, i);
     }
 
     public static Matrix4f getMatrixForRenderWithRotation(IEntity entity, double cameraX, double cameraY, double cameraZ, float tickDelta)
@@ -136,7 +131,7 @@ public abstract class BaseFilmController
 
                 if (entity.getForm() != null)
                 {
-                    entity.getForm().attachFilmVariables(() -> this.film.globalVariables);
+                    entity.getForm().attachFilm(() -> this.film);
                 }
 
                 replay.keyframes.apply(0, entity);
@@ -530,6 +525,9 @@ public abstract class BaseFilmController
                 }
             }
         }
+
+        /* All of them are posed by now */
+        FilmReaches.apply(this.entities, (entity) -> this.getTransition(entity, transition));
     }
 
     /**

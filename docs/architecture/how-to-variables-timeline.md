@@ -58,6 +58,14 @@ An integer field converts the final result to an integer. Fields that are not wi
 - A **rule** of a Variables modifier (expression mode) can use `bbs.local.*` / `bbs.global.*` in both its condition and its value, next to `var.*`: condition `bbs.global.strength > 5`, value `bbs.global.strength * 2`.
 - The camera **Math clip** accepts `bbs.global.*` in its expression (`x + bbs.global.shift`).
 
+### 4.1 The sound of the film
+
+`sound`, `sound.low`, `sound.mid` and `sound.high` say how loud the audio clips of the film are at the tick, from 0 to 1: all of it, the bass, the middle and the treble. They work wherever `bbs.global.*` does: `1 + sound.low * 0.5` in a size makes it beat with the bass.
+
+- They follow the offset and the volume of each clip. Without a film, or without sound, they are 0.
+- Inside an animation state they are read at the **state time**, as `bbs.global.*`.
+- To move, turn or size something, the **Sound** modifier needs no formula, and can listen to one file only.
+
 ## 5. When something is wrong
 
 - A name that does not exist, a local with no host, an invalid expression: the value is **0**, nothing crashes, the formula goes on.

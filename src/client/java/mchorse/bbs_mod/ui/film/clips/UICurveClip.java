@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.film.clips;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.clips.misc.CurveClip;
+import mchorse.bbs_mod.camera.clips.misc.SkyCurves;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -111,6 +112,14 @@ public class UICurveClip extends UIClip<CurveClip>
         if (!existing.contains(ShaderCurves.WEATHER)) list.add(new Label<>(UIKeys.CAMERA_PANELS_CURVES_WEATHER, ShaderCurves.WEATHER));
         if (!existing.containsAll(List.of(CurveClip.CHROMA_SKY_ENABLED, CurveClip.CHROMA_SKY_COLOR, CurveClip.CHROMA_SKY_TERRAIN, CurveClip.CHROMA_SKY_CLOUDS, CurveClip.CHROMA_SKY_BILLBOARD))) list.add(new Label<>(UIKeys.CHROMA_SKY_TITLE, CurveClip.CHROMA_SKY));
 
+        for (String id : SkyCurves.getIds())
+        {
+            if (!existing.contains(id))
+            {
+                list.add(new Label<>(CurveClipTrackCatalog.getSkyTitle(id), id));
+            }
+        }
+
         UILabelListOverlayPanel panel = new UILabelListOverlayPanel(UIKeys.CAMERA_PANELS_PICK_KEY, list, callback);
 
         panel.strings.list.sort();
@@ -153,14 +162,9 @@ public class UICurveClip extends UIClip<CurveClip>
                         existing.add(CurveClip.CHROMA_SKY_CLOUDS);
                         existing.add(CurveClip.CHROMA_SKY_BILLBOARD);
                     }
-                    else if (CurveClip.isColorChannelId(s))
-                    {
-                        this.clip.channels.addChannel(s, KeyframeFactories.COLOR);
-                        existing.add(s);
-                    }
                     else
                     {
-                        this.clip.channels.addChannel(s, KeyframeFactories.DOUBLE);
+                        this.addChannel(s);
                         existing.add(s);
                     }
 
@@ -214,10 +218,22 @@ public class UICurveClip extends UIClip<CurveClip>
         this.edit = new UIButton(UIKeys.CAMERA_PANELS_EDIT_KEYFRAMES, (b) ->
         {
             this.editor.embedView(this.keyframes);
-            this.keyframes.view.resetView();
+            this.keyframes.view.openView();
             this.keyframes.view.getGraph().clearSelection();
         });
         this.edit.keys().register(Keys.FORMS_EDIT, () -> this.edit.clickItself());
+    }
+
+    @SuppressWarnings("unchecked")
+    private void addChannel(String id)
+    {
+        KeyframeChannel<Object> channel = (KeyframeChannel<Object>) this.clip.channels.addChannel(id, CurveClip.getFactory(id));
+        Object start = SkyCurves.getStart(id);
+
+        if (start != null)
+        {
+            channel.insert(0F, start);
+        }
     }
 
     private void collectGroupSheets(UIKeyframeGroup group, List<UIKeyframeSheet> out)
@@ -405,7 +421,7 @@ public class UICurveClip extends UIClip<CurveClip>
         if (data.getString("embed").equals("curve"))
         {
             this.editor.embedView(this.keyframes);
-            this.keyframes.view.resetView();
+            this.keyframes.view.openView();
         }
 
         super.applyUndoData(data);

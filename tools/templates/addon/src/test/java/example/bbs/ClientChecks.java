@@ -40,7 +40,7 @@ public final class ClientChecks
             checks.check(!L10n.lang("bbs_example.signal").get().equals("bbs_example.signal"), "addon translation loaded");
             Replay replay = new Replay("example");
             replay.form.set(form);
-            ReplayChannelSheetBuilder.Result actions = ReplayChannelSheetBuilder.build(replay, UIReplaysEditor.ReplayCategory.ACTIONS, true);
+            ReplayChannelSheetBuilder.Result actions = ReplayChannelSheetBuilder.build(replay, UIReplaysEditor.ReplayCategory.ACTIONS);
             UIKeyframeSheet signal = actions.sheets.stream().filter(sheet -> sheet.id.equals("bbs_example:signal")).findFirst().orElseThrow();
             UIKeyframeSheet detail = actions.sheets.stream().filter(sheet -> sheet.id.equals("bbs_example:detail")).findFirst().orElseThrow();
             checks.check(signal.color == 0x51d4c6 && detail.color == 0x76aaf0, "addon action colors applied");
@@ -52,7 +52,7 @@ public final class ClientChecks
             part.setForm(form);
             root.parts.addBodyPart(part);
             replay.form.set(root);
-            ReplayChannelSheetBuilder.Result model = ReplayChannelSheetBuilder.build(replay, UIReplaysEditor.ReplayCategory.MODEL, true);
+            ReplayChannelSheetBuilder.Result model = ReplayChannelSheetBuilder.build(replay, UIReplaysEditor.ReplayCategory.MODEL);
             UIKeyframeSheet strength = model.sheets.stream().filter(sheet -> sheet.id.equals("0/bbs_example:strength")).findFirst().orElseThrow();
             checks.check(strength.color == 0xe9a15e, "bodypart addon property presentation applied");
             UIKeyframeSheet propertyDetail = model.sheets.stream().filter(sheet -> sheet.id.equals("0/bbs_example:strength_detail")).findFirst().orElseThrow();

@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
+import mchorse.bbs_mod.client.rendering.holes.PlacedFormats;
+
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
@@ -25,7 +27,8 @@ final class ModelVertexPacker
         return format == DefaultVertexFormat.ENTITY
             || format == DefaultVertexFormat.POSITION_TEX
             || format == DefaultVertexFormat.POSITION_TEX_COLOR
-            || format == DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR;
+            || format == DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR
+            || PlacedFormats.isPlaced(format);
     }
 
     /**
@@ -49,10 +52,7 @@ final class ModelVertexPacker
         float[] texCoords = arrays.texCoords();
         byte[] rgba = arrays.rgba();
         float[] alpha = arrays.alpha();
-        int[] lights = arrays.light();
         int baseColor = packColor(RenderPearlModelMesh.toColorByte(r), RenderPearlModelMesh.toColorByte(g), RenderPearlModelMesh.toColorByte(b), RenderPearlModelMesh.toColorByte(a));
-        int overlayPacked = (overlay & 0xFFFF) | (overlay >> 16 & 0xFFFF) << 16;
-        int lightPacked = (light & 0xFFFF) | (light >> 16 & 0xFFFF) << 16;
 
         for (int v = 0; v < count; v++)
         {
@@ -91,19 +91,12 @@ final class ModelVertexPacker
 
             if (uv1 >= 0)
             {
-                MemoryUtil.memPutInt(vertex + uv1, overlayPacked);
+                MemoryUtil.memPutInt(vertex + uv1, arrays.overlayAt(i, overlay));
             }
 
             if (uv2 >= 0)
             {
-                int vertexLight = lightPacked;
-
-                if (lights != null && i * 2 + 1 < lights.length)
-                {
-                    vertexLight = (lights[i * 2] & 0xFFFF) | (lights[i * 2 + 1] & 0xFFFF) << 16;
-                }
-
-                MemoryUtil.memPutInt(vertex + uv2, vertexLight);
+                MemoryUtil.memPutInt(vertex + uv2, arrays.lightAt(i, light));
             }
 
             if (normal >= 0)

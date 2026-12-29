@@ -2,6 +2,7 @@ package mchorse.bbs_mod.cubic.render;
 
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.Tesselator;
+import mchorse.bbs_mod.client.rendering.holes.PlacedLayer;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
@@ -46,7 +47,7 @@ public final class CubicGroupDrawRenderer extends CubicCubeRenderer
         if (built != null)
         {
             OutlineCubeMarking.limb(group);
-            GlintModelPass.fadedByLimb(group.color.a, () -> ImmediateDraw.draw(built, BBSShaders.pipelineOf(this.shader.get()), true));
+            this.renderer.drawHoled(this.shader.get(), () -> GlintModelPass.fadedByLimb(group.color.a, () -> ImmediateDraw.draw(built, PlacedLayer.withRoom(BBSShaders.pipelineOf(this.shader.get())), true)));
         }
 
         return result;

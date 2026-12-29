@@ -8,6 +8,9 @@ import java.util.function.IntUnaryOperator;
 /** The transforms of Mine-imator, in the axes of a project: X, depth and height. */
 final class MineimatorMath
 {
+    /** How near to upright an angle makes the other two the same one. */
+    private static final double LOCKED = 0.0001D;
+
     private MineimatorMath()
     {}
 
@@ -29,6 +32,45 @@ final class MineimatorMath
         Vector3d second = getRotation(matrix, -1D);
 
         return size(second) < size(first) ? second : first;
+    }
+
+    /**
+     * @param near the angles of a moment before, or {@code null}: the result goes on from them, also after a whole turn
+     * @return the turn of a matrix without scale in degrees
+     */
+    static Vector3d getRotation(Matrix4d matrix, Vector3d near)
+    {
+        double level = Math.hypot(matrix.m10(), matrix.m11());
+
+        if (level < LOCKED)
+        {
+            /* Upright, two of the angles are the same turn: one stays and the other has all of it */
+            double roll = near == null ? 0D : near.y;
+            Matrix4d rest = new Matrix4d(matrix).rotateY(Math.toRadians(roll));
+            Vector3d angles = new Vector3d(Math.toDegrees(Math.atan2(-matrix.m12(), level)), roll, Math.toDegrees(Math.atan2(-rest.m01(), rest.m00())));
+
+            return near == null ? angles : follow(angles, near);
+        }
+
+        if (near == null)
+        {
+            return getRotation(matrix);
+        }
+
+        Vector3d first = follow(getRotation(matrix, 1D), near);
+        Vector3d second = follow(getRotation(matrix, -1D), near);
+
+        return second.distanceSquared(near) < first.distanceSquared(near) ? second : first;
+    }
+
+    private static Vector3d follow(Vector3d angles, Vector3d near)
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            angles.setComponent(i, near.get(i) + wrap(angles.get(i) - near.get(i)));
+        }
+
+        return angles;
     }
 
     private static Vector3d getRotation(Matrix4d matrix, double side)

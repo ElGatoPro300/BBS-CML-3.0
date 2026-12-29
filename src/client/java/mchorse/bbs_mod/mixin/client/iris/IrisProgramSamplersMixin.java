@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.mixin.client.iris;
 
+import mchorse.bbs_mod.client.rendering.holes.HoleSourcePatch;
 import mchorse.bbs_mod.utils.iris.IrisShaderBridge;
 
 import net.irisshaders.iris.gl.sampler.GlSampler;
@@ -31,6 +32,7 @@ public abstract class IrisProgramSamplersMixin
         this.bbs$registerSampler("bbsBodyMask");
         this.bbs$registerSampler("bbsMaskTexture");
         this.bbs$registerSampler("bbsMask");
+        this.bbs$registerSampler(HoleSourcePatch.SAMPLER);
     }
 
     private void bbs$registerSampler(String name)

@@ -1,6 +1,9 @@
 package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.rendering.holes.HoleScope;
+import mchorse.bbs_mod.client.rendering.holes.HoleSourcePatch;
+import mchorse.bbs_mod.client.rendering.holes.HoleSources;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
@@ -418,18 +421,27 @@ public final class RenderPearlDraw
             && target.mainTarget
             && IrisUtils.hasShaderOverride(resolved);
 
-        CompiledRenderPipeline compiled;
+        CompiledRenderPipeline compiled = null;
+        RenderPipeline holed = useIris || HoleScope.picture() == null ? null : PipelineVariants.withHoles(resolved);
 
-        if (useIris || !irisLoaded)
+        if (holed != null)
         {
-            compiled = RenderSystem.getCompiledPipelineNullable(resolved, layout.subpass(0));
+            compiled = compile(holed, layout, false, irisLoaded);
+
+            if (compiled == null)
+            {
+                /* One written in a way of its own, by a resource pack or another mod */
+                HoleSources.failed(resolved);
+            }
+            else
+            {
+                resolved = holed;
+            }
         }
-        else
-        {
-            RenderPipeline custom = resolved;
-            RenderPassLayout.Subpass subpass = layout.subpass(0);
 
-            compiled = IrisCustomPass.run(() -> IrisUtils.withoutShaderOverride(() -> RenderSystem.getCompiledPipelineNullable(custom, subpass)));
+        if (compiled == null)
+        {
+            compiled = compile(resolved, layout, useIris, irisLoaded);
         }
 
         if (compiled == null)
@@ -487,6 +499,21 @@ public final class RenderPearlDraw
                 pass.draw(count, 1, firstVertex, 0);
             }
         }
+    }
+
+    private static CompiledRenderPipeline compile(RenderPipeline pipeline, RenderPassLayout layout, boolean useIris, boolean irisLoaded)
+    {
+        RenderPassLayout.Subpass subpass = layout.subpass(0);
+
+        return useIris || !irisLoaded
+            ? RenderSystem.getCompiledPipelineNullable(pipeline, subpass)
+            : IrisCustomPass.run(() -> IrisUtils.withoutShaderOverride(() -> RenderSystem.getCompiledPipelineNullable(pipeline, subpass)));
+    }
+
+    /** Whether a shader pack draws with a program of its own what is drawn now with a pipeline. */
+    public static boolean isPackDraw(RenderPipeline pipeline)
+    {
+        return BBSRendering.isIrisLoaded() && !BBSRendering.isRenderingIsolatedContent() && isMainTarget() && IrisUtils.hasShaderOverride(pipeline);
     }
 
     private static RenderPipeline applyDepthAndOffsetOverrides(RenderPipeline pipeline)
@@ -597,6 +624,13 @@ public final class RenderPearlDraw
 
                 return;
             }
+        }
+
+        if (HoleSourcePatch.SAMPLER.equals(name) && HoleScope.picture() != null)
+        {
+            pass.setUniform(name, HoleScope.picture(), nearest);
+
+            return;
         }
 
         int unit = parseSamplerUnit(name);
@@ -815,6 +849,14 @@ public final class RenderPearlDraw
         int[] viewport = resolveClampedViewport(width, height);
 
         return viewport != null ? new int[] {viewport[2], viewport[3]} : new int[] {width, height};
+    }
+
+    /** @return how many pixels high what is drawn on now is */
+    public static int getTargetHeight()
+    {
+        TargetViews target = resolveTarget();
+
+        return target == null ? 1 : target.colors().get(0).getHeight(0);
     }
 
     public static boolean isMainTarget()

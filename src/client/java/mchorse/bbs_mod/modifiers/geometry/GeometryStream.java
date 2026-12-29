@@ -1,9 +1,10 @@
 package mchorse.bbs_mod.modifiers.geometry;
 
+import mchorse.bbs_mod.client.rendering.holes.HoleTarget;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
-import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuads;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HolePictures;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -36,6 +37,9 @@ public final class GeometryStream
     private final Matrix3f normalToFaces;
     private final List<DeformingVertexConsumer> writing = new ArrayList<>();
     private final Notes notes;
+    /** What the quads lose, once somebody asks. */
+    private GeometryQuads.Apart apart;
+    private boolean asked;
 
     /**
      * What was drawn with a stream and with the ones made of it, for what is stuck to that.
@@ -47,7 +51,7 @@ public final class GeometryStream
     {}
 
     /**
-     * @param toDraw from the space of the faces of the limb to the one the vertices are written in
+     * @param toDraw    from the space of the faces of the limb to the one the vertices are written in
      * @return the stream, or {@code null} when there is no way back from there
      */
     public static GeometryStream of(GeometryQuads quads, BoneDeform deform, Matrix4f toDraw)
@@ -78,13 +82,16 @@ public final class GeometryStream
     /** @return what the vertices have to be given to instead */
     public VertexConsumer wrap(VertexConsumer consumer)
     {
-        return this.wrap(consumer, null);
+        return this.wrap(consumer, null, null);
     }
 
-    /** @param cuts where the quads are noted before they are cut, or {@code null} */
-    public VertexConsumer wrap(VertexConsumer consumer, CutQuads cuts)
+    /**
+     * @param cuts   where the quads are noted before they are cut, or {@code null}
+     * @param target where they can have their holes, or {@code null} when they are drawn whole
+     */
+    public VertexConsumer wrap(VertexConsumer consumer, CutQuads cuts, HoleTarget target)
     {
-        DeformingVertexConsumer deforming = new DeformingVertexConsumer(consumer, () -> this, cuts);
+        DeformingVertexConsumer deforming = new DeformingVertexConsumer(consumer, () -> this, cuts, target);
 
         this.writing.add(deforming);
 
@@ -179,12 +186,36 @@ public final class GeometryStream
     /** Adds all that was written until now, for what is stuck to it. */
     public void addTo(GeometrySurface surface)
     {
-        DeformedMesh faces = this.quads.faces();
+        GeometrySurface.Faces faces = this.quads.faces();
 
         if (faces != null)
         {
             surface.add(faces, this.deform.toRoot());
         }
+    }
+
+    /** @return what keeps the pictures of the holes of something flat from one draw to the next */
+    public HolePictures pictures()
+    {
+        return this.source.pictures();
+    }
+
+    /** Whether the quads lose something, which who draws them leaves out. */
+    public boolean isHoled()
+    {
+        return this.apart() != null;
+    }
+
+    /** @return what the quads lose, or {@code null} for nothing */
+    GeometryQuads.Apart apart()
+    {
+        if (!this.asked)
+        {
+            this.asked = true;
+            this.apart = this.quads.apart();
+        }
+
+        return this.apart;
     }
 
     GeometryQuads.Run quads()

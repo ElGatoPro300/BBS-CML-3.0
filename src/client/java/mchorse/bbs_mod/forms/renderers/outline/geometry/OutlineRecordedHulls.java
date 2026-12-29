@@ -4,6 +4,8 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.renderer.LightTexture;
+import mchorse.bbs_mod.client.rendering.holes.HoleTextures;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.cubic.render.vao.DeformedVaos;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
@@ -25,6 +27,9 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryDriver;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryMesh;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HolePicture;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HolePictures;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HoledFaces;
 import mchorse.bbs_mod.modifiers.geometry.mesh.ShellSpace;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
@@ -47,6 +52,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -93,6 +99,9 @@ public final class OutlineRecordedHulls
         private boolean masked;
         /* The same faces for the geometry modifiers to move their points */
         private GeometryMesh faces;
+        private final HolePictures pictures = new HolePictures();
+        /** The image that the UV of the mesh read. */
+        private IntSupplier image = OutlineRecordedHulls::atlas;
 
         private Handle(OutlineRecordedHull hull, OutlineFlatQuad flat)
         {
@@ -279,6 +288,16 @@ public final class OutlineRecordedHulls
         return handle;
     }
 
+    /** The same for a mesh with an image of its own, and not with the one of the blocks. */
+    public static Handle own(OutlineRecordedMesh mesh, IntSupplier image)
+    {
+        Handle handle = own(mesh);
+
+        handle.image = image;
+
+        return handle;
+    }
+
     /** Draws the outline of a form from a hull that it keeps (see {@link #own}), after the form; the arguments are those of the other {@code draw}. */
     public static void draw(Form form, Handle handle, ColorBounds bounds, PoseStack stack, float opacity, float formOpacity, int light, boolean writeDepth, boolean picking)
     {
@@ -348,7 +367,7 @@ public final class OutlineRecordedHulls
         boolean cull = GlState.isFrontFaceCulled();
         boolean culling = GlState.isCullEnabled();
 
-        ShaderDrawScope.setShaderTexture(0, layer.style().alphaMask() ? atlas() : ShaderDrawScope.getTextureGlId(OutlineGeometryPaint.WHITE));
+        ShaderDrawScope.setShaderTexture(0, layer.style().alphaMask() ? handle.image.getAsInt() : ShaderDrawScope.getTextureGlId(OutlineGeometryPaint.WHITE));
         GlState._enableCull();
         GlState.setFrontFaceCulled(true);
 
@@ -442,7 +461,7 @@ public final class OutlineRecordedHulls
         int mask = whole != 0 ? whole : bodyHidden || opacity < OPAQUE || handle.hull.isSeeThrough() ? maskOf(handle, stack, depth) : 0;
         boolean cull = GlState.isFrontFaceCulled();
         Matrix4f base = new Matrix4f(stack.last().pose());
-        int atlas = atlas();
+        int atlas = handle.image.getAsInt();
 
         GlState.setFrontFaceCulled(true);
 
@@ -499,7 +518,7 @@ public final class OutlineRecordedHulls
     }
 
     /** The same for a hull the form keeps itself (see {@link #own}). */
-    static void drawIntoMask(Handle handle, PoseStack stack)
+    public static void drawIntoMask(Handle handle, PoseStack stack)
     {
         if (handle.flat != null)
         {
@@ -534,7 +553,7 @@ public final class OutlineRecordedHulls
 
             if (mesh != null)
             {
-                OutlineMobMask.drawInto(mesh, handle.hull.isSeeThrough() ? 0 : atlas(), new Matrix4f(stack.last().pose()));
+                OutlineMobMask.drawInto(mesh, handle.hull.isSeeThrough() ? 0 : handle.image.getAsInt(), new Matrix4f(stack.last().pose()));
             }
         }
     }
@@ -615,7 +634,7 @@ public final class OutlineRecordedHulls
         }
 
         /* A form that is see-through (leaves, glass) has the silhouette of its boxes: the texels that let the background be seen are not holes in it, or the far faces of the hull would show there */
-        return OutlineMobMask.render(mesh, handle.hull.isSeeThrough() ? 0 : atlas(), stack.last().pose(), depth);
+        return OutlineMobMask.render(mesh, handle.hull.isSeeThrough() ? 0 : handle.image.getAsInt(), stack.last().pose(), depth);
     }
 
     /** @return the faces of the form where the geometry modifiers leave them now, or {@code null} when they do not move them */
@@ -639,7 +658,10 @@ public final class OutlineRecordedHulls
             );
         }
 
-        DeformedMesh mesh = GeometryDriver.run(handle.faces, deform);
+        HoledFaces holed = HoledFaces.of(deform);
+        HolePicture picture = holed.order() == null || !Holes.areSupportedByBlocks() ? null : handle.pictures.get(holed.order().key(), (last) -> handle.faces.picture(holed.order(), new Matrix4f(), last));
+        DeformedMesh mesh = GeometryDriver.run(handle.faces, holed.shape());
+        ShellHoles holes = picture == null ? null : new ShellHoles(mesh.places().on(picture), new Holes(HoleTextures.of(picture), holed.order().amounts(picture.box())));
         Vector3f position = new Vector3f();
         float[] drawn = mesh.positions();
 
@@ -651,7 +673,7 @@ public final class OutlineRecordedHulls
             drawn[i + 2] = position.z;
         }
 
-        return new OutlineMobMask.Part(hull.isSeeThrough() ? 0 : atlas(), drawn, mesh.uvs(), new int[mesh.corners()], mesh.corners());
+        return new OutlineMobMask.Part(hull.isSeeThrough() ? 0 : handle.image.getAsInt(), drawn, mesh.uvs(), new int[mesh.corners()], mesh.corners(), holes);
     }
 
     /** @return the faces of the form kept on the GPU, in the space of the mesh, or {@code null} when it has none */

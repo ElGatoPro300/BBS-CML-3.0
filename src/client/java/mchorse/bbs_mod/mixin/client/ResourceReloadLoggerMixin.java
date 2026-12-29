@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.rendering.holes.HoleSources;
 
 import net.minecraft.client.ResourceLoadStateTracker;
 
@@ -16,5 +17,7 @@ public class ResourceReloadLoggerMixin
     public void onOnFinishedLoading(CallbackInfo info)
     {
         BBSModClient.getSounds().deleteSounds();
+        /* The programs are compiled again, maybe from other sources */
+        HoleSources.retry();
     }
 }

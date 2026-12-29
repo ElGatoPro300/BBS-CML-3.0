@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.utils.iris;
 
+import mchorse.bbs_mod.client.rendering.holes.HoleScope;
+import mchorse.bbs_mod.client.rendering.holes.HoleSourcePatch;
 import mchorse.bbs_mod.graphics.RenderPearlDraw;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -82,6 +84,15 @@ public final class IrisShaderBridge
 
             for (String samplerName : missingSamplers)
             {
+                GpuTextureView holes = HoleSourcePatch.SAMPLER.equals(samplerName) ? HoleScope.picture() : null;
+
+                if (holes != null)
+                {
+                    result.put(samplerName, new TextureViewAndSampler(holes, nearest));
+
+                    continue;
+                }
+
                 TextureHandle handle = resolveBbsSamplerHandle(samplerName);
                 GpuSampler fallbackSampler = "bbsMaskTexture".equals(samplerName) ? linear : nearest;
 
@@ -111,7 +122,7 @@ public final class IrisShaderBridge
 
     private static boolean isBbsCustomSampler(String name)
     {
-        return "bbsMaskTexture".equals(name) || "bbsBodyMask".equals(name) || "bbsMask".equals(name);
+        return "bbsMaskTexture".equals(name) || "bbsBodyMask".equals(name) || "bbsMask".equals(name) || HoleSourcePatch.SAMPLER.equals(name);
     }
 
     private static TextureHandle resolveBbsSamplerHandle(String name)
@@ -128,6 +139,13 @@ public final class IrisShaderBridge
     /** Resolves the live {@link GpuTextureView} for a BBS custom sampler, falling back to a 1x1 white pixel. */
     public static GpuTextureView resolveBbsSamplerView(String name)
     {
+        GpuTextureView holes = HoleSourcePatch.SAMPLER.equals(name) ? HoleScope.picture() : null;
+
+        if (holes != null)
+        {
+            return holes;
+        }
+
         TextureHandle handle = resolveBbsSamplerHandle(name);
 
         if (handle != null && handle.textureView() != null && !handle.textureView().isClosed())

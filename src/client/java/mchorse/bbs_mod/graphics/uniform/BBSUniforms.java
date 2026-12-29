@@ -1,7 +1,9 @@
 package mchorse.bbs_mod.graphics.uniform;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.rendering.holes.HoleSourcePatch;
 import mchorse.bbs_mod.modifiers.color.ColorLimits;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HolePicture;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
 
 import org.joml.Matrix3fc;
@@ -225,6 +227,14 @@ public final class BBSUniforms
         };
         """;
 
+    /** What a dissolve leaves out of a draw, in the programs that {@link HoleSourcePatch} gave it to. */
+    public static final UniformBlock HOLES = UniformBlock.builder(HoleSourcePatch.BLOCK)
+        .vec4Array(HoleSourcePatch.AMOUNTS, HolePicture.MOST_GROUPS)
+        .vec4Array(HoleSourcePatch.ENDS, HoleSourcePatch.ENDS_SIZE)
+        .vec4Array(HoleSourcePatch.REST, HolePicture.MOST_GROUPS)
+        .intField(HoleSourcePatch.HOLES)
+        .build();
+
     private static final Map<String, UniformBlock> BLOCKS = new HashMap<>();
 
     static
@@ -232,7 +242,7 @@ public final class BBSUniforms
         for (UniformBlock block : List.of(
             MODEL, COLOR_MASK, PAINT, colorFx, ENCHANT_GLINT, OUTLINE_GEOMETRY, OUTLINE_FLAT_PASS, PARTICLE_MASK,
             COLOR_EFFECTS, SCREEN_PASS, OUTLINE_MASK, IMAGE_OVERLAY, MULTI_LINK, PICKER, SUBTITLE, POV_HAND_DEPTH,
-            PACK_EFFECTS))
+            PACK_EFFECTS, HOLES))
         {
             BLOCKS.put(block.getName(), block);
         }

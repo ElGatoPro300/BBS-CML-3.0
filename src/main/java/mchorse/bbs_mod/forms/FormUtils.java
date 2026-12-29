@@ -2,14 +2,17 @@ package mchorse.bbs_mod.forms;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.api.FormPropertyAliases;
+import mchorse.bbs_mod.cubic.ik.IKReaches;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.capture.nbt.NbtTrackId;
+import mchorse.bbs_mod.film.replays.runtime.ActorLinks;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.IPosedForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.forms.utils.IDynamicTrackContainer;
 import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
@@ -307,7 +310,10 @@ public class FormUtils
 
         while (it.hasNext())
         {
-            if (it.next().endsWith("/anchor"))
+            String path = it.next();
+
+            /* The progress along a path, the links and what the IK reaches for are listed by the timeline of a replay, only when they are used */
+            if (path.endsWith("/anchor") || path.endsWith("path_progress") || path.endsWith(IKReaches.TRACK) || ActorLinks.Kind.of(StringUtils.fileName(path)) != null)
             {
                 it.remove();
             }
@@ -330,7 +336,7 @@ public class FormUtils
 
         for (BaseValue property : form.getAll())
         {
-            if (property.isVisible())
+            if (property.isVisible() && !(form instanceof PathForm path && !path.isUsed(property)))
             {
                 if (property instanceof IDynamicTrackContainer container)
                 {

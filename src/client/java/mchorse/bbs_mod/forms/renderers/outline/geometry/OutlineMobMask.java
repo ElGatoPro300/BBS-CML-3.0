@@ -10,8 +10,6 @@ import mchorse.bbs_mod.graphics.PipelineVariants;
 import mchorse.bbs_mod.graphics.RenderPearlDraw;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 
-import net.minecraft.client.renderer.texture.OverlayTexture;
-
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
@@ -35,9 +33,15 @@ import java.util.List;
  */
 final class OutlineMobMask
 {
-    /** The faces of some cuboids that share a texture: the triangles as drawn (three floats a vertex), their UV, the side of every vertex and how many vertices. */
-    record Part(int texture, float[] drawn, float[] uvs, int[] faceOf, int count)
-    {}
+    /** The faces of some cuboids that share a texture: the triangles as drawn (three floats a vertex), their UV, the side of every vertex, how many vertices, and what is left out of them, if something is. */
+    record Part(int texture, float[] drawn, float[] uvs, int[] faceOf, int count, ShellHoles holes)
+    {
+        /** With nothing to leave out. */
+        Part(int texture, float[] drawn, float[] uvs, int[] faceOf, int count)
+        {
+            this(texture, drawn, uvs, faceOf, count, null);
+        }
+    }
 
     private OutlineMobMask()
     {}
@@ -222,7 +226,7 @@ final class OutlineMobMask
             builder.addVertex(part.drawn()[i * 3], part.drawn()[i * 3 + 1], part.drawn()[i * 3 + 2])
                 .setColor(255, 255, 255, 255)
                 .setUv(part.uvs()[i * 2] + 2F * part.faceOf()[i], part.uvs()[i * 2 + 1])
-                .setOverlay(OverlayTexture.NO_OVERLAY)
+                .setOverlay(ShellHoles.overlayOf(part.holes(), i))
                 .setLight(LightTexture.FULL_BRIGHT)
                 .setNormal(0F, 1F, 0F);
         }
@@ -241,7 +245,7 @@ final class OutlineMobMask
 
         try (built)
         {
-            submitMesh(program, built, part.texture(), new Matrix4f(BBSRendering.getModelViewMatrix()));
+            ShellHoles.during(part.holes(), program, () -> submitMesh(program, built, part.texture(), new Matrix4f(BBSRendering.getModelViewMatrix())));
         }
     }
 

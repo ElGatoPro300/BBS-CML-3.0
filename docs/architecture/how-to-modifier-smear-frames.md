@@ -17,14 +17,15 @@ For several limbs with values of their own, add a Smear Frames and use the limb 
 
 For **copies of earlier moments**, raise **Copies** in the section of that name. Each copy has its own smear, and needs no other modifier:
 
-- **Separation** is the ticks from one copy to the next. With a *Time window* at least as long, the smear of each copy reaches the next one.
-- **Maximum separation** is the blocks from one copy to the next at most: in a fast turn they come closer, and the trail lasts less, so raise *Copies* for a longer one. 0 is no limit. It is measured half a block away from the joints: for something long, as a sword, use a smaller number.
-- **Opacity** and **Size of the last copy**: the ones before go little by little from the form to it. A limb changes around its joint.
+- **Reach of the copies** is how far the last one is behind the end of the smear of the form, in time windows (*Time window*). The others are spread evenly from the form to it: more copies are closer together, and a shorter window brings all of them closer. The smear can cover the first ones in a slow motion. At 1 the last one is a whole window behind that end; raise it for a longer trail, with an *Amount* over 1, or when a short window leaves them over the form. Under 1 they get closer, and at 0 they are on it. Under a Step Interpolation it has to be longer than a step.
+- **Maximum separation** is the blocks from the form to the first copy, and from one copy to the next, at most: in a fast turn they come closer, and the trail lasts less, so raise *Copies* for a longer one, with more *Reach* for them to keep their distance. 0 is no limit. It is measured half a block away from the joints: for something long, as a sword, use a smaller number.
+- **Opacity** and **Size of the last copy** (X, Y and Z; hold Space while dragging to change all three): the ones before go little by little from the form to it. When only a limb is seen the axes are the ones of its bone. A limb changes around its joint, also when it is the only thing a copy shows.
 - **Dissolve of the last copy:** each copy loses more blocks than the one before, all over it. It is apart from the *Dissolve* of *Ragged ends*, which only eats the end of each smear, and uses its blocks and its seed. At 1 nothing is left of the last one.
 - **Limbs:** the ones that smear, with all that hangs from them, or others. The base transform is the whole form.
-- **Hide when still** (on): a copy is only seen once its limbs moved away from it. They show with any motion, also with less than the *Tolerance* of the smear asks for.
+- **Hide when still** (on): a copy only shows the limbs and the body parts that moved since then faster than the *Tolerance* of the smear asks for, and what hangs from them. A punch leaves copies of the arm and of what it holds, and a dash of all the actor. How fast a limb goes is seen from the actor, as in the smear: a runner leaves no copies of his arms because he runs. For slower motions, lower the *Minimum speed*. To copy only some limbs, choose them in *Limbs*. Off, the copies are always there, whole.
+- **Own tolerance** (off): the copies stop using the *Tolerance* of the smear and have the same values for themselves. Raise the minimum for copies only of the fastest hits, or lower it for copies of what does not smear. The range tells the distance: at the minimum the copies are on the form, and they get to their place as it goes faster. Their opacity does not change with the speed. It needs *Hide when still*.
 - The *envelope* and the *entry time* of the smear reach its copies too.
-- With less than all the motion (*Motion that counts*) they go with the actor. With a direction by hand they are along it, and the last one is at its end.
+- With less than all the motion (*Motion that counts*) they go with the actor. With a direction by hand they are spread along it, and the last one is past the end of the smear.
 - They stand where the Smear is in the list, as the ones of a Trail do: what is above it is copied as it was at that moment, and what is below runs at the present in all of them.
 
 A Smear whose copies are of a Trail and a Variables modifier, made with the menu there was before, goes on as it was, and has **Change copies...** at the top of its panel.
@@ -76,7 +77,7 @@ A teleport or a cut makes no smear, and neither does the way before a sharp chan
 
 | Parameter | What it does |
 |---|---|
-| **Irregularity**, **Strand width** | Curved only. Some parts of the end are shorter, and how wide they are. |
+| **Irregularity**, **Strand width** (X, Y, Z) | Curved only. Some parts of the end are shorter, and how wide they are on each axis of the limb: 16, 1 and 16 are horizontal bands, 1, 32 and 1 vertical strips. Hold Space while dragging to change the three. |
 | **Dissolve** | The end goes away in pixels. |
 | **Dissolve start** | How far along the smear it begins. |
 | **Pixel block** | The side of what goes away, in pixels of the texture. |

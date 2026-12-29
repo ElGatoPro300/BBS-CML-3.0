@@ -2,6 +2,7 @@ package mchorse.bbs_mod.camera.values;
 
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -19,6 +20,7 @@ public class ValueChannels extends ValueGroup
     private final List<KeyframeChannel<Double>> doubleChannels = new ArrayList<>();
     private final List<KeyframeChannel<Boolean>> booleanChannels = new ArrayList<>();
     private final List<KeyframeChannel<Color>> colorChannels = new ArrayList<>();
+    private final List<KeyframeChannel<Link>> linkChannels = new ArrayList<>();
 
     public ValueChannels(String id)
     {
@@ -61,6 +63,11 @@ public class ValueChannels extends ValueGroup
     public List<KeyframeChannel<Color>> getColorChannels()
     {
         return this.collectInto(KeyframeFactories.COLOR, this.colorChannels);
+    }
+
+    public List<KeyframeChannel<Link>> getLinkChannels()
+    {
+        return this.collectInto(KeyframeFactories.LINK, this.linkChannels);
     }
 
     public List<KeyframeChannel<Boolean>> getBooleanChannels()

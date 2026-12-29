@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.collab.commits;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.storage.AtomicFiles;
 
 import java.io.File;
 import java.io.IOException;
@@ -200,6 +201,12 @@ public final class FilmFolders
 
     public static void writeAtomic(File target, byte[] bytes) throws IOException
     {
+        writeAtomic(target, bytes, false);
+    }
+
+    /** With {@code sync} it waits for the disk before the swap: for a file that is the only copy of the work of the user. */
+    public static void writeAtomic(File target, byte[] bytes, boolean sync) throws IOException
+    {
         File parent = target.getParentFile();
 
         if (parent != null)
@@ -210,6 +217,11 @@ public final class FilmFolders
         File temp = new File(parent, target.getName() + ".tmp");
 
         Files.write(temp.toPath(), bytes);
+
+        if (sync)
+        {
+            AtomicFiles.sync(temp.toPath());
+        }
 
         try
         {

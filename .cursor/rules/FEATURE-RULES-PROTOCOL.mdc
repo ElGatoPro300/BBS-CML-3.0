@@ -69,7 +69,7 @@ AI agents **must** present these questions to the developer and wait for answers
 
 - **In-game testing** via `./gradlew runClient` is mandatory.
 - If rendering is touched, test **with and without shaders** (Iris/Sodium).
-- Run `python tools/organize_imports.py` on every modified Java file to maintain strict import ordering.
+- Run `tools/target/release/bbs-tools organize-imports` on every modified Java file to maintain strict import ordering (if Rust is not installed, ask the user whether they want you to install it or do it manually).
 - Verify that changes strictly adhere to the ~600–800 LOC class limit and ~150 LOC method limit.
 
 ---
@@ -112,6 +112,10 @@ Never introduce a parallel pattern if an established system already exists (e.g.
 
 Bugfixes must be minimal and localized. Never refactor unrelated code during a bugfix unless fundamentally required.
 
+### §2.7 — Changes That Need IRL CAL
+
+When a fix or feature also needs a change in IRL CAL, ask the user whether they have that repository on their PC, and whether you may look for it or they prefer to give you its folder. The steps are in `AGENTS.md`, "Changes that need both repositories".
+
 ---
 
 ## §3 — Protocol Quick Checklist
@@ -123,7 +127,7 @@ Before any commit or PR:
 - [ ] Clarified all ambiguities and edge cases beforehand.
 - [ ] Searched codebase for existing reusable helpers before adding new ones.
 - [ ] Verified no monolithic copy-paste from BBS CML 2.2 was introduced.
-- [ ] Organized imports on all modified files (`python tools/organize_imports.py`).
+- [ ] Organized imports on all modified files (`tools/target/release/bbs-tools organize-imports`).
 - [ ] Tested manually in-game (`./gradlew runClient`).
 - [ ] Validated rendering with shaders ON and shaders OFF (if rendering touched).
 - [ ] Confirmed compliance with Part 2 (Architecture Standards).

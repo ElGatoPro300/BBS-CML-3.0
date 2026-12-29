@@ -1,4 +1,6 @@
 import mchorse.bbs_mod.api.BBSAddonMod;
+import mchorse.bbs_mod.graphics.DepthConvention;
+import com.mojang.renderpearl.api.GpuFormat;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
 import mchorse.bbs_mod.client.BBSRendering;
@@ -14,29 +16,27 @@ import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.SimpleFramebuffer;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.resource.DataConfiguration;
-import net.minecraft.resource.featuretoggle.FeatureFlags;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.GameMode;
-import net.minecraft.world.gen.GeneratorOptions;
-import net.minecraft.world.gen.WorldPresets;
-import net.minecraft.world.level.LevelInfo;
-import net.minecraft.world.rule.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 import net.irisshaders.iris.shadows.ShadowRenderer;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.ProjectionType;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -90,10 +90,10 @@ public final class ModelShadowFormatClientCheck implements BBSAddonMod
         }
     }
 
-    private static void checkDepth(ShaderProgram shader)
+    private static void checkDepth(GlProgram shader)
     {
         Texture texture = alphaTexture();
-        SimpleFramebuffer target = new SimpleFramebuffer("shadow format check", 32, 32, true);
+        TextureTarget target = new TextureTarget("shadow format check", 32, 32, GpuFormat.RGBA8_UNORM, GpuFormat.D32_FLOAT);
         ModelVAO vao = new ModelVAO(new ModelVAOData(
             new float[] {-0.8F, -0.8F, 0F, 0.8F, -0.8F, 0F, 0F, 0.8F, 0F},
             new float[] {0F, 0F, 1F, 0F, 0F, 1F, 0F, 0F, 1F},
@@ -115,11 +115,11 @@ public final class ModelShadowFormatClientCheck implements BBSAddonMod
                 GlStateManager._disableCull();
                 GlStateManager._enableDepthTest();
                 GlStateManager._depthMask(true);
-                GlStateManager._depthFunc(GL11.GL_LEQUAL);
+                GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
                 GL11.glClearDepth(1D);
                 GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
-                ModelVAORenderer.setupUniforms(new MatrixStack(), shader);
-                vao.render(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, 1F, 1F, 1F, 1F, 0, 0);
+                ModelVAORenderer.setupUniforms(new PoseStack(), shader);
+                vao.render(DefaultVertexFormat.ENTITY, 1F, 1F, 1F, 1F, 0, 0);
             }
             finally
             {
@@ -135,7 +135,7 @@ public final class ModelShadowFormatClientCheck implements BBSAddonMod
         finally
         {
             vao.delete();
-            target.delete();
+            target.destroyBuffers();
             texture.delete();
         }
     }
@@ -149,11 +149,11 @@ public final class ModelShadowFormatClientCheck implements BBSAddonMod
         try (RenderPassState state = new RenderPassState(true))
         {
             ShadowRenderer.ACTIVE = true;
-            ShaderProgram entity = IrisUtils.getEntityProgram();
-            ShaderProgram item = IrisUtils.getProgram(RenderPipelines.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL);
-            require(entity != null && entity != ShaderProgram.INVALID, "Iris entity shadow program missing");
+            GlProgram entity = IrisUtils.getEntityProgram();
+            GlProgram item = IrisUtils.getProgram(RenderPipelines.ENTITY_TRANSLUCENT_CULL);
+            require(entity != null && entity.getProgramId() > 0, "Iris entity shadow program missing");
             require(entity == item, "Entity and item did not resolve to the shared Iris shadow program");
-            require(BBSShaders.modelPipeline.getVertexFormat().getElements().containsAll(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL.getElements()),
+            require(BBSShaders.modelPipeline.getVertexFormatBinding(0).getElements().containsAll(DefaultVertexFormat.ENTITY.getElements()),
                 "Retained model entity layout changed");
             checkDepth(entity);
             System.out.println("PASS: Iris entity shadow retains entity attributes and writes alpha-tested depth");
@@ -168,9 +168,9 @@ public final class ModelShadowFormatClientCheck implements BBSAddonMod
     private static void checkVanilla()
     {
         require(!BBSRendering.isIrisShadersEnabled(), "Expected shaders disabled");
-        require(BBSShaders.modelPipeline.getVertexFormat().getElements().containsAll(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL.getElements()),
+        require(BBSShaders.modelPipeline.getVertexFormatBinding(0).getElements().containsAll(DefaultVertexFormat.ENTITY.getElements()),
             "Vanilla model entity layout changed");
-        require(BBSShaders.enchantGlintPipeline.getVertexFormat().getElements().containsAll(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL.getElements()),
+        require(BBSShaders.enchantGlintPipeline.getVertexFormatBinding(0).getElements().containsAll(DefaultVertexFormat.ENTITY.getElements()),
             "BBS glint lost the entity attributes carrying limb alpha");
         System.out.println("PASS: vanilla model and BBS glint retain entity attributes");
     }
@@ -180,14 +180,14 @@ public final class ModelShadowFormatClientCheck implements BBSAddonMod
     {
         ClientTickEvents.END_CLIENT_TICK.register(client ->
         {
-            if (!this.started && client.getOverlay() == null)
+            if (!this.started && client.gui.overlay() == null)
             {
-                require(client.runDirectory.getName().equals("model-shadow-run"), "Use a disposable model-shadow-run client directory");
+                require(client.gameDirectory.getName().equals("model-shadow-run"), "Use a disposable model-shadow-run client directory");
                 this.started = true;
-                client.createIntegratedServerLoader().createAndStart("model-shadow-fixture-" + System.currentTimeMillis(),
-                    new LevelInfo("model-shadow-fixture", GameMode.CREATIVE, false, Difficulty.PEACEFUL,
-                        true, new GameRules(FeatureFlags.DEFAULT_ENABLED_FEATURES), DataConfiguration.SAFE_MODE),
-                    new GeneratorOptions(1L, false, false), WorldPresets::createDemoOptions, client.currentScreen);
+                client.createWorldOpenFlows().createFreshLevel("model-shadow-fixture-" + System.currentTimeMillis(),
+                    new LevelSettings("model-shadow-fixture", GameType.CREATIVE, new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true,
+                        WorldDataConfiguration.DEFAULT),
+                    new WorldOptions(1L, false, false), WorldPresets::createNormalWorldDimensions, client.gui.screen());
             }
             else if (this.phase == 1)
             {
@@ -196,10 +196,10 @@ public final class ModelShadowFormatClientCheck implements BBSAddonMod
             }
             else if (this.phase == 3)
             {
-                client.scheduleStop();
+                client.stop();
             }
         });
-        WorldRenderEvents.AFTER_ENTITIES.register(context ->
+        LevelRenderEvents.AFTER_SOLID_FEATURES.register(context ->
         {
             if (++this.frames < 90 || this.phase == 1 || this.phase == 3)
             {

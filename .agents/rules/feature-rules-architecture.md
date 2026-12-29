@@ -78,7 +78,7 @@ public class ColorMaskRenderer  /* Adapter layer handles OpenGL/Minecraft */
 
 ### §3.4 — Import Organization (Mandatory)
 - **Strict Import Ordering**: Every modified or newly created Java file **must** have its imports formatted and ordered according to project standards.
-- **Enforcement**: Always run `python tools/organize_imports.py` on every code modification. Never commit unorganized or messy imports.
+- **Enforcement**: Always run `tools/target/release/bbs-tools organize-imports` (built from `tools/Cargo.toml`) on every code modification. Never commit unorganized or messy imports. If Rust (`cargo`/`rustc`) is not installed, ask the user whether they want you to install Rust or if they prefer to install it manually.
 
 ---
 
@@ -111,7 +111,7 @@ Before any commit or PR:
 - [ ] No `public static` mutable variables used for passing state.
 - [ ] All persistent data uses the `Value` system.
 - [ ] All UI strings use `IKey` / `UIKeys`.
-- [ ] Imports organized cleanly on every changed file (`python tools/organize_imports.py`).
+- [ ] Imports organized cleanly on every changed file (`tools/target/release/bbs-tools organize-imports`).
 - [ ] Methods are under ~150 lines; classes under ~800 lines.
 - [ ] No god-file or monolith copy-pasted from BBS CML 2.2.
 - [ ] Layout uses the shared docking system without duplicate engines.

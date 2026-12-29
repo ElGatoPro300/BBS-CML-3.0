@@ -2,11 +2,12 @@ package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.bobj.BOBJArmature;
-import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.bobj.BOBJLoader;
 import mchorse.bbs_mod.bobj.BOBJSkinning;
 import mchorse.bbs_mod.bobj.BOBJVertexAlpha;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
+import mchorse.bbs_mod.client.rendering.holes.PlacedLayer;
 import mchorse.bbs_mod.cubic.render.OuterLayerPasses;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
@@ -14,37 +15,32 @@ import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.PipelineVariants;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
-import mchorse.bbs_mod.graphics.texture.tween.PaintedFaces;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
-import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedCut;
+import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedHoles;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedMesh;
 import mchorse.bbs_mod.modifiers.material.MaterialCulling;
 import mchorse.bbs_mod.modifiers.material.MaterialTable;
 import mchorse.bbs_mod.modifiers.pbr.PbrValues;
-import mchorse.bbs_mod.rendering.soft.SoftInside;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
-import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.pose.BoneTextureRanges;
 
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.UnaryOperator;
-import java.util.stream.IntStream;
 
 public class BOBJModelVAO
 {
@@ -69,8 +65,11 @@ public class BOBJModelVAO
     /** The mesh for the geometry modifiers that move its points, made the first time one does, and what they did to the one that is there now. */
     private SkinnedMesh skin;
     private GeometryKey deformKey;
-    /** What they left, with nothing left out, while the mesh has the pose it was made for; {@code null} when they did nothing to its points. */
+    /** What they left while the mesh has the pose it was made for; {@code null} when they did nothing to it. */
     private SkinnedMesh.Shape moved;
+    /** What the mesh loses, and how that is left out as it is drawn; {@code null} for nothing. */
+    private SkinnedHoles.Told told;
+    private SkinnedHoleDraw holes;
     private boolean geometryDirty = true;
 
     /* Per-vertex alpha: the alpha of the bones reaches the vertices through their weights, see BOBJVertexAlpha */
@@ -87,10 +86,9 @@ public class BOBJModelVAO
     /** How many times the alphas of the vertices changed. */
     private int alphaVersion;
 
-    /* The bones a draw is restricted to (the back faces a camera inside them sees), and the rest-pose box of every bone */
+    /** The bones a draw is restricted to: the back faces a camera inside them sees. */
     private boolean[] boneFilter;
-    private float[] boneBoxes;
-    private final Map<Integer, PaintedFaces> paintedFaces = new HashMap<>();
+    private final BOBJBoneBoxes boxes;
 
     public BOBJModelVAO(BOBJLoader.CompiledData data)
     {
@@ -98,6 +96,7 @@ public class BOBJModelVAO
         this.armature = this.data.mesh.armature;
         this.skinning = new BOBJSkinning(data.posData, data.normData, data.boneIndexData, data.weightData);
 
+        this.boxes = new BOBJBoneBoxes(data, this.armature);
         this.count = data.normData.length / 3;
         this.tmpVertices = new float[data.posData.length];
         this.tmpNormals = new float[data.normData.length];
@@ -136,31 +135,26 @@ public class BOBJModelVAO
             return;
         }
 
+        this.told = this.tell(deforms);
         this.skinning.deform(this.tmpVertices, this.tmpNormals);
         this.processData(this.tmpVertices, this.tmpNormals);
 
-        SkinnedMesh.Shape shape = deforms == null ? new SkinnedMesh.Shape(this.tmpVertices, this.tmpNormals, null, null, null) : this.deform(this.skin(), deforms, shapes, this.tmpVertices, this.tmpNormals);
+        SkinnedMesh.Shape shape = deforms == null ? new SkinnedMesh.Shape(this.tmpVertices, this.tmpNormals) : this.deform(this.skin(), deforms, this.told, this.tmpVertices, this.tmpNormals);
 
         this.use(shape.cut());
-        this.moved = shape.posed() == null && shape.kept() == null ? null : shape;
-
-        if (shape.kept() != null)
-        {
-            this.moved = new SkinnedMesh.Shape(shape.positions().clone(), shape.normals(), shape.kept(), shape.cut(), shape.posed());
-
-            SkinnedMesh.leaveOut(shape.kept(), shape.positions());
-        }
-
+        this.moved = deforms == null ? null : shape;
+        this.holes = this.told == null ? null : new SkinnedHoleDraw(this.told, this.cut);
+        this.drawn.setSpots(this.holes == null ? null : this.holes.spots());
         this.drawn.setPose(shape.positions(), shape.normals());
         this.geometryDirty = false;
     }
 
-    /** @return the faces of a bone as they were drawn, a copy, or {@code null} when nothing moved them, or what is there now is not the pose of the armature: the draw waits, or was another one */
-    public DeformedMesh facesOf(int bone)
+    /** @return the faces of a bone as they were drawn, a copy, or {@code null} when nothing is done to them, or what is there now is not the pose of the armature: the draw waits, or was another one */
+    public GeometrySurface.Faces facesOf(int bone)
     {
         BoneDeform[] deforms = this.armature.deforms();
 
-        if (this.moved == null || this.geometryDirty || deforms == null || !this.skinning.isPosed(this.armature.matrices) || !Objects.equals(this.deformKey, SkinnedMesh.key(deforms)))
+        if (this.geometryDirty || deforms == null || this.moved == null || !this.skinning.isPosed(this.armature.matrices) || !Objects.equals(this.deformKey, SkinnedMesh.key(deforms)))
         {
             return null;
         }
@@ -241,10 +235,20 @@ public class BOBJModelVAO
         return new SkinnedMesh(this.bindPositions(), this.bindNormals(), normals, this.data.texData, this.data.boneIndexData, this.data.weightData, this.placedPositions(), this.units());
     }
 
-    /** Does what the geometry modifiers do to the points of a mesh made with {@link #createSkin}. */
-    public SkinnedMesh.Shape deform(SkinnedMesh skin, BoneDeform[] deforms, Matrix4f[] shapes, float[] positions, float[] normals)
+    /** @return what the mesh loses, for something that goes around it to lose the same when it is drawn, or {@code null} for nothing */
+    public SkinnedHoles.Told tell(BoneDeform[] deforms)
     {
-        return skin.deform(deforms, shapes, positions, normals, this.facesToCut());
+        return deforms == null ? null : this.skin().holes(deforms, this.facesToCut());
+    }
+
+    /**
+     * Does what the geometry modifiers do to the points of a mesh made with {@link #createSkin}.
+     *
+     * @param told what {@link #tell} gave
+     */
+    public SkinnedMesh.Shape deform(SkinnedMesh skin, BoneDeform[] deforms, SkinnedHoles.Told told, float[] positions, float[] normals)
+    {
+        return skin.deform(deforms, told, positions, normals, this.facesToCut());
     }
 
     /** How many faces are cut in all that is drawn with this mesh, see {@link SkinnedMesh#facesToCut}. */
@@ -350,193 +354,10 @@ public class BOBJModelVAO
         this.boneFilter = bones;
     }
 
-    /**
-     * @param camera the position of the camera in the space of the armature
-     * @return the bones that have the camera inside the box around the vertices they deform (the box of the rest pose,
-     *         carried by the bone matrix of the current pose), indexed by bone; {@code null} when there is none
-     */
-    public boolean[] bonesAround(Vector3f camera)
+    /** Where the vertices of each bone are at rest. */
+    public BOBJBoneBoxes getBoxes()
     {
-        float[] boxes = this.boneBoxes();
-
-        this.armature.setupMatrices();
-
-        boolean[] around = null;
-        Matrix4f inverse = new Matrix4f();
-        Vector3f local = new Vector3f();
-
-        for (int bone = 0; bone < this.armature.matrices.length; bone++)
-        {
-            Matrix4f matrix = this.armature.matrices[bone];
-
-            if (matrix == null || Math.abs(matrix.determinant()) < 0.00000001F)
-            {
-                continue;
-            }
-
-            inverse.set(matrix).invert().transformPosition(camera, local);
-
-            if (SoftInside.contains(local.x, local.y, local.z, boxes, bone * 6, 0.02F))
-            {
-                around = around == null ? new boolean[this.armature.matrices.length] : around;
-                around[bone] = true;
-            }
-        }
-
-        return around == null ? null : this.withNeighbors(around);
-    }
-
-    /**
-     * A limb is usually several bones (an arm, the forearm below it, the hand) and the camera is only inside the box of
-     * some of them, so the neighbors count too: from inside a tube, its continuation is made of the vertices of the next
-     * bone. The parent and the children of the bones the camera is inside of count, and so does the rest of a chain of
-     * bones that has no branch (a bone with one child goes on into it, and back up through a parent whose only child it is),
-     * which reaches the hand from the upper arm without spreading from the torso to the whole body.
-     */
-    private boolean[] withNeighbors(boolean[] around)
-    {
-        boolean[] bones = around.clone();
-        int[] children = new int[around.length];
-
-        for (BOBJBone bone : this.armature.orderedBones)
-        {
-            if (bone.parentBone != null && bone.index >= 0 && bone.index < around.length && bone.parentBone.index >= 0 && bone.parentBone.index < around.length)
-            {
-                children[bone.parentBone.index] += 1;
-            }
-        }
-
-        for (BOBJBone bone : this.armature.orderedBones)
-        {
-            BOBJBone parent = bone.parentBone;
-
-            if (bone.index < 0 || bone.index >= around.length || parent == null || parent.index < 0 || parent.index >= around.length)
-            {
-                continue;
-            }
-
-            bones[parent.index] |= around[bone.index];
-            bones[bone.index] |= around[parent.index];
-        }
-
-        boolean changed = true;
-
-        for (int pass = 0; changed && pass < around.length; pass++)
-        {
-            changed = false;
-
-            for (BOBJBone bone : this.armature.orderedBones)
-            {
-                BOBJBone parent = bone.parentBone;
-
-                if (bone.index < 0 || bone.index >= around.length || parent == null || parent.index < 0 || parent.index >= around.length || children[parent.index] != 1)
-                {
-                    continue;
-                }
-
-                if (bones[parent.index] != bones[bone.index])
-                {
-                    bones[parent.index] = true;
-                    bones[bone.index] = true;
-                    changed = true;
-                }
-            }
-        }
-
-        return bones;
-    }
-
-    /** @return the box around the vertices a bone moves more than any other, at rest, or {@code null} for a bone with none */
-    public AABB boxOf(int bone)
-    {
-        float[] boxes = this.boneBoxes();
-        int box = bone * 6;
-
-        return box + 6 > boxes.length || boxes[box] > boxes[box + 3] ? null
-            : AABB.fromTwoPoints(boxes[box], boxes[box + 1], boxes[box + 2], boxes[box + 3], boxes[box + 4], boxes[box + 5]);
-    }
-
-    /** @return the bone that moves a vertex the most, or -1 */
-    private int mainBone(int vertex)
-    {
-        int main = -1;
-        float best = 0F;
-
-        for (int slot = vertex * BOBJVertexAlpha.SLOTS; slot < vertex * BOBJVertexAlpha.SLOTS + BOBJVertexAlpha.SLOTS; slot++)
-        {
-            if (this.data.weightData[slot] > best)
-            {
-                best = this.data.weightData[slot];
-                main = this.data.boneIndexData[slot];
-            }
-        }
-
-        return main;
-    }
-
-    /** @return the faces of the mesh that go with a bone, at rest, with where they are on their image: always the same ones */
-    public PaintedFaces getPaintedFaces(int bone)
-    {
-        return this.paintedFaces.computeIfAbsent(bone, (key) ->
-        {
-            int[] corners = IntStream.range(0, this.count / 3).filter((face) -> this.mainBone(face * 3) == key).flatMap((face) -> IntStream.range(face * 3, face * 3 + 3)).toArray();
-            float[] positions = new float[corners.length * 3];
-            float[] uvs = new float[corners.length * 2];
-
-            for (int i = 0; i < corners.length; i++)
-            {
-                System.arraycopy(this.data.posData, corners[i] * 3, positions, i * 3, 3);
-                System.arraycopy(this.data.texData, corners[i] * 2, uvs, i * 2, 2);
-            }
-
-            return new PaintedFaces(positions, uvs);
-        });
-    }
-
-    private float[] boneBoxes()
-    {
-        if (this.boneBoxes == null)
-        {
-            this.boneBoxes = this.compileBoneBoxes();
-        }
-
-        return this.boneBoxes;
-    }
-
-    /** The box around the rest-pose vertices of every bone, counting each vertex for the bone with the most weight on it. */
-    private float[] compileBoneBoxes()
-    {
-        int bones = this.armature.matrices.length;
-        float[] boxes = new float[bones * 6];
-
-        for (int bone = 0; bone < bones; bone++)
-        {
-            for (int axis = 0; axis < 3; axis++)
-            {
-                boxes[bone * 6 + axis] = Float.MAX_VALUE;
-                boxes[bone * 6 + 3 + axis] = -Float.MAX_VALUE;
-            }
-        }
-
-        for (int vertex = 0; vertex < this.count; vertex++)
-        {
-            int dominant = this.mainBone(vertex);
-
-            if (dominant < 0 || dominant >= bones)
-            {
-                continue;
-            }
-
-            for (int axis = 0; axis < 3; axis++)
-            {
-                float value = this.data.posData[vertex * 3 + axis];
-
-                boxes[dominant * 6 + axis] = Math.min(boxes[dominant * 6 + axis], value);
-                boxes[dominant * 6 + 3 + axis] = Math.max(boxes[dominant * 6 + 3 + axis], value);
-            }
-        }
-
-        return boxes;
+        return this.boxes;
     }
 
     /** Extra deformation hooks may depend on state outside the armature matrices. */
@@ -567,13 +388,16 @@ public class BOBJModelVAO
     {
         this.updateVertexAlpha();
 
-        RenderPipeline pipeline = ModelVAORenderer.resolveEntityPipeline(shader);
+        RenderPipeline resolved = ModelVAORenderer.resolveEntityPipeline(shader);
+        RenderPipeline pipeline = this.holes == null ? resolved : PlacedLayer.withRoom(resolved);
+        boolean holed = this.holes != null && Holes.areSupportedBy(pipeline);
         Matrix4f modelView = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose());
         /* Picking gives every vertex the index of its bone as UV2 */
         int[] pickingLight = stencilMap != null && stencilMap.increment ? this.drawn.picking() : null;
         float[] alphas = this.vertexAlphaActive && !this.solidAlpha ? this.drawnAlphas() : null;
-        RenderPearlModelMesh.MeshArrays arrays = this.drawn.arrays(alphas, pickingLight);
-        Draw draw = new Draw(shader, pipeline, modelView, arrays, materials, ModelVAORenderer.getTexture(), r, g, b, a, stencilMap == null ? light : 0, overlay);
+        RenderPearlModelMesh.MeshArrays whole = this.drawn.arrays(alphas, pickingLight);
+        RenderPearlModelMesh.MeshArrays arrays = holed ? whole.withSpots(this.drawn.spots(), Holes.areInLight(pipeline)) : whole;
+        Draw draw = new Draw(shader, pipeline, modelView, arrays, materials, ModelVAORenderer.getTexture(), r, g, b, a, stencilMap == null ? light : 0, overlay, holed);
 
         try (ShaderDrawScope scope = new ShaderDrawScope(pipeline, modelView))
         {
@@ -751,8 +575,20 @@ public class BOBJModelVAO
 
     private void drawTriangles(Draw draw, RenderPipeline pipeline, int first, int count)
     {
+        if (draw.holed)
+        {
+            this.holes.draw(pipeline, draw.overlay, first, count, (order) -> this.drawTriangles(draw, pipeline, first, count, order));
+
+            return;
+        }
+
+        this.drawTriangles(draw, pipeline, first, count, null);
+    }
+
+    private void drawTriangles(Draw draw, RenderPipeline pipeline, int first, int count, int[] order)
+    {
         RenderPearlModelMesh.drawTriangles(draw.arrays, this.drawn.retained(), this.drawn.version(), DefaultVertexFormat.ENTITY, pipeline, draw.modelView,
-            draw.r, draw.g, draw.b, draw.a, draw.light, draw.overlay, first, count, null);
+            draw.r, draw.g, draw.b, draw.a, draw.light, draw.overlay, first, count, order);
     }
 
     private boolean drawsBone(int bone)
@@ -761,7 +597,7 @@ public class BOBJModelVAO
     }
 
     /** What every run of bones of one draw shares. */
-    private record Draw(RenderPipeline shader, RenderPipeline pipeline, Matrix4f modelView, RenderPearlModelMesh.MeshArrays arrays, MaterialDrawSettings materials, int texture, float r, float g, float b, float a, int light, int overlay)
+    private record Draw(RenderPipeline shader, RenderPipeline pipeline, Matrix4f modelView, RenderPearlModelMesh.MeshArrays arrays, MaterialDrawSettings materials, int texture, float r, float g, float b, float a, int light, int overlay, boolean holed)
     {}
 
     /** What the bones that go in the same draw have in common; the name of the bone is the one of the first. */

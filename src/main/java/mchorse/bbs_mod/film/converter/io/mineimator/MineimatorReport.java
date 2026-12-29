@@ -1,7 +1,10 @@
 package mchorse.bbs_mod.film.converter.io.mineimator;
 
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorFeature;
+
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -21,19 +24,49 @@ public final class MineimatorReport
         /** An object that a parent skews, which is only approximate. */
         SKEWED,
         /** A sound that could not be converted: that needs FFmpeg. */
-        SOUND;
+        SOUND,
+        /** A value that this version does not know. */
+        UNKNOWN
     }
 
     private final Map<Reason, Set<String>> names = new EnumMap<>(Reason.class);
+    /** The names of the objects that use each thing this import does not take: none when it is the project itself. */
+    private final Map<MineimatorFeature, Set<String>> features = new EnumMap<>(MineimatorFeature.class);
 
     void add(Reason reason, String name)
     {
         this.names.computeIfAbsent(reason, (key) -> new LinkedHashSet<>()).add(name);
     }
 
+    void addFeature(MineimatorFeature feature, String name)
+    {
+        Set<String> names = this.features.computeIfAbsent(feature, (key) -> new LinkedHashSet<>());
+
+        if (name != null)
+        {
+            names.add(name);
+        }
+    }
+
+    /** The features of a group that were lost, with the names of the objects that use them. */
+    public Map<MineimatorFeature, List<String>> getFeatures(MineimatorFeature.Group group)
+    {
+        Map<MineimatorFeature, List<String>> lost = new LinkedHashMap<>();
+
+        this.features.forEach((feature, names) ->
+        {
+            if (feature.group == group)
+            {
+                lost.put(feature, new ArrayList<>(names));
+            }
+        });
+
+        return lost;
+    }
+
     public boolean isEmpty()
     {
-        return this.names.isEmpty();
+        return this.names.isEmpty() && this.features.isEmpty();
     }
 
     /** The names of what was lost for a reason, without repeating them. */

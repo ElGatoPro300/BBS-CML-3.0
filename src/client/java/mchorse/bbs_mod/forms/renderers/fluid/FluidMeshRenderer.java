@@ -3,6 +3,8 @@ package mchorse.bbs_mod.forms.renderers.fluid;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.Tesselator;
+import mchorse.bbs_mod.client.rendering.holes.HoleTextures;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.utils.fluid.FluidParameters;
 import mchorse.bbs_mod.forms.forms.utils.fluid.FluidSurface;
@@ -13,8 +15,10 @@ import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
-import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySheet;
+import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HoleOrder;
+import mchorse.bbs_mod.modifiers.geometry.mesh.SheetPicture;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -42,7 +46,7 @@ public final class FluidMeshRenderer
     private record Paint(PoseStack.Pose entry, float red, float green, float blue, float alpha, boolean plain, int overlay, int light)
     {
         /** @param rest where the surface looked before anything was done to it: its relief is not the one of what moves it */
-        private void write(BufferBuilder builder, Vector3f point, Vector3f normal, Vector3f rest, float u, float v)
+        private void write(BufferBuilder builder, Vector3f point, Vector3f normal, Vector3f rest, float u, float v, int overlay)
         {
             /* Preserve readable surface relief even when the native pass has no directional lights. */
             float shade = this.plain ? 1F : Math.max(0.3F, Math.min(1.5F, 0.82F + 0.18F * Math.abs(rest.y) + 1.1F * rest.x + 0.7F * rest.z));
@@ -51,7 +55,7 @@ public final class FluidMeshRenderer
             builder.addVertex(this.entry.pose(), point.x, point.y, point.z)
                 .setColor(Math.min(1F, this.red * shade), Math.min(1F, this.green * shade), Math.min(1F, this.blue * shade), this.alpha)
                 .setUv(u, v)
-                .setOverlay(this.overlay)
+                .setOverlay(overlay)
                 .setLight(this.light)
                 .setNormal(normal.x, normal.y, normal.z);
         }
@@ -60,25 +64,30 @@ public final class FluidMeshRenderer
     private FluidMeshRenderer()
     {}
 
-    private static void note(GeometrySheet moved, BoneDeform deform)
+    /** @return the one its blocks are of. The end of a smear can be the top of a wave. If not, the waves would only make another picture in each frame */
+    private static GeometrySheet holedSheet(FluidSurface surface, HoleOrder order)
     {
-        GeometryStream stream = FormUtilsClient.getProvider().getStream();
-
-        if (stream != null)
-        {
-            stream.note(FluidMeshRenderer.class, (surface) ->
-            {
-                DeformedMesh faces = moved.faces(true);
-
-                if (faces != null)
-                {
-                    surface.add(faces, deform.toRoot());
-                }
-            });
-        }
+        return order.isPlaced() ? surface.sheet() : surface.stillSheet();
     }
 
-    /** Says where the surface goes for a draw that comes later, for what is stuck to it. */
+    /** Says where the surface goes, for what is stuck to it. */
+    private static void note(FluidSurface surface, BoneDeform deform)
+    {
+        GeometrySheet sheet = surface.sheet();
+
+        FormUtilsClient.getProvider().getStream().note(FluidMeshRenderer.class, (all) ->
+        {
+            HoleOrder order = HoleOrder.of(deform);
+            GeometrySurface.Faces faces = sheet.faces(deform, order == null ? null : holedSheet(surface, order), false, false, true);
+
+            if (faces != null)
+            {
+                all.add(faces, deform.toRoot());
+            }
+        });
+    }
+
+    /** The same for a draw that comes later. */
     public static void trace(FluidSurface surface, PoseStack stack)
     {
         GeometryStream stream = FormUtilsClient.getProvider().getStream();
@@ -86,21 +95,22 @@ public final class FluidMeshRenderer
 
         if (deform != null)
         {
-            note(surface.sheet().moved(deform, false, false), deform);
+            note(surface, deform);
         }
     }
 
-    /** The surface as the geometry modifiers leave its points. */
-    private static void deformed(BufferBuilder builder, Paint paint, GeometrySheet rest, BoneDeform deform, boolean sphere)
+    /**
+     * The surface as the geometry modifiers leave its points.
+     *
+     * @param picture what is left out when it is drawn, or {@code null} for nothing
+     */
+    private static void deformed(BufferBuilder builder, Paint paint, GeometrySheet rest, BoneDeform deform, boolean sphere, SheetPicture picture)
     {
         Vector3f point = new Vector3f();
         Vector3f normal = new Vector3f();
         Vector3f before = new Vector3f();
 
-        GeometrySheet moved = rest.moved(deform, false, false);
-
-        note(moved, deform);
-        moved.write(WHOLE, 0F, 0F, 1F, (quad) ->
+        rest.shaped(deform).write(WHOLE, 0F, 0F, 1F, (quad) ->
         {
             for (int corner : sphere ? SPHERE : PLANE)
             {
@@ -109,7 +119,7 @@ public final class FluidMeshRenderer
                 rest.at(quad[at + 6], quad[at + 7], point, before);
                 point.set(quad[at], quad[at + 1], quad[at + 2]);
                 normal.set(quad[at + 3], quad[at + 4], quad[at + 5]);
-                paint.write(builder, point, normal, before, quad[at + 6], quad[at + 7]);
+                paint.write(builder, point, normal, before, quad[at + 6], quad[at + 7], picture == null ? paint.overlay() : picture.spot(quad[at + 6], quad[at + 7]));
             }
         });
     }
@@ -178,6 +188,9 @@ public final class FluidMeshRenderer
             GeometryStream stream = FormUtilsClient.getProvider().getStream();
             BoneDeform deform = stream == null ? null : stream.within(stack.last().pose());
 
+            HoleOrder order = deform != null && Holes.areSupportedBy(program) ? HoleOrder.of(deform) : null;
+            SheetPicture picture = order == null ? null : holedSheet(surface, order).picture(deform, false, false, stream.pictures());
+
             if (deform == null)
             {
                 Vector3f point = new Vector3f();
@@ -189,15 +202,23 @@ public final class FluidMeshRenderer
 
                     point.set(surface.positions()[i], surface.positions()[i + 1], surface.positions()[i + 2]);
                     normal.set(surface.normals()[i], surface.normals()[i + 1], surface.normals()[i + 2]);
-                    paint.write(builder, point, normal, normal, surface.uv()[vertex * 2], surface.uv()[vertex * 2 + 1]);
+                    paint.write(builder, point, normal, normal, surface.uv()[vertex * 2], surface.uv()[vertex * 2 + 1], overlay);
                 }
             }
             else
             {
-                deformed(builder, paint, surface.sheet(), deform, sphere);
+                note(surface, deform);
+                deformed(builder, paint, surface.sheet(), deform, sphere, picture);
             }
 
             MeshData built = builder.build();
+
+            Holes holes = built == null || picture == null ? null : new Holes(HoleTextures.of(picture.picture()), picture.amounts());
+
+            if (holes != null)
+            {
+                holes.begin(program, overlay);
+            }
 
             if (built != null)
             {
@@ -209,6 +230,11 @@ public final class FluidMeshRenderer
                 }
 
                 ImmediateDraw.draw(built, pipeline, !picking);
+            }
+
+            if (holes != null)
+            {
+                holes.finish();
             }
         }
     }

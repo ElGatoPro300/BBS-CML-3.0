@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.geometry.ShapedStack;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
+import mchorse.bbs_mod.rendering.soft.SoftRange;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 
 import org.joml.Matrix4f;
@@ -17,7 +18,9 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 
+import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
+import java.util.function.Supplier;
 
 /**
  * Soft queue entry point for forms that are one self-contained draw (a
@@ -148,6 +151,44 @@ public final class SoftFlatDraw
         boolean cull = GlState.isCullEnabled();
 
         soft.getPostComposite().submit(new SoftDrawSpec(SoftSortKey.of(0D, distanceSq.getAsDouble()), false, depthTest), replaying(textures, cull, draw));
+
+        return true;
+    }
+
+    /**
+     * Same as {@link #tryDefer} for a form that is long as it is seen: what is among its parts is drawn among them.
+     *
+     * @param color draws what is in a range, and leaves depth alone
+     * @param end   closes the form once all of it is drawn: its depth, for what is drawn later
+     */
+    public static boolean tryDeferSlices(float alpha, boolean ui, boolean picking, Supplier<SoftSlices> slices, Consumer<SoftRange> color, Runnable end)
+    {
+        SoftTransparency soft = BBSModClient.getSoftTransparency();
+
+        return soft.getGate().shouldDefer(alpha, ui, picking) && submit(soft.getQueue(), slices.get(), color, end);
+    }
+
+    /** The same with No shading, see {@link #tryDeferPostComposite}. */
+    public static boolean tryDeferSlicesPostComposite(float alpha, boolean flag, boolean ui, boolean picking, Supplier<SoftSlices> slices, Consumer<SoftRange> color, Runnable end)
+    {
+        SoftTransparency soft = BBSModClient.getSoftTransparency();
+
+        return soft.getGate().shouldDeferPostComposite(alpha, flag, ui, picking) && submit(soft.getPostComposite(), slices.get(), color, end);
+    }
+
+    private static boolean submit(SoftDrawQueue queue, SoftSlices slices, Consumer<SoftRange> color, Runnable end)
+    {
+        SoftTextureState textures = SoftTextureState.capture();
+        boolean cull = GlState.isCullEnabled();
+
+        for (int i = 0; i < slices.count(); i++)
+        {
+            int slice = i;
+
+            queue.submit(new SoftDrawSpec(slices.key(i), false), replaying(textures, cull, () -> color.accept(slices.range(slice))), slices, i);
+        }
+
+        queue.submit(new SoftDrawSpec(slices.end(), false), replaying(textures, cull, end));
 
         return true;
     }

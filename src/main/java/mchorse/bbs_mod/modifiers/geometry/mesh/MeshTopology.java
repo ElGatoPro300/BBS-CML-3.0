@@ -22,7 +22,7 @@ final class MeshTopology
     private static final float STILL_NORMAL = 5F / SAME_NORMAL;
     /** How far the fourth corner of a parallelogram may be, in blocks and in parts of the texture, and how far the two triangles of a face may be at the corners they share. */
     private static final float STRAIGHT = 1.0E-4F;
-    private static final int MAX_CUTS = 4;
+    private static final int MAX_CUTS = 8;
 
     /** Corners with the same key are moved as one. A shape key can take two of them apart, so where they are with it counts too. */
     private record Place(String bone, int x, int y, int z, int restX, int restY, int restZ)
@@ -217,6 +217,11 @@ final class MeshTopology
 
             this.faceEdges.add(edges);
         }
+    }
+
+    float[] rest()
+    {
+        return this.rest;
     }
 
     /**

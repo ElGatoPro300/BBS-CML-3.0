@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.mixin.client.sodium;
 
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
+import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.caffeinemc.mods.sodium.api.vertex.attributes.common.ColorAttribute;
@@ -18,7 +19,13 @@ public class ColorAttributeMixin
         if (RecolorVertexConsumer.getActiveColor() != null)
         {
             Colors.COLOR.set(color);
-            Colors.COLOR.mul(RecolorVertexConsumer.getActiveColor());
+            Color tint = RecolorVertexConsumer.getActiveColor();
+
+            /* Sodium packs its colors as ABGR: what was read as red is the blue, and the other way around */
+            Colors.COLOR.r *= tint.b;
+            Colors.COLOR.g *= tint.g;
+            Colors.COLOR.b *= tint.r;
+            Colors.COLOR.a *= tint.a;
 
             return Colors.COLOR.getARGBColor();
         }

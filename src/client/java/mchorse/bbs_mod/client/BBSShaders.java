@@ -72,6 +72,8 @@ public class BBSShaders
     public static final List<Runnable> LOADERS = new ArrayList<>();
 
     public static RenderPipeline modelPipeline;
+    public static RenderPipeline flatImagePipeline;
+    public static RenderPipeline flatColorPipeline;
     public static RenderPipeline modelCapturePipeline;
     public static RenderPipeline textModelPipeline;
     public static RenderPipeline textEmissionPipeline;
@@ -507,6 +509,27 @@ public class BBSShaders
             .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR).withPrimitiveTopology(PrimitiveTopology.QUADS)
             .build());
 
+        flatImagePipeline = BbsRenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
+            .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/flat_image"))
+            .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/flat_image"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/flat_image"))
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+            .withVertexBinding(0, DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL, true))
+            .build());
+
+        flatColorPipeline = BbsRenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
+            .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/flat_color"))
+            .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/flat_image"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/flat_image"))
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+            .withShaderDefine("BBS_FAINT")
+            .withVertexBinding(0, DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL, true))
+            .build());
+
         pickerParticlesPipeline = BbsRenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/picker_particles"))
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/picker_particles"))
@@ -776,6 +799,18 @@ public class BBSShaders
     public static RenderPipeline getPickerParticlesProgram()
     {
         return pickerParticlesPipeline;
+    }
+
+    /** An image with no light, as {@code position_tex_color} of the game, that can have the holes of a dissolve. */
+    public static RenderPipeline getFlatImage()
+    {
+        return flatImagePipeline;
+    }
+
+    /** The one of an image, but the faintest color is seen too. */
+    public static RenderPipeline getFlatColor()
+    {
+        return flatColorPipeline;
     }
 
     public static RenderPipeline getPickerModelsProgram()

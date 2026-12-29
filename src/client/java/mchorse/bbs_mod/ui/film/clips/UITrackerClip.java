@@ -114,7 +114,7 @@ public class UITrackerClip extends UIClip<TrackerClientClip>
             }
 
             this.editor.embedView(this.keyframes);
-            this.keyframes.view.resetView();
+            this.keyframes.view.openView();
             this.keyframes.view.getGraph().clearSelection();
         });
         this.edit.keys().register(Keys.FORMS_EDIT, () -> this.edit.clickItself());
@@ -463,7 +463,7 @@ public class UITrackerClip extends UIClip<TrackerClientClip>
         if (data.getString("embed").equals(EMBED_ID) && this.clip.useKeyframes.get())
         {
             this.editor.embedView(this.keyframes);
-            this.keyframes.view.resetView();
+            this.keyframes.view.openView();
         }
     }
 

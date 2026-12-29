@@ -2,6 +2,8 @@ package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
+import mchorse.bbs_mod.client.rendering.holes.PlacedLayer;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
@@ -24,29 +26,17 @@ public class ModelVAORenderer
     /** @param piece the limb piece to draw, or -1 for the entire mesh */
     public static void render(RenderPipeline shader, IModelVAO modelVAO, PoseStack stack, float r, float g, float b, float a, int light, int overlay, int piece)
     {
-        if (modelVAO == null)
+        draw(shader, modelVAO, stack, overlay, () ->
         {
-            return;
-        }
-
-        RenderPipeline pipeline = resolveEntityPipeline(shader);
-
-        VertexFormat format = DefaultVertexFormat.ENTITY;
-
-        try (ShaderDrawScope scope = new ShaderDrawScope(pipeline,
-            new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose())))
-        {
-            setupUniforms(stack);
-
             if (piece >= 0 && modelVAO instanceof ModelVAO limb)
             {
-                limb.render(format, r, g, b, a, light, overlay, piece);
+                limb.render(DefaultVertexFormat.ENTITY, r, g, b, a, light, overlay, piece);
             }
             else
             {
-                modelVAO.render(format, r, g, b, a, light, overlay);
+                modelVAO.render(DefaultVertexFormat.ENTITY, r, g, b, a, light, overlay);
             }
-        }
+        });
     }
 
     public static boolean isEntityPipeline(RenderPipeline pipeline)
@@ -92,40 +82,47 @@ public class ModelVAORenderer
     /** Draws a run of vertices of a limb (see {@link ModelVAO#renderRange}) with the same state as {@link #render}. */
     public static void renderRange(RenderPipeline shader, ModelVAO limb, PoseStack stack, float r, float g, float b, float a, int light, int overlay, int first, int count)
     {
-        if (limb == null)
-        {
-            return;
-        }
-
-        RenderPipeline pipeline = resolveEntityPipeline(shader);
-
-        VertexFormat format = DefaultVertexFormat.ENTITY;
-
-        try (ShaderDrawScope scope = new ShaderDrawScope(pipeline,
-            new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose())))
-        {
-            setupUniforms(stack);
-
-            limb.renderRange(format, r, g, b, a, light, overlay, first, count);
-        }
+        draw(shader, limb, stack, overlay, () -> limb.renderRange(DefaultVertexFormat.ENTITY, r, g, b, a, light, overlay, first, count));
     }
 
     /** Draws all the pieces of a limb in some order (see {@link ModelVAO#renderOrdered}) with the same state as {@link #render}. */
     public static void renderOrdered(RenderPipeline shader, ModelVAO limb, PoseStack stack, float r, float g, float b, float a, int light, int overlay, int[] order)
     {
-        if (limb == null)
+        draw(shader, limb, stack, overlay, () -> limb.renderOrdered(DefaultVertexFormat.ENTITY, r, g, b, a, light, overlay, order));
+    }
+
+    private static void draw(RenderPipeline shader, IModelVAO modelVAO, PoseStack stack, int overlay, Runnable arrays)
+    {
+        if (modelVAO == null)
         {
             return;
         }
 
-        RenderPipeline pipeline = resolveEntityPipeline(shader);
+        Holes holes = modelVAO instanceof ModelVAO limb ? limb.getHoles() : null;
+        RenderPipeline resolved = resolveEntityPipeline(shader);
+        RenderPipeline pipeline = holes == null ? resolved : PlacedLayer.withRoom(resolved);
 
-        try (ShaderDrawScope scope = new ShaderDrawScope(pipeline,
-            new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose())))
+        try (ShaderDrawScope scope = new ShaderDrawScope(pipeline, new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose())))
         {
             setupUniforms(stack);
 
-            limb.renderOrdered(DefaultVertexFormat.ENTITY, r, g, b, a, light, overlay, order);
+            if (holes != null)
+            {
+                holes.begin(pipeline, overlay);
+            }
+
+
+            try
+            {
+                arrays.run();
+            }
+            finally
+            {
+                if (holes != null)
+                {
+                    holes.finish();
+                }
+            }
         }
     }
 
