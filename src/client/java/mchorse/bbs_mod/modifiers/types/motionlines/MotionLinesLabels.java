@@ -43,7 +43,7 @@ final class MotionLinesLabels
             case "max_length" -> L10n.lang(MODIFIERS + "smear.max_length");
             case "seed" -> L10n.lang(EFFECTS + "seed");
             case "width" -> L10n.lang(MODIFIERS + "transition_texture.wave_width");
-            case "length_random", "taper", "spread", "gap",
+            case "length_random", "taper", "spread_x", "spread_y", "spread_z", "gap",
                 "start_color_r", "start_color_g", "start_color_b", "start_color_a", "end_color_r", "end_color_g", "end_color_b", "end_color_a" -> own(id);
             default -> null;
         };

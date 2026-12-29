@@ -26,7 +26,7 @@ public final class MotionLinesVariables
     /** How the lines are; how they look at the motion and their seed are the same for all. */
     private static boolean isOfLimb(String id)
     {
-        return id.startsWith("start_color_") || id.startsWith("end_color_") || List.of("count", "length", "max_length", "length_random", "width", "taper", "spread", "gap").contains(id);
+        return id.startsWith("start_color_") || id.startsWith("end_color_") || id.startsWith("spread_") || List.of("count", "length", "max_length", "length_random", "width", "taper", "gap").contains(id);
     }
 
     private MotionLinesVariables()
@@ -43,7 +43,9 @@ public final class MotionLinesVariables
         variables.add(number("seed", defaults.seed.get(), "bbs.ui.camera.panels.effects.seed"));
         variables.add(number("width", defaults.width.get(), MODIFIERS + "transition_texture.wave_width"));
         variables.add(number("taper", defaults.taper.get(), PREFIX + "taper"));
-        variables.add(number("spread", defaults.spread.get(), PREFIX + "spread"));
+        variables.add(spread("x", defaults.spreadX.get()));
+        variables.add(spread("y", defaults.spreadY.get()));
+        variables.add(spread("z", defaults.spreadZ.get()));
         variables.add(number("gap", defaults.gap.get(), PREFIX + "gap"));
 
         for (String channel : new String[] {"r", "g", "b", "a"})
@@ -62,6 +64,11 @@ public final class MotionLinesVariables
     private static ExposedVariable number(String id, float value, String name)
     {
         return ExposedVariable.instance(id, ValueType.FLOAT, value, name, TIP + id);
+    }
+
+    private static ExposedVariable spread(String axis, float value)
+    {
+        return ExposedVariable.instance("spread_" + axis, ValueType.FLOAT, value, PREFIX + "spread_" + axis, TIP + "spread");
     }
 
     private static ExposedVariable color(String id, String channel, float value)

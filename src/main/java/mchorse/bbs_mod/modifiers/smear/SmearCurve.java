@@ -258,9 +258,21 @@ public final class SmearCurve implements MeshDeform
             return cuts;
         }
 
-        float finer = stuck ? Math.min(this.noise.size(), WIDE) / STUCK : this.noise.size();
+        float finer = stuck ? Math.min(this.noise.least(), WIDE) / STUCK : this.noise.along(atRest(edge, bone));
 
         return Math.max(cuts, GeometryGrain.parts(edge.length(), Math.max(finer, this.grain)));
+    }
+
+    /** @return where an edge goes on the limb with nothing done to it */
+    private static Vector3f atRest(GeometryEdge edge, BoneDeform bone)
+    {
+        Vector3f from = bone.toRoot().transformPosition(edge.a(), new Vector3f());
+        Vector3f to = bone.toRoot().transformPosition(edge.b(), new Vector3f());
+
+        bone.rest(from, null);
+        bone.rest(to, null);
+
+        return to.sub(from);
     }
 
     @Override

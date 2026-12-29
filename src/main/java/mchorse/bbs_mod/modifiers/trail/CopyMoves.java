@@ -12,6 +12,8 @@ import mchorse.bbs_mod.modifiers.motion.MotionMoves;
 import mchorse.bbs_mod.modifiers.motion.MotionSettings;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 
+import org.joml.Vector3d;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -22,9 +24,10 @@ import java.util.Set;
 
 /**
  * Leaves in each copy only the limbs and the body parts that moved since the moment it shows, for the generators that ask for it ({@link CopyGenerator#moves}). What stood still would be drawn right
- * where the form is. A copy of a copy is told from the one it is of. Zero-UI.
+ * where the form is. A limb is there whole or not at all: how fast it went tells how far the copy is ({@link #fastest}), and not its opacity.
+ * A copy of a copy is told from the one it is of. Zero-UI.
  */
-public final class CopyMoves
+public final class CopyMoves implements CopyPace
 {
     /**
      * A form of the tree that is copied.
@@ -44,7 +47,7 @@ public final class CopyMoves
         private final boolean bodyParts;
         /** Whether its copies are of the whole form, which changes its size around its origin. */
         private final boolean whole;
-        private final double lastSize;
+        private final Vector3d lastSize;
         private final Map<Form, Place> places = new IdentityHashMap<>();
         /** By form, and by the time the copies are told from. */
         private final Map<Form, Map<Double, MotionMoves>> moves = new IdentityHashMap<>();
@@ -55,7 +58,7 @@ public final class CopyMoves
             this.settings = settings;
             this.bodyParts = generator.copiesBodyParts(context, maps, tick);
             this.whole = generator.scope(context, maps, tick) != ModifierScope.LIMB;
-            this.lastSize = this.whole ? generator.lastSize(source.ordered(), context, maps, tick) : 1D;
+            this.lastSize = this.whole ? generator.lastSize(source.ordered(), context, maps, tick) : new Vector3d(1D);
             this.collect(source.form(), "", null, "", this.whole ? null : CopyReach.outermost(source.form(), generator.limbs(context, maps, tick).keySet(), bones));
         }
 
@@ -98,11 +101,34 @@ public final class CopyMoves
         private float between(Form form, String bone, double from, double to)
         {
             Place place = this.places.get(form);
-            MotionMoves moves = this.moves.computeIfAbsent(form, (key) -> new HashMap<>()).computeIfAbsent(to, (time) -> this.movesOf(form, place, time));
+            MotionMoves moves = this.movesAt(form, place, to);
             String known = moves.knows(bone) ? bone : bones.of(form).getOrDefault(bone, PieceReach.FORM);
             float own = moves.since(known, to - from);
 
             return own >= 1F || place.hold() == null ? own : Math.max(own, this.between(place.hold(), place.bone(), from, to));
+        }
+
+        /** @return the same for the fastest of what is copied */
+        private float fastest(double from, double to)
+        {
+            float fastest = 0F;
+
+            for (Map.Entry<Form, Place> entry : this.places.entrySet())
+            {
+                CopyReach.Shown shown = reach == null ? null : reach.of(entry.getKey());
+
+                if (reach == null ? entry.getValue().hold() == null || this.bodyParts : shown != null && !shown.isHidden())
+                {
+                    fastest = Math.max(fastest, this.movesAt(entry.getKey(), entry.getValue(), to).fastest(to - from));
+                }
+            }
+
+            return fastest;
+        }
+
+        private MotionMoves movesAt(Form form, Place place, double to)
+        {
+            return this.moves.computeIfAbsent(form, (key) -> new HashMap<>()).computeIfAbsent(to, (time) -> this.movesOf(form, place, time));
         }
 
         private MotionMoves movesOf(Form form, Place place, double time)
@@ -166,6 +192,20 @@ public final class CopyMoves
         this.window = window;
     }
 
+    @Override
+    public float fastest(CopyGenerator generator, double from, double to)
+    {
+        for (Watch watch : this.watches)
+        {
+            if (watch.generator == generator)
+            {
+                return watch.fastest(from, to);
+            }
+        }
+
+        return 1F;
+    }
+
     /**
      * @param lead the time the copies start from
      * @return the copy with only what moved
@@ -173,7 +213,7 @@ public final class CopyMoves
     public Seen see(CopyInstance instance, double lead)
     {
         Map<Watch, double[]> times = new HashMap<>();
-        double size = 1D;
+        Vector3d size = new Vector3d(1D);
 
         for (Watch watch : this.watches)
         {
@@ -182,7 +222,7 @@ public final class CopyMoves
             if (copy != null && copy.getIndex() > 0)
             {
                 times.put(watch, new double[] {copy.copyTime(lead), copy.getParent().copyTime(lead)});
-                size *= 1D + (watch.lastSize - 1D) * copy.getT();
+                size.mul(new Vector3d(1D).lerp(watch.lastSize, copy.getT()));
             }
         }
 
@@ -193,21 +233,22 @@ public final class CopyMoves
 
         CopyReach moved = CopyReach.moved(this.root, this.source.form(), this.reach, this.bones, (form, bone) ->
         {
-            float weight = 1F;
-
             for (Map.Entry<Watch, double[]> entry : times.entrySet())
             {
-                weight *= weight <= 0F ? 0F : entry.getKey().between(form, bone, entry.getValue()[0], entry.getValue()[1]);
+                if (!(entry.getKey().between(form, bone, entry.getValue()[0], entry.getValue()[1]) > 0F))
+                {
+                    return 0F;
+                }
             }
 
-            return weight;
+            return 1F;
         });
 
-        return new Seen(moved == this.reach || moved.isEmpty() || size == 1D || !(size > 0D) ? instance : this.resized(instance, moved, size), moved);
+        return new Seen(moved == this.reach || moved.isEmpty() || size.equals(1D, 1D, 1D) || !(size.x > 0D && size.y > 0D && size.z > 0D) ? instance : this.resized(instance, moved, size), moved);
     }
 
     /** The size of a copy is around the origin of the form, and a limb that is alone would come off its joint: it changes around that. */
-    private CopyInstance resized(CopyInstance instance, CopyReach moved, double size)
+    private CopyInstance resized(CopyInstance instance, CopyReach moved, Vector3d size)
     {
         Set<String> limbs = new HashSet<>();
 
@@ -219,7 +260,7 @@ public final class CopyMoves
             return instance;
         }
 
-        return instance.withScale(1D / size).withLimbs(CopyLimbDeltas.compose(instance.limbs(), CopyLimbDeltas.scaled(CopyReach.outermost(this.source.form(), limbs, this.bones), size)));
+        return instance.withScale(new Vector3d(1D).div(size)).withLimbs(CopyLimbDeltas.compose(instance.limbs(), CopyLimbDeltas.scaled(CopyReach.outermost(this.source.form(), limbs, this.bones), size)));
     }
 
     private void collectShown(Form form, String prefix, CopyReach moved, Set<String> out)

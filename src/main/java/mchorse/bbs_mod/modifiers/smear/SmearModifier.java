@@ -16,6 +16,7 @@ import mchorse.bbs_mod.modifiers.motion.MotionEntry;
 import mchorse.bbs_mod.modifiers.motion.MotionFrame;
 import mchorse.bbs_mod.modifiers.motion.MotionModifier;
 import mchorse.bbs_mod.modifiers.motion.MotionSettings;
+import mchorse.bbs_mod.modifiers.motion.MotionTolerance;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.runtime.ModifierGate;
 import mchorse.bbs_mod.modifiers.runtime.ModifierTimeline;
@@ -23,6 +24,7 @@ import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 import mchorse.bbs_mod.modifiers.trail.CopyEnvironment;
 import mchorse.bbs_mod.modifiers.trail.CopyGenerator;
 import mchorse.bbs_mod.modifiers.trail.CopyNesting;
+import mchorse.bbs_mod.modifiers.trail.CopyPace;
 import mchorse.bbs_mod.modifiers.trail.CopyReach;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueString;
@@ -31,6 +33,7 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
 
+import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import java.util.List;
@@ -68,7 +71,9 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
     public final ValueFloat entryTime = new ValueFloat("entry_time", 0F, 0F, MAX_ENTRY);
     /** Curved: how much shorter some parts of its end are, and how wide they are in texels. */
     public final ValueFloat noise = new ValueFloat("noise", 0F, 0F, 1F);
-    public final ValueFloat noiseScale = new ValueFloat("noise_scale", 2F, MIN_NOISE_SCALE, 256F);
+    public final ValueFloat noiseScaleX = new ValueFloat("noise_scale_x", 2F, MIN_NOISE_SCALE, 256F);
+    public final ValueFloat noiseScaleY = new ValueFloat("noise_scale_y", 2F, MIN_NOISE_SCALE, 256F);
+    public final ValueFloat noiseScaleZ = new ValueFloat("noise_scale_z", 2F, MIN_NOISE_SCALE, 256F);
     /** How much is gone at the end of it, how far from the leading side that starts, and the side of the blocks in texels. */
     public final ValueFloat dissolve = new ValueFloat("dissolve", 0F, 0F, 1F);
     public final ValueFloat dissolveStart = new ValueFloat("dissolve_start", 0F, 0F, 1F);
@@ -79,19 +84,30 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
 
     /** How many copies it leaves behind; with none the rest of them does nothing. Not keyed (an integer channel). */
     public final ValueInt copies = new ValueInt("copies", 0, 0, 1000);
-    /** Ticks from one copy to the next. */
-    public final ValueFloat copyDelay = new ValueFloat("copy_delay", 1F, 0F, 10000F);
+    /** How far behind the end of the smear of the form the last copy is, in time windows; under 1 that end comes closer too, and at 0 all of them are on the form. The ones before are spread evenly from the form to it, so more of them are closer together and not further behind. */
+    public final ValueFloat copyReach = new ValueFloat("copy_reach", 1F, 0F, 100F);
     /** The opacity and the size of the last copy; the ones before go from the form to it. */
     public final ValueFloat copyOpacity = new ValueFloat("copy_opacity", 0.1F, 0F, 1F);
-    public final ValueFloat copyScale = new ValueFloat("copy_scale", 1F, 0F, 100F);
+    public final ValueFloat copyScaleX = new ValueFloat("copy_scale_x", 1F, 0F, 100F);
+    public final ValueFloat copyScaleY = new ValueFloat("copy_scale_y", 1F, 0F, 100F);
+    public final ValueFloat copyScaleZ = new ValueFloat("copy_scale_z", 1F, 0F, 100F);
     /** How much of the last copy is gone, all over it; the ones before go from nothing to it. In the blocks of {@link #dissolve}. */
     public final ValueFloat copyDissolve = new ValueFloat("copy_dissolve", 0F, 0F, 1F);
     /** Blocks one copy gets apart from the next at most, by how far their limbs go; 0 is no limit. */
     public final ValueFloat copyMaxSeparation = new ValueFloat("copy_max_separation", 0F, 0F, 100000F);
     /** The limbs that leave copies, or none for the ones that smear. Stored, not keyed. */
     public final ValueStringKeys copyLimbs = new ValueStringKeys("copy_limbs");
-    /** Whether a copy is only seen once its limbs have moved away from it, and whether they have the round shadow of the game (the one of a shader pack is always cast). Stored, not keyed. */
+    /** Whether a copy is only seen once its limbs have moved away from it. Stored, not keyed. */
     public final ValueBoolean copyHideStill = new ValueBoolean("copy_hide_still", true);
+    /** Whether the copies have a tolerance of their own for that, and not the one of the smear. Stored, not keyed; the next one too. */
+    public final ValueBoolean copyOwnTolerance = new ValueBoolean("copy_own_tolerance", false);
+    public final ValueString copyToleranceBy = new ValueString("copy_tolerance_by", MotionTolerance.By.SPEED.id);
+    /** The same as the ones of the smear, for its copies. */
+    public final ValueFloat copyMinSpeed = new ValueFloat("copy_min_speed", 0.3F, 0F, 100F);
+    public final ValueFloat copySpeedFade = new ValueFloat("copy_speed_fade", 0.2F, 0F, 100F);
+    public final ValueFloat copyMinTurn = new ValueFloat("copy_min_turn", 10F, 0F, 360F);
+    public final ValueFloat copyTurnFade = new ValueFloat("copy_turn_fade", 10F, 0F, 360F);
+    /** Whether they have the round shadow of the game (the one of a shader pack is always cast). Stored, not keyed. */
     public final ValueBoolean copyShadows = new ValueBoolean("copy_shadows", false);
 
     public SmearModifier()
@@ -105,20 +121,30 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
         this.add(this.squash);
         this.add(this.entryTime);
         this.add(this.noise);
-        this.add(this.noiseScale);
+        this.add(this.noiseScaleX);
+        this.add(this.noiseScaleY);
+        this.add(this.noiseScaleZ);
         this.add(this.dissolve);
         this.add(this.dissolveStart);
         this.add(this.blockSize);
         this.add(this.seed);
         this.add(this.stickBodyParts);
         this.add(this.copies);
-        this.add(this.copyDelay);
+        this.add(this.copyReach);
         this.add(this.copyOpacity);
-        this.add(this.copyScale);
+        this.add(this.copyScaleX);
+        this.add(this.copyScaleY);
+        this.add(this.copyScaleZ);
         this.add(this.copyDissolve);
         this.add(this.copyMaxSeparation);
         this.add(this.copyLimbs);
         this.add(this.copyHideStill);
+        this.add(this.copyOwnTolerance);
+        this.add(this.copyToleranceBy);
+        this.add(this.copyMinSpeed);
+        this.add(this.copySpeedFade);
+        this.add(this.copyMinTurn);
+        this.add(this.copyTurnFade);
         this.add(this.copyShadows);
     }
 
@@ -246,9 +272,15 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
 
         return !(noise > 0F) ? SmearNoise.NONE : new SmearNoise(
             Math.min(1F, noise),
-            Math.max(MIN_NOISE_SCALE, this.keyedFloat(env, "noise_scale", this.noiseScale.get())) / 16F,
+            new Vector3f(this.noiseSize(env, this.noiseScaleX), this.noiseSize(env, this.noiseScaleY), this.noiseSize(env, this.noiseScaleZ)),
             this.pattern(env)
         );
+    }
+
+    /** @return in blocks */
+    private float noiseSize(ModifierEnv env, ValueFloat texels)
+    {
+        return Math.max(MIN_NOISE_SCALE, this.value(env, null, texels)) / 16F;
     }
 
     private SmearDissolve dissolve(ModifierEnv env, String limb)
@@ -328,23 +360,39 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
         return this.copies.get() > 0 && this.measuresLimbs(maps);
     }
 
-    /** Off the ones that stand still, by the same tolerance the smear has. */
+    /** Whether what the copies show is told by a tolerance of their own. */
+    public boolean usesCopyTolerance()
+    {
+        return this.copyOwnTolerance.get() && this.copyHideStill.get() && !this.manual.get();
+    }
+
+    /** Off the ones that stand still, by the same tolerance the smear has or by one of their own. */
     @Override
     public MotionSettings moves(List<Modifier> ordered, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
-        return this.copyHideStill.get() && !this.manual.get() && !this.isMuted() ? this.motion(this.copiesEnv(ordered, context, maps, tick)) : null;
+        if (!this.copyHideStill.get() || this.manual.get() || this.isMuted())
+        {
+            return null;
+        }
+
+        ModifierEnv env = this.copiesEnv(ordered, context, maps, tick);
+        MotionSettings motion = this.motion(env);
+
+        return this.copyOwnTolerance.get()
+            ? motion.withTolerance(this.tolerance(env, this.copyToleranceBy, this.copyMinSpeed, this.copySpeedFade, this.copyMinTurn, this.copyTurnFade))
+            : motion;
     }
 
     @Override
-    public double lastSize(List<Modifier> ordered, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    public Vector3d lastSize(List<Modifier> ordered, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
         return this.sizeAt(this.copiesEnv(ordered, context, maps, tick));
     }
 
-    /** @return the size of the last copy */
-    private float sizeAt(ModifierEnv env)
+    /** @return the size of the last copy on each axis */
+    private Vector3d sizeAt(ModifierEnv env)
     {
-        return Math.max(0F, this.keyedFloat(env, "copy_scale", this.copyScale.get()));
+        return new Vector3d(this.positive(env, null, this.copyScaleX), this.positive(env, null, this.copyScaleY), this.positive(env, null, this.copyScaleZ));
     }
 
     @Override
@@ -366,6 +414,25 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
         int stored = this.copies.get();
 
         return overrides != null && overrides.has(id, "copies") ? (int) Math.round(overrides.apply(id, "copies", ExposedVariable.ValueType.INT, stored)) : stored;
+    }
+
+    /**
+     * The copies are spread evenly from the form to the last one, which is past the end of the smear of the form. They cannot start at that end: in a fast turn the smear stops long before
+     * the whole way, and there would be a hole.
+     *
+     * @return ticks from the form to the first copy, and from one copy to the next
+     */
+    private float copyDelay(ModifierEnv env, int copies, float window)
+    {
+        float reach = this.positive(env, null, this.copyReach);
+
+        return (reach + this.smearBehind(env) * Math.min(1F, reach)) * window / Math.max(1, copies);
+    }
+
+    /** @return how much of its whole way the smear of the form takes behind it. One that is longer than that is only longer for a while, and the last copy does not wait for it */
+    private float smearBehind(ModifierEnv env)
+    {
+        return this.part(env, null, this.amount) * (1F - this.part(env, null, this.lead));
     }
 
     /** @return how strong all the copies are, 0 to 1: they come in with the smear when it is switched on */
@@ -391,16 +458,26 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
         return this.copiesAt(maps) > 0 && this.copiesStrength(this.copiesEnv(ordered, context, maps, tick)) > 0F;
     }
 
+    private SmearCopyPlan.Pace paceOf(CopyEnvironment environment)
+    {
+        CopyPace pace = environment == null ? null : environment.pace();
+
+        return pace == null ? null : (from, to) -> pace.fastest(this, from, to);
+    }
+
     @Override
     public CopyNesting.Level level(
         List<Modifier> ordered, ModifierKeyframeContext context, ModifierKeyframeMaps maps, double firstTick, float tick, boolean allowDistance, CopyEnvironment environment
     )
     {
         ModifierEnv env = this.copiesEnv(ordered, context, maps, tick);
-        Vector3f way = this.motion(env).manual();
+        MotionSettings motion = this.motion(env);
+        Vector3f way = motion.manual();
+        int copies = Math.max(0, this.copiesAt(maps));
         SmearCopyPlan plan = new SmearCopyPlan(
-            Math.max(0, this.copiesAt(maps)),
-            Math.max(0F, this.keyedFloat(env, "copy_delay", this.copyDelay.get())),
+            copies,
+            this.copyDelay(env, copies, motion.reach()),
+            1F + this.smearBehind(env),
             this.keyedFloat(env, "copy_opacity", this.copyOpacity.get()),
             this.sizeAt(env),
             this.copiesStrength(env),
@@ -417,7 +494,7 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
         }
 
         return way == null
-            ? plan.inTime(this.instanceId.get(), firstTick, limbs, environment == null || environment.axes() == null ? null : environment.axes().travel(this))
+            ? plan.inTime(this.instanceId.get(), firstTick, limbs, environment == null || environment.axes() == null ? null : environment.axes().travel(this), this.paceOf(environment))
             : plan.byHand(this.instanceId.get(), way, this.manualWorld.get(), environment == null ? null : environment.form(), limbs);
     }
 }
