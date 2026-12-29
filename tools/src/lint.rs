@@ -272,7 +272,7 @@ fn check_node(
                             file: rel.to_string(),
                             line: start_line,
                             message: format!(
-                                "Hardcoded literal in IKey.raw(\"{inner}\") — use UIKeys / IKey.lang"
+                                "Hardcoded literal in IKey.raw(\"{inner}\") — use UIKeys / L10n.lang"
                             ),
                         });
                     }

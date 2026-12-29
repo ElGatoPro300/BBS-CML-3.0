@@ -21,6 +21,10 @@ use crate::classpath::{
 
 enum CheckKind {
     Remap(&'static str),
+    /// Like Remap, with the client classes too
+    RemapClient(&'static str),
+    /// Like Remap, with options for the JVM
+    RemapJvm(&'static str, &'static [&'static str]),
     Fixture(&'static str),
     ColorEffects,
     SharedLibrary,
@@ -47,7 +51,13 @@ const CHECKS: &[(&str, CheckKind)] = &[
     ("insert_if_changed", CheckKind::Remap("tools/checks/InsertIfChangedCheck.java")),
     ("keyframe_economy", CheckKind::Remap("tools/checks/KeyframeEconomyCheck.java")),
     ("mineimator_import", CheckKind::Fixture("MineimatorImportCheck")),
-    ("modifier_capability", CheckKind::Remap("tools/checks/ModifierCapabilityCheck.java")),
+    (
+        "modifier_capability",
+        CheckKind::RemapJvm(
+            "tools/checks/ModifierCapabilityCheck.java",
+            &["-Dbbs.debug.modifierProfile=true"],
+        ),
+    ),
     ("modifier_folders", CheckKind::Remap("tools/checks/ModifierFoldersCheck.java")),
     ("modifier_preset", CheckKind::Remap("tools/checks/ModifierPresetCheck.java")),
     ("modifier_type_contract", CheckKind::Remap("tools/checks/ModifierTypeContractCheck.java")),
@@ -59,7 +69,7 @@ const CHECKS: &[(&str, CheckKind)] = &[
     ("overlay_pose", CheckKind::Remap("tools/checks/OverlayPoseCheck.java")),
     ("particle_emission", CheckKind::Remap("tools/checks/ParticleEmissionCheck.java")),
     ("recording_takes", CheckKind::Remap("tools/checks/RecordingTakesCheck.java")),
-    ("render_layers", CheckKind::Remap("tools/checks/RenderLayersCheck.java")),
+    ("render_layers", CheckKind::RemapClient("tools/checks/RenderLayersCheck.java")),
     ("ropes", CheckKind::Remap("tools/checks/RopeCheck.java")),
     ("rule_time", CheckKind::Remap("tools/checks/RuleTimeCheck.java")),
     ("shared_library", CheckKind::SharedLibrary),
@@ -67,6 +77,32 @@ const CHECKS: &[(&str, CheckKind)] = &[
     ("variables_resolver", CheckKind::Remap("tools/checks/VariablesResolverCheck.java")),
     ("world_export", CheckKind::Fixture("WorldExportCheck")),
 ];
+
+impl CheckKind {
+    /// The arguments of java for the checks that run on the remapped classpath
+    fn remap_args(&self, root: &Path) -> Result<Option<String>> {
+        let (java_rel, client, jvm): (&str, bool, &[&str]) = match self {
+            CheckKind::Remap(java_rel) => (java_rel, false, &[]),
+            CheckKind::RemapClient(java_rel) => (java_rel, true, &[]),
+            CheckKind::RemapJvm(java_rel, jvm) => (java_rel, false, jvm),
+            _ => return Ok(None),
+        };
+
+        let mut classpath = vec![normalize_slashes(&root.join("build/classes/java/main"))];
+        if client {
+            classpath.push(normalize_slashes(&root.join("build/classes/java/client")));
+        }
+        classpath.extend(remap_classpath_entries(root)?.iter().map(|e| normalize_slashes(e)));
+
+        let mut args = String::new();
+        for option in jvm {
+            args.push_str(option);
+            args.push('\n');
+        }
+        args.push_str(&format!("-cp\n\"{}\"\n\"{java_rel}\"\n", classpath.join(PATH_SEP)));
+        Ok(Some(args))
+    }
+}
 
 pub fn run(
     root: &Path,
@@ -100,8 +136,14 @@ pub fn run(
         bail!("Unknown check '{raw_name}'. Run `bbs-tools check --list` to see all checks.");
     };
 
+    if let Some(args) = kind.remap_args(root)? {
+        return run_remap_check(root, normalized, &args);
+    }
+
     match kind {
-        CheckKind::Remap(java_rel) => run_remap_check(root, normalized, java_rel),
+        CheckKind::Remap(..) | CheckKind::RemapClient(..) | CheckKind::RemapJvm(..) => {
+            unreachable!("run with its remapped classpath above")
+        }
         CheckKind::Fixture(fixture) => run_fixture(root, fixture, client, game_dir),
         CheckKind::ColorEffects => run_color_effects(root, gpu),
         CheckKind::SharedLibrary => run_shared_library(root),
@@ -166,30 +208,25 @@ fn run_all(root: &Path, jobs: usize) -> Result<u8> {
 
 fn run_check_captured(root: &Path, name: &str, kind: &CheckKind) -> Result<(bool, String)> {
     let java = find_java_bin("java");
+    if let Some(args) = kind.remap_args(root)? {
+        let dir = TempBuilder::new().prefix(&format!("bbs-{name}-")).tempdir()?;
+        let args_file = dir.path().join("java.args");
+        fs::write(&args_file, args)?;
+        let out = Command::new(&java)
+            .arg(format!("@{}", args_file.display()))
+            .current_dir(root)
+            .output()?;
+        let combined = format!(
+            "{}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        return Ok((out.status.success(), combined));
+    }
+
     match kind {
-        CheckKind::Remap(java_rel) => {
-            let entries = remap_classpath_entries(root)?;
-            let mut cp_parts = Vec::with_capacity(entries.len() + 1);
-            cp_parts.push(normalize_slashes(&root.join("build/classes/java/main")));
-            for e in entries {
-                cp_parts.push(normalize_slashes(&e));
-            }
-            let dir = TempBuilder::new().prefix(&format!("bbs-{name}-")).tempdir()?;
-            let args_file = dir.path().join("java.args");
-            fs::write(
-                &args_file,
-                format!("-cp\n\"{}\"\n\"{java_rel}\"\n", cp_parts.join(PATH_SEP)),
-            )?;
-            let out = Command::new(&java)
-                .arg(format!("@{}", args_file.display()))
-                .current_dir(root)
-                .output()?;
-            let combined = format!(
-                "{}{}",
-                String::from_utf8_lossy(&out.stdout),
-                String::from_utf8_lossy(&out.stderr)
-            );
-            Ok((out.status.success(), combined))
+        CheckKind::Remap(..) | CheckKind::RemapClient(..) | CheckKind::RemapJvm(..) => {
+            unreachable!("run with its remapped classpath above")
         }
         CheckKind::Fixture(fixture) => {
             let source = root.join("tools/checks").join(format!("{fixture}.java"));
@@ -292,21 +329,13 @@ fn run_check_captured(root: &Path, name: &str, kind: &CheckKind) -> Result<(bool
     }
 }
 
-fn run_remap_check(root: &Path, name: &str, java_rel: &str) -> Result<u8> {
+fn run_remap_check(root: &Path, name: &str, args: &str) -> Result<u8> {
     let java = find_java_bin("java");
-    let entries = remap_classpath_entries(root)?;
-    let mut cp_parts = Vec::with_capacity(entries.len() + 1);
-    cp_parts.push(normalize_slashes(&root.join("build/classes/java/main")));
-    for e in entries {
-        cp_parts.push(normalize_slashes(&e));
-    }
-
     let dir = TempBuilder::new()
         .prefix(&format!("bbs-{name}-"))
         .tempdir()?;
     let args_file = dir.path().join("java.args");
-    let args_text = format!("-cp\n\"{}\"\n\"{java_rel}\"\n", cp_parts.join(PATH_SEP));
-    fs::write(&args_file, args_text)?;
+    fs::write(&args_file, args)?;
 
     let status = Command::new(&java)
         .arg(format!("@{}", args_file.display()))

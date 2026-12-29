@@ -54,7 +54,7 @@ enum Commands {
         /// Check key parity across all language files against en_us.json
         #[arg(long)]
         parity: bool,
-        /// Audit placeholders (%s, %d, {0}) and cross-check Java IKey.lang() keys
+        /// Audit placeholders (%s, %d, {0}) and cross-check Java L10n.lang() keys
         #[arg(long)]
         audit: bool,
         /// Print status for all scanned files
