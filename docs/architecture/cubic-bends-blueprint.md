@@ -302,17 +302,18 @@ Known limits: the IK does not count a bend inside its chain (section 13), except
   already says about a bone still wins.
 - On a curve the normals of the faces turn with their rings. Taken from the bent triangles, as a corner does, a twist gave the two
   triangles of each slice different light, which showed as stripes.
-- `BendCorner`: both halves stay straight and are cut along the plane between them, as the corner of a frame. Points slide along
-  the limb to that plane, so the faces stay flat and the base and the outer layer of a skin do not cross at the inner side.
-- The texture only changes at the corner: cut on the inner side, stretched over a quarter of `size` on the outer one.
-- On the inner side the UV of a cut point moves along with it (`BendDeformer.getCut`), inside the UV of its own face, so the pixels
-  are cut by the plane and not squeezed against it. A bent limb therefore has its own UV, which `BendMesh.deform` fills.
-- Past 90 degrees the outer corner goes back in, down to the thickness of the limb at 180, by the same curve as the one of Mine-imator,
-  and only the last pixel of the outer side reaches it (`BendCorner.getOuter`). More closed than about 120 the halves go
-  into each other, and their sides can flicker where they cross.
+- `BendCorner` (changed on request, 2026-12-29, to match Mine-imator in the texture too): both halves stay straight until half a pixel
+  before the joint. There they go straight to a section in the middle, turned by half of the fold and up to 1.4 times as wide at 90
+  degrees. Past 90 it goes back in, down to the thickness of the limb at 180.
+- The halves go into each other on the inner side. The one that moves is 0.5 % bigger, so its faces win where both are at the same
+  place. The base and the outer layer of a skin can cross a little there, as in Mine-imator.
+- The UV never change: only the last half pixel of the texture of each half is stretched, on the outer side. Before, both halves were cut
+  along the plane between them and the UV slid along, which spread the pixels of the side like a fan.
+- A sharp joint is cut at 3 places, and at 8 more if it can twist (`BendMesh.getPlanes`).
 - A twist around the limb is still spread over `size`. Without it a sharp joint does not use the size, and its field is disabled.
 - The points at one position no longer move as one piece: `BendDeformer.getMatrix` is then only the turn of a half, for normals
   and attachments. Armor, outline and the other readers get the corner through the same deformer.
 
-Checked outside the game: flat halves and a square corner at 90 degrees, no gap across the joint from -180 to 180 with and
-without a twist, armor on the limb, and the smooth style against the old import. In game, repeat the first item of section 18.
+Checked outside the game against the mesh of Mine-imator, arms and legs from 0 to 165 degrees and 6 views: over 99 % of the outline and over
+98 % of the pixels of the skin are the same (before, down to 82 %). Also no gap across the joint from -180 to 180 with and without a
+twist, and armor on the limb. In game, repeat the first item of section 18.
