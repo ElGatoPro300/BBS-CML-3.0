@@ -88,7 +88,7 @@ final class UISmearPatternRows
         return this.grid;
     }
 
-    /** The ones that only do something with no automatic stagger. */
+    /** They go after the switch of the automatic one. */
     List<UIElement> stagger()
     {
         return this.stagger;

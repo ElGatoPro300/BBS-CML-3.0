@@ -3568,7 +3568,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_speed_fade": "Nüsxələrin tam məsafəsində olması üçün minimumdan nə qədər sürətli getməli olduğu, tik başına blokla. Arada onlar formaya daha yaxın olur. Bu, onların qeyri-şəffaflığını dəyişmir.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_turn_fade": "Nüsxələrin tam məsafəsində olması üçün minimumdan nə qədər sürətli fırlanmalı olduğu, tik başına dərəcə ilə. Arada onlar formaya daha yaxın olur. Bu, onların qeyri-şəffaflığını dəyişmir.",
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve": "Yaxmanın ucunun nə qədərinin bütöv piksellərlə yox olduğu: 0 hamısını saxlayır, 1 ən ucda heç nə saxlamır.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_auto_stagger": "Açıq: sıralar öz-özünə sürüşür, naxış nə qədər uzadılıbsa, bir o qədər çox, belə ki, xətlərin hamısı eyni yerdə bitmir. Bağlı: hər oxun canlandırıla bilən öz sürüşməsi var.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_auto_stagger": "Açıq: sıralar öz-özünə sürüşür, naxış nə qədər uzadılıbsa, bir o qədər çox, belə ki, xətlərin hamısı eyni yerdə bitmir. Naxış sıralarının sürüşməsinə əlavə olunur. Bağlı: yalnız o nəzərə alınır.",
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_pattern": "Yox olan piksellərin naxışını burada və nüsxələrdə yerdəyişdirir, fırladır və ya uzadır: uzadılanda hərəkət xətlərinə bənzəyir. Piksellər bütöv qalır. Oxlar hər ətrafın öz oxlarıdır.",
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_position": "Naxışın ətrafın hər oxu üzrə yeri, tekstura pikselləri ilə. Naxışın sürüşməsi üçün onu canlandırın.",
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_rotation": "Naxışın ətrafın hər oxu ətrafında nə qədər fırlandığı, dərəcə ilə.",

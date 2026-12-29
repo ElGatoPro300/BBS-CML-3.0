@@ -3568,7 +3568,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_speed_fade": "Kopyaların tam uzaklığında olması için en düşük değerden ne kadar hızlı gitmesi gerektiği, tick başına blok. Arada forma daha yakın olurlar. Opaklıklarını değiştirmez.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_turn_fade": "Kopyaların tam uzaklığında olması için en düşük değerden ne kadar hızlı dönmesi gerektiği, tick başına derece. Arada forma daha yakın olurlar. Opaklıklarını değiştirmez.",
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve": "Leke ucunun ne kadarının bütün pikseller hâlinde kaybolduğu: 0 hepsini bırakır, 1 en uçta hiçbir şey bırakmaz.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_auto_stagger": "Açık: sıralar kendiliğinden kayar, desen uzadıkça daha çok; böylece çizgilerin hepsi aynı yerde bitmez. Kapalı: her eksenin canlandırılabilen kendi kaydırması vardır.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_auto_stagger": "Açık: sıralar kendiliğinden kayar, desen uzadıkça daha çok; böylece çizgilerin hepsi aynı yerde bitmez. Desen kaydırmasına eklenir. Kapalı: yalnızca o geçerlidir.",
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_pattern": "Kaybolan piksellerin desenini burada ve kopyalarda taşır, döndürür veya uzatır: uzatıldığında hareket çizgileri gibi görünür. Pikseller bütün kalır. Eksenler her uzvun kendi eksenleridir.",
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_position": "Desenin uzvun her eksenindeki yeri, doku pikseli cinsinden. Desenin kayması için bunu canlandırın.",
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_rotation": "Desenin uzvun her ekseni etrafında ne kadar döndürüldüğü, derece cinsinden.",

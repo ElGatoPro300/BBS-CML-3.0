@@ -188,7 +188,7 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         this.blockSize = this.number("block_size", (smear) -> smear.blockSize).limit(1D, SmearModifier.MAX_BLOCK_SIZE);
         this.seed = this.number("seed", (smear) -> smear.seed).limit(0D, SmearModifier.MAX_SEED).integer();
         this.pattern = new UISmearPatternRows((param, tip) -> this.number(param, (smear) -> (ValueFloat) smear.get(param), tip));
-        this.autoStagger = this.stored(SmearLabels.own("dissolve_auto_stagger"), (smear) -> smear.dissolveAutoStagger, this::syncRows);
+        this.autoStagger = this.stored(SmearLabels.own("dissolve_auto_stagger"), (smear) -> smear.dissolveAutoStagger, () -> {});
         this.autoStagger.tooltip(SmearLabels.tip("dissolve_auto_stagger"), Direction.BOTTOM);
 
         this.mountLayout();
@@ -383,16 +383,6 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         return row == this.noCopyDissolve ? noMesh : !(inTime && this.smear.manual.get());
     }
 
-    private boolean showsRaggedRow(UIElement row, boolean curved, boolean noMesh)
-    {
-        if (this.pattern.stagger().contains(row))
-        {
-            return this.smear != null && !this.smear.dissolveAutoStagger.get();
-        }
-
-        return row == this.noDissolve ? noMesh : curved || !this.curvedRows.contains(row);
-    }
-
     @Override
     protected void syncTypeRows()
     {
@@ -416,7 +406,7 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
 
         boolean changed = this.modeRows.layout(this.shapeSection, this.shapeRows, (row) -> curved && noMesh || row != this.onlySimple);
 
-        changed |= this.modeRows.layout(this.raggedSection, this.raggedRows, (row) -> this.showsRaggedRow(row, curved, noMesh));
+        changed |= this.modeRows.layout(this.raggedSection, this.raggedRows, (row) -> (curved || !this.curvedRows.contains(row)) && (noMesh || row != this.noDissolve));
         changed |= this.modeRows.layout(this.copiesSection, this.copiesRows, (row) -> this.showsCopiesRow(row, noMesh));
 
         if (changed)

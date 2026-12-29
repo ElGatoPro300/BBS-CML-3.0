@@ -97,7 +97,7 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
     public final ValueFloat dissolveScaleX = new ValueFloat("dissolve_scale_x", 1F, MIN_PATTERN_SCALE, MAX_PATTERN_SCALE);
     public final ValueFloat dissolveScaleY = new ValueFloat("dissolve_scale_y", 1F, MIN_PATTERN_SCALE, MAX_PATTERN_SCALE);
     public final ValueFloat dissolveScaleZ = new ValueFloat("dissolve_scale_z", 1F, MIN_PATTERN_SCALE, MAX_PATTERN_SCALE);
-    /** Whether its rows slide by how stretched it is, and not by the next three. Stored, not keyed. */
+    /** Whether its rows slide by how stretched it is, besides the next three. Stored, not keyed. */
     public final ValueBoolean dissolveAutoStagger = new ValueBoolean("dissolve_auto_stagger", true);
     /** How far its rows slide along each axis, each one its own way: 1 is as long as what is stretched, and a negative one goes the other way. */
     public final ValueFloat dissolveStaggerX = pattern("stagger_x");
@@ -338,7 +338,8 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
             this.axes(env, this.dissolvePositionX, this.dissolvePositionY, this.dissolvePositionZ),
             this.axes(env, this.dissolveRotationX, this.dissolveRotationY, this.dissolveRotationZ),
             this.axes(env, this.dissolveScaleX, this.dissolveScaleY, this.dissolveScaleZ),
-            this.dissolveAutoStagger.get() ? null : this.axes(env, this.dissolveStaggerX, this.dissolveStaggerY, this.dissolveStaggerZ)
+            this.axes(env, this.dissolveStaggerX, this.dissolveStaggerY, this.dissolveStaggerZ),
+            this.dissolveAutoStagger.get()
         ));
     }
 

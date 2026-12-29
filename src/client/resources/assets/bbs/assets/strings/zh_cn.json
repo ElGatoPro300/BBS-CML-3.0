@@ -3568,7 +3568,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_speed_fade": "副本达到完整距离所需的速度比最小值快多少，单位为方块/刻。介于两者之间时，副本离形态更近。不会改变副本的不透明度。",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_turn_fade": "副本达到完整距离所需的转速比最小值快多少，单位为度/刻。介于两者之间时，副本离形态更近。不会改变副本的不透明度。",
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve": "涂抹末端以整像素消失的程度：0 全部保留，1 在最末端什么也不留。",
-    "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_auto_stagger": "开启：各行自动错开，图案拉伸得越多，错开越多，使线条不会都在同一位置结束。关闭：每个轴都有各自的错位值，可以制作动画。",
+    "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_auto_stagger": "开启：各行自动错开，图案拉伸得越多，错开越多，使线条不会都在同一位置结束。此值会与图案错位相加。关闭：仅图案错位生效。",
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_pattern": "移动、旋转或拉伸消失像素的图案，对此处和副本都有效：拉伸后看起来像运动线条。像素保持完整。轴为各肢体自身的轴。",
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_position": "图案在肢体每个轴上的位置，以纹理像素为单位。为其制作动画可使图案滑动。",
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_rotation": "图案绕肢体每个轴旋转的角度，以度为单位。",

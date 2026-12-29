@@ -3568,7 +3568,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_speed_fade": "O ile szybciej od minimum musi się poruszać, by kopie były w pełnej odległości, w blokach na tick. Pomiędzy są bliżej formy. Nie zmienia to ich krycia.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_turn_fade": "O ile szybciej od minimum musi się obracać, by kopie były w pełnej odległości, w stopniach na tick. Pomiędzy są bliżej formy. Nie zmienia to ich krycia.",
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve": "Jaka część końca smugi znika, całymi pikselami: 0 zostawia całość, 1 nie zostawia nic na samym końcu.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_auto_stagger": "Włączone: rzędy przesuwają się same, tym bardziej, im mocniej rozciągnięty jest wzór, aby linie nie kończyły się w tym samym miejscu. Wyłączone: każda oś ma własne przesunięcie, które można animować.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_auto_stagger": "Włączone: rzędy przesuwają się same, tym bardziej, im mocniej rozciągnięty jest wzór, aby linie nie kończyły się w tym samym miejscu. Dodaje się do przesunięcia rzędów wzoru. Wyłączone: liczy się tylko tamto.",
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_pattern": "Przesuwa, obraca lub rozciąga wzór znikających pikseli, tutaj i w kopiach: rozciągnięty wygląda jak linie ruchu. Piksele pozostają całe. Osie są osiami każdej kończyny.",
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_position": "Położenie wzoru na każdej osi kończyny, w pikselach tekstury. Animuj je, aby wzór się przesuwał.",
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_rotation": "Obrót wzoru wokół każdej osi kończyny, w stopniach.",

@@ -3568,7 +3568,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_speed_fade": "복사본이 전체 거리까지 떨어지려면 최솟값보다 얼마나 더 빨라야 하는지입니다(틱당 블록). 그 사이에서는 폼에 더 가깝습니다. 불투명도는 바뀌지 않습니다.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_turn_fade": "복사본이 전체 거리까지 떨어지려면 최솟값보다 얼마나 더 빨리 회전해야 하는지입니다(틱당 도). 그 사이에서는 폼에 더 가깝습니다. 불투명도는 바뀌지 않습니다.",
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve": "스미어 끝이 픽셀 단위로 사라지는 정도입니다: 0이면 모두 남고, 1이면 맨 끝에는 아무것도 남지 않습니다.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_auto_stagger": "켜기: 패턴을 많이 늘릴수록 줄이 저절로 더 많이 어긋나서 선이 모두 같은 곳에서 끝나지 않습니다. 끄기: 축마다 애니메이션할 수 있는 별도의 어긋남 값을 가집니다.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_auto_stagger": "켜기: 패턴을 많이 늘릴수록 줄이 저절로 더 많이 어긋나서 선이 모두 같은 곳에서 끝나지 않습니다. 이 값은 패턴 줄 어긋남에 더해집니다. 끄기: 패턴 줄 어긋남만 적용됩니다.",
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_pattern": "사라지는 픽셀의 패턴을 이곳과 복사본에서 이동, 회전하거나 늘립니다. 늘리면 움직임을 나타내는 선처럼 보입니다. 픽셀은 온전하게 유지됩니다. 축은 각 부위의 축을 따릅니다.",
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_position": "부위의 각 축에서 패턴이 놓이는 위치이며, 텍스처 픽셀 단위입니다. 애니메이션을 적용하면 패턴이 미끄러지듯 움직입니다.",
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_rotation": "부위의 각 축을 중심으로 패턴을 회전하는 각도이며, 도 단위입니다.",

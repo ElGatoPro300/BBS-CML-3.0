@@ -2892,7 +2892,7 @@ The holes of the dissolve were always spots alike. The user wants to move, turn 
 - **`SmearPattern`** takes the middle of each block to its place on the noise. The blocks are the ones of before: each one looks at a single place and is there or gone as a whole, so no pixel is cut and no shader changes. `SmearDissolve` has one, and it is part of the key of the picture.
 - **Values**, on the axes of each limb: `dissolve_position_*` in texels, `dissolve_rotation_*` in degrees, `dissolve_scale_*` in blocks, and `dissolve_stagger_*`. All of them can be keyed. They are one for the end of the smear and for *Copy dissolve*, and not by limb.
 - **The stagger** slides each row its own way, or all the lines would end at the same places, as bricks. One axis goes after another (X, Y, Z), so what slid along one is not broken by the next. 1 is up to one cell.
-- `dissolve_auto_stagger` (stored, not keyed, on by default) gives each axis `1 - 1 / scale`. It does not go by the longest axis: the pattern jumped when another one was.
+- `dissolve_auto_stagger` (stored, not keyed, on by default) adds `1 - 1 / scale` to the stagger of each axis, so the lines can be keyed to run and are never bricks to start with. It does not go by the longest axis: the pattern jumped when another one was.
 - **How deep a block is does not count**, as before, so a skin and the clothes over it lose the same blocks. For that, the position along the axis a face looks at does nothing on that face.
 
 **Limits**
@@ -2905,16 +2905,16 @@ The holes of the dissolve were always spots alike. The user wants to move, turn 
 
 ### DP2. The panel and the tracks, as they are in the code
 
-- **`UISmearPatternRows`** has the rows, at the end of *Ragged ends*: a grid with the icons of a transform (position, rotation, scale), and the stagger, which is only there with *Automatic stagger* off. With Space held while dragging, the three axes of the scale or of the stagger change.
+- **`UISmearPatternRows`** has the rows, at the end of *Ragged ends*: a grid with the icons of a transform (position, rotation, scale), and the stagger, under the switch of the automatic one. With Space held while dragging, the three axes of the scale or of the stagger change.
 - **`SmearModifier#PATTERN_PARAMS`** is the only list of the 12 values: the panel, the names, the variables and the track group go by it.
-- The tracks are in a group of their own, *Dissolve pattern*. The three of the stagger go away while it is automatic, but their keyframes are kept.
+- The tracks are in a group of their own, *Dissolve pattern*. At first the stagger was hidden, and did nothing, while it was automatic; the user asked for the two to add up.
 - All of them are exposed to the rules. 21 texts in each of the 22 languages. No native speaker has reviewed them.
 
-**Checked outside of the game:** the tracks there are with the automatic stagger (9) and without it (12), the same keys in all the languages, and the 28 checks of the project that need nothing of the game. The panel was only compiled.
+**Checked outside of the game:** the 12 tracks are there with the automatic stagger and without it, the two staggers add up, the same keys in all the languages, and the 28 checks of the project that need nothing of the game. The panel was only compiled.
 
 **To see in the game**
 
-- [ ] The grid in the panel, its icons and tips, and the rows of the stagger with the toggle on and off.
+- [ ] The grid in the panel, its icons and tips, and the stagger with the toggle on and off.
 - [ ] The group of tracks, and a keyframe of each row from the panel.
 - [ ] The same with another language.
 

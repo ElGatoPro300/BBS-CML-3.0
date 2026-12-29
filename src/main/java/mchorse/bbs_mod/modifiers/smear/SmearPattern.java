@@ -34,15 +34,16 @@ record SmearPattern(Vector3f position, Matrix3f turn, Vector3f scale, Vector3f s
 
     /**
      * @param rotation in degrees, as the one of a transform
-     * @param stagger  {@code null} to have each axis slide by how stretched it is: nothing with no stretch, and almost a cell with a lot of it. It never goes by which axis is the longest, as the
-     *                 pattern would jump when another one is
+     * @param stagger  how far the rows slide along each axis, in cells
+     * @param auto     whether each axis slides by how stretched it is too: nothing with no stretch, and almost a cell with a lot of it. It never goes by which axis is the longest, as the pattern
+     *                 would jump when another one is
      */
-    static SmearPattern of(Vector3f position, Vector3f rotation, Vector3f scale, Vector3f stagger)
+    static SmearPattern of(Vector3f position, Vector3f rotation, Vector3f scale, Vector3f stagger, boolean auto)
     {
         Vector3f size = new Vector3f(clamp(scale.x), clamp(scale.y), clamp(scale.z));
         Matrix3f turn = new Matrix3f().rotationZYX(MathUtils.toRad(rotation.z), MathUtils.toRad(rotation.y), MathUtils.toRad(rotation.x)).transpose();
 
-        return new SmearPattern(position, turn, size, stagger == null ? new Vector3f(slide(size.x), slide(size.y), slide(size.z)) : stagger);
+        return new SmearPattern(position, turn, size, auto ? new Vector3f(slide(size.x), slide(size.y), slide(size.z)).add(stagger) : stagger);
     }
 
     private static float clamp(float scale)

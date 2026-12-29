@@ -3568,7 +3568,7 @@
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_speed_fade": "Cần nhanh hơn mức tối thiểu bao nhiêu để các bản sao ở đủ khoảng cách, tính bằng khối mỗi tick. Ở khoảng giữa chúng gần form hơn. Độ mờ đục của chúng không đổi.",
     "bbs.ui.forms.editors.modifiers.smear.tip.copy_turn_fade": "Cần xoay nhanh hơn mức tối thiểu bao nhiêu để các bản sao ở đủ khoảng cách, tính bằng độ mỗi tick. Ở khoảng giữa chúng gần form hơn. Độ mờ đục của chúng không đổi.",
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve": "Bao nhiêu phần đầu vệt nhòe biến mất, theo từng điểm ảnh nguyên: 0 giữ lại tất cả, 1 không để lại gì ở tận cùng.",
-    "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_auto_stagger": "Bật: các hàng tự lệch nhau, họa tiết càng kéo giãn thì càng lệch nhiều, để các đường không kết thúc ở cùng một chỗ. Tắt: mỗi trục có độ lệch riêng, có thể tạo hoạt ảnh.",
+    "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_auto_stagger": "Bật: các hàng tự lệch nhau, họa tiết càng kéo giãn thì càng lệch nhiều, để các đường không kết thúc ở cùng một chỗ. Giá trị này được cộng vào độ lệch hàng của họa tiết. Tắt: chỉ độ lệch đó có tác dụng.",
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_pattern": "Di chuyển, xoay hoặc kéo giãn họa tiết của các điểm ảnh biến mất, ở đây và ở các bản sao: khi kéo giãn, nó trông như các vệt chuyển động. Các điểm ảnh vẫn nguyên vẹn. Các trục là trục của từng chi.",
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_position": "Vị trí của họa tiết trên mỗi trục của chi, tính bằng pixel của kết cấu. Tạo hoạt ảnh cho giá trị này để họa tiết trượt đi.",
     "bbs.ui.forms.editors.modifiers.smear.tip.dissolve_rotation": "Họa tiết được xoay bao nhiêu quanh mỗi trục của chi, tính bằng độ.",

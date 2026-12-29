@@ -83,7 +83,8 @@ A teleport or a cut makes no smear, and neither does the way before a sharp chan
 | **Pixel block** | The side of what goes away, in pixels of the texture. |
 | **Seed** | Another pattern. Key it to make it flicker. |
 | **Dissolve pattern** | Moves, rotates and stretches the pattern of what goes away, on the axes of each limb. The *Dissolve* of the copies has it too. |
-| **Automatic stagger** | On, the lines of a stretched pattern do not all end at the same place. Off, there is a **stagger** for each axis, which can be keyed. |
+| **Automatic stagger** | On, the lines of a stretched pattern do not all end at the same place. It adds up with the next one; off, only that one counts. |
+| **Pattern stagger** (X, Y, Z) | How far each row slides along each axis, each one its own way. It can be keyed. |
 
 **Lines and not spots:** with 8 in the X of the scale, the holes are 8 pixels long in X. On a limb X is the one of its bone, so turn the pattern, or stretch another axis, until the lines go along the motion. The faces a line points at only show its end. Key the position to make the lines run together, or the stagger from 0 to 10 for each one to go at its own speed. The pixels stay whole: a turned line has steps.
 
