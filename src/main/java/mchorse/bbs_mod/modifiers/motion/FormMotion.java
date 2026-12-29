@@ -7,6 +7,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeSet;
 import java.util.function.DoubleUnaryOperator;
 
 /**
@@ -39,6 +40,8 @@ public final class FormMotion implements MotionSource
             this.pose = pose;
         }
     }
+
+    private static final double SAME = 1.0E-4D;
 
     private final double now;
     private final double first;
@@ -93,6 +96,12 @@ public final class FormMotion implements MotionSource
     @Override
     public List<MotionSample> samples(float window)
     {
+        return this.samples(window, false);
+    }
+
+    /** @param ticks whether the whole ticks are looked at too, for who has to know when it stopped */
+    public List<MotionSample> samples(float window, boolean ticks)
+    {
         MotionTrack actor = this.track(this.actorHold, window);
         List<Reach> reaches = new ArrayList<>();
         double span = actor.span();
@@ -116,9 +125,8 @@ public final class FormMotion implements MotionSource
         List<MotionSample> samples = new ArrayList<>();
         int steps = MotionTrack.steps(span);
 
-        for (int step = 0; step <= steps; step++)
+        for (double fraction : this.fractions(span, steps, ticks))
         {
-            double fraction = steps == 0 ? 0D : (double) step / steps;
             MotionSample sample = this.sample((float) (span * fraction), fraction, actor, reaches, apart);
 
             /* The past ends there */
@@ -131,6 +139,30 @@ public final class FormMotion implements MotionSource
         }
 
         return samples.isEmpty() ? STILL.samples(window) : samples;
+    }
+
+    /** Where along the span it is looked at, from the present back. */
+    private Collection<Double> fractions(double span, int steps, boolean ticks)
+    {
+        TreeSet<Double> fractions = new TreeSet<>(List.of(0D));
+
+        for (int step = 1; step <= steps; step++)
+        {
+            fractions.add((double) step / steps);
+        }
+
+        for (double tick : ticks && steps > 0 ? MotionTrack.ticks(this.now - span, this.now) : List.<Double>of())
+        {
+            double fraction = (this.now - tick) / span;
+
+            /* Two that are the same one but for the rounding have no time between them */
+            if (fraction - fractions.floor(fraction) > SAME && fractions.ceiling(fraction) - fraction > SAME)
+            {
+                fractions.add(fraction);
+            }
+        }
+
+        return fractions;
     }
 
     private MotionTrack track(DoubleUnaryOperator hold, double window)

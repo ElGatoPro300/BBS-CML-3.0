@@ -2,7 +2,9 @@ package mchorse.bbs_mod.modifiers.motion;
 
 import mchorse.bbs_mod.modifiers.trail.IStateBlend;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.function.DoubleUnaryOperator;
 
 /**
@@ -66,6 +68,22 @@ public final class MotionTrack
         }
 
         return new MotionTrack(true, times, ages, last);
+    }
+
+    /**
+     * The whole ticks between two moments. What a film moves goes straight on from one to the next, so it is on them that it stops or turns at once: what is known only around them would have it go on
+     * for a while. None when they are so far apart that it is not looked at in such detail.
+     */
+    public static List<Double> ticks(double from, double to)
+    {
+        List<Double> ticks = new ArrayList<>();
+
+        for (double tick = Math.floor(from) + 1D; to - from <= MAX_MOMENTS && tick < to; tick++)
+        {
+            ticks.add(tick);
+        }
+
+        return ticks;
     }
 
     /** How many steps a path of some ticks is looked at in. */

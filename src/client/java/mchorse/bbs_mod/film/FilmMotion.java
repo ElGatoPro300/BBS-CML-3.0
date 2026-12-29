@@ -24,6 +24,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -154,6 +155,8 @@ final class FilmMotion
 
         MotionBakes.edited(this.form, TrailFilmAxes.revision(this.context.replay), this.now);
 
+        this.passTicks();
+
         TreeSet<Double> missing = new TreeSet<>();
         MotionScene scene = this.scene;
 
@@ -172,9 +175,7 @@ final class FilmMotion
         /* The present tells whether they can be trusted */
         missing.add((double) this.now);
 
-        /* The other actor is read where it is now, so what was worked out with it is not good for the next frame */
-        boolean anchored = this.form.anchor.get().replay != Anchor.NO_ATTACHMENT || this.form.anchor.get().previous != null;
-        Collection<Double> unknown = MotionBakes.missing(this.form, missing, this.now, anchored);
+        Collection<Double> unknown = MotionBakes.missing(this.form, missing, this.now, this.isAnchored());
 
         if (!unknown.isEmpty())
         {
@@ -185,6 +186,28 @@ final class FilmMotion
         {
             this.scene = this.scene.withPast(0D, false);
             this.copies.replaceAll((time, copy) -> copy.withPast(0D, false));
+        }
+    }
+
+    /** The other actor is read where it is now, so what is worked out with it is not good for another moment. */
+    private boolean isAnchored()
+    {
+        return this.form.anchor.get().replay != Anchor.NO_ATTACHMENT || this.form.anchor.get().previous != null;
+    }
+
+    /** While the film goes on, the ticks between the last frame and this one are worked out and go with what was drawn: once in a tick. */
+    private void passTicks()
+    {
+        List<Double> ticks = this.isAnchored() ? List.of() : MotionBakes.passed(this.form, this.now);
+
+        if (!ticks.isEmpty())
+        {
+            List<Double> moments = new ArrayList<>(ticks);
+
+            /* The present tells whether they can be trusted */
+            moments.add((double) this.now);
+            this.evaluate(moments);
+            MotionBakes.join(this.form, ticks, this.now, this.place);
         }
     }
 

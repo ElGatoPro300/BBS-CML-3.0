@@ -4,6 +4,8 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
+import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.forms.utils.FormBone;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.modifiers.ModifierFrameTables;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
@@ -39,6 +41,8 @@ public final class MotionBakes
 {
     /** Blocks: how far the present that was worked out may be from the one that is drawn. */
     private static final double AGREES = 0.5D;
+    /** Ticks: with more than this from one frame to the next what was drawn is not enough, and all of the past is worked out. */
+    private static final double PASSED = 1D;
 
     private MotionBakes()
     {}
@@ -182,6 +186,11 @@ public final class MotionBakes
             windows.forEach((each) -> motion.collect(each, bones, moments));
         });
 
+        if (scene.film())
+        {
+            moments.addAll(MotionTrack.ticks(moments.first(), moments.last()));
+        }
+
         return moments;
     }
 
@@ -265,9 +274,11 @@ public final class MotionBakes
 
         for (double moment : moments)
         {
-            boolean[] known = {moment != now || present};
+            /* What is around a whole tick does not tell it: it may have stopped there */
+            boolean whole = moment == Math.rint(moment);
+            boolean[] known = {(moment != now || present) && (!whole || bake.actor.hasEvaluated(moment))};
 
-            walk(root, (form, each) -> known[0] = known[0] && each.places.isEvaluated(moment));
+            walk(root, (form, each) -> known[0] = known[0] && (whole ? each.places.hasEvaluated(moment) : each.places.isEvaluated(moment)));
 
             if (!known[0] || !bake.actor.isEvaluated(moment))
             {
@@ -276,6 +287,44 @@ public final class MotionBakes
         }
 
         return missing;
+    }
+
+    /**
+     * The whole ticks that went by since the last frame. What was drawn before and after one says that something that stopped there went on for a while, or stopped before, by where the frames fell: its
+     * copies were another ones each time it was played.
+     *
+     * @return none when the film stands still, jumped, or nothing was drawn
+     */
+    public static List<Double> passed(Form root, double now)
+    {
+        MotionBake bake = bake(root);
+        double last = bake == null ? Double.NaN : bake.actor.lastDrawn();
+
+        return now > last && now - last <= PASSED ? MotionTrack.ticks(last, now) : List.of();
+    }
+
+    /** What was worked out for some moments since the last frame, the present among them, goes with what was drawn when it can be trusted ({@link #agrees}). */
+    public static void join(Form root, Collection<Double> moments, double now, ActorPlace place)
+    {
+        MotionBake bake = bake(root);
+
+        if (bake == null || !agrees(root, now, place))
+        {
+            return;
+        }
+
+        bake.evaluatedAt = now;
+
+        for (double moment : moments)
+        {
+            walk(root, (form, each) -> each.join(moment, !isSimulated(form)));
+        }
+    }
+
+    /** Whether the bones of a form are moved by the physics, which cannot be worked out for a moment. */
+    private static boolean isSimulated(Form form)
+    {
+        return form instanceof ModelForm model && model.bones.getAll().stream().anyMatch((value) -> value instanceof FormBone bone && bone.hasPhysicsChain());
     }
 
     /** Whether the present that was worked out is where the actor is drawn: it is not when something else moves it (a player that controls it). */
@@ -366,7 +415,7 @@ public final class MotionBakes
 
         bones.forEach((form, limbs) ->
         {
-            TrailAxis travel = TrailLimbTravel.of(motion(form, known).samples(window), limbs, frame, known.now() + clock, cutDistance);
+            TrailAxis travel = TrailLimbTravel.of(motion(form, known).samples(window, known.film()), limbs, frame, known.now() + clock, cutDistance);
 
             if (travel != null)
             {

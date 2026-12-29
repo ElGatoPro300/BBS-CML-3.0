@@ -176,7 +176,7 @@ In this order:
 **In the code (SF2).** Whoever draws an actor asks `MotionBakes.window`, opens the draw with `begin` and closes it with `end`. In between the renderers record (`FormRenderer.motion`) and `MotionBakes.source(form)` answers. A draw that nobody opened (the picking, a thumbnail, the
 inventory) sees a form that is still, which is what D-SF10 asks for. `FilmMotion` opens the ones of a film and `LiveMotion` the rest.
 
-- **The two pasts are never mixed.** The physics cannot be evaluated, so from one to the other a ponytail would seem to jump. After a jump the present is evaluated as well, until what was drawn reaches back far enough.
+- **The two pasts are not mixed**, but for the whole ticks (section 65). The physics cannot be evaluated, so from one to the other a ponytail would seem to jump. After a jump the present is evaluated as well, until what was drawn reaches back far enough.
 - **The film is not played from tick 0**, which was the main risk of this phase. The animators read their time as their tick plus a fraction, and a fraction under 0 is a moment before. The only thing lost is a change of action inside the window.
 - **The evaluation goes through the Step and the groups** (`applyProperties`, `movementTime`), so a jump gives what playing does.
 - **It is not used when something else moves the actor** (a player that controls it): the present it gives has to be where the actor is drawn.
@@ -2922,3 +2922,40 @@ The holes of the dissolve were always spots alike. The user wants to move, turn 
 - [ ] The stagger keyed from 0 to 10, and the rotation of a stretched pattern.
 - [ ] Copies that dissolve, with clothes and armor, and a structure. With a shader pack too.
 - [ ] A film of before with a dissolve looks the same.
+
+## 65. The copies were not the same each time after a sharp stop ✅ (2026-12-29)
+
+**Seen by the user:** after going back in the timeline, a form that stops at once had no copies at times with a *Time window* of 0.2 to 0.4, and with 1 they flickered before they went away. Each time it was played they did it in another way.
+
+**Two causes**, tried with a dash that stops, its frames falling at 300 different moments:
+
+- **After a jump (the past is worked out) they went away too soon.** How far back a copy is goes by the fastest moment it saw, which is looked at in steps of a quarter of a tick. The step where it stops is slower than it went, and the copies came back to the form by that. With a window of 0.2 at 60 frames in a second, 48 % of the stops showed none.
+- **Playing (the past is what was drawn) they were still there when they were already on the form**, for about a frame. What was between the last frame before the stop and the first one after it was blended, so the stop was somewhere else each time, and the copies are planned before the frame is drawn, with the last one as their present.
+
+**How it is now**
+
+- `MotionMoves#fastest` counts one step more, the one with all the speed. *Which* limbs a copy shows does not change.
+- **The whole ticks are exact.** What a film moves goes straight from one tick to the next, so it stops on them. When a frame goes past one, the film is evaluated there, once in a tick, and that moment goes with what was drawn (`FilmMotion#passTicks`, `MotionRecord#join`). When the past is worked out, the ticks are among its moments (`MotionBakes#moments`). The way of the limbs looks at them too.
+- The bones of a model with physics are not joined, as the physics cannot be worked out: they go on as they were. Neither is an actor anchored to another one, or one that a player controls.
+
+| Frames with copies after the stop, 60 per second | There should be | Before, after a jump | Before, playing | Now, both |
+|---|---|---|---|---|
+| Window 0.2 | 1.20 | 0.52 | 1.20 | 1.19 |
+| Window 0.4 | 2.40 | 1.92 | 2.40 | 2.39 |
+| Window 1 | 6.00 | 5.65 | 5.53 | 5.97 |
+
+Before, playing, there were from 0.4 to 1.4 copies on the form in each stop; now none.
+
+**Limits**
+
+- **A very short window lasts very little.** With 0.2 and a *Reach* of 1 the last copy is 0.4 ticks behind: 20 thousandths of a second, one or two frames at 60, and none in 40 % of the stops at 30. For it to be always seen: a longer window or more *Reach*.
+- A key that is not on a whole tick can still stop between two frames.
+- Outside of a film there is nothing to evaluate, so it is as it was.
+
+**Checked outside of the game:** the table, with the classes of the mod, at 30, 60 and 144 frames, 300 stops each: playing and after a jump give the same copies in every frame, and none comes back once it is gone. The 28 checks of the project that need nothing of the game pass. `FilmMotion` was only compiled.
+
+**To see in the game**
+
+- [ ] The dash that stops, with windows of 0.2, 0.4 and 1: played several times, and after going back in the timeline.
+- [ ] A limb that stops at once (a punch), and a model with physics.
+- [ ] The frame rate with several actors with a Smear.
