@@ -325,7 +325,7 @@ public final class McpProtocolCheck
             return McpToolResult.text("done");
         }));
 
-        return new McpDispatcher(new McpServerInfo("bbs", "3.1", "Help"), new McpToolRunner(registry, () -> access, new McpRateLimit(calls, () -> clock), (tool, arguments) ->
+        return new McpDispatcher(new McpServerInfo("bbs", "3.1", () -> "Help"), new McpToolRunner(registry, () -> access, new McpRateLimit(calls, () -> clock), (tool, arguments) ->
         {
             asked += 1;
 

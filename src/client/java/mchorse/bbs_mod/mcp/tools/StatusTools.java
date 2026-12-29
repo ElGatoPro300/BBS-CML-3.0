@@ -5,6 +5,7 @@ import mchorse.bbs_mod.api.client.editor.ViewportCaptureApi;
 import mchorse.bbs_mod.mcp.security.McpAccess;
 import mchorse.bbs_mod.mcp.server.ClientThreadCall;
 import mchorse.bbs_mod.mcp.server.FrameWaiter;
+import mchorse.bbs_mod.mcp.server.McpRulesFiles;
 
 import net.minecraft.SharedConstants;
 import net.minecraft.client.MinecraftClient;
@@ -81,6 +82,13 @@ public final class StatusTools
             open.addProperty("playing", FilmEditorApi.isPlaying());
             open.addProperty("selected_replay", FilmEditorApi.getSelectedReplay());
             status.add("film", open);
+        }
+
+        JsonObject rules = McpRulesFiles.describe();
+
+        if (rules != null)
+        {
+            status.add("rules", rules);
         }
 
         return status;

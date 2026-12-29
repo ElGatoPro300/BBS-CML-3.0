@@ -4,9 +4,11 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.api.client.events.SettingsPanelEvents;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.mcp.server.McpRulesFiles;
 import mchorse.bbs_mod.mcp.server.McpServerManager;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
@@ -31,10 +33,22 @@ public final class McpSettingsUi
                 token.tooltip(UIKeys.MCP_NEW_TOKEN_TOOLTIP);
                 options.options().add(new UIText(() -> describeState().get()).updates().marginTop(8));
                 options.options().add(UI.row(copy, token).marginTop(8));
+                options.options().add(createRules().marginTop(4));
                 options.options().add(new UIButton(UIKeys.MCP_ACTIVITY, (button) ->
                     UIOverlay.addOverlay(button.getContext(), new UIMcpActivityOverlayPanel(), 280, 220)).marginTop(4));
             }
         });
+    }
+
+    private static UIElement createRules()
+    {
+        UIButton general = new UIButton(UIKeys.MCP_RULES, (button) -> UIMcpRulesOverlayPanel.open(button.getContext(), UIKeys.MCP_RULES, null));
+        String key = McpRulesFiles.getWorld();
+        UIButton world = new UIButton(UIKeys.MCP_RULES_WORLD, (button) -> UIMcpRulesOverlayPanel.open(button.getContext(), UIKeys.MCP_RULES_WORLD, key));
+
+        world.setEnabled(key != null);
+
+        return UI.row(general, world);
     }
 
     private static IKey describeState()

@@ -46,6 +46,18 @@ Reading is always allowed. The rest is up to the permissions of the same section
 - Files that are replaced or removed go to `mcp_removed`, in the local folder of BBS of this game, by date. Nothing empties that folder.
 - On a server, a program can do what you can do there, and nothing more.
 
+## Rules
+
+In the same section, **General rules** and **Rules of this world** hold what you want every program to know: how you
+name things, which easing you like, to look at the result before it says that it is done.
+
+- Programs get the general ones when they connect, and both with `bbs_status`. The ones of the world win.
+- They are advice. A program reads them and usually follows them, but nothing forces it to.
+- Each text can be as long as you want, but only its first 8000 characters are sent. Short rules are followed better.
+- They are saved in `mcp_rules.md` and in the folder `mcp_rules`, in the local folder of BBS of this game. They do not go
+  with the world, so one that you download cannot bring rules of others. Renaming the folder of a world leaves its rules behind.
+- No tool can change them.
+
 ## Security
 
 - The server is off until you turn it on, and only takes connections of this computer.

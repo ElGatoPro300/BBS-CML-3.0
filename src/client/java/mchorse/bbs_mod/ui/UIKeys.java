@@ -189,6 +189,10 @@ public class UIKeys
     public static final IKey MCP_COPY_SETUP_TOOLTIP = L10n.lang("bbs.ui.mcp.copy_setup_tooltip");
     public static final IKey MCP_NEW_TOKEN = L10n.lang("bbs.ui.mcp.new_token");
     public static final IKey MCP_NEW_TOKEN_TOOLTIP = L10n.lang("bbs.ui.mcp.new_token_tooltip");
+    public static final IKey MCP_RULES = L10n.lang("bbs.ui.mcp.rules");
+    public static final IKey MCP_RULES_FAILED = L10n.lang("bbs.ui.mcp.rules_failed");
+    public static final IKey MCP_RULES_MESSAGE = L10n.lang("bbs.ui.mcp.rules_message");
+    public static final IKey MCP_RULES_WORLD = L10n.lang("bbs.ui.mcp.rules_world");
     public static final IKey MCP_SETUP_COPIED = L10n.lang("bbs.ui.mcp.setup_copied");
     public static final IKey MCP_STATE_FAILED = L10n.lang("bbs.ui.mcp.state_failed");
     public static final IKey MCP_STATE_OFF = L10n.lang("bbs.ui.mcp.state_off");

@@ -162,7 +162,7 @@ public final class McpDispatcher
 
         capabilities.add("tools", new JsonObject());
         result.add("capabilities", capabilities);
-        result.addProperty("instructions", this.info.instructions());
+        result.addProperty("instructions", this.info.instructions().get());
 
         return result;
     }
