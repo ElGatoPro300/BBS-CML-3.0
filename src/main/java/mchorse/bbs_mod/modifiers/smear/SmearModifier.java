@@ -49,6 +49,7 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
     public static final float MIN_NOISE_SCALE = 0.25F;
     public static final float MAX_BLOCK_SIZE = 64F;
     public static final float MAX_SEED = 1000000F;
+    public static final float MAX_PATTERN = 100000F;
     public static final float MAX_ENTRY = 40F;
 
     /** After its instance id, in the table of the faces: what it does to all of a copy. */
@@ -79,6 +80,22 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
     public final ValueFloat dissolveStart = new ValueFloat("dissolve_start", 0F, 0F, 1F);
     public final ValueFloat blockSize = new ValueFloat("block_size", 1F, 1F, MAX_BLOCK_SIZE);
     public final ValueFloat seed = new ValueFloat("seed", 0F, 0F, MAX_SEED);
+    /** How the pattern of the blocks that go is laid, here and in the copies ({@link SmearPattern}): moved in texels, turned in degrees and stretched, on the axes of each limb. */
+    public final ValueFloat dissolvePositionX = pattern("position_x");
+    public final ValueFloat dissolvePositionY = pattern("position_y");
+    public final ValueFloat dissolvePositionZ = pattern("position_z");
+    public final ValueFloat dissolveRotationX = pattern("rotation_x");
+    public final ValueFloat dissolveRotationY = pattern("rotation_y");
+    public final ValueFloat dissolveRotationZ = pattern("rotation_z");
+    public final ValueFloat dissolveScaleX = new ValueFloat("dissolve_scale_x", 1F, SmearPattern.MIN_SCALE, SmearPattern.MAX_SCALE);
+    public final ValueFloat dissolveScaleY = new ValueFloat("dissolve_scale_y", 1F, SmearPattern.MIN_SCALE, SmearPattern.MAX_SCALE);
+    public final ValueFloat dissolveScaleZ = new ValueFloat("dissolve_scale_z", 1F, SmearPattern.MIN_SCALE, SmearPattern.MAX_SCALE);
+    /** Whether its rows slide by how stretched it is, and not by the next three. Stored, not keyed. */
+    public final ValueBoolean dissolveAutoStagger = new ValueBoolean("dissolve_auto_stagger", true);
+    /** How far its rows slide along each axis, each one its own way: 1 is as long as what is stretched, and a negative one goes the other way. */
+    public final ValueFloat dissolveStaggerX = pattern("stagger_x");
+    public final ValueFloat dissolveStaggerY = pattern("stagger_y");
+    public final ValueFloat dissolveStaggerZ = pattern("stagger_z");
     /** Whether the body parts that are over the surface go as the surface they hang from does, in every scope and with its very same pattern. Stored, not keyed. */
     public final ValueBoolean stickBodyParts = new ValueBoolean("stick_body_parts", true);
 
@@ -110,6 +127,11 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
     /** Whether they have the round shadow of the game (the one of a shader pack is always cast). Stored, not keyed. */
     public final ValueBoolean copyShadows = new ValueBoolean("copy_shadows", false);
 
+    private static ValueFloat pattern(String id)
+    {
+        return new ValueFloat("dissolve_" + id, 0F, -MAX_PATTERN, MAX_PATTERN);
+    }
+
     public SmearModifier()
     {
         super(DEFAULT_WINDOW);
@@ -128,6 +150,19 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
         this.add(this.dissolveStart);
         this.add(this.blockSize);
         this.add(this.seed);
+        this.add(this.dissolvePositionX);
+        this.add(this.dissolvePositionY);
+        this.add(this.dissolvePositionZ);
+        this.add(this.dissolveRotationX);
+        this.add(this.dissolveRotationY);
+        this.add(this.dissolveRotationZ);
+        this.add(this.dissolveScaleX);
+        this.add(this.dissolveScaleY);
+        this.add(this.dissolveScaleZ);
+        this.add(this.dissolveAutoStagger);
+        this.add(this.dissolveStaggerX);
+        this.add(this.dissolveStaggerY);
+        this.add(this.dissolveStaggerZ);
         this.add(this.stickBodyParts);
         this.add(this.copies);
         this.add(this.copyReach);
@@ -273,7 +308,7 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
         return !(noise > 0F) ? SmearNoise.NONE : new SmearNoise(
             Math.min(1F, noise),
             new Vector3f(this.noiseSize(env, this.noiseScaleX), this.noiseSize(env, this.noiseScaleY), this.noiseSize(env, this.noiseScaleZ)),
-            this.pattern(env)
+            this.seed(env)
         );
     }
 
@@ -292,11 +327,21 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
 
     private SmearDissolve blocks(ModifierEnv env, float amount, float start)
     {
-        return new SmearDissolve(amount, start, Math.max(1F, Math.min(MAX_BLOCK_SIZE, this.keyedFloat(env, "block_size", this.blockSize.get()))), this.pattern(env));
+        return new SmearDissolve(amount, start, Math.max(1F, Math.min(MAX_BLOCK_SIZE, this.keyedFloat(env, "block_size", this.blockSize.get()))), this.seed(env), SmearPattern.of(
+            this.axes(env, this.dissolvePositionX, this.dissolvePositionY, this.dissolvePositionZ),
+            this.axes(env, this.dissolveRotationX, this.dissolveRotationY, this.dissolveRotationZ),
+            this.axes(env, this.dissolveScaleX, this.dissolveScaleY, this.dissolveScaleZ),
+            this.dissolveAutoStagger.get() ? null : this.axes(env, this.dissolveStaggerX, this.dissolveStaggerY, this.dissolveStaggerZ)
+        ));
+    }
+
+    private Vector3f axes(ModifierEnv env, ValueFloat x, ValueFloat y, ValueFloat z)
+    {
+        return new Vector3f(this.value(env, null, x), this.value(env, null, y), this.value(env, null, z));
     }
 
     /** Which pattern the noise and the dissolve have. */
-    private int pattern(ModifierEnv env)
+    private int seed(ModifierEnv env)
     {
         return Math.round(this.keyedFloat(env, "seed", this.seed.get()));
     }

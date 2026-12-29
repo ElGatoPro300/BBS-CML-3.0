@@ -2,6 +2,7 @@
 
 > **Status:** Smear Frames is done whole (SF0 to SF16, 2026-12-26), with its checks in the game still open (section 13.1). **Motion Lines is done whole too** (ML1 to ML4, sections 50 to 55), with session 7 of the same checks open. Guides: [Smear Frames](how-to-modifier-smear-frames.md), [Motion Lines](how-to-modifier-motion-lines.md).
 > The copies of the Smear were improved in three phases (section 58): **CP3 to CP5 done**, with their checks in the game open.
+> The pattern of the dissolve can be moved, turned and stretched (section 64): **DP1 done**, DP2 (panel, tracks and texts) is next.
 > The table of section 12 says what each phase has. Decisions signed off in conversation (2026-12-22), none left open. Follows [how-to-modifier.md](how-to-modifier.md).
 > Work happens on `master`, for 3.0.1, since `master-for-smart` was merged into it (2026-12-26).
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
@@ -2875,3 +2876,36 @@ Both modifiers were looked through for what could have X, Y and Z, as the size o
 - [ ] *Irregularity* at 1 in Curved, with 16, 1 and 16: horizontal bands. With 1, 32 and 1: vertical strips.
 - [ ] The same on a limb that bends, and with an image stuck to the face.
 - [ ] The row goes away in Simple, and so do its tracks.
+
+## 64. The pattern of the dissolve can be laid in other ways (2026-12-29)
+
+The holes of the dissolve were always spots alike. The user wants to move, turn and stretch their pattern, so they can also be lines that tell the speed.
+
+| Phase | What |
+|---|---|
+| DP1 ✅ | The pattern and its values |
+| DP2 | The panel (a grid of position, rotation and scale, the toggle and the stagger), the tracks, the variables and the texts in 22 languages |
+| DP3, optional | Align it to the motion. The picture would be made again in each frame, and the pattern could flicker |
+
+### DP1. The pattern, as it is in the code
+
+- **`SmearPattern`** takes the middle of each block to its place on the noise. The blocks are the ones of before: each one looks at a single place and is there or gone as a whole, so no pixel is cut and no shader changes. `SmearDissolve` has one, and it is part of the key of the picture.
+- **Values**, on the axes of each limb: `dissolve_position_*` in texels, `dissolve_rotation_*` in degrees, `dissolve_scale_*` in blocks, and `dissolve_stagger_*`. All of them can be keyed. They are one for the end of the smear and for *Copy dissolve*, and not by limb.
+- **The stagger** slides each row its own way, or all the lines would end at the same places, as bricks. One axis goes after another (X, Y, Z), so what slid along one is not broken by the next. 1 is up to one cell.
+- `dissolve_auto_stagger` (stored, not keyed, on by default) gives each axis `1 - 1 / scale`. It does not go by the longest axis: the pattern jumped when another one was.
+- **How deep a block is does not count**, as before, so a skin and the clothes over it lose the same blocks. For that, the position along the axis a face looks at does nothing on that face.
+
+**Limits**
+
+- On the faces a line points at, only its end is seen: spots.
+- A scale under 1 hardly shows, as nothing is smaller than a block; it is 0.1 at least.
+- With a key on any of these values the picture is made again in each frame, as with *Block size*.
+
+**Checked outside of the game:** with the values by default, 800,000 blocks and 8 pictures are the same to the last bit as with the code of before, and a film of before has that pattern. With 300 random patterns, the picture of a box has the same tiles, blocks and spots. From a stretch on X to one on Y, what changes in a step gets smaller with the step, down to a row of blocks. A block takes 51 ns, and 31 with the pattern by default. The 28 checks of the project that need nothing of the game pass.
+
+**To see in the game,** once DP2 gives the values a panel
+
+- [ ] X at 8 on an arm and on the body, with and without the automatic stagger.
+- [ ] The stagger keyed from 0 to 10, and the rotation of a stretched pattern.
+- [ ] Copies that dissolve, with clothes and armor, and a structure. With a shader pack too.
+- [ ] A film of before with a dissolve looks the same.
