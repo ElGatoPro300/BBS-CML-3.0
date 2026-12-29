@@ -271,6 +271,11 @@ fn extract_placeholders(s: &str) -> Vec<String> {
     out
 }
 
+/// A percent sign of the prose with a suffix ("100%-os"): Java rejects the flag "-" without a width
+fn is_percent_suffix(placeholder: &str) -> bool {
+    placeholder.starts_with("%-") && !placeholder.contains(|c: char| c.is_ascii_digit())
+}
+
 fn audit_translations(root: &Path, targets: &[PathBuf], verbose: bool) -> Result<bool> {
     let mut audit_ok = true;
     let mut dirs_to_check: Vec<PathBuf> = Vec::new();
@@ -349,7 +354,11 @@ fn audit_translations(root: &Path, targets: &[PathBuf], verbose: bool) -> Result
                     continue;
                 };
                 let en_ph = extract_placeholders(en_str);
-                let loc_ph = extract_placeholders(loc_str);
+                let mut loc_ph = extract_placeholders(loc_str);
+                // A string without placeholders is never formatted, so its percent signs are safe
+                if en_ph.is_empty() {
+                    loc_ph.retain(|p| !is_percent_suffix(p));
+                }
                 if en_ph != loc_ph {
                     placeholder_errors.push(format!(
                         "{key} (en={en_ph:?} vs {fname}={loc_ph:?})"
@@ -383,10 +392,10 @@ fn audit_translations(root: &Path, targets: &[PathBuf], verbose: bool) -> Result
         }
     }
 
-    // Cross-check literal IKey.lang("...") references in Java against en_us.json
+    // Cross-check literal L10n.lang("...") references in Java against en_us.json
     let src_dir = root.join("src");
     if src_dir.exists() && !all_en_keys.is_empty() {
-        let key_re = Regex::new(r#"IKey\.lang\(\s*"([a-z0-9_.\-]+)"\s*\)"#)?;
+        let key_re = Regex::new(r#"L10n\.lang\(\s*"([a-z0-9_.:\-]+)"\s*\)"#)?;
         let java_files: Vec<PathBuf> = WalkDir::new(&src_dir)
             .into_iter()
             .filter_map(|e| e.ok())
@@ -413,7 +422,7 @@ fn audit_translations(root: &Path, targets: &[PathBuf], verbose: bool) -> Result
         let missing_in_json: Vec<&String> = used_keys.difference(&all_en_keys).collect();
         if !missing_in_json.is_empty() {
             println!(
-                "  [WARN] {} IKey.lang(...) keys referenced in Java not found in en_us.json:",
+                "  [WARN] {} L10n.lang(...) keys referenced in Java not found in en_us.json:",
                 missing_in_json.len()
             );
             for k in missing_in_json.iter().take(15) {
@@ -424,7 +433,7 @@ fn audit_translations(root: &Path, targets: &[PathBuf], verbose: bool) -> Result
             }
         } else {
             println!(
-                "  [OK] All {} literal IKey.lang(...) keys in Java exist in en_us.json.",
+                "  [OK] All {} literal L10n.lang(...) keys in Java exist in en_us.json.",
                 used_keys.len()
             );
         }

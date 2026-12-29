@@ -16,12 +16,14 @@ else
     exit 0
 fi
 
-STAGED_JAVA=$(git diff --cached --name-only --diff-filter=ACMR -- 'src/*.java' 'src/**/*.java')
-if [ -n "$STAGED_JAVA" ]; then
-    # shellcheck disable=SC2086
-    "$TOOLS" organize-imports --check $STAGED_JAVA || exit 1
-    # shellcheck disable=SC2086
-    "$TOOLS" lint --errors-only $STAGED_JAVA || exit 1
+staged_java() {
+    git diff --cached --name-only -z --diff-filter=ACMR -- 'src/*.java' 'src/**/*.java'
+}
+
+# In batches: the files of a large merge do not fit in one command line of Windows
+if [ -n "$(staged_java | tr '\0' '\n')" ]; then
+    staged_java | xargs -0 -n 100 "$TOOLS" organize-imports --check || exit 1
+    staged_java | xargs -0 -n 100 "$TOOLS" lint --errors-only || exit 1
 fi
 
 STAGED_LANG=$(git diff --cached --name-only --diff-filter=ACMR -- 'src/**/assets/strings/*.json' 'src/**/assets/bbs/lang/*.json')
