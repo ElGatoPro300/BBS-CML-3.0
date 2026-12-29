@@ -87,6 +87,8 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
     private final UITrackpad blockSize;
     private final UIText noDissolve = new UIText().text(SmearLabels.own("no_dissolve")).color(Colors.ORANGE, true);
     private final UITrackpad seed;
+    private final UISmearPatternRows pattern;
+    private final UIToggle autoStagger;
 
     private final ModifierModeRows modeRows = new ModifierModeRows();
     private UISection shapeSection;
@@ -185,6 +187,9 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         this.dissolveStart = this.number("dissolve_start", (smear) -> smear.dissolveStart).limit(0D, 1D);
         this.blockSize = this.number("block_size", (smear) -> smear.blockSize).limit(1D, SmearModifier.MAX_BLOCK_SIZE);
         this.seed = this.number("seed", (smear) -> smear.seed).limit(0D, SmearModifier.MAX_SEED).integer();
+        this.pattern = new UISmearPatternRows((param, tip) -> this.number(param, (smear) -> (ValueFloat) smear.get(param), tip));
+        this.autoStagger = this.stored(SmearLabels.own("dissolve_auto_stagger"), (smear) -> smear.dissolveAutoStagger, this::syncRows);
+        this.autoStagger.tooltip(SmearLabels.tip("dissolve_auto_stagger"), Direction.BOTTOM);
 
         this.mountLayout();
     }
@@ -265,7 +270,14 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
             UI.labelRow(SmearLabels.own("dissolve"), this.dissolve),
             UI.labelRow(SmearLabels.own("dissolve_start"), this.dissolveStart),
             UI.labelRow(SmearLabels.blockSize(), this.blockSize),
-            UI.labelRow(SmearLabels.seed(), this.seed)
+            UI.labelRow(SmearLabels.seed(), this.seed),
+            this.pattern.grid().get(0),
+            this.pattern.grid().get(1),
+            this.pattern.grid().get(2),
+            this.pattern.grid().get(3),
+            this.autoStagger,
+            this.pattern.stagger().get(0),
+            this.pattern.stagger().get(1)
         };
         this.raggedSection = UIModifierSections.section("smear.ragged", SmearLabels.own("ragged"), false, this.raggedRows);
 
@@ -371,6 +383,16 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         return row == this.noCopyDissolve ? noMesh : !(inTime && this.smear.manual.get());
     }
 
+    private boolean showsRaggedRow(UIElement row, boolean curved, boolean noMesh)
+    {
+        if (this.pattern.stagger().contains(row))
+        {
+            return this.smear != null && !this.smear.dissolveAutoStagger.get();
+        }
+
+        return row == this.noDissolve ? noMesh : curved || !this.curvedRows.contains(row);
+    }
+
     @Override
     protected void syncTypeRows()
     {
@@ -394,7 +416,7 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
 
         boolean changed = this.modeRows.layout(this.shapeSection, this.shapeRows, (row) -> curved && noMesh || row != this.onlySimple);
 
-        changed |= this.modeRows.layout(this.raggedSection, this.raggedRows, (row) -> (curved || !this.curvedRows.contains(row)) && (noMesh || row != this.noDissolve));
+        changed |= this.modeRows.layout(this.raggedSection, this.raggedRows, (row) -> this.showsRaggedRow(row, curved, noMesh));
         changed |= this.modeRows.layout(this.copiesSection, this.copiesRows, (row) -> this.showsCopiesRow(row, noMesh));
 
         if (changed)
@@ -450,6 +472,8 @@ public class UISmearModifierPanel extends UIMotionModifierPanel
         this.dissolveStart.setValue(this.read("dissolve_start", this.smear.dissolveStart));
         this.blockSize.setValue(this.read("block_size", this.smear.blockSize));
         this.seed.setValue(this.read("seed", this.smear.seed));
+        this.pattern.fill((param) -> this.read(param, (ValueFloat) this.smear.get(param)));
+        this.autoStagger.setValue(this.smear.dissolveAutoStagger.get());
         this.syncRows();
 
         super.fillTypeFields();

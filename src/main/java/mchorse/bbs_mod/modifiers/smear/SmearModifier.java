@@ -50,6 +50,13 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
     public static final float MAX_BLOCK_SIZE = 64F;
     public static final float MAX_SEED = 1000000F;
     public static final float MAX_PATTERN = 100000F;
+    public static final float MIN_PATTERN_SCALE = SmearPattern.MIN_SCALE;
+    public static final float MAX_PATTERN_SCALE = SmearPattern.MAX_SCALE;
+    /** The keyed values of the pattern of the dissolve; the last three are the ones of its stagger. */
+    public static final List<String> PATTERN_PARAMS = List.of(
+        "dissolve_position_x", "dissolve_position_y", "dissolve_position_z", "dissolve_rotation_x", "dissolve_rotation_y", "dissolve_rotation_z",
+        "dissolve_scale_x", "dissolve_scale_y", "dissolve_scale_z", "dissolve_stagger_x", "dissolve_stagger_y", "dissolve_stagger_z"
+    );
     public static final float MAX_ENTRY = 40F;
 
     /** After its instance id, in the table of the faces: what it does to all of a copy. */
@@ -87,9 +94,9 @@ public class SmearModifier extends MotionModifier implements IGeometryModifier, 
     public final ValueFloat dissolveRotationX = pattern("rotation_x");
     public final ValueFloat dissolveRotationY = pattern("rotation_y");
     public final ValueFloat dissolveRotationZ = pattern("rotation_z");
-    public final ValueFloat dissolveScaleX = new ValueFloat("dissolve_scale_x", 1F, SmearPattern.MIN_SCALE, SmearPattern.MAX_SCALE);
-    public final ValueFloat dissolveScaleY = new ValueFloat("dissolve_scale_y", 1F, SmearPattern.MIN_SCALE, SmearPattern.MAX_SCALE);
-    public final ValueFloat dissolveScaleZ = new ValueFloat("dissolve_scale_z", 1F, SmearPattern.MIN_SCALE, SmearPattern.MAX_SCALE);
+    public final ValueFloat dissolveScaleX = new ValueFloat("dissolve_scale_x", 1F, MIN_PATTERN_SCALE, MAX_PATTERN_SCALE);
+    public final ValueFloat dissolveScaleY = new ValueFloat("dissolve_scale_y", 1F, MIN_PATTERN_SCALE, MAX_PATTERN_SCALE);
+    public final ValueFloat dissolveScaleZ = new ValueFloat("dissolve_scale_z", 1F, MIN_PATTERN_SCALE, MAX_PATTERN_SCALE);
     /** Whether its rows slide by how stretched it is, and not by the next three. Stored, not keyed. */
     public final ValueBoolean dissolveAutoStagger = new ValueBoolean("dissolve_auto_stagger", true);
     /** How far its rows slide along each axis, each one its own way: 1 is as long as what is stretched, and a negative one goes the other way. */

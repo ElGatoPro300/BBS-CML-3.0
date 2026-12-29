@@ -21,6 +21,8 @@ public class SmearModifierType extends MotionModifierType
     /** Every keyed row but the package one. */
     private static final List<String> DOPE_PARAMS = List.of(
         "amount", "max_length", "lead", "squash", "entry_time", "noise", "noise_scale_x", "noise_scale_y", "noise_scale_z", "dissolve", "dissolve_start", "block_size", "seed",
+        "dissolve_position_x", "dissolve_position_y", "dissolve_position_z", "dissolve_rotation_x", "dissolve_rotation_y", "dissolve_rotation_z",
+        "dissolve_scale_x", "dissolve_scale_y", "dissolve_scale_z", "dissolve_stagger_x", "dissolve_stagger_y", "dissolve_stagger_z",
         "copy_reach", "copy_max_separation", "copy_opacity", "copy_scale_x", "copy_scale_y", "copy_scale_z", "copy_dissolve", "copy_min_speed", "copy_speed_fade", "copy_min_turn", "copy_turn_fade",
         MotionTracks.WINDOW, "min_speed", "speed_fade", "min_turn", "turn_fade", "manual_x", "manual_y", "manual_z", "envelope"
     );
@@ -28,6 +30,8 @@ public class SmearModifierType extends MotionModifierType
     /** What the end of the smear looks like, and what of it only does something in the Curved mode. */
     private static final List<String> RAGGED = List.of("noise", "noise_scale_x", "noise_scale_y", "noise_scale_z", "dissolve", "dissolve_start", "block_size", "seed");
     private static final List<String> CURVED = List.of("noise", "noise_scale_x", "noise_scale_y", "noise_scale_z");
+    /** What only does something with no automatic stagger. */
+    private static final List<String> STAGGER = SmearModifier.PATTERN_PARAMS.subList(9, 12);
     /** What only does something with copies, and what of it only when they are apart in time. */
     private static final List<String> COPIES = List.of(
         "copy_reach", "copy_max_separation", "copy_opacity", "copy_scale_x", "copy_scale_y", "copy_scale_z", "copy_dissolve", "copy_min_speed", "copy_speed_fade", "copy_min_turn", "copy_turn_fade"
@@ -43,6 +47,7 @@ public class SmearModifierType extends MotionModifierType
         List<DopeParamGroup> groups = new ArrayList<>();
 
         groups.add(new DopeParamGroup("ragged", RAGGED));
+        groups.add(new DopeParamGroup("dissolve_pattern", SmearModifier.PATTERN_PARAMS));
         groups.add(new DopeParamGroup("copies", COPIES));
         groups.addAll(MotionTracks.GROUPS);
 
@@ -52,6 +57,11 @@ public class SmearModifierType extends MotionModifierType
     private static boolean isCurved(Modifier modifier)
     {
         return modifier instanceof SmearModifier smear && SmearMode.fromId(smear.mode.get()) == SmearMode.CURVED;
+    }
+
+    private static boolean usesStagger(Modifier modifier)
+    {
+        return modifier instanceof SmearModifier smear && !smear.dissolveAutoStagger.get();
     }
 
     /** Whether a track of the copies does something. With a direction by hand they are not apart in time. */
@@ -119,13 +129,18 @@ public class SmearModifierType extends MotionModifierType
             return usesCopies(modifier, paramId);
         }
 
+        if (STAGGER.contains(paramId))
+        {
+            return usesStagger(modifier);
+        }
+
         return CURVED.contains(paramId) ? isCurved(modifier) : super.showsDopeParam(modifier, paramId);
     }
 
     @Override
     public String dopeLayoutKey(Modifier modifier)
     {
-        return isCurved(modifier) + "/" + usesCopies(modifier, "copy_opacity") + "/" + usesCopies(modifier, "copy_min_speed") + "/" + usesCopies(modifier, "copy_min_turn") + "/" + super.dopeLayoutKey(modifier);
+        return isCurved(modifier) + "/" + usesStagger(modifier) + "/" + usesCopies(modifier, "copy_opacity") + "/" + usesCopies(modifier, "copy_min_speed") + "/" + usesCopies(modifier, "copy_min_turn") + "/" + super.dopeLayoutKey(modifier);
     }
 
     @Override
