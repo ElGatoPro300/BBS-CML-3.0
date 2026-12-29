@@ -4,7 +4,7 @@ import mchorse.bbs_mod.models.mineimator.MineimatorAxes;
 
 import org.joml.Vector3d;
 
-/** What the shake and the wave of an object add to its place, its turn and its bend. */
+/** What the shake, the wave and the visualizer of an object add to its place, its turn, its scale and its bend. */
 final class MineimatorModifiers
 {
     private static final double HALF_TURN = 180D;
@@ -12,6 +12,7 @@ final class MineimatorModifiers
     final Vector3d position = new Vector3d();
     final Vector3d rotation = new Vector3d();
     final Vector3d bend = new Vector3d();
+    final Vector3d scale = new Vector3d(1D);
 
     private final MineimatorNode node;
     private final double seconds;
@@ -32,6 +33,8 @@ final class MineimatorModifiers
         this.wave(this.position, MineimatorValue.MODIFIER_WAVE_POSITION_AMPLITUDE_X, new Vector3d(1D));
         this.wave(this.rotation, MineimatorValue.MODIFIER_WAVE_ROTATION_AMPLITUDE_X, new Vector3d(HALF_TURN));
 
+        this.beat();
+
         if (node.bends())
         {
             Vector3d range = new Vector3d();
@@ -46,6 +49,23 @@ final class MineimatorModifiers
             this.shake(this.bend, MineimatorValue.MODIFIER_SHAKE_BEND_SPEED_X, MineimatorValue.MODIFIER_SHAKE_BEND_SPEED_X, 1000D, new Vector3d(range.x));
             this.wave(this.bend, MineimatorValue.MODIFIER_WAVE_BEND_AMPLITUDE_X, range);
         }
+    }
+
+    /** Moves it with a sound. */
+    private void beat()
+    {
+        MineimatorNode audio = this.node.getTarget(MineimatorValue.MODIFIER_VISUALIZER_AUDIO_OBJ);
+
+        if (audio == null)
+        {
+            return;
+        }
+
+        double loudness = this.node.loudness.at(audio.timeline, this.seconds, this.node.get(MineimatorValue.MODIFIER_VISUALIZER_SMOOTHING));
+
+        this.position.add(this.node.vector(MineimatorValue.MODIFIER_VISUALIZER_POSITION_STRENGTH_X).mul(loudness));
+        this.rotation.add(this.node.vector(MineimatorValue.MODIFIER_VISUALIZER_ROTATION_STRENGTH_X).mul(loudness * HALF_TURN));
+        this.scale.add(this.node.vector(MineimatorValue.MODIFIER_VISUALIZER_SCALE_STRENGTH_X).mul(loudness));
     }
 
     /** How a path point shakes: ten times less than any other object, and without an offset. */

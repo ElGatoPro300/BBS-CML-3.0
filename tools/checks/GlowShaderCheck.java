@@ -123,6 +123,7 @@ public final class GlowShaderCheck
             draw(blur, horizontal, output);
             GL20.glUseProgram(composite);
             GL20.glUniform2f(GL20.glGetUniformLocation(composite, "Direction"), 0F, radius / SIZE);
+            GL20.glUniform1f(GL20.glGetUniformLocation(composite, "Fade"), 1F);
             FloatBuffer halo = draw(composite, output, horizontal);
             require(halo.get((16 * SIZE + 16) * 4) > 0F, "Halo center");
             float distant = halo.get((16 * SIZE + 23) * 4);

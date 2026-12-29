@@ -6,11 +6,14 @@ import mchorse.bbs_mod.camera.values.ValueChannels;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.modifiers.runtime.ModifierClipOverlay;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -32,6 +35,14 @@ public class CurveClip extends CameraClip
         return CHROMA_SKY_COLOR.equals(id);
     }
 
+    /** The kind of keyframes of a curve. */
+    public static IKeyframeFactory<?> getFactory(String id)
+    {
+        IKeyframeFactory<?> factory = SkyCurves.getFactory(id);
+
+        return factory != null ? factory : isColorChannelId(id) ? KeyframeFactories.COLOR : KeyframeFactories.DOUBLE;
+    }
+
     public final ValueChannels channels = new ValueChannels("channels");
 
     public static Map<String, Double> getValues(ClipContext context)
@@ -42,6 +53,11 @@ public class CurveClip extends CameraClip
     public static Map<String, Integer> getColorValues(ClipContext context)
     {
         return context.clipData.get("curve_color_data", HashMap::new);
+    }
+
+    public static Map<String, Link> getLinkValues(ClipContext context)
+    {
+        return context.clipData.get("curve_link_data", HashMap::new);
     }
 
     public CurveClip()
@@ -98,6 +114,18 @@ public class CurveClip extends CameraClip
                 {
                     colorValues.put(channel.getId(), color.getARGBColor());
                 }
+            }
+        }
+
+        Map<String, Link> linkValues = getLinkValues(context);
+
+        for (KeyframeChannel<Link> channel : this.channels.getLinkChannels())
+        {
+            Link link = channel.isEmpty() ? null : channel.interpolate(context.relativeTick + context.transition, null);
+
+            if (link != null)
+            {
+                linkValues.put(channel.getId(), link);
             }
         }
     }

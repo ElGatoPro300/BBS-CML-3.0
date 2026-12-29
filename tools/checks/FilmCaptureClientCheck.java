@@ -1,4 +1,5 @@
 import mchorse.bbs_mod.api.BBSAddonMod;
+import com.mojang.blaze3d.GpuFormat;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
 import mchorse.bbs_mod.graphics.Framebuffer;
@@ -7,10 +8,11 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.SimpleFramebuffer;
+import net.minecraft.client.Minecraft;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -28,22 +30,22 @@ public final class FilmCaptureClientCheck implements BBSAddonMod
 
     private static void check() throws Exception
     {
-        MinecraftClient client = MinecraftClient.getInstance();
-        net.minecraft.client.gl.Framebuffer previous = client.framebuffer;
-        SimpleFramebuffer source = new SimpleFramebuffer("capture source", 64, 32, true);
-        SimpleFramebuffer decoy = new SimpleFramebuffer("previous GUI", 64, 32, true);
+        Minecraft client = Minecraft.getInstance();
+        RenderTarget previous = client.gameRenderer.mainRenderTarget;
+        TextureTarget source = new TextureTarget("capture source", 64, 32, true, GpuFormat.RGBA8_UNORM);
+        TextureTarget decoy = new TextureTarget("previous GUI", 64, 32, true, GpuFormat.RGBA8_UNORM);
         Texture captured = null;
 
         try (RenderPassState state = new RenderPassState(true))
         {
             GlStateManager._disableScissorTest();
-            GlStateManager._colorMask(true, true, true, true);
+            GlStateManager._colorMask(15);
             GL11.glColorMask(true, true, true, true);
             Framebuffer.bindMinecraft(source);
             GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {1F, 0F, 0F, 1F});
             Framebuffer.bindMinecraft(decoy);
             GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 1F, 1F});
-            client.framebuffer = source;
+            client.gameRenderer.mainRenderTarget = source;
 
             Class<?> type = Class.forName("mchorse.bbs_mod.client.BBSRenderingFramebuffer");
             Constructor<?> constructor = type.getDeclaredConstructor();
@@ -79,19 +81,19 @@ public final class FilmCaptureClientCheck implements BBSAddonMod
         }
         finally
         {
-            client.framebuffer = previous;
+            client.gameRenderer.mainRenderTarget = previous;
             if (captured != null) captured.delete();
-            source.delete();
-            decoy.delete();
+            source.destroyBuffers();
+            decoy.destroyBuffers();
         }
     }
 
     @Subscribe
     public void ready(BBSClientReadyEvent event)
     {
-        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> ScreenEvents.afterRender(screen).register((current, draw, x, y, delta) ->
+        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> ScreenEvents.afterExtract(screen).register((current, draw, x, y, delta) ->
         {
-            if (this.tested || client.getOverlay() != null) return;
+            if (this.tested || client.gui.overlay() != null) return;
             this.tested = true;
 
             try
@@ -104,7 +106,7 @@ public final class FilmCaptureClientCheck implements BBSAddonMod
             }
             finally
             {
-                client.scheduleStop();
+                client.stop();
             }
         }));
     }

@@ -18,7 +18,7 @@ import java.util.Objects;
 public class MotionLinesModifierType extends MotionModifierType
 {
     private static final List<String> DOPE_PARAMS = List.of(
-        "count", "length", "max_length", "length_random", "seed", "width", "taper", "spread", "gap",
+        "count", "length", "max_length", "length_random", "seed", "width", "taper", "spread_x", "spread_y", "spread_z", "gap",
         "start_color_r", "start_color_g", "start_color_b", "start_color_a", "end_color_r", "end_color_g", "end_color_b", "end_color_a",
         MotionTracks.WINDOW, "min_speed", "speed_fade", "min_turn", "turn_fade", "manual_x", "manual_y", "manual_z", "envelope"
     );
@@ -29,7 +29,7 @@ public class MotionLinesModifierType extends MotionModifierType
     {
         List<DopeParamGroup> groups = new ArrayList<>();
 
-        groups.add(new DopeParamGroup("shape", List.of("width", "taper", "spread", "gap")));
+        groups.add(new DopeParamGroup("shape", List.of("width", "taper", "spread_x", "spread_y", "spread_z", "gap")));
         groups.add(new DopeParamGroup("start_color", List.of("start_color_r", "start_color_g", "start_color_b", "start_color_a")));
         groups.add(new DopeParamGroup("end_color", List.of("end_color_r", "end_color_g", "end_color_b", "end_color_a")));
         groups.addAll(MotionTracks.GROUPS);

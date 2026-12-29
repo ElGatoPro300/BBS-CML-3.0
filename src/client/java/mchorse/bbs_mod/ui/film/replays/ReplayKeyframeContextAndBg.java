@@ -259,5 +259,22 @@ final class ReplayKeyframeContextAndBg
         {
             menu.action(Icons.LIMB, UIKeys.FILM_REPLAY_CONTEXT_POSES_TO_LIMBS, () -> ReplayTrackActions.posesToLimbs(editor, sheet));
         }
+
+        if (replay != null)
+        {
+            menu.action(Icons.DOWNLOAD, UIKeys.FILM_MINEIMATOR_FRAMES, () -> MineimatorFramesActions.chooseImport(editor, replay, modelForm, sheet, filmPanel.getCursor()));
+
+            if (MineimatorFramesActions.canSave(editor.keyframeEditor.view, modelForm))
+            {
+                menu.action(Icons.UPLOAD, UIKeys.FILM_MINEIMATOR_FRAMES_EXPORT, () -> MineimatorFramesActions.chooseExport(editor, replay, modelForm, editor.keyframeEditor.view));
+            }
+
+            MineimatorFramesActions.Range range = MineimatorFramesActions.findRange(editor.keyframeEditor.view);
+
+            if (range != null)
+            {
+                menu.action(Icons.REFRESH, UIKeys.FILM_MINEIMATOR_CYCLE, () -> MineimatorFramesActions.chooseCycle(editor, replay, modelForm, range));
+            }
+        }
     }
 }

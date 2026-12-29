@@ -2,6 +2,8 @@ package mchorse.bbs_mod.modifiers.trail;
 
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 
+import org.joml.Vector3d;
+
 import java.util.List;
 
 /**
@@ -113,12 +115,12 @@ public record CopyInstance(
         );
     }
 
-    /** The same instance, that many times its size. */
-    public CopyInstance withScale(double times)
+    /** The same instance, that many times its size on each axis. */
+    public CopyInstance withScale(Vector3d times)
     {
         return new CopyInstance(
             this.index, this.frozen, this.time, this.visible, this.alpha, this.shadow, this.anchor, this.offsetX, this.offsetY, this.offsetZ,
-            this.scaleX * times, this.scaleY * times, this.scaleZ * times, this.context, this.ages, this.rotation, this.limbs, this.livePose, this.poseLag, this.localOffset, this.fade, this.along
+            this.scaleX * times.x, this.scaleY * times.y, this.scaleZ * times.z, this.context, this.ages, this.rotation, this.limbs, this.livePose, this.poseLag, this.localOffset, this.fade, this.along
         );
     }
 

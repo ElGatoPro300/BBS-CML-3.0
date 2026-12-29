@@ -15,6 +15,7 @@ import mchorse.bbs_mod.forms.forms.LightForm;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
 import mchorse.bbs_mod.forms.forms.ParticleStreamForm;
+import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.forms.TrailForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
@@ -79,6 +80,7 @@ public class ExtraFormSection extends FormSection
         fluid.mode.set(2);
 
         extra.addForm(anchor);
+        extra.addForm(new PathForm());
         extra.addForm(billboard);
         extra.addForm(new VideoForm());
         extra.addForm(label);

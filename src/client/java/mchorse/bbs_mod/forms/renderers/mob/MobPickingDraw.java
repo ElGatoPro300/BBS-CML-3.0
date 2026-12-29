@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.holes.HoleBatch;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.LayerTextures;
@@ -17,6 +18,15 @@ public final class MobPickingDraw
         LayerTextures.bindSampler0(layer);
 
         CustomVertexConsumerProvider.drawLayer(layer);
-        ImmediateDraw.draw(buffer, BBSShaders.pickerModelsPipeline, BBSShaders.getPickerModelsProgram());
+        HoleBatch.begin(layer, BBSShaders.getPickerModelsProgram(), true);
+
+        try
+        {
+            ImmediateDraw.draw(buffer, BBSShaders.pickerModelsPipeline, BBSShaders.getPickerModelsProgram());
+        }
+        finally
+        {
+            HoleBatch.end();
+        }
     }
 }

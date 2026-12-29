@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.film.variables;
 
+import mchorse.bbs_mod.film.Film;
+
 import java.util.function.Supplier;
 
 /**
@@ -12,7 +14,7 @@ import java.util.function.Supplier;
 public final class HostVariables
 {
     private final Supplier<VariableTracks> locals;
-    private final Supplier<VariableTracks> globals;
+    private final Supplier<Film> film;
 
     private FilmVariablesResolver resolver;
     private VariableTracks seenLocals;
@@ -22,26 +24,27 @@ public final class HostVariables
 
     /**
      * @param locals  the local tracks of the host, or one that gives {@code null} when it has none
-     * @param globals the global tracks of the film, or one that gives {@code null} when it is in no film
+     * @param film    the film, for its global tracks and its sound, or one that gives {@code null} when it is in none
      */
-    public HostVariables(Supplier<VariableTracks> locals, Supplier<VariableTracks> globals)
+    public HostVariables(Supplier<VariableTracks> locals, Supplier<Film> film)
     {
         this.locals = locals;
-        this.globals = globals;
+        this.film = film;
     }
 
     /** The lookup of a tick (film tick with its fraction): the same object while the tick and the tracks are the same. */
     public FilmVariablesLookup lookup(double tick)
     {
         VariableTracks locals = this.locals.get();
-        VariableTracks globals = this.globals.get();
+        Film film = this.film.get();
+        VariableTracks globals = film == null ? null : film.globalVariables;
         long localRevision = locals == null ? -1L : locals.revision();
         long globalRevision = globals == null ? -1L : globals.revision();
 
         if (this.resolver == null || locals != this.seenLocals || globals != this.seenGlobals
             || localRevision != this.localRevision || globalRevision != this.globalRevision)
         {
-            this.resolver = new FilmVariablesResolver(locals, globals);
+            this.resolver = new FilmVariablesResolver(locals, globals, film == null ? SoundLevels.SILENCE : film.getLoudness());
             this.seenLocals = locals;
             this.seenGlobals = globals;
             this.localRevision = localRevision;

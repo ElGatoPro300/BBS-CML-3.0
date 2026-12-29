@@ -1,9 +1,12 @@
 import mchorse.bbs_mod.BBSModClient;
+import com.mojang.blaze3d.GpuFormat;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.api.BBSAddonMod;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawEntry;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.cubic.ModelInstance;
@@ -31,27 +34,24 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 
-import net.minecraft.client.gl.SimpleFramebuffer;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.resource.DataConfiguration;
-import net.minecraft.resource.featuretoggle.FeatureFlags;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.GameMode;
-import net.minecraft.world.gen.GeneratorOptions;
-import net.minecraft.world.gen.WorldPresets;
-import net.minecraft.world.level.LevelInfo;
-import net.minecraft.world.rule.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -120,30 +120,30 @@ public final class FramebufferParityClientCheck implements BBSAddonMod
 
     private static int[] draw(FramebufferForm form, boolean bodyPart, boolean picking, Camera camera, float headPitch)
     {
-        SimpleFramebuffer output = new SimpleFramebuffer("framebuffer parity", 128, 128, true);
+        TextureTarget output = new TextureTarget("framebuffer parity", 128, 128, true, GpuFormat.RGBA8_UNORM);
         try (RenderPassState state = new RenderPassState(true))
         {
-            BBSRendering.setProjectionMatrix(new Matrix4f().setOrtho(-1F, 1F, -1F, 1F, -10F, 10F), ProjectionType.ORTHOGRAPHIC);
+            BBSRendering.setProjectionMatrix(DepthConvention.ortho(new Matrix4f(), -1F, 1F, -1F, 1F, -10F, 10F), ProjectionType.ORTHOGRAPHIC);
             RenderSystem.getModelViewStack().pushMatrix();
             RenderSystem.getModelViewStack().identity();
             try
             {
                 Framebuffer.bindMinecraft(output);
                 GlStateManager._disableScissorTest();
-                GlStateManager._colorMask(true, true, true, true);
+                GlStateManager._colorMask(15);
                 GL11.glColorMask(true, true, true, true);
                 GlStateManager._depthMask(true);
                 GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
-                GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {1F});
-                FormRenderingContext context = new FormRenderingContext().set(null, new StubEntity(), new MatrixStack(),
-                    LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, 0F);
+                GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {(float) DepthConvention.FARTHEST});
+                FormRenderingContext context = new FormRenderingContext().set(null, new StubEntity(), new PoseStack(),
+                    LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0F);
                 context.bodyPartNesting = bodyPart ? 1 : 0;
-                context.stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(headPitch));
+                context.stack.mulPose(Axis.XP.rotationDegrees(headPitch));
                 if (camera != null)
                 {
                     context.camera.copy(camera);
                     context.modelRenderer = true;
-                    context.world = new MatrixStack();
+                    context.world = new PoseStack();
                 }
                 if (picking)
                 {
@@ -195,7 +195,7 @@ public final class FramebufferParityClientCheck implements BBSAddonMod
         }
         finally
         {
-            output.delete();
+            output.destroyBuffers();
         }
     }
 
@@ -347,14 +347,14 @@ public final class FramebufferParityClientCheck implements BBSAddonMod
     {
         ClientTickEvents.END_CLIENT_TICK.register(client ->
         {
-            if (!this.started && client.getOverlay() == null)
+            if (!this.started && client.gui.overlay() == null)
             {
-                require(client.runDirectory.getName().equals("framebuffer-parity-run"), "Use a disposable framebuffer-parity-run directory");
+                require(client.gameDirectory.getName().equals("framebuffer-parity-run"), "Use a disposable framebuffer-parity-run directory");
                 this.started = true;
-                client.createIntegratedServerLoader().createAndStart("framebuffer-parity-" + System.currentTimeMillis(),
-                    new LevelInfo("Framebuffer parity", GameMode.CREATIVE, false, Difficulty.PEACEFUL, true,
-                        new GameRules(FeatureFlags.DEFAULT_ENABLED_FEATURES), DataConfiguration.SAFE_MODE),
-                    new GeneratorOptions(1L, false, false), WorldPresets::createDemoOptions, client.currentScreen);
+                client.createWorldOpenFlows().createFreshLevel("framebuffer-parity-" + System.currentTimeMillis(),
+                    new LevelSettings("Framebuffer parity", GameType.CREATIVE, new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true,
+                        WorldDataConfiguration.DEFAULT),
+                    new WorldOptions(1L, false, false), WorldPresets::createNormalWorldDimensions, client.gui.screen());
             }
             else if (this.phase == 1)
             {
@@ -362,9 +362,9 @@ public final class FramebufferParityClientCheck implements BBSAddonMod
                 this.phase = 2;
                 this.frames = 0;
             }
-            else if (this.phase == 3) client.scheduleStop();
+            else if (this.phase == 3) client.stop();
         });
-        WorldRenderEvents.AFTER_ENTITIES.register(context ->
+        LevelRenderEvents.AFTER_SOLID_FEATURES.register(context ->
         {
             if (++this.frames < 90 || this.phase == 1 || this.phase == 3) return;
             try (RenderPassState state = new RenderPassState(true))

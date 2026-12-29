@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.ParticleForm;
+import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.forms.TrailForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
@@ -156,6 +157,10 @@ public final class FormAssetCollector
         else if (form instanceof ExtrudedForm extruded)
         {
             addTexture(extruded.texture.get(), textureLinks, sourceLinks);
+        }
+        else if (form instanceof PathForm path && path.hasShape())
+        {
+            addTexture(path.texture.get(), textureLinks, sourceLinks);
         }
         else if (form instanceof StructureForm structureForm)
         {

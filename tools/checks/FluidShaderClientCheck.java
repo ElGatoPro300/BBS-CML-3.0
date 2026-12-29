@@ -1,51 +1,53 @@
 import mchorse.bbs_mod.BBSModClient;
+import com.mojang.blaze3d.GpuFormat;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.api.BBSAddonMod;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.renderer.LightTexture;
+import mchorse.bbs_mod.client.rendering.soft.SoftDrawEntry;
+import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.FluidForm;
 import mchorse.bbs_mod.forms.renderers.FluidFormRenderer;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
-import mchorse.bbs_mod.forms.renderers.fluid.FluidDrawQueue;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.PixelReadScope;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureUploadState;
+import mchorse.bbs_mod.rendering.soft.SoftBatch;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.SimpleFramebuffer;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.resource.DataConfiguration;
-import net.minecraft.resource.featuretoggle.FeatureFlags;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.GameMode;
-import net.minecraft.world.gen.GeneratorOptions;
-import net.minecraft.world.gen.WorldPresets;
-import net.minecraft.world.level.LevelInfo;
-import net.minecraft.world.rule.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 import net.irisshaders.iris.pipeline.programs.IrisProgram;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -53,6 +55,7 @@ import org.lwjgl.opengl.GL30;
 
 import java.nio.ByteBuffer;
 import java.util.Arrays;
+import java.util.List;
 
 /** Reads actual fluid draws from the pack's entity target, not a preselected diagnostic target. */
 public final class FluidShaderClientCheck implements BBSAddonMod
@@ -109,11 +112,11 @@ public final class FluidShaderClientCheck implements BBSAddonMod
 
     private static int[] draw(int mode, boolean queued, boolean picking, float opacity)
     {
-        SimpleFramebuffer caller = new SimpleFramebuffer("fluid caller", 128, 128, true);
+        TextureTarget caller = new TextureTarget("fluid caller", 128, 128, true, GpuFormat.RGBA8_UNORM);
         boolean pack = BBSRendering.isIrisShadersEnabled() && !picking;
         try (RenderPassState state = new RenderPassState(true))
         {
-            BBSRendering.setProjectionMatrix(new Matrix4f().setOrtho(-2F, 2F, -2F, 2F, -10F, 10F), ProjectionType.ORTHOGRAPHIC);
+            BBSRendering.setProjectionMatrix(DepthConvention.ortho(new Matrix4f(), -2F, 2F, -2F, 2F, -10F, 10F), ProjectionType.ORTHOGRAPHIC);
             RenderSystem.getModelViewStack().pushMatrix().identity();
             try
             {
@@ -122,7 +125,7 @@ public final class FluidShaderClientCheck implements BBSAddonMod
                 int[] viewport = {0, 0, 128, 128};
                 if (pack)
                 {
-                    ShaderProgram shader = BBSShaders.program(RenderPipelines.ENTITY_TRANSLUCENT);
+                    GlProgram shader = BBSShaders.program(RenderPipelines.ENTITY_TRANSLUCENT);
                     require(shader instanceof IrisProgram, "Fluid world program bypasses Iris");
                     try (ShaderDrawScope probe = new ShaderDrawScope(shader, new Matrix4f()))
                     {
@@ -132,11 +135,11 @@ public final class FluidShaderClientCheck implements BBSAddonMod
                     GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, output);
                 }
                 GlStateManager._disableScissorTest();
-                GlStateManager._colorMask(true, true, true, true);
+                GlStateManager._colorMask(15);
                 GL11.glColorMask(true, true, true, true);
                 GlStateManager._depthMask(true);
                 GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
-                GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {1F});
+                GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {(float) DepthConvention.FARTHEST});
                 /* The draw must choose the pack target itself; the old vanilla-only route writes into caller instead. */
                 Framebuffer.bindMinecraft(caller);
                 FluidForm form = new FluidForm();
@@ -147,9 +150,9 @@ public final class FluidShaderClientCheck implements BBSAddonMod
                 form.radius.set(0.8F);
                 form.color.set(new Color().set(0.9F, 0.1F, 0.05F, opacity));
                 form.texture.set(WHITE);
-                FormRenderingContext context = new FormRenderingContext().set(null, new StubEntity(), new MatrixStack(),
-                    LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, 0F);
-                context.stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(35F));
+                FormRenderingContext context = new FormRenderingContext().set(null, new StubEntity(), new PoseStack(),
+                    LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0F);
+                context.stack.mulPose(Axis.XP.rotationDegrees(35F));
                 if (picking)
                 {
                     StencilMap map = new StencilMap();
@@ -158,17 +161,28 @@ public final class FluidShaderClientCheck implements BBSAddonMod
                     context.stencilMap(map);
                 }
                 Probe renderer = new Probe(form);
+                SoftTransparency soft = BBSModClient.getSoftTransparency();
                 if (queued)
                 {
-                    try (FluidDrawQueue.Scope queue = BBSModClient.getFluidDraws().open())
+                    /* Closing the scope draws what was queued, as an editor viewport does */
+                    try (SoftTransparency.PreviewScope scope = soft.openPreview())
                     {
                         renderer.draw(context);
-                        queue.flush();
                     }
                 }
                 else
                 {
-                    renderer.draw(context);
+                    /* While the queue is being flushed nothing is queued, so the fluid draws at once */
+                    List<SoftBatch.Entry<SoftDrawEntry>> held = soft.getQueue().beginFlush();
+                    try
+                    {
+                        renderer.draw(context);
+                    }
+                    finally
+                    {
+                        soft.getQueue().endFlush();
+                        soft.getQueue().restore(held);
+                    }
                 }
                 GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, output);
                 GL11.glReadBuffer(GL30.GL_COLOR_ATTACHMENT0);
@@ -200,7 +214,7 @@ public final class FluidShaderClientCheck implements BBSAddonMod
         }
         finally
         {
-            caller.delete();
+            caller.destroyBuffers();
         }
     }
 
@@ -244,14 +258,14 @@ public final class FluidShaderClientCheck implements BBSAddonMod
     {
         ClientTickEvents.END_CLIENT_TICK.register(client ->
         {
-            if (!this.started && client.getOverlay() == null)
+            if (!this.started && client.gui.overlay() == null)
             {
-                require(client.runDirectory.getName().equals("fluid-shader-run"), "Use a disposable fluid-shader-run directory");
+                require(client.gameDirectory.getName().equals("fluid-shader-run"), "Use a disposable fluid-shader-run directory");
                 this.started = true;
-                client.createIntegratedServerLoader().createAndStart("fluid-shader-" + System.currentTimeMillis(),
-                    new LevelInfo("Fluid shader", GameMode.CREATIVE, false, Difficulty.PEACEFUL, true,
-                        new GameRules(FeatureFlags.DEFAULT_ENABLED_FEATURES), DataConfiguration.SAFE_MODE),
-                    new GeneratorOptions(1L, false, false), WorldPresets::createDemoOptions, client.currentScreen);
+                client.createWorldOpenFlows().createFreshLevel("fluid-shader-" + System.currentTimeMillis(),
+                    new LevelSettings("Fluid shader", GameType.CREATIVE, new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true,
+                        WorldDataConfiguration.DEFAULT),
+                    new WorldOptions(1L, false, false), WorldPresets::createNormalWorldDimensions, client.gui.screen());
             }
             else if (this.phase == 1)
             {
@@ -261,10 +275,10 @@ public final class FluidShaderClientCheck implements BBSAddonMod
             }
             else if (this.phase == 3)
             {
-                client.scheduleStop();
+                client.stop();
             }
         });
-        WorldRenderEvents.AFTER_ENTITIES.register(context ->
+        LevelRenderEvents.AFTER_SOLID_FEATURES.register(context ->
         {
             if (++this.frames < 90 || this.phase == 1 || this.phase == 3)
             {

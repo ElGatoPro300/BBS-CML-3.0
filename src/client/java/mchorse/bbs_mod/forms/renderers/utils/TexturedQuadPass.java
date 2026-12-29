@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.client.renderer.LightTexture;
+import mchorse.bbs_mod.client.rendering.holes.PlacedFormats;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.FlatQuadGlow;
@@ -17,7 +18,6 @@ import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.utils.CurvedPlaneGeometry;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
-import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatGlintSpace;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatShellRoutes;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
@@ -181,22 +181,12 @@ public final class TexturedQuadPass
     {
         if (spec.framebufferMode())
         {
-            ModelOutlineRenderer.get().captureLayer(() ->
-            {
-                ShaderDrawScope.setShaderTexture(0, spec.texture().id);
-
-                return buildQuad(spec.format(), drawStack, color, surface, spec.overlay(), spec.light(), spec.frontNz());
-            });
+            OutlineFlatContour.capture(drawStack, surface, color, spec.texture().id);
             OutlineFlatContour.captureShells(spec.form(), drawStack, surface, spec.texture(), false);
         }
         else if (!spec.picking())
         {
-            ModelOutlineRenderer.get().captureLayer(() ->
-            {
-                ShaderDrawScope.setShaderTexture(0, spec.texture().id);
-
-                return OutlineFlatContour.quad(drawStack, surface, color);
-            });
+            OutlineFlatContour.capture(drawStack, surface, color, spec.texture().id);
             OutlineFlatContour.captureShells(spec.form(), drawStack, surface, spec.texture(), spec.still());
         }
     }
@@ -271,13 +261,14 @@ public final class TexturedQuadPass
 
         Color color = Color.white();
         GlProgram shader = program.get();
-        VertexFormat format = BBSShaders.formatOf(shader);
+        FlatMesh shown = surface.with(shader);
+        VertexFormat format = shown.holes() == null ? BBSShaders.formatOf(shader) : PlacedFormats.of(BBSShaders.formatOf(shader));
         BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, format);
         boolean formUv = GlintModelPass.isFormUv();
 
-        fill(format, builder, matrix, surface, color, formUv, overlay, light, entry, 1F);
+        fill(format, builder, matrix, shown, color, formUv, overlay, light, entry, 1F);
 
-        draw(builder.build(), shader, false);
+        draw(builder.build(), shader, false, shown, overlay);
     }
 
     /** The nearest of the faces it has now. */
@@ -329,6 +320,7 @@ public final class TexturedQuadPass
 
         GlProgram program = BBSRendering.getEntityTranslucentProgram();
         boolean boosted = PackEmission.supports(program);
+        FlatMesh shown = surface.with(program);
 
         emission.setFilter(GL11.GL_NEAREST);
         emission.setParameter(GL30.GL_TEXTURE_MAX_LEVEL, 0);
@@ -347,7 +339,7 @@ public final class TexturedQuadPass
             GlStateManager._enablePolygonOffset();
             DepthConvention.polygonOffset(-1F, -1F);
 
-            draw(buildQuad(DefaultVertexFormat.ENTITY, matrices, new Color().set(1F, 1F, 1F, opacity), surface, OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, frontNz), program, true);
+            draw(buildQuad(DefaultVertexFormat.ENTITY, matrices, new Color().set(1F, 1F, 1F, opacity), shown, OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, frontNz), program, true, shown, OverlayTexture.NO_OVERLAY);
         }
         finally
         {
@@ -389,6 +381,19 @@ public final class TexturedQuadPass
 
             format = DefaultVertexFormat.ENTITY;
             shader = () -> BBSShaders.getSurfaceEmission(darkening);
+        }
+
+        if (surface.holes() != null)
+        {
+            /* The one of the game for an image with no light has no room for them */
+            if (format == DefaultVertexFormat.POSITION_TEX_COLOR)
+            {
+                format = DefaultVertexFormat.ENTITY;
+                shader = BBSShaders::getFlatImage;
+            }
+
+            surface = surface.with(shader.get());
+            format = surface.holes() == null ? format : PlacedFormats.of(format);
         }
 
         /* The vertices of the quad carry the normal already turned by the matrix of its stack: the program of BBS (the post-composite draw of No shading) must not turn it again with the NormalMat of
@@ -474,7 +479,7 @@ public final class TexturedQuadPass
                 /* Also without a second attachment: a color effect keeps the alpha of the buffer (a negative glow must not empty it) */
                 FramebufferEmission.coverOpacity(color.a);
 
-                draw(buildQuad(format, matrices, shade, surface, spec.overlay(), light, spec.frontNz()), program, glow || capture);
+                draw(buildQuad(format, matrices, shade, surface, spec.overlay(), light, spec.frontNz()), program, glow || capture, surface, spec.overlay());
 
                 FramebufferEmission.afterDraw();
             }
@@ -503,11 +508,30 @@ public final class TexturedQuadPass
         }
     }
 
-    private static void draw(MeshData built, GlProgram program, boolean preserveBlend)
+    /** @param surface what the buffer was written from; the program takes the holes if it has them */
+    private static void draw(MeshData built, GlProgram program, boolean preserveBlend, FlatMesh surface, int overlay)
     {
-        if (built != null)
+        if (built == null)
+        {
+            return;
+        }
+
+        if (surface.holes() == null)
         {
             ImmediateDraw.draw(built, BBSShaders.pipelineOf(program), program, preserveBlend);
+
+            return;
+        }
+
+        surface.holes().begin(program, overlay);
+
+        try
+        {
+            ImmediateDraw.draw(built, BBSShaders.pipelineOf(program), program, preserveBlend);
+        }
+        finally
+        {
+            surface.holes().finish();
         }
     }
 
@@ -537,7 +561,7 @@ public final class TexturedQuadPass
                     float x = quad[at + 6];
                     float y = quad[at + 7];
 
-                    fill(format, consumer, matrix, quad, at, color, formUv ? x * 2F : surface.u(x, y), formUv ? y * 2F : surface.v(x, y), overlay, light, entry);
+                    fill(format, consumer, matrix, quad, at, color, formUv ? x * 2F : surface.u(x, y), formUv ? y * 2F : surface.v(x, y), surface.holes() == null ? overlay : surface.spot(x, y), light, entry);
                 }
             });
         }

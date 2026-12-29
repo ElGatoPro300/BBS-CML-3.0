@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.rendering.holes.HoleSourcePatch;
+import mchorse.bbs_mod.client.rendering.holes.HoleSources;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.mixin.client.GlGpuBufferAccessor;
 import mchorse.bbs_mod.mixin.client.RenderLayerAccessor;
@@ -391,6 +393,17 @@ public final class ImmediateDraw
                 GL20.glVertexAttribPointer(index, gpuFormat.componentCount(), type, normalized, format.getVertexSize(), element.offset());
             }
             GL20.glEnableVertexAttribArray(index);
+        }
+
+        int place = GL20.glGetAttribLocation(shader.getProgramId(), HoleSourcePatch.PLACE);
+
+        VertexFormatElement slot = place < 0 ? null : HoleSources.placeOf(format);
+
+        if (slot != null)
+        {
+            /* The place of the holes, which goes where the overlay does (or the light, for a text) */
+            GL30.glVertexAttribIPointer(place, 2, GL11.GL_UNSIGNED_SHORT, format.getVertexSize(), slot.offset());
+            GL20.glEnableVertexAttribArray(place);
         }
     }
 

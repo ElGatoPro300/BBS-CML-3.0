@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.rendering.holes.HoleSourcePatch;
 import mchorse.bbs_mod.utils.iris.IrisVertexAttributes;
 
 import org.lwjgl.BufferUtils;
@@ -23,6 +24,9 @@ final class BOBJMeshBuffers
     private final int colors;
     /** The rest-pose positions as UV (the Form mapping of the glint under a shader pack), uploaded on first use. */
     private int formUv;
+    /** Where the vertices are on the picture of the holes, made the first time there are some, and the ones there are now. */
+    private int spots;
+    private int[] spotValues;
     private boolean hasFormUv;
 
     private int count;
@@ -108,6 +112,7 @@ final class BOBJMeshBuffers
         this.uvs = uvs;
         this.hasFormUv = false;
         this.lastAlphas = -1;
+        this.spotValues = null;
 
         keepBuffer(() ->
         {
@@ -202,6 +207,30 @@ final class BOBJMeshBuffers
         keepBuffer(() -> upload(this.formUv, values, GL15.GL_STATIC_DRAW));
     }
 
+    /** The same ones are not sent again. The slot of the overlay, or the one that is only for them, reads them while it is enabled. */
+    void uploadSpots(int[] values)
+    {
+        if (this.spotValues == values)
+        {
+            return;
+        }
+
+        int previous = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+
+        this.spots = this.spots == 0 ? GL15.glGenBuffers() : this.spots;
+        this.spotValues = values;
+
+        keepBuffer(() ->
+        {
+            GL30.glBindVertexArray(this.vao);
+            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.spots);
+            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, values, GL15.GL_DYNAMIC_DRAW);
+            GL30.glVertexAttribIPointer(Attributes.OVERLAY_UV, 2, GL11.GL_UNSIGNED_SHORT, 0, 0);
+            GL30.glVertexAttribIPointer(HoleSourcePatch.PLACE_LOCATION, 2, GL11.GL_UNSIGNED_SHORT, 0, 0);
+            GL30.glBindVertexArray(previous);
+        });
+    }
+
     /** Makes the slot of the color read texture coordinates, for a program that has none, with the VAO bound. It leaves another buffer bound. */
     void texCoordsAsColor(boolean form)
     {
@@ -260,7 +289,7 @@ final class BOBJMeshBuffers
     {
         GL30.glDeleteVertexArrays(this.vao);
 
-        for (int buffer : new int[] {this.positions, this.normals, this.picking, this.texCoords, this.tangents, this.colors, this.formUv})
+        for (int buffer : new int[] {this.positions, this.normals, this.picking, this.texCoords, this.tangents, this.colors, this.formUv, this.spots})
         {
             if (buffer != 0)
             {

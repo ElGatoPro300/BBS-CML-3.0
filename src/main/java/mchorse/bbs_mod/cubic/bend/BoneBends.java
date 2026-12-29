@@ -61,6 +61,26 @@ public final class BoneBends
     /** The middle of the geometry of a bone along the axis of the bend, in pixels from its pivot. */
     public static float getCenter(ModelGroup group, BoneBend bend)
     {
+        float[] range = getRange(group, bend);
+
+        return range[0] > range[1] ? 0F : (range[0] + range[1]) / 2F;
+    }
+
+    /** The end of the half that moves along the axis of the bend, in pixels from the pivot of the bone. */
+    public static float getEnd(ModelGroup group, BoneBend bend)
+    {
+        if (bend.length > 0F)
+        {
+            return bend.offset + (bend.positive ? bend.length : -bend.length);
+        }
+
+        float[] range = getRange(group, bend);
+
+        return range[0] > range[1] ? bend.offset : range[bend.positive ? 1 : 0];
+    }
+
+    private static float[] getRange(ModelGroup group, BoneBend bend)
+    {
         float[] range = {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
 
         measure(group, new Vector3f(group.initial.pivot), bend, range);
@@ -73,7 +93,7 @@ public final class BoneBends
             }
         }
 
-        return range[0] > range[1] ? 0F : (range[0] + range[1]) / 2F;
+        return range;
     }
 
     private static void measure(ModelGroup group, Vector3f pivot, BoneBend bend, float[] range)

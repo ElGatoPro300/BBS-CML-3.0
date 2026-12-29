@@ -11,7 +11,7 @@ import java.util.List;
  * between two keys). Both texts are evaluated with the variables the runtime has loaded for the tick, and the value is their mix.
  * Zero-UI.
  */
-public final class FormulaEvaluation
+public final class FormulaEvaluation implements FormulaMath.Values
 {
     private final ModifierFormulaRuntime runtime;
     private final List<String> from;
@@ -32,6 +32,7 @@ public final class FormulaEvaluation
      *
      * @param axis 0 for x, 1 for y, 2 for z
      */
+    @Override
     public double value(int axis, double base)
     {
         double a = this.evaluate(this.from, axis, base);

@@ -32,9 +32,15 @@ public class StructureForm extends Form
 
     public final ValueInt paletteIndex = new ValueInt("palette_index", 0, 0, 256);
     public final ValueString blockOverrides = new ValueString("block_overrides", "");
+    /** The blocks that are not drawn, because they are body parts (see {@code StructureHidden}). */
+    public final ValueString hiddenBlocks = new ValueString("hidden_blocks", "");
     public final ValueBoolean skyOcclusion = new ValueBoolean("sky_occlusion", false);
     public final ValueBoolean animateBlockEntities = new ValueBoolean("animate_block_entities", true);
     public final ValueBoolean renderEntities = new ValueBoolean("render_entities", false);
+
+    public final ValueInt repeatX = new ValueInt("repeat_x", 1, 1, 64);
+    public final ValueInt repeatY = new ValueInt("repeat_y", 1, 1, 64);
+    public final ValueInt repeatZ = new ValueInt("repeat_z", 1, 1, 64);
 
     public final ValueFloat revealProgress = new ValueFloat("reveal_progress", 1F, 0F, 1F);
     public final ValueInt revealAxis = new ValueInt("reveal_axis", REVEAL_AXIS_Y, REVEAL_AXIS_Y, REVEAL_AXIS_ORDER);
@@ -70,6 +76,9 @@ public class StructureForm extends Form
         this.blockOverrides.invisible();
         this.add(this.blockOverrides);
 
+        this.hiddenBlocks.invisible();
+        this.add(this.hiddenBlocks);
+
         this.skyOcclusion.invisible();
         this.add(this.skyOcclusion);
 
@@ -78,6 +87,10 @@ public class StructureForm extends Form
 
         this.renderEntities.invisible();
         this.add(this.renderEntities);
+
+        this.add(this.repeatX);
+        this.add(this.repeatY);
+        this.add(this.repeatZ);
 
         this.add(this.revealProgress);
         this.add(this.revealAxis);

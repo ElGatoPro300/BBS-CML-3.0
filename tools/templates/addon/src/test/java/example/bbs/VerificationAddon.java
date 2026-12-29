@@ -4,7 +4,7 @@ import mchorse.bbs_mod.api.BBSAddonMod;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.events.BBSReadyEvent;
 
-/** Included only by tools/build_addon_example.py --verify. */
+/** Included only by bbs-tools build-addon-example --verify. */
 public class VerificationAddon implements BBSAddonMod
 {
     @Subscribe

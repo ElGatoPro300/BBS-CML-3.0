@@ -34,3 +34,15 @@ The editor of the models shows the values of the whole (the base with the config
 ## `procedural_leg_nudge`
 
 For a model with `"procedural": true`. Vanilla gives the legs of a standing player a yaw and a roll of 0.005 rad, which on the rig of a model shows as the legs a little apart. The procedural animation leaves that out by default. `"procedural_leg_nudge": true` keeps it, as it was before. The General tab of the model editor has a toggle for it ("Leg micro-spread"), that is only enabled with the procedural animation.
+
+## `ik_bones`
+
+For a cubic model whose bones bend (`bends`). `"ik_bones": ["left_arm", "right_arm"]` gives each limb of the list the bones an IK chain needs and it does not have: `<limb>_end`, `controller_<limb>` and `pole_<limb>`. They are made when the model loads; the file of the model does not change. A limb needs a joint that folds around one axis; other names are ignored. The section of the bends of the model editor has a toggle for it ("Create IK bones"), which checks the arms and the legs and lets you choose.
+
+## `ik_looks`
+
+For a cubic model with eyes. `"ik_looks": ["pupil_l", "pupil_r"]` adds two bones next to the eyes of the list, children of the bone all of them hang from: `controller_look`, 16 pixels in front of them, and `controller_face`, at the side of the face. They do nothing by themselves: in the IK panel of the form, an eye can look at the first one and an eyebrow or an eyelid can copy the second one. They are made when the model loads. The section of the bends of the model editor has a toggle for it ("Create eye and face controls").
+
+## `ik_curves`
+
+For a cubic model with a tail, a strand of hair or another chain of three bones or more. `"ik_curves": {"tail_end": 4}` adds four points, `curve_tail_end_1` to `curve_tail_end_4`, over the chain that ends in `tail_end`, and `pole_tail_end`, which turns it around itself. The chain starts where the model branches. In the IK panel of the form, choosing "Follow a curve" for `tail_end` fills in all of them. The most is 16 points.

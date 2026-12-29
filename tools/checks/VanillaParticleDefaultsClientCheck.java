@@ -1,7 +1,9 @@
 import mchorse.bbs_mod.api.BBSAddonMod;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
 import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
@@ -15,34 +17,32 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 
-import net.minecraft.block.Blocks;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.particle.BlockStateParticleEffect;
-import net.minecraft.particle.DragonBreathParticleEffect;
-import net.minecraft.particle.EffectParticleEffect;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.resource.DataConfiguration;
-import net.minecraft.resource.featuretoggle.FeatureFlags;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.PowerParticleOption;
+import net.minecraft.core.particles.SpellParticleOption;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.GameMode;
-import net.minecraft.world.gen.GeneratorOptions;
-import net.minecraft.world.gen.WorldPresets;
-import net.minecraft.world.level.LevelInfo;
-import net.minecraft.world.rule.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -69,7 +69,7 @@ public final class VanillaParticleDefaultsClientCheck implements BBSAddonMod
     private static ParticleSettings settings(String particle, String arguments)
     {
         ParticleSettings settings = new ParticleSettings();
-        settings.particle = Identifier.ofVanilla(particle);
+        settings.particle = Identifier.withDefaultNamespace(particle);
         settings.arguments = arguments;
 
         return settings;
@@ -82,15 +82,15 @@ public final class VanillaParticleDefaultsClientCheck implements BBSAddonMod
         {
             require(VanillaParticleEffects.resolve(settings(name, "")) != null, "Missing default for " + name);
         }
-        EffectParticleEffect instant = (EffectParticleEffect) VanillaParticleEffects.resolve(settings("instant_effect", ""));
+        SpellParticleOption instant = (SpellParticleOption) VanillaParticleEffects.resolve(settings("instant_effect", ""));
         require(instant.getType() == ParticleTypes.INSTANT_EFFECT && instant.getPower() == 1F, "Wrong instant-effect defaults");
-        EffectParticleEffect custom = (EffectParticleEffect) VanillaParticleEffects.resolve(settings("instant_effect", "{\"color\":16711680,\"power\":0.5}"));
+        SpellParticleOption custom = (SpellParticleOption) VanillaParticleEffects.resolve(settings("instant_effect", "{\"color\":16711680,\"power\":0.5}"));
         require(custom != null && custom.getPower() == 0.5F && custom.getRed() == 1F && custom.getGreen() == 0F,
             "Explicit effect arguments were replaced by defaults");
-        DragonBreathParticleEffect dragon = (DragonBreathParticleEffect) VanillaParticleEffects.resolve(settings("dragon_breath", "{\"power\":0.25}"));
+        PowerParticleOption dragon = (PowerParticleOption) VanillaParticleEffects.resolve(settings("dragon_breath", "{\"power\":0.25}"));
         require(dragon != null && dragon.getPower() == 0.25F, "Explicit dragon-breath power was lost");
-        BlockStateParticleEffect block = (BlockStateParticleEffect) VanillaParticleEffects.resolve(settings("block_crumble", "minecraft:gold_block"));
-        require(block != null && block.getBlockState().isOf(Blocks.GOLD_BLOCK), "Block-crumble block alias failed");
+        BlockParticleOption block = (BlockParticleOption) VanillaParticleEffects.resolve(settings("block_crumble", "minecraft:gold_block"));
+        require(block != null && block.getState().is(Blocks.GOLD_BLOCK), "Block-crumble block alias failed");
         require(VanillaParticleEffects.resolve(settings("instant_effect", "{\"power\":\"invalid\"}")) == null, "Invalid explicit arguments were silently replaced");
         require(VanillaParticleEffects.resolve(settings("instant_effect", "{")) == null, "Malformed JSON was accepted");
         require(VanillaParticleEffects.resolve(settings("not_a_particle", "")) == null, "Unknown particle was accepted");
@@ -101,31 +101,31 @@ public final class VanillaParticleDefaultsClientCheck implements BBSAddonMod
 
     private static void preview(List<Particle> particles, String name)
     {
-        net.minecraft.client.gl.Framebuffer target = MinecraftClient.getInstance().getFramebuffer();
+        RenderTarget target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
         try (RenderPassState state = new RenderPassState(true))
         {
-            Matrix4f projection = new Matrix4f().setOrtho(-1F, 1F, -1F, 1F, 0.01F, 10F);
+            Matrix4f projection = DepthConvention.ortho(new Matrix4f(), -1F, 1F, -1F, 1F, 0.01F, 10F);
             BBSRendering.setProjectionMatrix(projection, ProjectionType.ORTHOGRAPHIC);
             Framebuffer.bindMinecraft(target);
             GlStateManager._disableScissorTest();
             GlStateManager._depthMask(true);
-            GlStateManager._colorMask(true, true, true, true);
+            GlStateManager._colorMask(15);
             GL11.glColorMask(true, true, true, true);
             GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
-            GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {1F});
-            FormRenderingContext context = new FormRenderingContext().set(null, new StubEntity(), new MatrixStack(),
-                LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, 0F);
+            GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {(float) DepthConvention.FARTHEST});
+            FormRenderingContext context = new FormRenderingContext().set(null, new StubEntity(), new PoseStack(),
+                LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0F);
             context.modelRenderer = true;
             context.camera.projection.set(projection);
             BBSRendering.renderOffscreen(() -> new VanillaParticlePreviewRenderer().render(particles, context, 0.5F));
             Framebuffer.bindMinecraft(target);
-            ByteBuffer pixels = BufferUtils.createByteBuffer(target.textureWidth * target.textureHeight * 4);
+            ByteBuffer pixels = BufferUtils.createByteBuffer(target.width * target.height * 4);
             try (PixelReadScope read = new PixelReadScope())
             {
-                GL11.glReadPixels(0, 0, target.textureWidth, target.textureHeight, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
+                GL11.glReadPixels(0, 0, target.width, target.height, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
             }
             int visible = 0;
-            for (int i = 0; i < target.textureWidth * target.textureHeight; i++)
+            for (int i = 0; i < target.width * target.height; i++)
             {
                 if (Byte.toUnsignedInt(pixels.get(i * 4 + 3)) > 0)
                 {
@@ -181,14 +181,14 @@ public final class VanillaParticleDefaultsClientCheck implements BBSAddonMod
     {
         ClientTickEvents.END_CLIENT_TICK.register(client ->
         {
-            if (!this.started && client.getOverlay() == null)
+            if (!this.started && client.gui.overlay() == null)
             {
-                require(client.runDirectory.getName().equals("particle-defaults-run"), "Use a disposable particle-defaults-run directory");
+                require(client.gameDirectory.getName().equals("particle-defaults-run"), "Use a disposable particle-defaults-run directory");
                 this.started = true;
-                client.createIntegratedServerLoader().createAndStart("particle-defaults-" + System.currentTimeMillis(),
-                    new LevelInfo("Particle defaults", GameMode.CREATIVE, false, Difficulty.PEACEFUL, true,
-                        new GameRules(FeatureFlags.DEFAULT_ENABLED_FEATURES), DataConfiguration.SAFE_MODE),
-                    new GeneratorOptions(1L, false, false), WorldPresets::createDemoOptions, client.currentScreen);
+                client.createWorldOpenFlows().createFreshLevel("particle-defaults-" + System.currentTimeMillis(),
+                    new LevelSettings("Particle defaults", GameType.CREATIVE, new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true,
+                        WorldDataConfiguration.DEFAULT),
+                    new WorldOptions(1L, false, false), WorldPresets::createNormalWorldDimensions, client.gui.screen());
             }
             else if (this.phase == 1)
             {
@@ -198,10 +198,10 @@ public final class VanillaParticleDefaultsClientCheck implements BBSAddonMod
             }
             else if (this.phase == 3)
             {
-                client.scheduleStop();
+                client.stop();
             }
         });
-        WorldRenderEvents.AFTER_ENTITIES.register(context ->
+        LevelRenderEvents.AFTER_SOLID_FEATURES.register(context ->
         {
             if (++this.frames < 90 || this.phase == 1 || this.phase == 3)
             {

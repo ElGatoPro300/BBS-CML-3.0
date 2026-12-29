@@ -8,9 +8,7 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryBlock;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryEdge;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
-import mchorse.bbs_mod.modifiers.geometry.mesh.MeshDeform;
-
-import org.joml.Matrix4f;
+import mchorse.bbs_mod.modifiers.geometry.mesh.OrderedHoles;
 
 /**
  * Leaves out blocks of all that a copy of a Smear Frames shows, and not only of the end of its smear: also where nothing moves, or where the smear does not reach. They are the ones
@@ -21,21 +19,12 @@ import org.joml.Matrix4f;
  */
 record SmearCopyDissolve(SmearDissolve dissolve, boolean sticks) implements GeometryEffect
 {
-    private record Holes(SmearDissolve dissolve, boolean sticks) implements MeshDeform
+    private record Holes(SmearDissolve dissolve, boolean sticks) implements OrderedHoles
     {
-        /** Nothing is moved. It is never changed. */
-        private static final Matrix4f STILL = new Matrix4f();
-
         @Override
-        public Matrix4f matrix()
+        public float amount()
         {
-            return STILL;
-        }
-
-        @Override
-        public boolean choosesBlocks()
-        {
-            return true;
+            return this.dissolve.amount();
         }
 
         @Override
@@ -51,15 +40,15 @@ record SmearCopyDissolve(SmearDissolve dissolve, boolean sticks) implements Geom
         }
 
         @Override
-        public boolean followsPose()
+        public float order(GeometryBlock block, BoneDeform bone)
         {
-            return false;
+            return this.dissolve.order(block, bone, this.sticks);
         }
 
         @Override
-        public boolean keeps(GeometryBlock block, BoneDeform bone)
+        public GeometryKey orderKey(BoneDeform bone)
         {
-            return this.dissolve.keeps(block, bone, this.sticks, this.dissolve.amount());
+            return this.dissolve.orderKey(bone, this.sticks);
         }
 
         @Override

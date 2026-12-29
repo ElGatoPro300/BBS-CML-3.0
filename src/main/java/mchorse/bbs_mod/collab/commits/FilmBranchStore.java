@@ -201,7 +201,7 @@ public final class FilmBranchStore implements CollabFilmBranchBridge.Handler
 
     public static synchronized boolean saveBranch(String filmId, String branch)
     {
-        return saveBranchInternal(filmId, branch, true);
+        return saveBranchInternal(filmId, branch, true) == SaveResult.WRITTEN;
     }
 
     public static synchronized boolean saveWorkspaceOnly(String filmId, String branch, MapType data)
@@ -211,10 +211,10 @@ public final class FilmBranchStore implements CollabFilmBranchBridge.Handler
             putWorkingData(filmId, branch, data);
         }
 
-        return saveBranchInternal(filmId, branch, false);
+        return saveBranchInternal(filmId, branch, false) == SaveResult.WRITTEN;
     }
 
-    private static boolean saveBranchInternal(String filmId, String branch, boolean writeMainFile)
+    private static SaveResult saveBranchInternal(String filmId, String branch, boolean writeMainFile)
     {
         String actual = normalize(filmId, branch);
         Map<String, Film> branches = WORKING.get(filmId);
@@ -222,7 +222,7 @@ public final class FilmBranchStore implements CollabFilmBranchBridge.Handler
 
         if (film == null)
         {
-            return false;
+            return SaveResult.FAILED;
         }
 
         try
@@ -231,7 +231,7 @@ public final class FilmBranchStore implements CollabFilmBranchBridge.Handler
 
             if (folder == null)
             {
-                return false;
+                return SaveResult.FAILED;
             }
 
             folder.mkdirs();
@@ -245,26 +245,29 @@ public final class FilmBranchStore implements CollabFilmBranchBridge.Handler
             {
                 DIRTY.remove(savedKey);
 
-                return false;
+                return SaveResult.UNCHANGED;
             }
 
-            FilmFolders.writeAtomic(new File(folder, branchKey(actual) + EXTENSION), bytes);
+            /* The default branch is in the file of the film too, which waits for the disk itself */
+            boolean toMainFile = writeMainFile && isDefault(filmId, actual);
 
-            if (writeMainFile && isDefault(filmId, actual) && !saveMainFilmWithRetries(filmId, data))
+            FilmFolders.writeAtomic(new File(folder, branchKey(actual) + EXTENSION), bytes, !toMainFile);
+
+            if (toMainFile && !saveMainFilmWithRetries(filmId, data))
             {
-                return false;
+                return SaveResult.FAILED;
             }
 
             LAST_SAVED.put(savedKey, digest);
             DIRTY.remove(savedKey);
 
-            return true;
+            return SaveResult.WRITTEN;
         }
         catch (Exception e)
         {
             System.err.println("[BBS Collab] Failed to save branch working copy " + filmId + " / " + actual + ": " + e);
 
-            return false;
+            return SaveResult.FAILED;
         }
     }
 
@@ -686,13 +689,21 @@ public final class FilmBranchStore implements CollabFilmBranchBridge.Handler
     }
 
     @Override
-    public void save(String filmId, String branch, Film workingFilm)
+    public boolean save(String filmId, String branch, Film workingFilm)
     {
         if (workingFilm != null)
         {
             putWorkingData(filmId, branch, workingFilm.toData().asMap());
         }
 
-        saveBranch(filmId, branch);
+        synchronized (FilmBranchStore.class)
+        {
+            return saveBranchInternal(filmId, branch, true) != SaveResult.FAILED;
+        }
+    }
+
+    private enum SaveResult
+    {
+        WRITTEN, UNCHANGED, FAILED
     }
 }

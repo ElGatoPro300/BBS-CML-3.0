@@ -12,6 +12,7 @@ import mchorse.bbs_mod.modifiers.types.motion.MotionLimbValues;
 import mchorse.bbs_mod.modifiers.types.motion.UIMotionModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierColorChannels;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierModeRows;
+import mchorse.bbs_mod.modifiers.ui.panel.UIAxisRow;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
@@ -37,6 +38,7 @@ public class UIMotionLinesModifierPanel extends UIMotionModifierPanel
 {
     private static final String START = "start_color_";
     private static final String END = "end_color_";
+    private static final String SPREAD = "spread_";
 
     private final UITrackpad count;
     private final UITrackpad length;
@@ -45,7 +47,9 @@ public class UIMotionLinesModifierPanel extends UIMotionModifierPanel
     private final UITrackpad seed;
     private final UITrackpad width;
     private final UITrackpad taper;
-    private final UITrackpad spread;
+    private final UITrackpad spreadX;
+    private final UITrackpad spreadY;
+    private final UITrackpad spreadZ;
     private final UITrackpad gap;
     private final UIColor startColor;
     private final UIColor endColor;
@@ -73,7 +77,9 @@ public class UIMotionLinesModifierPanel extends UIMotionModifierPanel
         this.seed = this.number("seed", (lines) -> lines.seed).limit(0D, MotionLinesModifier.MAX_SEED).integer();
         this.width = this.number("width", (lines) -> lines.width).limit(0D);
         this.taper = this.number("taper", (lines) -> lines.taper).limit(0D, 1D);
-        this.spread = this.number("spread", (lines) -> lines.spread).limit(0D);
+        this.spreadX = this.spread("x", (lines) -> lines.spreadX);
+        this.spreadY = this.spread("y", (lines) -> lines.spreadY);
+        this.spreadZ = this.spread("z", (lines) -> lines.spreadZ);
         this.gap = this.number("gap", (lines) -> lines.gap).limit(0D);
         this.startColor = this.picker(START, "start_color");
         this.endColor = this.picker(END, "end_color");
@@ -104,9 +110,19 @@ public class UIMotionLinesModifierPanel extends UIMotionModifierPanel
 
     private UITrackpad number(String param, Function<MotionLinesModifier, ValueFloat> value)
     {
+        return this.number(param, value, param);
+    }
+
+    private UITrackpad spread(String axis, Function<MotionLinesModifier, ValueFloat> value)
+    {
+        return this.number(SPREAD + axis, value, "spread_axes").limit(0D);
+    }
+
+    private UITrackpad number(String param, Function<MotionLinesModifier, ValueFloat> value, String tip)
+    {
         UITrackpad trackpad = this.keyedFloat(MotionLinesModifier.class, param, (lines, v) -> value.apply(lines).set(v));
 
-        trackpad.tooltip(MotionLinesLabels.tip(param), Direction.BOTTOM);
+        trackpad.tooltip(MotionLinesLabels.tip(tip), Direction.BOTTOM);
 
         return trackpad;
     }
@@ -142,7 +158,7 @@ public class UIMotionLinesModifierPanel extends UIMotionModifierPanel
         return "motion_lines";
     }
 
-    /** A color is one thing to mark, and four values. */
+    /** A color is one thing to mark, and four values; the spread is three. */
     @Override
     protected MotionLimbValues limbValues()
     {
@@ -150,7 +166,11 @@ public class UIMotionLinesModifierPanel extends UIMotionModifierPanel
 
         for (ExposedVariable variable : MotionLinesVariables.LIMB.params())
         {
-            if (!variable.id().startsWith(START) && !variable.id().startsWith(END))
+            if (variable.id().equals(SPREAD + "x"))
+            {
+                values.add(new MotionLimbValues.Value(MotionLinesLabels.own("spread"), MotionLinesLabels.tip("spread"), List.of(SPREAD + "x", SPREAD + "y", SPREAD + "z")));
+            }
+            else if (!variable.id().startsWith(START) && !variable.id().startsWith(END) && !variable.id().startsWith(SPREAD))
             {
                 values.add(MotionLimbValues.Value.of(variable));
             }
@@ -179,8 +199,9 @@ public class UIMotionLinesModifierPanel extends UIMotionModifierPanel
             "motion_lines.shape", MotionLinesLabels.shape(), true,
             this.row("width", this.width),
             this.row("taper", this.taper),
-            this.row("spread", this.spread),
-            this.row("gap", this.gap)
+            this.row("gap", this.gap),
+            UI.label(MotionLinesLabels.own("spread")),
+            new UIAxisRow(this.spreadX, this.spreadY, this.spreadZ)
         ));
 
         this.colorRows = new UIElement[] {
@@ -241,7 +262,9 @@ public class UIMotionLinesModifierPanel extends UIMotionModifierPanel
         this.seed.setValue(this.read("seed", this.lines.seed));
         this.width.setValue(this.read("width", this.lines.width));
         this.taper.setValue(this.read("taper", this.lines.taper));
-        this.spread.setValue(this.read("spread", this.lines.spread));
+        this.spreadX.setValue(this.read("spread_x", this.lines.spreadX));
+        this.spreadY.setValue(this.read("spread_y", this.lines.spreadY));
+        this.spreadZ.setValue(this.read("spread_z", this.lines.spreadZ));
         this.gap.setValue(this.read("gap", this.lines.gap));
         this.colorSource.setValue(MotionLinesColor.fromId(this.lines.colorSource.get()).ordinal());
         this.luminous.setValue(this.lines.luminous.get());

@@ -13,10 +13,10 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -223,9 +223,9 @@ public final class CopyLimbDeltas
 
     /**
      * @param limbs target ids of bones, or of the base transform of a body part; an id that is not one is left out
-     * @return each of them that many times its size, around its joint
+     * @return each of them that many times its size on each of its own axes, around its joint
      */
-    public static CopyLimbDeltas scaled(Collection<String> limbs, double times)
+    public static CopyLimbDeltas scaled(Collection<String> limbs, Vector3d times)
     {
         Map<String, Map<String, Bone>> forms = new LinkedHashMap<>();
 
@@ -237,7 +237,9 @@ public final class CopyLimbDeltas
             {
                 Bone bone = Bone.identity();
 
-                Arrays.fill(bone.values(), 6, 9, times);
+                bone.values()[6] = times.x;
+                bone.values()[7] = times.y;
+                bone.values()[8] = times.z;
                 forms.computeIfAbsent(prefixOf(target.getChain()), (key) -> new LinkedHashMap<>()).put(target.isSelf() ? LimbVariableId.SELF : target.getBone(), bone);
             }
         }

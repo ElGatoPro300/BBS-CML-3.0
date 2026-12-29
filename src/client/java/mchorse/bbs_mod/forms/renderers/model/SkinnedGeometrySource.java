@@ -9,7 +9,6 @@ import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryChain;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
-import mchorse.bbs_mod.modifiers.geometry.mesh.DeformedMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
 import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -100,7 +99,7 @@ final class SkinnedGeometrySource extends LimbGeometrySource
 
         for (BOBJModelVAO mesh : this.skinned.getVaos())
         {
-            AABB box = mesh.boxOf(index);
+            AABB box = mesh.getBoxes().boxOf(index);
 
             if (box != null)
             {
@@ -109,7 +108,7 @@ final class SkinnedGeometrySource extends LimbGeometrySource
                 DrawnParts.add(
                     faces, bone.name, new AABB((-box.x - box.w) * unit, box.y * unit, (-box.z - box.d) * unit, box.w * unit, box.h * unit, box.d * unit),
                     new Matrix4f(TURN).mul(mesh.armature.matrices[index]).mul(TURN).scale(1F / unit),
-                    this.skins.matterOf(List.of(new LimbSkins.Painted(bone.name, () -> mesh.getPaintedFaces(index), Colors.WHITE)))
+                    this.skins.matterOf(List.of(new LimbSkins.Painted(bone.name, () -> mesh.getBoxes().getPaintedFaces(index), Colors.WHITE)))
                 );
             }
         }
@@ -156,7 +155,7 @@ final class SkinnedGeometrySource extends LimbGeometrySource
 
             for (BOBJModelVAO mesh : this.skinned.getVaos())
             {
-                DeformedMesh faces = mesh.facesOf(at.index);
+                GeometrySurface.Faces faces = mesh.facesOf(at.index);
 
                 if (faces == null && mesh.armature.deforms() != null)
                 {

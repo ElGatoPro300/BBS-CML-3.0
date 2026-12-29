@@ -1,4 +1,5 @@
 import mchorse.bbs_mod.BBSModClient;
+import com.mojang.blaze3d.GpuFormat;
 import mchorse.bbs_mod.api.BBSAddonMod;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
@@ -17,21 +18,17 @@ import mchorse.bbs_mod.utils.iris.IrisPbrConstWrapper;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.SimpleFramebuffer;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderLayers;
-import net.minecraft.resource.DataConfiguration;
-import net.minecraft.resource.featuretoggle.FeatureFlags;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.GameMode;
-import net.minecraft.world.gen.GeneratorOptions;
-import net.minecraft.world.gen.WorldPresets;
-import net.minecraft.world.level.LevelInfo;
-import net.minecraft.world.rule.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.pbr.TextureTracker;
@@ -42,7 +39,9 @@ import net.irisshaders.iris.pipeline.programs.IrisProgram;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.pipeline.TextureTarget;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -53,6 +52,7 @@ import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL33;
 
 import java.nio.ByteBuffer;
+import java.util.HashMap;
 
 /** Checks the maps selected by a live Iris world program, including material changes. */
 public final class ReliefSamplingClientCheck implements BBSAddonMod
@@ -101,7 +101,7 @@ public final class ReliefSamplingClientCheck implements BBSAddonMod
 
     private static void checkSampling(int normal, int sampler)
     {
-        SimpleFramebuffer target = new SimpleFramebuffer("relief sample", 8, 8, false);
+        TextureTarget target = new TextureTarget("relief sample", 8, 8, false, GpuFormat.RGBA8_UNORM);
         int vertex = compile(GL20.GL_VERTEX_SHADER, "#version 330 core\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.0-1.0,0.0,1.0);}");
         int fragment = compile(GL20.GL_FRAGMENT_SHADER, "#version 330 core\nuniform sampler2D normalMap;out vec4 result;void main(){result=textureLod(normalMap,vec2(0.5),0.0);}");
         int program = GL20.glCreateProgram();
@@ -126,8 +126,8 @@ public final class ReliefSamplingClientCheck implements BBSAddonMod
             GlStateManager._disableScissorTest();
             GlStateManager._disableDepthTest();
             GlStateManager._disableCull();
-            GlStateManager._disableBlend();
-            GlStateManager._colorMask(true, true, true, true);
+            GlStateManager._disableBlend(0);
+            GlStateManager._colorMask(15);
             GlStateManager._glUseProgram(program);
             GL20.glUniform1i(GL20.glGetUniformLocation(program, "normalMap"), 0);
             GL33.glBindSampler(0, sampler);
@@ -152,7 +152,7 @@ public final class ReliefSamplingClientCheck implements BBSAddonMod
             GL20.glDeleteProgram(program);
             GL20.glDeleteShader(vertex);
             GL20.glDeleteShader(fragment);
-            target.delete();
+            target.destroyBuffers();
         }
     }
 
@@ -161,7 +161,7 @@ public final class ReliefSamplingClientCheck implements BBSAddonMod
         require(BBSRendering.isIrisShadersEnabled(), "PBR check needs a live shader pack");
         IrisRenderingPipeline pipeline =
             (IrisRenderingPipeline) Iris.getPipelineManager().getPipelineNullable();
-        ShaderProgram program = BBSRendering.getEntityTranslucentProgram();
+        GlProgram program = BBSRendering.getEntityTranslucentProgram();
         require(program instanceof IrisProgram, "PBR check bypassed Iris");
         PbrValues[] variants = {
             new PbrValues(1F, 1F, 0F, 0F, 1F),
@@ -183,7 +183,7 @@ public final class ReliefSamplingClientCheck implements BBSAddonMod
                 {
                     try (RenderPassState legacy = new RenderPassState(true))
                     {
-                        ((IrisProgram) program).iris$setupState(null);
+                        ((IrisProgram) program).iris$setupState(new HashMap<>(), null);
                         require(pipeline.getCurrentSpecularTexture() != specular, "Legacy reproduction unexpectedly selected the new material");
                         ((IrisProgram) program).iris$clearState();
                         System.out.println("REPRODUCED: legacy raw draw retained the previous specular map");
@@ -195,13 +195,13 @@ public final class ReliefSamplingClientCheck implements BBSAddonMod
                         + " specular=" + pipeline.getCurrentSpecularTexture() + "/" + specular);
                     require(pipeline.getCurrentNormalTexture() == normal, "Iris normal map does not follow the bound albedo");
                     require(pipeline.getCurrentSpecularTexture() == specular, "Iris specular map does not follow the bound albedo");
-                    int location = GL20.glGetUniformLocation(program.getGlRef(), "specular");
+                    int location = GL20.glGetUniformLocation(program.getProgramId(), "specular");
                     require(location >= 0, "Shader pack has no specular sampler; enable LabPBR");
-                    int unit = GL20.glGetUniformi(program.getGlRef(), location);
+                    int unit = GL20.glGetUniformi(program.getProgramId(), location);
                     require(ShaderDrawScope.getShaderTexture(unit) == specular, "Specular sampler is bound to the wrong map");
-                    int normalLocation = GL20.glGetUniformLocation(program.getGlRef(), "normals");
+                    int normalLocation = GL20.glGetUniformLocation(program.getProgramId(), "normals");
                     require(normalLocation >= 0, "Shader pack has no normal sampler");
-                    int normalUnit = GL20.glGetUniformi(program.getGlRef(), normalLocation);
+                    int normalUnit = GL20.glGetUniformi(program.getProgramId(), normalLocation);
                     require(ShaderDrawScope.getShaderTexture(normalUnit) == normal, "Normal sampler is bound to the wrong map");
                     if (index == 0)
                     {
@@ -217,8 +217,8 @@ public final class ReliefSamplingClientCheck implements BBSAddonMod
                                 + " level0=" + GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH)
                                 + " level1=" + GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 1, GL11.GL_TEXTURE_WIDTH));
                         }
-                        RenderLayer layer = RenderLayers.entityTranslucent(
-                            Identifier.of("minecraft", "textures/entity/chicken/temperate_chicken.png"));
+                        RenderType layer = RenderTypes.entityTranslucent(
+                            Identifier.fromNamespaceAndPath("minecraft", "textures/entity/chicken/temperate_chicken.png"));
                         scope.bindLayerTexture(layer);
                         int layerAlbedo = ShaderDrawScope.getLayerTextureId(layer);
                         int layerSpecular = ShaderDrawScope.getTextureGlId(PBRTextureManager.INSTANCE.getOrLoadHolder(layerAlbedo).specularTexture());
@@ -236,14 +236,14 @@ public final class ReliefSamplingClientCheck implements BBSAddonMod
     {
         ClientTickEvents.END_CLIENT_TICK.register(client ->
         {
-            if (!this.started && client.getOverlay() == null)
+            if (!this.started && client.gui.overlay() == null)
             {
-                require(client.runDirectory.getName().equals("pbr-binding-run"), "Use a disposable pbr-binding-run directory");
+                require(client.gameDirectory.getName().equals("pbr-binding-run"), "Use a disposable pbr-binding-run directory");
                 this.started = true;
-                client.createIntegratedServerLoader().createAndStart("pbr-binding-" + System.currentTimeMillis(),
-                    new LevelInfo("PBR binding", GameMode.CREATIVE, false, Difficulty.PEACEFUL, true,
-                        new GameRules(FeatureFlags.DEFAULT_ENABLED_FEATURES), DataConfiguration.SAFE_MODE),
-                    new GeneratorOptions(1L, false, false), WorldPresets::createDemoOptions, client.currentScreen);
+                client.createWorldOpenFlows().createFreshLevel("pbr-binding-" + System.currentTimeMillis(),
+                    new LevelSettings("PBR binding", GameType.CREATIVE, new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true,
+                        WorldDataConfiguration.DEFAULT),
+                    new WorldOptions(1L, false, false), WorldPresets::createNormalWorldDimensions, client.gui.screen());
             }
             else if (this.phase == 1)
             {
@@ -253,10 +253,10 @@ public final class ReliefSamplingClientCheck implements BBSAddonMod
             }
             else if (this.phase == 3)
             {
-                client.scheduleStop();
+                client.stop();
             }
         });
-        WorldRenderEvents.AFTER_ENTITIES.register(context ->
+        LevelRenderEvents.AFTER_SOLID_FEATURES.register(context ->
         {
             if (++this.frames < 90 || this.phase == 1 || this.phase == 3)
             {

@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.cubic.bend;
 
+import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
+
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -7,7 +9,7 @@ import org.joml.Vector3f;
  * The way back of a {@link BendDeformer}: where a point of a bent limb, or of what is worn over it, would be with the limb straight. Near a sharp corner it is a
  * little off, as the points there were slid along the limb. As the deformer, an instance belongs to one thread.
  */
-public final class BendRest
+public final class BendRest implements GeometryPiece.Part.Rest
 {
     /** Halvings of the zone that curves to find the turn of a point in it. */
     private static final int STEPS = 14;
@@ -46,7 +48,8 @@ public final class BendRest
     }
 
     /** Takes a point back, and the direction the surface faces there, both in the space of the vertices of the model (blocks). They are changed in place. */
-    public void restore(Vector3f point, Vector3f normal)
+    @Override
+    public void apply(Vector3f point, Vector3f normal)
     {
         point.mul(16F).sub(this.pivot);
 
@@ -59,6 +62,12 @@ public final class BendRest
         {
             this.bend.frame.transform(this.turn.transformDirection(normal));
         }
+    }
+
+    @Override
+    public void undo(Vector3f point)
+    {
+        this.deformer.transform(point.mul(16F).sub(this.pivot)).add(this.pivot).div(16F);
     }
 
     private float distanceOf(Vector3f point)

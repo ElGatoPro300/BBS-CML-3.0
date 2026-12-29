@@ -14,6 +14,7 @@ import mchorse.bbs_mod.modifiers.motion.ActorPlace;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 import mchorse.bbs_mod.modifiers.motion.MotionFrame;
 import mchorse.bbs_mod.modifiers.motion.MotionScene;
+import mchorse.bbs_mod.modifiers.trail.CopyMotion;
 import mchorse.bbs_mod.modifiers.trail.TrailAxis;
 import mchorse.bbs_mod.modifiers.trail.TrailFilmAxes;
 import mchorse.bbs_mod.utils.Pair;
@@ -208,6 +209,12 @@ final class FilmMotion
         return MotionBakes.travel(this.form, this.scene, window, bones, frame, cutDistance, 0D);
     }
 
+    /** How its limbs move, the same way. */
+    CopyMotion moves()
+    {
+        return MotionBakes.moves(this.form, this.scene, 0D);
+    }
+
     private void evaluate(Collection<Double> moments)
     {
         long start = ModifierProfiler.start();
@@ -260,7 +267,7 @@ final class FilmMotion
         if (!this.relative)
         {
             Pair<Matrix4f, Float> anchored = FilmEntityRenderer.getTotalMatrix(
-                this.context.entities, this.form.anchor.get(), target, this.cx, this.cy, this.cz, this.context.transition, 0
+                this.context.entities, this.form.getHold(), target, this.cx, this.cy, this.cz, this.context.transition, 0
             );
 
             target = anchored.a == null ? target : anchored.a;

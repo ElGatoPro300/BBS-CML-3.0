@@ -3,15 +3,15 @@ package mchorse.bbs_mod.forms.structure;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.Tesselator;
+import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.forms.FormUtilsClient;
-import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
-import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.runtime.ModifierFrameClock;
+import mchorse.bbs_mod.rendering.soft.SoftRange;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.Minecraft;
@@ -35,6 +35,8 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * The blocks of a {@link BakedStructure} in the memory of the graphics card, so a draw does not write its vertices again: the structure itself, and the copies of it that are
@@ -54,6 +56,8 @@ public class StructureGpuBuffer
     private static final Cleaner CLEANER = Cleaner.create();
 
     private final Sheets sheets = new Sheets();
+    /** What tells where the vertices are on the picture of their holes, or {@code null} when they have none. */
+    private final BakedFaces.Moved holed;
     private BakedStructure baked;
 
     /** The blocks in one light. */
@@ -75,18 +79,18 @@ public class StructureGpuBuffer
             this.used = frame;
         }
 
-        private void upload(BakedStructure baked)
+        private void upload(BakedStructure baked, BakedFaces.Moved holed)
         {
             this.uploaded = true;
-            this.solid = StructureGpuBuffer.upload(baked, baked.layers().stream().filter((layer) -> !layer.isTranslucent()).toList(), this.light);
-            this.translucent = StructureGpuBuffer.upload(baked, baked.layers().stream().filter(BakedStructure.BakedLayer::isTranslucent).toList(), this.light);
+            this.solid = StructureGpuBuffer.upload(baked, holed, (layer) -> !layer.isTranslucent(), this.light);
+            this.translucent = StructureGpuBuffer.upload(baked, holed, BakedLayer::isTranslucent, this.light);
         }
 
-        private ImmediateDraw.Mesh whole(BakedStructure baked)
+        private ImmediateDraw.Mesh whole(BakedStructure baked, BakedFaces.Moved holed)
         {
             if (this.whole == null)
             {
-                this.whole = this.translucent == null ? this.solid : StructureGpuBuffer.upload(baked, baked.layers(), this.light);
+                this.whole = this.translucent == null ? this.solid : StructureGpuBuffer.upload(baked, holed, (layer) -> true, this.light);
             }
 
             return this.whole;
@@ -172,9 +176,9 @@ public class StructureGpuBuffer
         }
     }
 
-    private static ImmediateDraw.Mesh upload(BakedStructure baked, List<BakedStructure.BakedLayer> layers, int contextLight)
+    private static ImmediateDraw.Mesh upload(BakedStructure baked, BakedFaces.Moved holed, Predicate<BakedLayer> chosen, int contextLight)
     {
-        if (layers.isEmpty())
+        if (baked.layers().stream().noneMatch(chosen))
         {
             return null;
         }
@@ -182,9 +186,14 @@ public class StructureGpuBuffer
         RenderType target = BakedStructure.getEntityLayer(false);
         BufferBuilder builder = Tesselator.getInstance().begin(target.primitiveTopology(), target.format());
 
-        for (BakedStructure.BakedLayer layer : layers)
+        for (int i = 0; i < baked.layers().size(); i++)
         {
-            write(builder, layer, contextLight & 0xFFFF, contextLight >> 16 & 0xFFFF, baked.hasSkyOcclusion());
+            BakedLayer layer = baked.layers().get(i);
+
+            if (chosen.test(layer))
+            {
+                write(builder, layer, holed == null ? null : holed.spotsOf(i), contextLight & 0xFFFF, contextLight >> 16 & 0xFFFF, baked.hasSkyOcclusion());
+            }
         }
 
         MeshData built = builder.build();
@@ -197,7 +206,8 @@ public class StructureGpuBuffer
         return ImmediateDraw.upload(built);
     }
 
-    private static void write(BufferBuilder builder, BakedStructure.BakedLayer layer, int contextBlock, int contextSky, boolean skyOccluded)
+    /** @param spots where each vertex is on the picture of its holes, which goes in the place of the overlay, or {@code null} for none */
+    private static void write(BufferBuilder builder, BakedLayer layer, int[] spots, int contextBlock, int contextSky, boolean skyOccluded)
     {
         ByteBuffer buf = layer.data();
         int count = layer.vertexCount();
@@ -212,7 +222,7 @@ public class StructureGpuBuffer
             builder.addVertex(buf.getFloat(base), buf.getFloat(base + 4), buf.getFloat(base + 8))
                 .setColor(buf.get(base + 12) & 0xFF, buf.get(base + 13) & 0xFF, buf.get(base + 14) & 0xFF, buf.get(base + 15) & 0xFF)
                 .setUv(buf.getFloat(base + 16), buf.getFloat(base + 20))
-                .setOverlay(OverlayTexture.NO_OVERLAY)
+                .setOverlay(spots == null ? OverlayTexture.NO_OVERLAY : spots[i])
                 .setUv2(lightU, lightV)
                 .setNormal(buf.get(base + 28) / 127F, buf.get(base + 29) / 127F, buf.get(base + 30) / 127F);
         }
@@ -221,11 +231,19 @@ public class StructureGpuBuffer
     /** Whether what is drawn now goes as the game draws it: a shader pack has vertices of its own, and what moves the points, fills a framebuffer or takes an outline needs to see them. */
     public static boolean canBeUsed()
     {
-        return FormUtilsClient.getProvider().getStream() == null && !BBSRendering.isIrisShadersEnabled() && !FramebufferEmission.filling() && !ModelOutlineRenderer.get().isActive();
+        return FormUtilsClient.getProvider().getStream() == null && !BBSRendering.isIrisShadersEnabled() && Holes.isPlainDraw();
     }
 
     public StructureGpuBuffer()
     {
+        this(null);
+    }
+
+    /** @param holed the faces of the structure as they are, with their holes apart ({@link BakedFaces.Holed}) */
+    StructureGpuBuffer(BakedFaces.Moved holed)
+    {
+        this.holed = holed;
+
         /* A form that is not used any more tells nobody */
         CLEANER.register(this, this.sheets::release);
     }
@@ -255,7 +273,7 @@ public class StructureGpuBuffer
 
         if (!sheet.uploaded)
         {
-            sheet.upload(baked);
+            sheet.upload(baked, this.holed);
         }
 
         return sheet.solid == null && sheet.translucent == null ? null : sheet;
@@ -263,6 +281,12 @@ public class StructureGpuBuffer
 
     /** Draws the structure as the game draws its blocks. */
     public boolean draw(BakedStructure baked, PoseStack stack, int contextLight, Color shade)
+    {
+        return this.draw(baked, stack, contextLight, shade, null);
+    }
+
+    /** @param holes what is left out of it, or {@code null} */
+    boolean draw(BakedStructure baked, PoseStack stack, int contextLight, Color shade, Holes holes)
     {
         Sheet sheet = this.sheetOf(baked, contextLight);
 
@@ -283,8 +307,8 @@ public class StructureGpuBuffer
 
         try
         {
-            this.draw(sheet.solid, BakedStructure.getEntityLayer(false), stack.last(), shade);
-            this.draw(sheet.translucent, BakedStructure.getEntityLayer(true), stack.last(), shade);
+            this.draw(sheet.solid, BakedStructure.getEntityLayer(false), stack.last(), shade, holes);
+            this.draw(sheet.translucent, BakedStructure.getEntityLayer(true), stack.last(), shade, holes);
 
             return true;
         }
@@ -300,12 +324,18 @@ public class StructureGpuBuffer
         }
     }
 
-    private void draw(ImmediateDraw.Mesh mesh, RenderType layer, PoseStack.Pose entry, Color shade)
+    private void draw(ImmediateDraw.Mesh mesh, RenderType layer, PoseStack.Pose entry, Color shade, Holes holes)
     {
         RenderPipeline pipeline = layer.pipeline();
+        GlProgram program = BBSRendering.getImmediateProgram(pipeline);
 
-        this.draw(mesh, layer, pipeline, BBSRendering.getImmediateProgram(pipeline), entry, shade, null, () ->
+        this.draw(mesh, layer, pipeline, program, entry, shade, null, () ->
         {
+            if (holes != null)
+            {
+                holes.begin(program, OverlayTexture.NO_OVERLAY);
+            }
+
             GlStateManager._depthMask(pipeline.getDepthStencilState() != null && pipeline.getDepthStencilState().writeDepth());
 
             if (pipeline.getColorTargetState().blendFunction().isPresent())
@@ -323,20 +353,21 @@ public class StructureGpuBuffer
     /**
      * Draws all the blocks from the farthest to the nearest, or with {@code stamp} the solid ones alone and in any order, for their depth.
      *
-     * @param prepare sets the state of the draw
+     * @param range   what is drawn of it, when it is not its depth
+     * @param prepare sets the state of the draw, for the program it is made with
      */
-    void drawSoft(Sheet sheet, PoseStack.Pose entry, Color shade, boolean stamp, Runnable prepare)
+    void drawSoft(Sheet sheet, PoseStack.Pose entry, Color shade, boolean stamp, SoftRange range, Consumer<GlProgram> prepare)
     {
         GlProgram model = BBSShaders.getModel();
 
         SodiumSpriteHook.markActive(this.baked.sprites());
 
         this.draw(
-            stamp ? sheet.solid : sheet.whole(this.baked), BakedStructure.getEntityLayer(false), BBSShaders.modelPipeline, model, entry, shade,
-            stamp ? null : this.baked.backToFront(new Matrix4f(BBSRendering.getModelViewMatrix()).mul(entry.pose())),
+            stamp ? sheet.solid : sheet.whole(this.baked, this.holed), BakedStructure.getEntityLayer(false), BBSShaders.modelPipeline, model, entry, shade,
+            stamp ? null : this.baked.backToFront(new Matrix4f(BBSRendering.getModelViewMatrix()).mul(entry.pose()), range),
             () ->
             {
-                prepare.run();
+                prepare.accept(model);
                 /* The program of the mod turns the normals by itself */
                 BBSShaders.uniformMatrix3(model, "NormalMat", new Matrix3f(entry.normal()));
             }
@@ -348,7 +379,7 @@ public class StructureGpuBuffer
     /** @param runs the order of the faces, or {@code null} to leave them in the one they have */
     private void draw(ImmediateDraw.Mesh mesh, RenderType layer, RenderPipeline pipeline, GlProgram program, PoseStack.Pose entry, Color shade, int[] runs, Runnable prepare)
     {
-        if (mesh == null || program == null || program == GlProgram.INVALID_PROGRAM)
+        if (mesh == null || (runs != null && runs.length == 0) || program == null || program == GlProgram.INVALID_PROGRAM)
         {
             return;
         }
