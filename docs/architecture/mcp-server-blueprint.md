@@ -1,6 +1,6 @@
 # Native MCP server — blueprint
 
-> **Status: signed off (2026-12-29).** M0 to M4 are implemented (`bbs-tools check mcp_protocol`).
+> **Status: signed off (2026-12-29).** M0 to M5 are implemented (`bbs-tools check mcp_protocol`).
 >
 > **Decision (2026-12-29):** the MCP server is **native**, in the client side of the core, to reach every editor.
 > It replaces the decision of 2026-12-22 (a separate addon) in
