@@ -1,0 +1,43 @@
+package mchorse.bbs_mod.mcp.server;
+
+import mchorse.bbs_mod.mcp.tools.McpToolException;
+
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+
+/** Lets a tool wait until what it changed has been drawn. */
+public final class FrameWaiter
+{
+    private static final long TIMEOUT_MS = 5000L;
+
+    private long frames;
+
+    public void register()
+    {
+        WorldRenderEvents.LAST.register((context) -> this.onFrame());
+    }
+
+    private synchronized void onFrame()
+    {
+        this.frames += 1L;
+        this.notifyAll();
+    }
+
+    /** Not for the client thread, which draws the frames */
+    public synchronized void await(int count) throws InterruptedException
+    {
+        long target = this.frames + count;
+        long end = System.currentTimeMillis() + TIMEOUT_MS;
+
+        while (this.frames < target)
+        {
+            long left = end - System.currentTimeMillis();
+
+            if (left <= 0L)
+            {
+                throw new McpToolException("The game is not drawing the world: its window may be minimized");
+            }
+
+            this.wait(left);
+        }
+    }
+}

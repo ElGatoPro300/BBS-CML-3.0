@@ -68,6 +68,7 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         CATEGORY_ICONS.put("server", Icons.SERVER);
         CATEGORY_ICONS.put("behaviors", Icons.TIME);
         CATEGORY_ICONS.put("coop", Icons.USER);
+        CATEGORY_ICONS.put("mcp", Icons.CODE);
         CATEGORY_ICONS.put("developer", Icons.WRENCH);
     }
 

@@ -231,7 +231,7 @@ ImportedLights.register((light) ->
 
 ## Film editor automation
 
-`mchorse.bbs_mod.api.client.editor` lets a client addon (a script runner, an importer, an MCP server or any other bridge to an external program) drive the film editor. It is `@Experimental`. BBS itself opens no port and ships no bridge: the transport, its authentication and what a remote caller may do belong to the addon.
+`mchorse.bbs_mod.api.client.editor` lets a client addon (a script runner, an importer, an MCP server or any other bridge to an external program) drive the film editor. It is `@Experimental`. The MCP server of BBS uses it too; an addon with another bridge brings its own transport and decides who may call it.
 
 | Class | Use |
 |---|---|

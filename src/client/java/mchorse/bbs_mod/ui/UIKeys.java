@@ -179,6 +179,17 @@ public class UIKeys
 
     public static final KeyCollection MOB_ANIMATION = new KeyCollection("bbs.ui.forms.editors.mob.animation.^");
 
+    public static final IKey MCP_COPY_SETUP = L10n.lang("bbs.ui.mcp.copy_setup");
+    public static final IKey MCP_COPY_SETUP_TOOLTIP = L10n.lang("bbs.ui.mcp.copy_setup_tooltip");
+    public static final IKey MCP_NEW_TOKEN = L10n.lang("bbs.ui.mcp.new_token");
+    public static final IKey MCP_NEW_TOKEN_TOOLTIP = L10n.lang("bbs.ui.mcp.new_token_tooltip");
+    public static final IKey MCP_SETUP_COPIED = L10n.lang("bbs.ui.mcp.setup_copied");
+    public static final IKey MCP_STATE_FAILED = L10n.lang("bbs.ui.mcp.state_failed");
+    public static final IKey MCP_STATE_OFF = L10n.lang("bbs.ui.mcp.state_off");
+    public static final IKey MCP_STATE_PORT_BUSY = L10n.lang("bbs.ui.mcp.state_port_busy");
+    public static final IKey MCP_STATE_RUNNING = L10n.lang("bbs.ui.mcp.state_running");
+    public static final IKey MCP_TOKEN_CHANGED = L10n.lang("bbs.ui.mcp.token_changed");
+
     public static final IKey ADDONS_TITLE = L10n.lang("bbs.ui.addons.title");
     public static final IKey ADDONS_SUMMARY = L10n.lang("bbs.ui.addons.summary");
     public static final IKey ADDONS_EMPTY = L10n.lang("bbs.ui.addons.empty");

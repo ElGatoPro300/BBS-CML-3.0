@@ -1,6 +1,6 @@
 # Native MCP server — blueprint
 
-> **Status: signed off (2026-12-29).** M0 is implemented (`bbs-tools check mcp_protocol`); M1 is next.
+> **Status: signed off (2026-12-29).** M0 and M1 are implemented (`bbs-tools check mcp_protocol`).
 >
 > **Decision (2026-12-29):** the MCP server is **native**, in the client side of the core, to reach every editor.
 > It replaces the decision of 2026-12-22 (a separate addon) in
@@ -147,8 +147,8 @@ Each one compiles, is useful by itself and gets its own commits.
   the core, one more system to port to each Minecraft branch and protocol updates tied to releases of BBS. The domain
   layer has no Minecraft imports, so the port is limited to the adapters.
 - **Client thread.** Every tool runs there. Large reads are copied on it and turned into JSON outside of it.
-- **Java module.** `jdk.httpserver` is in the Java 17 and 25 that the launcher installs (checked). Java 21, the one of
-  `master`, is still to be checked. If it is missing, the server reports it and stays off.
+- **Java module.** `jdk.httpserver` is in the Java 17 and 25 that the launcher installs and in a JDK 21 (checked). If it is missing, the server
+  reports it and stays off.
 - **Two games at once** use the same port: the second one reports it and does not start its server.
 - **The user edits at the same time.** `FilmEditTransaction` already refuses with `CONFLICT`; the new facades do the same.
 - **Quality of the animation** depends on the model. The capture and the animation tools help; they do not guarantee it.
