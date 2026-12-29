@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline;
 
+import mchorse.bbs_mod.client.rendering.VertexOffsets;
 import mchorse.bbs_mod.modifiers.geometry.CutQuads;
 import mchorse.bbs_mod.modifiers.outlinepercube.CubeBoxes;
 import mchorse.bbs_mod.modifiers.outlinepercube.QuadCubes;
@@ -146,7 +147,7 @@ final class OutlineLayerCubes
     {
         ByteBuffer data = buffer.getVertexBuffer();
         int stride = format.getVertexSizeByte();
-        int at = data.position() + OutlineLayerCapture.offsetOf(format, VertexFormats.POSITION_ELEMENT);
+        int at = data.position() + VertexOffsets.of(format, VertexFormats.POSITION_ELEMENT);
         float[] corners = new float[quads * QuadCubes.QUAD];
 
         for (int i = 0; i < corners.length; i += 3, at += stride)

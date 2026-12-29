@@ -91,6 +91,7 @@ public class FilmRepository implements IRepository<Film>
         ClientNetwork.sendManagerData(-1, RepositoryOperation.SAVE, mapType);
     }
 
+    @Override
     public void save(String id, MapType data, Consumer<Boolean> callback)
     {
         CollabFilmCache.putCachedFilmData(id, CollabFilmCache.getFilmBranch(id), data);

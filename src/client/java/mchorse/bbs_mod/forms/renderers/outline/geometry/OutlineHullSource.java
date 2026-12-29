@@ -5,9 +5,11 @@ import mchorse.bbs_mod.bobj.BOBJMeshPart;
 import mchorse.bbs_mod.bobj.BOBJSkinning;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
+import mchorse.bbs_mod.cubic.render.vao.SkinnedHoleDraw;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryKey;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedCut;
+import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedHoles;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedMesh;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.utils.pose.BoneTextureRanges;
@@ -18,6 +20,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * The mesh the hull of a skinned model ({@link OutlineBobjHull}) goes around. An imported scene has a mesh for each material, and each one has matrices of its own: they are joined into one, as
@@ -39,6 +42,8 @@ final class OutlineHullSource
         private final float[] normals;
         /** The mesh for the geometry modifiers that move its points. */
         private SkinnedMesh skin;
+        /** What it loses in the last pose, or {@code null}. */
+        private SkinnedHoleDraw holes;
         /** Which bones turn the triangles of the mesh inside out in the file, or {@code null} when none does. */
         private final boolean[] mirrored;
 
@@ -75,23 +80,32 @@ final class OutlineHullSource
         {
             this.skinning.updatePose(this.part.armature().matrices, shapes);
             this.skinning.deform(this.positions, this.normals);
+            this.holes = null;
 
             if (deforms == null || body == null)
             {
-                return new SkinnedMesh.Shape(this.positions, this.normals, null, null, null);
+                return new SkinnedMesh.Shape(this.positions, this.normals);
             }
 
             this.skin = this.skin == null ? body.createSkin(this.lit) : this.skin;
 
             /* As the body does it, so both are cut alike and lose the same blocks */
-            return body.deform(this.skin, deforms, shapes, this.positions, this.normals);
+            SkinnedHoles.Told told = body.tell(deforms);
+
+            SkinnedMesh.Shape shape = body.deform(this.skin, deforms, told, this.positions, this.normals);
+
+            this.holes = told == null ? null : new SkinnedHoleDraw(told, shape.cut());
+
+            return shape;
         }
     }
 
     /**
+     * @param holes what each mesh loses when it is drawn ({@code null} for one that loses nothing), or {@code null} when none does
+     * @param counts how many vertices each mesh has
      * @param cuts how the faces of each mesh are cut ({@code null} for one that is not), or {@code null} when none is
      */
-    record Posed(float[] positions, float[] normals, boolean[] kept, List<SkinnedCut> cuts)
+    record Posed(float[] positions, float[] normals, List<SkinnedHoleDraw> holes, int[] counts, List<SkinnedCut> cuts)
     {}
 
     private final BOBJModel model;
@@ -225,43 +239,15 @@ final class OutlineHullSource
 
         List<SkinnedCut> cuts = posed.stream().allMatch((shape) -> shape.cut() == null) ? null : Arrays.asList(posed.stream().map(SkinnedMesh.Shape::cut).toArray(SkinnedCut[]::new));
 
+        List<SkinnedHoleDraw> holes = this.meshes.stream().allMatch((mesh) -> mesh.holes == null) ? null : this.meshes.stream().map((mesh) -> mesh.holes).collect(Collectors.toList());
+        int[] counts = posed.stream().mapToInt((shape) -> shape.positions().length / 3).toArray();
+
         if (!this.joined)
         {
-            return new Posed(posed.get(0).positions(), posed.get(0).normals(), posed.get(0).kept(), cuts);
+            return new Posed(posed.get(0).positions(), posed.get(0).normals(), holes, counts, cuts);
         }
 
-        return new Posed(join(posed.stream().map(SkinnedMesh.Shape::positions).toList()), join(posed.stream().map(SkinnedMesh.Shape::normals).toList()), this.kept(posed), cuts);
-    }
-
-    /** Whether each triangle of all the meshes is drawn, or {@code null} when all of them are. */
-    private boolean[] kept(List<SkinnedMesh.Shape> posed)
-    {
-        /* The dissolve goes by the bone: a mesh it does not reach has nothing to say */
-        if (posed.stream().allMatch((shape) -> shape.kept() == null))
-        {
-            return null;
-        }
-
-        boolean[] kept = new boolean[posed.stream().mapToInt((shape) -> shape.positions().length / 9).sum()];
-        int at = 0;
-
-        for (SkinnedMesh.Shape shape : posed)
-        {
-            int count = shape.positions().length / 9;
-
-            if (shape.kept() == null)
-            {
-                Arrays.fill(kept, at, at + count, true);
-            }
-            else
-            {
-                System.arraycopy(shape.kept(), 0, kept, at, count);
-            }
-
-            at += count;
-        }
-
-        return kept;
+        return new Posed(join(posed.stream().map(SkinnedMesh.Shape::positions).toList()), join(posed.stream().map(SkinnedMesh.Shape::normals).toList()), holes, counts, cuts);
     }
 
     /** The hull of the mesh with nothing cut. */

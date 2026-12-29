@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.motion;
 
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
+import mchorse.bbs_mod.modifiers.geometry.GeometrySource;
 
 import org.joml.Matrix4f;
 
@@ -19,6 +20,11 @@ public final class MotionBake
     final MotionRecord<ActorPlace> actor = new MotionRecord<>(ActorPlace::blend, ActorPlace::turned, ActorPlace::moved);
     /** Only of the form of an actor, while it is drawn. */
     MotionScene scene;
+    /** How big its limbs were the last time it was drawn while somebody asked for that, and whether it always faced the camera; {@code null} until then. */
+    MotionShape shape;
+    boolean facing;
+    /** Whether that is asked for in the next draw. */
+    boolean measured;
     /** Only of the form of an actor: how far back its copies look, until it is drawn. */
     double copies;
     /** Only of the form of an actor in a film: what the past was drawn and worked out from. */
@@ -109,6 +115,17 @@ public final class MotionBake
         }
     }
 
+    /** The form is measured for a draw of the actor, once its bones are where they are drawn. */
+    void measure(GeometrySource source, boolean facing)
+    {
+        if (this.measured && this.last != null && this.isArmed())
+        {
+            this.shape = MotionShape.of(source, this.last.bones());
+            this.facing = facing;
+            this.measured = false;
+        }
+    }
+
     /** Where the form would be at a moment that was not drawn. */
     public void evaluate(double time, Matrix4f own, Matrix4f rest, MatrixCache bones)
     {
@@ -120,6 +137,8 @@ public final class MotionBake
         this.clearDrawn();
         this.clearEvaluated();
         this.edition = null;
+        this.shape = null;
+        this.measured = false;
         this.copies = 0D;
         this.disarm();
     }

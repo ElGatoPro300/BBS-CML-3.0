@@ -7,7 +7,6 @@ import mchorse.bbs_mod.film.variables.FilmVariablesLookup;
 import mchorse.bbs_mod.film.variables.HostVariables;
 import mchorse.bbs_mod.film.variables.TimelineMathBuilder;
 import mchorse.bbs_mod.film.variables.VariableReferences;
-import mchorse.bbs_mod.film.variables.VariableTracks;
 import mchorse.bbs_mod.math.IExpression;
 import mchorse.bbs_mod.math.Variable;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
@@ -39,7 +38,7 @@ public class MathClip extends ComponentClip
     public TimelineMathBuilder builder = new TimelineMathBuilder();
 
     /** The global variables of the film this clip belongs to; none when the clip is not in a film. */
-    private final HostVariables variables = new HostVariables(() -> null, this::filmGlobals);
+    private final HostVariables variables = new HostVariables(() -> null, this::getFilm);
     /** The timeline variables the expression named that could not be read, since the issues were last cleared. */
     private final Set<String> variableIssues = new LinkedHashSet<>();
 
@@ -114,7 +113,7 @@ public class MathClip extends ComponentClip
         this.variableIssues.clear();
     }
 
-    private VariableTracks filmGlobals()
+    private Film getFilm()
     {
         Object node = this.getParent();
 
@@ -122,7 +121,7 @@ public class MathClip extends ComponentClip
         {
             if (value instanceof Film film)
             {
-                return film.globalVariables;
+                return film;
             }
 
             node = value.getParent();

@@ -11,6 +11,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickVisuals;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.clips.renderer.UIClipRenderers;
+import mchorse.bbs_mod.ui.film.markers.FilmMarkerStrip;
 import mchorse.bbs_mod.ui.film.toolbar.modes.TimelineInteractionController;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -89,6 +90,7 @@ public class UIClips extends UIElement
     private final TimelineInteractionController interactions = new TimelineInteractionController();
     final ClipTimelineDragController drag;
     private final ClipTimelineRenderer timelineRenderer;
+    final FilmMarkerStrip markers;
 
     private int layerHeight = 20;
 
@@ -113,6 +115,7 @@ public class UIClips extends UIElement
         this.actions = new ClipTimelineActions(hostBridge);
         this.drag = new ClipTimelineDragController(hostBridge);
         this.timelineRenderer = new ClipTimelineRenderer(hostBridge);
+        this.markers = new FilmMarkerStrip(() -> this.delegate instanceof UIClipsPanel panel ? panel.filmPanel : null, this.area, this::toGraphX, this.scale::from);
 
         this.copyPasteController = new UICopyPasteController(PresetManager.CLIPS, "_CopyClips")
             .supplier(this.actions::copyClips)
@@ -582,6 +585,11 @@ public class UIClips extends UIElement
             boolean shift = Window.isShiftPressed();
             boolean alt = Window.isAltPressed();
 
+            if (this.markers.mouseClicked(context))
+            {
+                return true;
+            }
+
             if (context.mouseButton == 0 && this.handleLeftClick(context, mouseX, mouseY, ctrl, shift, alt))
             {
                 return true;
@@ -774,6 +782,7 @@ public class UIClips extends UIElement
         }
 
         this.drag.endGrab();
+        this.markers.mouseReleased();
         this.selecting = false;
         this.scrubbing = false;
         this.scrolling = false;

@@ -44,6 +44,9 @@
         "bbs:fork_id": "CML"
     },
     "entrypoints": {
+        "preLaunch": [
+            "mchorse.bbs_mod.BBSRequiredMods"
+        ],
         "main": [
             "mchorse.bbs_mod.BBSMod"
         ],

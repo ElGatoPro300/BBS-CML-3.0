@@ -6,13 +6,13 @@ import org.joml.Vector3f;
 /**
  * What the adapter keeps of one soft draw: the matrices, fog and light directions of the moment
  * it was submitted, the callback that draws it, and an optional release hook run once it finishes
- * or is discarded.
+ * or is discarded. The slice of a form that waits in several of them says which one it is.
  */
-public record SoftDrawEntry(Matrix4f projection, Matrix4f modelView, SoftFogSnapshot fog, Vector3f light0, Vector3f light1, Runnable draw, Runnable onRelease)
+public record SoftDrawEntry(Matrix4f projection, Matrix4f modelView, SoftFogSnapshot fog, Vector3f light0, Vector3f light1, Runnable draw, Runnable onRelease, SoftSlices slices, int slice)
 {
     public SoftDrawEntry(Matrix4f projection, Matrix4f modelView, SoftFogSnapshot fog, Vector3f light0, Vector3f light1, Runnable draw)
     {
-        this(projection, modelView, fog, light0, light1, draw, null);
+        this(projection, modelView, fog, light0, light1, draw, null, null, 0);
     }
 
     public void release()

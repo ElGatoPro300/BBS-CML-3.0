@@ -6,8 +6,10 @@ import mchorse.bbs_mod.forms.forms.utils.FormBone;
 import mchorse.bbs_mod.forms.forms.utils.ValueBones;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 
+import java.util.List;
+
 /**
- * The IK exchange format: {"chains": {tip: {...}}, "bones": {bone: {...}}}.
+ * The IK exchange format: {"chains": {tip: {...}}, "bones": {bone: {...}}, "drivers": {bone: [...]}}.
  */
 public final class BoneIKIO
 {
@@ -27,6 +29,11 @@ public final class BoneIKIO
                 if (!(value instanceof FormBone bone))
                 {
                     continue;
+                }
+
+                if (!bone.drivers.get().isEmpty())
+                {
+                    bone.drivers.set(List.of());
                 }
 
                 if (bone.hasChain() || !bone.ik.get().isDefault())
@@ -74,6 +81,10 @@ public final class BoneIKIO
             bone.ikStretch.set(entry.getBool("stretch", false));
             bone.ikSquash.set(entry.getBool("squash", false));
             bone.ikClassic.set(entry.getBool("classic", defaultClassic));
+            bone.ikBend.set(entry.getBool("bend", false));
+            bone.ikMode.set(IKMode.of(entry.getString("mode")).id);
+            bone.ikLook.set(LookSettings.fromData(entry.getMap("look")));
+            bone.ikPoints.fromData(entry.getList("points"));
 
             IKControl control = new IKControl();
 
@@ -84,6 +95,16 @@ public final class BoneIKIO
             control.weight = clamp01((float) entry.getDouble("weight", IKControl.DEFAULT_WEIGHT));
 
             bone.ik.set(control);
+        }
+
+        MapType drivers = root.getMap("drivers");
+
+        for (String name : drivers.keys())
+        {
+            if (wrapped && !name.isEmpty())
+            {
+                bones.getOrCreate(name).drivers.fromData(drivers.getList(name));
+            }
         }
 
         if (root.has("bones", BaseType.TYPE_MAP))
@@ -114,6 +135,7 @@ public final class BoneIKIO
         MapType root = new MapType();
         MapType chains = new MapType();
         MapType joints = new MapType();
+        MapType drivers = new MapType();
 
         for (BaseValue value : bones.getAll())
         {
@@ -180,7 +202,32 @@ public final class BoneIKIO
                     entry.putBool("classic", true);
                 }
 
+                if (bone.ikBend.get())
+                {
+                    entry.putBool("bend", true);
+                }
+
+                if (bone.getMode() != IKMode.CHAIN)
+                {
+                    entry.putString("mode", bone.ikMode.get());
+                }
+
+                if (bone.getMode() == IKMode.LOOK)
+                {
+                    entry.put("look", bone.ikLook.toData());
+                }
+
+                if (!bone.ikPoints.get().isEmpty())
+                {
+                    entry.put("points", bone.ikPoints.toData());
+                }
+
                 chains.put(bone.getId(), entry);
+            }
+
+            if (!bone.drivers.get().isEmpty())
+            {
+                drivers.put(bone.getId(), bone.drivers.toData());
             }
 
             JointDoF joint = bone.joint.get();
@@ -194,7 +241,7 @@ public final class BoneIKIO
             }
         }
 
-        if (chains.isEmpty() && joints.isEmpty())
+        if (chains.isEmpty() && joints.isEmpty() && drivers.isEmpty())
         {
             return root;
         }
@@ -204,6 +251,11 @@ public final class BoneIKIO
         if (!joints.isEmpty())
         {
             root.put("bones", joints);
+        }
+
+        if (!drivers.isEmpty())
+        {
+            root.put("drivers", drivers);
         }
 
         return root;
@@ -218,6 +270,10 @@ public final class BoneIKIO
         bone.ikStretch.set(false);
         bone.ikSquash.set(false);
         bone.ikClassic.set(false);
+        bone.ikBend.set(false);
+        bone.ikMode.set(IKMode.CHAIN.id);
+        bone.ikLook.set(LookSettings.DEFAULT);
+        bone.ikPoints.set(List.of());
         bone.ik.set(new IKControl());
     }
 

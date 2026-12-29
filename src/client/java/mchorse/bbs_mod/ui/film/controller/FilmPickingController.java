@@ -174,6 +174,12 @@ public class FilmPickingController implements GizmoViewport
             return false;
         }
 
+        /* Someone waits for a place of the world: what is around the gizmo is a place too */
+        if (this.isMainView() && this.host.panel().preview.getInteractions().isActive())
+        {
+            return false;
+        }
+
         if (this.pickRequest != null)
         {
             Consumer<Replay> callback = this.pickRequest;

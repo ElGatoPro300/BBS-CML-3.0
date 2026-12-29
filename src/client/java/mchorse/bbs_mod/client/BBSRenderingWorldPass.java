@@ -329,6 +329,12 @@ final class BBSRenderingWorldPass
         }
     }
 
+    /** @return how the camera of the world that is being drawn is turned; it is not to be changed */
+    static Matrix4f getWorldView()
+    {
+        return worldDiffuseView;
+    }
+
     static void setupWorldLevelDiffuseLighting()
     {
         setupWorldLevelDiffuseLighting(BBSRendering.isRenderingOffscreen() ? IDENTITY_VIEW : worldDiffuseView);

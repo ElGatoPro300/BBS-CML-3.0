@@ -71,6 +71,7 @@ public final class MineimatorObjectState
         JsonObject state = timeline.has("default_values") ? timeline.getAsJsonObject("default_values").deepCopy() : new JsonObject();
         if (timeline.has("depth")) state.add("DEPTH",timeline.get("depth").deepCopy());
         if (timeline.has("lock_bend")) state.add("LOCK_BEND",timeline.get("lock_bend").deepCopy());
+        if (timeline.has("inherit") && timeline.getAsJsonObject("inherit").has("scale")) state.add("INHERIT_SCALE",timeline.getAsJsonObject("inherit").get("scale").deepCopy());
         if (timeline.has("inherit") && timeline.getAsJsonObject("inherit").has("bend")) state.add("INHERIT_BEND",timeline.getAsJsonObject("inherit").get("bend").deepCopy());
 
         if (timeline.has("keyframes") && timeline.getAsJsonObject("keyframes").has("0"))

@@ -22,7 +22,7 @@ public final class TrackerTransforms
         }
 
         Matrix4f transform = BaseFilmController.getMatrixForRenderWithRotation(entity, x, y, z, transition);
-        Pair<Matrix4f, Float> anchored = BaseFilmController.getTotalMatrix(entities, form.anchor.get(), transform,
+        Pair<Matrix4f, Float> anchored = BaseFilmController.getTotalMatrix(entities, form.getHold(), transform,
             x, y, z, transition, 0);
         return (anchored.a == null ? transform : anchored.a).mul(bones.get(bone).attachment());
     }

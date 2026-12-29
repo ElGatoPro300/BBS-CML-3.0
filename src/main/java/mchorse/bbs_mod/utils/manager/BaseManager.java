@@ -8,8 +8,10 @@ import mchorse.bbs_mod.utils.manager.storage.IDataStorage;
 import mchorse.bbs_mod.utils.manager.storage.JSONLikeStorage;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -70,9 +72,21 @@ public abstract class BaseManager <T extends ValueGroup> extends FolderManager<T
     @Override
     public boolean saveDeferred(String id, MapType data)
     {
-        DeferredWriter.get().submit(this.getFile(id), data, (file, map) -> this.write(id, file, map));
+        this.saveDeferred(id, data, (written) -> {});
 
         return true;
+    }
+
+    @Override
+    public void saveDeferred(String id, MapType data, Consumer<Boolean> callback)
+    {
+        DeferredWriter.get().submit(this.getFile(id), data, (file, map) ->
+        {
+            if (!this.write(id, file, map))
+            {
+                throw new IOException("The document was not written: " + id);
+            }
+        }).thenAccept(callback);
     }
 
     @Override

@@ -5,21 +5,23 @@ import mchorse.bbs_mod.api.film.ImportedLightForm;
 import mchorse.bbs_mod.api.film.ImportedLights;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorKeyframe;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorNode;
+import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPattern;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPlacement;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProject;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProjectReader;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorRecording;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorTimeline;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorValue;
-import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
+import org.joml.Matrix4d;
 import org.joml.Vector3d;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.function.Supplier;
 
 /** Makes the lights of a project with the forms of {@link ImportedLights}. */
@@ -32,6 +34,8 @@ final class MineimatorLights
     private final MineimatorAssets assets;
     private final boolean shadows;
     private final boolean volumes;
+    /** The lights whose pattern moves in a way that is lost. */
+    private final Set<MineimatorNode> partial = new HashSet<>();
 
     MineimatorLights(MineimatorProject project, MineimatorAssets assets)
     {
@@ -73,6 +77,12 @@ final class MineimatorLights
         return false;
     }
 
+    /** Whether its pattern moves in a way that is lost. */
+    boolean isPartial(MineimatorNode node)
+    {
+        return this.partial.contains(node);
+    }
+
     MineimatorProp create(MineimatorNode node)
     {
         Supplier<ImportedLight> source = () -> this.read(node);
@@ -81,15 +91,15 @@ final class MineimatorLights
 
         for (ImportedLightForm.Amount amount : light.getAmounts())
         {
-            tracks.add(new Track<>(
+            tracks.add(new MineimatorRecorded<>(
                 amount.property(), MineimatorRecording.ofNumber(node, amount.tolerance()),
-                () -> new double[] {amount.source().applyAsDouble(source.get())}, (value) -> (float) value[0]
+                createSource(amount, source), (value) -> (float) value[0]
             ));
         }
 
         for (ImportedLightForm.Tint tint : light.getColors())
         {
-            tracks.add(new Track<>(tint.property(), MineimatorRecording.ofTint(node), () ->
+            tracks.add(new MineimatorRecorded<>(tint.property(), MineimatorRecording.ofTint(node), () ->
             {
                 Color color = tint.source().apply(source.get());
 
@@ -105,11 +115,30 @@ final class MineimatorLights
         return new MineimatorProp(light.getForm(), new Vector3d(), tracks);
     }
 
-    private static <T> Track<T> createChoice(MineimatorNode node, ImportedLightForm.Choice<T> choice, Supplier<ImportedLight> source)
+    private static Supplier<double[]> createSource(ImportedLightForm.Amount amount, Supplier<ImportedLight> light)
+    {
+        if (!amount.angle())
+        {
+            return () -> new double[] {amount.source().applyAsDouble(light.get())};
+        }
+
+        double[] last = {Double.NaN};
+
+        return () ->
+        {
+            double angle = amount.source().applyAsDouble(light.get());
+
+            last[0] = Double.isNaN(last[0]) ? angle : last[0] + Math.IEEEremainder(angle - last[0], 360D);
+
+            return new double[] {last[0]};
+        };
+    }
+
+    private static <T> MineimatorRecorded<T> createChoice(MineimatorNode node, ImportedLightForm.Choice<T> choice, Supplier<ImportedLight> source)
     {
         List<T> values = new ArrayList<>();
 
-        return new Track<>(choice.property(), MineimatorRecording.ofChoice(node), () ->
+        return new MineimatorRecorded<>(choice.property(), MineimatorRecording.ofChoice(node), () ->
         {
             T value = choice.source().apply(source.get());
 
@@ -126,6 +155,15 @@ final class MineimatorLights
     private ImportedLight read(MineimatorNode node)
     {
         boolean spot = node.timeline.is(SPOT);
+        Matrix4d place = MineimatorPlacement.toFile(node.getMatrix());
+        String picture = spot ? node.text(MineimatorValue.TEXTURE_OBJ) : null;
+        Link mask = this.assets.getTexture(picture);
+        MineimatorPattern pattern = mask == null ? MineimatorPattern.PLAIN : MineimatorPattern.of(node);
+
+        if (!pattern.exact())
+        {
+            this.partial.add(node);
+        }
 
         return new ImportedLight(
             spot ? ImportedLight.Kind.SPOT : ImportedLight.Kind.POINT,
@@ -138,47 +176,10 @@ final class MineimatorLights
             node.get(MineimatorValue.LIGHT_SIZE) / MineimatorPlacement.BLOCK,
             this.shadows && MineimatorProjectReader.flag(node.timeline.data(), "shadows", true),
             this.volumes ? node.get(MineimatorValue.LIGHT_VOLUME_STRENGTH) : 0D,
-            spot ? this.assets.getTexture(node.text(MineimatorValue.TEXTURE_OBJ)) : null
+            pattern.baked() == null ? mask : this.assets.getMaps().place(mask, pattern.baked()),
+            pattern.size(),
+            place.getColumn(2, new Vector3d()).normalize(),
+            place.getColumn(1, new Vector3d()).normalize()
         );
-    }
-
-    private static final class Track<T> implements MineimatorTrack<T>
-    {
-        private final BaseValueBasic<T> property;
-        private final MineimatorRecording recording;
-        private final Supplier<double[]> source;
-        private final Function<double[], T> values;
-
-        private Track(BaseValueBasic<T> property, MineimatorRecording recording, Supplier<double[]> source, Function<double[], T> values)
-        {
-            this.property = property;
-            this.recording = recording;
-            this.source = source;
-            this.values = values;
-        }
-
-        @Override
-        public BaseValueBasic<T> getProperty()
-        {
-            return this.property;
-        }
-
-        @Override
-        public MineimatorRecording getRecording()
-        {
-            return this.recording;
-        }
-
-        @Override
-        public void record()
-        {
-            this.recording.add(this.source.get());
-        }
-
-        @Override
-        public T create(double[] value)
-        {
-            return this.values.apply(value);
-        }
     }
 }

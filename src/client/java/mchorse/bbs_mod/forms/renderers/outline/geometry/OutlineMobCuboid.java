@@ -4,6 +4,7 @@ import mchorse.bbs_mod.cubic.data.model.GroupShape;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.mixin.client.ModelPartCuboidAccessor;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.modifiers.geometry.mesh.HolePictures;
 import mchorse.bbs_mod.utils.AABB;
 
 import net.minecraft.client.model.ModelPart;
@@ -23,6 +24,9 @@ import java.util.Map;
  */
 final class OutlineMobCuboid
 {
+    /** The ones of the holes of the flat ones. */
+    private static final HolePictures PICTURES = new HolePictures(64);
+
     final Matrix4f matrix;
     final float[] box;
     final float[][][] uv;
@@ -72,7 +76,7 @@ final class OutlineMobCuboid
         {
             BoneDeform own = this.deform == null ? null : BoneDeform.of(this.deform.chain(), new Matrix4f(this.deform.toRoot()).mul(face.plane()), this.deform.body());
 
-            return new FlatMesh(this.flatMatrix(face), this.stretch, own, face.quadXY(), face.uvXY(), null, true, face.behind());
+            return FlatMesh.moved(this.flatMatrix(face), this.stretch, own, face.quadXY(), face.uvXY(), null, true, face.behind(), PICTURES).outlined();
         });
     }
 
@@ -90,7 +94,6 @@ final class OutlineMobCuboid
 
         return shell.isFinite() ? shell : this.matrix;
     }
-
 
     /** The faces of the shell as {@code OutlineShellBuilder} orders them: the axis their normal is along and whether they stand at the maximum. */
     private static final int[][] FACES = {{2, 0}, {0, 1}, {2, 1}, {0, 0}, {1, 1}, {1, 0}};

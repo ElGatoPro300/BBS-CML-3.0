@@ -18,6 +18,8 @@ import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -33,13 +35,25 @@ public final class OutlineFlatContour
     private OutlineFlatContour()
     {}
 
+    /** Gives the contour the quad of a flat form ({@link #quad}), with the texture its silhouette is read from. */
+    public static void capture(MatrixStack drawStack, FlatMesh surface, Color color, int texture)
+    {
+        ModelOutlineRenderer.get().captureLayer(() ->
+        {
+            RenderSystem.setShaderTexture(0, texture);
+
+            return quad(drawStack, surface, color);
+        }, surface.outlined().holes());
+    }
+
     /**
      * The quad of a flat form, both faces, in the space of the draw: what the contour of a form with no layer of its own is made from.
      *
      * @param color the colour of the vertices; its alpha is what the mask cuts by, unless the contour has an opacity of its own
      */
-    public static BuiltBuffer quad(MatrixStack drawStack, FlatMesh surface, Color color)
+    private static BuiltBuffer quad(MatrixStack drawStack, FlatMesh whole, Color color)
     {
+        FlatMesh surface = whole.outlined();
         BufferBuilder builder = Tessellator.getInstance().getBuffer();
 
         builder.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
@@ -58,7 +72,7 @@ public final class OutlineFlatContour
                     builder.vertex(entry.getPositionMatrix(), quad[at], quad[at + 1], quad[at + 2])
                         .color(color.r, color.g, color.b, color.a)
                         .texture(surface.u(quad[at + 6], quad[at + 7]), surface.v(quad[at + 6], quad[at + 7]))
-                        .overlay(OVERLAY)
+                        .overlay(surface.sheet().spot(quad[at + 6], quad[at + 7], OVERLAY))
                         .light(0)
                         .normal(entry.getNormalMatrix(), quad[at + 3], quad[at + 4], quad[at + 5])
                         .next();
@@ -84,8 +98,10 @@ public final class OutlineFlatContour
     }
 
     /** The same for an image that is not a {@link Texture} of the mod (the atlas of the game, where the sprite of an item is). */
-    public static void captureShells(Form form, MatrixStack drawStack, FlatMesh surface, OutlineFlatImage image, boolean still)
+    public static void captureShells(Form form, MatrixStack drawStack, FlatMesh whole, OutlineFlatImage image, boolean still)
     {
+        FlatMesh surface = whole.outlined();
+
         if (BBSRendering.isIrisShadowPass() || image == null)
         {
             return;
@@ -108,7 +124,7 @@ public final class OutlineFlatContour
             float grow = growOf(form, membership);
 
             return grow <= 0F ? null : () -> ringBuffer(copy, surface, image, still, grow);
-        });
+        }, surface.holes());
     }
 
     /** @return how far the outermost shell of a group stands from the image, in the units of the form, or 0 when the group draws nothing */
@@ -144,6 +160,6 @@ public final class OutlineFlatContour
         /* The same mesh the shell is drawn with: hollow, with the UV that read the silhouette; the program reads its texture alpha, so no colour is asked of it */
         OutlineFlatPass.Prepared prepared = OutlineFlatPass.prepare(null, true, false, true, null, surface, image, still, grow, 1, false, null);
 
-        return OutlineFlatPass.buffer(drawStack, drawStack.peek().getPositionMatrix(), prepared.mesh(), null, new float[] {1F, 1F, 1F, 1F}, 0, true);
+        return OutlineFlatPass.buffer(drawStack, drawStack.peek().getPositionMatrix(), surface.sheet(), prepared.mesh(), null, new float[] {1F, 1F, 1F, 1F}, 0, true);
     }
 }

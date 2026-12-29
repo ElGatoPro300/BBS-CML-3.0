@@ -380,6 +380,8 @@ public class ModelManager implements IWatchDogListener
 
             if (model != null)
             {
+                model.createIKBones();
+
                 return model;
             }
         }

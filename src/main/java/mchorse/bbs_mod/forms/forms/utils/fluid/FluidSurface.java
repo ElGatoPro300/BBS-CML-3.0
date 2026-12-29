@@ -117,6 +117,7 @@ public final class FluidSurface
         System.arraycopy(source.normals, 0, this.normals, 0, this.normals.length);
         this.uv = source.uv;
         this.indices = source.indices;
+        this.sphere = source.sphere;
     }
 
     private void configure(int segments, boolean sphere)
@@ -233,6 +234,14 @@ public final class FluidSurface
     /** @return the surface over its UV, for something that moves its points. It has the ones of this one, so it lasts until the next {@link #evaluate} */
     public GeometrySheet sheet()
     {
+        float[] lines = this.lines();
+
+        return new GeometrySheet(lines, lines, this.positions, this.normals);
+    }
+
+    /** Where the points are along each side. */
+    private float[] lines()
+    {
         float[] lines = new float[this.uv.length == 0 ? 0 : (int) Math.round(Math.sqrt(this.uv.length / 2D))];
 
         for (int i = 0; i < lines.length; i++)
@@ -240,7 +249,32 @@ public final class FluidSurface
             lines[i] = this.uv[i * 2];
         }
 
-        return new GeometrySheet(lines, lines, this.positions, this.normals);
+        return lines;
+    }
+
+    /** @return the same with no waves, for a pattern that stays as it is while the surface moves */
+    public GeometrySheet stillSheet()
+    {
+        float[] lines = this.lines();
+        float[] still = this.positions.clone();
+        float[] facing = this.normals.clone();
+        /* Nothing moves its poles */
+        float radius = this.sphere ? this.positions[1] : 0F;
+
+        for (int i = 0; i < still.length; i += 3)
+        {
+            float length = this.sphere ? (float) Math.sqrt(still[i] * still[i] + still[i + 1] * still[i + 1] + still[i + 2] * still[i + 2]) : 0F;
+
+            still[i + 1] = this.sphere ? still[i + 1] : 0F;
+
+            for (int axis = i; axis < i + 3; axis++)
+            {
+                facing[axis] = this.sphere ? still[axis] / Math.max(length, Float.MIN_NORMAL) : axis == i + 1 ? 1F : 0F;
+                still[axis] = this.sphere ? facing[axis] * radius : still[axis];
+            }
+        }
+
+        return new GeometrySheet(lines, lines, still, facing);
     }
 
     public float[] positions()

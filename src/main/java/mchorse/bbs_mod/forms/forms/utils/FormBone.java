@@ -2,10 +2,14 @@ package mchorse.bbs_mod.forms.forms.utils;
 
 import mchorse.bbs_mod.cubic.constraints.BoneConstraint;
 import mchorse.bbs_mod.cubic.ik.IKControl;
+import mchorse.bbs_mod.cubic.ik.IKMode;
 import mchorse.bbs_mod.cubic.ik.JointDoF;
 import mchorse.bbs_mod.cubic.physics.PhysicsControl;
 import mchorse.bbs_mod.settings.values.core.ValueBoneConstraint;
+import mchorse.bbs_mod.settings.values.core.ValueBoneDrivers;
 import mchorse.bbs_mod.settings.values.core.ValueBoneIK;
+import mchorse.bbs_mod.settings.values.core.ValueBoneLook;
+import mchorse.bbs_mod.settings.values.core.ValueBoneNames;
 import mchorse.bbs_mod.settings.values.core.ValueBonePhysics;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueJointDoF;
@@ -28,6 +32,15 @@ public class FormBone extends ValueGroup
     public final ValueBoolean ikStretch = new ValueBoolean("ik_stretch", false);
     public final ValueBoolean ikSquash = new ValueBoolean("ik_squash", false);
     public final ValueBoolean ikClassic = new ValueBoolean("ik_classic", false);
+    /** The chain folds the joint inside its limb (an elbow or a knee of one bone). */
+    public final ValueBoolean ikBend = new ValueBoolean("ik_bend", false);
+    /** How the bone goes after its target: as the tip of a chain, looking at it, or as the end of a chain over a curve ({@link IKMode}). */
+    public final ValueString ikMode = new ValueString("ik_mode", "");
+    public final ValueBoneLook ikLook = new ValueBoneLook("ik_look");
+    /** The bones the curve goes through before its target. */
+    public final ValueBoneNames ikPoints = new ValueBoneNames("ik_points");
+    /** What the bone copies from other ones, its controls. */
+    public final ValueBoneDrivers drivers = new ValueBoneDrivers("drivers");
     public final ValueBoneIK ik = new ValueBoneIK("ik", new IKControl());
 
     /** The bone's joint freedom for any IK chain that solves through it (locks, limits, stiffness). */
@@ -61,6 +74,11 @@ public class FormBone extends ValueGroup
         this.ikStretch.invisible();
         this.ikSquash.invisible();
         this.ikClassic.invisible();
+        this.ikBend.invisible();
+        this.ikMode.invisible();
+        this.ikLook.invisible();
+        this.ikPoints.invisible();
+        this.drivers.invisible();
         this.ik.invisible();
         this.joint.invisible();
         this.constraints.invisible();
@@ -82,6 +100,11 @@ public class FormBone extends ValueGroup
         this.add(this.ikStretch);
         this.add(this.ikSquash);
         this.add(this.ikClassic);
+        this.add(this.ikBend);
+        this.add(this.ikMode);
+        this.add(this.ikLook);
+        this.add(this.ikPoints);
+        this.add(this.drivers);
         this.add(this.ik);
         this.add(this.joint);
         this.add(this.constraints);
@@ -102,6 +125,17 @@ public class FormBone extends ValueGroup
         return !this.physicsEnd.get().isEmpty();
     }
 
+    public IKMode getMode()
+    {
+        return IKMode.of(this.ikMode.get());
+    }
+
+    /** The bones that take part, from this one up; 0 is all of them. Only this one looks. */
+    public int getChainLength()
+    {
+        return this.getMode() == IKMode.LOOK ? 1 : this.ikChainLength.get();
+    }
+
     public boolean hasChain()
     {
         return !this.ikTarget.get().isEmpty();
@@ -117,6 +151,11 @@ public class FormBone extends ValueGroup
             && !this.ikStretch.get()
             && !this.ikSquash.get()
             && !this.ikClassic.get()
+            && !this.ikBend.get()
+            && this.ikMode.get().isEmpty()
+            && this.ikLook.isDefault()
+            && this.ikPoints.get().isEmpty()
+            && this.drivers.get().isEmpty()
             && this.ik.get().isDefault()
             && this.joint.get().isFree()
             && this.constraints.getOriginalValue().isDefault()

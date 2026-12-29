@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.formula;
 
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.formula.FormulaMath.Values;
 import mchorse.bbs_mod.modifiers.formula.FormulaPoseApplier.Operation;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -34,7 +35,7 @@ public final class FormulaChannelApplier
      * to nothing. {@code scope} is the scope the walk belongs to: a replay walk reads the replay weight, a clip walk takes 1 for a
      * modifier of the clip scope and 0 for any other.
      */
-    public static float strength(FormulaModifier modifier, ModifierEnv env, ModifierScope scope)
+    public static float strength(AxisModifier modifier, ModifierEnv env, ModifierScope scope)
     {
         ModifierKeyframeContext context = env.keyContext();
         ModifierKeyframeMaps maps = env.maps();
@@ -59,7 +60,7 @@ public final class FormulaChannelApplier
     }
 
     /** One component: Math adds the value, Replace mixes the base toward it. {@code scale} is strength x weight. */
-    public static double combine(Operation operation, double base, FormulaEvaluation evaluation, int axis, double scale)
+    public static double combine(Operation operation, double base, Values evaluation, int axis, double scale)
     {
         if (operation == Operation.ADD)
         {
@@ -88,7 +89,7 @@ public final class FormulaChannelApplier
     }
 
     /** The value of a numeric replay track after this modifier (its numeric-track bindings aimed at the track). */
-    public static double applyReplayTrack(FormulaModifier modifier, String trackId, double value, ModifierEnv env)
+    public static double applyReplayTrack(AxisModifier modifier, String trackId, double value, ModifierEnv env)
     {
         if (modifier.replayBindings.getAllTyped().isEmpty())
         {
@@ -104,7 +105,7 @@ public final class FormulaChannelApplier
 
         ModifierKeyframeMaps maps = env.maps();
         String instanceId = modifier.instanceId.get();
-        FormulaEvaluation evaluation = null;
+        Values evaluation = null;
         double current = value;
 
         for (ModifierReplayBinding binding : modifier.replayBindings.getAllTyped())
@@ -136,7 +137,7 @@ public final class FormulaChannelApplier
     }
 
     /** The value of a numeric channel of a clip after this modifier (its clip-track bindings aimed at it; Clip scope only). */
-    public static double applyClipTrack(FormulaModifier modifier, String clipUid, String trackId, double value, ModifierEnv env)
+    public static double applyClipTrack(AxisModifier modifier, String clipUid, String trackId, double value, ModifierEnv env)
     {
         float strength = strength(modifier, env, ModifierScope.CLIP);
 
@@ -147,7 +148,7 @@ public final class FormulaChannelApplier
 
         ModifierKeyframeMaps maps = env.maps();
         String instanceId = modifier.instanceId.get();
-        FormulaEvaluation evaluation = null;
+        Values evaluation = null;
         double current = value;
 
         for (ModifierReplayBinding binding : modifier.replayBindings.getAllTyped())

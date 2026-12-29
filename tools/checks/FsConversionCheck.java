@@ -10,14 +10,15 @@ import mchorse.bbs_mod.data.types.StringType;
 import mchorse.bbs_mod.film.converter.domain.FilmDetector;
 import mchorse.bbs_mod.film.converter.domain.fs.FsFilmConverter;
 import mchorse.bbs_mod.film.converter.domain.fs.FsTrackFlattener;
-import mchorse.bbs_mod.film.converter.domain.tracks.ImageSizes;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
+import mchorse.bbs_mod.film.converter.domain.tracks.ImageSizes;
 import mchorse.bbs_mod.forms.forms.utils.ValueMaterials;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.material.MaterialModifier;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.pose.Transform;
+
 import org.joml.Matrix4f;
 
 /** Checks how a film of BBS FS reaches 3.0: ids into positions, the track list into the map of keys, folders into groups. */
@@ -83,6 +84,7 @@ public final class FsConversionCheck
 
         film.putInt("bbs_version", 2);
         folders.addString("Empty");
+        film.put("markers", markers());
         guard.putString("category", "Crowd/Guards");
         film.getList("replays").add(guard);
         film.getList("replays").add(hero);
@@ -95,6 +97,10 @@ public final class FsConversionCheck
         MapType properties = converted.getMap("properties");
 
         expect("the source is not changed", film.equals(before));
+        expect("the markers keep their tick, name and color", result.getList("markers").size() == 1
+            && result.getList("markers").getMap(0).getInt("tick") == 40
+            && result.getList("markers").getMap(0).getString("name").equals("Chorus")
+            && result.getList("markers").getMap(0).getInt("color") == 0x123456);
         expect("the result is a film of 3.0", FilmDetector.detect(result) == FilmDetector.Kind.MODERN);
         expect("folders become groups before their first replay", replays.size() == 5 && replays.getMap(0).getBool("is_group") && replays.getMap(1).getString("label").equals("Guards"));
         expect("a nested folder keeps its parent", replays.getMap(1).getString("group").equals(replays.getMap(0).getString("uid")));
@@ -613,6 +619,19 @@ public final class FsConversionCheck
         replay.putString("axes_preview_bone", ARM + "/" + HAND + "/finger");
 
         return replay;
+    }
+
+    private static ListType markers()
+    {
+        ListType markers = new ListType();
+        MapType marker = new MapType();
+
+        marker.putInt("tick", 40);
+        marker.putString("title", "Chorus");
+        marker.putInt("color", 0x123456);
+        markers.add(marker);
+
+        return markers;
     }
 
     private static MapType film()

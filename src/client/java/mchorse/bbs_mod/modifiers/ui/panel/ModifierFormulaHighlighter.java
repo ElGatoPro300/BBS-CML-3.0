@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.ui.panel;
 
+import mchorse.bbs_mod.audio.SoundBand;
 import mchorse.bbs_mod.modifiers.math.ModifierMathBuilder;
 import mchorse.bbs_mod.ui.framework.elements.input.text.highlighting.BaseSyntaxHighlighter;
 
@@ -38,6 +39,8 @@ public class ModifierFormulaHighlighter extends BaseSyntaxHighlighter
 
         /* The timeline variables (bbs.local.<id>, bbs.global.<id>) are only registered when a formula names them */
         namespaces.add("bbs");
+        /* And the loudness of the film (sound, sound.low) */
+        namespaces.add(SoundBand.ALL.variable);
 
         this.secondaryKeywords = namespaces;
         this.identifierKeywords = new HashSet<>(builder.functions.keySet());

@@ -1,6 +1,13 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
+import mchorse.bbs_mod.client.rendering.holes.HoleBatch;
+import mchorse.bbs_mod.client.rendering.holes.HoleTarget;
+import mchorse.bbs_mod.client.rendering.holes.PlacedLayer;
+import mchorse.bbs_mod.client.rendering.holes.Spots;
+import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
+
 import net.minecraft.client.model.ModelPart;
+import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -102,6 +109,7 @@ public final class MobCapture implements AutoCloseable
 
             segment.start(this, layer);
             this.segments.add(segment);
+            HoleTarget.note(PlacedLayer.of(layer), segment.holes);
 
             return segment;
         };
@@ -195,9 +203,12 @@ public final class MobCapture implements AutoCloseable
                 continue;
             }
 
-            VertexConsumer buffer = consumers.getBuffer(segment.layer);
+            HoleTarget.take();
+
+            VertexConsumer buffer = consumers instanceof CustomVertexConsumerProvider custom ? custom.getBuffer(segment.layer, !segment.holes.isEmpty()) : consumers.getBuffer(segment.layer);
             VertexConsumer target = sorted && piece >= 0 ? MobQuadSorter.intercept(buffer) : buffer;
 
+            segment.group(HoleTarget.take(), baseLight, light);
             segment.write(target, piece, baseLight, light);
         }
     }
@@ -241,6 +252,13 @@ public final class MobCapture implements AutoCloseable
         private int runs;
         private int count;
         private int seen;
+        /** Whether their places are in the light, and not in the overlay. */
+        private boolean lit;
+        /** The holes of its quads, and where they are in the buffer they are going to; {@code null} when they cannot have them there. */
+        private HoleBatch holes;
+        private HoleBatch.Taken taken;
+        /** Whether the buffer they are going to has the overlay after all the rest. */
+        private boolean placed;
 
         private void start(MobCapture capture, RenderLayer layer)
         {
@@ -249,6 +267,33 @@ public final class MobCapture implements AutoCloseable
             this.runs = 0;
             this.count = 0;
             this.seen = 0;
+            this.holes = new HoleBatch();
+            this.taken = null;
+            this.placed = false;
+            this.lit = HoleBatch.laneOf(layer) == HoleBatch.Lane.LIT;
+        }
+
+        /** Gives the holes to the buffer the quads are going to. */
+        private void group(HoleTarget target, int baseLight, int light)
+        {
+            boolean fits = !this.holes.isEmpty() && target != null && target.lane() == (this.lit ? HoleBatch.Lane.LIT : HoleBatch.Lane.HOLED);
+
+            this.placed = target != null && target.needsPlace();
+            this.taken = fits ? target.open().take(this.holes, (overlay) -> this.lit && overlay == baseLight ? light : overlay) : null;
+        }
+
+        /** @return the overlay of a vertex, or the light of one of a text, as it goes to the buffer: they can be its place */
+        private int place(int u, int v, int baseLight, int light)
+        {
+            if (this.holes.isEmpty() || !Spots.isSpot(u, v))
+            {
+                return u & 0xFFFF | v << 16;
+            }
+
+            int place = this.taken == null ? -1 : this.taken.at(u, v);
+            int overlay = this.holes.overlayOf(Spots.groupOf(u, v));
+
+            return place != -1 ? place : this.lit && overlay == baseLight ? light : overlay;
         }
 
         private boolean has(int piece)
@@ -296,16 +341,17 @@ public final class MobCapture implements AutoCloseable
                         target.texture(this.floats[f + 3], this.floats[f + 4]);
                     }
 
-                    if ((this.seen & OVERLAY) != 0)
+                    if ((this.seen & OVERLAY) != 0 && !this.placed)
                     {
-                        target.overlay(this.ints[i + 4], this.ints[i + 5]);
+                        this.writeOverlay(target, i, baseLight, light);
                     }
 
                     if ((this.seen & LIGHT) != 0)
                     {
                         boolean replaced = override && this.ints[i + 6] == baseU && this.ints[i + 7] == baseV;
+                        int lightmap = replaced ? light : this.lit ? this.place(this.ints[i + 6], this.ints[i + 7], baseLight, light) : this.ints[i + 6] & 0xFFFF | this.ints[i + 7] << 16;
 
-                        target.light(replaced ? light & 0xFFFF : this.ints[i + 6], replaced ? light >> 16 & 0xFFFF : this.ints[i + 7]);
+                        target.light(lightmap & 0xFFFF, lightmap >>> 16);
                     }
 
                     if ((this.seen & NORMAL) != 0)
@@ -313,9 +359,21 @@ public final class MobCapture implements AutoCloseable
                         target.normal(this.floats[f + 5], this.floats[f + 6], this.floats[f + 7]);
                     }
 
+                    if (this.placed)
+                    {
+                        this.writeOverlay(target, i, baseLight, light);
+                    }
+
                     target.next();
                 }
             }
+        }
+
+        private void writeOverlay(VertexConsumer target, int i, int baseLight, int light)
+        {
+            int overlay = this.lit ? this.ints[i + 4] & 0xFFFF | this.ints[i + 5] << 16 : this.place(this.ints[i + 4], this.ints[i + 5], baseLight, light);
+
+            target.overlay(overlay & 0xFFFF, overlay >>> 16);
         }
 
         @Override
@@ -346,6 +404,9 @@ public final class MobCapture implements AutoCloseable
             this.floats[vertex * FLOATS] = (float) x;
             this.floats[vertex * FLOATS + 1] = (float) y;
             this.floats[vertex * FLOATS + 2] = (float) z;
+            /* Not all the quads of a layer have to say it */
+            this.ints[vertex * INTS + 4] = OverlayTexture.DEFAULT_UV & 0xFFFF;
+            this.ints[vertex * INTS + 5] = OverlayTexture.DEFAULT_UV >>> 16;
             this.count += 1;
             this.capture.measure(tag, (float) x, (float) y, (float) z);
 

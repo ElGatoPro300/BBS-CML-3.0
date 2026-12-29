@@ -24,8 +24,8 @@ public final class MineimatorRecording
     static final MineimatorFitter.Shape TRANSFORM = new MineimatorFitter.Shape(new double[] {PLACE, PLACE, PLACE, TURN, TURN, TURN, SCALE, SCALE, SCALE}, 3, 9);
     /** The same with the place in pixels, the bend in degrees, a color (red, green, blue, alpha), whether it is shown and its texture. */
     static final MineimatorFitter.Shape BONE = new MineimatorFitter.Shape(new double[] {
-        0.04D, 0.04D, 0.04D, TURN, TURN, TURN, SCALE, SCALE, SCALE, 0.5D, 0.5D, 0.5D, COLOR, COLOR, COLOR, COLOR, HOLD, HOLD
-    }, 3, 16);
+        0.04D, 0.04D, 0.04D, TURN, TURN, TURN, SCALE, SCALE, SCALE, 0.5D, 0.5D, 0.5D, COLOR, COLOR, COLOR, COLOR, COLOR, HOLD, HOLD
+    }, 3, 17);
     static final MineimatorFitter.Shape TINT = new MineimatorFitter.Shape(new double[] {COLOR, COLOR, COLOR, COLOR}, -1, 4);
     static final MineimatorFitter.Shape CHOICE = new MineimatorFitter.Shape(new double[] {HOLD}, -1, 0);
 
@@ -61,13 +61,35 @@ public final class MineimatorRecording
         return new MineimatorRecording(node, CHOICE);
     }
 
+    /** Where something is from what it follows here. That can be somewhat off, or what Mine-imator rounds would take a keyframe at every frame. */
+    public static MineimatorRecording ofFollowed(MineimatorNode node)
+    {
+        double turn = Math.toRadians(3D);
+
+        return new MineimatorRecording(node, new MineimatorFitter.Shape(new double[] {0.06D, 0.06D, 0.06D, turn, turn, turn, 0.02D, 0.02D, 0.02D}, 3, 9));
+    }
+
+    /** The points of a path, five numbers for each one: its place, its angle and its scale. */
+    public static MineimatorRecording ofPoints(MineimatorNode node, int count)
+    {
+        double[] tolerance = new double[count * 5];
+
+        for (int i = 0; i < tolerance.length; i++)
+        {
+            tolerance[i] = i % 5 < 3 ? PLACE : i % 5 == 3 ? 0.5D : SCALE;
+        }
+
+        return new MineimatorRecording(node, new MineimatorFitter.Shape(tolerance, -1, tolerance.length));
+    }
+
     /** Any amount that goes from one keyframe to the next. */
     public static MineimatorRecording ofNumber(MineimatorNode node, double tolerance)
     {
         return new MineimatorRecording(node, new MineimatorFitter.Shape(new double[] {tolerance}, -1, 1));
     }
 
-    double[] getLast()
+    /** What it is at the last frame of now, or {@code null}. */
+    public double[] getLast()
     {
         return this.values.isEmpty() ? null : this.values.get(this.values.size() - 1);
     }
@@ -94,6 +116,23 @@ public final class MineimatorRecording
         this.add(value);
 
         return straight;
+    }
+
+    /** Whether both are the same at every frame. */
+    public boolean isLike(MineimatorRecording recording)
+    {
+        for (int i = 0; i < this.values.size(); i++)
+        {
+            double[] value = this.values.get(i);
+            double[] other = recording.values.get(i);
+
+            if (value != other && !Arrays.equals(value, other))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public double[] getFirst()

@@ -51,6 +51,7 @@ public class EffectsClip extends CameraClip
     public static final String GRADE_SATURATION = "grade.saturation";
     public static final String GRADE_VIBRANCE = "grade.vibrance";
     public static final String GRADE_HUE = "grade.hue";
+    public static final String GRADE_INVERT = "grade.invert";
     public static final String GRADE_TEMPERATURE = "grade.temperature";
     public static final String GRADE_TINT = "grade.tint";
     public static final String GRADE_LEVELS_BLACK = "grade.levels_black";
@@ -199,6 +200,42 @@ public class EffectsClip extends CameraClip
     public static final String IMPACT_LIGHT_COLOR = "impact.light_color";
     public static final String IMPACT_CORE_COLOR = "impact.core_color";
 
+    /* Swirl */
+    public static final String SWIRL_STRENGTH = "swirl.strength";
+    public static final String SWIRL_ANGLE = "swirl.angle";
+    public static final String SWIRL_RADIUS = "swirl.radius";
+
+    /* Cartoon */
+    public static final String CARTOON_STRENGTH = "cartoon.strength";
+    public static final String CARTOON_RADIUS = "cartoon.radius";
+    public static final String CARTOON_LEVELS = "cartoon.levels";
+    public static final String CARTOON_BRIGHTNESS = "cartoon.brightness";
+    public static final String CARTOON_CONTRAST = "cartoon.contrast";
+    public static final String CARTOON_EDGES = "cartoon.edges";
+    public static final String CARTOON_DOTS = "cartoon.dots";
+    public static final String CARTOON_DOT_SIZE = "cartoon.dot_size";
+    public static final String CARTOON_DOT_SOFTNESS = "cartoon.dot_softness";
+
+    /* Outline of the shapes */
+    public static final String OUTLINE_STRENGTH = "outline.strength";
+    public static final String OUTLINE_COLOR = "outline.color";
+    public static final String OUTLINE_RADIUS = "outline.radius";
+    public static final String OUTLINE_DEPTH = "outline.depth";
+    public static final String OUTLINE_DEPTH_FADE = "outline.depth_fade";
+    public static final String OUTLINE_NORMAL = "outline.normal";
+    public static final String OUTLINE_NORMAL_THRESHOLD = "outline.normal_threshold";
+    public static final String OUTLINE_NORMAL_FADE = "outline.normal_fade";
+    public static final String OUTLINE_BLEND = "outline.blend";
+
+    /* Pixel Sorting */
+    public static final String SORT_STRENGTH = "sort.strength";
+    public static final String SORT_LENGTH = "sort.length";
+    public static final String SORT_DIRECTION = "sort.direction";
+    public static final String SORT_MODE = "sort.mode";
+    public static final String SORT_LOW = "sort.low";
+    public static final String SORT_HIGH = "sort.high";
+    public static final String SORT_INVERT = "sort.invert";
+
     /* Effect Channel Groups */
     public static final List<String> GROUP_ABERRATION = List.of(
         ABERRATION_STRENGTH, ABERRATION_ANGLE, ABERRATION_DIRECTIONAL, ABERRATION_RADIUS,
@@ -208,7 +245,7 @@ public class EffectsClip extends CameraClip
         LENS_DISTORTION, LENS_RADIUS_X, LENS_RADIUS_Y, LENS_HARDNESS, LENS_SHARPEN, LENS_DISTANCE_FACTOR
     );
     public static final List<String> GROUP_GRADE = List.of(
-        GRADE_EXPOSURE, GRADE_BRIGHTNESS, GRADE_CONTRAST, GRADE_SATURATION, GRADE_VIBRANCE, GRADE_HUE,
+        GRADE_EXPOSURE, GRADE_BRIGHTNESS, GRADE_CONTRAST, GRADE_SATURATION, GRADE_VIBRANCE, GRADE_HUE, GRADE_INVERT,
         GRADE_TEMPERATURE, GRADE_TINT,
         GRADE_LEVELS_BLACK, GRADE_LEVELS_WHITE, GRADE_LEVELS_GAMMA,
         GRADE_LIFT, GRADE_GAMMA, GRADE_GAIN
@@ -268,6 +305,21 @@ public class EffectsClip extends CameraClip
         HALFTONE_STRENGTH, HALFTONE_SCALE, HALFTONE_ANGLE, HALFTONE_HATCHING,
         HALFTONE_DEPTH, HALFTONE_FOCUS_DISTANCE, HALFTONE_FOCUS_RANGE, HALFTONE_AUTOFOCUS, HALFTONE_CMYK_SHIFT
     );
+    public static final List<String> GROUP_SWIRL = List.of(
+        SWIRL_STRENGTH, SWIRL_ANGLE, SWIRL_RADIUS
+    );
+    public static final List<String> GROUP_CARTOON = List.of(
+        CARTOON_STRENGTH, CARTOON_RADIUS, CARTOON_LEVELS, CARTOON_BRIGHTNESS, CARTOON_CONTRAST,
+        CARTOON_EDGES, CARTOON_DOTS, CARTOON_DOT_SIZE, CARTOON_DOT_SOFTNESS
+    );
+    public static final List<String> GROUP_OUTLINE = List.of(
+        OUTLINE_STRENGTH, OUTLINE_COLOR, OUTLINE_RADIUS, OUTLINE_DEPTH, OUTLINE_DEPTH_FADE,
+        OUTLINE_NORMAL, OUTLINE_NORMAL_THRESHOLD, OUTLINE_NORMAL_FADE, OUTLINE_BLEND
+    );
+    public static final List<String> GROUP_SORT = List.of(
+        SORT_STRENGTH, SORT_LENGTH, SORT_DIRECTION, SORT_MODE, SORT_LOW,
+        SORT_HIGH, SORT_INVERT
+    );
     public static final List<String> GROUP_COLOR = List.of(
         COLOR_TINT, COLOR_OPACITY
     );
@@ -288,7 +340,7 @@ public class EffectsClip extends CameraClip
     public static final List<String> CATEGORY_ORDER = List.of(
         "aberration", "lens", "grade", "bloom", "gradient", "vignette", "grain", "vhs", "vintage",
         "blur", "dof", "focus", "underwater", "rain", "heat", "light_leak", "pixelate", "glitch", "crt",
-        "halftone", "speedlines", "color", "letterbox", "eye", "impact"
+        "halftone", "cartoon", "outline", "sort", "swirl", "speedlines", "color", "letterbox", "eye", "impact"
     );
 
     public enum EffectFamily
@@ -371,7 +423,7 @@ public class EffectsClip extends CameraClip
             case EYE_ROTATION, EYE_ZOOM, EYE_OFFSET_X, EYE_OFFSET_Y -> "transform";
 
             /* Color Grading */
-            case GRADE_EXPOSURE, GRADE_BRIGHTNESS, GRADE_CONTRAST, GRADE_SATURATION, GRADE_VIBRANCE, GRADE_HUE -> "basic";
+            case GRADE_EXPOSURE, GRADE_BRIGHTNESS, GRADE_CONTRAST, GRADE_SATURATION, GRADE_VIBRANCE, GRADE_HUE, GRADE_INVERT -> "basic";
             case GRADE_TEMPERATURE, GRADE_TINT -> "balance";
             case GRADE_LEVELS_BLACK, GRADE_LEVELS_WHITE, GRADE_LEVELS_GAMMA -> "levels";
             case GRADE_LIFT, GRADE_GAMMA, GRADE_GAIN -> "wheels";
@@ -441,6 +493,10 @@ public class EffectsClip extends CameraClip
             case "glitch" -> GROUP_GLITCH;
             case "crt" -> GROUP_CRT;
             case "halftone" -> GROUP_HALFTONE;
+            case "swirl" -> GROUP_SWIRL;
+            case "cartoon" -> GROUP_CARTOON;
+            case "outline" -> GROUP_OUTLINE;
+            case "sort" -> GROUP_SORT;
             case "speedlines" -> GROUP_SPEEDLINES;
             case "color" -> GROUP_COLOR;
             case "letterbox" -> GROUP_LETTERBOX;
@@ -481,7 +537,8 @@ public class EffectsClip extends CameraClip
             || UNDERWATER_COLOR.equals(id)
             || GRADIENT_COLOR_A.equals(id)
             || GRADIENT_COLOR_B.equals(id)
-            || SPEEDLINES_COLOR.equals(id);
+            || SPEEDLINES_COLOR.equals(id)
+            || OUTLINE_COLOR.equals(id);
     }
 
     public static Map<String, Double> getValues(ClipContext context)
@@ -550,7 +607,8 @@ public class EffectsClip extends CameraClip
                 double sampled = ModifierClipOverlay.overlayDouble(context, this, id, base);
                 double target = EffectsParameters.finite(id, sampled);
                 double previous = values.getOrDefault(id, EffectsParameters.neutral(id));
-                values.put(id, previous + (target - previous) * factor);
+                /* There is nothing between two choices */
+                values.put(id, EffectsParameters.isChoice(id) ? target : previous + (target - previous) * factor);
 
                 if (LENS_DISTANCE_FACTOR.equals(id))
                 {

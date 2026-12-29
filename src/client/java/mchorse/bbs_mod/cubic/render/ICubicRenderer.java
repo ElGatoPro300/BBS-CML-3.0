@@ -9,6 +9,7 @@ import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 public interface ICubicRenderer
@@ -34,6 +35,13 @@ public interface ICubicRenderer
         Vector3f pivot = group.current.pivot;
 
         stack.translate(pivot.x / 16F, pivot.y / 16F, pivot.z / 16F);
+
+        Matrix4f unscale = group.createUnscaleMatrix();
+
+        if (unscale != null)
+        {
+            stack.peek().getPositionMatrix().mul(unscale);
+        }
     }
 
     public static void rotateGroup(MatrixStack stack, ModelGroup group)
@@ -51,7 +59,16 @@ public interface ICubicRenderer
     {
         Vector3f scale = group.current.scale;
 
+        if (group.scaleAxes == null || scale.x == 1F && scale.y == 1F && scale.z == 1F)
+        {
+            MatrixStackUtils.scaleStack(stack, scale.x, scale.y, scale.z);
+
+            return;
+        }
+
+        stack.multiply(group.scaleAxes);
         MatrixStackUtils.scaleStack(stack, scale.x, scale.y, scale.z);
+        stack.multiply(new Quaternionf(group.scaleAxes).conjugate());
     }
 
     public static void moveBackFromGroupPivot(MatrixStack stack, ModelGroup group)

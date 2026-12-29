@@ -69,10 +69,10 @@ public class FormGeometry
         this.form = form;
     }
 
-    /** Whether the form has to be measured in this draw: something changes its shape, or there are lines behind it. The picking sees it as it is posed. */
+    /** Whether the form has to be measured in this draw: something changes its shape, there are lines behind it, or its copies ask how big its limbs are. The picking sees it as it is posed. */
     public boolean isAsked(FormRenderingContext context)
     {
-        return this.isShapeAsked(context) || this.hasLines(context);
+        return this.isShapeAsked(context) || this.hasLines(context) || !context.isPicking() && MotionBakes.isMeasured(this.form);
     }
 
     /** They are not picked, and are no part of a silhouette. */
@@ -100,6 +100,8 @@ public class FormGeometry
         this.source = source;
         this.bones = source.bones();
         this.placed = facing ? context.posedMatrix() : null;
+
+        MotionBakes.measure(this.form, source, facing);
 
         MotionPaths motion = new MotionPaths(MotionBakes.source(this.form), facing);
 

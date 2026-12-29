@@ -4,8 +4,10 @@ import mchorse.bbs_mod.modifiers.geometry.GeometryDeform;
 
 import org.joml.Matrix4f;
 
+import java.util.List;
+
 /**
- * A deform that needs the points of the faces, or to leave parts of them out. With a {@link #matrix} it only chooses blocks, and {@link #move} is not called.
+ * A deform that needs the points of the faces, or leaves parts of them out. With a {@link #matrix} it only leaves parts out, and {@link #move} is not called.
  * It belongs to one piece and one draw, and it is asked about every bone of the piece. Zero-UI.
  */
 public interface MeshDeform extends GeometryDeform
@@ -55,20 +57,10 @@ public interface MeshDeform extends GeometryDeform
     default void move(GeometryPoints points)
     {}
 
-    /** Whether it leaves some blocks out, so {@link #blocks} and {@link #keeps} have to be asked. */
+    /** Whether it leaves some blocks out ({@link #addHoles}). */
     default boolean choosesBlocks()
     {
         return false;
-    }
-
-    /**
-     * How many blocks there are along an edge. The edge is cut in as many parts, or in a multiple of them. As in {@link #cuts}, it may only look at the edge.
-     *
-     * @return from 1 to {@link GeometryMesh#MAX_PARTS}, or 0 to have one for each part it is cut into by the rest
-     */
-    default int blocks(GeometryEdge edge)
-    {
-        return 0;
     }
 
     /** Whether what is stuck to a limb loses the blocks the faces of the limb lose under it, and not the ones it would by itself. */
@@ -77,19 +69,29 @@ public interface MeshDeform extends GeometryDeform
         return false;
     }
 
-    /**
-     * Whether the result changes with where the bone is. One that only leaves out blocks by where they are on the bone at rest says no, and what it leaves serves for every pose
-     * ({@link BoneDeform#still}).
-     */
-    default boolean followsPose()
+    /** @return what it leaves out, or {@code null} when it leaves nothing out by itself */
+    default OrderedHoles holes()
     {
-        return true;
+        return null;
     }
 
-    /** Whether a block is drawn. */
-    default boolean keeps(GeometryBlock block, BoneDeform bone)
+    /**
+     * The same with the bone they go by, for the ones of all that is done to some faces ({@link HoleOrder}).
+     *
+     * @param bent whether the faces are given as the joint of the bone has them, and not with it straight
+     */
+    default void addHoles(BoneDeform bone, boolean bent, List<HoleSource> out)
     {
-        return true;
+        if (this.holes() != null)
+        {
+            out.add(HoleSource.of(this.holes(), bone, bent, null));
+        }
+    }
+
+    /** @return the same without its {@link #holes}, which are told apart, or {@code null} when it does nothing else */
+    default GeometryDeform shape()
+    {
+        return this;
     }
 
     /** Writes everything the result depends on, besides the bone: a mesh is used again only when it is the same. */

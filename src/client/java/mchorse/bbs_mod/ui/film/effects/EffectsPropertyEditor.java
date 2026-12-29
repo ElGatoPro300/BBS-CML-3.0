@@ -44,6 +44,7 @@ public final class EffectsPropertyEditor
     private final Runnable refresh;
     private final Map<String, UITrackpad> numbers = new LinkedHashMap<>();
     private final Map<String, UIColor> colors = new LinkedHashMap<>();
+    private final Map<String, UICirculate> choices = new LinkedHashMap<>();
     private final Map<String, UIToggle> toggles = new LinkedHashMap<>();
     private final List<EffectSectionEntry> effectSections = new ArrayList<>();
     private final UIToggle animated;
@@ -187,6 +188,14 @@ public final class EffectsPropertyEditor
             this.colors.put(id, field);
             section.addFields(field);
         }
+        else if (EffectsParameters.isChoice(id))
+        {
+            UICirculate field = new UICirculate((button) -> this.write(id, (double) button.getValue(), KeyframeFactories.DOUBLE));
+
+            EffectsClipTrackCatalog.getChoices(id).forEach(field::addLabel);
+            this.choices.put(id, field);
+            section.addFields(field);
+        }
         else
         {
             UITrackpad field = new UITrackpad(value -> this.write(id, value, KeyframeFactories.DOUBLE))
@@ -310,6 +319,7 @@ public final class EffectsPropertyEditor
         this.intensity.setValue(this.clip.intensity.get());
         this.seed.setValue(this.clip.seed.get());
         this.numbers.forEach((id, field) -> field.setValue(this.sample(id, EffectsParameters.neutral(id))));
+        this.choices.forEach((id, field) -> field.setValue((int) Math.round(this.sample(id, 0D))));
         this.colors.forEach((id, field) -> field.setColor(this.sample(id, Color.rgba(EffectsParameters.neutralColor(id))).getARGBColor()));
         this.toggles.forEach((id, field) -> field.setValue(this.isCategoryActive(id)));
         this.applyFilter();
