@@ -179,6 +179,27 @@ public class UIKeys
 
     public static final KeyCollection MOB_ANIMATION = new KeyCollection("bbs.ui.forms.editors.mob.animation.^");
 
+    public static final IKey MCP_ACTIVITY = L10n.lang("bbs.ui.mcp.activity");
+    public static final IKey MCP_ACTIVITY_EMPTY = L10n.lang("bbs.ui.mcp.activity_empty");
+    public static final IKey MCP_ALLOW = L10n.lang("bbs.ui.mcp.allow");
+    public static final IKey MCP_BADGE_TOOLTIP = L10n.lang("bbs.ui.mcp.badge_tooltip");
+    public static final IKey MCP_CONFIRM_MESSAGE = L10n.lang("bbs.ui.mcp.confirm_message");
+    public static final IKey MCP_CONFIRM_TITLE = L10n.lang("bbs.ui.mcp.confirm_title");
+    public static final IKey MCP_COPY_SETUP = L10n.lang("bbs.ui.mcp.copy_setup");
+    public static final IKey MCP_COPY_SETUP_TOOLTIP = L10n.lang("bbs.ui.mcp.copy_setup_tooltip");
+    public static final IKey MCP_NEW_TOKEN = L10n.lang("bbs.ui.mcp.new_token");
+    public static final IKey MCP_NEW_TOKEN_TOOLTIP = L10n.lang("bbs.ui.mcp.new_token_tooltip");
+    public static final IKey MCP_RULES = L10n.lang("bbs.ui.mcp.rules");
+    public static final IKey MCP_RULES_FAILED = L10n.lang("bbs.ui.mcp.rules_failed");
+    public static final IKey MCP_RULES_MESSAGE = L10n.lang("bbs.ui.mcp.rules_message");
+    public static final IKey MCP_RULES_WORLD = L10n.lang("bbs.ui.mcp.rules_world");
+    public static final IKey MCP_SETUP_COPIED = L10n.lang("bbs.ui.mcp.setup_copied");
+    public static final IKey MCP_STATE_FAILED = L10n.lang("bbs.ui.mcp.state_failed");
+    public static final IKey MCP_STATE_OFF = L10n.lang("bbs.ui.mcp.state_off");
+    public static final IKey MCP_STATE_PORT_BUSY = L10n.lang("bbs.ui.mcp.state_port_busy");
+    public static final IKey MCP_STATE_RUNNING = L10n.lang("bbs.ui.mcp.state_running");
+    public static final IKey MCP_TOKEN_CHANGED = L10n.lang("bbs.ui.mcp.token_changed");
+
     public static final IKey ADDONS_TITLE = L10n.lang("bbs.ui.addons.title");
     public static final IKey ADDONS_SUMMARY = L10n.lang("bbs.ui.addons.summary");
     public static final IKey ADDONS_EMPTY = L10n.lang("bbs.ui.addons.empty");
@@ -3424,6 +3445,11 @@ public class UIKeys
     public static final IKey VIDEO_SETTINGS_PRESETS_CINEMASCOPE_4K = L10n.lang("bbs.ui.video_settings.presets.cinemascope_4k");
     public static final IKey VIDEO_SETTINGS_PRESETS_720p = L10n.lang("bbs.ui.video_settings.presets.720p");
     public static final IKey VIDEO_SETTINGS_PRESETS_SHORTS_1080P = L10n.lang("bbs.ui.video_settings.presets.shorts_1080p");
+    public static final IKey VIDEO_SETTINGS_QUALITY = L10n.lang("bbs.ui.video_settings.quality");
+    public static final IKey VIDEO_SETTINGS_QUALITY_TOOLTIP = L10n.lang("bbs.ui.video_settings.quality-tooltip");
+    public static final IKey VIDEO_SETTINGS_QUALITY_LIGHT = L10n.lang("bbs.ui.video_settings.quality.light");
+    public static final IKey VIDEO_SETTINGS_QUALITY_BALANCED = L10n.lang("bbs.ui.video_settings.quality.balanced");
+    public static final IKey VIDEO_SETTINGS_QUALITY_HIGH = L10n.lang("bbs.ui.video_settings.quality.high");
     public static final IKey VIDEO_SETTINGS_RESOLUTION = L10n.lang("bbs.ui.video_settings.resolution");
     public static final IKey VIDEO_SETTINGS_TITLE = L10n.lang("bbs.ui.video_settings.title");
     public static final IKey VALUE_RESET = L10n.lang("bbs.ui.value_reset");
@@ -3639,6 +3665,7 @@ public class UIKeys
     public static final IKey UI_CREATOR_ADD_ELEMENT = L10n.lang("bbs.ui.creator.add_element");
     public static final KeyCollection BOSS_BAR = new KeyCollection("bbs.ui.boss_bar.^");
     public static final KeyCollection EFFECT_PROPERTIES = new KeyCollection("bbs.ui.camera.panels.effects.^");
+    public static final KeyCollection TEXT_STYLE = new KeyCollection("bbs.ui.text_style.^");
     public static final KeyCollection SUBTITLE = new KeyCollection("bbs.ui.camera.panels.subtitle.^");
 
     public static final KeyCollection HOTBAR = new KeyCollection("bbs.ui.hotbar.^");

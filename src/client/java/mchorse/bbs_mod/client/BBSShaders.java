@@ -56,6 +56,7 @@ public class BBSShaders
     private static ShaderProgram povHandDepth;
     private static ShaderProgram uiSharpBilinear;
     private static ShaderProgram uiTextSharp;
+    private static ShaderProgram textSoft;
 
     private static ShaderProgram pickerPreview;
     private static ShaderProgram pickerBillboard;
@@ -106,6 +107,7 @@ public class BBSShaders
         if (povHandDepth != null) povHandDepth.close();
         if (uiSharpBilinear != null) uiSharpBilinear.close();
         if (uiTextSharp != null) uiTextSharp.close();
+        if (textSoft != null) textSoft.close();
 
         if (pickerPreview != null) pickerPreview.close();
         if (pickerBillboard != null) pickerBillboard.close();
@@ -146,6 +148,7 @@ public class BBSShaders
             povHandDepth = new ShaderProgram(factory, "pov_hand_depth", VertexFormats.POSITION_TEXTURE);
             uiSharpBilinear = new ShaderProgram(factory, "ui_sharp_bilinear", VertexFormats.POSITION_TEXTURE_COLOR);
             uiTextSharp = new ShaderProgram(factory, "ui_text_sharp", VertexFormats.POSITION_COLOR_TEXTURE_LIGHT);
+            textSoft = new ShaderProgram(factory, "text_soft", VertexFormats.POSITION_COLOR_TEXTURE_LIGHT);
 
             pickerPreview = new ShaderProgram(factory, "picker_preview", VertexFormats.POSITION_TEXTURE_COLOR);
             pickerBillboard = new ShaderProgram(factory, "picker_billboard", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
@@ -344,6 +347,12 @@ public class BBSShaders
     public static ShaderProgram getUiSharpBilinear()
     {
         return uiSharpBilinear;
+    }
+
+    /** The text of the game, that also draws the faintest pixels of a soft edge. */
+    public static ShaderProgram getTextSoft()
+    {
+        return textSoft;
     }
 
     /** Sharp-bilinear text shader for vanilla bitmap glyphs at fractional GUI scales. */

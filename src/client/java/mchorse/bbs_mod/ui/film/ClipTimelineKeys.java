@@ -1,8 +1,11 @@
 package mchorse.bbs_mod.ui.film;
 
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.subtitles.UISubtitlesOverlayPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -54,6 +57,11 @@ final class ClipTimelineKeys
             menu.action(Icons.CUT, UIKeys.CAMERA_TIMELINE_CONTEXT_CUT, clips.actions::cut);
             menu.action(Icons.MOVE_TO, UIKeys.CAMERA_TIMELINE_CONTEXT_SHIFT, clips.actions::shiftToCursor);
             menu.action(Icons.SHIFT_TO, UIKeys.CAMERA_TIMELINE_CONTEXT_SHIFT_DURATION, clips.actions::shiftDurationToCursor);
+        }
+
+        if (clips.getFactory().getKeys().contains(Link.bbs("subtitle")))
+        {
+            menu.action(Icons.LIST, UIKeys.TEXT_STYLE.get("subtitles"), () -> UIOverlay.addOverlay(clips.getContext(), new UISubtitlesOverlayPanel(clips), 0.5F, 0.7F));
         }
 
         menu.action(Icons.MAXIMIZE, UIKeys.CAMERA_TIMELINE_CONTEXT_MAXIMIZE, clips::viewAll);

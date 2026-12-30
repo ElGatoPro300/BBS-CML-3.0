@@ -2,6 +2,8 @@ package mchorse.bbs_mod.ui.framework.elements.input.keyframes;
 
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.BlockForm;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.utils.KeyframeTrackCatalog;
@@ -37,7 +39,9 @@ public final class BlockRepeatTracks
         {
             if (TRACKS[i].equals(leaf))
             {
-                return FormUtils.getForm(sheet.property) instanceof BlockForm ? i : -1;
+                Form form = FormUtils.getForm(sheet.property);
+
+                return form instanceof BlockForm || form instanceof StructureForm ? i : -1;
             }
         }
 

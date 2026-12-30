@@ -229,12 +229,21 @@ fn channel(value: &Value) -> Result<Vec<Value>> {
         pairs.sort_by(|a, b| a.0.total_cmp(&b.0));
 
         let mut frames = Vec::new();
+        let mut previous_smooth = false;
         for (time, entry) in pairs {
             let mut interp = "linear".to_string();
             if let Some(eobj) = entry.as_object() {
                 if let Some(lm) = eobj.get("lerp_mode").and_then(|v| v.as_str()) {
                     interp = lm.to_string();
                 }
+            }
+            /* Bedrock curves a segment when either of its keys is smooth; BBS reads only the last one. */
+            let smooth = interp == "catmullrom";
+            if previous_smooth && interp == "linear" {
+                interp = "catmullrom".to_string();
+            }
+            previous_smooth = smooth;
+            if let Some(eobj) = entry.as_object() {
                 if let (Some(pre), Some(post)) = (eobj.get("pre"), eobj.get("post")) {
                     if pre != post && time > 0.0 {
                         let mut f = vec![json!((time - 0.00001_f64).max(0.0)), json!(interp)];
@@ -269,6 +278,174 @@ fn bone_map(name: &str) -> &str {
         "leftitem" => "left_arm_item",
         other => other,
     }
+}
+
+/// Joints of Bedrock's `geometry.humanoid.custom`, with the X axis of BBS. The outer `anchor` stays
+/// where it is: the pack never moves it and it is the handle the user poses by hand.
+const JOINTS: &[(&str, &str, [f64; 3])] = &[
+    ("anchor_low", "anchor", [0.0, 0.0, 0.0]),
+    ("low_body", "anchor_low", [0.0, 12.0, 0.0]),
+    ("body", "low_body", [0.0, 24.0, 0.0]),
+    ("head", "body", [0.0, 24.0, 0.0]),
+    ("right_arm", "body", [5.0, 22.0, 0.0]),
+    ("left_arm", "body", [-5.0, 22.0, 0.0]),
+    ("right_leg", "anchor_low", [1.9, 12.0, 0.0]),
+    ("left_leg", "anchor_low", [-1.9, 12.0, 0.0]),
+];
+
+fn align_joints(model: &mut Value) {
+    let Some(groups) = model["model"]["groups"].as_object_mut() else {
+        return;
+    };
+    for (name, parent, origin) in JOINTS {
+        let has_parent = groups.contains_key(*parent);
+        if let Some(group) = groups.get_mut(*name) {
+            group["origin"] = json!(origin);
+            if has_parent {
+                group["parent"] = json!(parent);
+            }
+        }
+    }
+}
+
+/// Values the pack uses until the player changes its settings.
+fn setting_defaults(manifest: &Value) -> Map<String, Value> {
+    let mut settings = Map::new();
+    for setting in manifest["settings"].as_array().into_iter().flatten() {
+        if let (Some(name), Some(value)) = (setting["name"].as_str(), setting.get("default")) {
+            settings.insert(name.to_string(), value.clone());
+        }
+    }
+    for name in ["oreville_ans:pntihm", "oreville_ans:fyumxp"] {
+        settings.entry(name).or_insert_with(|| json!("default"));
+    }
+    settings
+}
+
+/// Bedrock runs these scripts once per frame and BBS once per tick. A smoothing with a fixed factor
+/// (`v.x=math.lerp(v.x,target,0.05)`) gets the factor that covers the frames of a tick at 60 FPS.
+fn smooth_per_tick(source: &str) -> String {
+    const FRAMES_PER_TICK: i32 = 3;
+    let start_re = Regex::new(r"(?i)\b(v\.\w+)\s*=\s*math\.lerp\(\s*(v\.\w+)\s*,").unwrap();
+    let mut out = String::with_capacity(source.len());
+    let mut last = 0;
+    for caps in start_re.captures_iter(source) {
+        if !caps[1].eq_ignore_ascii_case(&caps[2]) {
+            continue;
+        }
+        let begin = caps.get(0).unwrap().end();
+        let mut depth = 1;
+        let mut factor = begin;
+        let mut end = None;
+        for (i, c) in source[begin..].char_indices() {
+            match c {
+                '(' => depth += 1,
+                ')' => depth -= 1,
+                ',' if depth == 1 => factor = begin + i + 1,
+                _ => {}
+            }
+            if depth == 0 {
+                end = Some(begin + i);
+                break;
+            }
+        }
+        let Some(end) = end else { continue };
+        if factor < last {
+            continue;
+        }
+        if let Ok(value) = source[factor..end].trim().parse::<f64>() {
+            out.push_str(&source[last..factor]);
+            out.push_str(&format!("{:.6}", 1.0 - (1.0 - value).powi(FRAMES_PER_TICK)));
+            last = end;
+        }
+    }
+    out.push_str(&source[last..]);
+    out
+}
+
+fn smooth_scripts(value: &mut Value) {
+    match value {
+        Value::String(source) => *source = smooth_per_tick(source),
+        Value::Array(items) => items.iter_mut().for_each(smooth_scripts),
+        Value::Object(items) => items.values_mut().for_each(smooth_scripts),
+        _ => {}
+    }
+}
+
+/// Only what runs every frame: `on_entry`, `on_exit` and `initialize` run once and stay as they are.
+fn smooth_profile(profile: &mut Value) {
+    for key in ["pre_animation", "animate"] {
+        if let Some(scripts) = profile["scripts"].get_mut(key) {
+            smooth_scripts(scripts);
+        }
+    }
+    for controller in profile["controllers"].as_object_mut().into_iter().flat_map(|m| m.values_mut()) {
+        for state in controller["states"].as_object_mut().into_iter().flat_map(|m| m.values_mut()) {
+            for key in ["transitions", "animations"] {
+                if let Some(scripts) = state.get_mut(key) {
+                    smooth_scripts(scripts);
+                }
+            }
+        }
+    }
+    for clip in profile["clips"].as_object_mut().into_iter().flat_map(|m| m.values_mut()) {
+        for key in ["anim_time_update", "blend_weight", "update"] {
+            if let Some(script) = clip.get_mut(key) {
+                smooth_scripts(script);
+            }
+        }
+    }
+}
+
+/// Channels that carry a value from one frame to the next (`v.x=math.lerp(v.x,...)`). Drawing cannot
+/// change the variables, so the clip runs them on every tick that it plays.
+fn channel_updates(animation: &Value) -> Vec<String> {
+    let assign_re = Regex::new(r"(?i)\bv\.(\w+)\s*=([^=;][^;]*);").unwrap();
+    let frame_re = Regex::new(r"(?i)\bthis\b|\bt\.|bone_origin").unwrap();
+    let mut updates = Vec::new();
+    let groups = animation["groups"].as_object();
+    for channel in groups.into_iter().flat_map(|m| m.values()).filter_map(|v| v.as_object()).flat_map(|m| m.values()) {
+        for source in channel.as_array().into_iter().flatten().filter_map(|v| v.as_array()).flatten().filter_map(|v| v.as_str()) {
+            let carries = assign_re.captures_iter(source).any(|caps| {
+                Regex::new(&format!(r"(?i)\bv\.{}\b", &caps[1])).unwrap().is_match(&caps[2])
+            });
+            if carries && !frame_re.is_match(source) {
+                updates.push(source.to_string());
+            }
+        }
+    }
+    updates
+}
+
+/// Plays `layer` in every state that plays `clip`.
+fn add_layer_with(profile: &mut Value, clip: &str, layer: &str) {
+    for controller in profile["controllers"].as_object_mut().into_iter().flat_map(|m| m.values_mut()) {
+        for state in controller["states"].as_object_mut().into_iter().flat_map(|m| m.values_mut()) {
+            let Some(layers) = state.get_mut("animations").and_then(|v| v.as_array_mut()) else { continue };
+            let weight = layers.iter().find_map(|v| match v {
+                Value::String(name) if name == clip => Some(json!(layer)),
+                Value::Object(map) => map.get(clip).map(|w| json!({ layer: w })),
+                _ => None,
+            });
+            layers.extend(weight);
+        }
+    }
+}
+
+/// The skin that comes with the base model: `steve.png`, `alex.png` or its only texture.
+fn base_skin(base: &Path) -> Result<PathBuf> {
+    let mut skins: Vec<PathBuf> = fs::read_dir(base)?
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("png"))
+        .collect();
+    skins.sort();
+    let known = ["steve.png", "alex.png"].map(|name| base.join(name));
+    known
+        .into_iter()
+        .find(|p| p.exists())
+        .or_else(|| skins.into_iter().next())
+        .with_context(|| format!("{} has no skin; use --skin", base.display()))
 }
 
 fn convert(animation: &Value, available: &HashSet<String>) -> Result<(Value, Vec<String>)> {
@@ -401,6 +578,16 @@ fn import_build(
     }
 
     let mut model = read_json_bom(&base_files[0])?;
+    align_joints(&mut model);
+    let skin = match skin {
+        Some(path) => path.to_path_buf(),
+        None => base_skin(base)?,
+    };
+    let skin_name = skin
+        .file_name()
+        .and_then(|n| n.to_str())
+        .context("The skin has no file name")?
+        .to_string();
     let mut config = read_json_bom(&base.join("config.json"))?;
     let available: HashSet<String> = model["model"]["groups"]
         .as_object()
@@ -484,7 +671,7 @@ fn import_build(
 
     model["animations"] = Value::Object(imported.clone());
     config["procedural"] = json!(false);
-    config["texture"] = json!(format!("assets:models/player/{name}/steve.png"));
+    config["texture"] = json!(format!("assets:models/player/{name}/{skin_name}"));
     if let Some(cobj) = config.as_object_mut() {
         cobj.remove("animations");
         cobj.remove("sneaking_pose");
@@ -558,10 +745,7 @@ fn import_build(
     fs::create_dir_all(&destination)?;
     write_json(&destination.join("model.bbs.json"), &model)?;
     write_json(&destination.join("config.json"), &config)?;
-    fs::copy(
-        skin.unwrap_or(&base.join("steve.png")),
-        destination.join("steve.png"),
-    )?;
+    fs::copy(&skin, destination.join(&skin_name))?;
 
     let source_dir = destination.join("source");
     fs::create_dir_all(&source_dir)?;
@@ -681,6 +865,7 @@ fn adapt_model(model_folder: &Path, output: &Path) -> Result<Value> {
     let mut player = read_json_bom(&source.join("player.json"))?;
     let controllers = read_json_bom(&source.join("controllers.json"))?;
     let native = read_json_bom(&source.join("animations.json"))?;
+    let manifest = read_json_bom(&source.join("manifest.json"))?;
     let mut model = read_json_bom(&model_folder.join("model.bbs.json"))?;
     let mut config = read_json_bom(&model_folder.join("config.json"))?;
 
@@ -689,7 +874,15 @@ fn adapt_model(model_folder: &Path, output: &Path) -> Result<Value> {
         .context("model.animations missing")?;
     animations.insert(
         "as112/sleeping".into(),
-        json!({"duration": 1, "groups": {"anchor_low": {"rotate": [[0, "linear", -90, 0, 0]]}}}),
+        json!({"duration": 1, "groups": {
+            "head": {"rotate": [[0, "linear", "30-this", "-this", "-this"]]},
+            "anchor_low": {
+                "rotate": [[0, "linear", -90, "-(query.body_y_rotation+180-query.sleep_rotation)", 0]],
+                "translate": [[0, "linear",
+                    "28*math.sin(query.body_y_rotation+180-query.sleep_rotation)", 3,
+                    "-28*math.cos(query.body_y_rotation+180-query.sleep_rotation)"]]
+            }
+        }}),
     );
     animations.insert(
         "as112/look_at_target_ui".into(),
@@ -698,13 +891,29 @@ fn adapt_model(model_folder: &Path, output: &Path) -> Result<Value> {
     animations.insert(
         "as112/tmxius".into(),
         json!({"duration": 1, "groups": {
-            "right_arm": {"rotate": [[0, "linear", -35, 0, -10]]},
-            "left_arm": {"rotate": [[0, "linear", -35, 0, 10]]}
+            "right_arm": {"rotate": [[0, "linear", -36, 0, 0]]},
+            "left_arm": {"rotate": [[0, "linear", -36, 0, 0]]}
         }}),
     );
+    /* The game itself lays the player down here, over the feet; the clips of the pack count on it. */
+    animations.insert(
+        "as112/bbs_glide".into(),
+        json!({"duration": 1, "groups": {"anchor_low": {
+            "rotate": [[0, "linear", "90+query.target_x_rotation", 0, 0]]
+        }}}),
+    );
+    /* The outer anchor turns around y 16: the translation takes the turn to the feet. The inner one spins the body. */
     animations.insert(
         "as112/bbs_riptide".into(),
-        json!({"duration": 1, "groups": {"anchor_low": {"rotate": [[0, "linear", -90, 0, "query.anim_time*720"]]}}}),
+        json!({"duration": 1, "groups": {
+            "anchor": {
+                "rotate": [[0, "linear", "90+query.target_x_rotation", 0, 0]],
+                "translate": [[0, "linear", 0,
+                    "16*math.cos(90+query.target_x_rotation)-16",
+                    "-16*math.sin(90+query.target_x_rotation)"]]
+            },
+            "anchor_low": {"rotate": [[0, "linear", 0, "query.life_time*1500", 0]]}
+        }}),
     );
     animations.insert(
         "as112/bbs_stab".into(),
@@ -720,6 +929,7 @@ fn adapt_model(model_folder: &Path, output: &Path) -> Result<Value> {
     let aliases = player["animations"]
         .as_object_mut()
         .context("player.animations missing")?;
+    aliases.insert("bbs_glide".into(), json!("bbs.glide"));
     aliases.insert("bbs_riptide".into(), json!("bbs.riptide"));
     aliases.insert("bbs_stab".into(), json!("bbs.stab"));
 
@@ -754,6 +964,10 @@ fn adapt_model(model_folder: &Path, output: &Path) -> Result<Value> {
                 }
             }
         }
+        let update = channel_updates(anim);
+        if !update.is_empty() {
+            clip.insert("update".into(), json!(update));
+        }
         clips.insert(alias.clone(), Value::Object(clip));
     }
     if let Some(c) = clips.get_mut("bbs_riptide") {
@@ -772,20 +986,32 @@ fn adapt_model(model_folder: &Path, output: &Path) -> Result<Value> {
         "clips": clips,
         "native_events": [],
         "direct_roles": ["bundle"],
-        "pack_settings": {"oreville_ans:pntihm": "default", "oreville_ans:fyumxp": "default"},
+        "pack_settings": setting_defaults(&manifest),
     });
 
     if let Some(blink_id) = aliases.get("blink").and_then(|v| v.as_str()) {
         profile["controllers"][blink_id] =
             json!({"initial_state": "default", "states": {"default": {}}});
     }
+    smooth_profile(&mut profile);
+    add_layer_with(&mut profile, "ekwgfb", "bbs_glide");
+    /* The render controllers of the pack set it while the red tint of a hit shows. */
+    if let Some(scripts) = profile["scripts"]["pre_animation"].as_array_mut() {
+        scripts.insert(0, json!("v.tsrqrd=q.is_hurt_color;"));
+    }
+    /* The head is measured from the body before the states turn it. That is one frame late in Bedrock
+     * and a whole tick here, enough for the head to run ahead of a fast turn. */
+    if profile["scripts"]["pre_animation"].to_string().contains("v.wyuvst=v.tnswmo") {
+        profile["scripts"]["settle"] = json!(["!v.is_first_person&&!q.is_in_ui&&!v.is_paperdoll?{v.ccwxuc=v.vyjyhz-v.nthjcy;v.tnswmo=math.min_angle(v.ccwxuc);math.abs(v.tnswmo)<=90?{v.wyuvst=v.tnswmo;};};"]);
+    }
+    /* These two bodies are only for who sees the player from outside. */
     let native_roots = profile["scripts"]["animate"].clone();
     profile["scripts"]["animate"] = json!(["bbs.player.pose"]);
     profile["controllers"]["bbs.player.pose"] = json!({
         "initial_state": "default",
         "states": {
             "default": {"animations": native_roots, "blend_transition": 0.2,
-                "transitions": [{"riptide": "q.is_using_riptide"}, {"creative": "q.is_creative_flying"}]},
+                "transitions": [{"riptide": "q.is_using_riptide&&!v.is_first_person"}, {"creative": "q.is_creative_flying&&!v.is_first_person"}]},
             "creative": {"animations": ["fly", "look_at_target"], "blend_transition": 0.2,
                 "transitions": [{"riptide": "q.is_using_riptide"}, {"default": "!q.is_creative_flying"}]},
             "riptide": {"animations": ["bbs_riptide"], "blend_transition": 0.2,
@@ -805,6 +1031,12 @@ fn adapt_model(model_folder: &Path, output: &Path) -> Result<Value> {
         } else {
             format!("as112/{alias}")
         };
+        if alias.starts_with("legacy/") && !animations.contains_key(&name) {
+            /* Imported without --legacy: the controllers still play the pack's own animation. */
+            config["actions"][*role] = json!({"name": ""});
+            role_defaults.insert((*role).to_string(), config["actions"][*role].clone());
+            continue;
+        }
         if !animations.contains_key(&name) {
             bail!("Missing animation for {role}: {alias}");
         }
@@ -832,6 +1064,8 @@ fn adapt_model(model_folder: &Path, output: &Path) -> Result<Value> {
         config["actions"]["swipe"]["name"].clone(),
         config["actions"]["jump"]["name"].clone(),
         config["actions"]["jump_alt"]["name"].clone(),
+        config["actions"]["hurt"]["name"].clone(),
+        config["actions"]["land"]["name"].clone(),
     ]);
     profile["role_defaults"] = Value::Object(role_defaults);
     config["controller"] = json!("controllers.bbs.json");
@@ -873,7 +1107,8 @@ fn adapt_model(model_folder: &Path, output: &Path) -> Result<Value> {
             "The gliding speed factor uses the Java player's velocity coefficient.",
             "Uninitialized variables in legacy fallback clips keep their original zero default.",
             "Bedrock pack settings use the normal Steve preset; unused custom settings are enabled.",
-            "Kinetic spear cooldowns and fishing-rod animation frame are unavailable in this game version.",
+            "Kinetic spear hits and the fishing-rod animation frame are unavailable in this game version.",
+            "Smoothing with a fixed factor is adapted from 60 frames per second to 20 ticks per second.",
             "Accessory and first-person bones absent from the original rig are not fabricated."
         ]
     });
@@ -1455,6 +1690,197 @@ fn attachment(
     }))
 }
 
+/// When each arm is seen from the eyes, as the pack says it.
+fn first_person_arms(documents: &[Value]) -> Value {
+    let mut arms = Map::new();
+    for controller in documents
+        .iter()
+        .filter_map(|doc| doc["render_controllers"].as_object())
+        .flat_map(|controllers| controllers.values())
+    {
+        for entry in controller["part_visibility"].as_array().into_iter().flatten() {
+            for (part, bone) in [("*rightarm*", "right_arm"), ("*leftarm*", "left_arm")] {
+                if let Some(seen) = entry[part].as_str() {
+                    arms.entry(bone.to_string()).or_insert(json!(seen));
+                }
+            }
+        }
+    }
+    Value::Object(arms)
+}
+
+/// Items that Java calls another way.
+const JAVA_ITEMS: &[(&str, &str)] = &[
+    ("wooden_door", "oak_door"),
+    ("wooden_button", "oak_button"),
+    ("wooden_pressure_plate", "oak_pressure_plate"),
+    ("trapdoor", "oak_trapdoor"),
+    ("fence_gate", "oak_fence_gate"),
+    ("deadbush", "dead_bush"),
+    ("web", "cobweb"),
+    ("waterlily", "lily_pad"),
+    ("golden_rail", "powered_rail"),
+    ("frame", "item_frame"),
+    ("glow_frame", "glow_item_frame"),
+    ("small_dripleaf_block", "small_dripleaf"),
+    ("iron_chain", "chain"),
+    ("undyed_shulker_box", "shulker_box"),
+];
+
+/// The place of an item in the hand for one view: position, rotation and scale, or nothing when it moves with keyframes.
+fn held_placement(
+    description: &Value,
+    animations: &HashMap<String, Value>,
+    first: bool,
+) -> Option<Value> {
+    for layer in description["scripts"]["animate"].as_array()? {
+        let Some((name, weight)) = layer.as_object().and_then(|l| l.iter().next()) else {
+            continue;
+        };
+        let Some(weight) = weight.as_str() else {
+            continue;
+        };
+        if !weight.contains("c.is_first_person") || weight.contains("!c.is_first_person") == first {
+            continue;
+        }
+        let bones = &animations.get(description["animations"][name].as_str()?)?["bones"];
+        let Some(bone) = ["item", "sword"].iter().find_map(|b| bones.get(*b)) else {
+            continue;
+        };
+        if bone.get("relative_to").is_some() {
+            return None;
+        }
+        let mut channels = Vec::new();
+        for (key, rest) in [("position", 0), ("rotation", 0), ("scale", 1)] {
+            let value = bone.get(key).cloned().unwrap_or(json!(rest));
+            if value.is_object() {
+                return None;
+            }
+            for channel in vector(&value).ok()? {
+                channels.push(match channel.as_str() {
+                    Some(text) => json!(text
+                        .replace("v.mtvyqs", "(c.item_slot=='main_hand')")
+                        .replace("v.ozlwha", "0")),
+                    None => channel,
+                });
+            }
+        }
+        return Some(Value::Array(channels));
+    }
+    None
+}
+
+/// The middle of the geometry of an item, which Java draws with a mesh of its own.
+fn held_center(description: &Value, geometries: &HashMap<String, Value>) -> Option<Value> {
+    let geometry = geometries.get(description["geometry"]["default"].as_str()?)?;
+    let mut low = [f64::MAX; 3];
+    let mut high = [f64::MIN; 3];
+    for cube in geometry["bones"]
+        .as_array()?
+        .iter()
+        .filter_map(|bone| bone["cubes"].as_array())
+        .flatten()
+    {
+        for axis in 0..3 {
+            let from = cube["origin"][axis].as_f64()?;
+            low[axis] = low[axis].min(from);
+            high[axis] = high[axis].max(from + cube["size"][axis].as_f64()?);
+        }
+    }
+    (low[0] <= high[0]).then(|| {
+        json!([
+            (low[0] + high[0]) / 2.0,
+            (low[1] + high[1]) / 2.0,
+            (low[2] + high[2]) / 2.0
+        ])
+    })
+}
+
+/// The trident turns in the hand while it is thrown. Java draws it a quarter of a turn away in every view.
+fn held_trident() -> Value {
+    let thrown = "Math.clamp((q.main_hand_item_use_duration-3)/2,0,1)*(c.item_slot=='main_hand')";
+    json!({
+        "always": true,
+        "first": [thrown, -1.5, format!("-12.5+2*{thrown}"), 90, 0, format!("30-60*{thrown}"), 1, 1, 1],
+        "third": [0, 0.93, -12.5, 90, 0, -60, 1, 1, 1],
+    })
+}
+
+/// What each item says to the player who holds it, and how it sits in the hand in each view.
+fn held_items(
+    documents: &[Value],
+    animations: &HashMap<String, Value>,
+    geometries: &HashMap<String, Value>,
+) -> Result<Value> {
+    /* The first block only measures the item for the shapes of the pack. */
+    let measures = Regex::new(
+        r"^c\.item_slot=='main_hand'\|\|c\.item_slot=='head'\?\{[^{}]*\};",
+    )?;
+    let mut setups: Vec<Value> = Vec::new();
+    let mut poses: Vec<Value> = Vec::new();
+    let mut items = Map::new();
+    let index = |list: &mut Vec<Value>, value: Value| {
+        list.iter().position(|v| *v == value).unwrap_or_else(|| {
+            list.push(value);
+            list.len() - 1
+        })
+    };
+    for doc in documents {
+        let desc = &doc["minecraft:attachable"]["description"];
+        let Some(id) = desc["identifier"].as_str() else {
+            continue;
+        };
+        let Some(id) = id.strip_prefix("minecraft:") else {
+            continue;
+        };
+        let mut item = Map::new();
+        if let Some(setup) = desc["scripts"]["parent_setup"].as_str() {
+            let setup = measures.replace(setup, "").to_string();
+            if setup.contains("_hold_up=1") {
+                item.insert("hangs".into(), json!(true));
+            }
+            if setup.contains("main_hand") {
+                item.insert("setup".into(), json!(index(&mut setups, json!(setup))));
+            }
+        }
+        if let (Some(first), Some(third)) = (
+            held_placement(desc, animations, true),
+            held_placement(desc, animations, false),
+        ) {
+            let mut pose = json!({"first": first, "third": third});
+            if pose["first"][3] == json!("97.5+90") {
+                /* What is thrown is a solid of the pack, and a flat item of Java would show its edge */
+                pose["first"][4] = json!(0);
+            }
+            if first != third {
+                if let Some(center) = held_center(desc, geometries) {
+                    pose["center"] = center;
+                }
+            }
+            item.insert("pose".into(), json!(index(&mut poses, pose)));
+        }
+        if id == "trident" {
+            item.insert("pose".into(), json!(index(&mut poses, held_trident())));
+        }
+        if item.is_empty() {
+            continue;
+        }
+        for (bedrock, java) in JAVA_ITEMS {
+            if *bedrock == id {
+                items.insert(format!("minecraft:{java}"), json!(item));
+            }
+        }
+        items.insert(format!("minecraft:{id}"), Value::Object(item));
+    }
+    Ok(json!({
+        "setups": setups,
+        "poses": poses,
+        "items": items,
+        "fallback_item": "minecraft:diamond",
+        "fallback_block": "minecraft:stone",
+    }))
+}
+
 fn stage_parity(model_folder: &Path, pack: &Path, output: &Path) -> Result<Value> {
     if output.exists() {
         bail!("Output already exists: {}", output.display());
@@ -1546,7 +1972,9 @@ fn stage_parity(model_folder: &Path, pack: &Path, output: &Path) -> Result<Value
     settings["oreville_ans:ksgtzn"] = json!(true);
 
     let mut attachments = Map::new();
-    for doc in documents(&archive.join("attachables.brarchive"))? {
+    let attachables = documents(&archive.join("attachables.brarchive"))?;
+    profile["held_items"] = held_items(&attachables, &all_animations, &geometries)?;
+    for doc in &attachables {
         let desc = &doc["minecraft:attachable"]["description"];
         if let Some(id) = desc.get("identifier").and_then(|v| v.as_str()) {
             if matches!(
@@ -1561,6 +1989,8 @@ fn stage_parity(model_folder: &Path, pack: &Path, output: &Path) -> Result<Value
         }
     }
     let attach_keys: Vec<String> = attachments.keys().cloned().collect();
+    profile["first_person"] =
+        first_person_arms(&documents(&archive.join("render_controllers.brarchive"))?);
     profile["attachments"] = Value::Object(attachments);
 
     fs::create_dir_all(output)?;

@@ -309,6 +309,31 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme> 
         }
     }
 
+    /** Gives the open scheme a serialized state as one step of the history. Returns whether the state is a scheme. */
+    public boolean edit(MapType state)
+    {
+        MapType before = ParticleScheme.toData(this.data);
+
+        /* What the user was changing stays a step of its own */
+        if (!before.equals(this.undoSnapshot))
+        {
+            this.undoManager.pushUndo(new SchemeSnapshotUndo(this.undoSnapshot, before));
+            this.undoSnapshot = before;
+        }
+
+        if (!this.applySnapshot(state))
+        {
+            return false;
+        }
+
+        if (!before.equals(this.undoSnapshot))
+        {
+            this.undoManager.pushUndo(new SchemeSnapshotUndo(before, this.undoSnapshot));
+        }
+
+        return true;
+    }
+
     public void undo()
     {
         if (this.data != null && this.undoManager != null && this.undoManager.undo(this.data))
@@ -331,13 +356,13 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme> 
      * is not an option) and re-bind the panel to it through the normal {@link #fill} path — the
      * sections, the preview emitter and the MoLang editor all follow the way they do on open.
      */
-    private void applySnapshot(MapType state)
+    private boolean applySnapshot(MapType state)
     {
         ParticleScheme fresh = ParticleScheme.parse(state.copy().asMap());
 
         if (fresh == null)
         {
-            return;
+            return false;
         }
 
         fresh.setId(this.data.getId());
@@ -346,6 +371,8 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme> 
         this.fill(fresh);
         this.undoSnapshot = ParticleScheme.toData(fresh);
         this.applyingUndo = false;
+
+        return true;
     }
 
     /** One undoable step of particle editing: the scheme's serialized form before and after. */

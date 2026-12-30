@@ -225,7 +225,7 @@ public class UIFilmRecorder extends UIElement
 
         try
         {
-            recorder.startRecording(this.pendingAudioFile, this.pendingTextureId, this.pendingWidth, this.pendingHeight);
+            recorder.startRecording(this.editor.getData().getId(), this.pendingAudioFile, this.pendingTextureId, this.pendingWidth, this.pendingHeight);
         }
         catch (Exception e)
         {
@@ -240,6 +240,8 @@ public class UIFilmRecorder extends UIElement
             return;
         }
 
+        /* From now on it belongs to the recorder */
+        this.pendingAudioFile = null;
         this.recordingStartTimeMs = System.currentTimeMillis();
         this.editor.getController().setPaused(false);
 
@@ -259,7 +261,7 @@ public class UIFilmRecorder extends UIElement
         this.stop();
     }
 
-    /** The recording reached its end: the next one, if any, starts on the next tick. */
+    /** The recording reached its end: the next one, if any, starts when the video is written. */
     private void finish()
     {
         Runnable next = this.onFinish;
@@ -268,7 +270,10 @@ public class UIFilmRecorder extends UIElement
 
         if (next != null)
         {
-            this.getUIContext().render.postRunnable(next);
+            UIContext context = this.getUIContext();
+
+            /* The recorder refuses another video until this one is written */
+            this.getRecorder().whenFinalized(() -> context.render.postRunnable(next));
         }
     }
 
@@ -294,7 +299,12 @@ public class UIFilmRecorder extends UIElement
             catch (Exception e) {}
         }
 
-        this.pendingAudioFile = null;
+        if (this.pendingAudioFile != null)
+        {
+            this.pendingAudioFile.delete();
+            this.pendingAudioFile = null;
+        }
+
         this.pendingTextureId = 0;
         this.pendingWidth = 0;
         this.pendingHeight = 0;

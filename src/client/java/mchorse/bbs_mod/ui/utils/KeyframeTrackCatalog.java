@@ -39,30 +39,70 @@ public final class KeyframeTrackCatalog
         Map.entry("velocity", Family.VELOCITY), Map.entry("selectedslot", Family.EQUIPMENT),
         Map.entry("itemstack", Family.EQUIPMENT), Map.entry("visible", Family.APPEARANCE),
         Map.entry("texture", Family.APPEARANCE), Map.entry("texturetrack", Family.APPEARANCE),
+        Map.entry("videotrack", Family.APPEARANCE),
         Map.entry("model", Family.APPEARANCE), Map.entry("slim", Family.APPEARANCE),
         Map.entry("blockstate", Family.APPEARANCE), Map.entry("biome", Family.APPEARANCE),
         Map.entry("structure", Family.APPEARANCE), Map.entry("mobid", Family.APPEARANCE),
-        Map.entry("mobnbt", Family.APPEARANCE), Map.entry("renderfluid", Family.APPEARANCE),
+        Map.entry("mobnbt", Family.APPEARANCE), Map.entry("mobdyecolor", Family.APPEARANCE),
+        Map.entry("renderfluid", Family.APPEARANCE), Map.entry("destroystage", Family.APPEARANCE),
+        Map.entry("paletteindex", Family.APPEARANCE), Map.entry("cameracontent", Family.APPEARANCE),
+        Map.entry("custommodeldata", Family.APPEARANCE), Map.entry("glint", Family.APPEARANCE),
+        Map.entry("startcolor", Family.APPEARANCE), Map.entry("endcolor", Family.APPEARANCE),
+        Map.entry("cursorvisible", Family.APPEARANCE), Map.entry("shade", Family.APPEARANCE),
+        Map.entry("tint", Family.APPEARANCE), Map.entry("intensity", Family.APPEARANCE),
+        Map.entry("block", Family.APPEARANCE), Map.entry("progressvisible", Family.APPEARANCE),
+        Map.entry("headingcolor", Family.APPEARANCE),
         Map.entry("billboard", Family.TRANSFORMS), Map.entry("scale", Family.TRANSFORMS),
-        Map.entry("anchor", Family.TRANSFORMS), Map.entry("pathprogress", Family.TRANSFORMS), Map.entry("points", Family.TRANSFORMS), Map.entry("wind", Family.ANIMATION),
-        Map.entry("actions", Family.ANIMATION), Map.entry("ageoffset", Family.ANIMATION), Map.entry("animationspeed", Family.ANIMATION), Map.entry("effect", Family.PARTICLES),
-        Map.entry("settings", Family.PARTICLES), Map.entry("count", Family.PARTICLES),
-        Map.entry("frequency", Family.PARTICLES), Map.entry("max", Family.PARTICLES),
-        Map.entry("length", Family.PARTICLES), Map.entry("local", Family.PARTICLES),
+        Map.entry("anchor", Family.TRANSFORMS), Map.entry("pathprogress", Family.TRANSFORMS),
+        Map.entry("points", Family.TRANSFORMS), Map.entry("closed", Family.TRANSFORMS),
+        Map.entry("smooth", Family.TRANSFORMS), Map.entry("target", Family.TRANSFORMS),
+        Map.entry("attachment", Family.TRANSFORMS),
+        Map.entry("wind", Family.ANIMATION), Map.entry("actions", Family.ANIMATION),
+        Map.entry("ageoffset", Family.ANIMATION), Map.entry("animationspeed", Family.ANIMATION),
+        Map.entry("openprogress", Family.ANIMATION), Map.entry("using", Family.ANIMATION),
+        Map.entry("useprogress", Family.ANIMATION), Map.entry("phase", Family.ANIMATION),
+        Map.entry("progress", Family.ANIMATION),
+        Map.entry("effect", Family.PARTICLES), Map.entry("settings", Family.PARTICLES),
+        Map.entry("count", Family.PARTICLES), Map.entry("frequency", Family.PARTICLES),
+        Map.entry("max", Family.PARTICLES), Map.entry("length", Family.PARTICLES),
+        Map.entry("local", Family.PARTICLES), Map.entry("shaperadius", Family.PARTICLES),
+        Map.entry("spread", Family.PARTICLES), Map.entry("lifetime", Family.PARTICLES),
         Map.entry("paused", Family.PLAYBACK), Map.entry("loop", Family.PLAYBACK),
         Map.entry("offset", Family.PLAYBACK), Map.entry("global", Family.PLAYBACK),
+        Map.entry("playing", Family.PLAYBACK), Map.entry("playbackspeed", Family.PLAYBACK),
+        Map.entry("videooffset", Family.PLAYBACK),
         Map.entry("volume", Family.AUDIO), Map.entry("linear", Family.SAMPLING),
         Map.entry("mipmap", Family.SAMPLING), Map.entry("crop", Family.LAYOUT),
         Map.entry("resizecrop", Family.LAYOUT), Map.entry("width", Family.LAYOUT),
         Map.entry("depth", Family.LAYOUT), Map.entry("radius", Family.LAYOUT),
         Map.entry("height", Family.LAYOUT), Map.entry("uniformsize", Family.LAYOUT),
-        Map.entry("fov", Family.LAYOUT), Map.entry("hp", Family.PHYSICS),
+        Map.entry("fov", Family.LAYOUT), Map.entry("kffov", Family.LAYOUT),
+        Map.entry("curve", Family.LAYOUT), Map.entry("resolution", Family.LAYOUT),
+        Map.entry("viewextent", Family.LAYOUT), Map.entry("startwidth", Family.LAYOUT),
+        Map.entry("endwidth", Family.LAYOUT), Map.entry("size", Family.LAYOUT),
+        Map.entry("bbs:hud", Family.LAYOUT),
+        Map.entry("hp", Family.PHYSICS), Map.entry("physics", Family.PHYSICS),
         Map.entry("movementspeed", Family.PHYSICS), Map.entry("stepheight", Family.PHYSICS),
         Map.entry("mode", Family.APPEARANCE), Map.entry("quality", Family.SAMPLING),
         Map.entry("seed", Family.SAMPLING), Map.entry("amplitude", Family.PHYSICS),
         Map.entry("flowspeed", Family.PHYSICS), Map.entry("turbulence", Family.PHYSICS),
         Map.entry("damping", Family.PHYSICS), Map.entry("tension", Family.PHYSICS),
-        Map.entry("sensitivity", Family.PHYSICS), Map.entry("interactions", Family.PHYSICS));
+        Map.entry("sensitivity", Family.PHYSICS), Map.entry("interactions", Family.PHYSICS),
+        Map.entry("ik", Family.POSE), Map.entry("ikreach", Family.POSE),
+        Map.entry("constraints", Family.POSE),
+        Map.entry("enabled", Family.LIGHTING), Map.entry("level", Family.LIGHTING),
+        Map.entry("font", Family.TEXT), Map.entry("nametag", Family.TEXT),
+        Map.entry("history", Family.TEXT), Map.entry("input", Family.TEXT),
+        Map.entry("formattedinput", Family.TEXT), Map.entry("suggestions", Family.TEXT),
+        Map.entry("heading", Family.TEXT), Map.entry("message", Family.TEXT),
+        Map.entry("score", Family.TEXT),
+        Map.entry("focused", Family.CONTROLS), Map.entry("cursor", Family.CONTROLS),
+        Map.entry("selection", Family.CONTROLS), Map.entry("scroll", Family.CONTROLS),
+        Map.entry("carried", Family.EQUIPMENT), Map.entry("mainhand", Family.EQUIPMENT),
+        Map.entry("offhand", Family.EQUIPMENT),
+        Map.entry("cursorx", Family.POSITION), Map.entry("cursory", Family.POSITION),
+        Map.entry("bbs:ridden", Family.ACTIONS), Map.entry("bbs:mount", Family.ACTIONS),
+        Map.entry("bbs:invulnerable", Family.ACTIONS));
 
     private KeyframeTrackCatalog()
     {}
@@ -94,6 +134,12 @@ public final class KeyframeTrackCatalog
                 return pov;
             }
         }
+        Family povVisual = povVisualClipFamily(id, key);
+
+        if (povVisual != null)
+        {
+            return povVisual;
+        }
         Family exact = EXACT.get(key);
 
         if (exact != null)
@@ -105,7 +151,7 @@ public final class KeyframeTrackCatalog
         {
             return Family.ACTIONS;
         }
-        if (key.startsWith("item") && !key.equals("itemstack"))
+        if ((key.startsWith("item") && !key.equals("itemstack")) || key.startsWith("armor"))
         {
             return Family.EQUIPMENT;
         }
@@ -113,9 +159,13 @@ public final class KeyframeTrackCatalog
         {
             return Family.CONTROLS;
         }
-        if (key.startsWith("transform") || key.equals("modeltransform"))
+        if (key.startsWith("transform") || key.equals("modeltransform") || key.startsWith("link"))
         {
             return Family.TRANSFORMS;
+        }
+        if (key.startsWith("vel"))
+        {
+            return Family.VELOCITY;
         }
         if (key.startsWith("hitbox") || key.equals("solidhitbox"))
         {
@@ -125,7 +175,7 @@ public final class KeyframeTrackCatalog
         {
             return Family.SHADOW;
         }
-        if (key.startsWith("light") || key.equals("emitlight") || key.equals("shading"))
+        if (key.startsWith("light") || key.equals("emitlight") || key.equals("shading") || key.startsWith("pbr"))
         {
             return Family.LIGHTING;
         }
@@ -136,6 +186,10 @@ public final class KeyframeTrackCatalog
         if (key.startsWith("color") || key.equals("opacity") || key.equals("background") || key.equals("tintblockentities"))
         {
             return Family.APPEARANCE;
+        }
+        if (key.startsWith("mob"))
+        {
+            return Family.ANIMATION;
         }
         if (key.startsWith("user") || key.startsWith("scattering"))
         {
@@ -149,7 +203,7 @@ public final class KeyframeTrackCatalog
         {
             return Family.POSITION;
         }
-        if (key.startsWith("anchor") || key.startsWith("window"))
+        if (key.startsWith("anchor") || key.startsWith("window") || key.startsWith("repeat") || key.startsWith("reveal") || key.startsWith("clip"))
         {
             return Family.LAYOUT;
         }
@@ -159,6 +213,34 @@ public final class KeyframeTrackCatalog
         }
 
         return id.startsWith("pov/") ? Family.APPEARANCE : Family.CUSTOM;
+    }
+
+    /** Path-scoped tracks of standalone POV visual clips (books, inventory slots, menu buttons, container properties). */
+    private static Family povVisualClipFamily(String id, String key)
+    {
+        if (id.startsWith("slots/"))
+        {
+            return Family.EQUIPMENT;
+        }
+        if (id.startsWith("properties/"))
+        {
+            return Family.CONTROLS;
+        }
+        if (id.startsWith("buttons/") && key.equals("active"))
+        {
+            return Family.CONTROLS;
+        }
+        if (id.startsWith("book/"))
+        {
+            if (id.startsWith("book/pages/") || key.equals("title") || key.equals("signedby"))
+            {
+                return Family.TEXT;
+            }
+
+            return Family.CONTROLS;
+        }
+
+        return null;
     }
 
     /** POV paths keep their full replay identity; classify their native inputs and nested HUD values. */

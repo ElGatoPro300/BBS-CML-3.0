@@ -87,6 +87,11 @@ final class ClientVideoExportController
             return;
         }
 
+        if (videoRecorder.isFinalizing())
+        {
+            return;
+        }
+
         Window window = mc.getWindow();
         VideoSize videoSize = this.getWorldExportVideoSize(window);
 
@@ -118,7 +123,7 @@ final class ClientVideoExportController
             return;
         }
 
-        if (videoRecorder.isRecording() || this.isVideoExportDelayPending() || this.playFilmAndRecordFilmId != null)
+        if (videoRecorder.isRecording() || videoRecorder.isFinalizing() || this.isVideoExportDelayPending() || this.playFilmAndRecordFilmId != null)
         {
             return;
         }
@@ -160,7 +165,7 @@ final class ClientVideoExportController
 
         if (delayMs <= 0L)
         {
-            videoRecorder.startRecording(null, BBSRendering.getTexture().id, width, height);
+            videoRecorder.startRecording(this.playFilmAndRecordFilmId, null, BBSRendering.getTexture().id, width, height);
             BBSRendering.setCustomSize(videoRecorder.isRecording(), width, height);
 
             return false;
@@ -211,7 +216,7 @@ final class ClientVideoExportController
             this.resumePlayFilmAndRecordAfterDelay(films);
         }
 
-        videoRecorder.startRecording(null, BBSRendering.getTexture().id, width, height);
+        videoRecorder.startRecording(this.playFilmAndRecordFilmId, null, BBSRendering.getTexture().id, width, height);
         BBSRendering.setCustomSize(videoRecorder.isRecording(), width, height);
     }
 
