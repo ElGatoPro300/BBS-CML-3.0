@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.motion;
 
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import java.util.HashMap;
@@ -30,6 +31,8 @@ public final class MotionPath
     /** The bones as they are now. */
     private final Map<String, Matrix4f> present;
     private final Matrix4f world;
+    /** Where the actor is, which the matrix does not have. */
+    private final Vector3d position;
     private final int end;
 
     /**
@@ -48,6 +51,7 @@ public final class MotionPath
         Matrix4f place = frame.place(now, now);
 
         this.present = now.bones();
+        this.position = now.position();
         this.world = new Matrix4f(now.actor()).mul(now.carrier()).mul(now.own());
         this.end = isFlat(place) ? 0 : beforeCut(samples, cutDistance);
         this.ages = new float[this.end + 1];
@@ -71,6 +75,7 @@ public final class MotionPath
     {
         this.present = path.present;
         this.world = path.world;
+        this.position = path.position;
         this.end = ages.length - 1;
         this.ages = ages;
         this.known = known;
@@ -262,6 +267,12 @@ public final class MotionPath
     public float blocks(Vector3f vector)
     {
         return this.world.transformDirection(vector, new Vector3f()).length();
+    }
+
+    /** The place in the world of a point of the space of the root. */
+    public Vector3d place(Vector3f point)
+    {
+        return new Vector3d(this.world.transformPosition(point, new Vector3f())).add(this.position);
     }
 
     /** Takes a vector of the world to the space of the root, or gives {@code null} for a form with no size. */

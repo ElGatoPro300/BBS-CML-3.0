@@ -72,23 +72,12 @@ public class SpringModifier extends Modifier implements IGeometryModifier, Follo
     public void contributeGeometry(GeometryTarget target, ModifierEnv env)
     {
         float strength = this.strengthAt(env);
-        PieceReach reach = strength <= 0F ? PieceReach.whole(0F) : this.reach(PieceReach.of(this, env, target.prefix(), false), !target.prefix().isEmpty());
+        PieceReach reach = strength <= 0F ? PieceReach.whole(0F) : PieceReach.of(this, env, target.prefix(), false).together(this, !target.prefix().isEmpty());
 
         if (!reach.isNone())
         {
             target.table().contribute(this.instanceId.get(), this.effect(env, strength), reach);
         }
-    }
-
-    /** The body parts that are included go along with the form: each one after its own place, they would come off it. */
-    private PieceReach reach(PieceReach reach, boolean bodyPart)
-    {
-        if (reach.form() <= 0F || !this.targetFilter.includeBodyParts.get())
-        {
-            return reach;
-        }
-
-        return new PieceReach(0F, bodyPart ? reach.self() : Math.max(reach.self(), reach.form()), reach.limbs(), false);
     }
 
     private SpringEffect effect(ModifierEnv env, float strength)

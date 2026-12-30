@@ -29,6 +29,7 @@ import mchorse.bbs_mod.modifiers.trail.TrailModifierType;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifierType;
 import mchorse.bbs_mod.modifiers.types.sound.SoundModifierType;
 import mchorse.bbs_mod.modifiers.types.variables.VariablesModifierType;
+import mchorse.bbs_mod.modifiers.wind.WindModifierType;
 
 /**
  * The modifier types that ship with the mod. Registering them in one place lets the contract check walk exactly
@@ -72,5 +73,6 @@ public final class BuiltInModifierTypes
         registry.register(new SmearModifierType());
         registry.register(new MotionLinesModifierType());
         registry.register(new SpringModifierType());
+        registry.register(new WindModifierType());
     }
 }

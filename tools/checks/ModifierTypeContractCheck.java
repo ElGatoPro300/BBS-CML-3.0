@@ -37,6 +37,7 @@ import mchorse.bbs_mod.modifiers.runtime.ModifierCapabilityTables;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
 import mchorse.bbs_mod.modifiers.smear.SmearModifier;
 import mchorse.bbs_mod.modifiers.spring.SpringModifier;
+import mchorse.bbs_mod.modifiers.wind.WindModifier;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
 import mchorse.bbs_mod.settings.SettingsBuilder;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
@@ -98,7 +99,7 @@ public class ModifierTypeContractCheck
         replace.formula.set("2");
         material.smoothness.set(0.8F);
 
-        for (Modifier modifier : List.of(shake, math, replace, material, new LeashModifier(), new SmearModifier(), new MotionLinesModifier(), new SpringModifier()))
+        for (Modifier modifier : List.of(shake, math, replace, material, new LeashModifier(), new SmearModifier(), new MotionLinesModifier(), new SpringModifier(), new WindModifier()))
         {
             String name = modifier.getType().path;
             String full = drawn(modifier, true, 1F);
