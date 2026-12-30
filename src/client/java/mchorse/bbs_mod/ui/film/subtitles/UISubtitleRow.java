@@ -61,7 +61,7 @@ final class UISubtitleRow extends UIElement
         this.h(HEIGHT);
     }
 
-    /** Stores what was written, which the text area only gives some ticks later. */
+    /** Stores what was written. The text area does not tell all of it when it is written fast. */
     void flush()
     {
         String text = this.text.getText();
@@ -76,6 +76,11 @@ final class UISubtitleRow extends UIElement
     @Override
     public void render(UIContext context)
     {
+        if (!this.text.isFocused())
+        {
+            this.flush();
+        }
+
         String text = this.clip.getText();
 
         /* It can be changed from other places, as undoing does */

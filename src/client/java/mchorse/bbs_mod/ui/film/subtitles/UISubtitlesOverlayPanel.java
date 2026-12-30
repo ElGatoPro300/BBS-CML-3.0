@@ -177,6 +177,7 @@ public final class UISubtitlesOverlayPanel extends UIOverlayPanel
             return;
         }
 
+        this.rows.stream().filter((row) -> current.contains(row.clip)).forEach(UISubtitleRow::flush);
         this.rows.clear();
         this.list.removeAll();
 
