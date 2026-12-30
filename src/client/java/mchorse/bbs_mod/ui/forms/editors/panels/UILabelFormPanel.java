@@ -46,6 +46,9 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
     public UITrackpad outlineWidth;
     public UIColor outlineColor;
 
+    public UITrackpad thickness;
+    public UIColor sideColor;
+
     public UIColor background;
     public UITrackpad offset;
 
@@ -53,6 +56,7 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
     public UISection anchorSection;
     public UISection shadowSection;
     public UISection outlineSection;
+    public UISection depthSection;
     public UISection backgroundSection;
 
     public UILabelFormPanel(UIForm editor)
@@ -132,6 +136,12 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
         this.outlineWidth.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_THICKNESS);
         this.outlineColor = new UIColor((value) -> this.form.outlineColor.set(Color.rgba(value))).withAlpha();
 
+        this.thickness = new UITrackpad((value) -> this.form.thickness.set(value.floatValue()));
+        this.thickness.limit(0, 64).values(0.1F, 0.01F, 0.5F).increment(0.5F);
+        this.thickness.tooltip(UIKeys.FORMS_EDITORS_LABEL_THICKNESS_TOOLTIP);
+        this.sideColor = new UIColor((value) -> this.form.sideColor.set(Color.rgba(value))).withAlpha();
+        this.sideColor.tooltip(UIKeys.FORMS_EDITORS_LABEL_SIDE_COLOR);
+
         this.background = new UIColor((value) -> this.form.background.set(Color.rgba(value))).withAlpha();
         this.offset = new UITrackpad((value) -> this.form.offset.set(value.floatValue()));
 
@@ -149,6 +159,8 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
 
         UIElement outlineContent = UI.column(5, 0, this.outlineWidth, this.outlineColor);
         this.outlineSection = new UISection(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_SECTION, outlineContent);
+
+        this.depthSection = new UISection(UIKeys.FORMS_EDITORS_LABEL_THICKNESS, UI.column(5, 0, this.thickness, this.sideColor));
 
         UIElement backgroundContent = UI.column(5, 0, this.background, this.offset);
         this.backgroundSection = new UISection(UIKeys.FORMS_EDITORS_LABEL_BACKGROUND, backgroundContent);
@@ -180,6 +192,7 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
             this.anchorSection.marginTop(4),
             this.shadowSection.marginTop(4),
             this.outlineSection.marginTop(4),
+            this.depthSection.marginTop(4),
             this.backgroundSection.marginTop(4)
         );
     }
@@ -206,6 +219,9 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
         this.outlineWidth.setValue(form.outlineWidth.get());
         this.outlineColor.setColor(form.outlineColor.get().getARGBColor());
 
+        this.thickness.setValue(form.thickness.get());
+        this.sideColor.setColor(form.sideColor.get().getARGBColor());
+
         this.background.setColor(form.background.get().getARGBColor());
         this.offset.setValue(form.offset.get());
         this.style.fill();
@@ -220,6 +236,7 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
         this.color.picker.removeFromParent();
         this.shadowColor.picker.removeFromParent();
         this.outlineColor.picker.removeFromParent();
+        this.sideColor.picker.removeFromParent();
         this.background.picker.removeFromParent();
     }
 }

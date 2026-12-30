@@ -5,6 +5,7 @@ import mchorse.bbs_mod.mixin.client.FontManagerAccessor;
 import mchorse.bbs_mod.mixin.client.MinecraftClientFontAccessor;
 import mchorse.bbs_mod.mixin.client.TextRendererInvoker;
 import mchorse.bbs_mod.text.render.GlyphEffects;
+import mchorse.bbs_mod.text.render.GlyphSidesCache;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 
 import net.minecraft.client.MinecraftClient;
@@ -58,11 +59,28 @@ public class BBSFontManager
     private final Set<String> missingExternalFonts = new HashSet<>();
     private final Map<Identifier, TextRenderer> builtinFonts = new HashMap<>();
     private final GlyphEffects effects = new GlyphEffects();
+    private final GlyphSidesCache sides = new GlyphSidesCache();
+    private FontStorage gameFont;
 
     /** The strokes and the shadows of the letters. */
     public GlyphEffects getEffects()
     {
         return this.effects;
+    }
+
+    /** The sides of the letters with thickness. */
+    public GlyphSidesCache getSides()
+    {
+        FontStorage storage = this.getFontStorage("");
+
+        /* The game makes its fonts again when the resource packs change, and the letters go to other places */
+        if (storage != this.gameFont)
+        {
+            this.gameFont = storage;
+            this.sides.clear();
+        }
+
+        return this.sides;
     }
 
     public File getFontsFolder()
@@ -235,6 +253,7 @@ public class BBSFontManager
     public void delete()
     {
         this.effects.clear();
+        this.sides.clear();
 
         for (CachedFont cached : this.externalFonts.values())
         {
@@ -286,6 +305,7 @@ public class BBSFontManager
             }
 
             cached.close();
+            this.sides.clear();
             this.externalFonts.remove(key);
         }
         else if (this.missingExternalFonts.contains(key))

@@ -3755,6 +3755,9 @@ public class UIKeys
     public static final IKey FORMS_PATH_REPEAT_TOOLTIP = L10n.lang("bbs.ui.forms.editors.path.repeat-tooltip");
     public static final IKey FORMS_PATH_OFFSET = L10n.lang("bbs.ui.forms.editors.path.offset");
     public static final IKey FORMS_PATH_OFFSET_TOOLTIP = L10n.lang("bbs.ui.forms.editors.path.offset-tooltip");
+    public static final IKey FORMS_EDITORS_LABEL_THICKNESS = L10n.lang("bbs.ui.forms.editors.label.thickness");
+    public static final IKey FORMS_EDITORS_LABEL_THICKNESS_TOOLTIP = L10n.lang("bbs.ui.forms.editors.label.thickness-tooltip");
+    public static final IKey FORMS_EDITORS_LABEL_SIDE_COLOR = L10n.lang("bbs.ui.forms.editors.label.side_color");
     public static final IKey FORMS_SHAPE_TITLE = L10n.lang("bbs.ui.forms.editors.shape.title");
     public static final IKey FORMS_SHAPE_CUBE = L10n.lang("bbs.ui.forms.editors.shape.cube");
     public static final IKey FORMS_SHAPE_SPHERE = L10n.lang("bbs.ui.forms.editors.shape.sphere");

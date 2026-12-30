@@ -34,6 +34,10 @@ public class LabelForm extends Form
     public final ValueFloat outlineWidth = new ValueFloat("outlineWidth", 0F, 0F, 8F);
     public final ValueColor outlineColor = new ValueColor("outlineColor", new Color(0F, 0F, 0F, 1F));
 
+    /* Depth: how thick the letters are, in pixels of the font, or 0 for flat ones */
+    public final ValueFloat thickness = new ValueFloat("thickness", 0F, 0F, 64F);
+    public final ValueColor sideColor = new ValueColor("sideColor", new Color(0.6F, 0.6F, 0.6F, 1F));
+
     /* Background */
     public final ValueColor background = new ValueColor("background", new Color(0, 0, 0, 0));
     public final ValueFloat offset = new ValueFloat("offset", 3F);
@@ -61,6 +65,8 @@ public class LabelForm extends Form
         this.add(this.shadowColor);
         this.add(this.outlineWidth);
         this.add(this.outlineColor);
+        this.add(this.thickness);
+        this.add(this.sideColor);
         this.add(this.background);
         this.add(this.offset);
 

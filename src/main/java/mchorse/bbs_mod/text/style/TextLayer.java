@@ -10,7 +10,7 @@ import java.util.List;
  *
  * @param grow how much wider than the letters it is to each side
  */
-public record TextLayer(float x, float y, float grow, float blur, Color color)
+public record TextLayer(float x, float y, float grow, float blur, Color color, boolean shadow)
 {
     /** The layers of a style from the one at the back to the one in front. Each stroke is around the one before it, and the shadows are of all of them. */
     public static List<TextLayer> of(TextStyle style)
@@ -26,7 +26,7 @@ public record TextLayer(float x, float y, float grow, float blur, Color color)
             if (width > 0F && color.a > 0F)
             {
                 grow += width;
-                strokes.add(0, new TextLayer(0F, 0F, grow, 0F, color));
+                strokes.add(0, new TextLayer(0F, 0F, grow, 0F, color, false));
             }
         }
 
@@ -39,7 +39,7 @@ public record TextLayer(float x, float y, float grow, float blur, Color color)
 
             if (color.a > 0F)
             {
-                out.add(new TextLayer(style.get(shadow.x()), style.get(shadow.y()), grow + style.get(shadow.spread()), style.get(shadow.blur()), color));
+                out.add(new TextLayer(style.get(shadow.x()), style.get(shadow.y()), grow + style.get(shadow.spread()), style.get(shadow.blur()), color, true));
             }
         }
 
