@@ -9,7 +9,7 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 import java.util.List;
 
 /**
- * The IK exchange format: {"chains": {tip: {...}}, "bones": {bone: {...}}, "drivers": {bone: [...]}}.
+ * The IK exchange format: {"chains": {tip: {...}}, "bones": {bone: {...}}, "drivers": {bone: [...]}, "controllers": {bone: {...}}}.
  */
 public final class BoneIKIO
 {
@@ -35,6 +35,9 @@ public final class BoneIKIO
                 {
                     bone.drivers.set(List.of());
                 }
+
+                bone.boneController.set(false);
+                bone.boneControllerColor.set(FormBone.NO_COLOR);
 
                 if (bone.hasChain() || !bone.ik.get().isDefault())
                 {
@@ -85,6 +88,7 @@ public final class BoneIKIO
             bone.ikMode.set(IKMode.of(entry.getString("mode")).id);
             bone.ikLook.set(LookSettings.fromData(entry.getMap("look")));
             bone.ikPoints.fromData(entry.getList("points"));
+            bone.ikTargetColor.set(entry.getInt("color", FormBone.NO_COLOR));
 
             IKControl control = new IKControl();
 
@@ -104,6 +108,19 @@ public final class BoneIKIO
             if (wrapped && !name.isEmpty())
             {
                 bones.getOrCreate(name).drivers.fromData(drivers.getList(name));
+            }
+        }
+
+        MapType controllers = root.getMap("controllers");
+
+        for (String name : controllers.keys())
+        {
+            if (wrapped && !name.isEmpty())
+            {
+                FormBone bone = bones.getOrCreate(name);
+
+                bone.boneController.set(true);
+                bone.boneControllerColor.set(controllers.getMap(name).getInt("color", FormBone.NO_COLOR));
             }
         }
 
@@ -136,6 +153,7 @@ public final class BoneIKIO
         MapType chains = new MapType();
         MapType joints = new MapType();
         MapType drivers = new MapType();
+        MapType controllers = new MapType();
 
         for (BaseValue value : bones.getAll())
         {
@@ -222,7 +240,16 @@ public final class BoneIKIO
                     entry.put("points", bone.ikPoints.toData());
                 }
 
+                putColor(entry, bone.ikTargetColor.get());
                 chains.put(bone.getId(), entry);
+            }
+
+            if (bone.boneController.get())
+            {
+                MapType entry = new MapType();
+
+                putColor(entry, bone.boneControllerColor.get());
+                controllers.put(bone.getId(), entry);
             }
 
             if (!bone.drivers.get().isEmpty())
@@ -241,7 +268,7 @@ public final class BoneIKIO
             }
         }
 
-        if (chains.isEmpty() && joints.isEmpty() && drivers.isEmpty())
+        if (chains.isEmpty() && joints.isEmpty() && drivers.isEmpty() && controllers.isEmpty())
         {
             return root;
         }
@@ -258,7 +285,20 @@ public final class BoneIKIO
             root.put("drivers", drivers);
         }
 
+        if (!controllers.isEmpty())
+        {
+            root.put("controllers", controllers);
+        }
+
         return root;
+    }
+
+    private static void putColor(MapType entry, int color)
+    {
+        if (color != FormBone.NO_COLOR)
+        {
+            entry.putInt("color", color);
+        }
     }
 
     public static void clearChain(FormBone bone)
@@ -274,6 +314,7 @@ public final class BoneIKIO
         bone.ikMode.set(IKMode.CHAIN.id);
         bone.ikLook.set(LookSettings.DEFAULT);
         bone.ikPoints.set(List.of());
+        bone.ikTargetColor.set(FormBone.NO_COLOR);
         bone.ik.set(new IKControl());
     }
 

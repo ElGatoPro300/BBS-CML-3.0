@@ -1705,6 +1705,10 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODEL_IK_DRIVERS_TO = L10n.lang("bbs.ui.forms.editors.model.ik.drivers.to");
     public static final IKey FORMS_EDITORS_MODEL_IK_DRIVERS_FACTOR = L10n.lang("bbs.ui.forms.editors.model.ik.drivers.factor");
     public static final IKey FORMS_EDITORS_MODEL_IK_DRIVERS_FACTOR_TOOLTIP = L10n.lang("bbs.ui.forms.editors.model.ik.drivers.factor_tooltip");
+    public static final IKey FORMS_EDITORS_MODEL_IK_CONTROLLER = L10n.lang("bbs.ui.forms.editors.model.ik.controller");
+    public static final IKey FORMS_EDITORS_MODEL_IK_CONTROLLER_TOOLTIP = L10n.lang("bbs.ui.forms.editors.model.ik.controller_tooltip");
+    public static final IKey FORMS_EDITORS_MODEL_IK_MARK_COLOR_TOOLTIP = L10n.lang("bbs.ui.forms.editors.model.ik.mark_color_tooltip");
+    public static final IKey FORMS_EDITORS_MODEL_IK_TARGET_COLOR = L10n.lang("bbs.ui.forms.editors.model.ik.target_color");
     public static final IKey FORMS_EDITORS_MODEL_IK_JOINT = L10n.lang("bbs.ui.forms.editors.model.ik.joint");
     public static final IKey FORMS_EDITORS_MODEL_IK_JOINT_LOCK = L10n.lang("bbs.ui.forms.editors.model.ik.joint.lock");
     public static final IKey FORMS_EDITORS_MODEL_IK_JOINT_LIMIT = L10n.lang("bbs.ui.forms.editors.model.ik.joint.limit");

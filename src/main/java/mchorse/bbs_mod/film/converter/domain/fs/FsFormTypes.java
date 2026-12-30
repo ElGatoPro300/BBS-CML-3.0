@@ -24,6 +24,8 @@ public final class FsFormTypes
     private static final float TICKS = 20F;
 
     private static final Set<String> UNSUPPORTED_LABEL = Set.of("fontSize", "lineHeight");
+    /** The colors BBS FS writes for the marks of a bone nobody chose one for. In 3.0 they have the common one. */
+    private static final Map<String, Integer> MARK_COLORS = Map.of("ik_target_color", 0xffffff, "bone_controller_color", 0xffd84d);
     private static final Map<String, String> VIDEO = Map.of("video", "texture", "videoOffset", "video_offset");
 
     private FsFormTypes()
@@ -34,6 +36,7 @@ public final class FsFormTypes
         switch (type(form))
         {
             case "label" -> label(form, context);
+            case "model" -> model(form);
             case "video" -> video(form);
             case "structure" -> structure(form, context);
             case "mob" -> FsFields.drop(form, "bone_tracks", true, context);
@@ -134,6 +137,24 @@ public final class FsFormTypes
         }
 
         form.remove("fontSize");
+    }
+
+    private static void model(MapType form)
+    {
+        MapType bones = form.getMap("bones");
+
+        for (String name : bones.keys())
+        {
+            MapType bone = bones.getMap(name);
+
+            MARK_COLORS.forEach((key, color) ->
+            {
+                if (bone.has(key) && bone.getInt(key) == color)
+                {
+                    bone.remove(key);
+                }
+            });
+        }
     }
 
     private static void video(MapType form)

@@ -1,34 +1,49 @@
 {
     "ik": {
-        "left_leg_end": {
-            "pole_target": "pole_left_leg",
-            "chain_length": 3,
-            "enabled": true,
-            "target": "controller_left_leg"
+        "chains": {
+            "left_leg_end": {
+                "pole_target": "pole_left_leg",
+                "chain_length": 3,
+                "enabled": true,
+                "target": "controller_left_leg",
+                "classic": true,
+                "color": 3108822
+            },
+            "left_arm_end": {
+                "pole_target": "pole_left_arm",
+                "chain_length": 3,
+                "enabled": true,
+                "target": "controller_left_arm",
+                "classic": true,
+                "color": 7320831
+            },
+            "right_leg_end": {
+                "pole_target": "pole_right_leg",
+                "chain_length": 3,
+                "enabled": true,
+                "target": "controller_right_leg",
+                "classic": true,
+                "color": 13188156
+            },
+            "right_arm_end": {
+                "pole_target": "pole_right_arm",
+                "chain_length": 3,
+                "enabled": true,
+                "target": "controller_right_arm",
+                "classic": true,
+                "color": 16743034
+            },
+            "body_end": {
+                "pole_target": "pole_body",
+                "chain_length": 2,
+                "enabled": true,
+                "target": "controller_body",
+                "classic": true,
+                "color": 16767053
+            }
         },
-        "left_arm_end": {
-            "pole_target": "pole_left_arm",
-            "chain_length": 3,
-            "enabled": true,
-            "target": "controller_left_arm"
-        },
-        "right_leg_end": {
-            "pole_target": "pole_right_leg",
-            "chain_length": 3,
-            "enabled": true,
-            "target": "controller_right_leg"
-        },
-        "right_arm_end": {
-            "pole_target": "pole_right_arm",
-            "chain_length": 3,
-            "enabled": true,
-            "target": "controller_right_arm"
-        },
-        "body_end": {
-            "pole_target": "pole_body",
-            "chain_length": 2,
-            "enabled": true,
-            "target": "controller_body"
+        "controllers": {
+            "anchor_low": {}
         }
     },
     "ik_no_bends": {
@@ -38,33 +53,41 @@
                 "squash": true,
                 "chain_length": 2,
                 "enabled": true,
-                "target": "controller_left_leg"
+                "target": "controller_left_leg",
+                "color": 3108822
             },
             "left_arm_end": {
                 "pole_target": "pole_left_arm",
                 "chain_length": 2,
                 "enabled": true,
-                "target": "controller_left_arm"
+                "target": "controller_left_arm",
+                "color": 7320831
             },
             "right_leg_end": {
                 "pole_target": "pole_right_leg",
                 "squash": true,
                 "chain_length": 2,
                 "enabled": true,
-                "target": "controller_right_leg"
+                "target": "controller_right_leg",
+                "color": 13188156
             },
             "right_arm_end": {
                 "pole_target": "pole_right_arm",
                 "chain_length": 2,
                 "enabled": true,
-                "target": "controller_right_arm"
+                "target": "controller_right_arm",
+                "color": 16743034
             },
             "body_end": {
                 "pole_target": "pole_body",
                 "chain_length": 3,
                 "enabled": true,
-                "target": "controller_body"
+                "target": "controller_body",
+                "color": 16767053
             }
+        },
+        "controllers": {
+            "anchor_low": {}
         }
     },
     "ik_bends": {
@@ -74,35 +97,43 @@
                 "chain_length": 2,
                 "enabled": true,
                 "target": "controller_left_leg",
-                "bend": true
+                "bend": true,
+                "color": 3108822
             },
             "left_arm_end": {
                 "pole_target": "pole_left_arm",
                 "chain_length": 2,
                 "enabled": true,
                 "target": "controller_left_arm",
-                "bend": true
+                "bend": true,
+                "color": 7320831
             },
             "right_leg_end": {
                 "pole_target": "pole_right_leg",
                 "chain_length": 2,
                 "enabled": true,
                 "target": "controller_right_leg",
-                "bend": true
+                "bend": true,
+                "color": 13188156
             },
             "right_arm_end": {
                 "pole_target": "pole_right_arm",
                 "chain_length": 2,
                 "enabled": true,
                 "target": "controller_right_arm",
-                "bend": true
+                "bend": true,
+                "color": 16743034
             },
             "body_end": {
                 "pole_target": "pole_body",
                 "chain_length": 3,
                 "enabled": true,
-                "target": "controller_body"
+                "target": "controller_body",
+                "color": 16767053
             }
+        },
+        "controllers": {
+            "anchor_low": {}
         }
     }
 }

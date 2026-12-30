@@ -74,6 +74,12 @@ public final class ScreenMarks
 
     public void mark(ValueDebugElement element, Vector3f place)
     {
+        this.mark(element, element.color.get(), place);
+    }
+
+    /** The mark of an element with another color. */
+    public void mark(ValueDebugElement element, int color, Vector3f place)
+    {
         float depth = this.getDepth(place);
         float radius = Math.min(element.size.get() * this.pixel * depth, this.limit);
         float outline = Math.min(OUTLINE * this.pixel * depth, radius * 0.4F);
@@ -84,7 +90,6 @@ public final class ScreenMarks
         }
 
         int shape = element.shape.get();
-        int color = element.color.get();
 
         if (shape == ValueDebugElement.SHAPE_CROSS)
         {

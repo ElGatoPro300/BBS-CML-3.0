@@ -16,6 +16,8 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.FormBone;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.settings.values.numeric.ValueInt;
+import mchorse.bbs_mod.settings.values.ui.ValueDebugElement;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.forms.editors.panels.widgets.ModelIKBoneMarkers;
@@ -27,6 +29,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
+import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
@@ -53,6 +56,9 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
     public UIToggle debug;
     public UIToggle enabled;
     public UIBonePicker target;
+    public UIColor targetColor;
+    public UIToggle controller;
+    public UIColor controllerColor;
     public UITrackpad chainLength;
     public UILabel chainPreview;
     public UIToggle pole;
@@ -74,6 +80,7 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
     private final UIBoneCurveEditor curveEditor;
     private final UIBoneDriversEditor driversEditor;
 
+    private UIElement targetColorRow;
     private UIElement poleRow;
     private UIElement poleAngleRow;
     private UIElement chainLengthRow;
@@ -96,6 +103,7 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         );
 
         this.debug = this.createDebugToggle(UIKeys.FORMS_EDITORS_MODEL_IK_DEBUG, BBSSettings.ikDebug);
+        this.initMarkControls();
         this.initChainControls();
         this.initAdvancedControls();
         this.jointEditor = new UIJointDoFEditor(this::currentJoint, this::editJoint, this::updateFields);
@@ -116,6 +124,27 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         this.resetBone(this.curveEditor, (bone) -> bone.ikPoints);
         this.resetBone(this.driversEditor, (bone) -> bone.drivers);
         this.buildLayout();
+    }
+
+    /** What sets the marks of the bones apart on the screen. */
+    private void initMarkControls()
+    {
+        this.targetColor = new UIColor((c) -> this.editBone((bone) -> bone.ikTargetColor.set(c)));
+        this.targetColor.tooltip(UIKeys.FORMS_EDITORS_MODEL_IK_MARK_COLOR_TOOLTIP);
+        this.resetBone(this.targetColor, (bone) -> bone.ikTargetColor);
+
+        this.controller = new UIToggle(UIKeys.FORMS_EDITORS_MODEL_IK_CONTROLLER, (b) ->
+        {
+            this.editBone((bone) -> bone.boneController.set(b.getValue()));
+            this.updateFields();
+        });
+        this.controller.h(UIConstants.CONTROL_HEIGHT);
+        this.controller.tooltip(UIKeys.FORMS_EDITORS_MODEL_IK_CONTROLLER_TOOLTIP);
+        this.resetBone(this.controller, (bone) -> bone.boneController);
+
+        this.controllerColor = new UIColor((c) -> this.editBone((bone) -> bone.boneControllerColor.set(c)));
+        this.controllerColor.tooltip(UIKeys.FORMS_EDITORS_MODEL_IK_MARK_COLOR_TOOLTIP);
+        this.resetBone(this.controllerColor, (bone) -> bone.boneControllerColor);
     }
 
     private void initChainControls()
@@ -248,6 +277,7 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
     {
         UISection settings = this.section(UIKeys.FORMS_EDITORS_MODEL_IK_SETTINGS, "ik.chain", true);
 
+        this.targetColorRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODEL_IK_TARGET_COLOR, this.targetColor);
         this.poleRow = UI.labelRow(this.pole, this.poleTarget);
         this.poleAngleRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODEL_IK_POLE_ANGLE, this.poleAngle);
         this.chainLengthRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODEL_IK_CHAIN_LENGTH, this.chainLength);
@@ -255,6 +285,7 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
 
         settings.fields.add(
             UI.labelRow(this.enabled, this.target),
+            this.targetColorRow,
             this.mode,
             this.lookEditor,
             this.curveEditor,
@@ -292,6 +323,7 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
 
         this.options.add(
             this.bonesSearch,
+            UI.labelRow(this.controller, this.controllerColor),
             settings,
             this.advancedSection,
             joint,
@@ -317,6 +349,9 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         this.bones.setEnabled(enabled);
         this.enabled.setEnabled(enabled);
         this.target.setEnabled(enabled);
+        this.targetColor.setEnabled(enabled);
+        this.controller.setEnabled(enabled);
+        this.controllerColor.setEnabled(enabled);
         this.chainLength.setEnabled(enabled);
         this.pole.setEnabled(enabled);
         this.poleTarget.setEnabled(enabled);
@@ -451,6 +486,28 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         }
     }
 
+    private void updateMarks(FormBone bone, boolean canEdit)
+    {
+        boolean controller = bone != null && bone.boneController.get();
+
+        this.targetColor.setColor(this.getMarkColor(bone == null ? null : bone.ikTargetColor, BBSSettings.ikDebug == null ? null : BBSSettings.ikDebug.target));
+        this.controllerColor.setColor(this.getMarkColor(bone == null ? null : bone.boneControllerColor, BBSSettings.ikDebug == null ? null : BBSSettings.ikDebug.controller));
+        this.controller.setValue(controller);
+        this.controller.setEnabled(canEdit);
+        this.controllerColor.setVisible(controller);
+    }
+
+    /** The color of its own, or the common one it is drawn with. */
+    private int getMarkColor(ValueInt own, ValueDebugElement element)
+    {
+        if (own != null && own.get() != FormBone.NO_COLOR)
+        {
+            return own.get();
+        }
+
+        return element == null ? Colors.WHITE : element.color.get();
+    }
+
     private void updateMarkers()
     {
         IModel model = this.modelInstance == null ? null : this.modelInstance.model;
@@ -522,8 +579,10 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         this.lookEditor.update(formBone == null ? LookSettings.DEFAULT : formBone.ikLook.get(), canEdit);
         this.curveEditor.update(canEdit);
         this.driversEditor.update(canEditJoint);
+        this.updateMarks(formBone, canEditJoint);
 
         this.target.setVisible(active);
+        this.targetColorRow.setVisible(active && hasChain);
         this.mode.setVisible(active);
         this.lookEditor.setVisible(active && mode == IKMode.LOOK);
         this.curveEditor.setVisible(active && curve);
@@ -542,6 +601,7 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         this.options.resize();
 
         this.target.setEnabled(canEdit);
+        this.targetColor.setEnabled(canEdit);
         this.chainLength.setEnabled(canEdit);
         this.pole.setEnabled(canEdit);
         this.poleTarget.setEnabled(canEdit && poleOn);

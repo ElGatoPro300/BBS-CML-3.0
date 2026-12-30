@@ -638,6 +638,7 @@ This ledger restores the previously requested progress audit using commit eviden
 |--------|-------------------|----------|---------------|
 | ✅ | Native model settings editor, geometry editor with bones, UV workspace and drag-and-drop hierarchy | `71cd678e`, `8da57800`, `ee8c7fbc`, `13f7d62c` | I |
 | ✅ | IK and physics tabs restored in the form editor; IK controls for player models | `d3e16a2a`, `598f3234` | I / M |
+| ✅ | A color for each IK target and any bone as a controller, for every model form; in-game check pending | [rig-controls-blueprint.md](../architecture/rig-controls-blueprint.md) | I / M |
 | ✅ | IK bones and presets (`ik`, `ik_legs`) for the four emoticons, from the `dev` branch of BBS FS; in-game check pending | [rig-controls-blueprint.md](../architecture/rig-controls-blueprint.md) | I / M |
 | ✅ | On-demand home news, unread indicator and one-time priority announcements | `f78df066`, `1669e532`, `0f8f9aaf` | L |
 | ✅ | Transient document tabs and native addon menus | `2e0b4640` | L |

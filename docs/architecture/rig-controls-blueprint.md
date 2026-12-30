@@ -14,7 +14,7 @@ Three ways to pose a model with a few controls instead of bone by bone. All are 
 The first two use the slot of the IK of the bone: its target, its `enabled` and its weight. That is why their weight has keyframes in the
 `ik` track with nothing else to add, and why a bone has only one of them. The target is always a bone of the same model.
 
-The preset format is the one of the IK (`BoneIKIO`): the chains have `mode`, `look` and `points`, and `drivers` is a map next to them.
+The preset format is the one of the IK (`BoneIKIO`): the chains have `mode`, `look`, `points` and `color`, and `drivers` and `controllers` are maps next to them.
 
 ## 2. Order
 
@@ -103,4 +103,22 @@ The four emoticons bring the bones and the presets of the IK, taken from the `de
 Checked without the game, 3,000 random poses for each preset and model: a hand or a foot ends within 0.05 px of its controller, 0.22 px when the limb is almost straight (the default softness), and elbows and knees point to their poles. Applying a preset at rest bends a straight limb a little (1.35 px at the elbow), also from the softness.
 
 - [ ] In game: both presets, the stock animations, worn armor and held items, with and without shaders.
-- [ ] Next: a color for each target, and any bone as a control with its own mark (the hip), for every model form.
+
+## Colors and controllers (2026-12-30)
+
+For every model form, cubic or not. They only change the marks of the editors: neither the solving nor what the game draws.
+
+| | What it does | Saved in |
+|---|---|---|
+| Target color | The mark of the target of a chain, its line and the points of its curve have a color of their own | `ik_target_color` |
+| Show as a controller | A bone gets a square mark to click, though no chain goes after it (the hip) | `bone_controller`, `bone_controller_color` |
+
+- Without a color (`FormBone.NO_COLOR`) a mark has the common one of the settings of the overlay, where the controllers have a row of their own. So the scenes made before look the same.
+- When some chains go after the same bone, a color of its own wins over the common one. A bone that is also a controller has the mark of the controller.
+- The names are the ones of BBS FS, so its films bring them. FS always writes a color; the converter drops the ones it gives by default.
+- As with the other marks, they are drawn with the overlay of the IK on. In the list of bones a controller has a green dot.
+- The presets of `player/steve` and of the emoticons have the colors of FS (left blue, right red, arms lighter, torso yellow) and the hip as a controller: `anchor_low` and `body`. The preset `ik` of `player/steve` went from the old format to the current one, with `classic` written in each chain.
+
+Checked without the game: the presets and the forms read back the same, a preset gives the same chains as before without its marks, and a preset with none clears them. The conversions of FS, BBS 2 and CML 2 pass.
+
+- [ ] In game: the colors and the square of the hip, their click in the form editor and in a film, the color pickers of the panel, and the list of bones.
