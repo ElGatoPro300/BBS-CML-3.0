@@ -8,6 +8,8 @@ import mchorse.bbs_mod.text.RtlAwtTextRenderer;
 import mchorse.bbs_mod.text.RtlFontManager;
 import mchorse.bbs_mod.text.RtlTextEngine;
 import mchorse.bbs_mod.text.render.StyledTextArt;
+import mchorse.bbs_mod.text.style.TextLayer;
+import mchorse.bbs_mod.text.style.TextStyleFields;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.UIScreenScale;
 import mchorse.bbs_mod.ui.utils.Area;
@@ -612,6 +614,53 @@ public class Batcher2D
         this.context.draw();
 
         RenderSystem.depthFunc(GL11.GL_ALWAYS);
+    }
+
+    /** Draws the letters with the gradient of their style, if they have one. */
+    public void textFill(StyledTextArt art, float x, float y, int color)
+    {
+        int gradient = this.applyOpacity(art.getStyle().get(TextStyleFields.GRADIENT_COLOR).getARGBColor());
+
+        art.drawFill(x, y, this.applyOpacity(color), gradient, this.context.getMatrices().peek().getPositionMatrix(), this.context.getVertexConsumers(), LightmapTextureManager.MAX_LIGHT_COORDINATE);
+        this.context.draw();
+
+        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+    }
+
+    /** Draws a stroke or a shadow of the letters. */
+    public void textLayer(StyledTextArt art, float x, float y, TextLayer layer)
+    {
+        int color = this.applyOpacity(layer.color().getARGBColor());
+
+        art.drawLayer(x, y, layer, color, this.context.getMatrices().peek().getPositionMatrix(), this.context.getVertexConsumers(), LightmapTextureManager.MAX_LIGHT_COORDINATE);
+        this.context.draw();
+
+        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+    }
+
+    /** @param quads the x and y of the corners of each one: top right, top left, bottom left, bottom right */
+    public void quads(List<float[]> quads, int color)
+    {
+        if (quads.isEmpty())
+        {
+            return;
+        }
+
+        Matrix4f matrix = this.context.getMatrices().peek().getPositionMatrix();
+        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        int argb = this.applyOpacity(color);
+
+        for (float[] quad : quads)
+        {
+            for (int i = 0; i < quad.length; i += 2)
+            {
+                builder.vertex(matrix, quad[i], quad[i + 1], 0F).color(argb);
+            }
+        }
+
+        RenderSystem.enableBlend();
+        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+        BufferRenderer.drawWithGlobalProgram(builder.end());
     }
 
     /* Text helpers */

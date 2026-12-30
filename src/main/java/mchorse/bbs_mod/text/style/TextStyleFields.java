@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.text.style;
 
+import mchorse.bbs_mod.utils.colors.Color;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -9,6 +11,12 @@ public final class TextStyleFields
 {
     public static final String TYPOGRAPHY = "typography";
 
+    public static final String FILL = "fill";
+    public static final String STROKE = "stroke";
+    public static final String SHADOW = "shadow";
+    public static final String BACKGROUND = "background";
+
+    private static final int BLACK = 0xFF000000;
     private static final List<TextStyleField<?>> SHARED = new ArrayList<>();
 
     public static final TextStyleField<Boolean> BOLD = add(TextStyleField.flag("font_bold", TYPOGRAPHY));
@@ -21,6 +29,21 @@ public final class TextStyleFields
     public static final TextStyleField<Integer> SCRIPT = add(TextStyleField.option("font_script", TYPOGRAPHY, "normal", "super", "sub"));
     public static final TextStyleField<Float> BASELINE = add(TextStyleField.number("font_baseline", TYPOGRAPHY, 0F, -100F, 100F));
     public static final TextStyleField<Boolean> JUSTIFY = add(TextStyleField.flag("font_justify", TYPOGRAPHY));
+
+    public static final TextStyleField<Integer> GRADIENT = add(TextStyleField.option("fill_gradient", FILL, "none", "linear", "radial"));
+    public static final TextStyleField<Color> GRADIENT_COLOR = add(TextStyleField.color("fill_gradient_color", FILL, 0xFFFFFFFF));
+    public static final TextStyleField<Float> GRADIENT_ANGLE = add(TextStyleField.number("fill_gradient_angle", FILL, 90F, -360F, 360F));
+
+    /** From the letters outwards. */
+    public static final List<Stroke> STROKES = List.of(stroke(1, BLACK), stroke(2, 0xFFFFFFFF), stroke(3, BLACK));
+    /** From the front to the back. */
+    public static final List<Shadow> SHADOWS = List.of(shadow(1), shadow(2));
+
+    public static final TextStyleField<Float> BOX_RADIUS = add(TextStyleField.number("box_radius", BACKGROUND, 0F, 0F, 100F));
+    public static final TextStyleField<Boolean> BOX_LINES = add(TextStyleField.flag("box_lines", BACKGROUND));
+
+    /** Whether the first stroke of a label is made as the others, and not of copies of the text as it always was. */
+    public static final TextStyleField<Boolean> STROKE_ROUND = TextStyleField.flag("stroke_round", STROKE);
 
     /* What a subtitle has always had as its own properties */
     public static final TextStyleField<Float> SIZE = TextStyleField.number("font_size", TYPOGRAPHY, 1F, 0.1F, 50F);
@@ -36,11 +59,34 @@ public final class TextStyleFields
         return field;
     }
 
+    private static Stroke stroke(int i, int color)
+    {
+        String id = "stroke" + i + "_";
+
+        return new Stroke(add(TextStyleField.number(id + "width", STROKE, 0F, 0F, 16F)), add(TextStyleField.color(id + "color", STROKE, color)));
+    }
+
+    private static Shadow shadow(int i)
+    {
+        String id = "drop" + i + "_";
+
+        return new Shadow(
+            add(TextStyleField.color(id + "color", SHADOW, 0)),
+            add(TextStyleField.number(id + "x", SHADOW, 1F, -100F, 100F)),
+            add(TextStyleField.number(id + "y", SHADOW, 1F, -100F, 100F)),
+            add(TextStyleField.number(id + "blur", SHADOW, 0F, 0F, 32F)),
+            add(TextStyleField.number(id + "spread", SHADOW, 0F, 0F, 16F))
+        );
+    }
+
     private static List<TextStyleField<?>> label()
     {
         List<TextStyleField<?>> out = new ArrayList<>(List.of(SIZE, LEADING));
 
         out.addAll(SHARED);
+        out.add(out.indexOf(STROKES.get(1).width()), STROKE_ROUND);
+        /* A label has always had these as its own properties */
+        out.removeAll(List.of(STROKES.get(0).width(), STROKES.get(0).color(), SHADOWS.get(0).x(), SHADOWS.get(0).y(), SHADOWS.get(0).color()));
 
         return Collections.unmodifiableList(out);
     }
@@ -52,5 +98,11 @@ public final class TextStyleFields
     }
 
     private TextStyleFields()
+    {}
+
+    public record Stroke(TextStyleField<Float> width, TextStyleField<Color> color)
+    {}
+
+    public record Shadow(TextStyleField<Color> color, TextStyleField<Float> x, TextStyleField<Float> y, TextStyleField<Float> blur, TextStyleField<Float> spread)
     {}
 }

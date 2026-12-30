@@ -6,6 +6,7 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.text.render.FontMetrics;
 import mchorse.bbs_mod.text.render.StyledTextArt;
 import mchorse.bbs_mod.text.style.StyledText;
+import mchorse.bbs_mod.text.style.TextLayer;
 import mchorse.bbs_mod.text.style.TextLayout;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.utils.StringUtils;
@@ -27,7 +28,7 @@ public record SubtitleTextLayout(StyledTextArt art, List<String> lines, float te
         {
             TextLayout layout = StyledText.layout(StyledText.letters(subtitle.label, subtitle.font, subtitle.style), subtitle.style, subtitle.maxWidth, subtitle.lineHeight, subtitle.alignment, new FontMetrics());
 
-            return measure(subtitle, font, new StyledTextArt(layout, 0F, 0F), List.of(), layout.getWidth(), layout.getHeight());
+            return measure(subtitle, font, new StyledTextArt(layout, subtitle.style, 0F, 0F), List.of(), layout.getWidth(), layout.getHeight());
         }
 
         List<String> lines = new ArrayList<>();
@@ -66,6 +67,12 @@ public record SubtitleTextLayout(StyledTextArt art, List<String> lines, float te
         float imageHeight = image == null ? 0F : Math.max(font.getHeight(), subtitle.lineHeight) * subtitle.imageScale;
         float imageWidth = image == null ? 0F : image.width * imageHeight / image.height;
         float padding = Math.max(5F, subtitle.backgroundOffset + 1F);
+
+        for (TextLayer layer : TextLayer.of(subtitle.style))
+        {
+            padding = Math.max(padding, layer.reach() + 1F);
+        }
+
         return new SubtitleTextLayout(art, List.copyOf(lines), width, height, image, imageWidth, imageHeight,
             width + (imageHeight > 0F ? imageWidth + 6F : 0F), Math.max(height, imageHeight), padding);
     }

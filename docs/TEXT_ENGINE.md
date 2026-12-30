@@ -7,6 +7,14 @@ Subtitles and the Label form share one text engine. It aims at what the text of 
 - **Domain** (`mchorse.bbs_mod.text.style`, no Minecraft): `TextStyleField` describes one property (its ID, kind, limits and group); the value that stores it, its control and its track are made from it. `TextStyle` is the look at one moment. `TextCodes` reads the formatting codes. `TextLayout` places each letter: lines, wrapping, alignment, Arabic shaping and right-to-left order.
 - **Client** (`mchorse.bbs_mod.text.render`): `ITextArt` is a text that was laid out, and all that the passes of a label know of it. `PlainTextArt` gives the lines to the game; `StyledTextArt` draws letter by letter. Each letter is still a quad of a font atlas, so glints, outlines, dissolves and shader packs treat it as text.
 
+## Strokes, shadows and backgrounds
+
+`TextLayer.of(style)` is the list of shapes behind the letters, from the back to the front. Each stroke is around the one before it. `GlyphEffects` keeps the letters of a font grown and blurred by an amount (`GlyphPixels` reads a letter back once, `GlyphMask` does the maths) and lets go of the ones that are not used for some seconds. A gradient only changes the color of the vertices (`GradientConsumer`), so the passes that draw the letters again are not aware of it.
+
+A label has its own outline and shadow since before: they are its first stroke and its first shadow (`LabelLayers`). The outline is still made of copies of the text unless `stroke_round` is on.
+
+Known limits: translucent strokes of letters that touch each other are darker where they overlap, and the random letters of an obfuscated text have the strokes of the real ones.
+
 ## Rules
 
 - A text whose style is plain goes through `PlainTextArt` (label) or the old path (subtitle): existing films must not change.
