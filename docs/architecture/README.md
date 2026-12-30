@@ -70,6 +70,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [how-to-modifier-array.md](how-to-modifier-array.md) | Operator guide for the Array modifier: the step (relative, constant, object offset), fit type, delay, scope, worked examples and limits |
 | [how-to-modifier-smear-frames.md](how-to-modifier-smear-frames.md) | Operator guide for Smear Frames: modes, when it smears, ragged ends, order in the stack, examples and limits |
 | [how-to-modifier-spring.md](how-to-modifier-spring.md) | Spring: how it adds up the past without keeping a state, its window, the limbs on their joints and the body parts |
+| [how-to-rounded-edges.md](how-to-rounded-edges.md) | Rounded edges: the copy of the model for each size, the sides that stay sharp, the outline |
 | [how-to-modifier-wind.md](how-to-modifier-wind.md) | Wind: how it sways from the tick and the place in the world, what stays still, the limbs and the body parts |
 | [how-to-modifier-motion-lines.md](how-to-modifier-motion-lines.md) | Operator guide for Motion Lines: lines, colors, when there are, effects on them by render layer, order in the stack, examples and limits |
 | [how-to-geometry-modifier.md](how-to-geometry-modifier.md) | Author guide: write a modifier that changes the shape of a form, with a whole example (a twist), the rules and what to check |

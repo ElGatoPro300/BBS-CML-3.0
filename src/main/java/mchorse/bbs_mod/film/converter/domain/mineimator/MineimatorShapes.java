@@ -58,7 +58,9 @@ public final class MineimatorShapes
             (float) (mirrorX ? -repeatX : repeatX),
             (float) (mirrorY ? -repeatY : repeatY),
             (float) (mirrorX ? 1D - offsetX : offsetX),
-            (float) (mirrorY ? 1D - offsetY : offsetY)
+            (float) (mirrorY ? 1D - offsetY : offsetY),
+            0F,
+            0
         );
     }
 

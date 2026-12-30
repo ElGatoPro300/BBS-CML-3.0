@@ -15,16 +15,21 @@ import java.util.Locale;
  * @param mapped   whether each part takes its own piece of the picture
  * @param repeatX  times the picture is on it; under 0 it is mirrored
  * @param offsetX  in pictures
+ * @param round    how far from the edge of a cube it starts to be rounded, in pixels
+ * @param segments faces from each side of a rounded edge to its middle
  */
 public record ShapeSpec(
-    ShapeKind kind, int detail, int rings, float inner, boolean closed, boolean smooth, boolean inside, boolean twoSided, boolean mapped, float repeatX, float repeatY, float offsetX, float offsetY
+    ShapeKind kind, int detail, int rings, float inner, boolean closed, boolean smooth, boolean inside, boolean twoSided, boolean mapped, float repeatX, float repeatY, float offsetX, float offsetY, float round, int segments
 )
 {
     public static final int MIN_DETAIL = 3;
     public static final int MAX_DETAIL = 128;
+    public static final int MAX_SEGMENTS = 6;
+    /** Half of the cube. */
+    public static final float MAX_ROUND = 8F;
 
     private static final String PREFIX = "shape:";
-    private static final int FIELDS = 13;
+    private static final int FIELDS = 15;
     /** How finely the picture and the hole are placed: what changes less is the same shape. */
     private static final float STEP = 10000F;
 
@@ -48,7 +53,7 @@ public record ShapeSpec(
             return new ShapeSpec(
                 ShapeKind.fromId(fields[0]), Integer.parseInt(fields[1]), Integer.parseInt(fields[2]), Float.parseFloat(fields[3]),
                 fields[4].equals("1"), fields[5].equals("1"), fields[6].equals("1"), fields[7].equals("1"), fields[8].equals("1"),
-                Float.parseFloat(fields[9]), Float.parseFloat(fields[10]), Float.parseFloat(fields[11]), Float.parseFloat(fields[12])
+                Float.parseFloat(fields[9]), Float.parseFloat(fields[10]), Float.parseFloat(fields[11]), Float.parseFloat(fields[12]), Float.parseFloat(fields[13]), Integer.parseInt(fields[14])
             );
         }
         catch (NumberFormatException exception)
@@ -97,13 +102,16 @@ public record ShapeSpec(
         repeatY = mapped ? Math.copySign(1F, repeatY) : round(repeatY);
         offsetX = mapped ? 0F : wrap(offsetX);
         offsetY = mapped ? 0F : wrap(offsetY);
+        round = kind == ShapeKind.CUBE ? round(Math.max(0F, Math.min(MAX_ROUND, round))) : 0F;
+        segments = round > 0F ? Math.max(1, Math.min(MAX_SEGMENTS, segments)) : 0;
     }
 
     public String id()
     {
         return PREFIX + String.join(
             "/", this.kind.id, String.valueOf(this.detail), String.valueOf(this.rings), number(this.inner), flag(this.closed), flag(this.smooth), flag(this.inside), flag(this.twoSided), flag(this.mapped),
-            number(this.repeatX), number(this.repeatY), number(this.offsetX), number(this.offsetY)
+            number(this.repeatX), number(this.repeatY), number(this.offsetX), number(this.offsetY),
+            number(this.round), String.valueOf(this.segments)
         );
     }
 }

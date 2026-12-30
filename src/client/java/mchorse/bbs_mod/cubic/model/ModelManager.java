@@ -21,6 +21,7 @@ import mchorse.bbs_mod.forms.FormCategories;
 import mchorse.bbs_mod.forms.FormFavorites;
 import mchorse.bbs_mod.forms.categories.UserFormCategory;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.shape.ShapeSpec;
 import mchorse.bbs_mod.math.molang.MolangParser;
 import mchorse.bbs_mod.models.ModelConfigInheritance;
@@ -63,6 +64,7 @@ public class ModelManager implements IWatchDogListener
     public final MolangParser parser;
 
     private final ShapeModels shapes = new ShapeModels(this::createParser);
+    private final RoundedModels rounded = new RoundedModels(this::readModel, ModelLoader::isRecordingVideo);
     private final Set<String> failedModels = ConcurrentHashMap.newKeySet();
     private final AtomicInteger reloadEpoch = new AtomicInteger();
     /** How many times the files of each model changed, to tell when one changed while it was read. */
@@ -151,10 +153,11 @@ public class ModelManager implements IWatchDogListener
         return new ArrayList<>(keys);
     }
 
-    /** Lets go of the shapes that nothing draws any more. */
+    /** Lets go of the models that are made here and nothing draws any more. */
     public void tick()
     {
         this.shapes.tick();
+        this.rounded.tick();
     }
 
     /**
@@ -173,6 +176,14 @@ public class ModelManager implements IWatchDogListener
     public boolean isLoadedOrFailed(String id)
     {
         return id != null && (this.models.containsKey(id) || this.failedModels.contains(id));
+    }
+
+    /** The model a form is drawn with: the one it says, with its edges as the form has them. */
+    public ModelInstance getModel(ModelForm form)
+    {
+        ModelInstance model = this.getModel(form.model.get());
+
+        return model == null || !form.hasModelFiles() ? model : this.rounded.get(model, form.roundSize.get(), form.roundSegments.get());
     }
 
     public ModelInstance getModel(String id)
@@ -533,6 +544,7 @@ public class ModelManager implements IWatchDogListener
 
         this.models.clear();
         this.shapes.clear();
+        this.rounded.clear();
         this.failedModels.clear();
         this.dependencies.clear();
         this.mixamo.clear();

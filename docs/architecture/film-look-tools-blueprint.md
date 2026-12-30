@@ -1,6 +1,6 @@
 # Film look tools — blueprint (LK1 to LK8)
 
-> **Status:** approved on 2026-12-30. LK1 to LK6 are done. One depth of field, a review of the effects clip, spring, basic shapes, 3D text, wind, rounded edges and maybe 360° video. The ideas come from Mine-imator Community Build; nothing is copied from it. Particle magnets are left out: a modifier covers them.
+> **Status:** approved on 2026-12-30. LK1 to LK7 are done. One depth of field, a review of the effects clip, spring, basic shapes, 3D text, wind, rounded edges and maybe 360° video. The ideas come from Mine-imator Community Build; nothing is copied from it. Particle magnets are left out: a modifier covers them.
 
 ## 1. Findings
 
@@ -76,8 +76,8 @@ A modifier that sways the form without bones: strength, direction, speed, gusts,
 
 Only for the cubes of cubic models and for the cube of LK4. Size and segments, saved in the form, without keyframes.
 
-- **LK7a:** the renderers take triangles and a normal per vertex. Nothing changes on the screen, checked with pictures.
-- **LK7b:** the rounded cube, kept once for each size. The faces that a bend cuts stay sharp, and the texture does not stretch.
+- **LK7a:** the renderers take a normal per vertex. Triangles were not needed: a rounded cube is made of faces of 4 corners. Nothing changes on the screen, checked with pictures.
+- **LK7b:** the rounded cube, kept once for each size. The faces that a bend cuts stay sharp, and the texture does not stretch. See [how-to-rounded-edges.md](how-to-rounded-edges.md).
 
 ### LK8 — 360° video (only if the test goes well)
 

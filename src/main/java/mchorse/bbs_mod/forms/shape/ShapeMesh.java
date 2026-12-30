@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.shape;
 
 import mchorse.bbs_mod.cubic.data.model.ModelData;
+import mchorse.bbs_mod.cubic.round.CubeRounding;
 
 import org.joml.Vector2f;
 import org.joml.Vector3d;
@@ -26,6 +27,8 @@ public final class ShapeMesh
 
     private final ShapeSpec spec;
     private final boolean inside;
+    /** How the edges of a cube are rounded, or {@code null}. */
+    private final CubeRounding rounding;
     /** The corners of the part of the texture it shows. */
     private double u1;
     private double v1;
@@ -45,17 +48,24 @@ public final class ShapeMesh
         return new Vector3d(around.x * RADIUS, around.y * RADIUS, height);
     }
 
+    private static Vector3d getFront(Vertex a, Vertex b, Vertex c)
+    {
+        return new Vector3d(b.place).sub(a.place).cross(new Vector3d(c.place).sub(a.place));
+    }
+
     /** @param inside whether what is added is seen from inside */
     public ShapeMesh(boolean inside)
     {
         this.spec = null;
         this.inside = inside;
+        this.rounding = null;
     }
 
     public ShapeMesh(ShapeSpec spec)
     {
         this.spec = spec;
         this.inside = spec.inside();
+        this.rounding = CubeRounding.of(new Vector3f((float) -RADIUS), new Vector3f((float) RADIUS), spec.round(), spec.segments(), new boolean[6]);
         this.mirrorX = Math.copySign(1D, spec.repeatX());
         this.mirrorY = Math.copySign(1D, spec.repeatY());
         this.u1 = spec.offsetX();
@@ -115,8 +125,38 @@ public final class ShapeMesh
         Vertex c = new Vertex(new Vector3d(center).add(x).sub(y), normal, this.u2, this.v2);
         Vertex d = new Vertex(new Vector3d(center).sub(x).sub(y), normal, this.u1, this.v2);
 
+        if (this.rounding != null)
+        {
+            this.addRounded(a, b, d, normal);
+
+            return;
+        }
+
         this.add(a, b, c);
         this.add(a, c, d);
+    }
+
+    private void addRounded(Vertex a, Vertex b, Vertex d, Vector3d normal)
+    {
+        int axis = normal.maxComponent();
+
+        for (CubeRounding.Point[] face : this.rounding.face(a.place.get(new Vector3f()), b.place.get(new Vector3f()), d.place.get(new Vector3f()), normal.get(axis) < 0D ? axis : axis + 3))
+        {
+            Vertex[] corners = new Vertex[face.length];
+
+            for (int i = 0; i < corners.length; i++)
+            {
+                CubeRounding.Point point = face[i];
+
+                corners[i] = new Vertex(
+                    new Vector3d(point.position()), new Vector3d(point.normal()), this.u1 + (this.u2 - this.u1) * point.along(), this.v1 + (this.v2 - this.v1) * point.across()
+                );
+            }
+
+            /* The smallest corners also count: without them there would be holes */
+            this.put(corners[0], corners[1], corners[2], getFront(corners[0], corners[1], corners[2]));
+            this.put(corners[0], corners[2], corners[3], getFront(corners[0], corners[2], corners[3]));
+        }
     }
 
     /** @param cone whether its sides meet at the top */
@@ -259,7 +299,7 @@ public final class ShapeMesh
     /** The normals say which side is the front, so the order of the points does not matter. */
     public void add(Vertex a, Vertex b, Vertex c)
     {
-        Vector3d front = new Vector3d(b.place).sub(a.place).cross(new Vector3d(c.place).sub(a.place));
+        Vector3d front = getFront(a, b, c);
 
         /* The tip of a sphere has triangles without a size */
         if (front.lengthSquared() < 0.000001D)
@@ -267,6 +307,11 @@ public final class ShapeMesh
             return;
         }
 
+        this.put(a, b, c, front);
+    }
+
+    private void put(Vertex a, Vertex b, Vertex c, Vector3d front)
+    {
         /* The axes of the models of this mod are mirrored, which turns the order around */
         boolean ordered = front.dot(new Vector3d(a.normal).add(b.normal).add(c.normal)) < 0D != this.inside;
 
