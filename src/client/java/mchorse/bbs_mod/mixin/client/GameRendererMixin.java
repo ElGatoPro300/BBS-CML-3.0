@@ -24,6 +24,8 @@ import mchorse.bbs_mod.ui.film.views.PanoramaCapture;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.GlobalSettings;
+import net.minecraft.client.option.TextureFilteringMode;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.RenderTickCounter;
@@ -75,6 +77,9 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
     private final SecondarySceneRenderer bbs$secondaryViews = new SecondarySceneRenderer();
 
     @Shadow @Final @Mutable private Camera camera;
+
+    @Shadow @Final private GlobalSettings globalSettings;
+
     @Unique private Matrix4f bbs$secondaryProjection;
 
     @Override
@@ -86,13 +91,34 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
         try
         {
             GameRenderer renderer = (GameRenderer) (Object) this;
+
+            this.bbs$placeGlobals(secondary);
             renderer.renderWorld(MinecraftClient.getInstance().getRenderTickCounter());
         }
         finally
         {
             this.camera = primary;
             this.bbs$secondaryProjection = null;
+            this.bbs$placeGlobals(primary);
         }
+    }
+
+    /** The terrain of the game is placed from the camera in here, and the game only writes the main one, once a frame. */
+    @Unique
+    private void bbs$placeGlobals(Camera camera)
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        this.globalSettings.set(
+            client.getWindow().getFramebufferWidth(),
+            client.getWindow().getFramebufferHeight(),
+            client.options.getGlintStrength().getValue(),
+            client.world == null ? 0L : client.world.getTime(),
+            client.getRenderTickCounter(),
+            client.options.getMenuBackgroundBlurrinessValue(),
+            camera,
+            client.options.getTextureFiltering().getValue() == TextureFilteringMode.RGSS
+        );
     }
 
     @Inject(method = "renderWorld", at = @At("HEAD"), order = 900)
