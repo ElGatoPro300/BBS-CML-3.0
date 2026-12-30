@@ -40,6 +40,12 @@ public final class StyledTextArt implements ITextArt
     @Override
     public void draw(float dx, float dy, int argb, Matrix4f matrix, VertexConsumerProvider provider, int light)
     {
+        this.draw(dx, dy, argb, 1F, matrix, provider, light);
+    }
+
+    /** @param brightness of every letter, also of the ones with their own color, as the shadow of the game does */
+    public void draw(float dx, float dy, int argb, float brightness, Matrix4f matrix, VertexConsumerProvider provider, int light)
+    {
         if ((argb >>> 24) < 4)
         {
             return;
@@ -47,12 +53,12 @@ public final class StyledTextArt implements ITextArt
 
         for (TextGlyph glyph : this.layout.getGlyphs())
         {
-            this.drawGlyph(glyph, dx, dy, argb, matrix, provider, light);
+            this.drawGlyph(glyph, dx, dy, colorOf(glyph.letter().style(), argb, brightness), matrix, provider, light);
         }
 
         for (TextGlyph glyph : this.layout.getGlyphs())
         {
-            this.drawBars(glyph, dx, dy, argb, matrix, provider, light);
+            this.drawBars(glyph, dx, dy, colorOf(glyph.letter().style(), argb, brightness), matrix, provider, light);
         }
     }
 
@@ -61,7 +67,7 @@ public final class StyledTextArt implements ITextArt
         return new Matrix4f(matrix).translate(this.x + glyph.x() + dx, this.y + glyph.y() + dy, 0F).scale(glyph.scale(), glyph.scale(), 1F);
     }
 
-    private void drawGlyph(TextGlyph glyph, float dx, float dy, int argb, Matrix4f matrix, VertexConsumerProvider provider, int light)
+    private void drawGlyph(TextGlyph glyph, float dx, float dy, int color, Matrix4f matrix, VertexConsumerProvider provider, int light)
     {
         if (glyph.letter().isSpace())
         {
@@ -86,7 +92,6 @@ public final class StyledTextArt implements ITextArt
 
         VertexConsumer consumer = provider.getBuffer(renderer.getLayer(TextRenderer.TextLayerType.NORMAL));
         Matrix4f placed = this.place(glyph, dx, dy, matrix);
-        int color = colorOf(style, argb);
 
         for (int i = 0; i < (style.bold() ? 2 : 1); i++)
         {
@@ -94,7 +99,7 @@ public final class StyledTextArt implements ITextArt
         }
     }
 
-    private void drawBars(TextGlyph glyph, float dx, float dy, int argb, Matrix4f matrix, VertexConsumerProvider provider, int light)
+    private void drawBars(TextGlyph glyph, float dx, float dy, int color, Matrix4f matrix, VertexConsumerProvider provider, int light)
     {
         TextCharStyle style = glyph.letter().style();
 
@@ -114,7 +119,6 @@ public final class StyledTextArt implements ITextArt
         VertexConsumer consumer = provider.getBuffer(renderer.getLayer(TextRenderer.TextLayerType.NORMAL));
         Matrix4f placed = this.place(glyph, dx, dy, matrix);
         float width = glyph.advance() / glyph.scale() + style.tracking();
-        int color = colorOf(style, argb);
 
         if (style.strikethrough())
         {
@@ -132,9 +136,11 @@ public final class StyledTextArt implements ITextArt
         renderer.drawRectangle(new GlyphRenderer.Rectangle(0F, y + 1F, width, y, 0.01F, red(color), green(color), blue(color), alpha(color)), matrix, consumer, light);
     }
 
-    private static int colorOf(TextCharStyle style, int argb)
+    private static int colorOf(TextCharStyle style, int argb, float brightness)
     {
-        return style.color() == TextCharStyle.NO_COLOR ? argb : argb & 0xFF000000 | style.color() & 0xFFFFFF;
+        int rgb = style.color() == TextCharStyle.NO_COLOR ? argb : style.color();
+
+        return argb & 0xFF000000 | (int) ((rgb >> 16 & 0xFF) * brightness) << 16 | (int) ((rgb >> 8 & 0xFF) * brightness) << 8 | (int) ((rgb & 0xFF) * brightness);
     }
 
     private static float alpha(int color)

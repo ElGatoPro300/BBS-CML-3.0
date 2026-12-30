@@ -40,6 +40,7 @@ import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.clips.UIClip;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIKeyframeFactory;
+import mchorse.bbs_mod.ui.text.TextStyleTracks;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
@@ -210,6 +211,7 @@ final class ClientSettingsBootstrap
         HotbarTracks.register(trackPresentations);
         BossBarTracks.register(trackPresentations);
         SubtitleTracks.register(trackPresentations);
+        TextStyleTracks.register(trackPresentations);
         BBSMod.events.post(new RegisterTrackPresentationEvent(trackPresentations));
         AddonLoader.validatePresentations(trackPresentations);
     }

@@ -1,10 +1,13 @@
 package mchorse.bbs_mod.forms.forms;
 
+import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
 import mchorse.bbs_mod.settings.values.core.ValueColor;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
+import mchorse.bbs_mod.text.style.TextStyleFields;
+import mchorse.bbs_mod.text.style.TextStyleValues;
 import mchorse.bbs_mod.utils.colors.Color;
 
 public class LabelForm extends Form
@@ -33,6 +36,8 @@ public class LabelForm extends Form
     public final ValueColor background = new ValueColor("background", new Color(0, 0, 0, 0));
     public final ValueFloat offset = new ValueFloat("offset", 3F);
 
+    public final TextStyleValues style = new TextStyleValues(TextStyleFields.LABEL);
+
     public LabelForm()
     {
         super();
@@ -53,6 +58,11 @@ public class LabelForm extends Form
         this.add(this.outlineColor);
         this.add(this.background);
         this.add(this.offset);
+
+        for (BaseKeyframeFactoryValue<?> value : this.style.getValues())
+        {
+            this.add(value);
+        }
     }
 
     @Override

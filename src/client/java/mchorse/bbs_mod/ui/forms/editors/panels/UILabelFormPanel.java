@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.ui.forms.editors.panels;
 
 import mchorse.bbs_mod.forms.forms.LabelForm;
+import mchorse.bbs_mod.text.style.TextStyleField;
+import mchorse.bbs_mod.text.style.TextStyleFields;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -9,14 +11,17 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
-import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
+import mchorse.bbs_mod.ui.framework.elements.input.text.UITextarea;
+import mchorse.bbs_mod.ui.framework.elements.input.text.utils.TextLine;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIFontOverlayPanel;
+import mchorse.bbs_mod.ui.text.UITextStyle;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.colors.Color;
 
 public class UILabelFormPanel extends UIFormPanel<LabelForm>
 {
-    public UITextbox text;
+    public UITextarea<TextLine> text;
+    public UITextStyle style;
     public UIButton font;
     public UIToggle billboard;
     public UIToggle nametag;
@@ -46,7 +51,8 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
     {
         super(editor);
 
-        this.text = new UITextbox(10000, (t) -> this.form.text.set(t));
+        this.text = new UITextarea<TextLine>((t) -> this.form.text.set(t)).background();
+        this.text.wrap().h(80);
         this.font = new UIButton(UIKeys.FONT_DEFAULT, (b) ->
         {
             UIFontOverlayPanel.open(this.getContext(), this.form.font.get(), (selected) ->
@@ -99,8 +105,29 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
         UIElement backgroundContent = UI.column(5, 0, this.background, this.offset);
         this.backgroundSection = new UISection(UIKeys.FORMS_EDITORS_LABEL_BACKGROUND, backgroundContent);
 
+        this.style = new UITextStyle(TextStyleFields.LABEL, new UITextStyle.Access()
+        {
+            @Override
+            public <T> T read(TextStyleField<T> field)
+            {
+                return UILabelFormPanel.this.form.style.get(field).get();
+            }
+
+            @Override
+            public <T> void write(TextStyleField<T> field, T value)
+            {
+                UILabelFormPanel.this.form.style.get(field).set(value);
+            }
+        });
+
+        this.options.add(this.labelSection);
+
+        for (UISection section : this.style.getSections())
+        {
+            this.options.add(section.marginTop(4));
+        }
+
         this.options.add(
-            this.labelSection,
             this.anchorSection.marginTop(4),
             this.shadowSection.marginTop(4),
             this.outlineSection.marginTop(4),
@@ -132,6 +159,7 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
 
         this.background.setColor(form.background.get().getARGBColor());
         this.offset.setValue(form.offset.get());
+        this.style.fill();
     }
 
     @Override

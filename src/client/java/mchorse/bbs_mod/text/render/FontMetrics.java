@@ -19,6 +19,6 @@ public final class FontMetrics implements ITextMetrics
     @Override
     public float kerning(String font, int left, int right)
     {
-        return 0F;
+        return BBSModClient.getFonts().getKerning(font, left, right);
     }
 }

@@ -3665,6 +3665,7 @@ public class UIKeys
     public static final IKey UI_CREATOR_ADD_ELEMENT = L10n.lang("bbs.ui.creator.add_element");
     public static final KeyCollection BOSS_BAR = new KeyCollection("bbs.ui.boss_bar.^");
     public static final KeyCollection EFFECT_PROPERTIES = new KeyCollection("bbs.ui.camera.panels.effects.^");
+    public static final KeyCollection TEXT_STYLE = new KeyCollection("bbs.ui.text_style.^");
     public static final KeyCollection SUBTITLE = new KeyCollection("bbs.ui.camera.panels.subtitle.^");
 
     public static final KeyCollection HOTBAR = new KeyCollection("bbs.ui.hotbar.^");

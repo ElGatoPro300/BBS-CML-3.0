@@ -7,6 +7,7 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.text.RtlAwtTextRenderer;
 import mchorse.bbs_mod.text.RtlFontManager;
 import mchorse.bbs_mod.text.RtlTextEngine;
+import mchorse.bbs_mod.text.render.StyledTextArt;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.UIScreenScale;
 import mchorse.bbs_mod.ui.utils.Area;
@@ -21,6 +22,7 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
@@ -596,6 +598,17 @@ public class Batcher2D
         }
 
         this.context.drawText(target.getRenderer(), label, (int) x, (int) y, color, shadow);
+        this.context.draw();
+
+        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+    }
+
+    /** Draws letters that were placed one by one. */
+    public void text(StyledTextArt art, float x, float y, int color, float brightness)
+    {
+        Matrix4f matrix = this.context.getMatrices().peek().getPositionMatrix();
+
+        art.draw(x, y, this.applyOpacity(color), brightness, matrix, this.context.getVertexConsumers(), LightmapTextureManager.MAX_LIGHT_COORDINATE);
         this.context.draw();
 
         RenderSystem.depthFunc(GL11.GL_ALWAYS);

@@ -31,8 +31,14 @@ import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
+import mchorse.bbs_mod.text.render.FontMetrics;
 import mchorse.bbs_mod.text.render.ITextArt;
 import mchorse.bbs_mod.text.render.PlainTextArt;
+import mchorse.bbs_mod.text.render.StyledTextArt;
+import mchorse.bbs_mod.text.style.StyledText;
+import mchorse.bbs_mod.text.style.TextLayout;
+import mchorse.bbs_mod.text.style.TextStyle;
+import mchorse.bbs_mod.text.style.TextStyleFields;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -74,6 +80,8 @@ import java.util.Set;
 public class LabelFormRenderer extends FormRenderer<LabelForm>
 {
     private static final int LINE_HEIGHT = 12;
+    /** A label is not wrapped with less than this. */
+    private static final int LEAST_WIDTH = 10;
     private static final float NAMETAG_OFFSET_Y = -0.5F;
     private static final float NAMETAG_ALPHA = 0.125F;
     /** How far behind the letters the rest is, in pixels of the font. */
@@ -85,6 +93,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
     private static final float BACKGROUND_DEPTH = -0.2F;
 
     private final LabelOutlinePass outlinePass = new LabelOutlinePass();
+    private final FontMetrics metrics = new FontMetrics();
     private Set<FlatShellRoutes.Key> routed = Set.of();
     private FlatShellRoutes.Key onlyShell;
     /** Around what was drawn last, in the space of the root of the form. */
@@ -296,10 +305,11 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
     private double faceDistanceSq(MatrixStack kept)
     {
         TextRenderer renderer = BBSModClient.getFonts().getTextRenderer(this.form.font.get());
-        int w = renderer.getWidth(StringUtils.processColoredText(this.form.text.get())) - 1;
-        int h = renderer.fontHeight - 2;
-        float x = -w * this.form.anchorX.get();
-        float y = -h * this.form.anchorY.get();
+        Layout styled = this.form.style.sample().isPlain() ? null : this.layOut(renderer);
+        int w = styled == null ? renderer.getWidth(StringUtils.processColoredText(this.form.text.get())) - 1 : styled.w();
+        int h = styled == null ? renderer.fontHeight - 2 : styled.h();
+        float x = styled == null ? -w * this.form.anchorX.get() : styled.x();
+        float y = styled == null ? -h * this.form.anchorY.get() : styled.y();
         Vector3f middle = new Vector3f((x + w * 0.5F) * LabelGlowPass.SCALE, -(y + h * 0.5F) * LabelGlowPass.SCALE, 0F);
         Matrix4f eye = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(SoftFlatDraw.seen(kept, middle));
         Vector3f p1 = eye.transformPosition(new Vector3f(x * LabelGlowPass.SCALE, -y * LabelGlowPass.SCALE, 0F));
@@ -439,6 +449,14 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
     private Layout layOut(TextRenderer renderer)
     {
+        TextStyle style = this.form.style.sample();
+        String text = this.form.text.get();
+
+        if (!style.isPlain() || (this.form.max.get() <= LEAST_WIDTH && text.indexOf('\n') >= 0))
+        {
+            return this.layOutStyled(style, text);
+        }
+
         List<String> rawLines = this.resolveLines(renderer, StringUtils.processColoredText(this.form.text.get()));
         int w = 0;
 
@@ -454,6 +472,25 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         this.drawn = TextColorPass.bounds(LabelGlowPass.SCALE, x, y, w, h);
 
         return new Layout(new PlainTextArt(renderer, this.buildLayoutLines(renderer, rawLines, rawLines.size() > 1, w, x, y)), x, y, w, h);
+    }
+
+    private Layout layOutStyled(TextStyle style, String text)
+    {
+        int max = this.form.max.get();
+        float align = this.form.anchorLines.get() ? this.form.anchorX.get() : 0F;
+        TextLayout layout = StyledText.layout(StyledText.letters(text, this.form.font.get(), style), style, max <= LEAST_WIDTH ? 0F : max, style.get(TextStyleFields.LEADING), align, this.metrics);
+        /* The advance of the last letter has a pixel of space after it */
+        float w = Math.max(0F, layout.getWidth() - style.get(TextStyleFields.SIZE));
+        float x = -w * this.form.anchorX.get();
+        float y = -layout.getHeight() * this.form.anchorY.get();
+        int left = (int) Math.floor(x);
+        int top = (int) Math.floor(y);
+        int width = (int) Math.ceil(x + w) - left;
+        int height = (int) Math.ceil(y + layout.getHeight()) - top;
+
+        this.drawn = TextColorPass.bounds(LabelGlowPass.SCALE, left, top, width, height);
+
+        return new Layout(new StyledTextArt(layout, x, y), left, top, width, height);
     }
 
     /** The label waits in a queue: what is stuck to it can ask where its letters and its background are. */
@@ -507,7 +544,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
     {
         int max = this.form.max.get();
 
-        if (max <= 10)
+        if (max <= LEAST_WIDTH)
         {
             return Collections.singletonList(content);
         }

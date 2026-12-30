@@ -40,6 +40,8 @@ public final class UISubtitleRenderer
     private static final float RASTER_SCALE = 2F;
     private static final float MAX_SMOOTH_RASTER_SCALE = 8F;
     private static final float MAX_BLUR = 32F;
+    /** As the game draws the shadow of a text. */
+    private static final float TEXT_SHADOW_BRIGHTNESS = 0.25F;
 
     private static Framebuffer surface()
     {
@@ -103,7 +105,8 @@ public final class UISubtitleRenderer
         try (HudRenderScope scope = new HudRenderScope())
         {
             FontRenderer font = BBSModClient.getFonts().getFontRenderer(subtitle.font);
-            boolean smooth = BBSModClient.getFonts().isSmoothFont(subtitle.font);
+            /* Letters with a style are not on whole pixels */
+            boolean smooth = !subtitle.style.isPlain() || BBSModClient.getFonts().isSmoothFont(subtitle.font);
             SubtitleTextLayout measured = SubtitleTextLayout.measure(subtitle, font);
             boolean legacy = subtitle.clip.legacyLayout.get();
             /* Rasterize intrinsic content independently of animated display size. */
@@ -189,6 +192,17 @@ public final class UISubtitleRenderer
         }
         float textX = x + (!subtitle.imageRight && measured.imageHeight() > 0F ? measured.imageWidth() + 6F : 0F);
         float textY = y + (measured.height() - measured.textHeight()) / 2F;
+
+        if (measured.art() != null && Colors.getA(subtitle.color) > 3F / 255F)
+        {
+            if (subtitle.textShadow)
+            {
+                batcher.text(measured.art(), textX + 1F, textY + 1F, subtitle.color, TEXT_SHADOW_BRIGHTNESS);
+            }
+
+            batcher.text(measured.art(), textX, textY, subtitle.color, 1F);
+        }
+
         for (String line : measured.lines())
         {
             /* Vanilla text rendering substitutes opaque alpha for values below four. */

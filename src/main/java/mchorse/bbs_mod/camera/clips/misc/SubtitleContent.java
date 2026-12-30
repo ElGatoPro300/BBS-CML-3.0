@@ -2,16 +2,24 @@ package mchorse.bbs_mod.camera.clips.misc;
 
 import mchorse.bbs_mod.camera.clips.hud.HudContent;
 import mchorse.bbs_mod.camera.clips.hud.HudProperty;
+import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
 import mchorse.bbs_mod.settings.values.core.ValueColor;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
+import mchorse.bbs_mod.text.style.TextStyle;
+import mchorse.bbs_mod.text.style.TextStyleField;
+import mchorse.bbs_mod.text.style.TextStyleFields;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Authored subtitle content, independent of placement and client font measurement. */
 public final class SubtitleContent extends HudContent
@@ -31,9 +39,25 @@ public final class SubtitleContent extends HudContent
     public final HudProperty<Boolean> imageRight = flag("image_right", true);
     public final HudProperty<Double> imageScale = number("image_scale", 1D, 0D, 100D);
 
+    /** The style of the text, each property with the ID of its field. */
+    public final Map<TextStyleField<?>, HudProperty<?>> style = new LinkedHashMap<>();
+    private final List<HudProperty<?>> properties;
+
     public SubtitleContent(String id)
     {
         super(id);
+
+        for (TextStyleField<?> field : TextStyleFields.SUBTITLE)
+        {
+            this.style.put(field, styled(field));
+        }
+
+        List<HudProperty<?>> properties = new ArrayList<>(List.of(this.text, this.font, this.size, this.color, this.textShadow, this.background, this.padding,
+            this.lineHeight, this.maxWidth, this.alignment, this.shadow, this.opaque, this.imageRight, this.imageScale));
+
+        properties.addAll(this.style.values());
+        this.properties = Collections.unmodifiableList(properties);
+
         for (HudProperty<?> property : this.properties())
         {
             this.add(property);
@@ -45,6 +69,19 @@ public final class SubtitleContent extends HudContent
         return new HudProperty<>(id, new ValueDouble("value", value, min, max), KeyframeFactories.DOUBLE, false);
     }
 
+    private static <T> HudProperty<T> styled(TextStyleField<T> field)
+    {
+        BaseKeyframeFactoryValue<T> value = field.createValue("value");
+
+        return new HudProperty<>(field.id, value, value.getFactory(), field.isDiscrete());
+    }
+
+    @SuppressWarnings("unchecked")
+    public <T> HudProperty<T> getStyle(TextStyleField<T> field)
+    {
+        return (HudProperty<T>) this.style.get(field);
+    }
+
     private static HudProperty<Boolean> flag(String id, boolean value)
     {
         return new HudProperty<>(id, new ValueBoolean("value", value), KeyframeFactories.BOOLEAN, true);
@@ -53,8 +90,7 @@ public final class SubtitleContent extends HudContent
     @Override
     public List<HudProperty<?>> properties()
     {
-        return List.of(this.text, this.font, this.size, this.color, this.textShadow, this.background, this.padding,
-            this.lineHeight, this.maxWidth, this.alignment, this.shadow, this.opaque, this.imageRight, this.imageScale);
+        return this.properties;
     }
 
     public void sample(Subtitle target, float tick, boolean animated)
@@ -83,6 +119,8 @@ public final class SubtitleContent extends HudContent
         target.shadow = (float) bounded(this.shadow.sample(tick, animated, clip, context), 0D, 32D);
         target.shadowOpaque = this.opaque.sample(tick, animated, clip, context);
         target.imageRight = this.imageRight.sample(tick, animated, clip, context);
+        target.style = new TextStyle();
+        this.style.forEach((field, property) -> target.style.set(field, property.sample(tick, animated, clip, context)));
         target.imageScale = (float) bounded(this.imageScale.sample(tick, animated, clip, context), 0D, 100D);
     }
 
