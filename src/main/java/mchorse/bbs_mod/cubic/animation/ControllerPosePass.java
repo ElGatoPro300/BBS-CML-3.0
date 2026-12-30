@@ -8,6 +8,8 @@ import mchorse.bbs_mod.cubic.animation.controller.ControllerLayerMixer;
 import mchorse.bbs_mod.cubic.animation.controller.ControllerPoseEvaluator;
 import mchorse.bbs_mod.cubic.animation.controller.ControllerProfile;
 import mchorse.bbs_mod.cubic.animation.controller.ControllerRuntime;
+import mchorse.bbs_mod.cubic.animation.controller.ControllerScript;
+import mchorse.bbs_mod.cubic.animation.controller.ControllerView;
 import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.cubic.data.animation.AnimationPart;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -15,8 +17,10 @@ import mchorse.bbs_mod.forms.entities.PlayerControllerQueries;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** Adapter pass for Bedrock's additive transform layers. Keeps the normal BBS pose as its base. */
 public final class ControllerPosePass
@@ -24,6 +28,7 @@ public final class ControllerPosePass
     public final ControllerRuntime runtime;
     private final ControllerProfile profile;
     private final PlayerControllerQueries queries;
+    private final ControllerView view;
     private final Map<String, RigBone> bones = new LinkedHashMap<>();
     private final Map<String, Transform> initial = new LinkedHashMap<>();
     private final Map<String, Transform> output = new LinkedHashMap<>();
@@ -34,14 +39,15 @@ public final class ControllerPosePass
 
     public ControllerPosePass(ControllerProfile profile)
     {
-        this(profile, false);
+        this(profile, ControllerView.WORLD);
     }
 
-    public ControllerPosePass(ControllerProfile profile, boolean ui)
+    public ControllerPosePass(ControllerProfile profile, ControllerView view)
     {
         this.profile = profile;
         this.runtime = new ControllerRuntime(profile);
-        this.queries = new PlayerControllerQueries(profile.settings, ui);
+        this.queries = new PlayerControllerQueries(profile.settings, view);
+        this.view = view;
         this.runtime.context.queries(this.queries);
     }
 
@@ -50,7 +56,7 @@ public final class ControllerPosePass
         this.queries.attached(slot);
         this.runtime.context.set("c.owning_entity", owner);
         this.runtime.context.set("c.item_slot", slot);
-        this.runtime.context.set("c.is_first_person", 0D);
+        this.runtime.context.set("c.is_first_person", this.view == ControllerView.FIRST_PERSON ? 1D : 0D);
     }
 
     public void tick(IEntity entity, IModel model)
@@ -67,6 +73,7 @@ public final class ControllerPosePass
         this.queries.bind(entity, model, 0F);
         this.queries.pose(this.tickPose);
         this.queries.tick(this.runtime.context);
+        this.queries.holdItems(this.profile.heldItems, this.runtime.context);
         this.runtime.tick();
     }
 
@@ -137,6 +144,25 @@ public final class ControllerPosePass
             this.queries.pose(this.tickPose);
             for (Map.Entry<String, RigBone> entry : this.bones.entrySet()) entry.getValue().getBoneTransform().copy(this.output.get(entry.getKey()));
         }
+    }
+
+    /** The bones of the profile that are seen from the eyes at this moment. */
+    public Set<String> firstPersonBones(IEntity entity, IModel model, float partial)
+    {
+        Set<String> bones = new LinkedHashSet<>();
+
+        try (Scope scope = this.scope(entity, model, partial))
+        {
+            for (Map.Entry<String, ControllerScript> entry : this.profile.firstPerson.entrySet())
+            {
+                if (ControllerContext.truth(entry.getValue().evaluate(this.runtime.context)))
+                {
+                    bones.add(entry.getKey());
+                }
+            }
+        }
+
+        return bones;
     }
 
     private Map<String, float[]> evaluate(IModelInstance instance, IEntity entity, float partial)

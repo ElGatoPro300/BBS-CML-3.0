@@ -46,9 +46,11 @@ public final class ReplayActionTrackLayout
             new Track("action_spyglass", 0xcd994d), new Track("action_toot_horn", 0xd88340),
             new Track("action_brush", 0xf2ce93), new Track("action_bundle", 0xbda06b), new Track("player_use_ticks", 0xbca76b))),
         new Family("states", 0xb58be5, List.of(
-            new Track("action_riding", 0x9b8be0), new Track("action_sleeping", 0x8795ef),
+            new Track("action_riding", 0x9b8be0), new Track("bbs:ridden", 0xb29cf0),
+            new Track("bbs:mount", 0x8976d6), new Track("action_sleeping", 0x8795ef),
             new Track("player_sleep_yaw", 0xacb6ff, "action_sleeping"), new Track("damage", 0xd787d5),
-            new Track("action_dying", 0x9d64b5), new Track("player_death_ticks", 0xc195d3, "action_dying"))),
+            new Track("bbs:invulnerable", 0xe5a2e3), new Track("action_dying", 0x9d64b5),
+            new Track("player_death_ticks", 0xc195d3, "action_dying"))),
         new Family("hands", 0xe5d357, List.of(
             new Track("action_left_handed", 0xd3c14f), new Track("action_using_offhand", 0xf0dc70),
             new Track("action_swinging_offhand", 0xbca84b)))

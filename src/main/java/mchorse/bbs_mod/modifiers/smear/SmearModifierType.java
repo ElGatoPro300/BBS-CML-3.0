@@ -21,6 +21,8 @@ public class SmearModifierType extends MotionModifierType
     /** Every keyed row but the package one. */
     private static final List<String> DOPE_PARAMS = List.of(
         "amount", "max_length", "lead", "squash", "entry_time", "noise", "noise_scale_x", "noise_scale_y", "noise_scale_z", "dissolve", "dissolve_start", "block_size", "seed",
+        "dissolve_position_x", "dissolve_position_y", "dissolve_position_z", "dissolve_rotation_x", "dissolve_rotation_y", "dissolve_rotation_z",
+        "dissolve_scale_x", "dissolve_scale_y", "dissolve_scale_z", "dissolve_stagger_x", "dissolve_stagger_y", "dissolve_stagger_z",
         "copy_reach", "copy_max_separation", "copy_opacity", "copy_scale_x", "copy_scale_y", "copy_scale_z", "copy_dissolve", "copy_min_speed", "copy_speed_fade", "copy_min_turn", "copy_turn_fade",
         MotionTracks.WINDOW, "min_speed", "speed_fade", "min_turn", "turn_fade", "manual_x", "manual_y", "manual_z", "envelope"
     );
@@ -43,6 +45,7 @@ public class SmearModifierType extends MotionModifierType
         List<DopeParamGroup> groups = new ArrayList<>();
 
         groups.add(new DopeParamGroup("ragged", RAGGED));
+        groups.add(new DopeParamGroup("dissolve_pattern", SmearModifier.PATTERN_PARAMS));
         groups.add(new DopeParamGroup("copies", COPIES));
         groups.addAll(MotionTracks.GROUPS);
 

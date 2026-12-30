@@ -29,11 +29,11 @@ public final class ControllerRuntime
     private long blendCounter;
     private final Map<String, Float> previousWeights = new HashMap<>();
 
-    public record Fade(long id, double elapsed, float duration, boolean incoming, boolean shortest, boolean frozen)
+    public record Fade(long id, double elapsed, ControllerBlend blend, boolean incoming, boolean shortest, boolean frozen)
     {
         public float factor(float partialTick)
         {
-            return this.duration <= 0F ? 1F : (float) Math.max(0D, Math.min(1D, (this.elapsed + (this.frozen ? 0D : partialTick / 20D)) / this.duration));
+            return this.blend.factor(this.elapsed + (this.frozen ? 0D : partialTick / 20D));
         }
     }
     public record Sample(String animation, double time, double step, float weight, double stateTime, Clip clip, List<Fade> fades, String path, float previousWeight)
@@ -51,7 +51,7 @@ public final class ControllerRuntime
         String state;
         double elapsed;
         double blendElapsed;
-        float blendDuration;
+        ControllerBlend blend = ControllerBlend.NONE;
         long blendId;
         boolean shortest;
         List<Sample> previous = List.of();
@@ -89,6 +89,7 @@ public final class ControllerRuntime
         this.activeClips.clear();
         List<Sample> output = new ArrayList<>();
         this.layers(this.profile.roots, "root", 1F, 0D, output, new HashSet<>());
+        this.run(this.profile.settle);
         this.clocks.keySet().retainAll(this.activeClips);
         this.machines.entrySet().removeIf(entry -> !this.visited.contains(entry.getKey()));
         List<Sample> interpolated = new ArrayList<>(output.size());
@@ -190,6 +191,8 @@ public final class ControllerRuntime
                 this.events(clip, before, clock.time);
                 if (Float.isFinite(blend) && blend > 0F && (clip.loop() || clip.hold() || clock.time <= clip.duration()))
                 {
+                    this.context.animationTime = clock.time;
+                    this.run(clip.update());
                     output.add(new Sample(clip.name(), clock.time, clock.step, amount * blend, stateTime, clip, List.of(), key, amount * blend));
                 }
             }
@@ -228,11 +231,11 @@ public final class ControllerRuntime
             {
                 if (Math.abs(this.visibleWeight(sample, 1F)) < 0.000001F) continue;
                 List<Fade> frozen = new ArrayList<>();
-                for (Fade fade : sample.fades()) frozen.add(new Fade(fade.id(), fade.elapsed() + (fade.frozen() ? 0D : 0.05D), fade.duration(), fade.incoming(), fade.shortest(), true));
+                for (Fade fade : sample.fades()) frozen.add(new Fade(fade.id(), fade.elapsed() + (fade.frozen() ? 0D : 0.05D), fade.blend(), fade.incoming(), fade.shortest(), true));
                 previous.add(new Sample(sample.animation(), sample.time() + sample.step(), sample.step(), sample.weight(), sample.stateTime() + 0.05D, sample.clip(), List.copyOf(frozen), sample.path(), sample.weight()));
             }
             machine.previous = List.copyOf(previous);
-            machine.blendDuration = state.blend();
+            machine.blend = state.blend();
             machine.shortest = state.shortest();
             machine.blendId = this.blendCounter++;
             machine.blendElapsed = 0D;
@@ -246,17 +249,16 @@ public final class ControllerRuntime
         }
         List<Sample> output = new ArrayList<>();
         this.layers(state.layers(), identifier + "/" + machine.state, 1F, machine.elapsed, output, stack);
-        float factor = machine.blendDuration <= 0F ? 1F : (float) Math.min(1D, machine.blendElapsed / machine.blendDuration);
-        if (factor < 1F)
+        if (machine.blendElapsed < machine.blend.duration)
         {
             List<Sample> blended = new ArrayList<>();
             for (Sample sample : machine.previous)
             {
                 double time = sample.time() + sample.step() * machine.blendElapsed * 20D;
                 Sample advancing = new Sample(sample.animation(), time, sample.step(), sample.weight(), sample.stateTime() + machine.blendElapsed, sample.clip(), sample.fades(), sample.path(), sample.weight());
-                blended.add(this.fade(advancing, new Fade(machine.blendId, machine.blendElapsed, machine.blendDuration, false, machine.shortest, false)));
+                blended.add(this.fade(advancing, new Fade(machine.blendId, machine.blendElapsed, machine.blend, false, machine.shortest, false)));
             }
-            for (Sample sample : output) blended.add(this.fade(sample, new Fade(machine.blendId, machine.blendElapsed, machine.blendDuration, true, machine.shortest, false)));
+            for (Sample sample : output) blended.add(this.fade(sample, new Fade(machine.blendId, machine.blendElapsed, machine.blend, true, machine.shortest, false)));
             output = blended;
         }
         else machine.previous = List.of();

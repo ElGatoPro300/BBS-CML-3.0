@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.client.renderer.entity;
 
+import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.render.vanilla.ArmorRenderer;
 import mchorse.bbs_mod.effects.color.render.ColorReplayView;
 import mchorse.bbs_mod.entity.ActorEntity;
@@ -10,6 +11,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.modifiers.motion.LiveMotion;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 
@@ -165,6 +167,19 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
             ? 0F : super.getShadowRadius(state);
     }
 
+    /** The animation controller of a rig plays its own fall. */
+    private boolean fallsByItself(Form form)
+    {
+        if (form == null || !(FormUtilsClient.getRenderer(form) instanceof ModelFormRenderer renderer))
+        {
+            return false;
+        }
+
+        ModelInstance model = renderer.getModel();
+
+        return model != null && model.getAnimationController() != null;
+    }
+
     protected void setupTransforms(ActorEntityRenderState state, MatrixStack matrices)
     {
         if (state.pose != EntityPose.SLEEPING)
@@ -172,7 +187,7 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
             matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-state.bodyYaw));
         }
 
-        if (state.deathTime > 0)
+        if (state.deathTime > 0 && !this.fallsByItself(state.form))
         {
             float deathAngle = (state.deathTime + state.tickDelta - 1F) / 20F * 1.6F;
 

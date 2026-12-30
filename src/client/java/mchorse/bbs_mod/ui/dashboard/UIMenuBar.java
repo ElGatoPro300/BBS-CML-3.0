@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.world.WorldControlHelper;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.mcp.ui.UIMcpBadge;
 import mchorse.bbs_mod.projects.ProjectTrail;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.ContentType;
@@ -118,9 +119,12 @@ public class UIMenuBar extends UIElement
         this.filmStatus.relative(this).x(1F, -UIFilmStatusIcons.WIDTH - 4).y(0).w(UIFilmStatusIcons.WIDTH).h(1F);
 
         UILocalServerBadge localBadge = new UILocalServerBadge();
-        localBadge.relative(this).x(1F, -UIFilmStatusIcons.WIDTH - UILocalServerBadge.MAX_WIDTH - 10).y(0).w(UILocalServerBadge.MAX_WIDTH).h(1F);
+        localBadge.relative(this).x(1F, -UIFilmStatusIcons.WIDTH - UIMcpBadge.WIDTH - UILocalServerBadge.MAX_WIDTH - 10).y(0).w(UILocalServerBadge.MAX_WIDTH).h(1F);
 
-        this.add(new UIRenderable(this::renderBackground), this.items, localBadge, this.filmStatus);
+        UIMcpBadge mcpBadge = new UIMcpBadge();
+        mcpBadge.relative(this).x(1F, -UIFilmStatusIcons.WIDTH - UIMcpBadge.WIDTH - 6).y(0).w(UIMcpBadge.WIDTH).h(1F);
+
+        this.add(new UIRenderable(this::renderBackground), this.items, localBadge, mcpBadge, this.filmStatus);
     }
 
     public void registerMenu(String id, IKey label, BooleanSupplier visible, Consumer<ContextMenuManager> builder)

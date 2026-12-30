@@ -7,9 +7,13 @@ import mchorse.bbs_mod.audio.capture.GameAudioCapture;
 import mchorse.bbs_mod.audio.capture.GameAudioExport;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.values.ui.VideoQuality;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.views.PanoramaCapture;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.utils.UIUtils;
+import mchorse.bbs_mod.utils.panorama.PanoramaLayout;
+import mchorse.bbs_mod.utils.panorama.PanoramaTag;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.sound.SoundCategory;
@@ -27,10 +31,12 @@ import java.lang.reflect.Field;
 import java.nio.ByteBuffer;
 import java.nio.channels.Channels;
 import java.nio.channels.WritableByteChannel;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeUnit;
@@ -41,6 +47,7 @@ import sun.misc.Unsafe;
 public class VideoRecorder implements AutoCloseable
 {
     private static final Link RENDER_COMPLETE_SOUND = Link.assets("sounds/render_complete.ogg");
+    private static final long ENCODER_TIMEOUT_MINUTES = 10L;
 
     private Process process;
     private WritableByteChannel channel;
@@ -49,6 +56,8 @@ public class VideoRecorder implements AutoCloseable
     private boolean muteClipAudio;
     private GameAudioCapture gameAudio;
     private GameAudioExport gameExport;
+    /** Track with the audio clips of the film, temporary. */
+    private File audioFile;
     private CompletableFuture<Void> finalization = CompletableFuture.completedFuture(null);
 
     private ByteBuffer buffer;
@@ -62,6 +71,30 @@ public class VideoRecorder implements AutoCloseable
 
     public int serverTicks;
     public int lastServerTicks;
+
+    /** The six views of a 360° video; it is only open while one is made. */
+    public PanoramaCapture getPanorama()
+    {
+        return this.panorama;
+    }
+
+    /**
+     * With the 360° option, begins to draw the six views, so that they are ready when the video starts.
+     *
+     * @param width the one of the video; its height is always the half
+     */
+    public void preparePanorama(int width)
+    {
+        if (BBSSettings.videoSettings.panorama.get())
+        {
+            this.panorama.open(width);
+        }
+    }
+
+    public boolean isPanoramaReady()
+    {
+        return !this.panorama.isOpen() || this.panorama.isReady();
+    }
 
     public boolean isRecording()
     {
@@ -107,19 +140,38 @@ public class VideoRecorder implements AutoCloseable
         return this.counter;
     }
 
+    private final PanoramaCapture panorama = new PanoramaCapture();
+    /** Where to tell that the video is a 360° one, or {@code null}. */
+    private Path panoramaFile;
+
     private int[] pbos;
     private int pboIndex;
 
     /**
      * Start recording the video using ffmpeg
+     *
+     * @param filmId film that gives its name to the video; null to name it by the date
+     * @param audioFile temporary track of the film, or null; once the recording starts, the recorder deletes it at the end
      */
-    public void startRecording(File audioFile, int textureId, int width, int height)
+    public void startRecording(String filmId, File audioFile, int textureId, int width, int height)
     {
         if (this.recording || this.isFinalizing())
         {
             return;
         }
 
+        this.preparePanorama(width);
+
+        PanoramaLayout layout = this.panorama.getLayout();
+
+        if (layout != null)
+        {
+            textureId = this.panorama.getTexture();
+            width = layout.sheetWidth();
+            height = layout.sheetHeight();
+        }
+
+        this.panoramaFile = null;
         this.counter = 0;
         this.muteClipAudio = BBSSettings.editorMuteRenderAudioClips.get();
         this.textureId = textureId;
@@ -139,11 +191,15 @@ public class VideoRecorder implements AutoCloseable
 
             movies.mkdirs();
 
-            Path path = movies.getAbsoluteFile().toPath();
-            String movieName = StringUtils.createTimestampFilename();
+            VideoQuality quality = BBSSettings.videoSettings.getQuality();
+            boolean keepLog = BBSSettings.videoEncoderLog.get();
+            File logs = keepLog ? new File(movies, "logs") : BBSMod.getRuntimePath("video.log").getAbsoluteFile().getParentFile();
+
+            logs.mkdirs();
+
             if (BBSSettings.videoSettings.gameAudio.get())
             {
-                this.gameExport = new GameAudioExport(movies, audioFile);
+                this.gameExport = new GameAudioExport(movies, logs, audioFile, quality.audioBitrate);
             }
 
             String params = audioFile == null || this.gameExport != null
@@ -159,22 +215,38 @@ public class VideoRecorder implements AutoCloseable
                 filters.append(",tblend=all_mode=average,framestep=2");
             }
 
-            params = params.replace("%WIDTH%", String.valueOf(width));
-            params = params.replace("%HEIGHT%", String.valueOf(height));
-            params = params.replace("%FPS%", String.valueOf(frameRate));
-            params = params.replace("%NAME%", movieName);
-            params = params.replace("%FILTERS%", filters.toString());
+            if (layout != null)
+            {
+                filters.append(',').append(layout.filter());
+            }
+
+            Map<String, String> variables = new HashMap<>();
+
+            variables.put("%WIDTH%", String.valueOf(width));
+            variables.put("%HEIGHT%", String.valueOf(height));
+            variables.put("%FPS%", String.valueOf(frameRate));
+            variables.put("%FILTERS%", filters.toString());
+            variables.put("%CRF%", String.valueOf(quality.crf));
+            variables.put("%AUDIO_BITRATE%", quality.audioBitrate);
 
             if (audioFile != null)
             {
-                params = params.replace("%AUDIO_TRACK%", "\"" + audioFile.getAbsolutePath() + "\"");
+                variables.put("%AUDIO_TRACK%", audioFile.getAbsolutePath());
             }
+
+            String filmName = VideoOutput.getFilmName(filmId);
+            VideoOutput output = VideoOutput.create(movies, filmName.isEmpty() ? StringUtils.createTimestampFilename() : filmName, params, variables);
 
             List<String> args = new ArrayList<>();
             String encoder = FFMpegUtils.getFFMPEG();
 
             args.add(encoder);
-            args.addAll(Arrays.asList(params.split(" ")));
+            args.addAll(output.arguments);
+
+            if (layout != null)
+            {
+                this.panoramaFile = movies.getAbsoluteFile().toPath().resolve(args.get(args.size() - 1));
+            }
 
             if (this.gameExport != null)
             {
@@ -197,16 +269,10 @@ public class VideoRecorder implements AutoCloseable
             GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, 0);
 
             ProcessBuilder builder = new ProcessBuilder(args);
-            File log = path.resolve(movieName.concat(".log")).toFile();
 
-            if (!BBSSettings.videoEncoderLog.get())
-            {
-                log = BBSMod.getRuntimePath("video.log");
-            }
-
-            builder.directory(path.toAbsolutePath().toFile());
+            builder.directory(movies.getAbsoluteFile());
             builder.redirectErrorStream(true);
-            builder.redirectOutput(log);
+            builder.redirectOutput(new File(logs, keepLog ? output.name.concat(".log") : "video.log"));
 
             this.process = builder.start();
 
@@ -240,6 +306,7 @@ public class VideoRecorder implements AutoCloseable
                 this.gameAudio = new GameAudioCapture(this.gameExport.getAudioFile(), frameRate);
             }
 
+            this.audioFile = audioFile;
             this.recording = true;
             /* Loopback capture is already inaudible and must retain its normal gain. */
             this.setPlaybackMuted(this.gameAudio == null);
@@ -254,6 +321,7 @@ public class VideoRecorder implements AutoCloseable
             e.printStackTrace();
             this.recording = false;
             this.releaseResources();
+            this.panorama.close();
 
             if (this.gameExport != null)
             {
@@ -282,14 +350,14 @@ public class VideoRecorder implements AutoCloseable
         this.serverTicks = this.lastServerTicks = 0;
     }
 
-    /**
-     * Stop recording
-     */
     public void setEndCondition(BooleanSupplier endCondition)
     {
         this.endCondition = endCondition;
     }
 
+    /**
+     * Stops capturing. The encoder ends the file in the background, see {@link #isFinalizing()} and {@link #whenFinalized(Runnable)}.
+     */
     public void stopRecording()
     {
         if (!this.recording)
@@ -299,9 +367,16 @@ public class VideoRecorder implements AutoCloseable
 
         this.recording = false;
         this.endCondition = null;
+
+        Process encoder = this.process;
         GameAudioExport export = this.gameExport;
+        File audio = this.audioFile;
+        Path panoramaFile = this.panoramaFile;
+        boolean empty = export != null && this.counter == 0;
+        boolean captured = false;
+
         this.gameExport = null;
-        boolean success = true;
+        this.audioFile = null;
 
         try
         {
@@ -319,69 +394,88 @@ public class VideoRecorder implements AutoCloseable
 
             this.channel.close();
             this.channel = null;
-            success = this.process.waitFor(60L, TimeUnit.SECONDS) && this.process.exitValue() == 0;
+
+            /* From here the encoder is not a resource of the recording: it has to end the file */
+            this.process = null;
+            captured = true;
         }
         catch (Exception error)
         {
-            success = false;
             error.printStackTrace();
         }
         finally
         {
             this.releaseResources();
+            this.panorama.close();
             this.serverTicks = this.lastServerTicks = 0;
         }
 
-        if (export != null && this.counter == 0)
+        boolean complete = captured;
+
+        this.finalization = CompletableFuture.runAsync(() -> this.finalizeVideo(encoder, export, audio, panoramaFile, complete, empty));
+        this.finalization.whenComplete((result, error) -> MinecraftClient.getInstance().execute(() ->
         {
-            try
-            {
-                export.discard();
-            }
-            catch (IOException error)
+            if (error != null)
             {
                 error.printStackTrace();
+                this.notifyExportFailure(export != null);
+            }
+            else if (!empty)
+            {
+                this.onExportComplete();
+            }
+        }));
+    }
+
+    /** Runs out of the client thread, so the game doesn't freeze while the encoder ends. */
+    private void finalizeVideo(Process encoder, GameAudioExport export, File audio, Path panoramaFile, boolean captured, boolean empty)
+    {
+        try
+        {
+            boolean ended = encoder.waitFor(ENCODER_TIMEOUT_MINUTES, TimeUnit.MINUTES);
+
+            if (empty)
+            {
+                export.discard();
+
+                return;
             }
 
-            return;
-        }
-
-        if (!success)
-        {
-            this.notifyExportFailure(export != null);
-            return;
-        }
-
-        if (export != null && this.counter > 0)
-        {
-            this.finalization = CompletableFuture.runAsync(() ->
+            if (!captured || !ended || encoder.exitValue() != 0)
             {
-                try
-                {
-                    export.finish();
-                }
-                catch (Exception error)
-                {
-                    throw new CompletionException(error);
-                }
-            });
-            this.finalization.whenComplete((result, error) -> MinecraftClient.getInstance().execute(() ->
+                throw new IOException("The encoder did not complete the video");
+            }
+
+            if (export != null)
             {
-                if (error == null)
-                {
-                    this.onExportComplete();
-                }
-                else
-                {
-                    error.printStackTrace();
-                    this.notifyExportFailure(true);
-                }
-            }));
+                export.finish();
+            }
+
+            if (panoramaFile != null && PanoramaTag.isSupported(panoramaFile) && Files.exists(panoramaFile))
+            {
+                PanoramaTag.write(panoramaFile);
+            }
         }
-        else if (export == null)
+        catch (Exception error)
         {
-            this.onExportComplete();
+            throw new CompletionException(error);
         }
+        finally
+        {
+            encoder.destroy();
+
+            /* It was only made to be put in the video */
+            if (audio != null && !audio.delete())
+            {
+                audio.deleteOnExit();
+            }
+        }
+    }
+
+    /** Runs the given code on the client thread once the last video is written, or right away if there is none pending. */
+    public void whenFinalized(Runnable runnable)
+    {
+        this.finalization.whenComplete((result, error) -> MinecraftClient.getInstance().execute(runnable));
     }
 
     private void releaseResources()
@@ -548,6 +642,11 @@ public class VideoRecorder implements AutoCloseable
 
         try
         {
+            if (this.panorama.hasFailed())
+            {
+                throw new IOException("The 360° picture couldn't be drawn");
+            }
+
             int pbo = this.pboIndex;
             int nextPbo = (this.pboIndex + 1) % this.pbos.length;
 
@@ -604,7 +703,7 @@ public class VideoRecorder implements AutoCloseable
         }
         else
         {
-            this.startRecording(null, textureId, textureWidth, textureHeight);
+            this.startRecording(null, null, textureId, textureWidth, textureHeight);
         }
 
         UIUtils.playClick();

@@ -17,6 +17,7 @@ import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 import mchorse.bbs_mod.items.GunZoom;
 import mchorse.bbs_mod.modifiers.runtime.ModifierFrameClock;
+import mchorse.bbs_mod.ui.film.views.PanoramaCapture;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 
 import net.minecraft.client.MinecraftClient;
@@ -138,6 +139,18 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRe
         RenderTickCounter ticks, boolean outline, Camera camera, GameRenderer game, Matrix4f view, Matrix4f projection,
         Operation<Void> original)
     {
+        PanoramaCapture panorama = BBSModClient.getVideoRecorder().getPanorama();
+
+        if (panorama.isOpen())
+        {
+            /* Six views are drawn in place of this one */
+            panorama.render(camera);
+            InverseView.setView(view);
+            RenderSystem.setProjectionMatrix(projection, ProjectionType.PERSPECTIVE);
+
+            return;
+        }
+
         this.bbs$secondaryViews.renderRequested();
         InverseView.setView(view);
         /* The secondary pass replaces WorldRenderer's frustum after GameRenderer prepared the primary one. */

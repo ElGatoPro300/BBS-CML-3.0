@@ -19,13 +19,9 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.IrisTextProgram;
 
-import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
-
-import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -60,6 +56,14 @@ public final class LabelGlowPass
         }
     }
 
+    /** Around a label with its thickness, in the space of the form. */
+    public static ColorBounds bounds(LabelForm form, int x, int y, int w, int h)
+    {
+        ColorBounds flat = TextColorPass.bounds(SCALE, x, y, w, h);
+
+        return new ColorBounds(flat.minX(), flat.minY(), flat.minZ() - form.thickness.get() * SCALE, flat.maxX(), flat.maxY(), flat.maxZ());
+    }
+
     public static void drawText(LabelForm form, MatrixStack root, int x, int y, int w, int h, Color color, int light, TextDraw draw)
     {
         if (root == null)
@@ -69,7 +73,7 @@ public final class LabelGlowPass
             return;
         }
 
-        ColorBounds bounds = TextColorPass.bounds(SCALE, x, y, w, h);
+        ColorBounds bounds = bounds(form, x, y, w, h);
         ColorPassPlan colorPlan = ColorElementPlans.bodyOf(ColorModifierPlans.planOf(form));
         int base = VanillaFormColorPass.usesPack() ? darkened(color, colorPlan) : color.getARGBColor();
 
@@ -185,16 +189,6 @@ public final class LabelGlowPass
         ShaderProgram program = IrisTextProgram.get();
 
         return PackEmission.supports(program) ? program : null;
-    }
-
-    public static void drawVisible(TextRenderer renderer, String text, float x, float y, int argb, boolean shadow, Matrix4f matrix, VertexConsumerProvider provider, TextRenderer.TextLayerType type, int background, int light)
-    {
-        if ((argb >>> 24) < 4)
-        {
-            return;
-        }
-
-        renderer.draw(text, x, y, argb, shadow, matrix, provider, type, background, light);
     }
 
     public static int channel(float value)

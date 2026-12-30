@@ -25,6 +25,7 @@ import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FramebufferPool;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.modifiers.bevel.BevelGrounds;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryAbove;
@@ -356,7 +357,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
                     try (OutlineGroupShells.Scope shells = OutlineGroupShells.isolate())
                     {
-                        ModelOutlineRenderer.get().renderTarget(() -> this.renderIsolatedBodyParts(context, bakeWorldLighting));
+                        ModelOutlineRenderer.get().renderTarget(() -> BevelGrounds.without(() -> this.renderIsolatedBodyParts(context, bakeWorldLighting)));
                     }
                     finally
                     {

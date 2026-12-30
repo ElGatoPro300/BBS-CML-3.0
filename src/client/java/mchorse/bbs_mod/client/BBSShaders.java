@@ -63,6 +63,7 @@ public class BBSShaders
     public static final ShaderProgramKey POV_HAND_DEPTH_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/pov_hand_depth"), VertexFormats.POSITION_TEXTURE, Defines.EMPTY);
     public static final ShaderProgramKey UI_SHARP_BILINEAR_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/ui_sharp_bilinear"), VertexFormats.POSITION_TEXTURE_COLOR, Defines.EMPTY);
     public static final ShaderProgramKey UI_TEXT_SHARP_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/ui_text_sharp"), VertexFormats.POSITION_COLOR_TEXTURE_LIGHT, Defines.EMPTY);
+    public static final ShaderProgramKey TEXT_SOFT_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/text_soft"), VertexFormats.POSITION_COLOR_TEXTURE_LIGHT, Defines.EMPTY);
 
     private static final List<Runnable> LOADERS = new ArrayList<>();
 
@@ -96,6 +97,7 @@ public class BBSShaders
     private static ShaderProgram povHandDepth;
     private static ShaderProgram uiSharpBilinear;
     private static ShaderProgram uiTextSharp;
+    private static ShaderProgram textSoft;
 
     private static ShaderProgram pickerPreview;
     private static ShaderProgram pickerBillboard;
@@ -128,6 +130,7 @@ public class BBSShaders
         povHandDepth = loader.getOrCreateProgram(POV_HAND_DEPTH_KEY);
         uiSharpBilinear = loader.getOrCreateProgram(UI_SHARP_BILINEAR_KEY);
         uiTextSharp = loader.getOrCreateProgram(UI_TEXT_SHARP_KEY);
+        textSoft = loader.getOrCreateProgram(TEXT_SOFT_KEY);
         model = loadColorProgram(loader, MODEL_KEY, colorDefines);
         textModel = loadColorProgram(loader, TEXT_MODEL_KEY, colorDefines);
         textEmission = loadColorProgram(loader, TEXT_EMISSION_KEY, colorDefines);
@@ -368,6 +371,12 @@ public class BBSShaders
     public static ShaderProgram getUiSharpBilinear()
     {
         return uiSharpBilinear;
+    }
+
+    /** The text of the game, that also draws the faintest pixels of a soft edge. */
+    public static ShaderProgram getTextSoft()
+    {
+        return textSoft;
     }
 
     /** Sharp-bilinear text shader for vanilla bitmap glyphs at fractional GUI scales. */

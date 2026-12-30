@@ -60,6 +60,38 @@ public class BakedStructure
         this.generation = globalGeneration;
     }
 
+    /**
+     * @param radius   how far from the edges of its blocks they start to be rounded, in blocks
+     * @param segments faces from each side of an edge to its middle
+     * @return the same blocks with their edges rounded
+     */
+    public BakedStructure rounded(float radius, int segments)
+    {
+        BakedRounding.Result made = BakedRounding.of(
+            this.layers.stream().map((baked) -> baked.layer().getDrawMode() == VertexFormat.DrawMode.QUADS ? new BakedBuffer(baked.data(), baked.vertexCount()) : null).toList(), radius, segments
+        );
+        List<BakedLayer> layers = new ArrayList<>();
+        List<BlockGroup> groups = new ArrayList<>();
+
+        for (int i = 0; i < this.layers.size(); i++)
+        {
+            BakedBuffer buffer = made.buffers().get(i);
+
+            layers.add(buffer == null ? this.layers.get(i) : new BakedLayer(this.layers.get(i).layer(), buffer.data(), buffer.vertexCount()));
+        }
+
+        for (BlockGroup group : this.groups)
+        {
+            int[] starts = made.starts().get(group.layer());
+            int first = starts == null ? group.first() : starts[group.first() / 4];
+            int end = starts == null ? first + group.count() : starts[(group.first() + group.count()) / 4];
+
+            groups.add(new BlockGroup(group.layer(), first, end - first, group.translucent(), group.x(), group.y(), group.z()));
+        }
+
+        return new BakedStructure(this.world, layers, groups, this.sprites);
+    }
+
     public static void invalidateAll()
     {
         globalGeneration += 1;

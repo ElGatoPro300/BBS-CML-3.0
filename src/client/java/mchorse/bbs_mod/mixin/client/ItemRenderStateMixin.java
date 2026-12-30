@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.forms.renderers.mob.MobBevel;
 import mchorse.bbs_mod.forms.renderers.mob.MobMeasure;
 import mchorse.bbs_mod.forms.renderers.mob.MobShape;
 
@@ -29,6 +30,6 @@ public class ItemRenderStateMixin
             return;
         }
 
-        MobShape.item(matrices, (parts) -> MobMeasure.item(item, matrices, parts), () -> original.call(matrices, consumers, light, overlay));
+        MobShape.item(matrices, (parts) -> MobMeasure.item(item, matrices, parts), () -> MobBevel.without(() -> original.call(matrices, consumers, light, overlay)));
     }
 }
