@@ -561,6 +561,8 @@
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "Form düzenleyicide gizmo araç çubuğu düğmelerini yeniden sıralamak için sürükleyin. Bir düğmeyi gizlemek veya göstermek için sağ tıklayın",
     "bbs.config.gizmos.gizmo_default_mode": "Varsayılan gizmo modu",
     "bbs.config.gizmos.gizmo_default_mode-comment": "Editör ilk açıldığında hangi gizmo modu aktiftir?",
+    "bbs.config.gizmos.gizmo_direct_drag": "Kemikleri doğrudan sürükle",
+    "bbs.config.gizmos.gizmo_direct_drag-comment": "Bir kemiğe veya IK kontrolüne basıp fareyi hareket ettirmek, önce seçmeye gerek kalmadan onu hemen sürükler. Hareketsiz tıklama yalnızca seçer",
     "bbs.config.gizmos.gizmo_flip_axes": "Kameraya bakan eksen çevirme",
     "bbs.config.gizmos.gizmo_flip_axes-comment": "Etkinleştirildiğinde (varsayılan), çevirme/ölçekleme tutamaçları ve yarım dönüş halkaları kameraya doğru yeniden yönlendirilir. Devre dışı bırakıldığında, tutamaçlar pozitif X/Y/Z eksenlerinde kalır ve dönüş yarım halkaları, kamerayla veya seçilen uzuvla çevirmek yerine sabit kalır",
     "bbs.config.gizmos.gizmo_full_rotation_rings": "Tam dönüş halkaları",

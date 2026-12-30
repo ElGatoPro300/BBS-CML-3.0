@@ -262,6 +262,12 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
     }
 
     @Override
+    public Grip getGrip(Form form, String bone)
+    {
+        return this.formEditor.gizmo.getGrip(form, bone);
+    }
+
+    @Override
     public void pickGizmoForm(UIContext context, Form form, String bone)
     {
         this.formEditor.pickFormFromRenderer(new Pair<>(form, bone));

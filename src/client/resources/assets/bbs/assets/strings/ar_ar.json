@@ -561,6 +561,8 @@
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "اسحب لإعادة ترتيب أزرار شريط أدوات gizmo في محرر النماذج. انقر بزر الماوس الأيمن فوق الزر لإخفائه أو إظهاره",
     "bbs.config.gizmos.gizmo_default_mode": "وضع الأداة الافتراضي",
     "bbs.config.gizmos.gizmo_default_mode-comment": "ما هو وضع الأداة الذي يكون نشطًا عند فتح المحرر لأول مرة",
+    "bbs.config.gizmos.gizmo_direct_drag": "سحب العظام مباشرة",
+    "bbs.config.gizmos.gizmo_direct_drag-comment": "الضغط على عظمة أو عنصر تحكم IK مع تحريك الفأرة يسحبها فورًا دون تحديدها أولًا. النقر دون تحريك يحددها فقط",
     "bbs.config.gizmos.gizmo_flip_axes": "قلب المحور المواجه للكاميرا",
     "bbs.config.gizmos.gizmo_flip_axes-comment": "عند التمكين (افتراضي)، يتم إعادة توجيه مقابض الترجمة/القياس وحلقات نصف الدوران نحو الكاميرا. عند التعطيل، تظل المقابض على محاور X/Y/Z الإيجابية وتظل حلقات نصف الدوران ثابتة بدلاً من التقليب بالكاميرا أو الطرف المحدد",
     "bbs.config.gizmos.gizmo_full_rotation_rings": "حلقات دوران كاملة",

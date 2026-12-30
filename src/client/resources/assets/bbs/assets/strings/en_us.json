@@ -561,6 +561,8 @@
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "Drag to reorder gizmo toolbar buttons in the form editor. Right-click a button to hide or show it",
     "bbs.config.gizmos.gizmo_default_mode": "Default gizmo mode",
     "bbs.config.gizmos.gizmo_default_mode-comment": "Which gizmo mode is active when the editor first opens",
+    "bbs.config.gizmos.gizmo_direct_drag": "Drag bones directly",
+    "bbs.config.gizmos.gizmo_direct_drag-comment": "Pressing a bone or an IK control and moving the mouse drags it at once, without selecting it first. A click with no movement only selects it",
     "bbs.config.gizmos.gizmo_flip_axes": "Camera-facing axis flip",
     "bbs.config.gizmos.gizmo_flip_axes-comment": "When enabled (default), translate/scale handles and half rotation rings reorient toward the camera. When disabled, handles stay on the positive X/Y/Z axes and rotation half-rings stay fixed instead of flipping with the camera or selected limb",
     "bbs.config.gizmos.gizmo_full_rotation_rings": "Full rotation rings",

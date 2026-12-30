@@ -711,6 +711,7 @@ public class BBSMod implements ModInitializer
 
         setupConfig(Icons.PROCESSOR, "bbs", new File(settingsFolder, "bbs.json"), BBSSettings::register);
         BBSSettings.migrateLegacyStencilColor();
+        BBSSettings.migrateGizmoThickness();
 
         events.post(new RegisterSettingsEvent());
 

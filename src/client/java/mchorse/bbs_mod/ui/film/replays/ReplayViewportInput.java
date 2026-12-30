@@ -172,6 +172,7 @@ public final class ReplayViewportInput
             else
             {
                 editor.pickForm(pair.a, pair.b);
+                filmPanel.getController().picking.grab(context, pair);
             }
 
             return true;

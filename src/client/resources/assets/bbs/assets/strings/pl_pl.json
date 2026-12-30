@@ -561,6 +561,8 @@
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "Przeciągnij, aby zmienić kolejność przycisków paska narzędzi metauchwytów w edytorze formularzy. Kliknij przycisk prawym przyciskiem myszy, aby go ukryć lub pokazać",
     "bbs.config.gizmos.gizmo_default_mode": "Domyślny tryb gadżetów",
     "bbs.config.gizmos.gizmo_default_mode-comment": "Który tryb gizmo jest aktywny przy pierwszym otwarciu edytora",
+    "bbs.config.gizmos.gizmo_direct_drag": "Przeciąganie kości od razu",
+    "bbs.config.gizmos.gizmo_direct_drag-comment": "Naciśnięcie kości lub kontrolki IK i ruch myszą przeciąga ją od razu, bez wcześniejszego zaznaczania. Kliknięcie bez ruchu tylko ją zaznacza",
     "bbs.config.gizmos.gizmo_flip_axes": "Odwrócenie osi skierowanej w stronę kamery",
     "bbs.config.gizmos.gizmo_flip_axes-comment": "Po włączeniu (ustawienie domyślne) uchwyty translacji/skalowania i pierścienie połowy obrotu zmieniają położenie w stronę kamery. Po wyłączeniu uchwyty pozostają na dodatnich osiach X/Y/Z, a półpierścienie obrotu pozostają nieruchome, zamiast obracać się wraz z kamerą lub wybraną kończyną",
     "bbs.config.gizmos.gizmo_full_rotation_rings": "Pierścienie pełnego obrotu",

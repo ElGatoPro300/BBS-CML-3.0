@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.forms.editors;
 
+import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditorUtils;
@@ -9,9 +10,11 @@ import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.GizmoDrag;
+import mchorse.bbs_mod.ui.utils.GizmoViewport;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
+import mchorse.bbs_mod.utils.StringUtils;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -44,6 +47,8 @@ public class FormEditorGizmoController
 
         if (this.editor.statesEditor.isVisible() && this.editor.statesKeyframes.clickViewport(context, stencil))
         {
+            this.grab(context, stencil.getPicked());
+
             return true;
         }
         else if (stencil.hasPicked() && context.mouseButton == 0)
@@ -54,12 +59,39 @@ public class FormEditorGizmoController
             if (pair != null && pair.a != null)
             {
                 this.pickFormFromRenderer(pair);
+                this.grab(context, pair);
 
                 return true;
             }
         }
 
         return false;
+    }
+
+    private void grab(UIContext context, Pair<Form, String> pair)
+    {
+        if (pair != null)
+        {
+            this.editor.renderer.getGizmoInteraction().grab(context, pair.a, pair.b);
+        }
+    }
+
+    public GizmoViewport.Grip getGrip(Form form, String bone)
+    {
+        if (this.editor.statesEditor.isVisible())
+        {
+            Pair<String, TransformSpace> current = this.editor.statesKeyframes.getBone();
+
+            return current == null ? GizmoViewport.Grip.NONE
+                : current.a.equals(StringUtils.combinePaths(FormUtils.getPath(form), bone)) ? GizmoViewport.Grip.CURRENT : GizmoViewport.Grip.OTHER;
+        }
+
+        if (this.editor.editor == null || this.isBodyPartGizmoMode() || this.isGizmoTargetingFormTransform())
+        {
+            return GizmoViewport.Grip.NONE;
+        }
+
+        return this.editor.editor.form == form && this.editor.editor.getBoneSelection().get().equals(bone) ? GizmoViewport.Grip.CURRENT : GizmoViewport.Grip.OTHER;
     }
 
     public boolean startGizmo(UIContext context, int stencilIndex)

@@ -561,6 +561,8 @@
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "Kéo để sắp xếp lại các nút thanh công cụ gizmo trong trình chỉnh sửa biểu mẫu. Bấm chuột phải vào nút để ẩn hoặc hiển thị nó",
     "bbs.config.gizmos.gizmo_default_mode": "Chế độ gizmo mặc định",
     "bbs.config.gizmos.gizmo_default_mode-comment": "Chế độ gizmo nào đang hoạt động khi trình soạn thảo mở ra lần đầu tiên",
+    "bbs.config.gizmos.gizmo_direct_drag": "Kéo xương trực tiếp",
+    "bbs.config.gizmos.gizmo_direct_drag-comment": "Nhấn vào một xương hoặc điều khiển IK rồi di chuyển chuột sẽ kéo nó ngay, không cần chọn trước. Nhấp mà không di chuyển thì chỉ chọn nó",
     "bbs.config.gizmos.gizmo_flip_axes": "Lật trục hướng về phía camera",
     "bbs.config.gizmos.gizmo_flip_axes-comment": "Khi được bật (mặc định), bộ điều khiển dịch/tỷ lệ và một nửa vòng xoay sẽ định hướng lại về phía máy ảnh. Khi bị vô hiệu hóa, các tay cầm vẫn nằm trên trục X/Y/Z dương và nửa vòng xoay vẫn cố định thay vì lật bằng máy ảnh hoặc nhánh đã chọn",
     "bbs.config.gizmos.gizmo_full_rotation_rings": "Vòng xoay đầy đủ",

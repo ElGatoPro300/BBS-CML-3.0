@@ -561,6 +561,8 @@
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "Arrastra para reordenar los botones del gizmo en el editor de formas. Clic derecho en un botón para ocultarlo o mostrarlo",
     "bbs.config.gizmos.gizmo_default_mode": "Modo de gizmo por defecto",
     "bbs.config.gizmos.gizmo_default_mode-comment": "Qué modo de gizmo está activo cuando el editor se abre por primera vez",
+    "bbs.config.gizmos.gizmo_direct_drag": "Arrastrar huesos directamente",
+    "bbs.config.gizmos.gizmo_direct_drag-comment": "Al pulsar un hueso o un control de IK y mover el ratón se arrastra al momento, sin tener que seleccionarlo antes. Un clic sin mover el ratón solo lo selecciona",
     "bbs.config.gizmos.gizmo_flip_axes": "Invertir ejes hacia la cámara",
     "bbs.config.gizmos.gizmo_flip_axes-comment": "Si está activado (por defecto), los mangos de traslación/escala y los semi-anillos de rotación se reorientan hacia la cámara. Si está desactivado, se quedan en los ejes X/Y/Z positivos y los semi-anillos dejan de voltearse al mover la cámara o el limb seleccionado",
     "bbs.config.gizmos.gizmo_full_rotation_rings": "Anillos de rotación completos",

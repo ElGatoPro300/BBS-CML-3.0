@@ -561,6 +561,8 @@
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "فارم ایڈیٹر میں gizmo ٹول بار کے بٹنوں کو دوبارہ ترتیب دینے کے لیے گھسیٹیں۔ کسی بٹن کو چھپانے یا دکھانے کے لیے دائیں کلک کریں۔",
     "bbs.config.gizmos.gizmo_default_mode": "ڈیفالٹ گیزمو موڈ",
     "bbs.config.gizmos.gizmo_default_mode-comment": "جب ایڈیٹر پہلی بار کھلتا ہے تو کون سا گیزمو موڈ فعال ہوتا ہے۔",
+    "bbs.config.gizmos.gizmo_direct_drag": "ہڈیوں کو براہ راست گھسیٹیں",
+    "bbs.config.gizmos.gizmo_direct_drag-comment": "کسی ہڈی یا IK کنٹرول کو دبا کر ماؤس ہلانے سے وہ فوراً گھسٹتی ہے، پہلے منتخب کرنے کی ضرورت نہیں۔ حرکت کے بغیر کلک صرف اسے منتخب کرتا ہے",
     "bbs.config.gizmos.gizmo_flip_axes": "کیمرے کا سامنا محور پلٹائیں",
     "bbs.config.gizmos.gizmo_flip_axes-comment": "فعال ہونے پر (پہلے سے طے شدہ)، ترجمہ/پیمانے کے ہینڈلز اور آدھے گھومنے والے رِنگز کو کیمرے کی طرف موڑ دیں۔ غیر فعال ہونے پر، ہینڈلز مثبت X/Y/Z محوروں پر رہتے ہیں اور گردش کے آدھے حلقے کیمرے یا منتخب اعضاء کے ساتھ پلٹنے کی بجائے درست رہتے ہیں۔",
     "bbs.config.gizmos.gizmo_full_rotation_rings": "مکمل گردش بجتی ہے۔",

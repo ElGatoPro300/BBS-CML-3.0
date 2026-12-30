@@ -561,6 +561,8 @@
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "גרור לסידור מחדש של כפתורי סרגל הגיזמו בעורך הטפסים. לחיצה ימנית להסתרה או הצגה",
     "bbs.config.gizmos.gizmo_default_mode": "מצב גיזמו ברירת מחדל",
     "bbs.config.gizmos.gizmo_default_mode-comment": "איזה מצב גיזמו פעיל כשהעורך נפתח לראשונה",
+    "bbs.config.gizmos.gizmo_direct_drag": "גרירת עצמות ישירות",
+    "bbs.config.gizmos.gizmo_direct_drag-comment": "לחיצה על עצם או על פקד IK והזזת העכבר גוררות אותם מיד, בלי לבחור אותם קודם. לחיצה בלי תזוזה רק בוחרת אותם",
     "bbs.config.gizmos.gizmo_flip_axes": "היפוך צירים לכיוון המצלמה",
     "bbs.config.gizmos.gizmo_flip_axes-comment": "כאשר מופעל (ברירת מחדל), ידיות תרגום/קנה מידה וחצאי טבעות סיבוב מתכוונים לכיוון המצלמה. כאשר כבוי, הידיות נשארות על צירים חיוביים X/Y/Z",
     "bbs.config.gizmos.gizmo_full_rotation_rings": "טבעות סיבוב מלאות",

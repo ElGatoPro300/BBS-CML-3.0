@@ -561,6 +561,8 @@
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "برای تغییر ترتیب دکمه‌های نوار ابزار گیزمو در ویرایشگر فرم بکشید. راست‌کلیک روی دکمه برای مخفی یا نمایش آن",
     "bbs.config.gizmos.gizmo_default_mode": "حالت پیش‌فرض گیزمو",
     "bbs.config.gizmos.gizmo_default_mode-comment": "کدام حالت گیزمو هنگام باز شدن ویرایشگر فعال است",
+    "bbs.config.gizmos.gizmo_direct_drag": "کشیدن مستقیم استخوان‌ها",
+    "bbs.config.gizmos.gizmo_direct_drag-comment": "با فشردن یک استخوان یا کنترل IK و حرکت دادن ماوس، بی‌درنگ کشیده می‌شود و نیازی به انتخاب قبلی نیست. کلیک بدون حرکت فقط آن را انتخاب می‌کند",
     "bbs.config.gizmos.gizmo_flip_axes": "چرخش محور رو به دوربین",
     "bbs.config.gizmos.gizmo_flip_axes-comment": "وقتی فعال است (پیش‌فرض)، دستگیره‌های ترجمه/مقیاس و حلقه‌های نیم چرخش به سمت دوربین تغییر جهت می‌دهند. هنگامی که غیرفعال است، دستگیره‌ها روی محورهای مثبت X/Y/Z می‌مانند و نیم حلقه‌های چرخشی به جای چرخاندن با دوربین یا اندام انتخابی ثابت می‌مانند.",
     "bbs.config.gizmos.gizmo_full_rotation_rings": "دایره‌های چرخش کامل",

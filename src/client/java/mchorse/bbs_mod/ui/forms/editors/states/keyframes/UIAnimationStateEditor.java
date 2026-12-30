@@ -716,6 +716,12 @@ public class UIAnimationStateEditor extends UIElement
         return false;
     }
 
+    /** The bone the gizmo is on, or {@code null}. */
+    public Pair<String, TransformSpace> getBone()
+    {
+        return this.category != AnimationStateCategory.BASE || this.keyframeEditor == null ? null : this.keyframeEditor.getBone();
+    }
+
     public boolean startGizmo(UIContext context, int stencilIndex)
     {
         if (this.category != AnimationStateCategory.BASE || this.keyframeEditor == null)

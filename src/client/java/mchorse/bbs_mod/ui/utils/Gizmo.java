@@ -325,10 +325,7 @@ public class Gizmo
                     gesture.enableScreenTranslate(drag);
                     break;
                 case TRACKBALL:
-                    if (Element.SPHERE.isVisible())
-                    {
-                        gesture.enableSphereRotate(drag);
-                    }
+                    gesture.enableSphereRotate(drag);
                     break;
                 case VIEW:
                     gesture.enableViewRotate(drag);

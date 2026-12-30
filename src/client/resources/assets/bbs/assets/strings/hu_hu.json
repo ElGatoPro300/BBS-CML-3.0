@@ -561,6 +561,8 @@
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "Húzással rendezheti át a gizmo eszköztár gombjait az űrlapszerkesztőben. Kattintson a jobb gombbal egy gombra annak elrejtéséhez vagy megjelenítéséhez",
     "bbs.config.gizmos.gizmo_default_mode": "Alapértelmezett gizmo mód",
     "bbs.config.gizmos.gizmo_default_mode-comment": "Melyik gizmo mód aktív a szerkesztő első megnyitásakor",
+    "bbs.config.gizmos.gizmo_direct_drag": "Csontok közvetlen húzása",
+    "bbs.config.gizmos.gizmo_direct_drag-comment": "Egy csontot vagy IK-vezérlőt lenyomva és az egeret mozgatva az azonnal húzható, előzetes kijelölés nélkül. A mozgatás nélküli kattintás csak kijelöli",
     "bbs.config.gizmos.gizmo_flip_axes": "A kamera felé néző tengelyfordítás",
     "bbs.config.gizmos.gizmo_flip_axes-comment": "Ha engedélyezve van (alapértelmezett), a fordító/méretező fogantyúk és a félforgató gyűrűk a kamera felé orientálódnak. Ha le van tiltva, a fogantyúk a pozitív X/Y/Z tengelyeken maradnak, a forgó félgyűrűk pedig rögzítettek maradnak, ahelyett, hogy a kamerával vagy a kiválasztott végtaggal együtt fordulnának.",
     "bbs.config.gizmos.gizmo_full_rotation_rings": "Teljesen forgó gyűrűk",

@@ -561,6 +561,8 @@
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "ลากเพื่อเรียงลำดับปุ่มแถบเครื่องมือ Gizmo ในตัวแก้ไขแบบฟอร์ม คลิกขวาที่ปุ่มเพื่อซ่อนหรือแสดง",
     "bbs.config.gizmos.gizmo_default_mode": "โหมด Gizmo เริ่มต้น",
     "bbs.config.gizmos.gizmo_default_mode-comment": "โหมด Gizmo ใดที่ทำงานเมื่อตัวแก้ไขเปิดขึ้นครั้งแรก",
+    "bbs.config.gizmos.gizmo_direct_drag": "ลากกระดูกโดยตรง",
+    "bbs.config.gizmos.gizmo_direct_drag-comment": "กดที่กระดูกหรือตัวควบคุม IK แล้วขยับเมาส์จะลากได้ทันทีโดยไม่ต้องเลือกก่อน การคลิกโดยไม่ขยับเมาส์จะเป็นการเลือกเท่านั้น",
     "bbs.config.gizmos.gizmo_flip_axes": "การพลิกแกนหันหน้าเข้าหากล้อง",
     "bbs.config.gizmos.gizmo_flip_axes-comment": "เมื่อเปิดใช้งาน (ค่าเริ่มต้น) ตัวจับการแปล/สเกลและวงแหวนหมุนครึ่งหนึ่งจะปรับทิศทางเข้าหากล้อง เมื่อปิดใช้งาน ด้ามจับจะอยู่บนแกน X/Y/Z บวก และวงแหวนครึ่งวงที่หมุนจะคงที่แทนที่จะพลิกด้วยกล้องหรือแขนขาที่เลือก",
     "bbs.config.gizmos.gizmo_full_rotation_rings": "วงแหวนหมุนเต็ม",

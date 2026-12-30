@@ -561,6 +561,8 @@
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "양식 편집기에서 드래그하여 기즈모 도구 모음 버튼을 재정렬합니다. 버튼을 숨기거나 표시하려면 마우스 오른쪽 버튼을 클릭하세요.",
     "bbs.config.gizmos.gizmo_default_mode": "기본 기즈모 모드",
     "bbs.config.gizmos.gizmo_default_mode-comment": "편집기가 처음 열릴 때 활성화되는 기즈모 모드",
+    "bbs.config.gizmos.gizmo_direct_drag": "뼈 바로 드래그",
+    "bbs.config.gizmos.gizmo_direct_drag-comment": "뼈나 IK 컨트롤을 누른 채 마우스를 움직이면 먼저 선택하지 않아도 바로 드래그됩니다. 움직이지 않고 클릭하면 선택만 됩니다",
     "bbs.config.gizmos.gizmo_flip_axes": "카메라 방향 축 뒤집기",
     "bbs.config.gizmos.gizmo_flip_axes-comment": "활성화되면(기본값) 이동/배율 조정 핸들과 절반 회전 링의 방향이 카메라 방향으로 변경됩니다. 비활성화되면 핸들은 양의 X/Y/Z 축에 유지되고 회전 하프링은 카메라나 선택한 팔다리로 뒤집히는 대신 고정된 상태로 유지됩니다.",
     "bbs.config.gizmos.gizmo_full_rotation_rings": "전체 회전 링",

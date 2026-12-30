@@ -561,6 +561,8 @@
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "在表單編輯器中拖曳以重新排序 Gizmo 工具列按鈕。右鍵單擊按鈕可隱藏或顯示它",
     "bbs.config.gizmos.gizmo_default_mode": "預設小工具模式",
     "bbs.config.gizmos.gizmo_default_mode-comment": "編輯器首次開啟時哪種小工具模式處於活動狀態",
+    "bbs.config.gizmos.gizmo_direct_drag": "直接拖曳骨骼",
+    "bbs.config.gizmos.gizmo_direct_drag-comment": "按住骨骼或 IK 控制點並移動滑鼠即可立即拖曳，無需先選取。不移動滑鼠的點擊只會選取它",
     "bbs.config.gizmos.gizmo_flip_axes": "面向相機的軸翻轉",
     "bbs.config.gizmos.gizmo_flip_axes-comment": "啟用後（預設），平移/縮放手柄和半旋轉環會重新朝向相機。停用後，手柄保持在正 X/Y/Z 軸上，旋轉半環保持固定，而不是隨攝影機或選定肢體翻轉",
     "bbs.config.gizmos.gizmo_full_rotation_rings": "全旋轉環",

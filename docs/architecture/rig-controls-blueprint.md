@@ -163,3 +163,13 @@ Checked without the game: the sole and the hand reach a target 2 and 4 px out of
 - General puts the gizmo on the form, the panels with a list of bones on the bone, and the rest leave it where it is. The button of the toolbar changes it without changing the panel. Undo keeps it.
 
 - [ ] In game: a click on a bone from each panel, in a model, a mob, a path and a nested form; the gizmo and G, S and R from IK, General and Modifiers; undo from there; Ctrl + C in the list of forms; many bones selected in Pose.
+
+## Dragging a bone at once, and a thinner gizmo (2026-12-30)
+
+- Not in BBS 2 nor in BBS FS (dev): there a press picks a bone and a second one drags it. What they have is a bigger rotation sphere, that turns the bone that was already selected. Ours keeps its size, with their threshold of 4 px.
+- **Direct drag** (`gizmoDirectDrag`, on): the host picks the bone with the press and tells `GizmoInteraction.grab`. When the cursor moves 4 px, and the gizmo was drawn on the new bone, the drag starts. `GizmoViewport.getGrip` says whether the bone under the cursor is the one of the gizmo: another one is not left to the rotation sphere.
+- What it does: targets, poles, controllers and points move with the cursor (`IKHandles`); the rest does what the mode of the gizmo shows (move, scale, and turn in the others). With Ctrl, Shift or Alt a press only picks. In a film it needs a keyframe to edit. The marked bones filter is kept.
+- **Centre:** a hollow circle instead of the cube, which hid the marks of the IK. All of its inside grabs.
+- **Thickness:** 0.7 by default instead of 1.2, with the hitbox raised so the handles are as easy to grab (`BBSSettings.migrateGizmoThickness`, once, only for who had the old default). The arrows keep their width.
+
+- [ ] In game: press and drag a bone and an IK control in the form editor, its states and a film (also in a second view); a plain click moves nothing; undo is one step; the circle with a target inside, in each mode of the gizmo.

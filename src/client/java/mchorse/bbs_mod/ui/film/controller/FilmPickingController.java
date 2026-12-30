@@ -7,6 +7,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.FilmControllerContext;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -40,6 +41,7 @@ import mchorse.bbs_mod.ui.windows.DetachedWindow;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
+import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -373,6 +375,26 @@ public class FilmPickingController implements GizmoViewport
             && this.host.getPovMode() != UIFilmController.CAMERA_MODE_FIRST_PERSON
             && !this.host.panel().recorder.isRecording() && this.host.currentEntity() != null
             && (this.host.panel().getController().isReplayGizmoActive() || this.host.getBone() != null);
+    }
+
+    @Override
+    public Grip getGrip(Form form, String bone)
+    {
+        if (this.hands().active() || this.host.panel().getController().isReplayGizmoActive() || this.rig().hasGizmo(this.isMainView())
+            || !MarkedBonePicking.allows(form, bone))
+        {
+            return Grip.NONE;
+        }
+
+        Pair<String, TransformSpace> current = this.host.getBone();
+
+        return current == null ? Grip.NONE : current.a.equals(StringUtils.combinePaths(FormUtils.getPath(form), bone)) ? Grip.CURRENT : Grip.OTHER;
+    }
+
+    /** Drags the bone that a press just picked, if the cursor moves before the release. */
+    public void grab(UIContext context, Pair<Form, String> pair)
+    {
+        this.gizmo.grab(context, pair.a, pair.b);
     }
 
     @Override

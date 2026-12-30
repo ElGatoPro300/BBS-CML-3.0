@@ -561,6 +561,8 @@
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "Seret untuk menyusun ulang tombol toolbar alat di editor formulir. Klik kanan tombol untuk menyembunyikan atau menampilkannya",
     "bbs.config.gizmos.gizmo_default_mode": "Mode alat bawaan",
     "bbs.config.gizmos.gizmo_default_mode-comment": "Mode alat mana yang aktif saat editor pertama kali dibuka",
+    "bbs.config.gizmos.gizmo_direct_drag": "Seret tulang langsung",
+    "bbs.config.gizmos.gizmo_direct_drag-comment": "Menekan tulang atau kontrol IK lalu menggerakkan mouse langsung menyeretnya, tanpa memilihnya lebih dulu. Klik tanpa gerakan hanya memilihnya",
     "bbs.config.gizmos.gizmo_flip_axes": "Flip sumbu menghadap kamera",
     "bbs.config.gizmos.gizmo_flip_axes-comment": "Saat diaktifkan (default), pegangan terjemahan/skala dan cincin setengah rotasi diorientasikan kembali ke arah kamera. Saat dinonaktifkan, pegangan tetap berada pada sumbu X/Y/Z positif dan setengah cincin rotasi tetap tetap, bukannya membalik dengan kamera atau anggota tubuh yang dipilih",
     "bbs.config.gizmos.gizmo_full_rotation_rings": "Cincin rotasi penuh",
