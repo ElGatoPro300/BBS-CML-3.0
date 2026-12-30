@@ -61,6 +61,11 @@ public abstract class UIChainKeyframeFactory <C extends ChainControl<C>, S exten
         this.chains.background().h(UIConstants.LIST_ITEM_HEIGHT * 6);
     }
 
+    public String getSelected()
+    {
+        return this.selected;
+    }
+
     @Override
     public void update()
     {

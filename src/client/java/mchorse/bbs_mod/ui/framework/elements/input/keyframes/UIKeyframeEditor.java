@@ -9,6 +9,7 @@ import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIChainKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPathPointsKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPoseKeyframeFactory;
@@ -463,6 +464,21 @@ public class UIKeyframeEditor extends UIElement
         }
 
         return null;
+    }
+
+    /** The path of the bone that is being edited, also in the tracks with nothing to move by hand, or {@code null}. */
+    public String getEditedBone()
+    {
+        if (this.editor instanceof UIChainKeyframeFactory<?, ?> chain)
+        {
+            UIKeyframeSheet sheet = this.getSheet(chain.getKeyframe());
+
+            return sheet == null ? null : StringUtils.combinePaths(StringUtils.parentPath(sheet.id), chain.getSelected());
+        }
+
+        Pair<String, TransformSpace> bone = this.getBone();
+
+        return bone == null ? null : bone.a;
     }
 
     public TransformSpace getBoneSpace()

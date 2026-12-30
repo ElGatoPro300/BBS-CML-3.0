@@ -68,6 +68,13 @@ public final class BoneIKIO
             }
 
             MapType entry = chainsMap.getMap(tip);
+
+            /* BBS 2 has the controllers among the chains */
+            if (!wrapped && entry.getBool("controller"))
+            {
+                setController(bones.getOrCreate(tip), entry);
+            }
+
             String target = entry.getString("target");
 
             if (target.isEmpty())
@@ -82,7 +89,8 @@ public final class BoneIKIO
             bone.ikChainLength.set(Math.max(0, entry.getInt("chain_length", 0)));
             bone.ikTipRotation.set(entry.getBool("tip_rotation", false));
             bone.ikStretch.set(entry.getBool("stretch", false));
-            bone.ikSquash.set(entry.getBool("squash", false));
+            /* The name of BBS 2 */
+            bone.ikSquash.set(entry.getBool("squash", !wrapped && entry.getBool("depenetrate")));
             bone.ikClassic.set(entry.getBool("classic", defaultClassic));
             bone.ikBend.set(entry.getBool("bend", false));
             bone.ikMode.set(IKMode.of(entry.getString("mode")).id);
@@ -117,10 +125,7 @@ public final class BoneIKIO
         {
             if (wrapped && !name.isEmpty())
             {
-                FormBone bone = bones.getOrCreate(name);
-
-                bone.boneController.set(true);
-                bone.boneControllerColor.set(controllers.getMap(name).getInt("color", FormBone.NO_COLOR));
+                setController(bones.getOrCreate(name), controllers.getMap(name));
             }
         }
 
@@ -291,6 +296,12 @@ public final class BoneIKIO
         }
 
         return root;
+    }
+
+    private static void setController(FormBone bone, MapType entry)
+    {
+        bone.boneController.set(true);
+        bone.boneControllerColor.set(entry.getInt("color", FormBone.NO_COLOR));
     }
 
     private static void putColor(MapType entry, int color)

@@ -26,6 +26,7 @@ public class UIDebugOverlayContextMenu extends UIContextMenu
     public UIIcon enable;
     public UIIcon xray;
     public UIIcon dashed;
+    public UIIcon outline;
     public UITrackpad opacity;
 
     private ValueModelDebug config;
@@ -49,7 +50,17 @@ public class UIDebugOverlayContextMenu extends UIContextMenu
 
         List<UIElement> rows = new ArrayList<>();
 
-        rows.add(UI.row(this.enable, this.xray, this.dashed));
+        UIElement toggles = UI.row(this.enable, this.xray, this.dashed);
+
+        if (this.config.outline != null)
+        {
+            this.outline = new UIIcon(Icons.OUTLINE_SPHERE, (b) -> this.config.outline.toggle());
+            this.outline.highlight(this.config.outline::get, Direction.BOTTOM);
+            this.outline.tooltip(UIKeys.MODEL_DEBUG_OUTLINE);
+            toggles.add(this.outline);
+        }
+
+        rows.add(toggles);
 
         for (ValueDebugElement element : config.getElements())
         {

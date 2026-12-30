@@ -170,6 +170,11 @@ public abstract class UIBoneListFormPanel extends UIFormPanel<ModelForm>
         this.options.resize();
     }
 
+    public String getSelectedBone()
+    {
+        return this.selectedBone;
+    }
+
     protected void selectBone(String bone)
     {
         this.selectedBone = bone == null ? "" : bone;

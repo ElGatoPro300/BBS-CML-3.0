@@ -5,10 +5,12 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIActionsFormPanel;
+import mchorse.bbs_mod.ui.forms.editors.panels.UIBoneListFormPanel;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIModelConstraintsFormPanel;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIModelFormPanel;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIModelIKFormPanel;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIModelPhysicsFormPanel;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.pose.UIPoseEditor;
 
@@ -55,4 +57,27 @@ public class UIModelForm extends UIForm<ModelForm>
         return this.modelPanel.poseEditor;
     }
 
+    @Override
+    public void finishEdit()
+    {
+        super.finishEdit();
+
+        if (this.form != null)
+        {
+            this.form.editedBone = "";
+        }
+    }
+
+    @Override
+    public void render(UIContext context)
+    {
+        if (this.form != null)
+        {
+            String bone = this.view instanceof UIBoneListFormPanel list ? list.getSelectedBone() : this.getPoseEditor().groups.getCurrentFirst();
+
+            this.form.editedBone = bone == null ? "" : bone;
+        }
+
+        super.render(context);
+    }
 }

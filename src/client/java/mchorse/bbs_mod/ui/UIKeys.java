@@ -2694,6 +2694,7 @@ public class UIKeys
     public static final IKey MODEL_DEBUG_DASHED = L10n.lang("bbs.ui.model_debug.dashed");
     public static final IKey MODEL_DEBUG_ENABLED = L10n.lang("bbs.ui.model_debug.enabled");
     public static final IKey MODEL_DEBUG_OPACITY = L10n.lang("bbs.ui.model_debug.opacity");
+    public static final IKey MODEL_DEBUG_OUTLINE = L10n.lang("bbs.ui.model_debug.outline");
     public static final IKey MODEL_DEBUG_SHAPE = L10n.lang("bbs.ui.model_debug.shape");
     public static final IKey MODEL_DEBUG_XRAY = L10n.lang("bbs.ui.model_debug.xray");
     public static final IKey MORPHING_DEMORPH = L10n.lang("bbs.ui.morphing.demorph");

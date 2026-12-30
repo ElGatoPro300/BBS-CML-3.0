@@ -66,6 +66,8 @@ public class ModelForm extends Form implements IPosedForm
     public final transient Map<String, Float> poleTargetWeights = new HashMap<>();
     public final transient Map<String, Vector3f> physicsTargetOverrides = new HashMap<>();
     public final transient Map<String, Float> physicsTargetWeights = new HashMap<>();
+    /** The bone an editor is working on, or empty. Only for what the editors draw over the model. */
+    public transient String editedBone = "";
 
     public ModelForm()
     {

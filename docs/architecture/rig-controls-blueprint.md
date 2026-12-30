@@ -142,3 +142,15 @@ Left, all from before:
 - `emote_bongo_cat` keeps its jumps in both cases (about 2,000). Not studied.
 - "Rotation follows target" is unstable in a limb almost straight. Off by default.
 - Chains of three bones or more still change of way at 99.9% of their reach.
+
+## After comparing with BBS 2 (2026-12-30)
+
+- **Stretch of the skinned models:** a part of it went to the end of the chain, which draws nothing, and the leg of an emoticon stretched half. `StretchBones` gives it to the bones that are seen, for both solvers and for squash, and the bones out of any chain (the hand) go with the one they hang from.
+- **Depenetrate** of BBS 2 is our squash: in a chain of length 2 they differ in 0.14 px at most. With more bones BBS 2 moves the whole limb back, and squash slides the bones into each other. A film or a preset of BBS 2 keeps it as squash, with a notice for the longer chains, and keeps its controllers and colors (`BoneIKIO`).
+- **Marks:** no dark border by default (a button in the look of the overlay brings it back, also for the points of the paths), and bigger: 6 px the target, 4.5 the pole, 6.5 the controller. In settings saved before, only the sizes that nobody changed grow (`ValueIKDebug.fromData`).
+- **Chains that are not edited** are seen at 40%. The editors say which bone is edited in `ModelForm.editedBone`, which is not saved: the form editor from its panel, the film from its keyframes (`EditedBones`). With a bone of no chain, all are seen whole.
+- Not taken: the bones of BBS 2 whose cubes are the control to click ("phantom"), and the limits of the bone inside the solving (the joint freedom does it).
+
+Checked without the game: the sole and the hand reach a target 2 and 4 px out of reach, with both solvers, in both kinds of emoticon.
+
+- [ ] In game: stretched legs and arms with armor and a held item; the marks with and without border, and faded, in the form editor and in a film.
