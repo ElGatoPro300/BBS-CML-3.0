@@ -21,24 +21,28 @@ import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 
 public class UIEffectsRenderer
 {
+    private static final String GRADE_PREFIX = "grade.";
+
     private final ColorTintPass colorTintPass = new ColorTintPass();
     private final EyeMaskPass eyeMaskPass = new EyeMaskPass();
     private final LetterboxPass letterboxPass = new LetterboxPass();
 
-    private final CinematicDepthShader cinematicDepthShader = new CinematicDepthShader();
-    private final CameraFocusShader cameraFocusShader = new CameraFocusShader();
+    private final SceneProjection projection = new SceneProjection();
+    private final CinematicDepthShader cinematicDepthShader = new CinematicDepthShader(this.projection);
+    private final CameraFocusShader cameraFocusShader = new CameraFocusShader(this.projection);
     private final ScreenBlurShader screenBlurShader = new ScreenBlurShader();
     private final BloomShader bloomShader = new BloomShader();
     private final OpticalDistortionShader opticalDistortionShader = new OpticalDistortionShader();
     private final ColorGradeShader colorGradeShader = new ColorGradeShader();
-    private final StylizedShader stylizedShader = new StylizedShader();
-    private final ImpactFrameShader impactShader = new ImpactFrameShader();
-    private final DrawnLookShader drawnLookShader = new DrawnLookShader();
+    private final StylizedShader stylizedShader = new StylizedShader(this.projection);
+    private final ImpactFrameShader impactShader = new ImpactFrameShader(this.projection);
+    private final DrawnLookShader drawnLookShader = new DrawnLookShader(this.projection);
     private final SwirlShader swirlShader = new SwirlShader();
     private final PixelSortShader pixelSortShader = new PixelSortShader();
 
@@ -95,8 +99,7 @@ public class UIEffectsRenderer
     {
         if (this.needsSceneDepth(context))
         {
-            this.cameraFocusShader.captureProjection();
-            this.drawnLookShader.captureProjection();
+            this.projection.capture();
             this.hasSceneDepth = this.sceneDepth.capture();
         }
     }
@@ -128,7 +131,6 @@ public class UIEffectsRenderer
         }
 
         return values.getOrDefault(EffectsClip.IMPACT_STRENGTH, 0D) > 0.0001D
-            || values.getOrDefault(EffectsClip.DOF_STRENGTH, 0D) > 0.0001D
             || CameraFocus.isActive(values)
             || DrawnLookShader.hasOutline(values)
             || values.getOrDefault(EffectsClip.UNDERWATER_STRENGTH, 0D) > 0.0001D
@@ -153,6 +155,45 @@ public class UIEffectsRenderer
         }
 
         return 0;
+    }
+
+    /** Only the colors, which are the same on the whole picture. */
+    public void renderColors(ClipContext context)
+    {
+        Map<String, Double> values = context == null ? null : EffectsClip.getValues(context);
+
+        if (values == null || values.isEmpty())
+        {
+            return;
+        }
+
+        Minecraft client = Minecraft.getInstance();
+        Map<String, Integer> colorValues = EffectsClip.getColorValues(context);
+        Map<String, Double> colors = new HashMap<>(values);
+
+        colors.keySet().removeIf((key) -> !key.startsWith(GRADE_PREFIX));
+
+        try (HudRenderScope scope = new HudRenderScope())
+        {
+            this.colorGradeShader.apply(colors, colorValues, this::captureScreen);
+
+            int width = UISubtitleRenderer.getCanvasWidth();
+            int height = UISubtitleRenderer.getCanvasHeight();
+
+            this.setupOverlay(width, height);
+            FormRenderCommands.get().getHudGui().render(client.getMainRenderTarget().getColorTextureView(), width, height, (local) -> this.colorTintPass.render(local, width, height, values, colorValues));
+        }
+    }
+
+    private void setupOverlay(int width, int height)
+    {
+        float zExtent = Math.max(1000F, Math.max(width, height) * 8F);
+
+        BBSRendering.setProjectionMatrix(new Matrix4f().ortho(0, width, height, 0, -zExtent, zExtent), ProjectionType.ORTHOGRAPHIC);
+        GlStateManager._depthFunc(GL11.GL_ALWAYS);
+        GlStateManager._disableCull();
+        GlStateManager._enableBlend();
+        GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
     }
 
     public void renderEffects(PoseStack stack, Batcher2D batcher, ClipContext context)
@@ -193,7 +234,7 @@ public class UIEffectsRenderer
             this.cameraFocusShader.apply(values, sceneDepthId, screenCapture);
             this.cinematicDepthShader.apply(values, colorValues, sceneDepthId, screenCapture);
             this.screenBlurShader.apply(values, screenCapture);
-            this.bloomShader.apply(values, screenCapture);
+            this.bloomShader.apply(values, colorValues, EffectsClip.getTextures(context), screenCapture);
             this.opticalDistortionShader.apply(values, screenCapture);
             this.swirlShader.apply(values, screenCapture);
             this.pixelSortShader.apply(values, screenCapture);
@@ -206,14 +247,7 @@ public class UIEffectsRenderer
             int width = UISubtitleRenderer.getCanvasWidth();
             int height = UISubtitleRenderer.getCanvasHeight();
 
-            float zExtent = Math.max(1000F, Math.max(width, height) * 8F);
-            Matrix4f ortho = new Matrix4f().ortho(0, width, height, 0, -zExtent, zExtent);
-
-            BBSRendering.setProjectionMatrix(ortho, ProjectionType.ORTHOGRAPHIC);
-            GlStateManager._depthFunc(GL11.GL_ALWAYS);
-            GlStateManager._disableCull();
-            GlStateManager._enableBlend();
-            GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            this.setupOverlay(width, height);
 
             final int canvasWidth = width;
             final int canvasHeight = height;

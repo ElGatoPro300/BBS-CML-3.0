@@ -156,7 +156,7 @@ public final class ShaderDrawScope implements AutoCloseable
             ? gl.glId() : 0;
     }
 
-    private static RenderSetup.TextureAndSampler getLayerTexture(RenderType layer)
+    static RenderSetup.TextureAndSampler getLayerTexture(RenderType layer)
     {
         if (layer == null)
         {

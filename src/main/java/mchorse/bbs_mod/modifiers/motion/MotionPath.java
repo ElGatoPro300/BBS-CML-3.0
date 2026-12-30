@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.motion;
 
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import java.util.HashMap;
@@ -27,7 +28,11 @@ public final class MotionPath
     /** How long ago each step was, in ticks. */
     private final float[] ages;
     private final Map<String, MotionPath> within = new HashMap<>();
+    /** The bones as they are now. */
+    private final Map<String, Matrix4f> present;
     private final Matrix4f world;
+    /** Where the actor is, which the matrix does not have. */
+    private final Vector3d position;
     private final int end;
 
     /**
@@ -45,6 +50,8 @@ public final class MotionPath
         MotionSample now = samples.get(0);
         Matrix4f place = frame.place(now, now);
 
+        this.present = now.bones();
+        this.position = now.position();
         this.world = new Matrix4f(now.actor()).mul(now.carrier()).mul(now.own());
         this.end = isFlat(place) ? 0 : beforeCut(samples, cutDistance);
         this.ages = new float[this.end + 1];
@@ -66,7 +73,9 @@ public final class MotionPath
     /** The same way looked at in another manner. */
     private MotionPath(MotionPath path, float[] ages, Function<String, Matrix4f[]> known)
     {
+        this.present = path.present;
         this.world = path.world;
+        this.position = path.position;
         this.end = ages.length - 1;
         this.ages = ages;
         this.known = known;
@@ -210,6 +219,20 @@ public final class MotionPath
         return step == 0 ? HERE : this.bone(bone)[step];
     }
 
+    /** @return where a bone is, in the space of the root; the identity for the form, and for one the past does not know. It is read and never changed */
+    public Matrix4f now(String bone)
+    {
+        Matrix4f now = this.present.get(bone);
+
+        return now == null || isFlat(now) ? HERE : now;
+    }
+
+    /** Where a bone was, next to where it is ({@link #now}). */
+    public Matrix4f then(String bone, int step)
+    {
+        return new Matrix4f(this.step(bone, step)).mul(this.now(bone));
+    }
+
     /** How a bone was turned in the middle of a step, from how it is now. */
     Quaternionf facing(String bone, int step)
     {
@@ -244,6 +267,12 @@ public final class MotionPath
     public float blocks(Vector3f vector)
     {
         return this.world.transformDirection(vector, new Vector3f()).length();
+    }
+
+    /** The place in the world of a point of the space of the root. */
+    public Vector3d place(Vector3f point)
+    {
+        return new Vector3d(this.world.transformPosition(point, new Vector3f())).add(this.position);
     }
 
     /** Takes a vector of the world to the space of the root, or gives {@code null} for a form with no size. */

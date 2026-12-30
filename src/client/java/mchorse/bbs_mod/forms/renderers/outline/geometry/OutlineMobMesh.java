@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.client.rendering.holes.HoleBatch;
 import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.client.rendering.holes.Spots;
+import mchorse.bbs_mod.cubic.round.CubeRounding;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
@@ -31,6 +32,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -159,6 +161,7 @@ final class OutlineMobMesh
             boolean[] kept = keep.get(cuboid);
             GeometryQuads.Run run = cuboid.deform == null ? null : QUADS.run(cuboid.deform, new ShellSpace(cuboid.bounds(), grow));
             GeometryQuads.Apart told = run == null || holes == null ? null : run.apart();
+            CubeRounding rounding = cuboid.rounding == null ? null : cuboid.rounding.grown(grow);
 
             for (int face = 0; face < OutlineShellBuilder.NORMALS.length; face++)
             {
@@ -188,18 +191,58 @@ final class OutlineMobMesh
                     }
                 }
 
-                if (run == null)
+                for (float[][] part : rounding == null ? List.<float[][]>of(corners) : round(rounding, corners, OutlineMobCuboid.sideOf(face)))
                 {
-                    writer.quad(matrix, corners, PLAIN, side, mirrored, upwards);
-                }
-                else
-                {
-                    deform(run, told, holes, corners, (quad, spots) -> writer.quad(matrix, quad, spots, side, mirrored, upwards));
+                    if (run == null)
+                    {
+                        writer.quad(matrix, part, PLAIN, side, mirrored, upwards);
+                    }
+                    else
+                    {
+                        deform(run, told, holes, part, (quad, spots) -> writer.quad(matrix, quad, spots, side, mirrored, upwards));
+                    }
                 }
             }
         }
 
         return new OutlineMobShells.Scope.Mesh(writer.drawn, writer.uvs, writer.normals, writer.faceOf, writer.inForm, writer.at, holes == null || holes.isEmpty() ? null : new ShellHoles(writer.spots, holes.toHoles()));
+    }
+
+    /** @return the faces a side of a shell is made of once its edges are rounded, as {@link Writer#quad} takes them */
+    private static List<float[][]> round(CubeRounding rounding, float[][] corners, int side)
+    {
+        List<float[][]> parts = new ArrayList<>();
+
+        for (CubeRounding.Point[] face : rounding.face(new Vector3f(corners[0]), new Vector3f(corners[1]), new Vector3f(corners[3]), side))
+        {
+            float[][] part = new float[4][11];
+
+            for (int k = 0; k < 4; k++)
+            {
+                CubeRounding.Point point = face[k];
+                float[] corner = part[k];
+
+                for (int axis = 0; axis < 3; axis++)
+                {
+                    corner[axis] = point.position().get(axis);
+                    /* The normals of a shell point into it */
+                    corner[axis + 3] = -point.normal().get(axis);
+                    corner[axis + 8] = corner[axis];
+                }
+
+                for (int uv = 6; uv < 8; uv++)
+                {
+                    float from = corners[0][uv] + (corners[1][uv] - corners[0][uv]) * point.along();
+                    float to = corners[3][uv] + (corners[2][uv] - corners[3][uv]) * point.along();
+
+                    corner[uv] = from + (to - from) * point.across();
+                }
+            }
+
+            parts.add(part);
+        }
+
+        return parts;
     }
 
     /**

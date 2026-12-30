@@ -8,6 +8,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
@@ -120,6 +121,10 @@ public class UIBoneDriversEditor extends UIElement
         min.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_MIN);
         max.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_MAX);
 
+        UIToggle shared = new UIToggle(UIKeys.FORMS_EDITORS_MODEL_IK_DRIVERS_SHARED, driver.shared(), (b) -> this.edit(index, (d) -> d.withShared(b.getValue()), false));
+
+        shared.tooltip(UIKeys.FORMS_EDITORS_MODEL_IK_DRIVERS_SHARED_TOOLTIP);
+
         return UI.column(UIConstants.MARGIN,
             header,
             UI.label(UIKeys.FORMS_EDITORS_MODEL_IK_DRIVERS_FROM),
@@ -127,7 +132,8 @@ public class UIBoneDriversEditor extends UIElement
             UI.label(UIKeys.FORMS_EDITORS_MODEL_IK_DRIVERS_TO),
             this.createChannel(driver.to(), (channel) -> this.edit(index, (d) -> d.withTo(channel), false)),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODEL_IK_DRIVERS_FACTOR, factor),
-            UI.row(min, max)
+            UI.row(min, max),
+            shared
         ).marginBottom(UIConstants.SECTION_GAP);
     }
 

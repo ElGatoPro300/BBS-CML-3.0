@@ -170,8 +170,9 @@ public final class PovAnchorPlayback
             return;
         }
 
-        MatrixCache rightCache = needRight ? collectArmMatrices(frame, capture.arm(true), true) : null;
-        MatrixCache leftCache = needLeft ? collectArmMatrices(frame, capture.arm(false), false) : null;
+        MatrixCache animated = capture.animated;
+        MatrixCache rightCache = animated != null ? animated : needRight ? collectArmMatrices(frame, capture.arm(true), true) : null;
+        MatrixCache leftCache = animated != null ? animated : needLeft ? collectArmMatrices(frame, capture.arm(false), false) : null;
         Matrix4f rightFallback = needRight ? posedArmBase(frame, capture.arm(true), true) : null;
         Matrix4f leftFallback = needLeft ? posedArmBase(frame, capture.arm(false), false) : null;
 
@@ -540,11 +541,18 @@ public final class PovAnchorPlayback
         private final Capture previous;
         private Matrix4f rightArm;
         private Matrix4f leftArm;
+        private MatrixCache animated;
 
         private Capture(PovPlaybackFrame frame, Capture previous)
         {
             this.frame = frame;
             this.previous = previous;
+        }
+
+        /** Where the bones were drawn by a model that animates its own hands. */
+        void animated(MatrixCache bones)
+        {
+            this.animated = bones;
         }
 
         public boolean hasArm(boolean right)

@@ -270,9 +270,13 @@ public class Scale
         this.viewOffset(min, max, this.direction.getSide(this.area), offset);
     }
 
+    /**
+     * Fits the range into the length. An area without room (an editor that is not laid out yet, or narrower than its names column) reads its range
+     * backwards or empty: such a range is ignored, since it would give a negative zoom that mirrors the axis, and the view stays as it was.
+     */
     public void viewOffset(double min, double max, double length, double offset)
     {
-        if (length <= 0)
+        if (length <= 0 || !(max > min))
         {
             return;
         }

@@ -202,7 +202,9 @@ public class UIFilmRecorder extends UIElement
         float delaySeconds = Math.max(0F, BBSSettings.videoSettings.delay.get());
         long delayMs = Math.max((long) (delaySeconds * 1000F), this.warmupMs);
 
-        if (delayMs > 0)
+        recorder.preparePanorama(w);
+
+        if (delayMs > 0 || !recorder.isPanoramaReady())
         {
             this.preparing = true;
             this.startRecordingAtMs = System.currentTimeMillis() + delayMs;
@@ -225,7 +227,7 @@ public class UIFilmRecorder extends UIElement
 
         try
         {
-            recorder.startRecording(this.pendingAudioFile, this.pendingTextureId, this.pendingWidth, this.pendingHeight);
+            recorder.startRecording(this.editor.getData().getId(), this.pendingAudioFile, this.pendingTextureId, this.pendingWidth, this.pendingHeight);
         }
         catch (Exception e)
         {
@@ -240,6 +242,8 @@ public class UIFilmRecorder extends UIElement
             return;
         }
 
+        /* From now on it belongs to the recorder */
+        this.pendingAudioFile = null;
         this.recordingStartTimeMs = System.currentTimeMillis();
         this.editor.getController().setPaused(false);
 
@@ -259,7 +263,7 @@ public class UIFilmRecorder extends UIElement
         this.stop();
     }
 
-    /** The recording reached its end: the next one, if any, starts on the next tick. */
+    /** The recording reached its end: the next one, if any, starts when the video is written. */
     private void finish()
     {
         Runnable next = this.onFinish;
@@ -268,7 +272,10 @@ public class UIFilmRecorder extends UIElement
 
         if (next != null)
         {
-            this.getUIContext().render.postRunnable(next);
+            UIContext context = this.getUIContext();
+
+            /* The recorder refuses another video until this one is written */
+            this.getRecorder().whenFinalized(() -> context.render.postRunnable(next));
         }
     }
 
@@ -294,7 +301,15 @@ public class UIFilmRecorder extends UIElement
             catch (Exception e) {}
         }
 
-        this.pendingAudioFile = null;
+        /* It can be given up before the video starts */
+        this.getRecorder().getPanorama().close();
+
+        if (this.pendingAudioFile != null)
+        {
+            this.pendingAudioFile.delete();
+            this.pendingAudioFile = null;
+        }
+
         this.pendingTextureId = 0;
         this.pendingWidth = 0;
         this.pendingHeight = 0;
@@ -331,7 +346,7 @@ public class UIFilmRecorder extends UIElement
                 BBSRendering.renderRecordingTimerOverlay(context.batcher, TimeUtilsClient.formatTime(countdown), x, y);
             }
 
-            if (System.currentTimeMillis() >= this.startRecordingAtMs)
+            if (System.currentTimeMillis() >= this.startRecordingAtMs && this.getRecorder().isPanoramaReady())
             {
                 this.preparing = false;
                 this.beginRecording(context, this.getRecorder());

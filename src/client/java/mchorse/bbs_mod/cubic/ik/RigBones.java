@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * The bones to move a face or a chain with: one the eyes look at, one for the rest of the face, and the points of the curve of a chain. A
+ * The bones to move a face or a chain with: one the eyes look at, one for each eye, one for the rest of the face, and the points of the curve of a chain. A
  * model asks for them in its config: {@code ik_looks} is the list of its eyes and {@code ik_curves} has how many points the chain that ends
  * in each bone gets.
  */
@@ -32,6 +32,8 @@ public final class RigBones
     /** How far in front of the eyes they look, and how far to the side of them the control of the face is, in pixels. */
     private static final float AHEAD = 16F;
     private static final float ASIDE = 8F;
+    /** The same for the control of each eye: between the eye and the control of the face. */
+    private static final float EYE_ASIDE = 4F;
     private static final float SAME = 0.05F;
     private static final Pattern EYE = Pattern.compile("pupil|iris", Pattern.CASE_INSENSITIVE);
 
@@ -145,6 +147,16 @@ public final class RigBones
 
         addBone(model, parent, LOOK, new Vector3f(center).sub(0F, 0F, AHEAD / PIXELS));
         addBone(model, parent, FACE, new Vector3f(side + ASIDE / PIXELS, center.y, center.z));
+
+        for (ModelGroup eye : eyes)
+        {
+            float x = getPlace(eye).x;
+
+            if (Math.abs(x) >= SAME)
+            {
+                addBone(model, parent, IKBones.getController(eye.id), new Vector3f(x + Math.signum(x) * EYE_ASIDE / PIXELS, center.y, center.z));
+            }
+        }
     }
 
     private static boolean isAbove(ModelGroup parent, ModelGroup bone)

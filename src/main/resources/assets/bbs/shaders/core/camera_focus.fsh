@@ -12,6 +12,8 @@ uniform vec2 u_projection;
 uniform float u_strength;
 /* Distance of what is in focus, in blocks */
 uniform float u_distance;
+/* Blocks around it that are as sharp */
+uniform float u_sharp;
 uniform float u_autofocus;
 /* Focal length of the lens, in blocks */
 uniform float u_focalLength;
@@ -49,7 +51,7 @@ float readDistance(vec2 uv)
 /* Radius of the circle that a point at the distance becomes, as a part of the height of the picture */
 float getRadius(float distance, float focus)
 {
-    float radius = abs(distance - focus) / max(distance, 1.0e-3) * u_aperture / max(focus - u_focalLength, u_focalLength);
+    float radius = max(abs(distance - focus) - u_sharp, 0.0) / max(distance, 1.0e-3) * u_aperture / max(focus - u_focalLength, u_focalLength);
 
     return min(radius, MAX_RADIUS) * u_strength;
 }

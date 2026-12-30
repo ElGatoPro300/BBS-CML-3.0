@@ -19,7 +19,7 @@ import java.util.function.Supplier;
 /**
  * Dedicated post-processing shader pass for anime/manga impact frames.
  */
-public class ImpactFrameShader
+final class ImpactFrameShader
 {
     private boolean initialized;
     private boolean failed;
@@ -55,6 +55,13 @@ public class ImpactFrameShader
     private int uDarkColor;
     private int uLightColor;
     private int uCoreColor;
+    private int uProjection;
+    private final SceneProjection scene;
+
+    ImpactFrameShader(SceneProjection scene)
+    {
+        this.scene = scene;
+    }
 
     private void init()
     {
@@ -80,6 +87,7 @@ public class ImpactFrameShader
         this.uAspect = GL20.glGetUniformLocation(this.program, "u_aspect");
         this.uSeed = GL20.glGetUniformLocation(this.program, "u_seed");
         this.uHasDepth = GL20.glGetUniformLocation(this.program, "u_hasDepth");
+        this.uProjection = GL20.glGetUniformLocation(this.program, "u_projection");
         this.uStrength = GL20.glGetUniformLocation(this.program, "u_strength");
         this.uThreshold = GL20.glGetUniformLocation(this.program, "u_threshold");
         this.uContrast = GL20.glGetUniformLocation(this.program, "u_contrast");
@@ -159,6 +167,7 @@ public class ImpactFrameShader
         GL20.glUniform2f(this.uTexelSize, 1F / fbW, 1F / fbH);
         GL20.glUniform1f(this.uAspect, (float) fbW / (float) fbH);
         GL20.glUniform1f(this.uHasDepth, depthTexId > 0 ? 1F : 0F);
+        this.scene.uploadDepth(this.uProjection);
 
         float time = values.getOrDefault("effects.time", 0D).floatValue();
         float seedVal = values.getOrDefault("effects.seed", 0D).floatValue();
@@ -168,7 +177,7 @@ public class ImpactFrameShader
         GL20.glUniform1f(this.uThreshold, values.getOrDefault(EffectsClip.IMPACT_THRESHOLD, 0.5D).floatValue());
         GL20.glUniform1f(this.uContrast, values.getOrDefault(EffectsClip.IMPACT_CONTRAST, 0.95D).floatValue());
         GL20.glUniform1f(this.uEdgeStrength, edgeStrength);
-        GL20.glUniform1f(this.uEdgeThickness, values.getOrDefault(EffectsClip.IMPACT_EDGE_THICKNESS, 1.5D).floatValue());
+        GL20.glUniform1f(this.uEdgeThickness, values.getOrDefault(EffectsClip.IMPACT_EDGE_THICKNESS, 1.5D).floatValue() * PictureScale.get(values, "impact", fbH));
 
         float centerX = values.getOrDefault(EffectsClip.IMPACT_CENTER_X, 0.5D).floatValue();
         float centerY = values.getOrDefault(EffectsClip.IMPACT_CENTER_Y, 0.5D).floatValue();

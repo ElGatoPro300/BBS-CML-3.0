@@ -109,9 +109,7 @@ final class EffectPass
         GlStateManager._disableCull();
         GlStateManager._disableBlend();
 
-        GL30.glBindVertexArray(this.vao);
-        GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 6);
-        GL30.glBindVertexArray(0);
+        PostProcessShaderHelper.drawQuad(this.vao);
     }
 
     /** @param screen the texture of the first unit */

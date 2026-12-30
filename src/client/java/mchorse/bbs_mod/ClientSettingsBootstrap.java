@@ -31,6 +31,8 @@ import mchorse.bbs_mod.client.lighting.BBSDynamicLights;
 import mchorse.bbs_mod.client.structurepicker.StructurePickerClient;
 import mchorse.bbs_mod.collab.values.CollabKeyframeSettingsUi;
 import mchorse.bbs_mod.discord.DiscordPresenceManager;
+import mchorse.bbs_mod.mcp.server.McpServerManager;
+import mchorse.bbs_mod.mcp.ui.McpSettingsUi;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.ui.UIValueMap;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -38,6 +40,7 @@ import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.clips.UIClip;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIKeyframeFactory;
+import mchorse.bbs_mod.ui.text.TextStyleTracks;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
@@ -59,6 +62,9 @@ final class ClientSettingsBootstrap
         StructurePickerClient.register();
         BBSSettings.discordPresence.postCallback((v, f) -> DiscordPresenceManager.INSTANCE.onSettingsChanged());
         BBSSettings.discordApplicationId.postCallback((v, f) -> DiscordPresenceManager.INSTANCE.onSettingsChanged());
+        BBSSettings.mcpEnabled.postCallback((v, f) -> McpServerManager.INSTANCE.onSettingsChanged());
+        BBSSettings.mcpPort.postCallback((v, f) -> McpServerManager.INSTANCE.onSettingsChanged());
+        McpSettingsUi.register();
         BBSSettings.language.postCallback((v, f) -> BBSModClient.reloadLanguage(BBSModClient.getLanguageKey()));
         BBSSettings.worldGammaOverride.postCallback((v, f) -> WorldControlHelper.applyGammaSettings());
         BBSSettings.worldGammaPercent.postCallback((v, f) -> WorldControlHelper.applyGammaSettings());
@@ -205,6 +211,7 @@ final class ClientSettingsBootstrap
         HotbarTracks.register(trackPresentations);
         BossBarTracks.register(trackPresentations);
         SubtitleTracks.register(trackPresentations);
+        TextStyleTracks.register(trackPresentations);
         BBSMod.events.post(new RegisterTrackPresentationEvent(trackPresentations));
         AddonLoader.validatePresentations(trackPresentations);
     }

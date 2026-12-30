@@ -1,7 +1,10 @@
 package mchorse.bbs_mod.ui.forms.editors.utils;
 
 import mchorse.bbs_mod.l10n.L10n;
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.settings.values.ui.ValueDebugElement;
+import mchorse.bbs_mod.settings.values.ui.ValueIKDebug;
 import mchorse.bbs_mod.settings.values.ui.ValueModelDebug;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -57,6 +60,15 @@ public class UIDebugOverlayContextMenu extends UIContextMenu
             rows.add(this.row(element));
         }
 
+        if (config instanceof ValueIKDebug ik)
+        {
+            UIIcon sides = new UIIcon(() -> ik.sides.get() ? Icons.VISIBLE : Icons.INVISIBLE, (b) -> ik.sides.toggle());
+
+            sides.tooltip(UIKeys.MODEL_DEBUG_SIDES_TOOLTIP);
+            rows.add(UI.label(UIKeys.MODEL_DEBUG_SIDES));
+            rows.add(UI.row(sides, this.color(ik.left, UIKeys.MODEL_DEBUG_SIDES_LEFT), this.color(ik.center, UIKeys.MODEL_DEBUG_SIDES_CENTER), this.color(ik.right, UIKeys.MODEL_DEBUG_SIDES_RIGHT)));
+        }
+
         rows.add(UI.label(UIKeys.MODEL_DEBUG_OPACITY));
         rows.add(this.opacity);
 
@@ -65,6 +77,16 @@ public class UIDebugOverlayContextMenu extends UIContextMenu
 
         this.add(this.column);
         this.column.resize();
+    }
+
+    private UIColor color(ValueInt value, IKey tooltip)
+    {
+        UIColor color = new UIColor((c) -> value.set(c));
+
+        color.setColor(value.get());
+        color.tooltip(tooltip);
+
+        return color;
     }
 
     private UIElement row(ValueDebugElement element)

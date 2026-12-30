@@ -18,6 +18,8 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.VanillaMeshPass;
+import mchorse.bbs_mod.modifiers.bevel.EdgeAmount;
+import mchorse.bbs_mod.modifiers.bevel.FormBevels;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
@@ -119,6 +121,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
 
         ColorPassPlan colorPlan = VanillaFormColorPass.layerEffectsOf(formPlan, VanillaFormColorPass.BLOCK);
         GlintTable glint = picking ? null : GlintModifierPlans.bodyTableOf(this.form);
+        EdgeAmount edges = FormBevels.whole(this.form, context.stack.last().pose());
         PoseStack rootStack = colorPlan.isEmpty() ? null : SoftFlatDraw.copyOf(context.stack);
 
         context.stack.pushPose();
@@ -138,12 +141,12 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
                 {
                     try (OutlineMobShells.Scope mask = OutlineMobShells.beginMask(this.form, context.stack, light, OutlineBlockHulls.CORNER))
                     {
-                        this.drawBlock(state, context.stack, tint, light, overlay, transition, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, tint.a);
+                        this.drawBlock(state, context.stack, tint, light, overlay, transition, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, tint.a, edges);
                     }
                 }
                 else
                 {
-                    this.drawBlock(state, context.stack, tint, light, overlay, transition, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, tint.a);
+                    this.drawBlock(state, context.stack, tint, light, overlay, transition, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, tint.a, edges);
                 }
 
                 return;
@@ -155,21 +158,21 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
             OutlineBlockHulls.capture(this.form, state, drawStack);
 
             if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance,
-                () -> VanillaFormColorPass.forcingNativePrograms(() -> this.drawBlock(state, drawStack, tint, light, overlay, transition, null, SoftDrawMode.NOSHADING, colorPlan, rootStack, glint, formOpacity))))
+                () -> VanillaFormColorPass.forcingNativePrograms(() -> this.drawBlock(state, drawStack, tint, light, overlay, transition, null, SoftDrawMode.NOSHADING, colorPlan, rootStack, glint, formOpacity, edges))))
             {
-                this.foresee(state, drawStack, light, overlay, transition);
+                this.foresee(state, drawStack, light, overlay, transition, edges);
 
                 return;
             }
 
             if (!SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, distance,
-                () -> this.drawBlock(state, drawStack, tint, light, overlay, transition, null, SoftDrawMode.SOFT, colorPlan, rootStack, glint, formOpacity)))
+                () -> this.drawBlock(state, drawStack, tint, light, overlay, transition, null, SoftDrawMode.SOFT, colorPlan, rootStack, glint, formOpacity, edges)))
             {
-                this.drawBlock(state, context.stack, tint, light, overlay, transition, null, SoftDrawMode.LIVE, colorPlan, rootStack, glint, formOpacity);
+                this.drawBlock(state, context.stack, tint, light, overlay, transition, null, SoftDrawMode.LIVE, colorPlan, rootStack, glint, formOpacity, edges);
             }
             else
             {
-                this.foresee(state, drawStack, light, overlay, transition);
+                this.foresee(state, drawStack, light, overlay, transition, edges);
             }
         }
         finally
@@ -180,11 +183,11 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
     }
 
     /** The block waits in a queue: what is stuck to it can ask where its faces are. */
-    private void foresee(BlockState state, PoseStack matrices, int light, int overlay, float transition)
+    private void foresee(BlockState state, PoseStack matrices, int light, int overlay, float transition, EdgeAmount edges)
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
-        consumers.foresee(() -> this.meshDrawer.draw(this.form, state, matrices, consumers, light, overlay, transition, false));
+        consumers.foresee(() -> consumers.rounding(edges, () -> this.meshDrawer.draw(this.form, state, matrices, consumers, light, overlay, transition, false)));
     }
 
     private int resolveLight(int contextLight)
@@ -211,14 +214,15 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
         ColorPassPlan plan,
         PoseStack root,
         GlintTable glint,
-        float formOpacity
+        float formOpacity,
+        EdgeAmount edges
     )
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         VanillaMeshPass.MeshDraw mesh = (matrices, provider, illumination, ov) ->
-            this.meshDrawer.draw(this.form, state, matrices, provider, illumination, ov, transition, picking == null);
+            provider.rounding(edges, () -> this.meshDrawer.draw(this.form, state, matrices, provider, illumination, ov, transition, picking == null));
         VanillaMeshPass.MeshDraw glintMesh = (matrices, provider, illumination, ov) ->
-            this.meshDrawer.draw(this.form, state, matrices, provider, illumination, ov, transition, false);
+            provider.rounding(edges, () -> this.meshDrawer.draw(this.form, state, matrices, provider, illumination, ov, transition, false));
         OutlineMobShells.Scope shells = null;
 
         try

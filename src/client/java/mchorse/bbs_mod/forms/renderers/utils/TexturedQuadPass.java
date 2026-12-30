@@ -15,6 +15,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.forms.forms.utils.CurvedPlaneGeometry;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatGlintSpace;
@@ -27,6 +28,7 @@ import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.modifiers.bevel.BevelGrounds;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySheet;
@@ -74,7 +76,10 @@ public final class TexturedQuadPass
         PoseStack drawStack = SoftFlatDraw.copyOf(spec.matrices());
         Form form = spec.form();
         Texture texture = spec.texture();
-        FlatMesh surface = FlatMesh.ofForm(drawStack, spec.quadXY(), spec.uvXY(), spec.curve());
+        /* On something rounded it goes along it. One that turns to the camera is on nothing */
+        boolean turns = form instanceof BillboardForm image ? image.billboard.get() : form instanceof FramebufferForm framebuffer && framebuffer.billboard.get();
+        GeometrySheet ground = spec.curve() == null && !turns ? BevelGrounds.sheet(form, drawStack.last().pose(), spec.quadXY()) : null;
+        FlatMesh surface = ground == null ? FlatMesh.ofForm(drawStack, spec.quadXY(), spec.uvXY(), spec.curve()) : FlatMesh.ofSheet(drawStack, spec.quadXY(), spec.uvXY(), ground);
         Color color = spec.color();
         boolean ui = spec.ui();
         boolean picking = spec.picking();

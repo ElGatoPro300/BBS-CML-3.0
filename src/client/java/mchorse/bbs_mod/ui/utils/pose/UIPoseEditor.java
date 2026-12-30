@@ -2,8 +2,11 @@ package mchorse.bbs_mod.ui.utils.pose;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.IModel;
+import mchorse.bbs_mod.cubic.ik.ControlSnap;
+import mchorse.bbs_mod.cubic.ik.ModelIKRuntime;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.ui.ValueBoneMarks;
@@ -103,6 +106,14 @@ public class UIPoseEditor extends UIElement
             flip.tooltip(UIKeys.POSE_CONTEXT_FLIP_POSE, Direction.TOP);
             menu.row.addBefore(menu.copy, presets);
             menu.row.addBefore(menu.save, flip);
+
+            if (this.model != null && this.previewForm instanceof ModelForm form && !ModelIKRuntime.getChains(this.model, form).isEmpty())
+            {
+                UIIcon snap = new UIIcon(Icons.IK, (b) -> this.snapControls(form));
+
+                snap.tooltip(UIKeys.FORMS_EDITORS_MODEL_IK_SNAP_TOOLTIP, Direction.TOP);
+                menu.row.addBefore(menu.save, snap);
+            }
 
             return menu;
         });
@@ -227,6 +238,14 @@ public class UIPoseEditor extends UIElement
     protected void pastePose(MapType data)
     {
         this.restoreSelectionAfter(() -> this.pose.fromData(data));
+    }
+
+    private void snapControls(ModelForm form)
+    {
+        Pose pose = this.pose.copy();
+
+        ControlSnap.apply(this.model, form, pose);
+        this.pastePose(pose.toData());
     }
 
     protected void flipPose()

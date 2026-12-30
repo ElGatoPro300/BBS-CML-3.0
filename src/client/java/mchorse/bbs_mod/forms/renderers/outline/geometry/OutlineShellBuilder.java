@@ -191,7 +191,7 @@ public final class OutlineShellBuilder
     {
         float[] normal = NORMALS[face];
 
-        for (ModelQuad quad : cube.quads)
+        for (ModelQuad quad : cube.getSides())
         {
             if (quad.normal.x == normal[0] && quad.normal.y == normal[1] && quad.normal.z == normal[2])
             {
@@ -296,14 +296,21 @@ public final class OutlineShellBuilder
 
                 /* The shells of the cubes of a group go in one draw with no depth between them, so the last one emitted is on top: the biggest cube (an overlay around another) goes first and
                  * the one inside it last, which is the nearer of the two shells seen from outside */
+                List<ModelCube> emitted = new ArrayList<>();
+                int[] ends = new int[group.cubes.size()];
+
                 for (int i : emitOrder(group.cubes))
                 {
                     at = emit(group.cubes.get(i), inflate, keep[i], rects[i], anchors[i], walls[i], wallMesh, filters.plainUv(), filters.ownUv(), vertices, normals, texCoords, sides, at);
+                    ends[emitted.size()] = at;
+                    emitted.add(group.cubes.get(i));
                 }
 
+                OutlineRoundShell.Shell made = OutlineRoundShell.of(new OutlineRoundShell.Shell(vertices, normals, texCoords, sides), emitted, ends, inflate / 16F);
+
                 /* The tangents are only read by a shader pack, which this geometry does not feed yet */
-                ModelVAOData data = new ModelVAOData(vertices, normals, new float[count * 4], texCoords);
-                ModelVAO shell = new ModelVAO(data).setData(data).setSides(sides).setPositions(vertices);
+                ModelVAOData data = new ModelVAOData(made.vertices(), made.normals(), new float[made.sides().length * 4], made.texCoords());
+                ModelVAO shell = new ModelVAO(data).setData(data).setSides(made.sides()).setPositions(made.vertices());
 
                 if (wallMesh.at > 0)
                 {
