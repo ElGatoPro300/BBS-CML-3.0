@@ -3,6 +3,7 @@ package mchorse.bbs_mod.client.font;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.mixin.client.FontManagerAccessor;
 import mchorse.bbs_mod.mixin.client.MinecraftClientFontAccessor;
+import mchorse.bbs_mod.mixin.client.TextRendererInvoker;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 
 import net.minecraft.client.MinecraftClient;
@@ -164,6 +165,14 @@ public class BBSFontManager
         TextRenderer external = this.getExternalTextRenderer(trimmed, scale);
 
         return external != null ? external : client.textRenderer;
+    }
+
+    /** Where the glyphs of a font are, or {@code null} before the game has its fonts. */
+    public FontStorage getFontStorage(String fontId)
+    {
+        TextRenderer renderer = this.getTextRenderer(fontId);
+
+        return renderer == null ? null : ((TextRendererInvoker) renderer).bbs$getFontStorage(Style.DEFAULT_FONT_ID);
     }
 
     public FontRenderer getFontRenderer(String fontId)

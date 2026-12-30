@@ -31,6 +31,8 @@ import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
+import mchorse.bbs_mod.text.render.ITextArt;
+import mchorse.bbs_mod.text.render.PlainTextArt;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -88,8 +90,8 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
     /** Around what was drawn last, in the space of the root of the form. */
     private ColorBounds drawn = VanillaFormColorPass.CUBE;
 
-    /** Where each line goes, and the box around them, in pixels of the font. */
-    private record Layout(List<LabelOutlinePass.OutlineLine> lines, int x, int y, int w, int h)
+    /** The letters in their place, and the box around them, in pixels of the font. */
+    private record Layout(ITextArt art, int x, int y, int w, int h)
     {}
 
     public LabelFormRenderer(LabelForm form)
@@ -380,7 +382,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
     private void renderText(FormRenderingContext context, MatrixStack root, CustomVertexConsumerProvider consumers, TextRenderer renderer, int light)
     {
         Layout layout = this.layOut(renderer);
-        List<LabelOutlinePass.OutlineLine> layoutLines = layout.lines();
+        ITextArt art = layout.art();
         int x = layout.x();
         int y = layout.y();
         int width = layout.w();
@@ -398,7 +400,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         {
             if (!redraw)
             {
-                this.outlinePass.drawOutline(this.form, context, root, consumers, renderer, light, textColor.a, layoutLines, x, y, width, height, this.routed, this.onlyShell);
+                this.outlinePass.drawOutline(this.form, context, root, consumers, art, light, textColor.a, x, y, width, height, this.routed, this.onlyShell);
             }
 
             if (this.onlyShell != null)
@@ -410,7 +412,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             {
                 context.stack.push();
                 context.stack.translate(0F, 0F, SHADOW_DEPTH);
-                this.drawPositionedLines(context, consumers, renderer, layoutLines, this.form.shadowX.get(), this.form.shadowY.get(), shadowColor.getARGBColor(), light);
+                this.drawArt(context, consumers, art, this.form.shadowX.get(), this.form.shadowY.get(), shadowColor.getARGBColor(), light);
                 context.stack.pop();
             }
 
@@ -420,17 +422,17 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
                 outlineColor.mul(context.color);
                 outlineColor.a = this.alpha(context, outlineColor.a * this.form.color.get().a);
-                this.drawOutline(context, consumers, renderer, layoutLines, outlineColor.getARGBColor(), light);
+                this.drawOutline(context, consumers, art, outlineColor.getARGBColor(), light);
             }
 
-            this.drawPositionedLines(context, consumers, renderer, layoutLines, 0F, 0F, argb, light);
+            this.drawArt(context, consumers, art, 0F, 0F, argb, light);
             RenderSystem.enableDepthTest();
             consumers.draw();
         });
 
         if (this.onlyShell == null)
         {
-            this.outlinePass.drawGlint(this.form, context, root, consumers, renderer, textColor.a, light, layoutLines);
+            this.outlinePass.drawGlint(this.form, context, root, consumers, art, textColor.a, light);
             this.renderBackground(context, x, y, width, height);
         }
     }
@@ -451,7 +453,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         this.drawn = TextColorPass.bounds(LabelGlowPass.SCALE, x, y, w, h);
 
-        return new Layout(this.buildLayoutLines(renderer, rawLines, rawLines.size() > 1, w, x, y), x, y, w, h);
+        return new Layout(new PlainTextArt(renderer, this.buildLayoutLines(renderer, rawLines, rawLines.size() > 1, w, x, y)), x, y, w, h);
     }
 
     /** The label waits in a queue: what is stuck to it can ask where its letters and its background are. */
@@ -469,7 +471,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             try
             {
                 MatrixStackUtils.scaleStack(stack, LabelGlowPass.SCALE, -LabelGlowPass.SCALE, LabelGlowPass.SCALE);
-                this.trace(context, consumers, renderer, layout);
+                this.trace(context, consumers, layout);
             }
             finally
             {
@@ -478,19 +480,19 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         });
     }
 
-    private void trace(FormRenderingContext context, CustomVertexConsumerProvider consumers, TextRenderer renderer, Layout layout)
+    private void trace(FormRenderingContext context, CustomVertexConsumerProvider consumers, Layout layout)
     {
-        this.drawPositionedLines(context, consumers, renderer, layout.lines(), 0F, 0F, Colors.WHITE, context.light);
+        this.drawArt(context, consumers, layout.art(), 0F, 0F, Colors.WHITE, context.light);
 
         if (this.form.shadowColor.get().a > 0F)
         {
             context.stack.push();
             context.stack.translate(0F, 0F, SHADOW_DEPTH);
-            this.drawPositionedLines(context, consumers, renderer, layout.lines(), this.form.shadowX.get(), this.form.shadowY.get(), Colors.WHITE, context.light);
+            this.drawArt(context, consumers, layout.art(), this.form.shadowX.get(), this.form.shadowY.get(), Colors.WHITE, context.light);
             context.stack.pop();
         }
 
-        this.drawOutline(context, consumers, renderer, layout.lines(), Colors.WHITE, context.light);
+        this.drawOutline(context, consumers, layout.art(), Colors.WHITE, context.light);
 
         if (this.form.background.get().a > 0F && consumers.getStream() != null)
         {
@@ -525,9 +527,9 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         return lines;
     }
 
-    private List<LabelOutlinePass.OutlineLine> buildLayoutLines(TextRenderer renderer, List<String> lines, boolean multiline, int width, int x, int y)
+    private List<PlainTextArt.Line> buildLayoutLines(TextRenderer renderer, List<String> lines, boolean multiline, int width, int x, int y)
     {
-        List<LabelOutlinePass.OutlineLine> out = new ArrayList<>(lines.size());
+        List<PlainTextArt.Line> out = new ArrayList<>(lines.size());
         boolean anchorLines = multiline && this.form.anchorLines.get();
         float anchorX = this.form.anchorX.get();
         int lineY = y;
@@ -536,7 +538,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         {
             int lineX = x + (anchorLines ? (int) ((width - renderer.getWidth(line)) * anchorX) : 0);
 
-            out.add(new LabelOutlinePass.OutlineLine(line, lineX, lineY));
+            out.add(new PlainTextArt.Line(line, lineX, lineY));
             lineY += LINE_HEIGHT;
         }
 
@@ -544,7 +546,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
     }
 
     /** The letters once at each side, behind them. */
-    private void drawOutline(FormRenderingContext context, CustomVertexConsumerProvider consumers, TextRenderer renderer, List<LabelOutlinePass.OutlineLine> lines, int argb, int light)
+    private void drawOutline(FormRenderingContext context, CustomVertexConsumerProvider consumers, ITextArt art, int argb, int light)
     {
         float width = this.form.outlineWidth.get();
 
@@ -560,21 +562,16 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         {
             if (i != 4)
             {
-                this.drawPositionedLines(context, consumers, renderer, lines, (i % 3 - 1) * width, (i / 3 - 1) * width, argb, light);
+                this.drawArt(context, consumers, art, (i % 3 - 1) * width, (i / 3 - 1) * width, argb, light);
             }
         }
 
         context.stack.pop();
     }
 
-    private void drawPositionedLines(FormRenderingContext context, CustomVertexConsumerProvider consumers, TextRenderer renderer, List<LabelOutlinePass.OutlineLine> lines, float dx, float dy, int argb, int light)
+    private void drawArt(FormRenderingContext context, CustomVertexConsumerProvider consumers, ITextArt art, float dx, float dy, int argb, int light)
     {
-        Matrix4f matrix = context.stack.peek().getPositionMatrix();
-
-        for (LabelOutlinePass.OutlineLine line : lines)
-        {
-            LabelGlowPass.drawVisible(renderer, line.text(), line.x() + dx, line.y() + dy, argb, false, matrix, consumers, TextRenderer.TextLayerType.NORMAL, 0, light);
-        }
+        art.draw(dx, dy, argb, context.stack.peek().getPositionMatrix(), consumers, light);
     }
 
     /** @param holed whether what it is written to has all that the vertices of an entity have, for the holes of a dissolve to be in one of them */

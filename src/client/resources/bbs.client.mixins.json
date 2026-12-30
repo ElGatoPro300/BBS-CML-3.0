@@ -152,6 +152,7 @@
         "iris.IrisSecondaryPipelineMixin",
         "MinecraftClientFontAccessor",
         "FontManagerAccessor",
+        "TextRendererInvoker",
         "ChestBlockEntityAccessor",
         "EnderChestBlockEntityAccessor",
         "ChestLidAnimatorAccessor",
