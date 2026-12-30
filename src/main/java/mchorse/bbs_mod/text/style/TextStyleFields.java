@@ -15,6 +15,8 @@ public final class TextStyleFields
     public static final String STROKE = "stroke";
     public static final String SHADOW = "shadow";
     public static final String BACKGROUND = "background";
+    public static final String MOTION = "motion";
+    public static final String KARAOKE_GROUP = "karaoke";
 
     private static final int BLACK = 0xFF000000;
     private static final List<TextStyleField<?>> SHARED = new ArrayList<>();
@@ -42,6 +44,27 @@ public final class TextStyleFields
     public static final TextStyleField<Float> BOX_RADIUS = add(TextStyleField.number("box_radius", BACKGROUND, 0F, 0F, 100F));
     public static final TextStyleField<Boolean> BOX_LINES = add(TextStyleField.flag("box_lines", BACKGROUND));
 
+    private static final String[] EFFECTS = {"none", "appear", "fade", "rise", "drop", "zoom", "spin"};
+
+    public static final TextStyleField<Integer> IN = add(TextStyleField.option("motion_in", MOTION, EFFECTS));
+    public static final TextStyleField<Integer> OUT = add(TextStyleField.option("motion_out", MOTION, EFFECTS));
+    public static final TextStyleField<Integer> MOTION_UNIT = add(TextStyleField.option("motion_unit", MOTION, "letter", "word", "line"));
+    public static final TextStyleField<Float> MOTION_OVERLAP = add(TextStyleField.number("motion_overlap", MOTION, 0.5F, 0F, 1F));
+    public static final TextStyleField<Integer> MOTION_EASE = add(TextStyleField.option("motion_ease", MOTION, "smooth", "linear", "overshoot", "bounce"));
+    public static final TextStyleField<Integer> KARAOKE = add(TextStyleField.option("karaoke", KARAOKE_GROUP, "none", "letters", "words", "word"));
+    public static final TextStyleField<Color> KARAOKE_COLOR = add(TextStyleField.color("karaoke_color", KARAOKE_GROUP, 0xFFFFCC00));
+    public static final TextStyleField<Float> KARAOKE_SIZE = add(TextStyleField.number("karaoke_size", KARAOKE_GROUP, 1F, 0.1F, 5F));
+
+    /* A subtitle knows when it starts and ends. In ticks */
+    public static final TextStyleField<Float> IN_TIME = TextStyleField.number("motion_in_time", MOTION, 20F, 0F, 1200F);
+    public static final TextStyleField<Float> OUT_TIME = TextStyleField.number("motion_out_time", MOTION, 20F, 0F, 1200F);
+    public static final TextStyleField<Boolean> KARAOKE_MANUAL = TextStyleField.flag("karaoke_manual", KARAOKE_GROUP);
+
+    /* A label does not: its keyframes say it */
+    public static final TextStyleField<Float> IN_PROGRESS = TextStyleField.number("motion_in_progress", MOTION, 1F, 0F, 1F);
+    public static final TextStyleField<Float> OUT_PROGRESS = TextStyleField.number("motion_out_progress", MOTION, 0F, 0F, 1F);
+    public static final TextStyleField<Float> KARAOKE_PROGRESS = TextStyleField.number("karaoke_progress", KARAOKE_GROUP, 0F, 0F, 1F);
+
     /** Whether the first stroke of a label is made as the others, and not of copies of the text as it always was. */
     public static final TextStyleField<Boolean> STROKE_ROUND = TextStyleField.flag("stroke_round", STROKE);
 
@@ -55,7 +78,7 @@ public final class TextStyleFields
 
     /** What can be given to some letters of a text. */
     public static final List<TextStyleField<?>> LETTER = List.of(LETTER_COLOR, LETTER_SIZE, BOLD, ITALIC, UNDERLINE, STRIKETHROUGH, TRACKING, CASE, SCRIPT, BASELINE);
-    public static final List<TextStyleField<?>> SUBTITLE = Collections.unmodifiableList(SHARED);
+    public static final List<TextStyleField<?>> SUBTITLE = with(SHARED, IN_TIME, OUT_TIME, KARAOKE_MANUAL, KARAOKE_PROGRESS);
     public static final List<TextStyleField<?>> LABEL = label();
 
     /* What both kinds of text have as their own properties, for the saved styles */
@@ -93,12 +116,22 @@ public final class TextStyleFields
         );
     }
 
+    private static List<TextStyleField<?>> with(List<TextStyleField<?>> fields, TextStyleField<?>... more)
+    {
+        List<TextStyleField<?>> out = new ArrayList<>(fields);
+
+        out.addAll(List.of(more));
+
+        return Collections.unmodifiableList(out);
+    }
+
     private static List<TextStyleField<?>> label()
     {
         List<TextStyleField<?>> out = new ArrayList<>(List.of(SIZE, LEADING));
 
         out.addAll(SHARED);
         out.add(out.indexOf(STROKES.get(1).width()), STROKE_ROUND);
+        out.addAll(List.of(IN_PROGRESS, OUT_PROGRESS, KARAOKE_PROGRESS));
         /* A label has always had these as its own properties */
         out.removeAll(List.of(STROKES.get(0).width(), STROKES.get(0).color(), SHADOWS.get(0).x(), SHADOWS.get(0).y(), SHADOWS.get(0).color()));
 
@@ -107,7 +140,7 @@ public final class TextStyleFields
 
     private static List<TextStyleField<?>> saved()
     {
-        List<TextStyleField<?>> out = new ArrayList<>(List.of(TEXT_COLOR, BOX_COLOR, BOX_PADDING, LEADING, STROKE_ROUND));
+        List<TextStyleField<?>> out = new ArrayList<>(List.of(TEXT_COLOR, BOX_COLOR, BOX_PADDING, LEADING, STROKE_ROUND, IN_TIME, OUT_TIME));
 
         out.addAll(SHARED);
 
@@ -117,7 +150,7 @@ public final class TextStyleFields
     /** Whether a property of the style of a subtitle has this ID. */
     public static boolean has(String id)
     {
-        return SHARED.stream().anyMatch((field) -> field.id.equals(id));
+        return SUBTITLE.stream().anyMatch((field) -> field.id.equals(id));
     }
 
     private TextStyleFields()

@@ -27,6 +27,15 @@ Known limits: translucent strokes of letters that touch each other are darker wh
 
 `mchorse.bbs_mod.text.subtitle` reads and writes SRT and WebVTT. Tags become looks of the letters (`TextSpans`) and are written back from them. `SubtitleClips` turns each subtitle of a file into a clip, all on a free layer over the rest and with the look of the picked subtitle, and lists the clips for `UISubtitlesOverlayPanel`, where texts and times are edited together.
 
+## Motion
+
+`TextMotion` says where each letter is at one moment (transform, opacity and color), from the properties of the groups `motion` and `karaoke` and a `TextTime`. `StyledTextArt` applies it to the letters, their strokes, shadows and lines, and never lays the text out again for it.
+
+- The parts of the text (letters, words or lines) enter and leave one after the other; `motion_overlap` says how much of each one happens at once with the next one.
+- A subtitle takes its time from its clip. The highlight goes along all of it unless its timing is manual, and then keyframes of `karaoke_progress` follow the voice.
+- A label has no time of its own: `motion_in_progress`, `motion_out_progress` and `karaoke_progress` are animated with keyframes.
+- The box behind a text does not move with the letters.
+
 ## Rules
 
 - A text whose style is plain goes through `PlainTextArt` (label) or the old path (subtitle): existing films must not change.

@@ -7,6 +7,7 @@ import mchorse.bbs_mod.text.style.TextGlyph;
 import mchorse.bbs_mod.text.style.TextGradient;
 import mchorse.bbs_mod.text.style.TextLayer;
 import mchorse.bbs_mod.text.style.TextLayout;
+import mchorse.bbs_mod.text.style.TextMotion;
 import mchorse.bbs_mod.text.style.TextStyle;
 import mchorse.bbs_mod.text.style.TextStyleFields;
 
@@ -26,22 +27,34 @@ import java.util.List;
 /** Letters placed one by one by {@link TextLayout}. Each one is still a quad of the atlas of its font, so the layers and the packs treat it as text. */
 public final class StyledTextArt implements ITextArt
 {
+    private static final TextMotion.State STILL = new TextMotion.State(null, 1F, TextCharStyle.NO_COLOR);
+
     private final TextLayout layout;
     private final TextStyle style;
+    private final TextMotion motion;
     private final float x;
     private final float y;
     private final List<Object> key;
 
-    /** @param x where the left side of the text is, and {@code y} its top, in pixels of the font */
-    public StyledTextArt(TextLayout layout, TextStyle style, float x, float y)
+    /**
+     * @param motion where the letters are at this moment, or {@code null}
+     * @param x where the left side of the text is, and {@code y} its top, in pixels of the font
+     */
+    public StyledTextArt(TextLayout layout, TextStyle style, TextMotion motion, float x, float y)
     {
         this.layout = layout;
         this.style = style;
+        this.motion = motion;
         this.x = x;
         this.y = y;
         this.key = new ArrayList<>(layout.getGlyphs());
         this.key.add(x);
         this.key.add(y);
+
+        if (motion != null)
+        {
+            this.key.add(motion.key());
+        }
     }
 
     @Override
@@ -60,12 +73,16 @@ public final class StyledTextArt implements ITextArt
 
         for (TextGlyph glyph : this.layout.getGlyphs())
         {
-            this.drawGlyph(glyph, dx, dy, colorOf(glyph.letter().style(), argb, brightness), matrix, provider, light);
+            TextMotion.State state = this.stateOf(glyph);
+
+            this.drawGlyph(glyph, state, dx, dy, colorOf(glyph.letter().style(), state, argb, brightness), matrix, provider, light);
         }
 
         for (TextGlyph glyph : this.layout.getGlyphs())
         {
-            this.drawBars(glyph, dx, dy, colorOf(glyph.letter().style(), argb, brightness), matrix, provider, light);
+            TextMotion.State state = this.stateOf(glyph);
+
+            this.drawBars(glyph, state, dx, dy, colorOf(glyph.letter().style(), state, argb, brightness), matrix, provider, light);
         }
     }
 
@@ -109,11 +126,14 @@ public final class StyledTextArt implements ITextArt
 
         for (TextGlyph glyph : this.layout.getGlyphs())
         {
-            VertexConsumerProvider colored = glyph.letter().style().color() != TextCharStyle.NO_COLOR ? provider
-                : (layer) -> new GradientConsumer(provider.getBuffer(layer), ramp, glyph, argb, gradient);
+            TextMotion.State state = this.stateOf(glyph);
+            boolean own = glyph.letter().style().color() != TextCharStyle.NO_COLOR || state.color() != TextCharStyle.NO_COLOR;
+            VertexConsumerProvider colored = own ? provider
+                : (layer) -> new GradientConsumer(provider.getBuffer(layer), ramp, glyph, faded(argb, state), faded(gradient, state));
+            int color = colorOf(glyph.letter().style(), state, argb, 1F);
 
-            this.drawGlyph(glyph, dx, dy, colorOf(glyph.letter().style(), argb, 1F), matrix, colored, light);
-            this.drawBars(glyph, dx, dy, colorOf(glyph.letter().style(), argb, 1F), matrix, colored, light);
+            this.drawGlyph(glyph, state, dx, dy, color, matrix, colored, light);
+            this.drawBars(glyph, state, dx, dy, color, matrix, colored, light);
         }
     }
 
@@ -130,33 +150,53 @@ public final class StyledTextArt implements ITextArt
             TextCharStyle style = glyph.letter().style();
             FontStorage storage = BBSModClient.getFonts().getFontStorage(style.font());
 
-            if (storage == null)
+            TextMotion.State state = this.stateOf(glyph);
+            int color = faded(argb, state);
+
+            if (storage == null || (color >>> 24) == 0)
             {
                 continue;
             }
 
-            Matrix4f placed = this.place(glyph, dx + layer.x(), dy + layer.y(), matrix);
+            Matrix4f placed = this.place(glyph, state, dx + layer.x(), dy + layer.y(), matrix);
 
             if (!glyph.letter().isSpace())
             {
                 int codePoint = glyph.letter().codePoint();
                 GlyphRenderer renderer = layer.grow() <= 0F && layer.blur() <= 0F ? storage.getGlyphRenderer(codePoint) : BBSModClient.getFonts().getEffects().get(storage, codePoint, layer.grow() / glyph.scale(), layer.blur() / glyph.scale());
 
-                drawShape(renderer, storage.getGlyph(codePoint, false), style, argb, placed, provider, light);
+                drawShape(renderer, storage.getGlyph(codePoint, false), style, color, placed, provider, light);
             }
 
-            drawBars(storage, glyph, style, layer.grow() / glyph.scale(), argb, placed, provider, light);
+            drawBars(storage, glyph, style, layer.grow() / glyph.scale(), color, placed, provider, light);
         }
     }
 
-    private Matrix4f place(TextGlyph glyph, float dx, float dy, Matrix4f matrix)
+    private TextMotion.State stateOf(TextGlyph glyph)
     {
-        return new Matrix4f(matrix).translate(this.x + glyph.x() + dx, this.y + glyph.y() + dy, 0F).scale(glyph.scale(), glyph.scale(), 1F);
+        return this.motion == null ? STILL : this.motion.get(glyph);
     }
 
-    private void drawGlyph(TextGlyph glyph, float dx, float dy, int color, Matrix4f matrix, VertexConsumerProvider provider, int light)
+    private static int faded(int argb, TextMotion.State state)
     {
-        if (glyph.letter().isSpace())
+        return Math.round((argb >>> 24) * state.alpha()) << 24 | argb & 0xFFFFFF;
+    }
+
+    private Matrix4f place(TextGlyph glyph, TextMotion.State state, float dx, float dy, Matrix4f matrix)
+    {
+        Matrix4f placed = new Matrix4f(matrix).translate(this.x + dx, this.y + dy, 0F);
+
+        if (state.transform() != null)
+        {
+            placed.mul(state.transform());
+        }
+
+        return placed.translate(glyph.x(), glyph.y(), 0F).scale(glyph.scale(), glyph.scale(), 1F);
+    }
+
+    private void drawGlyph(TextGlyph glyph, TextMotion.State state, float dx, float dy, int color, Matrix4f matrix, VertexConsumerProvider provider, int light)
+    {
+        if (glyph.letter().isSpace() || (color >>> 24) == 0)
         {
             return;
         }
@@ -172,7 +212,7 @@ public final class StyledTextArt implements ITextArt
         Glyph shape = storage.getGlyph(glyph.letter().codePoint(), false);
         GlyphRenderer renderer = style.obfuscated() ? storage.getObfuscatedGlyphRenderer(shape) : storage.getGlyphRenderer(glyph.letter().codePoint());
 
-        drawShape(renderer, shape, style, color, this.place(glyph, dx, dy, matrix), provider, light);
+        drawShape(renderer, shape, style, color, this.place(glyph, state, dx, dy, matrix), provider, light);
     }
 
     private static void drawShape(GlyphRenderer renderer, Glyph shape, TextCharStyle style, int color, Matrix4f placed, VertexConsumerProvider provider, int light)
@@ -190,14 +230,14 @@ public final class StyledTextArt implements ITextArt
         }
     }
 
-    private void drawBars(TextGlyph glyph, float dx, float dy, int color, Matrix4f matrix, VertexConsumerProvider provider, int light)
+    private void drawBars(TextGlyph glyph, TextMotion.State state, float dx, float dy, int color, Matrix4f matrix, VertexConsumerProvider provider, int light)
     {
         TextCharStyle style = glyph.letter().style();
         FontStorage storage = BBSModClient.getFonts().getFontStorage(style.font());
 
-        if (storage != null)
+        if (storage != null && (color >>> 24) != 0)
         {
-            drawBars(storage, glyph, style, 0F, color, this.place(glyph, dx, dy, matrix), provider, light);
+            drawBars(storage, glyph, style, 0F, color, this.place(glyph, state, dx, dy, matrix), provider, light);
         }
     }
 
@@ -228,11 +268,12 @@ public final class StyledTextArt implements ITextArt
         renderer.drawRectangle(new GlyphRenderer.Rectangle(-grow, y + 1F + grow, width + grow, y - grow, grow > 0F ? 0F : 0.01F, red(color), green(color), blue(color), alpha(color)), matrix, consumer, light);
     }
 
-    private static int colorOf(TextCharStyle style, int argb, float brightness)
+    private static int colorOf(TextCharStyle style, TextMotion.State state, int argb, float brightness)
     {
-        int rgb = style.color() == TextCharStyle.NO_COLOR ? argb : style.color();
+        int own = state.color() == TextCharStyle.NO_COLOR ? style.color() : state.color();
+        int rgb = own == TextCharStyle.NO_COLOR ? argb : own;
 
-        return argb & 0xFF000000 | (int) ((rgb >> 16 & 0xFF) * brightness) << 16 | (int) ((rgb >> 8 & 0xFF) * brightness) << 8 | (int) ((rgb & 0xFF) * brightness);
+        return faded(argb, state) & 0xFF000000 | (int) ((rgb >> 16 & 0xFF) * brightness) << 16 | (int) ((rgb >> 8 & 0xFF) * brightness) << 8 | (int) ((rgb & 0xFF) * brightness);
     }
 
     private static float alpha(int color)

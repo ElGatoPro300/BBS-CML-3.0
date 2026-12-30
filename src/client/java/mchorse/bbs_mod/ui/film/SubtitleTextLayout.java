@@ -8,6 +8,8 @@ import mchorse.bbs_mod.text.render.StyledTextArt;
 import mchorse.bbs_mod.text.style.StyledText;
 import mchorse.bbs_mod.text.style.TextLayer;
 import mchorse.bbs_mod.text.style.TextLayout;
+import mchorse.bbs_mod.text.style.TextMotion;
+import mchorse.bbs_mod.text.style.TextTime;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.utils.StringUtils;
 
@@ -28,7 +30,10 @@ public record SubtitleTextLayout(StyledTextArt art, List<String> lines, float te
         {
             TextLayout layout = StyledText.layout(StyledText.letters(subtitle.label, subtitle.font, subtitle.style), subtitle.style, subtitle.maxWidth, subtitle.lineHeight, subtitle.alignment, new FontMetrics());
 
-            return measure(subtitle, font, new StyledTextArt(layout, subtitle.style, 0F, 0F), List.of(), layout.getWidth(), layout.getHeight());
+            TextTime time = TextTime.of(subtitle.style, subtitle.tick, subtitle.clip == null ? 0F : subtitle.clip.duration.get());
+            TextMotion motion = TextMotion.of(layout, subtitle.style, time);
+
+            return measure(subtitle, font, new StyledTextArt(layout, subtitle.style, motion, 0F, 0F), List.of(), layout.getWidth(), layout.getHeight(), motion == null ? 0F : motion.reach());
         }
 
         List<String> lines = new ArrayList<>();
@@ -54,10 +59,10 @@ public record SubtitleTextLayout(StyledTextArt art, List<String> lines, float te
             width = Math.max(width, font.getWidth(line));
         }
 
-        return measure(subtitle, font, null, lines, width, (lines.size() - 1) * subtitle.lineHeight + font.getHeight());
+        return measure(subtitle, font, null, lines, width, (lines.size() - 1) * subtitle.lineHeight + font.getHeight(), 0F);
     }
 
-    private static SubtitleTextLayout measure(Subtitle subtitle, FontRenderer font, StyledTextArt art, List<String> lines, float width, float height)
+    private static SubtitleTextLayout measure(Subtitle subtitle, FontRenderer font, StyledTextArt art, List<String> lines, float width, float height, float reach)
     {
         Texture image = subtitle.image == null ? null : BBSModClient.getTextures().getTexture(subtitle.image);
         if (image == BBSModClient.getTextures().getError() || image != null && image.height <= 0)
@@ -68,9 +73,12 @@ public record SubtitleTextLayout(StyledTextArt art, List<String> lines, float te
         float imageWidth = image == null ? 0F : image.width * imageHeight / image.height;
         float padding = Math.max(5F, subtitle.backgroundOffset + 1F);
 
+        /* The letters that move take their strokes and shadows with them */
+        padding = Math.max(padding, reach + 1F);
+
         for (TextLayer layer : TextLayer.of(subtitle.style))
         {
-            padding = Math.max(padding, layer.reach() + 1F);
+            padding = Math.max(padding, layer.reach() + reach + 1F);
         }
 
         return new SubtitleTextLayout(art, List.copyOf(lines), width, height, image, imageWidth, imageHeight,

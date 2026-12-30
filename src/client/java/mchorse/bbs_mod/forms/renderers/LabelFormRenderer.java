@@ -41,8 +41,10 @@ import mchorse.bbs_mod.text.style.StyledText;
 import mchorse.bbs_mod.text.style.TextBox;
 import mchorse.bbs_mod.text.style.TextLayer;
 import mchorse.bbs_mod.text.style.TextLayout;
+import mchorse.bbs_mod.text.style.TextMotion;
 import mchorse.bbs_mod.text.style.TextStyle;
 import mchorse.bbs_mod.text.style.TextStyleFields;
+import mchorse.bbs_mod.text.style.TextTime;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -553,7 +555,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         this.drawn = TextColorPass.bounds(LabelGlowPass.SCALE, left, top, width, height);
 
-        return new Layout(new StyledTextArt(layout, style, x, y), left, top, width, height);
+        return new Layout(new StyledTextArt(layout, style, TextMotion.of(layout, style, TextTime.of(style)), x, y), left, top, width, height);
     }
 
     /** The label waits in a queue: what is stuck to it can ask where its letters and its background are. */

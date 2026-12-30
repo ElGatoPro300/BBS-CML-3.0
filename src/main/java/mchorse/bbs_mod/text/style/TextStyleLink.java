@@ -36,7 +36,11 @@ public final class TextStyleLink
 
     public <T> void add(TextStyleField<T> field, Supplier<T> reader, Consumer<T> writer)
     {
-        this.slots.put(field, new Slot<>(reader, writer));
+        /* How far a text is in its animations is only of that text */
+        if (TextStyleFields.SAVED.contains(field))
+        {
+            this.slots.put(field, new Slot<>(reader, writer));
+        }
     }
 
     public boolean isLinked(TextStyleLibrary library)
