@@ -27,6 +27,8 @@ public final class MotionPath
     /** How long ago each step was, in ticks. */
     private final float[] ages;
     private final Map<String, MotionPath> within = new HashMap<>();
+    /** The bones as they are now. */
+    private final Map<String, Matrix4f> present;
     private final Matrix4f world;
     private final int end;
 
@@ -45,6 +47,7 @@ public final class MotionPath
         MotionSample now = samples.get(0);
         Matrix4f place = frame.place(now, now);
 
+        this.present = now.bones();
         this.world = new Matrix4f(now.actor()).mul(now.carrier()).mul(now.own());
         this.end = isFlat(place) ? 0 : beforeCut(samples, cutDistance);
         this.ages = new float[this.end + 1];
@@ -66,6 +69,7 @@ public final class MotionPath
     /** The same way looked at in another manner. */
     private MotionPath(MotionPath path, float[] ages, Function<String, Matrix4f[]> known)
     {
+        this.present = path.present;
         this.world = path.world;
         this.end = ages.length - 1;
         this.ages = ages;
@@ -208,6 +212,20 @@ public final class MotionPath
     Matrix4f step(String bone, int step)
     {
         return step == 0 ? HERE : this.bone(bone)[step];
+    }
+
+    /** @return where a bone is, in the space of the root; the identity for the form, and for one the past does not know. It is read and never changed */
+    public Matrix4f now(String bone)
+    {
+        Matrix4f now = this.present.get(bone);
+
+        return now == null || isFlat(now) ? HERE : now;
+    }
+
+    /** Where a bone was, next to where it is ({@link #now}). */
+    public Matrix4f then(String bone, int step)
+    {
+        return new Matrix4f(this.step(bone, step)).mul(this.now(bone));
     }
 
     /** How a bone was turned in the middle of a step, from how it is now. */

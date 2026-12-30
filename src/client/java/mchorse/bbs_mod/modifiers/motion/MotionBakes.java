@@ -115,7 +115,7 @@ public final class MotionBakes
         {
             for (Modifier modifier : stack.getAllTyped())
             {
-                if (modifier instanceof MotionModifier)
+                if (modifier instanceof FollowsMotion)
                 {
                     return true;
                 }
