@@ -154,3 +154,12 @@ Left, all from before:
 Checked without the game: the sole and the hand reach a target 2 and 4 px out of reach, with both solvers, in both kinds of emoticon.
 
 - [ ] In game: stretched legs and arms with armor and a held item; the marks with and without border, and faded, in the form editor and in a film.
+
+## One bone for every panel of the form editor (2026-12-30)
+
+- `UIForm` owns the bone that is edited (`IBoneSelectionHost`). A click in the viewport or in the list of a panel goes through `UIForm.selectBone`, which tells every other panel (`UIFormPanel.pickBone`), open or not. The limb of a modifier is not one of them: a click would change what the modifier does.
+- A click in the viewport no longer makes the editor of the same form again, so its panel stays. For another form, the panel of the same kind is opened when it has one.
+- The gizmo works with the panel of its fields closed: a closed panel is in no window, and the drag needs one, so the transform takes it from the form editor (`UIPropTransform.setStand`). `UIGizmoHotkeys` gives it the keys meanwhile, but not with Ctrl or Alt held.
+- General puts the gizmo on the form, the panels with a list of bones on the bone, and the rest leave it where it is. The button of the toolbar changes it without changing the panel. Undo keeps it.
+
+- [ ] In game: a click on a bone from each panel, in a model, a mob, a path and a nested form; the gizmo and G, S and R from IK, General and Modifiers; undo from there; Ctrl + C in the list of forms; many bones selected in Pose.

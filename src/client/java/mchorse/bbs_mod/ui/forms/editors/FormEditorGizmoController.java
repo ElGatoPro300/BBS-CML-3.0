@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.forms.editors;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditorUtils;
+import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
@@ -143,17 +144,11 @@ public class FormEditorGizmoController
             return;
         }
 
-        GizmoTarget previous = this.gizmoTarget;
-
         this.gizmoTarget = target;
 
         if (target == GizmoTarget.FORM)
         {
             this.enableFormTransformGizmoFromGeneralPanel();
-        }
-        else if (previous == GizmoTarget.FORM)
-        {
-            this.editor.editor.showPosePanel();
         }
     }
 
@@ -265,8 +260,20 @@ public class FormEditorGizmoController
 
     private void pickFormBone(Form form, String bone)
     {
-        this.editor.formsList.setCurrentForm(form);
-        this.editor.pickForm(this.editor.formsList.getCurrentFirst());
+        UIForm<?> current = this.editor.editor;
+
+        if (current == null || current.form != form)
+        {
+            Class<?> panel = current == null || current.view == current.defaultPanel ? null : current.view.getClass();
+
+            this.editor.formsList.setCurrentForm(form);
+            this.editor.pickForm(this.editor.formsList.getCurrentFirst());
+
+            if (panel != null)
+            {
+                this.editor.editor.openPanel(panel);
+            }
+        }
 
         if (!bone.isEmpty())
         {

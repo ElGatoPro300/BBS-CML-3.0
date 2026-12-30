@@ -12,7 +12,10 @@ import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
+import mchorse.bbs_mod.ui.forms.editors.FormEditorGizmoController.GizmoTarget;
 import mchorse.bbs_mod.ui.forms.editors.UIFormEditor;
+import mchorse.bbs_mod.ui.forms.editors.UIGizmoHotkeys;
+import mchorse.bbs_mod.ui.forms.editors.panels.UIBoneListFormPanel;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIFormPanel;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIGeneralFormPanel;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIModifiersFormPanel;
@@ -21,6 +24,8 @@ import mchorse.bbs_mod.ui.framework.elements.UIPanelBase;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.utils.BoneSelection;
+import mchorse.bbs_mod.ui.utils.IBoneSelectionHost;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.pose.UIPoseEditor;
@@ -37,7 +42,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 
-public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>>
+public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>> implements IBoneSelectionHost
 {
     private static final List<Consumer<UIForm<?>>> EXTENSIONS = new ArrayList<>();
 
@@ -48,6 +53,10 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
     public UIGeneralFormPanel generalPanel;
 
     private UIPropTransform general;
+
+    private final BoneSelection boneSelection = new BoneSelection();
+    /** The panels are being told about a bone: what they answer is not a pick. */
+    private boolean sharingBone;
 
     public static void registerPanelExtension(Consumer<UIForm<?>> extension)
     {
@@ -67,6 +76,11 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
         }
 
         this.keys().register(Keys.FILM_CONTROLLER_CYCLE_EDITORS, this::cyclePanels);
+
+        UIGizmoHotkeys hotkeys = new UIGizmoHotkeys(this);
+
+        hotkeys.relative(this).x(20).y(1F, -30).w(1F, -20).h(20);
+        this.add(hotkeys);
     }
 
     /**
@@ -89,7 +103,7 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
             {
                 this.editor.enableFormTransformGizmoFromGeneralPanel();
             }
-            else if (panel == this.defaultPanel && this.getPoseGizmoTransform() != null)
+            else if ((panel == this.defaultPanel || panel instanceof UIBoneListFormPanel) && this.getPoseGizmoTransform() != null)
             {
                 this.editor.disableFormTransformGizmo();
             }
@@ -112,11 +126,17 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
         return poseEditor == null ? null : poseEditor.transform;
     }
 
-    public void showPosePanel()
+    /** Opens the panel of a kind, when this form has it. */
+    public void openPanel(Class<?> type)
     {
-        if (this.getPoseEditor() != null)
+        for (UIFormPanel<T> panel : this.panels)
         {
-            this.setPanel(this.defaultPanel);
+            if (panel.getClass() == type)
+            {
+                this.setPanel(panel);
+
+                return;
+            }
         }
     }
 
@@ -250,13 +270,23 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
     public void startEdit(T form)
     {
         this.form = form;
+        this.sharingBone = true;
 
         for (UIFormPanel<T> panel : this.panels)
         {
             panel.startEdit(form);
         }
 
+        this.sharingBone = false;
+
+        this.editWhileHidden(this.general);
+        this.editWhileHidden(this.getPoseGizmoTransform());
         this.setPanel(this.defaultPanel);
+
+        if (this.getPoseEditor() != null)
+        {
+            this.selectBone(this.getPoseEditor().getGroup(), this.defaultPanel);
+        }
     }
 
     public void finishEdit()
@@ -267,12 +297,46 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
         }
     }
 
+    private void editWhileHidden(UIPropTransform transform)
+    {
+        if (transform != null)
+        {
+            transform.setStand(this);
+        }
+    }
+
+    @Override
+    public BoneSelection getBoneSelection()
+    {
+        return this.boneSelection;
+    }
+
+    /** Makes a bone the one that every panel edits. */
     public void pickBone(String bone)
     {
-        if (this.view != null)
+        this.selectBone(bone, null);
+    }
+
+    /** @param source the panel where the bone was picked, which shows it already, or {@code null} */
+    public void selectBone(String bone, UIFormPanel<?> source)
+    {
+        if (this.sharingBone || bone == null || bone.isEmpty())
         {
-            this.view.pickBone(bone);
+            return;
         }
+
+        this.boneSelection.set(bone);
+        this.sharingBone = true;
+
+        for (UIFormPanel<T> panel : this.panels)
+        {
+            if (panel != source)
+            {
+                panel.pickBone(bone);
+            }
+        }
+
+        this.sharingBone = false;
     }
 
     @Override
@@ -304,6 +368,7 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
         data.putDouble("scroll", this.view.options.scroll.getScroll());
         UIPoseEditor pose = this.getPoseEditor();
         if (pose != null && pose.getGroup() != null) data.putString("pose_bone", pose.getGroup());
+        if (this.editor != null) data.putBool("gizmo_form", this.editor.gizmo.isGizmoTargetingFormTransform());
     }
 
     @Override
@@ -314,5 +379,6 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
         this.setPanel(this.panels.get(data.getInt("panel")));
         this.view.options.scroll.setScroll(data.getDouble("scroll"));
         if (data.has("pose_bone")) this.pickBone(data.getString("pose_bone"));
+        if (this.editor != null && data.has("gizmo_form")) this.editor.gizmo.setGizmoTarget(data.getBool("gizmo_form") ? GizmoTarget.FORM : GizmoTarget.POSE);
     }
 }

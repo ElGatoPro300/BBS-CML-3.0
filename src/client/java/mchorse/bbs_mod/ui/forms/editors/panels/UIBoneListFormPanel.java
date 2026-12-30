@@ -17,8 +17,6 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UISearchList;
-import mchorse.bbs_mod.ui.utils.BoneSelection;
-import mchorse.bbs_mod.ui.utils.IBoneSelectionHost;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.bones.UIBoneTreeList;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -44,8 +42,6 @@ public abstract class UIBoneListFormPanel extends UIFormPanel<ModelForm>
     protected String selectedBone = "";
     protected ModelInstance modelInstance;
     protected String presetGroup = "";
-
-    private final BoneSelection detachedSelection = new BoneSelection();
 
     protected static UITrackpad axisTrackpad(Consumer<Double> callback, int color, IKey tooltip)
     {
@@ -77,8 +73,8 @@ public abstract class UIBoneListFormPanel extends UIFormPanel<ModelForm>
         this.bones = new UIBoneTreeList((l) ->
         {
             this.selectedBone = l.isEmpty() ? "" : l.get(0);
-            this.boneSelection().set(this.selectedBone);
             this.updateFields();
+            this.editor.selectBone(this.selectedBone, this);
         });
         this.bones.background();
 
@@ -161,18 +157,13 @@ public abstract class UIBoneListFormPanel extends UIFormPanel<ModelForm>
             this.bones.filter(this.bonesSearch.search.getText());
             this.setElementsEnabled(true);
 
-            if (!this.pickBoneInList(this.boneSelection().get()))
+            if (!this.pickBoneInList(this.editor.getBoneSelection().get()))
             {
                 this.selectBone(bones.isEmpty() ? "" : bones.get(0));
             }
         }
 
         this.options.resize();
-    }
-
-    public String getSelectedBone()
-    {
-        return this.selectedBone;
     }
 
     protected void selectBone(String bone)
@@ -187,34 +178,28 @@ public abstract class UIBoneListFormPanel extends UIFormPanel<ModelForm>
         this.updateFields();
     }
 
-    public boolean pickBoneInList(String bone)
+    @Override
+    public void pickBone(String bone)
+    {
+        this.pickBoneInList(bone);
+    }
+
+    private boolean pickBoneInList(String bone)
     {
         if (bone == null || bone.isEmpty() || !this.availableBones.contains(bone))
         {
             return false;
         }
 
-        this.selectBone(bone);
-        this.boneSelection().set(bone);
-
-        return true;
-    }
-
-    protected BoneSelection boneSelection()
-    {
-        UIElement p = this.getParent();
-
-        while (p != null)
+        /* A search that leaves it out would hide it */
+        if (!this.bones.getVisibleList().contains(bone))
         {
-            if (p instanceof IBoneSelectionHost host)
-            {
-                return host.getBoneSelection();
-            }
-
-            p = p.getParent();
+            this.bonesSearch.filter("", true);
         }
 
-        return this.detachedSelection;
+        this.selectBone(bone);
+
+        return true;
     }
 
     protected FormBone selectedFormBone()

@@ -5,7 +5,6 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIActionsFormPanel;
-import mchorse.bbs_mod.ui.forms.editors.panels.UIBoneListFormPanel;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIModelConstraintsFormPanel;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIModelFormPanel;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIModelIKFormPanel;
@@ -73,9 +72,7 @@ public class UIModelForm extends UIForm<ModelForm>
     {
         if (this.form != null)
         {
-            String bone = this.view instanceof UIBoneListFormPanel list ? list.getSelectedBone() : this.getPoseEditor().groups.getCurrentFirst();
-
-            this.form.editedBone = bone == null ? "" : bone;
+            this.form.editedBone = this.getBoneSelection().get();
         }
 
         super.render(context);

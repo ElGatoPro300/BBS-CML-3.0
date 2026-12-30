@@ -19,7 +19,7 @@ public abstract class UIFormPanel <T extends Form> extends UIElement
     {
         this.editor = editor;
 
-        /* The empty part of a panel must not let a click through to the viewport behind it, which would pick the form drawn there and reset the editor to its first panel */
+        /* The empty part of a panel must not let a click through to the viewport behind it, which would pick what is drawn there */
         this.mouseEventPropagataion(EventPropagation.BLOCK_INSIDE);
 
         this.options = UI.scrollView(UIConstants.MARGIN, UIConstants.SCROLL_PADDING);
@@ -37,6 +37,7 @@ public abstract class UIFormPanel <T extends Form> extends UIElement
     public void finishEdit()
     {}
 
+    /** Shows the bone that was picked in the viewport or in another panel; this one may be closed. */
     public void pickBone(String bone)
     {}
 }
