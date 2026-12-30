@@ -12,7 +12,6 @@ import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.IPosedForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
-import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.forms.utils.IDynamicTrackContainer;
 import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
@@ -336,7 +335,7 @@ public class FormUtils
 
         for (BaseValue property : form.getAll())
         {
-            if (property.isVisible() && !(form instanceof PathForm path && !path.isUsed(property)))
+            if (property.isVisible() && form.isUsed(property))
             {
                 if (property instanceof IDynamicTrackContainer container)
                 {

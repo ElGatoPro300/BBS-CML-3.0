@@ -323,6 +323,10 @@
 				"origin": [0, 24, 0],
 				"parent": "anchor"
 			},
+			"controller_head": {
+				"origin": [0, 28, -16],
+				"parent": "anchor"
+			},
 			"anchor": {
 				"origin": [0, 16, 0]
 			}

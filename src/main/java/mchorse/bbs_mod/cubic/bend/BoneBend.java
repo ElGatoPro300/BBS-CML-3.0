@@ -17,9 +17,6 @@ public final class BoneBend implements IMapSerializable
 {
     public static final float DEFAULT_SIZE = 4F;
     public static final float MIN_SIZE = 0.001F;
-    /** The length around a sharp corner that is cut, at least and for each pixel of the size: what the corner takes changes with the angle. */
-    private static final float CORNER_LENGTH = 12F;
-    private static final float CORNER_RATIO = 3F;
 
     private static final String[] COMPONENTS = {"x", "y", "z"};
 
@@ -70,12 +67,6 @@ public final class BoneBend implements IMapSerializable
         this.inverted[component] = inverted;
     }
 
-    /** The length that is cut into slices, centered at the joint. */
-    public float getSpan()
-    {
-        return this.smooth ? this.getSize() : Math.max(CORNER_LENGTH, this.getSize() * CORNER_RATIO);
-    }
-
     public float getSize()
     {
         return Math.max(MIN_SIZE, Math.abs(this.size));
@@ -87,6 +78,19 @@ public final class BoneBend implements IMapSerializable
         float limited = Math.max(this.min.get(component), Math.min(this.max.get(component), angle));
 
         return this.inverted[component] ? limited * -1F : limited;
+    }
+
+    /** Whether the limb can turn around itself: with one axis across it, it only folds. */
+    public boolean twists()
+    {
+        int count = 0;
+
+        for (boolean enabled : this.enabled)
+        {
+            count += enabled ? 1 : 0;
+        }
+
+        return this.enabled[this.axis] || count > 1;
     }
 
     /** Whether the limb turns around any axis. */

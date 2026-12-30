@@ -19796,6 +19796,10 @@
 				"origin": [-2, -1, 0],
 				"parent": "anchor"
 			},
+			"controller_head": {
+				"origin": [0, 28, -16],
+				"parent": "anchor"
+			},
 			"anchor": {
 				"origin": [0, 16, 0]
 			}

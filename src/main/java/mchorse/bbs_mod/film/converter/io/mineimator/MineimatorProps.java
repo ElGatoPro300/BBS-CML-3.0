@@ -15,6 +15,7 @@ import mchorse.bbs_mod.forms.forms.BlockForm;
 import mchorse.bbs_mod.forms.forms.ExtrudedForm;
 import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.forms.ShapeForm;
 import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
@@ -154,16 +155,9 @@ final class MineimatorProps
         }
         else
         {
-            ModelForm form = new ModelForm();
+            ShapeForm form = new ShapeForm();
 
-            try
-            {
-                form.model.set(this.assets.getShape(type, shape));
-            }
-            catch (IOException exception)
-            {
-                return null;
-            }
+            form.setSpec(MineimatorShapes.read(type, shape));
 
             texture = form.texture;
             prop = new MineimatorProp(form, new Vector3d(), List.of(this.createTexture(node, texture, own), createNormals(node, form.pbrNormalIntensity)));

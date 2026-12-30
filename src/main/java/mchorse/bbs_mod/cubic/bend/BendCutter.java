@@ -127,27 +127,31 @@ final class BendCutter
                 continue;
             }
 
-            Vector3f normal = matrix.transformDirection(new Vector3f(quad.normal));
             List<Corner> corners = new ArrayList<>();
             Vector2f middle = new Vector2f();
 
             for (ModelVertex vertex : quad.vertices)
             {
+                Vector3f normal = matrix.transformDirection(new Vector3f(quad.normalOf(vertex)));
+
                 corners.add(new Corner(matrix.transformPosition(new Vector3f(vertex.vertex).mul(16F)), normal, new Vector2f(vertex.uv)));
                 middle.add(vertex.uv);
             }
 
             middle.mul(0.25F);
 
+            /* On a rounded edge the light goes around it, as on a mesh */
+            boolean flat = quad.vertices.stream().allMatch((vertex) -> vertex.normal == null || vertex.normal.equals(quad.normal));
+
             if (isParallelogram(corners))
             {
-                this.addFace(corners, middle, true);
+                this.addFace(corners, middle, flat);
             }
             else
             {
                 /* A sculpted face is not flat: cut the two triangles that are drawn, not the quad */
-                this.addFace(List.of(corners.get(0), corners.get(1), corners.get(2)), middle, true);
-                this.addFace(List.of(corners.get(0), corners.get(2), corners.get(3)), middle, true);
+                this.addFace(List.of(corners.get(0), corners.get(1), corners.get(2)), middle, flat);
+                this.addFace(List.of(corners.get(0), corners.get(2), corners.get(3)), middle, flat);
             }
         }
     }

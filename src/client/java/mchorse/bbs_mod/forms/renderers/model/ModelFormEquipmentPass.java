@@ -10,6 +10,7 @@ import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
+import mchorse.bbs_mod.cubic.animation.controller.ControllerView;
 import mchorse.bbs_mod.cubic.bend.BendStrips;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
@@ -71,6 +72,7 @@ final class ModelFormEquipmentPass
     private final ControllerItemRuntime controllerItems = new ControllerItemRuntime();
     private final ModelFormGeometry geometry;
     private PlayerAnimationEntity itemEntity;
+    private boolean firstPerson;
 
     ModelFormEquipmentPass(ModelForm form, MatrixCache bones, ModelFormGeometry geometry, Supplier<IAnimator> animator, ModelFormSoftDraw softDraw)
     {
@@ -161,7 +163,7 @@ final class ModelFormEquipmentPass
     {
         MatrixStack stack = new MatrixStack();
 
-        this.prepareItemEntity(target);
+        this.prepareItemEntity(target, model, item);
         this.placeItem(stack, matrix, target, model, place, slot, item, ui, transition);
         DrawnParts.item(
             out, LimbGeometrySource.limbOf(model, place.group), item, target.getWorld(), this.itemEntity, mode, mode == ModelTransformationMode.THIRD_PERSON_LEFT_HAND, stack
@@ -221,6 +223,24 @@ final class ModelFormEquipmentPass
 
         /* The glint over what the limbs without geometry carry, when a Glint modifier asks for it */
         GlintEquipmentPass.render(GlintElementViews.baseOf(glintTable), color.a, (bone) -> !this.hasGeometry(model, bone), held, worn, head);
+    }
+
+    /** What is held, as it is seen from the eyes: in the hands of the model and nothing else. */
+    void renderFirstPerson(IEntity target, MatrixStack stack, ModelInstance model, Color color, int light, float transition)
+    {
+        this.firstPerson = true;
+
+        try
+        {
+            for (Hold hold : Hold.of(target, model))
+            {
+                this.renderItems(target, model, stack, hold.slot(), hold.mode(), hold.places(), color, false, OverlayTexture.DEFAULT_UV, light, transition);
+            }
+        }
+        finally
+        {
+            this.firstPerson = false;
+        }
     }
 
     /** The bone each armor slot is attached to, its ancestors and the nearest one with geometry: the limb the armor dresses. */
@@ -447,7 +467,16 @@ final class ModelFormEquipmentPass
         stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180F));
     }
 
-    private void prepareItemEntity(IEntity target)
+    /**
+     * The game turns a thrown trident and a raised shield around to suit the arm poses of its own player. An animation
+     * controller poses the arm for the item as it is at rest.
+     */
+    private static boolean keepsItemAtRest(ModelInstance model, ItemStack item)
+    {
+        return model.getAnimationController() != null && (item.isOf(Items.TRIDENT) || item.isOf(Items.SHIELD));
+    }
+
+    private void prepareItemEntity(IEntity target, ModelInstance model, ItemStack item)
     {
         if (target.getWorld() == null)
         {
@@ -460,16 +489,39 @@ final class ModelFormEquipmentPass
         }
 
         this.itemEntity.prepare(target);
+        this.itemEntity.setItemAtRest(keepsItemAtRest(model, item));
+    }
+
+    private ControllerView viewOf(IEntity target, boolean ui)
+    {
+        return this.firstPerson ? ControllerView.FIRST_PERSON : ControllerView.of(ui || target.isRenderingInUI());
     }
 
     /** @param matrix the one of the bone that holds the item */
     private void placeItem(MatrixStack stack, Matrix4f matrix, IEntity target, ModelInstance model, ArmorSlot place, EquipmentSlot slot, ItemStack item, boolean ui, float partial)
     {
+        ControllerView view = this.viewOf(target, ui);
+        Matrix4f hanging = ControllerItemRuntime.hang(model, item, matrix);
+
+        if (hanging != null)
+        {
+            MatrixStackUtils.multiply(stack, hanging);
+
+            return;
+        }
+
         MatrixStackUtils.multiply(stack, matrix);
+        this.controllerItems.place(stack, model, this.animator.get(), slot, item, view, partial);
+
+        if (ControllerItemRuntime.standsInHand(model, item, view))
+        {
+            return;
+        }
+
         stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90F));
         stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180F));
         stack.translate(0F, 0.125F, 0F);
-        this.controllerItems.apply(stack, model, this.animator.get(), target, slot, item, ui || target.isRenderingInUI(), partial);
+        this.controllerItems.apply(stack, model, this.animator.get(), target, slot, item, view, partial);
         MatrixStackUtils.applyTransform(stack, place.transform);
     }
 
@@ -487,7 +539,10 @@ final class ModelFormEquipmentPass
             return;
         }
 
-        this.prepareItemEntity(target);
+        this.prepareItemEntity(target, model, itemStack);
+
+        boolean left = mode == ModelTransformationMode.THIRD_PERSON_LEFT_HAND;
+        ModelTransformationMode display = ControllerItemRuntime.standsInHand(model, itemStack, this.viewOf(target, ui)) ? ModelTransformationMode.NONE : mode;
 
         for (ArmorSlot armorSlot : items)
         {
@@ -531,7 +586,7 @@ final class ModelFormEquipmentPass
                         }
 
                         CastRod.during(CastRod.of(this.form, itemStack, slot == EquipmentSlot.OFFHAND ? RopeHand.OFF : RopeHand.MAIN), () ->
-                            MinecraftClient.getInstance().getItemRenderer().renderItem(this.itemEntity, itemStack, mode, mode == ModelTransformationMode.THIRD_PERSON_LEFT_HAND, placed, consumers, target.getWorld(), light, overlay, 0));
+                            MinecraftClient.getInstance().getItemRenderer().renderItem(this.itemEntity, itemStack, display, left, placed, consumers, target.getWorld(), light, overlay, 0));
                         consumers.draw();
                         consumers.setSubstitute(null);
                     }

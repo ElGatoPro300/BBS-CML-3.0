@@ -100,14 +100,43 @@ public final class MotionMoves
         return before + (counted.get(to) - before) * (float) ((age - from) / (this.ages.get(to) - from));
     }
 
-    /** @return how much the fastest moment since then of the bone that went the fastest counts, 0 to 1 */
+    /**
+     * The step after the one the age falls in counts too. Where something stops at once is in the middle of a step, which is slower than it went by as much as it stood still in it: by that one alone
+     * what follows it would come back before its time.
+     *
+     * @return how much the fastest moment since then of the bone that went the fastest counts, 0 to 1
+     */
     public float fastest(double age)
     {
+        if (!(age > 0D))
+        {
+            return 0F;
+        }
+
+        int to = 1;
+
+        while (this.ages.size() <= to || this.ages.get(to) < age)
+        {
+            if (this.ages.size() <= to)
+            {
+                this.goBack();
+            }
+            else
+            {
+                to += 1;
+            }
+        }
+
+        if (this.ages.size() == to + 1)
+        {
+            this.goBack();
+        }
+
         float fastest = 0F;
 
-        for (String bone : this.counted.keySet())
+        for (List<Float> counted : this.counted.values())
         {
-            fastest = Math.max(fastest, this.since(bone, age));
+            fastest = Math.max(fastest, counted.get(to + 1));
         }
 
         return fastest;

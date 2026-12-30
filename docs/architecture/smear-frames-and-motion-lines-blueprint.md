@@ -2,6 +2,7 @@
 
 > **Status:** Smear Frames is done whole (SF0 to SF16, 2026-12-26), with its checks in the game still open (section 13.1). **Motion Lines is done whole too** (ML1 to ML4, sections 50 to 55), with session 7 of the same checks open. Guides: [Smear Frames](how-to-modifier-smear-frames.md), [Motion Lines](how-to-modifier-motion-lines.md).
 > The copies of the Smear were improved in three phases (section 58): **CP3 to CP5 done**, with their checks in the game open.
+> The pattern of the dissolve can be moved, turned and stretched (section 64): **DP1 and DP2 done**, with their checks in the game open. DP3 (align it to the motion) is optional.
 > The table of section 12 says what each phase has. Decisions signed off in conversation (2026-12-22), none left open. Follows [how-to-modifier.md](how-to-modifier.md).
 > Work happens on `master`, for 3.0.1, since `master-for-smart` was merged into it (2026-12-26).
 > **It stands on** [modifiers-stack-core-blueprint.md](modifiers-stack-core-blueprint.md), done whole (SC0 to SC8, 2026-12-23). What to use from it: `ModifierCapabilities#register` for the tables, `ModifierTimeline` with a `TimeTarget` for the time of each group, `ModifierGate` (the walk asks it; a modifier does not), and
@@ -175,7 +176,7 @@ In this order:
 **In the code (SF2).** Whoever draws an actor asks `MotionBakes.window`, opens the draw with `begin` and closes it with `end`. In between the renderers record (`FormRenderer.motion`) and `MotionBakes.source(form)` answers. A draw that nobody opened (the picking, a thumbnail, the
 inventory) sees a form that is still, which is what D-SF10 asks for. `FilmMotion` opens the ones of a film and `LiveMotion` the rest.
 
-- **The two pasts are never mixed.** The physics cannot be evaluated, so from one to the other a ponytail would seem to jump. After a jump the present is evaluated as well, until what was drawn reaches back far enough.
+- **The two pasts are not mixed**, but for the whole ticks (section 65). The physics cannot be evaluated, so from one to the other a ponytail would seem to jump. After a jump the present is evaluated as well, until what was drawn reaches back far enough.
 - **The film is not played from tick 0**, which was the main risk of this phase. The animators read their time as their tick plus a fraction, and a fraction under 0 is a moment before. The only thing lost is a change of action inside the window.
 - **The evaluation goes through the Step and the groups** (`applyProperties`, `movementTime`), so a jump gives what playing does.
 - **It is not used when something else moves the actor** (a player that controls it): the present it gives has to be where the actor is drawn.
@@ -1141,7 +1142,7 @@ that no file contains.
 **What is still missing for any edit** (seen while talking about section 24): `LimbTriangles` is the one place for a straight limb, but `BendMesh` reads the cubes of the model by itself, so an edited limb would be the one of the file again as soon as it bends. The shells of the outline (`OutlineShellBuilder`,
 `OutlineMeshHull`), the glint, `ModelColorBounds`, `LimbBoxes` and `LimbMeshes`, which keeps the limb at rest for every form that shares the model, read them too. Nothing is wrong today, as nothing edits. It belongs to the first series that does, and no phase of this one adds another place that reads the cubes.
 
-What stays for the series of the bevel: its maths, the faces a joint cuts, the outline (section 17.1) and how long an edited mesh is kept.
+The bevel is done, as a modifier: see [how-to-rounded-edges.md](how-to-rounded-edges.md).
 
 ## 23. Body parts and tolerance: the scene of the tree
 
@@ -2875,3 +2876,122 @@ Both modifiers were looked through for what could have X, Y and Z, as the size o
 - [ ] *Irregularity* at 1 in Curved, with 16, 1 and 16: horizontal bands. With 1, 32 and 1: vertical strips.
 - [ ] The same on a limb that bends, and with an image stuck to the face.
 - [ ] The row goes away in Simple, and so do its tracks.
+
+## 64. The pattern of the dissolve can be laid in other ways (2026-12-29)
+
+The holes of the dissolve were always spots alike. The user wants to move, turn and stretch their pattern, so they can also be lines that tell the speed.
+
+| Phase | What |
+|---|---|
+| DP1 ✅ | The pattern and its values |
+| DP2 ✅ | The panel (a grid of position, rotation and scale, the toggle and the stagger), the tracks, the variables and the texts in 22 languages |
+| DP3, optional | Align it to the motion. The picture would be made again in each frame, and the pattern could flicker |
+
+### DP1. The pattern, as it is in the code
+
+- **`SmearPattern`** takes the middle of each block to its place on the noise. The blocks are the ones of before: each one looks at a single place and is there or gone as a whole, so no pixel is cut and no shader changes. `SmearDissolve` has one, and it is part of the key of the picture.
+- **Values**, on the axes of each limb: `dissolve_position_*` in texels, `dissolve_rotation_*` in degrees, `dissolve_scale_*` in blocks, and `dissolve_stagger_*`. All of them can be keyed. They are one for the end of the smear and for *Copy dissolve*, and not by limb.
+- **The stagger** slides each row its own way, or all the lines would end at the same places, as bricks. One axis goes after another (X, Y, Z), so what slid along one is not broken by the next. 1 is up to one cell.
+- `dissolve_auto_stagger` (stored, not keyed, on by default) adds `1 - 1 / scale` to the stagger of each axis, so the lines can be keyed to run and are never bricks to start with. It does not go by the longest axis: the pattern jumped when another one was.
+- **How deep a block is does not count**, as before, so a skin and the clothes over it lose the same blocks. For that, the position along the axis a face looks at does nothing on that face.
+
+**Limits**
+
+- On the faces a line points at, only its end is seen: spots.
+- A scale under 1 hardly shows, as nothing is smaller than a block; it is 0.1 at least.
+- With a key on any of these values the picture is made again in each frame, as with *Block size*.
+
+**Checked outside of the game:** with the values by default, 800,000 blocks and 8 pictures are the same to the last bit as with the code of before, and a film of before has that pattern. With 300 random patterns, the picture of a box has the same tiles, blocks and spots. From a stretch on X to one on Y, what changes in a step gets smaller with the step, down to a row of blocks. A block takes 51 ns, and 31 with the pattern by default. The 28 checks of the project that need nothing of the game pass.
+
+### DP2. The panel and the tracks, as they are in the code
+
+- **`UISmearPatternRows`** has the rows, at the end of *Ragged ends*: a grid with the icons of a transform (position, rotation, scale), and the stagger, under the switch of the automatic one. With Space held while dragging, the three axes of the scale or of the stagger change.
+- **`SmearModifier#PATTERN_PARAMS`** is the only list of the 12 values: the panel, the names, the variables and the track group go by it.
+- The tracks are in a group of their own, *Dissolve pattern*. At first the stagger was hidden, and did nothing, while it was automatic; the user asked for the two to add up.
+- All of them are exposed to the rules. 21 texts in each of the 22 languages. No native speaker has reviewed them.
+
+**Checked outside of the game:** the 12 tracks are there with the automatic stagger and without it, the two staggers add up, the same keys in all the languages, and the 28 checks of the project that need nothing of the game. The panel was only compiled.
+
+**To see in the game**
+
+- [ ] The grid in the panel, its icons and tips, and the stagger with the toggle on and off.
+- [ ] The group of tracks, and a keyframe of each row from the panel.
+- [ ] The same with another language.
+
+- [ ] X at 8 on an arm and on the body, with and without the automatic stagger.
+- [ ] The stagger keyed from 0 to 10, and the rotation of a stretched pattern.
+- [ ] Copies that dissolve, with clothes and armor, and a structure. With a shader pack too.
+- [ ] A film of before with a dissolve looks the same.
+
+## 65. The copies were not the same each time after a sharp stop ✅ (2026-12-29)
+
+**Seen by the user:** after going back in the timeline, a form that stops at once had no copies at times with a *Time window* of 0.2 to 0.4, and with 1 they flickered before they went away. Each time it was played they did it in another way.
+
+**Two causes**, tried with a dash that stops, its frames falling at 300 different moments:
+
+- **After a jump (the past is worked out) they went away too soon.** How far back a copy is goes by the fastest moment it saw, which is looked at in steps of a quarter of a tick. The step where it stops is slower than it went, and the copies came back to the form by that. With a window of 0.2 at 60 frames in a second, 48 % of the stops showed none.
+- **Playing (the past is what was drawn) they were still there when they were already on the form**, for about a frame. What was between the last frame before the stop and the first one after it was blended, so the stop was somewhere else each time, and the copies are planned before the frame is drawn, with the last one as their present.
+
+**How it is now**
+
+- `MotionMoves#fastest` counts one step more, the one with all the speed. *Which* limbs a copy shows does not change.
+- **The whole ticks are exact.** What a film moves goes straight from one tick to the next, so it stops on them. When a frame goes past one, the film is evaluated there, once in a tick, and that moment goes with what was drawn (`FilmMotion#passTicks`, `MotionRecord#join`). When the past is worked out, the ticks are among its moments (`MotionBakes#moments`). The way of the limbs looks at them too.
+- The bones of a model with physics are not joined, as the physics cannot be worked out: they go on as they were. Neither is an actor anchored to another one, or one that a player controls.
+
+| Frames with copies after the stop, 60 per second | There should be | Before, after a jump | Before, playing | Now, both |
+|---|---|---|---|---|
+| Window 0.2 | 1.20 | 0.52 | 1.20 | 1.19 |
+| Window 0.4 | 2.40 | 1.92 | 2.40 | 2.39 |
+| Window 1 | 6.00 | 5.65 | 5.53 | 5.97 |
+
+Before, playing, there were from 0.4 to 1.4 copies on the form in each stop; now none.
+
+**Limits**
+
+- **A very short window lasts very little.** With 0.2 and a *Reach* of 1 the last copy is 0.4 ticks behind: 20 thousandths of a second, one or two frames at 60, and none in 40 % of the stops at 30. For it to be always seen: a longer window or more *Reach*.
+- A key that is not on a whole tick can still stop between two frames.
+- Outside of a film there is nothing to evaluate, so it is as it was.
+
+**Checked outside of the game:** the table, with the classes of the mod, at 30, 60 and 144 frames, 300 stops each: playing and after a jump give the same copies in every frame, and none comes back once it is gone. The 28 checks of the project that need nothing of the game pass. `FilmMotion` was only compiled.
+
+**To see in the game**
+
+- [ ] The dash that stops, with windows of 0.2, 0.4 and 1: played several times, and after going back in the timeline.
+- [ ] A limb that stops at once (a punch), and a model with physics.
+- [ ] The frame rate with several actors with a Smear.
+
+## 66. Review of both modifiers, and of the dissolve pattern ✅ (2026-12-29)
+
+Asked for by the user after section 65. The code of both was read, and tried with motions at random: dashes, spins, punches, swings, sharp turns, starts and stops, looking for what jumps from one frame to the next or is not a number (nothing was).
+
+**Found and solved**
+
+| What was seen | Cause | Now |
+|---|---|---|
+| In a sharp turn of 90 to 135 degrees the smear, its copies and the lines flickered between two shapes | The turn fell inside of a step of the way, and it was found in some frames and not in others | In a film the whole ticks are samples of the way too (`FormMotion`), so the turn is always between two steps |
+| With a *Lead* over 0.5 the smear in Simple was gone at once a quarter of a tick after a stop | The way ahead was told by the last step, where nothing moved: a division by zero | It is told by a tenth of the way at least (`MotionCurve#at`) |
+| Nothing seen, found by reading: in Curved with *Squash*, an item taken or left could keep the old shape while nothing else changed | The middle of the piece across its way was not in the key of the mesh | It is (`SmearCurve#key`) |
+| A little work for nothing: with a direction by hand and no copies the film was evaluated once in a tick (since section 65) | | It is not |
+
+How far a corner goes away and comes back in a turn, in blocks, with the window and the amount by default at 60 frames in a second:
+
+| Turn | Simple, before | Now | Curved, before | Now |
+|---|---|---|---|---|
+| 90 | 0.55 | 0.09 | 1.64 | 0.09 |
+| 135 | 0.48 | 0.28 | 0.80 | 0.15 |
+
+**The dissolve pattern (DP1 and DP2):** nothing wrong was found.
+
+**Limits that are left**
+
+- With an *Amount*, or a *Length* of the lines, over 1, a turn that leaves the window still makes them jump once: what goes on past the way follows its last half, and that is another direction then.
+- With an *Amount* of 3 and a *Lead* of 1, something that spins and dashes goes some blocks ahead for a moment when it stops.
+- In a Curved smear a turn of less than 90 degrees changes its leading side at once, as before.
+- Outside of a film the whole ticks are not known, and it is as it was.
+
+**Checked outside of the game:** the numbers above; the stop of section 65 gives the same; the 28 checks of the project that need nothing of the game. The drawing was only compiled.
+
+**To see in the game**
+
+- [ ] A dash that turns a corner of 90 degrees, in both modes, with copies and with Motion Lines.
+- [ ] A dash that stops with a *Lead* of 0.75 and of 1.

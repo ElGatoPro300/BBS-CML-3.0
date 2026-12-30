@@ -24,6 +24,8 @@ public final class PlayerAnimationEntity extends OtherClientPlayerEntity
     private PlayerAnimationState state = PlayerAnimationState.DEFAULT;
     /** The one of the frame while the animation progress runs on a clock of its own, which does not give it; NaN otherwise. */
     private float transition = Float.NaN;
+    /** Whether the item keeps the model it has at rest while it is in use. */
+    private boolean itemAtRest;
 
     public PlayerAnimationEntity(IEntity target)
     {
@@ -49,6 +51,11 @@ public final class PlayerAnimationEntity extends OtherClientPlayerEntity
         {
             PlayerItemPose.prepare(model, this.target);
         }
+    }
+
+    public void setItemAtRest(boolean itemAtRest)
+    {
+        this.itemAtRest = itemAtRest;
     }
 
     public void setTransition(float transition)
@@ -91,7 +98,7 @@ public final class PlayerAnimationEntity extends OtherClientPlayerEntity
     @Override
     public boolean isUsingItem()
     {
-        return this.target == null ? super.isUsingItem() : this.state.has(PlayerAnimationState.USING_ITEM);
+        return this.target == null ? super.isUsingItem() : !this.itemAtRest && this.state.has(PlayerAnimationState.USING_ITEM);
     }
 
     @Override

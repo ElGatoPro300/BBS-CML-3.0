@@ -36,6 +36,8 @@ public final class FormCapabilities
     public final Set<String> limbsWithGeometry;
     /** Whether the form itself draws with a texture of its own. */
     public final boolean hasTexture;
+    /** Whether the form itself draws boxes, which have edges that can be rounded. */
+    public final boolean hasBoxes;
     private final boolean empty;
 
     public FormCapabilities(String formTypeId, boolean hasBoneRig, boolean hasBodyParts, Set<String> limbsWithGeometry)
@@ -51,6 +53,13 @@ public final class FormCapabilities
     /** @param empty whether the form shows nothing the way it is set, although its type can have a body */
     public FormCapabilities(String formTypeId, boolean hasBoneRig, boolean hasBodyParts, Set<String> limbsWithGeometry, boolean hasTexture, boolean empty)
     {
+        this(formTypeId, hasBoneRig, hasBodyParts, limbsWithGeometry, hasTexture, empty, true);
+    }
+
+    /** @param hasBoxes whether the form itself draws boxes, which have edges that can be rounded */
+    public FormCapabilities(String formTypeId, boolean hasBoneRig, boolean hasBodyParts, Set<String> limbsWithGeometry, boolean hasTexture, boolean empty, boolean hasBoxes)
+    {
+        this.hasBoxes = hasBoxes;
         this.empty = empty;
         this.hasTexture = hasTexture;
         this.formTypeId = formTypeId == null ? "" : formTypeId;

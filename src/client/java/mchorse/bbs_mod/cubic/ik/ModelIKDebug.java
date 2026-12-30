@@ -50,6 +50,8 @@ public final class ModelIKDebug
     /** The biggest radius of a dot and the length of a dash, in average bones of the model. */
     private static final float LIMIT = 0.13F;
     private static final float DASH = 0.1F;
+    /** The ring of the hips is this much bigger than the other controls. */
+    private static final float HIPS = 1.75F;
 
     private ModelIKDebug()
     {
@@ -72,7 +74,7 @@ public final class ModelIKDebug
                 drawChain(scene, model, chain, config);
             }
 
-            scene.controls.forEach((bone, element) -> scene.marks.mark(element, scene.position(bone)));
+            scene.controls.forEach((bone, control) -> scene.marks.mark(control.size(), control.shape(), control.color(), scene.position(bone)));
         });
     }
 
@@ -83,9 +85,9 @@ public final class ModelIKDebug
             return;
         }
 
-        draw(stack, model, modelForm, 1F, (scene) -> scene.controls.forEach((bone, element) ->
+        draw(stack, model, modelForm, 1F, (scene) -> scene.controls.forEach((bone, control) ->
         {
-            scene.marks.pick(scene.position(bone), element.size.get() + PICK_MARGIN, stencilMap.objectIndex);
+            scene.marks.pick(scene.position(bone), control.size() + PICK_MARGIN, stencilMap.objectIndex);
             stencilMap.addPicking(form, bone);
         }));
     }
@@ -190,17 +192,17 @@ public final class ModelIKDebug
 
             if (curve != null && curve.hasCurve())
             {
-                scene.marks.lines(curve.getCurve(), width, config.target.color.get());
+                scene.marks.lines(curve.getCurve(), width, getColor(config, config.target, chain.target()));
             }
             else
             {
-                scene.line(List.of(tip, target), width, config.target.color.get(), true);
+                scene.line(List.of(tip, target), width, getColor(config, config.target, chain.target()), true);
             }
         }
 
         if (pole != null && config.pole.visible.get())
         {
-            scene.line(List.of(joints.get(joints.size() / 2), pole), width, config.pole.color.get(), true);
+            scene.line(List.of(joints.get(joints.size() / 2), pole), width, getColor(config, config.pole, chain.poleTarget()), true);
         }
 
         if (config.joints.visible.get())
@@ -214,18 +216,49 @@ public final class ModelIKDebug
         }
     }
 
+    private static int getColor(ValueIKDebug config, ValueDebugElement element, String bone)
+    {
+        return config.sides.get() ? config.getColor(ControlNames.getSide(bone)).get() : element.color.get();
+    }
+
+    /** How the control of a bone looks. */
+    private record Control(float size, int shape, int color)
+    {
+        private static Control create(ValueIKDebug config, ValueDebugElement element, String bone)
+        {
+            int shape = element.shape.get();
+
+            if (config.sides.get() && element == config.target)
+            {
+                shape = ControlNames.isLeg(bone) ? ValueDebugElement.SHAPE_RING
+                    : ControlNames.isArmOrLeg(bone) ? ValueDebugElement.SHAPE_CUBE
+                    : shape;
+            }
+
+            return new Control(element.size.get(), shape, getColor(config, element, bone));
+        }
+
+        private static Control createHips(ValueIKDebug config)
+        {
+            int color = config.sides.get() ? config.center.get() : config.target.color.get();
+
+            return new Control(config.target.size.get() * HIPS, ValueDebugElement.SHAPE_RING, color);
+        }
+    }
+
     /**
      * What there is to draw of a model.
      *
      * @param controls the bones to move by hand that can be seen, each once: many chains can go after the same one
      */
-    private record Scene(ScreenMarks marks, List<ModelIKCache.CompiledChain> chains, Map<String, PivotFrame> frames, Map<String, ValueDebugElement> controls, float dash)
+    private record Scene(ScreenMarks marks, List<ModelIKCache.CompiledChain> chains, Map<String, PivotFrame> frames, Map<String, Control> controls, float dash)
     {
         private static Scene create(ScreenMarks marks, IModel model, ModelForm form, ModelIKCache.Compiled compiled, ValueIKDebug config, float dash)
         {
             List<ModelIKCache.CompiledChain> chains = new ArrayList<>();
             Set<String> wanted = new HashSet<>();
-            Map<String, ValueDebugElement> controls = new LinkedHashMap<>();
+            Map<String, Control> controls = new LinkedHashMap<>();
+            boolean targets = config.target.visible.get();
 
             for (ModelIKCache.CompiledChain chain : compiled.chains())
             {
@@ -239,25 +272,36 @@ public final class ModelIKDebug
                 chains.add(chain);
                 wanted.addAll(chain.chainRootToEffector());
 
-                if (chain.poleTarget() != null && !chain.poleTarget().isEmpty())
+                if (config.pole.visible.get() && chain.poleTarget() != null && !chain.poleTarget().isEmpty())
                 {
-                    controls.put(chain.poleTarget(), config.pole);
+                    controls.put(chain.poleTarget(), Control.create(config, config.pole, chain.poleTarget()));
                 }
             }
 
-            for (ModelIKCache.CompiledChain chain : chains)
+            if (targets)
             {
-                chain.points().forEach((point) -> controls.put(point, config.target));
-                controls.put(chain.target(), config.target);
+                String hips = RigControls.findHips(model, chains);
+
+                if (hips != null)
+                {
+                    controls.put(hips, Control.createHips(config));
+                }
+
+                for (ModelIKCache.CompiledChain chain : chains)
+                {
+                    chain.points().forEach((point) -> controls.put(point, Control.create(config, config.target, point)));
+                    controls.put(chain.target(), Control.create(config, config.target, chain.target()));
+                }
+
+                compiled.controls().forEach((control) -> controls.put(control, Control.create(config, config.target, control)));
             }
 
-            compiled.controls().forEach((control) -> controls.put(control, config.target));
             wanted.addAll(controls.keySet());
 
             Map<String, PivotFrame> frames = new HashMap<>(wanted.size() * 2);
 
             ModelPivotFrames.collect(model, wanted, frames, null, true);
-            controls.entrySet().removeIf((entry) -> !entry.getValue().visible.get() || !frames.containsKey(entry.getKey()));
+            controls.keySet().removeIf((bone) -> !frames.containsKey(bone));
 
             return new Scene(marks, chains, frames, controls, dash);
         }

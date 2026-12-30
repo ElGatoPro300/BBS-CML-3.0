@@ -1,8 +1,10 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.client.renderer.MorphFirstPerson;
 import mchorse.bbs_mod.film.FirstPersonHandBobbing;
 import mchorse.bbs_mod.film.pov.PovHandPlayback;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
+import mchorse.bbs_mod.forms.renderers.mob.MobBevel;
 import mchorse.bbs_mod.forms.renderers.mob.MobMeasure;
 import mchorse.bbs_mod.forms.renderers.mob.MobShape;
 
@@ -53,6 +55,11 @@ public class HeldItemRendererMixin
             return;
         }
 
+        if (MorphFirstPerson.render(player, matrices, light, tickDelta))
+        {
+            return;
+        }
+
         FirstPersonHandBobbing.Sample sample = FirstPersonHandBobbing.find(player, tickDelta);
 
         if (sample == null || !MinecraftClient.getInstance().options.getBobView().getValue())
@@ -85,7 +92,7 @@ public class HeldItemRendererMixin
             return;
         }
 
-        MobShape.item(matrices, (parts) -> MobMeasure.item(holder, item, mode, left, matrices, parts), () -> original.call(holder, item, mode, left, matrices, consumers, light));
+        MobShape.item(matrices, (parts) -> MobMeasure.item(holder, item, mode, left, matrices, parts), () -> MobBevel.without(() -> original.call(holder, item, mode, left, matrices, consumers, light)));
     }
 
     @Inject(method = "renderArmHoldingItem", at = @At("HEAD"), cancellable = true)

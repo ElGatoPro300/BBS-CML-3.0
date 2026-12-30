@@ -1,7 +1,9 @@
 package mchorse.bbs_mod.ui.film.effects;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.resources.Link;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Framebuffer;
@@ -10,10 +12,12 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GL33;
 
 import java.util.Map;
 import java.util.function.Supplier;
@@ -38,6 +42,12 @@ public class BloomShader
     private int uMode;
     private int uParams;
     private int uStrength;
+    /** Draws the dirt smooth without changing its texture, which something else may use. */
+    private int sampler;
+    private int uDirt;
+    private int uDirtSize;
+    private int uDirtStrength;
+    private int uDirtColor;
 
     private void init()
     {
@@ -60,9 +70,19 @@ public class BloomShader
         this.uSampler1 = GL20.glGetUniformLocation(this.program, "u_sampler1");
         this.uMode = GL20.glGetUniformLocation(this.program, "u_mode");
         this.uParams = GL20.glGetUniformLocation(this.program, "u_params");
+        this.uDirt = GL20.glGetUniformLocation(this.program, "u_dirt");
+        this.uDirtSize = GL20.glGetUniformLocation(this.program, "u_dirtSize");
+        this.uDirtStrength = GL20.glGetUniformLocation(this.program, "u_dirtStrength");
+        this.uDirtColor = GL20.glGetUniformLocation(this.program, "u_dirtColor");
         this.uStrength = GL20.glGetUniformLocation(this.program, "u_strength");
 
         int[] quadHandles = PostProcessShaderHelper.createFullscreenQuad();
+
+        this.sampler = GL33.glGenSamplers();
+        GL33.glSamplerParameteri(this.sampler, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+        GL33.glSamplerParameteri(this.sampler, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+        GL33.glSamplerParameteri(this.sampler, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+        GL33.glSamplerParameteri(this.sampler, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
 
         this.vao = quadHandles[0];
         this.vbo = quadHandles[1];
@@ -89,7 +109,7 @@ public class BloomShader
         GL30.glBindVertexArray(0);
     }
 
-    public boolean apply(Map<String, Double> values, Supplier<Texture> screenCapture)
+    public boolean apply(Map<String, Double> values, Map<String, Integer> colors, Map<String, Link> textures, Supplier<Texture> screenCapture)
     {
         if (values == null || values.isEmpty())
         {
@@ -98,7 +118,11 @@ public class BloomShader
 
         float strength = values.getOrDefault(EffectsClip.BLOOM_STRENGTH, 0D).floatValue();
 
-        if (strength <= 0.0001F)
+        float dirt = values.getOrDefault(EffectsClip.BLOOM_DIRT, 0D).floatValue();
+        Link dirtLink = textures == null || dirt <= 0.0001F ? null : textures.get(EffectsClip.BLOOM_DIRT);
+        Texture dirtTex = dirtLink == null ? null : BBSModClient.getTextures().getTexture(dirtLink);
+
+        if (strength <= 0.0001F && dirtTex == null)
         {
             return false;
         }
@@ -149,8 +173,12 @@ public class BloomShader
 
         /* 3. Final composite onto main framebuffer */
         fb.beginWrite(true);
+        this.uploadDirt(values, colors, dirtTex, dirt, (float) fbW / fbH);
         this.drawQuad(screenTex.id, currentUp, 3, strength, threshold, radius);
 
+        RenderSystem.activeTexture(GL13.GL_TEXTURE2);
+        GL33.glBindSampler(2, 0);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
         GlStateManager._glUseProgram(0);
         RenderSystem.activeTexture(GL13.GL_TEXTURE1);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
@@ -159,6 +187,27 @@ public class BloomShader
         RenderSystem.enableBlend();
 
         return true;
+    }
+
+    /** The picture keeps its shape and covers the whole one, however wide this is. */
+    private void uploadDirt(Map<String, Double> values, Map<String, Integer> colors, Texture texture, float strength, float aspect)
+    {
+        GL20.glUniform1i(this.uDirt, 2);
+        GL20.glUniform1f(this.uDirtStrength, texture == null ? 0F : strength);
+
+        if (texture == null)
+        {
+            return;
+        }
+
+        float shape = aspect * Math.max(1, texture.height) / Math.max(1, texture.width);
+        float size = Math.max(0.1F, values.getOrDefault(EffectsClip.BLOOM_DIRT_SIZE, 1D).floatValue());
+
+        RenderSystem.activeTexture(GL13.GL_TEXTURE2);
+        texture.bind();
+        GL33.glBindSampler(2, this.sampler);
+        GL20.glUniform2f(this.uDirtSize, Math.min(1F, shape) / size, Math.min(1F, 1F / shape) / size);
+        PostProcessShaderHelper.uploadColorUniform(this.uDirtColor, colors, EffectsClip.BLOOM_DIRT_COLOR, 0xFFFFFFFF);
     }
 
     public void delete()
@@ -178,7 +227,12 @@ public class BloomShader
             GL15.glDeleteBuffers(this.vbo);
         }
 
-        this.program = this.vao = this.vbo = 0;
+        if (this.sampler != 0)
+        {
+            GL33.glDeleteSamplers(this.sampler);
+        }
+
+        this.program = this.vao = this.vbo = this.sampler = 0;
         this.initialized = this.failed = false;
     }
 }

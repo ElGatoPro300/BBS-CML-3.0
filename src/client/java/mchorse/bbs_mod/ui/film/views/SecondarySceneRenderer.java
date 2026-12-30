@@ -198,9 +198,9 @@ public final class SecondarySceneRenderer implements AutoCloseable
 
             long start = System.nanoTime();
 
-            try (SceneViewState state = new SceneViewState())
+            try
             {
-                this.renderView(view, client);
+                this.draw(view, client, null);
                 view.completed(now, System.nanoTime() - start);
             }
             catch (RuntimeException failure)
@@ -209,15 +209,48 @@ public final class SecondarySceneRenderer implements AutoCloseable
                 view.setStatus(SecondarySceneView.Status.FAILED);
                 LOGGER.error("Secondary scene rendering failed", failure);
             }
-            finally
-            {
-                this.active = null;
+        }
+    }
 
-                if (this.shaderPipeline != null)
-                {
-                    view.shaders.restore();
-                    this.shaderPipeline = null;
-                }
+    /**
+     * Draws a square view at once, also while a video is recorded.
+     *
+     * @param after what is done with it while it is still the one being drawn to
+     */
+    void renderNow(SecondarySceneView view, Position pose, int size, Consumer<SceneContext> scene, Runnable after)
+    {
+        long start = System.nanoTime();
+
+        view.requestFrame(pose, size, size, 60, scene);
+
+        if (view.getStatus() == SecondarySceneView.Status.CLOSED)
+        {
+            throw new IllegalStateException("The view is closed");
+        }
+
+        this.draw(view, MinecraftClient.getInstance(), after);
+        view.completed(start, System.nanoTime() - start);
+    }
+
+    private void draw(SecondarySceneView view, MinecraftClient client, Runnable after)
+    {
+        try (SceneViewState state = new SceneViewState())
+        {
+            this.renderView(view, client);
+
+            if (after != null)
+            {
+                after.run();
+            }
+        }
+        finally
+        {
+            this.active = null;
+
+            if (this.shaderPipeline != null)
+            {
+                view.shaders.restore();
+                this.shaderPipeline = null;
             }
         }
     }
