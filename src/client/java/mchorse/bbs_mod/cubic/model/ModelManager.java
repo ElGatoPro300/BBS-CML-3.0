@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.MolangHelper;
+import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.model.loaders.BOBJModelLoader;
 import mchorse.bbs_mod.cubic.model.loaders.BlockbenchModelLoader;
 import mchorse.bbs_mod.cubic.model.loaders.CubicModelLoader;
@@ -22,10 +23,14 @@ import mchorse.bbs_mod.forms.FormFavorites;
 import mchorse.bbs_mod.forms.categories.UserFormCategory;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.forms.ShapeForm;
+import mchorse.bbs_mod.forms.shape.ShapeKind;
 import mchorse.bbs_mod.forms.shape.ShapeSpec;
 import mchorse.bbs_mod.math.molang.MolangParser;
 import mchorse.bbs_mod.models.ModelConfigInheritance;
 import mchorse.bbs_mod.models.ModelFormats;
+import mchorse.bbs_mod.modifiers.bevel.BevelPlan;
+import mchorse.bbs_mod.modifiers.bevel.FormBevels;
 import mchorse.bbs_mod.resources.AssetProvider;
 import mchorse.bbs_mod.resources.ISourcePack;
 import mchorse.bbs_mod.resources.Link;
@@ -178,12 +183,32 @@ public class ModelManager implements IWatchDogListener
         return id != null && (this.models.containsKey(id) || this.failedModels.contains(id));
     }
 
-    /** The model a form is drawn with: the one it says, with its edges as the form has them. */
+    /** The model a form is drawn with: the one it says, with its edges as the modifiers leave them now. */
     public ModelInstance getModel(ModelForm form)
     {
+        if (form instanceof ShapeForm shape && shape.getKind() == ShapeKind.CUBE)
+        {
+            BevelPlan plan = FormBevels.of(form, List::of, (bone) -> null);
+
+            return this.getModel(plan == null ? form.model.get() : shape.getSpec().rounded(plan.whole(), plan.segments()).id());
+        }
+
         ModelInstance model = this.getModel(form.model.get());
 
-        return model == null || !form.hasModelFiles() ? model : this.rounded.get(model, form.roundSize.get(), form.roundSegments.get());
+        if (model == null || !form.hasModelFiles() || !(model.model instanceof Model cubes))
+        {
+            return model;
+        }
+
+        BevelPlan plan = FormBevels.of(form, cubes::getAllGroupKeys, cubes::getParentGroupKey);
+
+        return plan == null ? model : this.rounded.get(model, plan);
+    }
+
+    /** Whether two models are the same one but for their edges. */
+    public boolean areAlike(ModelInstance a, ModelInstance b)
+    {
+        return this.rounded.areAlike(a, b);
     }
 
     public ModelInstance getModel(String id)

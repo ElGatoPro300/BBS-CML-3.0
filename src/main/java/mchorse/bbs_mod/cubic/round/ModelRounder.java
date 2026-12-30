@@ -14,6 +14,7 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.ToDoubleFunction;
 
 /**
  * Rounds the cubes of a model, which has to be a copy nothing else draws. The sides where a limb is split in two (the same side of two cubes of a limb, or the elbow between two bones) stay
@@ -35,10 +36,15 @@ public final class ModelRounder
         private final boolean[] sharp = new boolean[6];
         /** The corners of each side in the model at rest. */
         private final Vector3f[][] corners = new Vector3f[6][4];
+        /** The ones it is one piece with. */
+        private final List<Box> joined = new ArrayList<>();
+        /** How far from the edge it starts, in pixels. */
+        private float size;
 
-        private Box(ModelCube cube)
+        private Box(ModelCube cube, float size)
         {
             this.cube = cube;
+            this.size = size;
             this.min = new Vector3f(cube.origin).sub(cube.inflate, cube.inflate, cube.inflate).div(16F);
             this.max = new Vector3f(cube.origin).add(cube.size).add(cube.inflate, cube.inflate, cube.inflate).div(16F);
         }
@@ -87,11 +93,11 @@ public final class ModelRounder
     {}
 
     /**
-     * @param size     how far from the edge it starts, in pixels
+     * @param sizes    how far from the edge it starts in each bone, in pixels
      * @param segments how many faces there are from each side of an edge to its middle
      * @return whether there was something to round
      */
-    public static boolean round(Model model, float size, int segments)
+    public static boolean round(Model model, ToDoubleFunction<String> sizes, int segments)
     {
         List<Box> all = new ArrayList<>();
         List<ModelGroup> groups = model.getOrderedGroups();
@@ -99,7 +105,7 @@ public final class ModelRounder
 
         for (ModelGroup group : groups)
         {
-            boxes.add(boxesOf(group));
+            boxes.add(boxesOf(group, (float) sizes.applyAsDouble(group.id)));
             all.addAll(boxes.get(boxes.size() - 1));
         }
 
@@ -119,20 +125,25 @@ public final class ModelRounder
 
         for (Box box : all)
         {
-            rounded |= round(box, size, segments);
+            spread(box);
+        }
+
+        for (Box box : all)
+        {
+            rounded |= round(box, segments);
         }
 
         return rounded;
     }
 
-    private static List<Box> boxesOf(ModelGroup group)
+    private static List<Box> boxesOf(ModelGroup group, float size)
     {
         List<Box> boxes = new ArrayList<>();
         Matrix4f rest = group.cubes.isEmpty() ? null : group.createRestSpace();
 
         for (ModelCube cube : group.cubes)
         {
-            Box box = boxOf(cube);
+            Box box = boxOf(cube, size);
 
             if (box != null)
             {
@@ -150,9 +161,9 @@ public final class ModelRounder
     }
 
     /** @return the box, or {@code null} for a cube whose faces are not the sides of one (a sculpted one, or a flat one) */
-    private static Box boxOf(ModelCube cube)
+    private static Box boxOf(ModelCube cube, float pixels)
     {
-        Box box = new Box(cube);
+        Box box = new Box(cube, pixels);
         Vector3f size = new Vector3f(box.max).sub(box.min);
 
         if (cube.quads.isEmpty() || !(size.get(size.minComponent()) > SAME))
@@ -234,6 +245,8 @@ public final class ModelRounder
                         {
                             box.sharp[side] = true;
                             other.sharp[otherSide] = true;
+                            box.joined.add(other);
+                            other.joined.add(box);
                         }
                     }
                 }
@@ -241,10 +254,28 @@ public final class ModelRounder
         }
     }
 
-    private static boolean round(Box box, float size, int segments)
+    /** What is one piece is rounded alike, as much as the one that is rounded the most, or there would be a step where they meet. */
+    private static void spread(Box box)
     {
+        for (Box other : box.joined)
+        {
+            if (other.size < box.size)
+            {
+                other.size = box.size;
+                spread(other);
+            }
+        }
+    }
+
+    private static boolean round(Box box, int segments)
+    {
+        if (!(box.size > 0F))
+        {
+            return false;
+        }
+
         /* A layer over another one is rounded around it */
-        CubeRounding rounding = CubeRounding.of(box.min, box.max, (size + Math.max(0F, box.cube.inflate)) / 16F, segments, box.sharp);
+        CubeRounding rounding = CubeRounding.of(box.min, box.max, (box.size + Math.max(0F, box.cube.inflate)) / 16F, segments, box.sharp);
 
         if (rounding == null)
         {

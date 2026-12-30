@@ -3,7 +3,6 @@ package mchorse.bbs_mod.ui.forms.editors.panels;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
-import mchorse.bbs_mod.forms.shape.ShapeSpec;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -17,7 +16,6 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
-import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.shapes.UIShapeKeys;
 import mchorse.bbs_mod.utils.Direction;
@@ -30,9 +28,6 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
     public UISection modelSection;
     public UIButton pickModel;
     public UIButton pick;
-
-    private final UITrackpad roundSize;
-    private final UITrackpad roundSegments;
 
     public UISection poseSection;
     public UIModelPoseEditor poseEditor;
@@ -89,14 +84,7 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
             }
         });
 
-        this.roundSize = new UITrackpad((v) -> this.form.roundSize.set(v.floatValue())).limit(0D, ShapeSpec.MAX_ROUND).increment(0.25D);
-        this.roundSize.tooltip(UIKeys.FORMS_EDITORS_MODEL_ROUND_SIZE_TOOLTIP);
-        this.roundSegments = new UITrackpad((v) -> this.form.roundSegments.set(v.intValue())).limit(1D, ShapeSpec.MAX_SEGMENTS, true);
-        this.roundSegments.tooltip(UIKeys.FORMS_EDITORS_MODEL_ROUND_SEGMENTS_TOOLTIP);
-
-        UIElement modelContent = UI.column(
-            5, 0, this.pickModel, this.pick, UI.labelRow(UIKeys.FORMS_EDITORS_MODEL_ROUND_SIZE, this.roundSize), UI.labelRow(UIKeys.FORMS_EDITORS_MODEL_ROUND_SEGMENTS, this.roundSegments)
-        );
+        UIElement modelContent = UI.column(5, 0, this.pickModel, this.pick);
         this.modelSection = new UISection(UIKeys.FORMS_EDITORS_MODEL_TITLE, modelContent);
 
         /* Section 2: Pose Editor */
@@ -141,8 +129,6 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
         this.poseEditor.fillGroups(model == null ? null : model.model, model == null ? null : model.flippedParts, true, model == null ? null : model.getEffectiveDisabledBones());
         this.color.setColor(form.color.get().getARGBColor());
         this.armorOpacity.setValue(form.armorOpacity.get());
-        this.roundSize.setValue(form.roundSize.get());
-        this.roundSegments.setValue(form.roundSegments.get());
 
         this.shapeKeysSection.removeFromParent();
 

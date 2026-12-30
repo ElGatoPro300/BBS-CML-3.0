@@ -4,6 +4,7 @@ import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.round.ModelRounder;
+import mchorse.bbs_mod.modifiers.bevel.BevelPlan;
 
 import net.minecraft.util.Util;
 
@@ -15,7 +16,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 
 /**
- * The models whose cubes have rounded edges: a copy of the model for each size that is drawn, which the forms with that size share. They are made apart from the drawing, and until one is ready
+ * The models whose cubes have rounded edges: a copy of the model for each size that is drawn, which the forms with that size share (a size that is animated goes by steps, see {@code BevelTable}). They are made apart from the drawing, and until one is ready
  * the form is drawn as it was. While a video is recorded they are waited for, so it is the same from its first frame.
  */
 public final class RoundedModels
@@ -30,7 +31,7 @@ public final class RoundedModels
     private final BooleanSupplier waits;
     private int ticks;
 
-    private record Key(String id, float size, int segments)
+    private record Key(String id, BevelPlan plan)
     {}
 
     private static final class Entry
@@ -95,7 +96,7 @@ public final class RoundedModels
         {
             ModelInstance copy = this.reader.apply(key.id);
 
-            if (copy == null || !(copy.model instanceof Model model) || !ModelRounder.round(model, key.size, key.segments))
+            if (copy == null || !(copy.model instanceof Model model) || !ModelRounder.round(model, key.plan::of, key.plan.segments()))
             {
                 return null;
             }
@@ -118,14 +119,14 @@ public final class RoundedModels
     }
 
     /** @return the model with its edges rounded, or as it is when there is nothing to round or it is not ready */
-    public synchronized ModelInstance get(ModelInstance base, float size, int segments)
+    public synchronized ModelInstance get(ModelInstance base, BevelPlan plan)
     {
-        if (!(size > 0F) || !(base.model instanceof Model))
+        if (!(base.model instanceof Model))
         {
             return base;
         }
 
-        Key key = new Key(base.id, size, segments);
+        Key key = new Key(base.id, plan);
         Entry entry = this.entries.get(key);
 
         if (entry != null && entry.base != base)
@@ -161,6 +162,25 @@ public final class RoundedModels
         this.last.put(base.id, entry);
 
         return entry.model;
+    }
+
+    /** Whether two models are the same one but for their edges, so what is animated on one goes on on the other. */
+    public synchronized boolean areAlike(ModelInstance a, ModelInstance b)
+    {
+        return a != null && b != null && a.id.equals(b.id) && this.baseOf(a) == this.baseOf(b);
+    }
+
+    private ModelInstance baseOf(ModelInstance model)
+    {
+        for (Entry entry : this.entries.values())
+        {
+            if (entry.model == model)
+            {
+                return entry.base;
+            }
+        }
+
+        return model;
     }
 
     private ModelInstance shown(ModelInstance base)

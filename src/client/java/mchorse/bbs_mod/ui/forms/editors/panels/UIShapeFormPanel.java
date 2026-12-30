@@ -25,8 +25,6 @@ public class UIShapeFormPanel extends UIFormPanel<ShapeForm>
     private final UITrackpad detail;
     private final UITrackpad rings;
     private final UITrackpad inner;
-    private final UITrackpad roundSize;
-    private final UITrackpad roundSegments;
     private final UIToggle closed;
     private final UIToggle smooth;
     private final UIToggle inside;
@@ -75,10 +73,6 @@ public class UIShapeFormPanel extends UIFormPanel<ShapeForm>
         this.detail = new UITrackpad((v) -> this.form.detail.set(v.intValue())).limit(ShapeSpec.MIN_DETAIL, ShapeSpec.MAX_DETAIL, true);
         this.rings = new UITrackpad((v) -> this.form.rings.set(v.intValue())).limit(ShapeSpec.MIN_DETAIL, ShapeSpec.MAX_DETAIL, true);
         this.inner = new UITrackpad((v) -> this.form.inner.set(v.floatValue())).limit(0D, 1D).increment(0.05D);
-        this.roundSize = new UITrackpad((v) -> this.form.roundSize.set(v.floatValue())).limit(0D, ShapeSpec.MAX_ROUND).increment(0.25D);
-        this.roundSize.tooltip(UIKeys.FORMS_EDITORS_MODEL_ROUND_SIZE_TOOLTIP);
-        this.roundSegments = new UITrackpad((v) -> this.form.roundSegments.set(v.intValue())).limit(1D, ShapeSpec.MAX_SEGMENTS, true);
-        this.roundSegments.tooltip(UIKeys.FORMS_EDITORS_MODEL_ROUND_SEGMENTS_TOOLTIP);
         this.closed = new UIToggle(UIKeys.FORMS_SHAPE_CLOSED, (b) -> this.form.closed.set(b.getValue()));
         this.smooth = new UIToggle(UIKeys.FORMS_SHAPE_SMOOTH, (b) -> this.form.smooth.set(b.getValue()));
         this.inside = new UIToggle(UIKeys.FORMS_SHAPE_INSIDE, (b) -> this.form.inside.set(b.getValue()));
@@ -126,8 +120,6 @@ public class UIShapeFormPanel extends UIFormPanel<ShapeForm>
         this.detail.setValue(form.detail.get());
         this.rings.setValue(form.rings.get());
         this.inner.setValue(form.inner.get());
-        this.roundSize.setValue(form.roundSize.get());
-        this.roundSegments.setValue(form.roundSegments.get());
         this.closed.setValue(form.closed.get());
         this.smooth.setValue(form.smooth.get());
         this.inside.setValue(form.inside.get());
@@ -164,12 +156,6 @@ public class UIShapeFormPanel extends UIFormPanel<ShapeForm>
         if (this.form.isUsed(this.form.inner))
         {
             this.body.add(UI.label(UIKeys.FORMS_SHAPE_INNER), this.inner);
-        }
-
-        if (kind == ShapeKind.CUBE)
-        {
-            this.body.add(UI.label(UIKeys.FORMS_EDITORS_MODEL_ROUND_SIZE), this.roundSize);
-            this.body.add(UI.label(UIKeys.FORMS_EDITORS_MODEL_ROUND_SEGMENTS), this.roundSegments);
         }
 
         if (this.form.isUsed(this.form.closed))

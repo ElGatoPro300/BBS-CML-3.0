@@ -1142,7 +1142,7 @@ that no file contains.
 **What is still missing for any edit** (seen while talking about section 24): `LimbTriangles` is the one place for a straight limb, but `BendMesh` reads the cubes of the model by itself, so an edited limb would be the one of the file again as soon as it bends. The shells of the outline (`OutlineShellBuilder`,
 `OutlineMeshHull`), the glint, `ModelColorBounds`, `LimbBoxes` and `LimbMeshes`, which keeps the limb at rest for every form that shares the model, read them too. Nothing is wrong today, as nothing edits. It belongs to the first series that does, and no phase of this one adds another place that reads the cubes.
 
-What stays for the series of the bevel: its maths, the faces a joint cuts, the outline (section 17.1) and how long an edited mesh is kept.
+The bevel is done, as a modifier: see [how-to-rounded-edges.md](how-to-rounded-edges.md).
 
 ## 23. Body parts and tolerance: the scene of the tree
 

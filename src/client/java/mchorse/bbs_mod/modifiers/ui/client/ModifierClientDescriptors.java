@@ -17,6 +17,7 @@ import mchorse.bbs_mod.modifiers.formula.ReplaceModifierType;
 import mchorse.bbs_mod.modifiers.rope.FishingLineModifier;
 import mchorse.bbs_mod.modifiers.rope.LeashModifier;
 import mchorse.bbs_mod.modifiers.types.array.ArrayModifierClientDescriptor;
+import mchorse.bbs_mod.modifiers.types.bevel.BevelModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.color.ColorModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.color.UIColorAlphaModifierPanel;
 import mchorse.bbs_mod.modifiers.types.color.UIColorGlowModifierPanel;
@@ -72,6 +73,7 @@ public final class ModifierClientDescriptors
         INSTANCE.register(new MotionLinesModifierClientDescriptor());
         INSTANCE.register(new SpringModifierClientDescriptor());
         INSTANCE.register(new WindModifierClientDescriptor());
+        INSTANCE.register(new BevelModifierClientDescriptor());
         INSTANCE.register(new FormulaModifierClientDescriptor(MathModifierType.ID, Icons.GRAPH, 0x6820ad));
         INSTANCE.register(new FormulaModifierClientDescriptor(ReplaceModifierType.ID, Icons.REFRESH, 0xc13f9b));
         INSTANCE.register(new SoundModifierClientDescriptor());

@@ -36,19 +36,31 @@ public final class CubeRounding
      */
     public static CubeRounding of(Vector3f min, Vector3f max, float radius, int segments, boolean[] sharp)
     {
-        float most = radius;
+        float most = room(new Vector3f(max).sub(min), radius, sharp);
         int axes = 0;
+
+        for (int axis = 0; axis < 3; axis++)
+        {
+            axes += sharp[axis] && sharp[axis + 3] ? 0 : 1;
+        }
+
+        /* An edge is between two axes */
+        return axes < 2 || !(most > 0F) ? null : new CubeRounding(min, max, most, Math.max(1, segments), sharp);
+    }
+
+    /** @return the radius, or as much of it as there is room for in a box of that size */
+    public static float room(Vector3f size, float radius, boolean[] sharp)
+    {
+        float most = radius;
 
         for (int axis = 0; axis < 3; axis++)
         {
             int rounded = (sharp[axis] ? 0 : 1) + (sharp[axis + 3] ? 0 : 1);
 
-            axes += rounded > 0 ? 1 : 0;
-            most = rounded > 0 ? Math.min(most, (max.get(axis) - min.get(axis)) / rounded) : most;
+            most = rounded > 0 ? Math.min(most, size.get(axis) / rounded) : most;
         }
 
-        /* An edge is between two axes */
-        return axes < 2 || !(most > 0F) ? null : new CubeRounding(min, max, most, Math.max(1, segments), sharp);
+        return most;
     }
 
     private CubeRounding(Vector3f min, Vector3f max, float radius, int segments, boolean[] sharp)

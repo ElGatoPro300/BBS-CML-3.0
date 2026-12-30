@@ -2,6 +2,7 @@ package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.renderers.mob.MobBevel;
 import mchorse.bbs_mod.forms.renderers.mob.MobCapture;
 import mchorse.bbs_mod.forms.renderers.mob.MobLimbFilter;
 import mchorse.bbs_mod.forms.renderers.mob.MobMeasure;
@@ -10,6 +11,7 @@ import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
 import mchorse.bbs_mod.forms.renderers.mob.MobShape;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
+import mchorse.bbs_mod.modifiers.bevel.RoundingVertexConsumer;
 
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.VertexConsumer;
@@ -132,14 +134,21 @@ public class ModelPartMixin implements MobModelPart
         /* The Outline (Geometry) of the mob keeps the cuboid, with the matrix it is drawn with, to draw its shell when the mob is done */
         OutlineMobShells.collect(
             cuboid, entry, CustomVertexConsumerProvider.lastLayer(), MobPoseRenderContext.boneOf((ModelPart) (Object) this), MobShape.stretch((ModelPart) (Object) this),
-            MobShape.isMoving() ? MobShape.stream() : FormUtilsClient.getProvider().getStream()
+            MobShape.isMoving() ? MobShape.stream() : FormUtilsClient.getProvider().getStream(), MobBevel.of((ModelPart) (Object) this)
         );
+
+        RoundingVertexConsumer rounded = MobBevel.wrap((ModelPart) (Object) this, vertices);
 
         MobCapture.cuboidStart((ModelPart) (Object) this);
 
         try
         {
-            original.call(cuboid, entry, vertices, light, overlay, color);
+            original.call(cuboid, entry, rounded == null ? vertices : rounded, light, overlay, color);
+
+            if (rounded != null)
+            {
+                rounded.flush();
+            }
         }
         finally
         {

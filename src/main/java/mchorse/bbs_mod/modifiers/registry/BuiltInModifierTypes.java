@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.registry;
 
 import mchorse.bbs_mod.modifiers.array.ArrayModifierType;
+import mchorse.bbs_mod.modifiers.bevel.BevelModifierType;
 import mchorse.bbs_mod.modifiers.color.ColorAlphaModifierType;
 import mchorse.bbs_mod.modifiers.color.ColorGlowModifierType;
 import mchorse.bbs_mod.modifiers.color.ColorGradeModifierType;
@@ -74,5 +75,6 @@ public final class BuiltInModifierTypes
         registry.register(new MotionLinesModifierType());
         registry.register(new SpringModifierType());
         registry.register(new WindModifierType());
+        registry.register(new BevelModifierType());
     }
 }

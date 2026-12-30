@@ -1517,10 +1517,6 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MOB_SLOT_LEGS = L10n.lang("bbs.ui.forms.editors.mob.slot.legs");
     public static final IKey FORMS_EDITORS_MOB_SLOT_FEET = L10n.lang("bbs.ui.forms.editors.mob.slot.feet");
     public static final IKey FORMS_EDITORS_MODEL_ACTIONS = L10n.lang("bbs.ui.forms.editors.model.actions");
-    public static final IKey FORMS_EDITORS_MODEL_ROUND_SIZE = L10n.lang("bbs.ui.forms.editors.model.round_size");
-    public static final IKey FORMS_EDITORS_MODEL_ROUND_SIZE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.model.round_size-tooltip");
-    public static final IKey FORMS_EDITORS_MODEL_ROUND_SEGMENTS = L10n.lang("bbs.ui.forms.editors.model.round_segments");
-    public static final IKey FORMS_EDITORS_MODEL_ROUND_SEGMENTS_TOOLTIP = L10n.lang("bbs.ui.forms.editors.model.round_segments-tooltip");
     public static final IKey FORMS_EDITORS_MODEL_ARMOR_OPACITY = L10n.lang("bbs.ui.forms.editors.model.armor_opacity");
     public static final IKey FORMS_EDITORS_MODEL_ARMOR_OPACITY_TOOLTIP = L10n.lang("bbs.ui.forms.editors.model.armor_opacity-tooltip");
     public static final IKey POSE_BEND = L10n.lang("bbs.ui.pose.bend");

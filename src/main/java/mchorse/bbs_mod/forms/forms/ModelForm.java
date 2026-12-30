@@ -11,7 +11,6 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.utils.ValueBones;
 import mchorse.bbs_mod.forms.forms.utils.ValueMaterials;
-import mchorse.bbs_mod.forms.shape.ShapeSpec;
 import mchorse.bbs_mod.forms.values.ValueActionsConfig;
 import mchorse.bbs_mod.forms.values.ValueIKReaches;
 import mchorse.bbs_mod.forms.values.ValueShapeKeys;
@@ -27,7 +26,6 @@ import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.core.ValueWindControl;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
-import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Pose;
 
@@ -59,10 +57,6 @@ public class ModelForm extends Form implements IPosedForm
     public final ValuePhysicsControls physics = new ValuePhysicsControls("physics", new PhysicsControls());
     public final ValueBoneConstraints constraints = new ValueBoneConstraints("constraints", new BoneConstraints());
     public final ValueWindControl wind = new ValueWindControl("wind", new WindControl());
-    /** How far from the edges of its cubes they are rounded, in pixels; 0 leaves them sharp. */
-    public final ValueFloat roundSize = new ValueFloat("round_size", 0F, 0F, ShapeSpec.MAX_ROUND);
-    /** Faces from each side of a rounded edge to its middle. */
-    public final ValueInt roundSegments = new ValueInt("round_segments", 2, 1, ShapeSpec.MAX_SEGMENTS);
 
     public final List<ValuePose> additionalOverlays = new ArrayList<>();
 
@@ -113,10 +107,6 @@ public class ModelForm extends Form implements IPosedForm
         this.add(this.physics);
         this.add(this.wind);
         this.add(this.constraints);
-        this.roundSize.invisible();
-        this.add(this.roundSize);
-        this.roundSegments.invisible();
-        this.add(this.roundSegments);
     }
 
     @Override

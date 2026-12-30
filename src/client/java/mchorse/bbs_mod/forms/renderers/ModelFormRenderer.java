@@ -409,6 +409,15 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     public void ensureAnimator(float transition)
     {
         ModelInstance model = this.getModel();
+
+        /* Only its edges are others: the animations go on */
+        if (this.lastModel != model && BBSModClient.getModels().areAlike(this.lastModel, model))
+        {
+            this.lastModel = model;
+            /* The animator still has the other one */
+            this.lastConfigs = null;
+        }
+
         boolean copy = this.isCopyFrame(this.form.modifierPlayback);
 
         if (!copy)

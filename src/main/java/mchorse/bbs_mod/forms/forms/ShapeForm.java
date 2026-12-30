@@ -114,12 +114,12 @@ public class ShapeForm extends ModelForm
         return ShapeKind.fromId(this.kind.get());
     }
 
-    /** The shape as it is now, with what the tracks say. */
+    /** The shape as it is now, with what the tracks say. Its edges are sharp: rounding them is of a modifier. */
     public ShapeSpec getSpec()
     {
         return new ShapeSpec(
             this.getKind(), this.detail.get(), this.rings.get(), this.inner.get(), this.closed.get(), this.smooth.get(), this.inside.get(), this.twoSided.get(), this.mapped.get(),
-            this.repeatX.get(), this.repeatY.get(), this.offsetX.get(), this.offsetY.get(), this.roundSize.get(), this.roundSegments.get()
+            this.repeatX.get(), this.repeatY.get(), this.offsetX.get(), this.offsetY.get(), 0F, 0
         );
     }
 
@@ -149,11 +149,6 @@ public class ShapeForm extends ModelForm
         if (spec.kind().ended)
         {
             this.closed.set(spec.closed());
-        }
-
-        if (spec.kind() == ShapeKind.CUBE)
-        {
-            this.roundSize.set(spec.round());
         }
 
         if (spec.kind() == ShapeKind.RING)

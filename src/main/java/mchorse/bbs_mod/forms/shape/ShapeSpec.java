@@ -106,6 +106,14 @@ public record ShapeSpec(
         segments = round > 0F ? Math.max(1, Math.min(MAX_SEGMENTS, segments)) : 0;
     }
 
+    /** @return the same with its edges rounded, if it is a cube */
+    public ShapeSpec rounded(float round, int segments)
+    {
+        return new ShapeSpec(
+            this.kind, this.detail, this.rings, this.inner, this.closed, this.smooth, this.inside, this.twoSided, this.mapped, this.repeatX, this.repeatY, this.offsetX, this.offsetY, round, segments
+        );
+    }
+
     public String id()
     {
         return PREFIX + String.join(
