@@ -57,11 +57,17 @@ public final class FlatMesh
      */
     public static FlatMesh of(MatrixStack stack, float[] quadXY, float[] uvXY, CurvedPlaneGeometry.CurveConfig curve)
     {
-        return of(stack, quadXY, uvXY, curve, true);
+        return of(stack, quadXY, uvXY, bent(quadXY, uvXY, curve), true);
     }
 
     /** The same for the image a form is, and not for its outline: what is stuck to the form is stuck to it. */
     public static FlatMesh ofForm(MatrixStack stack, float[] quadXY, float[] uvXY, CurvedPlaneGeometry.CurveConfig curve)
+    {
+        return ofSheet(stack, quadXY, uvXY, bent(quadXY, uvXY, curve));
+    }
+
+    /** @param bent how it is with nothing done to it by the geometry modifiers, or {@code null} for the plain rectangle */
+    public static FlatMesh ofSheet(MatrixStack stack, float[] quadXY, float[] uvXY, GeometrySheet bent)
     {
         Matrix4f matrix = stack.peek().getPositionMatrix();
         GeometryStream stream = FormUtilsClient.getProvider().getStream();
@@ -69,12 +75,12 @@ public final class FlatMesh
 
         if (deform == null)
         {
-            return of(stack, quadXY, uvXY, curve);
+            return of(stack, quadXY, uvXY, bent, true);
         }
 
         stream.note(FlatMesh.class, (surface) ->
         {
-            GeometrySurface.Faces faces = rest(quadXY, uvXY, curve).faces(deform, null, true, false, false);
+            GeometrySurface.Faces faces = (bent == null ? straight(quadXY) : bent).faces(deform, null, true, false, false);
 
             if (faces != null)
             {
@@ -82,15 +88,15 @@ public final class FlatMesh
             }
         });
 
-        return of(stack, quadXY, uvXY, curve);
+        return of(stack, quadXY, uvXY, bent, true);
     }
 
-    private static FlatMesh of(MatrixStack stack, float[] quadXY, float[] uvXY, CurvedPlaneGeometry.CurveConfig curve, boolean whole)
+    private static FlatMesh of(MatrixStack stack, float[] quadXY, float[] uvXY, GeometrySheet bent, boolean whole)
     {
         Matrix4f matrix = new Matrix4f(stack.peek().getPositionMatrix());
         GeometryStream stream = FormUtilsClient.getProvider().getStream();
 
-        return moved(matrix, ShapedStack.stretchOf(stack), within(matrix), quadXY, uvXY, curve, whole, false, stream == null ? null : stream.pictures());
+        return moved(matrix, ShapedStack.stretchOf(stack), within(matrix), quadXY, uvXY, bent, whole, false, stream == null ? null : stream.pictures());
     }
 
     /**
@@ -104,7 +110,14 @@ public final class FlatMesh
         Matrix4f matrix, Matrix4f stretch, BoneDeform deform, float[] quadXY, float[] uvXY, CurvedPlaneGeometry.CurveConfig curve, boolean whole, boolean behind, HolePictures pictures
     )
     {
-        GeometrySheet rest = deform == null && (curve == null || !curve.isCurved()) ? GeometrySheet.FLAT : rest(quadXY, uvXY, curve);
+        return moved(matrix, stretch, deform, quadXY, uvXY, bent(quadXY, uvXY, curve), whole, behind, pictures);
+    }
+
+    private static FlatMesh moved(
+        Matrix4f matrix, Matrix4f stretch, BoneDeform deform, float[] quadXY, float[] uvXY, GeometrySheet bent, boolean whole, boolean behind, HolePictures pictures
+    )
+    {
+        GeometrySheet rest = bent != null ? bent : deform == null ? GeometrySheet.FLAT : straight(quadXY);
         GeometrySheet sheet = deform == null ? rest : rest.shaped(deform);
         SheetPicture picture = deform == null ? null : rest.picture(deform, whole, behind, pictures);
         FlatMesh mesh = new FlatMesh(matrix, stretch, quadXY, uvXY, sheet);
@@ -122,9 +135,10 @@ public final class FlatMesh
         return holed;
     }
 
-    private static GeometrySheet rest(float[] quadXY, float[] uvXY, CurvedPlaneGeometry.CurveConfig curve)
+    /** @return {@code null} for the plain rectangle */
+    private static GeometrySheet bent(float[] quadXY, float[] uvXY, CurvedPlaneGeometry.CurveConfig curve)
     {
-        return curve != null && curve.isCurved() ? curved(quadXY, uvXY, curve) : straight(quadXY);
+        return curve != null && curve.isCurved() ? curved(quadXY, uvXY, curve) : null;
     }
 
     /** The same for what a text is on, in pixels of the font: it is not one image, so its blocks are as small as the ones of each letter. */
@@ -132,7 +146,7 @@ public final class FlatMesh
     {
         float[] quadXY = {x, y, x + width, y, x, y + height, x + width, y + height};
 
-        return of(stack, quadXY, new float[quadXY.length], null, false);
+        return of(stack, quadXY, new float[quadXY.length], (GeometrySheet) null, false);
     }
 
     private static BoneDeform within(Matrix4f matrix)

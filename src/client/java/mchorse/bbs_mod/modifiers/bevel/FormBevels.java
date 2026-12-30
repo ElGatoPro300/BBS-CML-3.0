@@ -24,6 +24,13 @@ public final class FormBevels
     /** @return {@code null} for nothing, and out of the drawing, where nobody sees the edges */
     public static BevelPlan of(Form form, Supplier<? extends Collection<String>> bones, UnaryOperator<String> parent)
     {
+        BevelTable table = tableOf(form);
+
+        return table == null ? null : table.plan(bones.get(), parent);
+    }
+
+    private static BevelTable tableOf(Form form)
+    {
         if (reading || !RenderSystem.isOnRenderThread())
         {
             return null;
@@ -33,14 +40,20 @@ public final class FormBevels
 
         try
         {
-            BevelTable table = ModifierFrameTables.of(form).get(BevelTable.CAPABILITY);
-
-            return table == null ? null : table.plan(bones.get(), parent);
+            return ModifierFrameTables.of(form).get(BevelTable.CAPABILITY);
         }
         finally
         {
             reading = false;
         }
+    }
+
+    /** Whether what hangs from a bone goes along with it (see {@link BevelTable#carries}). */
+    public static boolean carries(Form form, String bone, Collection<String> bones, UnaryOperator<String> parent)
+    {
+        BevelTable table = tableOf(form);
+
+        return table != null && table.carries(bone, bones, parent);
     }
 
     /**

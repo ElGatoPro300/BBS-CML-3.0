@@ -127,6 +127,17 @@ public final class CubeRounding
         return array;
     }
 
+    public float getRadius()
+    {
+        return this.radius;
+    }
+
+    /** Whether a side is kept sharp: the lesser ones of X, Y and Z, then the greater ones. */
+    public boolean isSharp(int side)
+    {
+        return this.sharp[side];
+    }
+
     /** @return where the faces are cut along an axis, in order, both sides among them. It is read and never changed */
     public float[] cuts(int axis)
     {

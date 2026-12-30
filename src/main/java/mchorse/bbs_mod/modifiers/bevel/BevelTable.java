@@ -48,6 +48,13 @@ public final class BevelTable
         return this.entries.isEmpty();
     }
 
+    /** Whether what hangs from a bone goes along with it because a limb was chosen. In the Form scope each body part is asked by itself. */
+    public boolean carries(String bone, Collection<String> bones, UnaryOperator<String> parent)
+    {
+        return this.entries.stream().flatMap((entry) -> entry.reach().pieces(bones, parent).stream())
+            .anyMatch((piece) -> piece.bodyParts() == PieceReach.BodyParts.ALONG && piece.bones().contains(bone));
+    }
+
     /**
      * @param bones  the bones of the form; empty for a form without them
      * @param parent the bone a bone hangs from; an empty text or {@code null} for none
