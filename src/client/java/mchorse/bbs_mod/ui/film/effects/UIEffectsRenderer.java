@@ -138,7 +138,6 @@ public class UIEffectsRenderer
         }
 
         return values.getOrDefault(EffectsClip.IMPACT_STRENGTH, 0D) > 0.0001D
-            || values.getOrDefault(EffectsClip.DOF_STRENGTH, 0D) > 0.0001D
             || CameraFocus.isActive(values)
             || DrawnLookShader.hasOutline(values)
             || values.getOrDefault(EffectsClip.UNDERWATER_STRENGTH, 0D) > 0.0001D

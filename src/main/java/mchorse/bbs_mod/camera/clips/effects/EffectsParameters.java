@@ -26,8 +26,8 @@ public final class EffectsParameters
             case EffectsClip.CRT_CURVATURE, EffectsClip.HALFTONE_HATCHING -> 0.35D;
             case EffectsClip.UNDERWATER_CAUSTICS -> 0.6D;
             case EffectsClip.BLOOM_RADIUS -> 0.65D;
-            case EffectsClip.DOF_FOCUS_DISTANCE, EffectsClip.HALFTONE_FOCUS_DISTANCE -> 0.15D;
-            case EffectsClip.DOF_FOCUS_RANGE, EffectsClip.HALFTONE_FOCUS_RANGE -> 0.08D;
+            case EffectsClip.HALFTONE_FOCUS_DISTANCE -> 0.15D;
+            case EffectsClip.HALFTONE_FOCUS_RANGE -> 0.08D;
             case EffectsClip.IMPACT_CONTRAST -> 0.95D;
             case EffectsClip.IMPACT_EDGE_STRENGTH, EffectsClip.IMPACT_RAYS_STRENGTH,
                 EffectsClip.BLOOM_THRESHOLD -> 0.8D;
@@ -111,11 +111,10 @@ public final class EffectsParameters
                 EffectsClip.GRADE_VIBRANCE, EffectsClip.GRADE_TEMPERATURE, EffectsClip.GRADE_TINT,
                 EffectsClip.LENS_DISTORTION, EffectsClip.ABERRATION_BALANCE -> -1D;
             case EffectsClip.IMPACT_CENTER_X, EffectsClip.IMPACT_CENTER_Y -> -0.5D;
-            case EffectsClip.IMPACT_SLASH_WIDTH, EffectsClip.DOF_FOCUS_DISTANCE,
-                EffectsClip.DOF_FOCUS_RANGE, EffectsClip.HALFTONE_FOCUS_DISTANCE,
+            case EffectsClip.IMPACT_SLASH_WIDTH, EffectsClip.HALFTONE_FOCUS_DISTANCE,
                 EffectsClip.HALFTONE_FOCUS_RANGE -> 0.005D;
             case EffectsClip.FOCUS_DISTANCE -> 0.1D;
-            case EffectsClip.FOCUS_FSTOP -> 0.01D;
+            case EffectsClip.FOCUS_FSTOP -> 0.001D;
             case EffectsClip.FOCUS_SENSOR -> 1D;
             case EffectsClip.GRADE_LEVELS_GAMMA -> 0.05D;
             case EffectsClip.IMPACT_DEPTH_CUTOFF -> 0.01D;
@@ -177,7 +176,7 @@ public final class EffectsParameters
             case EffectsClip.IMPACT_SLASH_ANGLE, EffectsClip.HALFTONE_ANGLE -> 180D;
             case EffectsClip.LETTERBOX_OFFSET_X, EffectsClip.LETTERBOX_OFFSET_Y,
                 EffectsClip.EYE_OFFSET_X, EffectsClip.EYE_OFFSET_Y -> 4096D;
-            case EffectsClip.FOCUS_DISTANCE -> 1000D;
+            case EffectsClip.FOCUS_DISTANCE, EffectsClip.FOCUS_SHARP -> 1000D;
             case EffectsClip.FOCUS_FSTOP -> 128D;
             case EffectsClip.FOCUS_SENSOR -> 100D;
             case EffectsClip.HALFTONE_SCALE -> 250D;

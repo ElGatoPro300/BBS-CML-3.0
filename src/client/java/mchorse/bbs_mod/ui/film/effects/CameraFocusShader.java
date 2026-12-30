@@ -39,6 +39,7 @@ public class CameraFocusShader
     private int uProjection;
     private int uStrength;
     private int uDistance;
+    private int uSharp;
     private int uAutofocus;
     private int uFocalLength;
     private int uAperture;
@@ -68,6 +69,7 @@ public class CameraFocusShader
         this.uProjection = GL20.glGetUniformLocation(this.program, "u_projection");
         this.uStrength = GL20.glGetUniformLocation(this.program, "u_strength");
         this.uDistance = GL20.glGetUniformLocation(this.program, "u_distance");
+        this.uSharp = GL20.glGetUniformLocation(this.program, "u_sharp");
         this.uAutofocus = GL20.glGetUniformLocation(this.program, "u_autofocus");
         this.uFocalLength = GL20.glGetUniformLocation(this.program, "u_focalLength");
         this.uAperture = GL20.glGetUniformLocation(this.program, "u_aperture");
@@ -130,6 +132,7 @@ public class CameraFocusShader
         GL20.glUniform2f(this.uProjection, this.projection.m22(), this.projection.m32());
         GL20.glUniform1f(this.uStrength, (float) Math.min(1D, CameraFocus.get(values, EffectsClip.FOCUS_STRENGTH)));
         GL20.glUniform1f(this.uDistance, (float) distance);
+        GL20.glUniform1f(this.uSharp, (float) CameraFocus.get(values, EffectsClip.FOCUS_SHARP));
         GL20.glUniform1f(this.uAutofocus, (float) CameraFocus.getAutofocus(values));
         GL20.glUniform1f(this.uFocalLength, focalLength / BLOCK);
         GL20.glUniform1f(this.uAperture, aperture / BLOCK);

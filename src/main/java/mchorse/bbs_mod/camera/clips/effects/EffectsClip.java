@@ -84,16 +84,11 @@ public class EffectsClip extends CameraClip
     public static final String HEAT_SCALE = "heat.scale";
     public static final String LIGHT_LEAK_STRENGTH = "light_leak.strength";
 
-    /* Depth of Field (DoF) */
-    public static final String DOF_STRENGTH = "dof.strength";
-    public static final String DOF_FOCUS_DISTANCE = "dof.focus_distance";
-    public static final String DOF_FOCUS_RANGE = "dof.focus_range";
-    public static final String DOF_AUTOFOCUS = "dof.autofocus";
-
-    /* Focus of the camera, with real distances. The older DoF stays as it is for the films that use it. */
+    /* Depth of field, as a real lens, with real distances */
     public static final String FOCUS_STRENGTH = "focus.strength";
     public static final String FOCUS_DISTANCE = "focus.distance";
     public static final String FOCUS_FSTOP = "focus.fstop";
+    public static final String FOCUS_SHARP = "focus.sharp";
     public static final String FOCUS_SENSOR = "focus.sensor";
     public static final String FOCUS_AUTOFOCUS = "focus.autofocus";
 
@@ -265,11 +260,8 @@ public class EffectsClip extends CameraClip
     public static final List<String> GROUP_BLUR = List.of(
         BLUR_STRENGTH, BLUR_RADIAL
     );
-    public static final List<String> GROUP_DOF = List.of(
-        DOF_STRENGTH, DOF_FOCUS_DISTANCE, DOF_FOCUS_RANGE, DOF_AUTOFOCUS
-    );
     public static final List<String> GROUP_FOCUS = List.of(
-        FOCUS_STRENGTH, FOCUS_DISTANCE, FOCUS_FSTOP, FOCUS_SENSOR, FOCUS_AUTOFOCUS
+        FOCUS_STRENGTH, FOCUS_DISTANCE, FOCUS_SHARP, FOCUS_FSTOP, FOCUS_SENSOR, FOCUS_AUTOFOCUS
     );
     public static final List<String> GROUP_UNDERWATER = List.of(
         UNDERWATER_STRENGTH, UNDERWATER_DISTORTION, UNDERWATER_CAUSTICS, UNDERWATER_FOG, UNDERWATER_COLOR
@@ -339,7 +331,7 @@ public class EffectsClip extends CameraClip
 
     public static final List<String> CATEGORY_ORDER = List.of(
         "aberration", "lens", "grade", "bloom", "gradient", "vignette", "grain", "vhs", "vintage",
-        "blur", "dof", "focus", "underwater", "rain", "heat", "light_leak", "pixelate", "glitch", "crt",
+        "blur", "focus", "underwater", "rain", "heat", "light_leak", "pixelate", "glitch", "crt",
         "halftone", "cartoon", "outline", "sort", "swirl", "speedlines", "color", "letterbox", "eye", "impact"
     );
 
@@ -370,7 +362,7 @@ public class EffectsClip extends CameraClip
 
         return switch (category)
         {
-            case "aberration", "lens", "blur", "dof", "focus", "vignette" -> EffectFamily.CAMERA;
+            case "aberration", "lens", "blur", "focus", "vignette" -> EffectFamily.CAMERA;
             case "grade", "bloom", "gradient", "color", "light_leak" -> EffectFamily.COLOR;
             case "underwater", "rain", "heat" -> EffectFamily.ATMOSPHERE;
             case "speedlines", "letterbox", "eye", "impact" -> EffectFamily.ACTION;
@@ -483,7 +475,6 @@ public class EffectsClip extends CameraClip
             case "vhs" -> GROUP_VHS;
             case "vintage" -> GROUP_VINTAGE;
             case "blur" -> GROUP_BLUR;
-            case "dof" -> GROUP_DOF;
             case "focus" -> GROUP_FOCUS;
             case "underwater" -> GROUP_UNDERWATER;
             case "rain" -> GROUP_RAIN;
@@ -685,6 +676,17 @@ public class EffectsClip extends CameraClip
         return this.animated.get() ? this.channels : this.staticValues;
     }
 
+    private void migrateFocus(BaseType data)
+    {
+        boolean animated = FocusMigration.migrate(this.channels);
+        boolean still = FocusMigration.migrate(this.staticValues);
+
+        if ((this.animated.get() ? animated : still) && data.isMap() && this.groups.get("focus") instanceof ValueBoolean enabled)
+        {
+            enabled.set(data.asMap().getMap("groups").getBool(FocusMigration.OLD_CATEGORY, true));
+        }
+    }
+
     @Override
     protected Clip create()
     {
@@ -715,5 +717,7 @@ public class EffectsClip extends CameraClip
         {
             this.animated.set(true);
         }
+
+        this.migrateFocus(data);
     }
 }
