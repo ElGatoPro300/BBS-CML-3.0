@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.settings.ui;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.ui.ValueVideoSettings;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -93,9 +94,9 @@ public class UIVideoSettingsEditor extends UIElement
         UIIcon presets = UIResolutionPresets.button(this, this::setPreset);
 
         this.add(
-            UI.label(UIKeys.VIDEO_SETTINGS_ARGS),
+            UI.labelRow(UI.label(UIKeys.VIDEO_SETTINGS_ARGS), 20, this.createReset(this.value.arguments)),
             this.arguments,
-            UI.label(UIKeys.VIDEO_SETTINGS_AUDIO_ARGS),
+            UI.labelRow(UI.label(UIKeys.VIDEO_SETTINGS_AUDIO_ARGS), 20, this.createReset(this.value.argumentsAudio)),
             this.argumentsAudio, this.audio, this.gameAudio,
             this.openFolderAfterExport,
             this.playSoundAfterExport,
@@ -116,9 +117,21 @@ public class UIVideoSettingsEditor extends UIElement
         this.fill();
     }
 
+    private UIIcon createReset(ValueString arguments)
+    {
+        UIIcon reset = new UIIcon(Icons.UNDO, (b) ->
+        {
+            arguments.reset();
+            this.fill();
+        });
+
+        reset.tooltip(UIKeys.VALUE_RESET);
+
+        return reset;
+    }
+
     private void setPreset(int w, int h)
     {
-        this.value.arguments.set(ValueVideoSettings.DEFAULT_FFMPEG_ARGUMENTS);
         this.value.width.set(w);
         this.value.height.set(h);
         this.value.frameRate.set(60);
