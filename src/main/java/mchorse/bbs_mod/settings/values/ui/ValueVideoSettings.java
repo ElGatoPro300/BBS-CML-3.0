@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.settings.values.ui;
 
+import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
@@ -8,8 +9,12 @@ import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 
 public class ValueVideoSettings extends ValueGroup
 {
-    public static final String DEFAULT_FFMPEG_ARGUMENTS = "-f rawvideo -pix_fmt bgr24 -s %WIDTH%x%HEIGHT% -r %FPS% -i - -vf %FILTERS% -c:v libx264 -preset ultrafast -tune zerolatency -qp 18 -pix_fmt yuv420p %NAME%.mp4";
-    public static final String DEFAULT_AUDIO_FFMPEG_ARGUMENTS = "-f rawvideo -pix_fmt bgr24 -s %WIDTH%x%HEIGHT% -r %FPS% -i - -i %AUDIO_TRACK% -vf %FILTERS% -c:v libx264 -preset ultrafast -tune zerolatency -qp 18 -pix_fmt yuv420p -c:a aac -b:a 128k -shortest %NAME%.mp4";
+    public static final String DEFAULT_FFMPEG_ARGUMENTS = "-f rawvideo -pix_fmt bgr24 -s %WIDTH%x%HEIGHT% -r %FPS% -i - -vf %FILTERS% -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p %NAME%.mp4";
+    public static final String DEFAULT_AUDIO_FFMPEG_ARGUMENTS = "-f rawvideo -pix_fmt bgr24 -s %WIDTH%x%HEIGHT% -r %FPS% -i - -i %AUDIO_TRACK% -vf %FILTERS% -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -c:a aac -b:a 128k -shortest %NAME%.mp4";
+
+    private static final String ENCODING = "-preset veryfast -crf 18";
+    /** What the defaults had before: it made the files twice as big. */
+    private static final String OLD_ENCODING = "-preset ultrafast -tune zerolatency -qp 18";
 
     public final ValueString arguments = new ValueString("arguments", DEFAULT_FFMPEG_ARGUMENTS);
     public final ValueString argumentsAudio = new ValueString("arguments_audio", DEFAULT_AUDIO_FFMPEG_ARGUMENTS);
@@ -42,5 +47,23 @@ public class ValueVideoSettings extends ValueGroup
         this.add(this.path);
         this.add(this.openFolderAfterExport);
         this.add(this.playSoundAfterExport);
+    }
+
+    @Override
+    public void fromData(BaseType data)
+    {
+        super.fromData(data);
+
+        this.updateOldDefault(this.arguments, DEFAULT_FFMPEG_ARGUMENTS);
+        this.updateOldDefault(this.argumentsAudio, DEFAULT_AUDIO_FFMPEG_ARGUMENTS);
+    }
+
+    /** The settings file keeps the defaults too, so the old ones are replaced; arguments that the user changed stay. */
+    private void updateOldDefault(ValueString value, String defaultValue)
+    {
+        if (value.get().equals(defaultValue.replace(ENCODING, OLD_ENCODING)))
+        {
+            value.setDirect(defaultValue);
+        }
     }
 }
