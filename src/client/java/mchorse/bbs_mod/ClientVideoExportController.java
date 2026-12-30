@@ -87,6 +87,11 @@ final class ClientVideoExportController
             return;
         }
 
+        if (videoRecorder.isFinalizing())
+        {
+            return;
+        }
+
         Window window = mc.getWindow();
         VideoSize videoSize = this.getWorldExportVideoSize(window);
 
@@ -118,7 +123,7 @@ final class ClientVideoExportController
             return;
         }
 
-        if (videoRecorder.isRecording() || this.isVideoExportDelayPending() || this.playFilmAndRecordFilmId != null)
+        if (videoRecorder.isRecording() || videoRecorder.isFinalizing() || this.isVideoExportDelayPending() || this.playFilmAndRecordFilmId != null)
         {
             return;
         }
@@ -149,6 +154,12 @@ final class ClientVideoExportController
             }
         }
 
+        if (videoRecorder != null)
+        {
+            /* It can be given up before the video starts */
+            videoRecorder.getPanorama().close();
+        }
+
         BBSRendering.setCustomSize(false, 0, 0);
         this.worldExportWindowSession.restore();
     }
@@ -158,9 +169,11 @@ final class ClientVideoExportController
         float delaySeconds = Math.max(0F, BBSSettings.videoSettings.delay.get());
         long delayMs = (long) (delaySeconds * 1000F);
 
-        if (delayMs <= 0L)
+        videoRecorder.preparePanorama(BBSSettings.videoSettings.width.get());
+
+        if (delayMs <= 0L && videoRecorder.isPanoramaReady())
         {
-            videoRecorder.startRecording(null, BBSRendering.getTexture().id, width, height);
+            videoRecorder.startRecording(this.playFilmAndRecordFilmId, null, BBSRendering.getTexture().id, width, height);
             BBSRendering.setCustomSize(videoRecorder.isRecording(), width, height);
 
             return false;
@@ -195,7 +208,7 @@ final class ClientVideoExportController
             this.pendingVideoExportState = PendingVideoExportState.FILM_DELAY_PAUSED;
         }
 
-        if (System.currentTimeMillis() < this.pendingVideoExportStartAtMs)
+        if (System.currentTimeMillis() < this.pendingVideoExportStartAtMs || !videoRecorder.isPanoramaReady())
         {
             return;
         }
@@ -211,7 +224,7 @@ final class ClientVideoExportController
             this.resumePlayFilmAndRecordAfterDelay(films);
         }
 
-        videoRecorder.startRecording(null, BBSRendering.getTexture().id, width, height);
+        videoRecorder.startRecording(this.playFilmAndRecordFilmId, null, BBSRendering.getTexture().id, width, height);
         BBSRendering.setCustomSize(videoRecorder.isRecording(), width, height);
     }
 

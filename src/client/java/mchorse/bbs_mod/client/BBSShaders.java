@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.PipelineVariants;
 import mchorse.bbs_mod.modifiers.color.ColorLimits;
+import mchorse.bbs_mod.utils.iris.IrisFormPipelines;
 
 import net.minecraft.client.gl.CompiledShaderPipeline;
 import net.minecraft.client.gl.RenderPipelines;
@@ -94,6 +95,10 @@ public class BBSShaders
     public static RenderPipeline povHandDepthPipeline;
     public static RenderPipeline uiSharpBilinearPipeline;
     public static RenderPipeline uiTextSharpPipeline;
+    /** The text of the game, that also draws the faintest pixels of a soft edge. */
+    public static RenderPipeline textSoftPipeline;
+    public static RenderPipeline textSoftBlurPipeline;
+    public static RenderPipeline textSoftGuiPipeline;
 
     public static RenderPipeline pickerPreviewPipeline;
     public static RenderPipeline pickerBillboardPipeline;
@@ -150,6 +155,22 @@ public class BBSShaders
             .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
             .withDepthWrite(false)
             .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_LIGHT, VertexFormat.DrawMode.QUADS)
+            .build());
+
+        textSoftPipeline = RenderPipelines.register(softText("text_soft").build());
+
+        textSoftBlurPipeline = RenderPipelines.register(softText("text_soft_blur").withDepthWrite(false).build());
+
+        if (BBSRendering.isIrisLoaded())
+        {
+            /* A shader pack only knows the program of the game, which leaves the faintest part of a soft edge out */
+            IrisFormPipelines.register(textSoftPipeline, RenderPipelines.RENDERTYPE_TEXT, true);
+            IrisFormPipelines.register(textSoftBlurPipeline, RenderPipelines.RENDERTYPE_TEXT, false);
+        }
+
+        textSoftGuiPipeline = RenderPipelines.register(softText("text_soft_gui")
+            .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+            .withDepthWrite(false)
             .build());
 
         modelPipeline = registerColorPipeline(RenderPipeline.builder(RenderPipelines.TRANSFORMS_PROJECTION_FOG_LIGHTING_SNIPPET)
@@ -501,6 +522,18 @@ public class BBSShaders
         {}
 
         return 0;
+    }
+
+    private static RenderPipeline.Builder softText(String name)
+    {
+        return RenderPipeline.builder(RenderPipelines.TRANSFORMS_PROJECTION_FOG_SNIPPET)
+            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/" + name))
+            .withVertexShader(Identifier.of(BBSMod.MOD_ID, "core/text_soft"))
+            .withFragmentShader(Identifier.of(BBSMod.MOD_ID, "core/text_soft"))
+            .withSampler("Sampler0")
+            .withSampler("Sampler2")
+            .withBlend(BlendFunction.TRANSLUCENT)
+            .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_LIGHT, VertexFormat.DrawMode.QUADS);
     }
 
     private static RenderPipeline registerColorPipeline(RenderPipeline.Builder builder, int fx, int masks)

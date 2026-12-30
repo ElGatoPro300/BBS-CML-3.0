@@ -30,11 +30,20 @@ public final class MotionPaths
         return this.get(settings, settings.reach());
     }
 
+    /** Only where the form is now. */
+    public MotionPath present()
+    {
+        return this.get(new Key(0F, MotionFrame.WORLD, 0F));
+    }
+
     /** @param window how far back to look instead of the one of the settings, in ticks */
     public MotionPath get(MotionSettings settings, float window)
     {
-        Key key = new Key(window, settings.frame(), settings.cutDistance());
+        return this.get(new Key(window, settings.frame(), settings.cutDistance()));
+    }
 
+    private MotionPath get(Key key)
+    {
         return this.paths.computeIfAbsent(key, (k) -> new MotionPath(this.source.samples(k.window()), k.frame(), k.cutDistance(), this.facing));
     }
 }

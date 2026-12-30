@@ -2,6 +2,7 @@ package mchorse.bbs_mod.cubic.animation;
 
 import mchorse.bbs_mod.cubic.IModelInstance;
 import mchorse.bbs_mod.cubic.animation.controller.ControllerContext;
+import mchorse.bbs_mod.cubic.animation.controller.ControllerView;
 import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
@@ -31,6 +32,9 @@ import java.util.Set;
  */
 public class Animator implements IAnimator
 {
+    /** Ticks the first person can go without being drawn before its pose starts over. */
+    private static final int FIRST_PERSON_GAP = 20;
+
     /* Actions */
     public ActionPlayback idle;
     public ActionPlayback running;
@@ -80,6 +84,8 @@ public class Animator implements IAnimator
     private ControllerPosePass controller;
     private ControllerPosePass uiController;
     private int uiAge = Integer.MIN_VALUE;
+    private ControllerPosePass firstPerson;
+    private int firstPersonAge = Integer.MIN_VALUE;
 
     @Override
     public List<String> getActions()
@@ -104,8 +110,9 @@ public class Animator implements IAnimator
         if (this.model != model)
         {
             this.controller = model == null || model.getAnimationController() == null ? null : new ControllerPosePass(model.getAnimationController());
-            this.uiController = this.controller == null ? null : new ControllerPosePass(model.getAnimationController(), true);
+            this.uiController = this.controller == null ? null : new ControllerPosePass(model.getAnimationController(), ControllerView.UI);
             this.uiAge = Integer.MIN_VALUE;
+            this.firstPerson = null;
         }
         this.model = model;
 
@@ -507,9 +514,15 @@ public class Animator implements IAnimator
         this.applyActions(target, armature, transition, this.controller);
     }
 
-    public ControllerContext controllerContext(boolean ui)
+    public ControllerContext controllerContext(ControllerView view)
     {
-        ControllerPosePass pass = ui ? this.uiController : this.controller;
+        ControllerPosePass pass = switch (view)
+        {
+            case WORLD -> this.controller;
+            case UI -> this.uiController;
+            case FIRST_PERSON -> this.firstPerson;
+        };
+
         return pass == null ? null : pass.runtime.context;
     }
 
@@ -521,6 +534,40 @@ public class Animator implements IAnimator
             this.uiAge = target.getAge();
         }
         this.applyActions(target, armature, transition, this.uiController);
+    }
+
+    /**
+     * Poses the arms as they are seen from the eyes. It runs apart from the pose of the world, which other players and mirrors see.
+     *
+     * @param bobbing whether the game already moves the view with the steps, which leaves out the layer of the pose that does it
+     * @return the bones that are seen, or {@code null} when the model has no controller for it
+     */
+    public Set<String> applyFirstPerson(IEntity target, IModelInstance armature, float transition, boolean bobbing)
+    {
+        if (target == null || this.controller == null || this.model.getAnimationController().firstPerson.isEmpty())
+        {
+            return null;
+        }
+
+        int age = target.getAge();
+
+        /* Not seen for a while: it starts over instead of going on from what the player did back then */
+        if (this.firstPerson == null || age < this.firstPersonAge || age > this.firstPersonAge + FIRST_PERSON_GAP)
+        {
+            this.firstPerson = new ControllerPosePass(this.model.getAnimationController(), ControllerView.FIRST_PERSON);
+            this.firstPersonAge = age - 1;
+        }
+
+        this.firstPerson.runtime.context.set("v.bob_animation", bobbing ? 1D : 0D);
+
+        for (; this.firstPersonAge < age; this.firstPersonAge++)
+        {
+            this.firstPerson.tick(target, armature.getModel());
+        }
+
+        this.firstPerson.apply(target, armature, transition);
+
+        return this.firstPerson.firstPersonBones(target, armature.getModel(), transition);
     }
 
     private void applyActions(IEntity target, IModelInstance armature, float transition, ControllerPosePass controller)

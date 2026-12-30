@@ -22,11 +22,16 @@ public final class ControllerProfile
     public final List<Layer> roots;
     public final List<ControllerScript> initialize;
     public final List<ControllerScript> preAnimation;
+    /** Runs after the states of a tick, for what depends on something that they have just changed. */
+    public final List<ControllerScript> settle;
     public final Set<String> nativeEvents;
     public final Set<String> directRoles;
     public final Map<String, String> aliases = new LinkedHashMap<>();
     public final MapType settings;
     public final Map<String, MapType> attachments = new LinkedHashMap<>();
+    /** The bones that are seen from the eyes, and when; empty when the profile has no pose for the first person. */
+    public final Map<String, ControllerScript> firstPerson = new LinkedHashMap<>();
+    public final ControllerHeldItems heldItems;
     public final ActionsConfig roleDefaults = new ActionsConfig();
 
     public record Layer(String name, ControllerScript weight)
@@ -36,7 +41,7 @@ public final class ControllerProfile
     {
     }
     public record State(List<Layer> layers, List<Transition> transitions, List<ControllerScript> entry,
-        List<ControllerScript> exit, float blend, boolean shortest)
+        List<ControllerScript> exit, ControllerBlend blend, boolean shortest)
         {
         }
     public record Definition(String initial, Map<String, State> states)
@@ -45,7 +50,8 @@ public final class ControllerProfile
     public record Event(double time, List<ControllerScript> scripts)
     {
     }
-    public record Clip(String name, double duration, boolean loop, boolean hold, ControllerScript time, ControllerScript weight, ControllerScript startDelay, List<Event> events)
+    /** The update scripts carry variables from tick to tick while the clip plays: drawing cannot change them. */
+    public record Clip(String name, double duration, boolean loop, boolean hold, ControllerScript time, ControllerScript weight, ControllerScript startDelay, List<Event> events, List<ControllerScript> update)
     {
     }
 
@@ -57,9 +63,13 @@ public final class ControllerProfile
         this.roleDefaults.fromData(data.getMap("role_defaults"));
         MapType aliases = data.getMap("aliases");
         for (String key : aliases.keys()) this.aliases.put(key, aliases.getString(key));
+        this.heldItems = new ControllerHeldItems(data.getMap("held_items"), this::compile);
+        MapType firstPerson = data.getMap("first_person");
+        for (String key : firstPerson.keys()) this.firstPerson.put(key, this.compile(firstPerson.get(key)));
         MapType scripts = data.getMap("scripts");
         this.initialize = this.scripts(scripts.getList("initialize"));
         this.preAnimation = this.scripts(scripts.getList("pre_animation"));
+        this.settle = this.scripts(scripts.getList("settle"));
         this.roots = this.layers(scripts.getList("animate"));
         Set<String> handledEvents = new LinkedHashSet<>();
         for (BaseType event : data.getList("native_events")) handledEvents.add(event.asString());
@@ -80,7 +90,8 @@ public final class ControllerProfile
             }
             events.sort(Comparator.comparingDouble(Event::time));
             this.clips.put(key, new Clip(clip.getString("name"), clip.getDouble("duration", 1D),
-                clip.getBool("loop"), clip.getBool("hold"), this.optional(clip, "anim_time_update"), this.optional(clip, "blend_weight"), this.optional(clip, "start_delay"), List.copyOf(events)));
+                clip.getBool("loop"), clip.getBool("hold"), this.optional(clip, "anim_time_update"), this.optional(clip, "blend_weight"), this.optional(clip, "start_delay"), List.copyOf(events),
+                this.scripts(clip.getList("update"))));
         }
         MapType controllers = data.getMap("controllers");
         for (String key : controllers.keys())
@@ -101,7 +112,7 @@ public final class ControllerProfile
                     }
                 }
                 states.put(name, new State(this.layers(state.getList("animations")), List.copyOf(transitions),
-                    this.scripts(state.getList("on_entry")), this.scripts(state.getList("on_exit")), state.getFloat("blend_transition"), state.getBool("blend_via_shortest_path")));
+                    this.scripts(state.getList("on_entry")), this.scripts(state.getList("on_exit")), ControllerBlend.fromData(state.get("blend_transition")), state.getBool("blend_via_shortest_path")));
             }
             String initial = controller.getString("initial_state", "default");
             if (!states.containsKey(initial)) throw new IllegalArgumentException("Missing initial state: " + key);

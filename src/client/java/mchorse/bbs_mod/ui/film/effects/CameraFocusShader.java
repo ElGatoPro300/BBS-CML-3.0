@@ -2,7 +2,6 @@ package mchorse.bbs_mod.ui.film.effects;
 
 import mchorse.bbs_mod.camera.CameraLens;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
-import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.texture.Texture;
 
 import net.minecraft.client.MinecraftClient;
@@ -24,7 +23,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 /** Blurs what a real lens would leave out of focus, with distances in blocks. */
-public class CameraFocusShader
+final class CameraFocusShader
 {
     private static final float BLOCK = 1000F;
 
@@ -40,12 +39,17 @@ public class CameraFocusShader
     private int uProjection;
     private int uStrength;
     private int uDistance;
+    private int uSharp;
     private int uAutofocus;
     private int uFocalLength;
     private int uAperture;
 
-    /** The projection the depth of the scene was drawn with. */
-    private final Matrix4f projection = new Matrix4f();
+    private final SceneProjection scene;
+
+    CameraFocusShader(SceneProjection scene)
+    {
+        this.scene = scene;
+    }
 
     private void init()
     {
@@ -69,6 +73,7 @@ public class CameraFocusShader
         this.uProjection = GL20.glGetUniformLocation(this.program, "u_projection");
         this.uStrength = GL20.glGetUniformLocation(this.program, "u_strength");
         this.uDistance = GL20.glGetUniformLocation(this.program, "u_distance");
+        this.uSharp = GL20.glGetUniformLocation(this.program, "u_sharp");
         this.uAutofocus = GL20.glGetUniformLocation(this.program, "u_autofocus");
         this.uFocalLength = GL20.glGetUniformLocation(this.program, "u_focalLength");
         this.uAperture = GL20.glGetUniformLocation(this.program, "u_aperture");
@@ -80,17 +85,11 @@ public class CameraFocusShader
         this.initialized = true;
     }
 
-    /** Keeps the projection of the scene, while it is still the one in use. */
-    public void captureProjection()
-    {
-        this.projection.set(BBSRendering.getProjectionMatrix());
-    }
-
     public boolean apply(Map<String, Double> values, int depth, Supplier<Texture> screenCapture)
     {
-        boolean perspective = this.projection.m23() < 0F && this.projection.m32() < 0F && this.projection.m11() > 0F;
+        Matrix4f projection = this.scene.get();
 
-        if (depth <= 0 || !perspective || !CameraFocus.isActive(values))
+        if (depth <= 0 || !this.scene.isPerspective() || !CameraFocus.isActive(values))
         {
             return false;
         }
@@ -110,9 +109,9 @@ public class CameraFocusShader
         double distance = CameraFocus.getDistance(values, camera.getCameraPos().x, camera.getCameraPos().y, camera.getCameraPos().z, new Vector3f(camera.getHorizontalPlane()));
 
         /* The picture may be stretched to the buffer, its shape is the one of the projection */
-        float aspect = this.projection.m11() / this.projection.m00();
+        float aspect = projection.m11() / projection.m00();
         float sensor = (float) CameraFocus.get(values, EffectsClip.FOCUS_SENSOR);
-        float fov = (float) Math.toDegrees(2D * Math.atan(1D / this.projection.m11()));
+        float fov = (float) Math.toDegrees(2D * Math.atan(1D / projection.m11()));
         float focalLength = CameraLens.toFocalLength(fov, sensor, aspect);
         float aperture = CameraLens.getAperture(focalLength, CameraLens.getSensorHeight(sensor, aspect), (float) CameraFocus.get(values, EffectsClip.FOCUS_FSTOP));
 
@@ -128,9 +127,10 @@ public class CameraFocusShader
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
 
         GL20.glUniform2f(this.uTexelSize, 1F / w, 1F / h);
-        GL20.glUniform2f(this.uProjection, this.projection.m22(), this.projection.m32());
+        this.scene.uploadDepth(this.uProjection);
         GL20.glUniform1f(this.uStrength, (float) Math.min(1D, CameraFocus.get(values, EffectsClip.FOCUS_STRENGTH)));
         GL20.glUniform1f(this.uDistance, (float) distance);
+        GL20.glUniform1f(this.uSharp, (float) CameraFocus.get(values, EffectsClip.FOCUS_SHARP));
         GL20.glUniform1f(this.uAutofocus, (float) CameraFocus.getAutofocus(values));
         GL20.glUniform1f(this.uFocalLength, focalLength / BLOCK);
         GL20.glUniform1f(this.uAperture, aperture / BLOCK);

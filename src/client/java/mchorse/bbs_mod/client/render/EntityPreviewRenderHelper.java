@@ -21,6 +21,14 @@ import java.util.function.Consumer;
 
 public class EntityPreviewRenderHelper
 {
+    /** Where what is being put in a queue is going to be written, or {@code null}. */
+    private static VertexConsumerProvider currentTarget;
+
+    public static VertexConsumerProvider getCurrentTarget()
+    {
+        return currentTarget;
+    }
+
     public static void renderEntity(Entity entity, MatrixStack matrices, float tickDelta, int light)
     {
         if (entity == null)
@@ -67,6 +75,7 @@ public class EntityPreviewRenderHelper
     public static void renderTo(VertexConsumerProvider target, Consumer<OrderedRenderCommandQueue> draw)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
+        VertexConsumerProvider previous = currentTarget;
         VertexConsumerProvider.Immediate immediate = new VertexConsumerProvider.Immediate(new BufferAllocator(256), new Object2ObjectLinkedOpenHashMap<>())
         {
             @Override
@@ -84,9 +93,14 @@ public class EntityPreviewRenderHelper
             mc.getBlockRenderManager(), immediate, mc.getAtlasManager(),
             mc.getBufferBuilders().getOutlineVertexConsumers(), mc.getBufferBuilders().getEffectVertexConsumers(), mc.textRenderer))
         {
+            currentTarget = target;
             draw.accept(dispatcher.getQueue());
             dispatcher.render();
             dispatcher.endLayeredCustoms();
+        }
+        finally
+        {
+            currentTarget = previous;
         }
     }
 }

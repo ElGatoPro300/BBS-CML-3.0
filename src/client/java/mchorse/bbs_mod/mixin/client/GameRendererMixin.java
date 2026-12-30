@@ -15,17 +15,21 @@ import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
 import mchorse.bbs_mod.film.replays.pov.PovHurtSample;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.FormLighting;
+import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
 import mchorse.bbs_mod.items.GunZoom;
 import mchorse.bbs_mod.modifiers.runtime.ModifierFrameClock;
+import mchorse.bbs_mod.ui.film.views.PanoramaCapture;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.RenderTickCounter;
+import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.util.memory.ObjectAllocator;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.world.GameMode;
@@ -47,7 +51,9 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import org.joml.Matrix4f;
 import org.joml.Quaternionfc;
+import org.joml.Vector4f;
 
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.textures.GpuTexture;
 
@@ -92,7 +98,7 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
     @Inject(method = "renderWorld", at = @At("HEAD"), order = 900)
     private void bbs$renderSecondaryBeforePrimary(CallbackInfo info)
     {
-        if (!this.bbs$secondaryViews.isRendering())
+        if (!this.bbs$secondaryViews.isRendering() && !BBSModClient.getVideoRecorder().getPanorama().isOpen())
         {
             this.bbs$secondaryViews.renderRequested();
         }
@@ -198,6 +204,26 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
     private void bbs$renderWindows(CallbackInfo info)
     {
         BBSModClient.getWindows().renderAll();
+    }
+
+    /** Six views are drawn in place of the world. The camera has been moved already, so they are around where it is now. */
+    @WrapOperation(method = "renderWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/WorldRenderer;render(Lnet/minecraft/client/util/memory/ObjectAllocator;Lnet/minecraft/client/render/RenderTickCounter;ZLnet/minecraft/client/render/Camera;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Vector4f;Z)V"))
+    private void bbs$renderPanorama(WorldRenderer world, ObjectAllocator allocator, RenderTickCounter ticks, boolean outline, Camera camera,
+        Matrix4f view, Matrix4f projection, Matrix4f culling, GpuBufferSlice fog, Vector4f fogColor, boolean sky, Operation<Void> original)
+    {
+        PanoramaCapture panorama = BBSModClient.getVideoRecorder().getPanorama();
+
+        if (panorama.isOpen() && !this.bbs$secondaryViews.isRendering())
+        {
+            try (RenderBackend.ProjectionState state = new RenderBackend.ProjectionState())
+            {
+                panorama.render(camera);
+            }
+
+            return;
+        }
+
+        original.call(world, allocator, ticks, outline, camera, view, projection, culling, fog, fogColor, sky);
     }
 
     @Inject(method = "renderWorld", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/CommandEncoder;clearDepthTexture(Lcom/mojang/blaze3d/textures/GpuTexture;D)V"))

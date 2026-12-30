@@ -1,8 +1,10 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.cubic.data.model.GroupShape;
+import mchorse.bbs_mod.cubic.round.CubeRounding;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.mixin.client.ModelPartCuboidAccessor;
+import mchorse.bbs_mod.modifiers.bevel.EdgeAmount;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.HolePictures;
 import mchorse.bbs_mod.utils.AABB;
@@ -11,6 +13,7 @@ import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.RenderLayer;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 import java.util.ArrayList;
@@ -42,10 +45,13 @@ final class OutlineMobCuboid
     private final Matrix4f stretch;
     /** What a geometry modifier does to the points of the cuboid, in its space (in blocks), or {@code null}. */
     final BoneDeform deform;
+    /** How its edges are rounded, in its space (in blocks), or {@code null}. */
+    final CubeRounding rounding;
     private final Map<FlatFace, FlatMesh> surfaces;
 
-    private OutlineMobCuboid(Matrix4f matrix, float[] box, float[][][] uv, boolean uvComplete, List<FlatFace> flat, RenderLayer layer, String bone, Matrix4f stretch, BoneDeform deform)
+    private OutlineMobCuboid(Matrix4f matrix, float[] box, float[][][] uv, boolean uvComplete, List<FlatFace> flat, RenderLayer layer, String bone, Matrix4f stretch, BoneDeform deform, CubeRounding rounding)
     {
+        this.rounding = rounding;
         this.matrix = matrix;
         this.box = box;
         this.uv = uv;
@@ -102,15 +108,16 @@ final class OutlineMobCuboid
     /**
      * @param stretch what a geometry modifier did to it, which the matrix has too, or {@code null}
      * @param deform  what one does to its points besides, or {@code null}
+     * @param edges   how much its edges are rounded, or {@code null}
      */
-    static OutlineMobCuboid of(ModelPart.Cuboid cuboid, Matrix4f matrix, RenderLayer layer, String bone, Matrix4f stretch, BoneDeform deform)
+    static OutlineMobCuboid of(ModelPart.Cuboid cuboid, Matrix4f matrix, RenderLayer layer, String bone, Matrix4f stretch, BoneDeform deform, EdgeAmount edges)
     {
         ModelPart.Quad[] quads = ((ModelPartCuboidAccessor) cuboid).bbs$sides();
         float[] box = {cuboid.minX, cuboid.minY, cuboid.minZ, cuboid.maxX, cuboid.maxY, cuboid.maxZ};
 
         if (quads == null || quads.length == 0)
         {
-            return new OutlineMobCuboid(matrix, box, null, false, List.of(), layer, bone, stretch, deform);
+            return new OutlineMobCuboid(matrix, box, null, false, List.of(), layer, bone, stretch, deform, null);
         }
 
         /* The vertices include the dilation of the cuboid (armor, outer layers), which the fields of the box do not */
@@ -216,7 +223,25 @@ final class OutlineMobCuboid
             }
         }
 
-        return new OutlineMobCuboid(matrix, box, uv, complete, flatFaces(quads, box), layer, bone, stretch, deform);
+        return new OutlineMobCuboid(matrix, box, uv, complete, flatFaces(quads, box), layer, bone, stretch, deform, edges == null ? null : roundingOf(edges, matrix, box, byFace));
+    }
+
+    private static CubeRounding roundingOf(EdgeAmount edges, Matrix4f matrix, float[] box, ModelPart.Quad[] byFace)
+    {
+        boolean[] sharp = new boolean[6];
+
+        for (int face = 0; face < FACES.length; face++)
+        {
+            sharp[sideOf(face)] = byFace[face] == null;
+        }
+
+        return edges.of(new Vector3f(box[0], box[1], box[2]).div(16F), new Vector3f(box[3], box[4], box[5]).div(16F), matrix, sharp);
+    }
+
+    /** @return the side of the box ({@link CubeRounding}) of a face of the shell */
+    static int sideOf(int face)
+    {
+        return FACES[face][0] + FACES[face][1] * 3;
     }
 
     /**

@@ -115,6 +115,7 @@ import mchorse.bbs_mod.forms.forms.ParticleForm;
 import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
 import mchorse.bbs_mod.forms.forms.ParticleStreamForm;
 import mchorse.bbs_mod.forms.forms.PathForm;
+import mchorse.bbs_mod.forms.forms.ShapeForm;
 import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.forms.TrailForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
@@ -142,6 +143,7 @@ import mchorse.bbs_mod.storage.LibraryDocuments;
 import mchorse.bbs_mod.storage.LibraryPaths;
 import mchorse.bbs_mod.storage.PreferenceStore;
 import mchorse.bbs_mod.storage.StorageConnection;
+import mchorse.bbs_mod.text.style.TextStyleLibrary;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.clips.Clip;
@@ -217,6 +219,7 @@ public class BBSMod implements ModInitializer
     /* Core services */
     private static AssetProvider provider;
     private static LoudnessLibrary loudness;
+    private static TextStyleLibrary textStyles;
     private static DynamicSourcePack dynamicSourcePack;
     private static ExternalAssetsSourcePack originalSourcePack;
 
@@ -405,6 +408,12 @@ public class BBSMod implements ModInitializer
         return stack;
     }
 
+    /** The saved styles of texts. */
+    public static TextStyleLibrary getTextStyles()
+    {
+        return textStyles;
+    }
+
     public static LibraryDocuments getLibraryDocuments()
     {
         return libraryDocuments;
@@ -579,6 +588,7 @@ public class BBSMod implements ModInitializer
         assetsFolder = library.assets().toFile();
         settingsFolder = library.settings().toFile();
         libraryDocuments = new LibraryDocuments(library.root());
+        textStyles = new TextStyleLibrary(new File(settingsFolder, "text_styles.json"));
 
         assetsFolder.mkdirs();
 
@@ -619,7 +629,8 @@ public class BBSMod implements ModInitializer
             .register(Link.bbs("trail"), TrailForm.class, null)
             .register(Link.bbs("framebuffer"), FramebufferForm.class, null)
             .register(Link.bbs("fluid"), FluidForm.class, null)
-            .register(Link.bbs("light"), LightForm.class, null);
+            .register(Link.bbs("light"), LightForm.class, null)
+            .register(Link.bbs("shape"), ShapeForm.class, null);
 
         events.post(new RegisterFormsEvent(forms));
         events.post(new RegisterFormModifiersEvent());

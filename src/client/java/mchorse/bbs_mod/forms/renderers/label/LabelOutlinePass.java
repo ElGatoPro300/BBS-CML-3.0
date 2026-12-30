@@ -34,8 +34,8 @@ import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
+import mchorse.bbs_mod.text.render.ITextArt;
 
-import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.RenderLayer;
@@ -47,7 +47,6 @@ import com.mojang.blaze3d.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -58,8 +57,8 @@ import java.util.function.Consumer;
  */
 public class LabelOutlinePass
 {
-    private List<String> silhouetteKey;
-    private List<String> glintKey;
+    private Object silhouetteKey;
+    private Object glintKey;
     private List<OutlineTextGrid.Quad> glintQuads = List.of();
     private OutlineTextGrid silhouette;
 
@@ -68,10 +67,9 @@ public class LabelOutlinePass
         FormRenderingContext context,
         MatrixStack root,
         CustomVertexConsumerProvider consumers,
-        TextRenderer renderer,
+        ITextArt art,
         int light,
         float opacity,
-        List<OutlineLine> lines,
         int x,
         int y,
         int w,
@@ -86,7 +84,7 @@ public class LabelOutlinePass
 
         if (contour.isActive() && !context.isPicking() && LabelGlowPass.channel(opacity) < 4 && onlyShell == null)
         {
-            OutlineTextContour.captureBody(this.glyphQuads(renderer, lines), new Matrix4f(context.stack.peek().getPositionMatrix()));
+            OutlineTextContour.captureBody(this.glyphQuads(art), new Matrix4f(context.stack.peek().getPositionMatrix()));
         }
 
         ShellGroupPasses.eachByMembership(form, wholePlan, ShellGroupPasses.formOpacityOf(wholePlan, opacity), opacity, wholeGlint, (pass) ->
@@ -109,14 +107,14 @@ public class LabelOutlinePass
                         GlStateManager._colorMask(false, false, false, false);
                         GlStateManager._depthMask(false);
 
-                        contour.withShellScope(pass.membership(), () -> this.drawOutlineGroup(form, context, root, consumers, renderer, light, pass.opacity(), lines, x, y, w, h, pass.plan(), pass.glint()));
+                        contour.withShellScope(pass.membership(), () -> this.drawOutlineGroup(form, context, root, consumers, art, light, pass.opacity(), x, y, w, h, pass.plan(), pass.glint()));
                     }
                 }
 
                 return;
             }
 
-            contour.withShellScope(pass.membership(), () -> this.drawOutlineGroup(form, context, root, consumers, renderer, light, pass.opacity(), lines, x, y, w, h, pass.plan(), pass.glint()));
+            contour.withShellScope(pass.membership(), () -> this.drawOutlineGroup(form, context, root, consumers, art, light, pass.opacity(), x, y, w, h, pass.plan(), pass.glint()));
         });
     }
 
@@ -125,10 +123,9 @@ public class LabelOutlinePass
         FormRenderingContext context,
         MatrixStack root,
         CustomVertexConsumerProvider consumers,
-        TextRenderer renderer,
+        ITextArt art,
         float opacity,
-        int light,
-        List<OutlineLine> lines
+        int light
     )
     {
         if (context.isPicking())
@@ -143,7 +140,7 @@ public class LabelOutlinePass
             return;
         }
 
-        this.glyphQuads(renderer, lines);
+        this.glyphQuads(art);
 
         Matrix4f matrix = new Matrix4f(context.stack.peek().getPositionMatrix());
         boolean pack = OutlineAfterComposite.usesPackProgram();
@@ -187,11 +184,7 @@ public class LabelOutlinePass
 
         GlintVanillaPass.render(table, opacity, GlintFamily.ITEM, false, () ->
         {
-            for (OutlineLine line : lines)
-            {
-                renderer.draw(line.text(), line.x(), line.y(), 0xFFFFFFFF, false, context.stack.peek().getPositionMatrix(), consumers, TextRenderer.TextLayerType.NORMAL, 0, light);
-            }
-
+            art.draw(0F, 0F, 0xFFFFFFFF, context.stack.peek().getPositionMatrix(), consumers, light);
             GlStateManager._enableDepthTest();
             consumers.draw();
         });
@@ -202,10 +195,9 @@ public class LabelOutlinePass
         FormRenderingContext context,
         MatrixStack root,
         CustomVertexConsumerProvider consumers,
-        TextRenderer renderer,
+        ITextArt art,
         int light,
         float opacity,
-        List<OutlineLine> lines,
         int x,
         int y,
         int w,
@@ -221,13 +213,7 @@ public class LabelOutlinePass
         ColorPassPlan formGlow = glowing ? VanillaFormColorPass.addedEffectsOf(wholePlan, glowBounds) : null;
         ShaderProgram emissiveProgram = glowing ? LabelGlowPass.emissiveText() : null;
 
-        OutlineTextPass.Copy copy = (dx, dy, depth, argb, lineLight) ->
-        {
-            for (OutlineLine line : lines)
-            {
-                LabelGlowPass.drawVisible(renderer, line.text(), line.x() + dx, line.y() + dy, argb, false, context.stack.peek().getPositionMatrix(), consumers, TextRenderer.TextLayerType.NORMAL, 0, lineLight);
-            }
-        };
+        OutlineTextPass.Copy copy = (dx, dy, depth, argb, lineLight) -> art.draw(dx, dy, argb, context.stack.peek().getPositionMatrix(), consumers, lineLight);
         OutlineTextPass.Flush emit = this.createFlush(consumers, emissiveProgram);
 
         OutlineTextPass.Geometry geometry = context.isPicking() || root == null || formGlow == null ? null : (layer, index, count) ->
@@ -242,7 +228,7 @@ public class LabelOutlinePass
                 return false;
             }
 
-            OutlineTextGrid grid = this.silhouette(renderer, lines);
+            OutlineTextGrid grid = this.silhouette(art);
 
             if (grid == null)
             {
@@ -259,7 +245,7 @@ public class LabelOutlinePass
 
         if (context.isPicking() && OutlineBodyMask.drawing())
         {
-            OutlineTextGrid whole = this.silhouette(renderer, lines);
+            OutlineTextGrid whole = this.silhouette(art);
 
             if (whole != null)
             {
@@ -290,7 +276,7 @@ public class LabelOutlinePass
             LabelGlowPass.redrawGlow(effect, tint, true, (r, g, b) -> copies.run(r, g, b));
         }, emit, geometry != null);
 
-        OutlineTextGrid grid = geometry == null || !OutlineTextGeometry.needsRedraw(form, plan) ? null : this.silhouette(renderer, lines);
+        OutlineTextGrid grid = geometry == null || !OutlineTextGeometry.needsRedraw(form, plan) ? null : this.silhouette(art);
 
         if (grid != null)
         {
@@ -298,7 +284,7 @@ public class LabelOutlinePass
         }
 
         GlintTable glint = geometry == null ? null : shellGlint;
-        OutlineTextGrid glinted = glint == null || glint.isEmpty() ? null : this.silhouette(renderer, lines);
+        OutlineTextGrid glinted = glint == null || glint.isEmpty() ? null : this.silhouette(art);
 
         if (glinted != null)
         {
@@ -366,56 +352,29 @@ public class LabelOutlinePass
         };
     }
 
-    private List<OutlineTextGrid.Quad> glyphQuads(TextRenderer renderer, List<OutlineLine> lines)
+    private List<OutlineTextGrid.Quad> glyphQuads(ITextArt art)
     {
-        List<String> key = lineKey(lines);
+        Object key = art.key();
 
         if (!key.equals(this.glintKey))
         {
             this.glintKey = key;
-            this.glintQuads = OutlineTextQuads.quadsOf((provider) ->
-            {
-                for (OutlineLine line : lines)
-                {
-                    renderer.draw(line.text(), line.x(), line.y(), 0xFFFFFFFF, false, new Matrix4f(), provider, TextRenderer.TextLayerType.NORMAL, 0, LightmapTextureManager.MAX_LIGHT_COORDINATE);
-                }
-            });
+            this.glintQuads = OutlineTextQuads.quadsOf((provider) -> art.draw(0F, 0F, 0xFFFFFFFF, new Matrix4f(), provider, LightmapTextureManager.MAX_LIGHT_COORDINATE));
         }
 
         return this.glintQuads;
     }
 
-    private OutlineTextGrid silhouette(TextRenderer renderer, List<OutlineLine> lines)
+    private OutlineTextGrid silhouette(ITextArt art)
     {
-        List<String> key = lineKey(lines);
+        Object key = art.key();
 
         if (!key.equals(this.silhouetteKey))
         {
             this.silhouetteKey = key;
-            this.silhouette = OutlineTextQuads.gridOf((provider) ->
-            {
-                for (OutlineLine line : lines)
-                {
-                    renderer.draw(line.text(), line.x(), line.y(), 0xFFFFFFFF, false, new Matrix4f(), provider, TextRenderer.TextLayerType.NORMAL, 0, LightmapTextureManager.MAX_LIGHT_COORDINATE);
-                }
-            });
+            this.silhouette = OutlineTextQuads.gridOf((provider) -> art.draw(0F, 0F, 0xFFFFFFFF, new Matrix4f(), provider, LightmapTextureManager.MAX_LIGHT_COORDINATE));
         }
 
         return this.silhouette;
     }
-
-    private static List<String> lineKey(List<OutlineLine> lines)
-    {
-        List<String> key = new ArrayList<>(lines.size());
-
-        for (OutlineLine line : lines)
-        {
-            key.add(line.text() + "@" + line.x() + "," + line.y());
-        }
-
-        return key;
-    }
-
-    public record OutlineLine(String text, int x, int y)
-    {}
 }

@@ -380,6 +380,8 @@ final class BBSRenderingWorldPass
         }
 
         InverseView.set(new Matrix3f().rotation(MinecraftClient.getInstance().gameRenderer.getCamera().getRotation()));
+        /* The shadow pass of a shader pack looks from elsewhere */
+        InverseView.setView(BBSRendering.getModelViewMatrix());
 
         if (SecondarySceneRenderer.get().isRendering())
         {

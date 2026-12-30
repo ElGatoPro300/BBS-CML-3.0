@@ -9,6 +9,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.modifiers.bevel.EdgeAmount;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
@@ -193,17 +194,18 @@ public final class OutlineMobShells
      * @param layer the layer the cuboid is drawn into, which tells the texture it is drawn with
      * @param bone  the bone of the mob the cuboid belongs to, which tells the layers of the Limb scope that reach it ({@code null} for a part that is no bone)
      * @param stream what is done to the points of the cuboid, or {@code null} for nothing
+     * @param edges  how much its edges are rounded, or {@code null} for nothing
      */
-    public static void collect(ModelPart.Cuboid cuboid, MatrixStack.Entry entry, RenderLayer layer, String bone, Matrix4f stretch, GeometryStream stream)
+    public static void collect(ModelPart.Cuboid cuboid, MatrixStack.Entry entry, RenderLayer layer, String bone, Matrix4f stretch, GeometryStream stream, EdgeAmount edges)
     {
         if (active != null)
         {
-            active.add(cuboid, entry.getPositionMatrix(), layer, bone, stretch, stream);
+            active.add(cuboid, entry.getPositionMatrix(), layer, bone, stretch, stream, edges);
         }
 
         if (maskScope != null)
         {
-            maskScope.add(cuboid, entry.getPositionMatrix(), layer, bone, stretch, stream);
+            maskScope.add(cuboid, entry.getPositionMatrix(), layer, bone, stretch, stream, edges);
         }
     }
 
@@ -355,11 +357,11 @@ public final class OutlineMobShells
             return !this.cuboids.isEmpty();
         }
 
-        private void add(ModelPart.Cuboid cuboid, Matrix4f matrix, RenderLayer layer, String bone, Matrix4f stretch, GeometryStream stream)
+        private void add(ModelPart.Cuboid cuboid, Matrix4f matrix, RenderLayer layer, String bone, Matrix4f stretch, GeometryStream stream, EdgeAmount edges)
         {
             if (this.seen.put(cuboid, Boolean.TRUE) == null)
             {
-                this.cuboids.add(OutlineMobCuboid.of(cuboid, new Matrix4f(matrix), layer, bone, stretch == null ? ShapedStack.stretchOf(this.root) : stretch, stream == null ? null : stream.within(matrix)));
+                this.cuboids.add(OutlineMobCuboid.of(cuboid, new Matrix4f(matrix), layer, bone, stretch == null ? ShapedStack.stretchOf(this.root) : stretch, stream == null ? null : stream.within(matrix), edges));
             }
         }
 

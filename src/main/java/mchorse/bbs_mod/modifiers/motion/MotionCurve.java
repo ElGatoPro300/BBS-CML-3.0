@@ -11,6 +11,9 @@ import org.joml.Vector3f;
  */
 public final class MotionCurve
 {
+    /** The least part of the way that tells how it goes on ahead of the present: in a shorter one a turn is too small to be told from a straight line. */
+    private static final float AHEAD = 0.1F;
+
     private final String bone;
     /** {@code null} for a way by hand. */
     private final MotionPath path;
@@ -54,7 +57,7 @@ public final class MotionCurve
     }
 
     /**
-     * @param part how far back: 0 is the present and 1 the start of the way; over 1 it goes on as in its last half
+     * @param part how far back: 0 is the present and 1 the start of the way; over 1 it goes on as in its last half, and under 0 as it goes now
      * @return from where the bone is now to where it was, in the space of the root
      */
     public Matrix4f at(float part)
@@ -74,6 +77,13 @@ public final class MotionCurve
         }
 
         int to = part >= 1F ? end : from + 1;
+
+        /* Something that has just stopped did not move in its last steps, and they do not tell where it was going */
+        while (part < 0F && to < end && this.clock[to] < AHEAD)
+        {
+            to += 1;
+        }
+
         float share = (part - this.clock[from]) / (this.clock[to] - this.clock[from]);
 
         return MotionBlend.between(this.path.step(this.bone, from), this.path.step(this.bone, to), share);

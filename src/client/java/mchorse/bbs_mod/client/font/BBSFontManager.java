@@ -3,6 +3,8 @@ package mchorse.bbs_mod.client.font;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.mixin.client.FontManagerAccessor;
 import mchorse.bbs_mod.mixin.client.MinecraftClientFontAccessor;
+import mchorse.bbs_mod.text.render.GlyphEffects;
+import mchorse.bbs_mod.text.render.GlyphSidesCache;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 
 import net.minecraft.client.MinecraftClient;
@@ -59,6 +61,30 @@ public class BBSFontManager
     private final Map<String, CachedFont> externalFonts = new HashMap<>();
     private final Set<String> missingExternalFonts = new HashSet<>();
     private final Map<Identifier, TextRenderer> builtinFonts = new HashMap<>();
+    private final GlyphEffects effects = new GlyphEffects();
+    private final GlyphSidesCache sides = new GlyphSidesCache();
+    private FontStorage gameFont;
+
+    /** The strokes and the shadows of the letters. */
+    public GlyphEffects getEffects()
+    {
+        return this.effects;
+    }
+
+    /** The sides of the letters with thickness. */
+    public GlyphSidesCache getSides()
+    {
+        FontStorage storage = this.getFontStorage("");
+
+        /* The game makes its fonts again when the resource packs change, and the letters go to other places */
+        if (storage != this.gameFont)
+        {
+            this.gameFont = storage;
+            this.sides.clear();
+        }
+
+        return this.sides;
+    }
 
     public File getFontsFolder()
     {
@@ -170,6 +196,51 @@ public class BBSFontManager
         return external != null ? external : client.textRenderer;
     }
 
+    /** Where the glyphs of a font are, or {@code null} before the game has its fonts. */
+    public FontStorage getFontStorage(String fontId)
+    {
+        String trimmed = fontId == null ? "" : fontId.trim();
+
+        if (trimmed.contains(":"))
+        {
+            FontStorage builtin = this.getBuiltinStorages().get(Identifier.tryParse(trimmed));
+
+            if (builtin != null)
+            {
+                return builtin;
+            }
+        }
+        else if (!trimmed.isEmpty() && this.getExternalTextRenderer(trimmed, 1F) != null)
+        {
+            return this.externalFonts.get(this.getKey(trimmed, 1F)).storage;
+        }
+
+        return this.getBuiltinStorages().get(StyleSpriteSource.DEFAULT.id());
+    }
+
+    /** The space between two letters of an external font, in pixels of the font at its own size; the fonts of the game have none. */
+    public float getKerning(String fontId, int left, int right)
+    {
+        if (!this.isSmoothFont(fontId))
+        {
+            return 0F;
+        }
+
+        CachedFont cached = this.externalFonts.get(this.getKey(fontId.trim(), 1F));
+
+        if (cached == null)
+        {
+            return 0F;
+        }
+
+        if (cached.kerning == null)
+        {
+            cached.kerning = new FontKerning(cached.file, TTF_SIZE);
+        }
+
+        return cached.kerning.between(left, right);
+    }
+
     public FontRenderer getFontRenderer(String fontId)
     {
         FontRenderer renderer = new FontRenderer();
@@ -198,6 +269,9 @@ public class BBSFontManager
 
     public void delete()
     {
+        this.effects.clear();
+        this.sides.clear();
+
         for (CachedFont cached : this.externalFonts.values())
         {
             cached.close();
@@ -229,7 +303,7 @@ public class BBSFontManager
     {
         float size = Math.max(0.25F, Math.min(4F, scale));
         /* One renderer per size: the glyphs are rasterized at it */
-        String key = fontName.toLowerCase(Locale.ROOT) + "@" + Math.round(size * 100F);
+        String key = this.getKey(fontName, size);
         long now = System.currentTimeMillis();
         CachedFont cached = this.externalFonts.get(key);
 
@@ -248,6 +322,7 @@ public class BBSFontManager
             }
 
             cached.close();
+            this.sides.clear();
             this.externalFonts.remove(key);
         }
         else if (this.missingExternalFonts.contains(key))
@@ -282,6 +357,11 @@ public class BBSFontManager
 
             return null;
         }
+    }
+
+    private String getKey(String fontName, float size)
+    {
+        return fontName.toLowerCase(Locale.ROOT) + "@" + Math.round(size * 100F);
     }
 
     private File findExternalFontFile(String fontName)
@@ -470,6 +550,7 @@ public class BBSFontManager
         private final TextRenderer renderer;
         private final long lastModified;
         private long lastCheckedMs;
+        private FontKerning kerning;
 
         private CachedFont(File file, FontStorage storage, TextRenderer renderer, long lastModified, long lastCheckedMs)
         {
