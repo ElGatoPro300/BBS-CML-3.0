@@ -7,7 +7,6 @@ import mchorse.bbs_mod.film.variables.VariableReferences;
 import mchorse.bbs_mod.film.variables.VariableScope;
 import mchorse.bbs_mod.film.variables.VariableTracks;
 import mchorse.bbs_mod.forms.FormUtils;
-import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
@@ -760,31 +759,37 @@ public class UIAnimationStateEditor extends UIElement
 
             drag.setGlobalAxes(this.editor.renderer.getSceneAxes());
 
-            drag.setJacobian(GizmoDrag.computeTranslateJacobian(
-                transform.getTransform(),
-                () ->
-                {
-                    this.editor.applyStateForSampling(tick);
+            Matrix4f posed = new Matrix4f();
 
-                    Matrix4f origin = this.getOrigin(transition);
+            this.editor.renderer.measurePose(() ->
+            {
+                drag.setJacobian(GizmoDrag.computeTranslateJacobian(
+                    transform.getTransform(),
+                    () ->
+                    {
+                        this.editor.applyStateForSampling(tick);
 
-                    return origin == null ? new Vector3f() : this.editor.renderer.toSceneMatrix(origin).getTranslation(new Vector3f());
-                }
-            ));
-            drag.setRotateAxes(GizmoDrag.computeRotateAxes(
-                transform.getTransform(),
-                () ->
-                {
-                    this.editor.applyStateForSampling(tick);
+                        Matrix4f origin = this.getOrigin(transition);
 
-                    Matrix4f origin = this.getOriginMatrix(transition);
+                        return origin == null ? new Vector3f() : this.editor.renderer.toSceneMatrix(origin).getTranslation(new Vector3f());
+                    }
+                ));
+                drag.setRotateAxes(GizmoDrag.computeRotateAxes(
+                    transform.getTransform(),
+                    () ->
+                    {
+                        this.editor.applyStateForSampling(tick);
 
-                    return origin == null ? new Matrix4f() : MatrixStackUtils.stripScale(this.editor.renderer.toSceneMatrix(origin));
-                }
-            ));
+                        Matrix4f origin = this.getOriginMatrix(transition);
 
-            this.editor.applyStateForSampling(tick);
+                        return origin == null ? new Matrix4f() : MatrixStackUtils.stripScale(this.editor.renderer.toSceneMatrix(origin));
+                    }
+                ));
 
+                this.editor.applyStateForSampling(tick);
+                posed.set(this.editor.renderer.toSceneMatrix(this.getParentOriginMatrix(transition)));
+            });
+            drag.turnToDrawn(this.editor.renderer.toSceneMatrix(this.getParentOriginMatrix(transition)), posed);
             drag.setFrameAxes(
                 this.editor.renderer.toSceneMatrix(this.getOriginMatrix(transition)),
                 this.editor.renderer.toSceneMatrix(this.getParentOriginMatrix(transition))
@@ -848,7 +853,7 @@ public class UIAnimationStateEditor extends UIElement
         }
 
         Form root = FormUtils.getRoot(this.editor.form);
-        MatrixCache map = FormUtilsClient.collectMatrices(root, this.editor.renderer.getTargetEntity(), transition);
+        MatrixCache map = this.editor.renderer.collectMatrices(root, transition);
         MatrixCacheEntry entry = map.get(bone.a);
 
         if (entry == null)

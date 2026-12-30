@@ -53,6 +53,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
     private StencilMap stencilMap = new StencilMap();
 
     private final GizmoInteraction gizmo = new GizmoInteraction(this);
+    private boolean measuringPose;
 
     private IEntity target;
     private IntSupplier previewLight;
@@ -106,9 +107,30 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
         else this.dragging = 0;
     }
 
+    /** Runs something with the matrices of the pose alone, see {@link MatrixCache#unsolved}. */
+    public void measurePose(Runnable measure)
+    {
+        this.measuringPose = true;
+
+        try
+        {
+            measure.run();
+        }
+        finally
+        {
+            this.measuringPose = false;
+        }
+    }
+
     public MatrixCache collectMatrices(Form root, float transition)
     {
         IFormPreviewScene scene = this.activeScene();
+
+        if (scene == null && this.measuringPose)
+        {
+            return FormUtilsClient.collectPosedMatrices(root, this.getTargetEntity(), transition);
+        }
+
         return scene == null ? FormUtilsClient.collectMatrices(root, this.getTargetEntity(), transition)
             : scene.collectMatrices(root, this.getTargetEntity(), transition);
     }

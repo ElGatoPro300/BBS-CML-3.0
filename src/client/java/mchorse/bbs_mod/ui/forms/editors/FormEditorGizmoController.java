@@ -224,25 +224,21 @@ public class FormEditorGizmoController
 
         if (drag != null)
         {
+            Matrix4f posed = new Matrix4f();
+
             drag.setGlobalAxes(this.editor.renderer.getSceneAxes());
-            drag.setJacobian(GizmoDrag.computeTranslateJacobian(
-                transform.getTransform(),
-                () ->
-                {
-                    Matrix4f origin = this.getOrigin(transition);
+            this.editor.renderer.measurePose(() ->
+            {
+                this.measure(drag, transform, transition);
 
-                    return origin == null ? new Vector3f() : this.editor.renderer.toSceneMatrix(origin).getTranslation(new Vector3f());
-                }
-            ));
-            drag.setRotateAxes(GizmoDrag.computeRotateAxes(
-                transform.getTransform(),
-                () ->
-                {
-                    Matrix4f origin = this.getOriginMatrix(transition);
+                Matrix4f frame = this.editor.renderer.toSceneMatrix(this.getParentOriginMatrix(transition));
 
-                    return origin == null ? new Matrix4f() : MatrixStackUtils.stripScale(this.editor.renderer.toSceneMatrix(origin));
+                if (frame != null)
+                {
+                    posed.set(frame);
                 }
-            ));
+            });
+            drag.turnToDrawn(this.editor.renderer.toSceneMatrix(this.getParentOriginMatrix(transition)), posed);
             drag.setAdditiveRotationBase(this.poseRotationBase(transform, transition));
             drag.setFrameAxes(
                 this.editor.renderer.toSceneMatrix(this.getOriginMatrix(transition)),
@@ -251,6 +247,29 @@ public class FormEditorGizmoController
         }
 
         return drag;
+    }
+
+    /** What the changes of a transform do to the place and the turn of what it edits. */
+    private void measure(GizmoDrag drag, UIPropTransform transform, float transition)
+    {
+        drag.setJacobian(GizmoDrag.computeTranslateJacobian(
+            transform.getTransform(),
+            () ->
+            {
+                Matrix4f origin = this.getOrigin(transition);
+
+                return origin == null ? new Vector3f() : this.editor.renderer.toSceneMatrix(origin).getTranslation(new Vector3f());
+            }
+        ));
+        drag.setRotateAxes(GizmoDrag.computeRotateAxes(
+            transform.getTransform(),
+            () ->
+            {
+                Matrix4f origin = this.getOriginMatrix(transition);
+
+                return origin == null ? new Matrix4f() : MatrixStackUtils.stripScale(this.editor.renderer.toSceneMatrix(origin));
+            }
+        ));
     }
 
     private Vector3f poseRotationBase(UIPropTransform transform, float transition)

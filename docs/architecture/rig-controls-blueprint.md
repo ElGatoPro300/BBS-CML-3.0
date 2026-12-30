@@ -173,3 +173,12 @@ Checked without the game: the sole and the hand reach a target 2 and 4 px out of
 - **Thickness:** 0.7 by default instead of 1.2, with the hitbox raised so the handles are as easy to grab (`BBSSettings.migrateGizmoThickness`, once, only for who had the old default). The arrows keep their width.
 
 - [ ] In game: press and drag a bone and an IK control in the form editor, its states and a film (also in a second view); a plain click moves nothing; undo is one step; the circle with a target inside, in each mode of the gizmo.
+
+## The gizmo on the solved pose (2026-12-30)
+
+- `ModelFormRenderer.collectMatrices` stopped at the pose, and now it applies the IK and the limits of the bones too, as BBS 2 and BBS FS do. The gizmo stands on the drawn bone, and so do the ones that read the same matrices: anchors, trackers, ropes and the particles of a modifier. The physics stay out, as they only go on from what was drawn.
+- A drag is measured on the pose alone (`MatrixCache.unsolved`): with the IK, a foot held by its target does not move whatever its values are, and the measure cannot be inverted. `GizmoDrag.turnToDrawn` turns it to the frame that is drawn.
+
+Checked without the game in an emoticon with its legs and arms bent: the gizmo was up to 7.7 px away from the bone. What a drag measures is exact in the bones the IK carries, and stays usable in the ones it holds.
+
+- [ ] In game: the gizmo on a knee, a foot and a hand with IK, in the form editor, its states and a film; dragging the hand and what hangs from it; a replay anchored to a hand with IK.

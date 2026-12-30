@@ -11,8 +11,10 @@ import mchorse.bbs_mod.cubic.animation.AnimationConfigResolver;
 import mchorse.bbs_mod.cubic.animation.Animator;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
 import mchorse.bbs_mod.cubic.animation.VanillaPlayerAnimator;
+import mchorse.bbs_mod.cubic.constraints.ModelConstraintsRuntime;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.ik.ModelIKDebug;
+import mchorse.bbs_mod.cubic.ik.ModelIKRuntime;
 import mchorse.bbs_mod.cubic.model.ArmorSlot;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsDebug;
@@ -738,6 +740,13 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
             this.animator.applyActions(entity, model, transition);
             model.model.applyPose(this.getPose());
+
+            /* As it is drawn, but for the physics, which only go on from what was drawn */
+            if (!matrices.isUnsolved())
+            {
+                ModelIKRuntime.apply(model, this.form, this.form.ikTargetOverrides, this.form.poleTargetOverrides);
+                ModelConstraintsRuntime.apply(model.model, this.form);
+            }
 
             stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
             this.drawPipeline.captureMatrices(model);
