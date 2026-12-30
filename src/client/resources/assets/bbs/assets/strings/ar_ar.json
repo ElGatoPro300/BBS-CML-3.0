@@ -5008,6 +5008,7 @@
     "bbs.ui.model_debug.shape": "شكل المؤشر",
     "bbs.ui.model_debug.target": "الهدف",
     "bbs.ui.model_debug.tip": "الطرف",
+    "bbs.ui.model_debug.unselected": "عتامة سلاسل IK غير المحددة",
     "bbs.ui.model_debug.wind": "متجه الرياح",
     "bbs.ui.model_debug.xray": "الرسم عبر النموذج (أشعة سينية)",
     "bbs.ui.models.anchor": "عظمة الارتكاز",

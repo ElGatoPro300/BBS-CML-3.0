@@ -5008,6 +5008,7 @@
     "bbs.ui.model_debug.shape": "Forma (döndürmək üçün klikləyin)",
     "bbs.ui.model_debug.target": "Hədəf",
     "bbs.ui.model_debug.tip": "İpucu",
+    "bbs.ui.model_debug.unselected": "Seçilməmiş IK zəncirlərinin qeyri-şəffaflığı",
     "bbs.ui.model_debug.wind": "Külək",
     "bbs.ui.model_debug.xray": "Model üzərindən çəkin",
     "bbs.ui.models.anchor": "Bərkitmə sümüyü",

@@ -5008,6 +5008,7 @@
     "bbs.ui.model_debug.shape": "Bentuk Penanda",
     "bbs.ui.model_debug.target": "Target",
     "bbs.ui.model_debug.tip": "Ujung",
+    "bbs.ui.model_debug.unselected": "Opasitas rantai IK yang tidak dipilih",
     "bbs.ui.model_debug.wind": "Vektor Angin",
     "bbs.ui.model_debug.xray": "Tembus Model (X-Ray)",
     "bbs.ui.models.anchor": "Tulang jangkar",

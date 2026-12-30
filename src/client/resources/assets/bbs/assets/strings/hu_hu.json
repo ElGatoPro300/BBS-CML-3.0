@@ -5008,6 +5008,7 @@
     "bbs.ui.model_debug.shape": "Jelölő alakja",
     "bbs.ui.model_debug.target": "Cél",
     "bbs.ui.model_debug.tip": "Csúcs",
+    "bbs.ui.model_debug.unselected": "Nem kijelölt IK-láncok átlátszatlansága",
     "bbs.ui.model_debug.wind": "Szélvektor",
     "bbs.ui.model_debug.xray": "Átrajzolt modell (Röntgen)",
     "bbs.ui.models.anchor": "Rögzítőcsont",

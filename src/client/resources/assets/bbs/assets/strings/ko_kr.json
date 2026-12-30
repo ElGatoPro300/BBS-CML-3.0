@@ -5008,6 +5008,7 @@
     "bbs.ui.model_debug.shape": "마커 모양",
     "bbs.ui.model_debug.target": "타깃",
     "bbs.ui.model_debug.tip": "끝점",
+    "bbs.ui.model_debug.unselected": "선택하지 않은 IK 체인의 불투명도",
     "bbs.ui.model_debug.wind": "바람 벡터",
     "bbs.ui.model_debug.xray": "모델 투시 (X-Ray)",
     "bbs.ui.models.anchor": "고정 뼈대",

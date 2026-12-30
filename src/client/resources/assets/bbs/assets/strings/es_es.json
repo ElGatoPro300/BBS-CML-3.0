@@ -5008,6 +5008,7 @@
     "bbs.ui.model_debug.shape": "Forma del marcador",
     "bbs.ui.model_debug.target": "Objetivo",
     "bbs.ui.model_debug.tip": "Punta",
+    "bbs.ui.model_debug.unselected": "Opacidad de cadenas IK no seleccionadas",
     "bbs.ui.model_debug.wind": "Vector de viento",
     "bbs.ui.model_debug.xray": "Ver a través del modelo (Rayos X)",
     "bbs.ui.models.anchor": "Hueso de anclaje",

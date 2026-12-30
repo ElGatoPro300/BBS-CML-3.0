@@ -5008,6 +5008,7 @@
     "bbs.ui.model_debug.shape": "标记形状",
     "bbs.ui.model_debug.target": "目标",
     "bbs.ui.model_debug.tip": "尖端",
+    "bbs.ui.model_debug.unselected": "未选中 IK 链的不透明度",
     "bbs.ui.model_debug.wind": "风力矢量",
     "bbs.ui.model_debug.xray": "透视（穿透几何体显示）",
     "bbs.ui.models.anchor": "锚点骨骼",

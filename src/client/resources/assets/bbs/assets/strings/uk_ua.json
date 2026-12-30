@@ -5008,6 +5008,7 @@
     "bbs.ui.model_debug.shape": "Форма маркера",
     "bbs.ui.model_debug.target": "Ціль",
     "bbs.ui.model_debug.tip": "Кінчик",
+    "bbs.ui.model_debug.unselected": "Непрозорість невибраних ланцюгів IK",
     "bbs.ui.model_debug.wind": "Вектор вітру",
     "bbs.ui.model_debug.xray": "Малювати крізь модель (Рентген)",
     "bbs.ui.models.anchor": "Опорна кістка",

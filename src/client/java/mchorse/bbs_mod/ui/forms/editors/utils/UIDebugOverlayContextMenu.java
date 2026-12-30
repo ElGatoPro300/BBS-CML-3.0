@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.forms.editors.utils;
 
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.settings.values.ui.ValueDebugElement;
+import mchorse.bbs_mod.settings.values.ui.ValueIKDebug;
 import mchorse.bbs_mod.settings.values.ui.ValueModelDebug;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -28,6 +29,7 @@ public class UIDebugOverlayContextMenu extends UIContextMenu
     public UIIcon dashed;
     public UIIcon outline;
     public UITrackpad opacity;
+    public UITrackpad unselected;
 
     private ValueModelDebug config;
     private UIElement column;
@@ -70,6 +72,15 @@ public class UIDebugOverlayContextMenu extends UIContextMenu
 
         rows.add(UI.label(UIKeys.MODEL_DEBUG_OPACITY));
         rows.add(this.opacity);
+
+        if (config instanceof ValueIKDebug ik)
+        {
+            this.unselected = new UITrackpad((v) -> ik.unselected.set(v.floatValue()));
+            this.unselected.limit(ik.unselected).setValue(ik.unselected.get());
+
+            rows.add(UI.label(UIKeys.MODEL_DEBUG_UNSELECTED));
+            rows.add(this.unselected);
+        }
 
         this.column = UI.column(4, 8, rows.toArray(new UIElement[0]));
         this.column.relative(this).w(210);

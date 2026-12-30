@@ -5008,6 +5008,7 @@
     "bbs.ui.model_debug.shape": "รูปร่างมาร์กเกอร์",
     "bbs.ui.model_debug.target": "เป้าหมาย",
     "bbs.ui.model_debug.tip": "ปลาย",
+    "bbs.ui.model_debug.unselected": "ความทึบแสงของโซ่ IK ที่ไม่ได้เลือก",
     "bbs.ui.model_debug.wind": "เวกเตอร์ลม",
     "bbs.ui.model_debug.xray": "วาดทะลุโมเดล (เอ็กซ์เรย์)",
     "bbs.ui.models.anchor": "กระดูกจุดยึด",

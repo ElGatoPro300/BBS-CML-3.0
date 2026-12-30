@@ -5008,6 +5008,7 @@
     "bbs.ui.model_debug.shape": "Shape (click to cycle)",
     "bbs.ui.model_debug.target": "Target",
     "bbs.ui.model_debug.tip": "Tip",
+    "bbs.ui.model_debug.unselected": "Opacity of unselected IK chains",
     "bbs.ui.model_debug.wind": "Wind",
     "bbs.ui.model_debug.xray": "Draw through the model",
     "bbs.ui.models.anchor": "Anchor bone",

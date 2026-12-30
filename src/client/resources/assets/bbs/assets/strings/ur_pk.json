@@ -5008,6 +5008,7 @@
     "bbs.ui.model_debug.shape": "مارکر کی شکل",
     "bbs.ui.model_debug.target": "ہدف",
     "bbs.ui.model_debug.tip": "نوک",
+    "bbs.ui.model_debug.unselected": "غیر منتخب IK زنجیروں کی غیر شفافیت",
     "bbs.ui.model_debug.wind": "ہوا کا ویکٹر",
     "bbs.ui.model_debug.xray": "ماڈل کے آر پار ڈرا کریں (ایکس رے)",
     "bbs.ui.models.anchor": "لنگر کی ہڈی",

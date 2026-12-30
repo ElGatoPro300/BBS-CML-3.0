@@ -5008,6 +5008,7 @@
     "bbs.ui.model_debug.shape": "Forma do marcador",
     "bbs.ui.model_debug.target": "Alvo",
     "bbs.ui.model_debug.tip": "Ponta",
+    "bbs.ui.model_debug.unselected": "Opacidade das cadeias IK não selecionadas",
     "bbs.ui.model_debug.wind": "Vetor de vento",
     "bbs.ui.model_debug.xray": "Desenhar através do modelo (Raio-X)",
     "bbs.ui.models.anchor": "Osso de ancoragem",

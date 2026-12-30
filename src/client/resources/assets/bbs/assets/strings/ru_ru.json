@@ -5008,6 +5008,7 @@
     "bbs.ui.model_debug.shape": "Форма маркера",
     "bbs.ui.model_debug.target": "Цель",
     "bbs.ui.model_debug.tip": "Кончик",
+    "bbs.ui.model_debug.unselected": "Непрозрачность невыбранных цепочек IK",
     "bbs.ui.model_debug.wind": "Векторы ветра",
     "bbs.ui.model_debug.xray": "Рентген (видно сквозь геометрию)",
     "bbs.ui.models.anchor": "Опорная кость",

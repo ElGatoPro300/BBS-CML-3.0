@@ -5008,6 +5008,7 @@
     "bbs.ui.model_debug.shape": "Markierungsform",
     "bbs.ui.model_debug.target": "Ziel",
     "bbs.ui.model_debug.tip": "Spitze",
+    "bbs.ui.model_debug.unselected": "Deckkraft nicht ausgewählter IK-Ketten",
     "bbs.ui.model_debug.wind": "Wind-Vektor",
     "bbs.ui.model_debug.xray": "Durch Modell zeichnen (Röntgen)",
     "bbs.ui.models.anchor": "Ankerknochen",

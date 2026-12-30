@@ -5008,6 +5008,7 @@
     "bbs.ui.model_debug.shape": "צורה (לחץ למחזור)",
     "bbs.ui.model_debug.target": "יעד",
     "bbs.ui.model_debug.tip": "טיפ",
+    "bbs.ui.model_debug.unselected": "אטימות שרשראות IK שלא נבחרו",
     "bbs.ui.model_debug.wind": "רוח",
     "bbs.ui.model_debug.xray": "צייר דרך הדגם",
     "bbs.ui.models.anchor": "עצם עיגון",

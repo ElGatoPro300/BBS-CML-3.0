@@ -51,8 +51,6 @@ public final class ModelIKDebug
     /** The biggest radius of a dot and the length of a dash, in average bones of the model. */
     private static final float LIMIT = 0.2F;
     private static final float DASH = 0.1F;
-    /** How much is left of the chains that are not the one of the bone being edited. */
-    private static final float FADE = 0.4F;
 
     private ModelIKDebug()
     {
@@ -75,7 +73,7 @@ public final class ModelIKDebug
                 drawChain(scene, model, chain, config, getColor(form.bones.getBone(chain.tip()).ikTargetColor, config.target));
             }
 
-            scene.controls.forEach((bone, control) -> (control.faded ? scene.marks.faded(FADE) : scene.marks).mark(control.element, control.color, scene.position(bone)));
+            scene.controls.forEach((bone, control) -> (control.faded ? scene.getFaded() : scene.marks).mark(control.element, control.color, scene.position(bone)));
         });
     }
 
@@ -313,9 +311,14 @@ public final class ModelIKDebug
             controls.put(bone, new Control(shown.element, shown.color, faded));
         }
 
+        private ScreenMarks getFaded()
+        {
+            return this.marks.faded(BBSSettings.ikDebug.unselected.get());
+        }
+
         private ScreenMarks getMarks(ModelIKCache.CompiledChain chain)
         {
-            return this.edited.contains(chain) ? this.marks : this.marks.faded(FADE);
+            return this.edited.contains(chain) ? this.marks : this.getFaded();
         }
 
         private Vector3f position(String bone)

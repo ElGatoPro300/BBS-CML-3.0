@@ -5008,6 +5008,7 @@
     "bbs.ui.model_debug.shape": "Forme du marqueur",
     "bbs.ui.model_debug.target": "Cible",
     "bbs.ui.model_debug.tip": "Pointe",
+    "bbs.ui.model_debug.unselected": "Opacité des chaînes IK non sélectionnées",
     "bbs.ui.model_debug.wind": "Vecteur de vent",
     "bbs.ui.model_debug.xray": "Afficher à travers le modèle (Rayons X)",
     "bbs.ui.models.anchor": "Os d’ancrage",

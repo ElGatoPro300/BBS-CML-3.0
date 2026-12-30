@@ -5008,6 +5008,7 @@
     "bbs.ui.model_debug.shape": "İşaretçi Şekli",
     "bbs.ui.model_debug.target": "Hedef",
     "bbs.ui.model_debug.tip": "Uç",
+    "bbs.ui.model_debug.unselected": "Seçili olmayan IK zincirlerinin opaklığı",
     "bbs.ui.model_debug.wind": "Rüzgar Vektörü",
     "bbs.ui.model_debug.xray": "Modelin İçinden Çiz (Röntgen)",
     "bbs.ui.models.anchor": "Bağlantı kemiği",

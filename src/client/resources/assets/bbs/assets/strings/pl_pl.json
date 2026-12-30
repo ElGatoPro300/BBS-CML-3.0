@@ -5008,6 +5008,7 @@
     "bbs.ui.model_debug.shape": "Kształt znacznika",
     "bbs.ui.model_debug.target": "Cel",
     "bbs.ui.model_debug.tip": "Końcówka",
+    "bbs.ui.model_debug.unselected": "Krycie niezaznaczonych łańcuchów IK",
     "bbs.ui.model_debug.wind": "Wektor wiatru",
     "bbs.ui.model_debug.xray": "Rysuj przez model (RTG)",
     "bbs.ui.models.anchor": "Kość kotwicząca",

@@ -5008,6 +5008,7 @@
     "bbs.ui.model_debug.shape": "Hình dạng đánh dấu",
     "bbs.ui.model_debug.target": "Mục tiêu",
     "bbs.ui.model_debug.tip": "Đầu mút",
+    "bbs.ui.model_debug.unselected": "Độ mờ đục của chuỗi IK không được chọn",
     "bbs.ui.model_debug.wind": "Vectơ gió",
     "bbs.ui.model_debug.xray": "Vẽ xuyên qua mô hình (X-Ray)",
     "bbs.ui.models.anchor": "Xương neo",

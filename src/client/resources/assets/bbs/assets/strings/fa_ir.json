@@ -5008,6 +5008,7 @@
     "bbs.ui.model_debug.shape": "شکل (برای چرخه کلیک کنید)",
     "bbs.ui.model_debug.target": "هدف",
     "bbs.ui.model_debug.tip": "نکته",
+    "bbs.ui.model_debug.unselected": "کدورت زنجیره‌های IK انتخاب‌نشده",
     "bbs.ui.model_debug.wind": "باد",
     "bbs.ui.model_debug.xray": "از طریق مدل بکشید",
     "bbs.ui.models.anchor": "استخوان اتصال",
