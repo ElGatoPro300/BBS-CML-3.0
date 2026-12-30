@@ -23,6 +23,10 @@ Known limits: translucent strokes of letters that touch each other are darker wh
 
 `TextStyleLibrary` keeps them by name in `text_styles.json` of the settings of the library. A text has the name of its style (`TextStyleLink`) and a copy of its values, so it needs no library to be drawn and other players see it as it was saved. `update` writes the copy again when the style changed; `publish`, called only by the editor of the text, puts what the user changed into the style. The keyframes of a text win over its style: a label through its runtime values, a subtitle through any track with more than one keyframe. The size is not part of a style.
 
+## Subtitle files
+
+`mchorse.bbs_mod.text.subtitle` reads and writes SRT and WebVTT. Tags become looks of the letters (`TextSpans`) and are written back from them. `SubtitleClips` turns each subtitle of a file into a clip, all on a free layer over the rest and with the look of the picked subtitle, and lists the clips for `UISubtitlesOverlayPanel`, where texts and times are edited together.
+
 ## Rules
 
 - A text whose style is plain goes through `PlainTextArt` (label) or the old path (subtitle): existing films must not change.
