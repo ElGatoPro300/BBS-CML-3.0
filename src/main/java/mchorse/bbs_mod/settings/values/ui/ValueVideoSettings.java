@@ -9,9 +9,12 @@ import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 
 public class ValueVideoSettings extends ValueGroup
 {
-    public static final String DEFAULT_FFMPEG_ARGUMENTS = "-f rawvideo -pix_fmt bgr24 -s %WIDTH%x%HEIGHT% -r %FPS% -i - -vf %FILTERS% -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p %NAME%.mp4";
-    public static final String DEFAULT_AUDIO_FFMPEG_ARGUMENTS = "-f rawvideo -pix_fmt bgr24 -s %WIDTH%x%HEIGHT% -r %FPS% -i - -i %AUDIO_TRACK% -vf %FILTERS% -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -c:a aac -b:a 128k -shortest %NAME%.mp4";
+    public static final String DEFAULT_FFMPEG_ARGUMENTS = "-f rawvideo -pix_fmt bgr24 -s %WIDTH%x%HEIGHT% -r %FPS% -i - -vf %FILTERS%,scale=out_color_matrix=bt709:out_range=tv:flags=bicubic+accurate_rnd+full_chroma_int,format=yuv420p -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv %NAME%.mp4";
+    public static final String DEFAULT_AUDIO_FFMPEG_ARGUMENTS = "-f rawvideo -pix_fmt bgr24 -s %WIDTH%x%HEIGHT% -r %FPS% -i - -i %AUDIO_TRACK% -vf %FILTERS%,scale=out_color_matrix=bt709:out_range=tv:flags=bicubic+accurate_rnd+full_chroma_int,format=yuv420p -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a aac -b:a 128k -shortest %NAME%.mp4";
 
+    /** Players read HD videos as BT.709; without this the encoder uses BT.601 and the colors shift. */
+    private static final String COLOR_FILTER = ",scale=out_color_matrix=bt709:out_range=tv:flags=bicubic+accurate_rnd+full_chroma_int,format=yuv420p";
+    private static final String COLOR_TAGS = " -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv";
     private static final String ENCODING = "-preset veryfast -crf 18";
     /** What the defaults had before: it made the files twice as big. */
     private static final String OLD_ENCODING = "-preset ultrafast -tune zerolatency -qp 18";
@@ -61,7 +64,9 @@ public class ValueVideoSettings extends ValueGroup
     /** The settings file keeps the defaults too, so the old ones are replaced; arguments that the user changed stay. */
     private void updateOldDefault(ValueString value, String defaultValue)
     {
-        if (value.get().equals(defaultValue.replace(ENCODING, OLD_ENCODING)))
+        String withoutColor = defaultValue.replace(COLOR_FILTER, "").replace(COLOR_TAGS, "");
+
+        if (value.get().equals(withoutColor) || value.get().equals(withoutColor.replace(ENCODING, OLD_ENCODING)))
         {
             value.setDirect(defaultValue);
         }
