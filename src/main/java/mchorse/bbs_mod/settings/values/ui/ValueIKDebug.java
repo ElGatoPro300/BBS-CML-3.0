@@ -15,7 +15,7 @@ public class ValueIKDebug extends ValueModelDebug
     public final ValueDebugElement controller = this.element("controller", 0xffd84d, 6.5F, ValueDebugElement.SHAPE_CUBE);
 
     /** How much is left of the opacity in the chains that are not the one of the bone being edited. */
-    public final ValueFloat unselected = new ValueFloat("unselected", 0.7F, 0F, 1F);
+    public final ValueFloat unselected = new ValueFloat("unselected", 0.5F, 0F, 1F);
 
     public ValueIKDebug(String id)
     {

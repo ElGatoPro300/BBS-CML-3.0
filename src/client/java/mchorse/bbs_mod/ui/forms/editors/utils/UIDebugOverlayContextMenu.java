@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.forms.editors.utils;
 
 import mchorse.bbs_mod.l10n.L10n;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.ui.ValueDebugElement;
 import mchorse.bbs_mod.settings.values.ui.ValueIKDebug;
 import mchorse.bbs_mod.settings.values.ui.ValueModelDebug;
@@ -11,6 +12,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.context.UIContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -33,6 +35,7 @@ public class UIDebugOverlayContextMenu extends UIContextMenu
 
     private ValueModelDebug config;
     private UIElement column;
+    private final List<UIText> titles = new ArrayList<>();
 
     public UIDebugOverlayContextMenu(ValueModelDebug config)
     {
@@ -66,11 +69,11 @@ public class UIDebugOverlayContextMenu extends UIContextMenu
 
         for (ValueDebugElement element : config.getElements())
         {
-            rows.add(UI.label(L10n.lang("bbs.ui.model_debug." + element.getId())));
+            rows.add(this.title(L10n.lang("bbs.ui.model_debug." + element.getId())));
             rows.add(this.row(element));
         }
 
-        rows.add(UI.label(UIKeys.MODEL_DEBUG_OPACITY));
+        rows.add(this.title(UIKeys.MODEL_DEBUG_OPACITY));
         rows.add(this.opacity);
 
         if (config instanceof ValueIKDebug ik)
@@ -78,7 +81,7 @@ public class UIDebugOverlayContextMenu extends UIContextMenu
             this.unselected = new UITrackpad((v) -> ik.unselected.set(v.floatValue()));
             this.unselected.limit(ik.unselected).setValue(ik.unselected.get());
 
-            rows.add(UI.label(UIKeys.MODEL_DEBUG_UNSELECTED));
+            rows.add(this.title(UIKeys.MODEL_DEBUG_UNSELECTED));
             rows.add(this.unselected);
         }
 
@@ -87,6 +90,20 @@ public class UIDebugOverlayContextMenu extends UIContextMenu
 
         this.add(this.column);
         this.column.resize();
+
+        /* The menu takes its height when it opens, before the texts are drawn: their lines are counted now that they have a width */
+        this.titles.forEach(UIText::measure);
+        this.column.resize();
+    }
+
+    /** A text that goes on in another line when it does not fit, as it does in some languages. */
+    private UIText title(IKey text)
+    {
+        UIText title = new UIText(text);
+
+        this.titles.add(title);
+
+        return title;
     }
 
     private UIElement row(ValueDebugElement element)
