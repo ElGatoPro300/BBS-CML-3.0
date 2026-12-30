@@ -1698,7 +1698,13 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODEL_IK_CURVE_FIT = L10n.lang("bbs.ui.forms.editors.model.ik.curve.fit");
     public static final IKey FORMS_EDITORS_MODEL_IK_CURVE_FIT_TOOLTIP = L10n.lang("bbs.ui.forms.editors.model.ik.curve.fit_tooltip");
     public static final IKey FORMS_EDITORS_MODEL_IK_CURVE_FALLBACK = L10n.lang("bbs.ui.forms.editors.model.ik.curve.fallback");
+    public static final IKey FORMS_EDITORS_MODEL_IK_CONTROLS = L10n.lang("bbs.ui.forms.editors.model.ik.controls");
+    public static final IKey FORMS_EDITORS_MODEL_IK_CONTROLS_TOOLTIP = L10n.lang("bbs.ui.forms.editors.model.ik.controls.tooltip");
+    public static final IKey FORMS_EDITORS_MODEL_IK_SNAP = L10n.lang("bbs.ui.forms.editors.model.ik.snap");
+    public static final IKey FORMS_EDITORS_MODEL_IK_SNAP_TOOLTIP = L10n.lang("bbs.ui.forms.editors.model.ik.snap.tooltip");
     public static final IKey FORMS_EDITORS_MODEL_IK_DRIVERS = L10n.lang("bbs.ui.forms.editors.model.ik.drivers");
+    public static final IKey FORMS_EDITORS_MODEL_IK_DRIVERS_SHARED = L10n.lang("bbs.ui.forms.editors.model.ik.drivers.shared");
+    public static final IKey FORMS_EDITORS_MODEL_IK_DRIVERS_SHARED_TOOLTIP = L10n.lang("bbs.ui.forms.editors.model.ik.drivers.shared.tooltip");
     public static final IKey FORMS_EDITORS_MODEL_IK_DRIVERS_CONTROL = L10n.lang("bbs.ui.forms.editors.model.ik.drivers.control");
     public static final IKey FORMS_EDITORS_MODEL_IK_DRIVERS_MISSING = L10n.lang("bbs.ui.forms.editors.model.ik.drivers.missing");
     public static final IKey FORMS_EDITORS_MODEL_IK_DRIVERS_FROM = L10n.lang("bbs.ui.forms.editors.model.ik.drivers.from");
@@ -2688,6 +2694,11 @@ public class UIKeys
     public static final IKey MODEL_BLOCKS_TRANSFORM_THIRD_PERSON = L10n.lang("bbs.ui.model_blocks.transform.third_person");
     public static final IKey MODEL_DEBUG_CONFIGURE = L10n.lang("bbs.ui.model_debug.configure");
     public static final IKey MODEL_DEBUG_DASHED = L10n.lang("bbs.ui.model_debug.dashed");
+    public static final IKey MODEL_DEBUG_SIDES = L10n.lang("bbs.ui.model_debug.sides");
+    public static final IKey MODEL_DEBUG_SIDES_TOOLTIP = L10n.lang("bbs.ui.model_debug.sides.tooltip");
+    public static final IKey MODEL_DEBUG_SIDES_LEFT = L10n.lang("bbs.ui.model_debug.sides.left");
+    public static final IKey MODEL_DEBUG_SIDES_RIGHT = L10n.lang("bbs.ui.model_debug.sides.right");
+    public static final IKey MODEL_DEBUG_SIDES_CENTER = L10n.lang("bbs.ui.model_debug.sides.center");
     public static final IKey MODEL_DEBUG_ENABLED = L10n.lang("bbs.ui.model_debug.enabled");
     public static final IKey MODEL_DEBUG_OPACITY = L10n.lang("bbs.ui.model_debug.opacity");
     public static final IKey MODEL_DEBUG_SHAPE = L10n.lang("bbs.ui.model_debug.shape");
