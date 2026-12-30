@@ -79,7 +79,7 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
 
         UIGizmoHotkeys hotkeys = new UIGizmoHotkeys(this);
 
-        hotkeys.relative(this).x(20).y(1F, -30).w(1F, -20).h(20);
+        hotkeys.full(this);
         this.add(hotkeys);
     }
 

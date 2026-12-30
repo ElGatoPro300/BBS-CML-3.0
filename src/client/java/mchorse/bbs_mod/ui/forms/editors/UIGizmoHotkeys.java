@@ -5,7 +5,6 @@ import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
-import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformGestureHud;
 
 /**
  * Keeps the hotkeys of what the gizmo moves while the panel with its fields is closed.
@@ -63,7 +62,6 @@ public class UIGizmoHotkeys extends UIElement
         if (transform != null)
         {
             transform.keys().add(context, false);
-            TransformGestureHud.render(context, transform.getGesture(), this.area);
         }
     }
 }

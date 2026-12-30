@@ -215,6 +215,20 @@ public class GizmoInteraction
         {
             gesture.pumpIfHidden(context);
         }
+
+        this.placeMessage(context);
+    }
+
+    /** Puts the message of what is being moved in this viewport. */
+    public void placeMessage(UIContext context)
+    {
+        TransformGesture gesture = Gizmo.INSTANCE.getTrackedGesture();
+        Area area = this.viewport.getFreeArea();
+
+        if (gesture != null && area != null)
+        {
+            gesture.showIn(context, area);
+        }
     }
 
     public void renderGizmo(UIContext context)

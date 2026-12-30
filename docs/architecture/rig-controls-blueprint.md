@@ -182,3 +182,11 @@ Checked without the game: the sole and the hand reach a target 2 and 4 px out of
 Checked without the game in an emoticon with its legs and arms bent: the gizmo was up to 7.7 px away from the bone. What a drag measures is exact in the bones the IK carries, and stays usable in the ones it holds.
 
 - [ ] In game: the gizmo on a knee, a foot and a hand with IK, in the form editor, its states and a film; dragging the hand and what hangs from it; a replay anchored to a hand with IK.
+
+## The message of what is being moved (2026-12-30)
+
+- "Translate / X / Parent" was drawn over the fields of the transform, where it covered them and was cut with the panel. It is drawn now by the layer that every edit puts over the window (`TransformGesture`), so it is the same in all the editors, also for what has no fields: the replay and the camera.
+- It goes at the top of the view, centered, as in BBS 2. Each viewport tells its place (`GizmoViewport.getFreeArea`, `TransformGesture.showIn`); with none, or in another window, it is the one of the window.
+- Its cards are more solid. While something is moved, the name of the bone under the cursor is not drawn, as the values go there.
+
+- [ ] In game: the message with the gizmo and with G, S and R, in the form editor and its states, a film (also a second view, a replay and the camera), a model block and the model editor; with numbers typed in; and with the fields in another window.

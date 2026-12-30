@@ -595,6 +595,9 @@ public class FilmPickingController implements GizmoViewport
 
     private void renderPickingPreviewBody(UIContext context, Area area)
     {
+        /* Also with the gizmo hidden, as the keys move things too */
+        this.gizmo.placeMessage(context);
+
         if (!this.updatePickingStencil(context, area))
         {
             return;
@@ -636,7 +639,7 @@ public class FilmPickingController implements GizmoViewport
         {
             this.stencil.renderPreview(context, area, index, highlightColor);
             PovHandEditScene.Target picked = this.handTargets.get(index);
-            if (picked != null)
+            if (picked != null && !Gizmo.INSTANCE.isMoving())
             {
                 context.batcher.textCard(picked.label(), context.mouseX + 12, context.mouseY + 8);
             }
@@ -677,7 +680,7 @@ public class FilmPickingController implements GizmoViewport
                 context.batcher.textCard(label, context.mouseX + 12, context.mouseY + 8);
             }
         }
-        else if (pair != null && pair.a != null)
+        else if (pair != null && pair.a != null && !Gizmo.INSTANCE.isMoving())
         {
             String label = pair.a.getFormIdOrName();
 

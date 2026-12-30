@@ -14,7 +14,6 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIChoiceButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragEndEvent;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformGesture;
-import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformGestureHud;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformOp;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.utils.Gizmo;
@@ -748,8 +747,6 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
         this.gesture.pump(context);
 
         super.render(context);
-
-        TransformGestureHud.render(context, this.gesture, this.area);
     }
 
     private void syncSecondaryVisibility()

@@ -35,6 +35,12 @@ public interface GizmoViewport
 
     Area getGizmoArea();
 
+    /** The part of the view that nothing covers, where the message of what is being moved goes. */
+    default Area getFreeArea()
+    {
+        return this.getGizmoArea();
+    }
+
     /**
      * Build the editable transform + drag and start Gizmo on the given stencil index.
      */

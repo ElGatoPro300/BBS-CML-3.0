@@ -341,6 +341,12 @@ public class Gizmo
         this.currentGesture = gesture;
     }
 
+    /** Whether something is being moved, with the gizmo or with the keys. */
+    public boolean isMoving()
+    {
+        return this.currentGesture != null && this.currentGesture.isEditing();
+    }
+
     public TransformGesture getTrackedGesture()
     {
         return this.currentGesture;

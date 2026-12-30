@@ -21,7 +21,6 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.forms.editors.UIFormEditor;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
-import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformGesture;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Gizmo;
@@ -278,6 +277,12 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
     }
 
     @Override
+    public Area getFreeArea()
+    {
+        return this.formEditor.sidebars.getPreviewArea();
+    }
+
+    @Override
     public boolean startGizmo(UIContext context, int stencilIndex)
     {
         return this.formEditor.startGizmo(context, stencilIndex);
@@ -454,10 +459,8 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
     {
         super.update();
 
-        TransformGesture gesture = Gizmo.INSTANCE.getTrackedGesture();
-
         /* Live model blocks already update this same form through ModelProperties. */
-        if (this.target == null && this.update && this.form != null && (gesture == null || !gesture.isEditing()))
+        if (this.target == null && this.update && this.form != null && !Gizmo.INSTANCE.isMoving())
         {
             this.form.update(this.entity);
         }
@@ -492,7 +495,8 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
 
         this.stencil.renderPreview(context, this.area);
 
-        if (pair != null && pair.a != null)
+        /* The values of what is being moved are there then */
+        if (pair != null && pair.a != null && !Gizmo.INSTANCE.isMoving())
         {
             String label = pair.a.getFormIdOrName();
 
