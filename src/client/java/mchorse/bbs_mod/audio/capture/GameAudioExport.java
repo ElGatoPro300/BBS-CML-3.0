@@ -15,14 +15,16 @@ import java.util.concurrent.TimeUnit;
 public final class GameAudioExport
 {
     private final File directory;
+    private final File logs;
     private final File filmAudio;
     private final Path gameAudio;
     private Path video;
     private Path output;
 
-    public GameAudioExport(File directory, File filmAudio) throws IOException
+    public GameAudioExport(File directory, File logs, File filmAudio) throws IOException
     {
         this.directory = directory;
+        this.logs = logs;
         this.filmAudio = filmAudio;
         this.gameAudio = Files.createTempFile(directory.toPath(), "game-audio-", ".wav");
     }
@@ -65,7 +67,7 @@ public final class GameAudioExport
         String name = this.output.toString().toLowerCase(Locale.ROOT);
         String codec = name.endsWith(".webm") ? "libopus" : name.endsWith(".avi") ? "pcm_s16le" : "aac";
         arguments.addAll(List.of("-c:v", "copy", "-c:a", codec, "-shortest", this.output.toString()));
-        Path log = this.gameAudio.resolveSibling(this.gameAudio.getFileName() + ".log");
+        Path log = this.logs.toPath().resolve(this.gameAudio.getFileName() + ".log");
         Process process = new ProcessBuilder(arguments).directory(this.directory).redirectErrorStream(true).redirectOutput(log.toFile()).start();
 
         try

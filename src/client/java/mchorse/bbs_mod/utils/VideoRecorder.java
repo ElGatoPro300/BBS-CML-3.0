@@ -25,7 +25,6 @@ import java.lang.reflect.Field;
 import java.nio.ByteBuffer;
 import java.nio.channels.Channels;
 import java.nio.channels.WritableByteChannel;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -144,11 +143,14 @@ public class VideoRecorder implements AutoCloseable
 
             movies.mkdirs();
 
-            Path path = movies.getAbsoluteFile().toPath();
+            boolean keepLog = BBSSettings.videoEncoderLog.get();
+            File logs = keepLog ? new File(movies, "logs") : BBSMod.getRuntimePath("video.log").getAbsoluteFile().getParentFile();
+
+            logs.mkdirs();
 
             if (BBSSettings.videoSettings.gameAudio.get())
             {
-                this.gameExport = new GameAudioExport(movies, audioFile);
+                this.gameExport = new GameAudioExport(movies, logs, audioFile);
             }
 
             String params = audioFile == null || this.gameExport != null
@@ -206,16 +208,10 @@ public class VideoRecorder implements AutoCloseable
             GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, 0);
 
             ProcessBuilder builder = new ProcessBuilder(args);
-            File log = path.resolve(output.name.concat(".log")).toFile();
 
-            if (!BBSSettings.videoEncoderLog.get())
-            {
-                log = BBSMod.getRuntimePath("video.log");
-            }
-
-            builder.directory(path.toAbsolutePath().toFile());
+            builder.directory(movies.getAbsoluteFile());
             builder.redirectErrorStream(true);
-            builder.redirectOutput(log);
+            builder.redirectOutput(new File(logs, keepLog ? output.name.concat(".log") : "video.log"));
 
             this.process = builder.start();
 
