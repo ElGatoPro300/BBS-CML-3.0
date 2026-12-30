@@ -30,10 +30,39 @@ public final class StyledText
 
         for (TextChar letter : letters)
         {
-            out.add(withScript(withCase(letter, style.get(TextStyleFields.CASE)), style.get(TextStyleFields.SCRIPT)));
+            TextSpan span = style.getSpans().at(letter.index());
+            TextStyle own = span == null ? style : span.style();
+            TextChar styled = span == null ? letter : letter.withStyle(withSpan(letter.style(), span));
+
+            out.add(withScript(withCase(styled, own.has(TextStyleFields.CASE) ? own.get(TextStyleFields.CASE) : style.get(TextStyleFields.CASE)),
+                own.has(TextStyleFields.SCRIPT) ? own.get(TextStyleFields.SCRIPT) : style.get(TextStyleFields.SCRIPT)));
         }
 
         return out;
+    }
+
+    /** What the letters were given is over the style of the text and over its formatting codes. */
+    private static TextCharStyle withSpan(TextCharStyle letter, TextSpan span)
+    {
+        TextStyle style = span.style();
+        TextCharStyle out = span.font() == null ? letter : letter.withFont(span.font());
+
+        if (style.has(TextStyleFields.LETTER_COLOR))
+        {
+            out = out.withColor(style.get(TextStyleFields.LETTER_COLOR).getRGBColor() & 0xFFFFFF);
+        }
+
+        return out.withLook(
+            style.has(TextStyleFields.BOLD) ? style.get(TextStyleFields.BOLD) : out.bold(),
+            style.has(TextStyleFields.ITALIC) ? style.get(TextStyleFields.ITALIC) : out.italic(),
+            style.has(TextStyleFields.UNDERLINE) ? style.get(TextStyleFields.UNDERLINE) : out.underline(),
+            style.has(TextStyleFields.STRIKETHROUGH) ? style.get(TextStyleFields.STRIKETHROUGH) : out.strikethrough(),
+            out.obfuscated()
+        ).withMetrics(
+            out.size() * style.get(TextStyleFields.LETTER_SIZE),
+            style.has(TextStyleFields.TRACKING) ? style.get(TextStyleFields.TRACKING) : out.tracking(),
+            style.has(TextStyleFields.BASELINE) ? style.get(TextStyleFields.BASELINE) : out.baseline()
+        );
     }
 
     public static TextLayout layout(List<TextChar> letters, TextStyle style, float maxWidth, float leading, float align, ITextMetrics metrics)

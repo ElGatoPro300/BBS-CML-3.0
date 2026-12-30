@@ -49,6 +49,12 @@ public final class TextStyleFields
     public static final TextStyleField<Float> SIZE = TextStyleField.number("font_size", TYPOGRAPHY, 1F, 0.1F, 50F);
     public static final TextStyleField<Float> LEADING = TextStyleField.number("font_leading", TYPOGRAPHY, 12F, 1F, 200F);
 
+    /* What only some letters of a text have */
+    public static final TextStyleField<Color> LETTER_COLOR = TextStyleField.color("letter_color", FILL, 0xFFFFFFFF);
+    public static final TextStyleField<Float> LETTER_SIZE = TextStyleField.number("letter_size", TYPOGRAPHY, 1F, 0.1F, 20F);
+
+    /** What can be given to some letters of a text. */
+    public static final List<TextStyleField<?>> LETTER = List.of(LETTER_COLOR, LETTER_SIZE, BOLD, ITALIC, UNDERLINE, STRIKETHROUGH, TRACKING, CASE, SCRIPT, BASELINE);
     public static final List<TextStyleField<?>> SUBTITLE = Collections.unmodifiableList(SHARED);
     public static final List<TextStyleField<?>> LABEL = label();
 

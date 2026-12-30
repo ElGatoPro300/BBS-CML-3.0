@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.ui.forms.editors.panels;
 
 import mchorse.bbs_mod.forms.forms.LabelForm;
+import mchorse.bbs_mod.text.style.TextSpans;
+import mchorse.bbs_mod.text.style.TextStyle;
 import mchorse.bbs_mod.text.style.TextStyleField;
 import mchorse.bbs_mod.text.style.TextStyleFields;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -14,6 +16,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextarea;
 import mchorse.bbs_mod.ui.framework.elements.input.text.utils.TextLine;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIFontOverlayPanel;
+import mchorse.bbs_mod.ui.text.UITextSpans;
 import mchorse.bbs_mod.ui.text.UITextStyle;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -22,6 +25,7 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
 {
     public UITextarea<TextLine> text;
     public UITextStyle style;
+    public UITextSpans spans;
     public UIButton font;
     public UIToggle billboard;
     public UIToggle nametag;
@@ -51,7 +55,47 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
     {
         super(editor);
 
-        this.text = new UITextarea<TextLine>((t) -> this.form.text.set(t)).background();
+        UITextSpans.Access access = new UITextSpans.Access()
+        {
+            @Override
+            public String getText()
+            {
+                return UILabelFormPanel.this.form.text.get();
+            }
+
+            @Override
+            public String getFont()
+            {
+                return UILabelFormPanel.this.form.font.get();
+            }
+
+            @Override
+            public TextStyle getStyle()
+            {
+                return UILabelFormPanel.this.form.style.sample();
+            }
+
+            @Override
+            public TextSpans getSpans()
+            {
+                return UILabelFormPanel.this.form.style.spans.get();
+            }
+
+            @Override
+            public void setSpans(TextSpans spans)
+            {
+                UILabelFormPanel.this.form.style.spans.set(spans);
+            }
+
+            @Override
+            public void setText(String text)
+            {
+                UILabelFormPanel.this.form.text.set(text);
+            }
+        };
+
+        this.text = new UITextarea<TextLine>((t) -> UITextSpans.writeText(access, t)).background();
+        this.spans = new UITextSpans(this.text, access);
         this.text.wrap().h(80);
         this.font = new UIButton(UIKeys.FONT_DEFAULT, (b) ->
         {
@@ -120,7 +164,7 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
             }
         });
 
-        this.options.add(this.labelSection);
+        this.options.add(this.labelSection, this.spans.marginTop(4));
 
         for (UISection section : this.style.getSections())
         {
@@ -160,6 +204,7 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
         this.background.setColor(form.background.get().getARGBColor());
         this.offset.setValue(form.offset.get());
         this.style.fill();
+        this.spans.fill();
     }
 
     @Override

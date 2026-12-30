@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.ui.text;
 
 import mchorse.bbs_mod.text.style.TextStyleField;
+import mchorse.bbs_mod.ui.framework.elements.IUIElement;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
@@ -38,6 +40,24 @@ public final class UITextStyle
             this.sections.computeIfAbsent(field.group, (group) -> new UISection(TextStyleTracks.group(group)));
             this.addControl(field);
         }
+    }
+
+    /** Takes the controls out of their sections. */
+    public List<UIElement> takeControls()
+    {
+        List<UIElement> controls = new ArrayList<>();
+
+        for (UISection section : this.sections.values())
+        {
+            for (IUIElement child : section.fields.getChildren())
+            {
+                controls.add((UIElement) child);
+            }
+
+            section.fields.removeAll();
+        }
+
+        return controls;
     }
 
     public Collection<UISection> getSections()

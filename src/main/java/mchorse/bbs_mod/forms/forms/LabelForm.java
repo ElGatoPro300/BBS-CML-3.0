@@ -59,6 +59,8 @@ public class LabelForm extends Form
         this.add(this.background);
         this.add(this.offset);
 
+        this.add(this.style.spans);
+
         for (BaseKeyframeFactoryValue<?> value : this.style.getValues())
         {
             this.add(value);

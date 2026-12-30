@@ -15,6 +15,10 @@ A label has its own outline and shadow since before: they are its first stroke a
 
 Known limits: translucent strokes of letters that touch each other are darker where they overlap, and the random letters of an obfuscated text have the strokes of the real ones.
 
+## Looks of some letters
+
+`TextSpans` are ranges of the written text (with its formatting codes) that have their own font or properties of `TextStyleFields.LETTER`, over the style of the text and over the codes. They have no track. `UITextSpans` edits the ones of the selection of a text area, and every write of the text goes through `UITextSpans.writeText`, which moves the ranges with `TextSpans.edit` so that they stay on their letters. Strokes, shadows and gradients are of the whole text.
+
 ## Rules
 
 - A text whose style is plain goes through `PlainTextArt` (label) or the old path (subtitle): existing films must not change.

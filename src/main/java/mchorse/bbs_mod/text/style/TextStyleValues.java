@@ -13,6 +13,9 @@ public final class TextStyleValues
 {
     private final Map<TextStyleField<?>, BaseKeyframeFactoryValue<?>> values = new LinkedHashMap<>();
 
+    /** The letters that look different. */
+    public final ValueTextSpans spans = new ValueTextSpans("text_spans");
+
     public TextStyleValues(List<TextStyleField<?>> fields)
     {
         for (TextStyleField<?> field : fields)
@@ -42,6 +45,7 @@ public final class TextStyleValues
         TextStyle style = new TextStyle();
 
         this.values.forEach((field, value) -> style.set(field, value.get()));
+        style.setSpans(this.spans.get());
 
         return style;
     }

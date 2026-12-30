@@ -10,6 +10,7 @@ import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 import mchorse.bbs_mod.text.style.TextStyle;
 import mchorse.bbs_mod.text.style.TextStyleField;
 import mchorse.bbs_mod.text.style.TextStyleFields;
+import mchorse.bbs_mod.text.style.ValueTextSpans;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -41,6 +42,8 @@ public final class SubtitleContent extends HudContent
 
     /** The style of the text, each property with the ID of its field. */
     public final Map<TextStyleField<?>, HudProperty<?>> style = new LinkedHashMap<>();
+    /** The letters that look different, at any moment of the clip. */
+    public final ValueTextSpans spans = new ValueTextSpans("spans");
     private final List<HudProperty<?>> properties;
 
     public SubtitleContent(String id)
@@ -62,6 +65,8 @@ public final class SubtitleContent extends HudContent
         {
             this.add(property);
         }
+
+        this.add(this.spans);
     }
 
     private static HudProperty<Double> number(String id, double value, double min, double max)
@@ -120,6 +125,7 @@ public final class SubtitleContent extends HudContent
         target.shadowOpaque = this.opaque.sample(tick, animated, clip, context);
         target.imageRight = this.imageRight.sample(tick, animated, clip, context);
         target.style = new TextStyle();
+        target.style.setSpans(this.spans.get());
         this.style.forEach((field, property) -> target.style.set(field, property.sample(tick, animated, clip, context)));
         target.imageScale = (float) bounded(this.imageScale.sample(tick, animated, clip, context), 0D, 100D);
     }

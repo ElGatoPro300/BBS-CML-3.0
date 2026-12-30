@@ -4,6 +4,8 @@ import mchorse.bbs_mod.camera.clips.hud.HudProperty;
 import mchorse.bbs_mod.camera.clips.misc.SubtitleClip;
 import mchorse.bbs_mod.client.hud.SubtitleTracks;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.text.style.TextSpans;
+import mchorse.bbs_mod.text.style.TextStyle;
 import mchorse.bbs_mod.text.style.TextStyleField;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
@@ -21,6 +23,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextarea;
 import mchorse.bbs_mod.ui.framework.elements.input.text.utils.TextLine;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIFontOverlayPanel;
+import mchorse.bbs_mod.ui.text.UITextSpans;
 import mchorse.bbs_mod.ui.text.UITextStyle;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -42,6 +45,7 @@ public final class UISubtitleClip extends UIClip<SubtitleClip>
     private Map<HudProperty<Boolean>, UIToggle> flags;
     private Map<String, UISection> groups;
     private UITextStyle style;
+    private UITextSpans spans;
 
     public UISubtitleClip(SubtitleClip clip, IUIClipsDelegate editor)
     {
@@ -64,7 +68,10 @@ public final class UISubtitleClip extends UIClip<SubtitleClip>
             HudPropertyBinding.animate(this.editor, this.clip.animateContent, button.getValue());
             this.fillData();
         });
-        this.text = new UITextarea<TextLine>(value -> HudPropertyBinding.write(this.editor, this.clip.content.text, value)).background();
+        UITextSpans.Access access = this.createSpanAccess();
+
+        this.text = new UITextarea<TextLine>(value -> UITextSpans.writeText(access, value)).background();
+        this.spans = new UITextSpans(this.text, access);
         this.text.h(80).tooltip(UIKeys.SUBTITLE.get("text"));
         this.font = new UIButton(UIKeys.FONT_DEFAULT, button ->
         {
@@ -112,6 +119,57 @@ public final class UISubtitleClip extends UIClip<SubtitleClip>
             UITexturePicker.open(this.getContext(), this.clip.image.get(), link -> this.editor.editMultiple(this.clip.image, value -> value.set(link)))));
     }
 
+    private UITextSpans.Access createSpanAccess()
+    {
+        return new UITextSpans.Access()
+        {
+            private <T> T sample(HudProperty<T> property)
+            {
+                return property.sample(UISubtitleClip.this.getTick(), UISubtitleClip.this.clip.animateContent.get());
+            }
+
+            @Override
+            public String getText()
+            {
+                return this.sample(UISubtitleClip.this.clip.content.text);
+            }
+
+            @Override
+            public String getFont()
+            {
+                return this.sample(UISubtitleClip.this.clip.content.font);
+            }
+
+            @Override
+            public TextStyle getStyle()
+            {
+                TextStyle style = new TextStyle();
+
+                UISubtitleClip.this.clip.content.style.forEach((field, property) -> style.set(field, this.sample(property)));
+
+                return style;
+            }
+
+            @Override
+            public TextSpans getSpans()
+            {
+                return UISubtitleClip.this.clip.content.spans.get();
+            }
+
+            @Override
+            public void setSpans(TextSpans spans)
+            {
+                UISubtitleClip.this.editor.editMultiple(UISubtitleClip.this.clip.content.spans, (value) -> value.set(spans));
+            }
+
+            @Override
+            public void setText(String text)
+            {
+                HudPropertyBinding.write(UISubtitleClip.this.editor, UISubtitleClip.this.clip.content.text, text);
+            }
+        };
+    }
+
     private float getTick()
     {
         return this.editor.getCursor() - this.clip.tick.get();
@@ -143,7 +201,7 @@ public final class UISubtitleClip extends UIClip<SubtitleClip>
     protected void registerPanels()
     {
         super.registerPanels();
-        this.panels.add(this.groups.get("text"));
+        this.panels.add(this.groups.get("text"), this.spans);
         this.style.getSections().forEach(this.panels::add);
         this.panels.add(this.layout.transform, this.layout.opacity, this.groups.get("background"),
             this.groups.get("shadow"), this.groups.get("image"),
@@ -169,6 +227,7 @@ public final class UISubtitleClip extends UIClip<SubtitleClip>
         this.colors.forEach((property, field) -> field.setColor(property.sample(tick, animated).getARGBColor()));
         this.flags.forEach((property, field) -> field.setValue(property.sample(tick, animated)));
         this.style.fill();
+        this.spans.fill();
         if (this.keyframes.view.getGraph().getSheets().isEmpty())
         {
             for (KeyframeChannel<Double> channel : this.clip.layout.channels())
