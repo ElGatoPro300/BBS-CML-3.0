@@ -122,3 +122,23 @@ For every model form, cubic or not. They only change the marks of the editors: n
 Checked without the game: the presets and the forms read back the same, a preset gives the same chains as before without its marks, and a preset with none clears them. The conversions of FS, BBS 2 and CML 2 pass.
 
 - [ ] In game: the colors and the square of the hip, their click in the form editor and in a film, the color pickers of the panel, and the list of bones.
+
+## Jumps of a limb with a pole (2026-12-30)
+
+With the presets of the IK, the arms and the legs of the emoticons jumped some times in each loop of the idle: 4 degrees from one frame to the next. It was the solver, not the controls: any chain of two bones and a pole had it, cubic ones too.
+
+- **Cause:** `breakExtension` used the formula for a straight limb (99.9% of its reach) and the iterations for the rest. The iterations start from the pose and end with the elbow up to 0.3 px out of the plane of the pole, so crossing that line moved it.
+- **Another one, in the same formula:** the side that sets the turn of the first bone about itself changed its sign when the bone was square to the way to the hand, and the arm turned around.
+- **Now:** `IKTreePrePose.solveLimb` solves two bones that turn freely, with a pole, always with the formula, with no iterations nor last turn to the pole after it. A tip that copies the turn of its target goes the old way.
+- **Changes in scenes that exist:** the elbow or the knee goes exactly to the pole, a few tenths of a pixel from where it was.
+
+Measured without the game, in steps of 0.25 ticks: the idle turns 0.06 degrees at most (4 before). An arm that folds from straight to the shoulder reaches the target within 0.0001 px (1.28 before), with 121 brusque steps of 120,000 (1,494 before): the pole in line with the arm, or the hand nearer to the shoulder than the two bones allow.
+
+- [ ] In game: the idle and some emotes with the presets, in an emoticon and in a cubic model.
+
+Left, all from before:
+
+- The turn of the first bone about itself comes from the pose of the animation (`poleMaterialUp`), and flips when the animation raises the arm toward the pole. Of the 85 stock animations without `emote_bongo_cat`, 984 brusque steps are left (5,458 before); with the side of the rest pose they would be 195, but the bone would not follow the twist of the animation any more.
+- `emote_bongo_cat` keeps its jumps in both cases (about 2,000). Not studied.
+- "Rotation follows target" is unstable in a limb almost straight. Off by default.
+- Chains of three bones or more still change of way at 99.9% of their reach.
