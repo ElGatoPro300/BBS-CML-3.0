@@ -160,7 +160,7 @@ final class ClientVideoExportController
 
         if (delayMs <= 0L)
         {
-            videoRecorder.startRecording(null, BBSRendering.getTexture().id, width, height);
+            videoRecorder.startRecording(this.playFilmAndRecordFilmId, null, BBSRendering.getTexture().id, width, height);
             BBSRendering.setCustomSize(videoRecorder.isRecording(), width, height);
 
             return false;
@@ -211,7 +211,7 @@ final class ClientVideoExportController
             this.resumePlayFilmAndRecordAfterDelay(films);
         }
 
-        videoRecorder.startRecording(null, BBSRendering.getTexture().id, width, height);
+        videoRecorder.startRecording(this.playFilmAndRecordFilmId, null, BBSRendering.getTexture().id, width, height);
         BBSRendering.setCustomSize(videoRecorder.isRecording(), width, height);
     }
 

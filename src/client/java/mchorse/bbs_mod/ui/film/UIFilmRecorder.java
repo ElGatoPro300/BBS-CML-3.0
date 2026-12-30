@@ -225,7 +225,7 @@ public class UIFilmRecorder extends UIElement
 
         try
         {
-            recorder.startRecording(this.pendingAudioFile, this.pendingTextureId, this.pendingWidth, this.pendingHeight);
+            recorder.startRecording(this.editor.getData().getId(), this.pendingAudioFile, this.pendingTextureId, this.pendingWidth, this.pendingHeight);
         }
         catch (Exception e)
         {

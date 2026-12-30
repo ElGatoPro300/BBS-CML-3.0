@@ -27,8 +27,9 @@ import java.nio.channels.Channels;
 import java.nio.channels.WritableByteChannel;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeUnit;
@@ -110,8 +111,10 @@ public class VideoRecorder implements AutoCloseable
 
     /**
      * Start recording the video using ffmpeg
+     *
+     * @param filmId film that gives its name to the video; null to name it by the date
      */
-    public void startRecording(File audioFile, int textureId, int width, int height)
+    public void startRecording(String filmId, File audioFile, int textureId, int width, int height)
     {
         if (this.recording || this.isFinalizing())
         {
@@ -138,7 +141,7 @@ public class VideoRecorder implements AutoCloseable
             movies.mkdirs();
 
             Path path = movies.getAbsoluteFile().toPath();
-            String movieName = StringUtils.createTimestampFilename();
+
             if (BBSSettings.videoSettings.gameAudio.get())
             {
                 this.gameExport = new GameAudioExport(movies, audioFile);
@@ -157,22 +160,26 @@ public class VideoRecorder implements AutoCloseable
                 filters.append(",tblend=all_mode=average,framestep=2");
             }
 
-            params = params.replace("%WIDTH%", String.valueOf(width));
-            params = params.replace("%HEIGHT%", String.valueOf(height));
-            params = params.replace("%FPS%", String.valueOf(frameRate));
-            params = params.replace("%NAME%", movieName);
-            params = params.replace("%FILTERS%", filters.toString());
+            Map<String, String> variables = new HashMap<>();
+
+            variables.put("%WIDTH%", String.valueOf(width));
+            variables.put("%HEIGHT%", String.valueOf(height));
+            variables.put("%FPS%", String.valueOf(frameRate));
+            variables.put("%FILTERS%", filters.toString());
 
             if (audioFile != null)
             {
-                params = params.replace("%AUDIO_TRACK%", "\"" + audioFile.getAbsolutePath() + "\"");
+                variables.put("%AUDIO_TRACK%", audioFile.getAbsolutePath());
             }
+
+            String filmName = VideoOutput.getFilmName(filmId);
+            VideoOutput output = VideoOutput.create(movies, filmName.isEmpty() ? StringUtils.createTimestampFilename() : filmName, params, variables);
 
             List<String> args = new ArrayList<>();
             String encoder = FFMpegUtils.getFFMPEG();
 
             args.add(encoder);
-            args.addAll(Arrays.asList(params.split(" ")));
+            args.addAll(output.arguments);
 
             if (this.gameExport != null)
             {
@@ -195,7 +202,7 @@ public class VideoRecorder implements AutoCloseable
             GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, 0);
 
             ProcessBuilder builder = new ProcessBuilder(args);
-            File log = path.resolve(movieName.concat(".log")).toFile();
+            File log = path.resolve(output.name.concat(".log")).toFile();
 
             if (!BBSSettings.videoEncoderLog.get())
             {
@@ -602,7 +609,7 @@ public class VideoRecorder implements AutoCloseable
         }
         else
         {
-            this.startRecording(null, textureId, textureWidth, textureHeight);
+            this.startRecording(null, null, textureId, textureWidth, textureHeight);
         }
 
         UIUtils.playClick();
