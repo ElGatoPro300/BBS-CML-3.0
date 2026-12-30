@@ -5,7 +5,7 @@
 
 A **deform** (a smear, a twist, a taper) moves the points that are drawn, in each frame. It is written once, without imports of the game, and works on every form: the maths sees faces and never asks what form they are of.
 
-An **edit** (a bevel, a subdivision, voxels) makes other faces before that. There is **no code for edits yet**: sections 18, 22 and 24 of the blueprint say what they need.
+An **edit** (a bevel, a subdivision, voxels) makes other faces before that. The only one there is rounds the edges: [how-to-rounded-edges.md](how-to-rounded-edges.md). Sections 18, 22 and 24 of the blueprint say what others need.
 
 ## The way of a draw
 

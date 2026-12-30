@@ -23,7 +23,7 @@ import java.util.function.Supplier;
  * Pixelate/Retro (with Bayer dither & quantization), Digital Glitch,
  * Anime Speedlines, CRT Monitor, and Comic Halftone.
  */
-public class StylizedShader
+final class StylizedShader
 {
     private boolean initialized;
     private boolean failed;
@@ -46,6 +46,13 @@ public class StylizedShader
     private int uHalftone;
     private int uHalftoneDepth;
     private int uHalftoneComic;
+    private int uProjection;
+    private final SceneProjection scene;
+
+    StylizedShader(SceneProjection scene)
+    {
+        this.scene = scene;
+    }
 
     private void init()
     {
@@ -67,6 +74,7 @@ public class StylizedShader
         this.uSampler = GL20.glGetUniformLocation(this.program, "u_sampler");
         this.uDepthSampler = GL20.glGetUniformLocation(this.program, "u_depthSampler");
         this.uHasDepth = GL20.glGetUniformLocation(this.program, "u_hasDepth");
+        this.uProjection = GL20.glGetUniformLocation(this.program, "u_projection");
         this.uTexelSize = GL20.glGetUniformLocation(this.program, "u_texelSize");
         this.uAspect = GL20.glGetUniformLocation(this.program, "u_aspect");
         this.uTime = GL20.glGetUniformLocation(this.program, "u_time");
@@ -130,6 +138,7 @@ public class StylizedShader
         RenderSystem.activeTexture(GL13.GL_TEXTURE0);
 
         GL20.glUniform1f(this.uHasDepth, sceneDepthTexId > 0 ? 1F : 0F);
+        this.scene.uploadDepth(this.uProjection);
         GL20.glUniform2f(this.uTexelSize, 1F / fbW, 1F / fbH);
         GL20.glUniform1f(this.uAspect, (float) fbW / (float) fbH);
         GL20.glUniform1f(this.uTime, values.getOrDefault("effects.time", 0D).floatValue());
@@ -137,7 +146,7 @@ public class StylizedShader
 
         GL20.glUniform4f(this.uPixelate,
             pixelateStr,
-            values.getOrDefault(EffectsClip.PIXELATE_SIZE, 6D).floatValue(),
+            values.getOrDefault(EffectsClip.PIXELATE_SIZE, 6D).floatValue() * PictureScale.get(values, "pixelate", fbH),
             values.getOrDefault(EffectsClip.PIXELATE_COLORS, 0D).floatValue(),
             values.getOrDefault(EffectsClip.PIXELATE_DITHER, 0D).floatValue());
 
@@ -153,10 +162,11 @@ public class StylizedShader
             values.getOrDefault(EffectsClip.SPEEDLINES_SPEED, 10D).floatValue());
         PostProcessShaderHelper.uploadColorUniform(this.uSpeedlinesColor, colorValues, EffectsClip.SPEEDLINES_COLOR, 0xFFFFFFFF);
 
-        GL20.glUniform3f(this.uCrt,
+        GL20.glUniform4f(this.uCrt,
             crtStr,
             values.getOrDefault(EffectsClip.CRT_CURVATURE, 0.35D).floatValue(),
-            values.getOrDefault(EffectsClip.CRT_SCANLINES, 0.5D).floatValue());
+            values.getOrDefault(EffectsClip.CRT_SCANLINES, 0.5D).floatValue(),
+            Math.max(1, Math.round(PictureScale.get(values, "crt", fbH))));
 
         GL20.glUniform3f(this.uHalftone,
             halftoneStr,
@@ -169,9 +179,10 @@ public class StylizedShader
             values.getOrDefault(EffectsClip.HALFTONE_FOCUS_RANGE, 0.08D).floatValue(),
             values.getOrDefault(EffectsClip.HALFTONE_AUTOFOCUS, 0D).floatValue());
 
-        GL20.glUniform2f(this.uHalftoneComic,
+        GL20.glUniform3f(this.uHalftoneComic,
             values.getOrDefault(EffectsClip.HALFTONE_CMYK_SHIFT, 0.4D).floatValue(),
-            values.getOrDefault(EffectsClip.HALFTONE_HATCHING, 0.35D).floatValue());
+            values.getOrDefault(EffectsClip.HALFTONE_HATCHING, 0.35D).floatValue(),
+            PictureScale.get(values, "halftone", fbH));
 
         PostProcessShaderHelper.drawFullscreenQuad(this.vao, screenTex);
 

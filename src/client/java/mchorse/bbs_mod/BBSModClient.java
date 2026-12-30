@@ -50,6 +50,7 @@ import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
 import mchorse.bbs_mod.items.GunProperties;
 import mchorse.bbs_mod.items.GunZoom;
 import mchorse.bbs_mod.l10n.L10n;
+import mchorse.bbs_mod.mcp.server.McpServerManager;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.particles.ParticleManager;
 import mchorse.bbs_mod.resources.AssetProvider;
@@ -671,7 +672,10 @@ public class BBSModClient implements ClientModInitializer
 
             windows.tick();
             liveFluids.tick();
+            models.tick();
+            BBSMod.getTextStyles().save(false);
             DiscordPresenceManager.INSTANCE.tick();
+            McpServerManager.INSTANCE.tick();
 
             if (BBSMod.getRegistryManager() == null && client.world != null)
             {
@@ -773,7 +777,9 @@ public class BBSModClient implements ClientModInitializer
         ClientLifecycleEvents.CLIENT_STOPPING.register((e) ->
         {
             DiscordPresenceManager.INSTANCE.shutdown();
+            McpServerManager.INSTANCE.shutdown();
             windows.closeAll();
+            BBSMod.getTextStyles().save(true);
             TextureTweenManager.get().invalidateAll();
             liveFluids.clear();
             BBSDynamicLights.clear();
@@ -811,6 +817,7 @@ public class BBSModClient implements ClientModInitializer
             models.preloadAllAsync();
             DiscordPresenceManager.INSTANCE.init();
             DiscordPresenceManager.INSTANCE.onClientStarted();
+            McpServerManager.INSTANCE.init();
         });
     }
 

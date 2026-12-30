@@ -6,7 +6,9 @@ import mchorse.bbs_mod.camera.values.ValueChannels;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.modifiers.runtime.ModifierClipOverlay;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
+import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
@@ -23,6 +25,7 @@ import org.joml.Vector3f;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class EffectsClip extends CameraClip
 {
@@ -52,6 +55,8 @@ public class EffectsClip extends CameraClip
     public static final String GRADE_VIBRANCE = "grade.vibrance";
     public static final String GRADE_HUE = "grade.hue";
     public static final String GRADE_INVERT = "grade.invert";
+    public static final String GRADE_FILM = "grade.film";
+    public static final String GRADE_FILM_CURVE = "grade.film_curve";
     public static final String GRADE_TEMPERATURE = "grade.temperature";
     public static final String GRADE_TINT = "grade.tint";
     public static final String GRADE_LEVELS_BLACK = "grade.levels_black";
@@ -84,16 +89,11 @@ public class EffectsClip extends CameraClip
     public static final String HEAT_SCALE = "heat.scale";
     public static final String LIGHT_LEAK_STRENGTH = "light_leak.strength";
 
-    /* Depth of Field (DoF) */
-    public static final String DOF_STRENGTH = "dof.strength";
-    public static final String DOF_FOCUS_DISTANCE = "dof.focus_distance";
-    public static final String DOF_FOCUS_RANGE = "dof.focus_range";
-    public static final String DOF_AUTOFOCUS = "dof.autofocus";
-
-    /* Focus of the camera, with real distances. The older DoF stays as it is for the films that use it. */
+    /* Depth of field, as a real lens, with real distances */
     public static final String FOCUS_STRENGTH = "focus.strength";
     public static final String FOCUS_DISTANCE = "focus.distance";
     public static final String FOCUS_FSTOP = "focus.fstop";
+    public static final String FOCUS_SHARP = "focus.sharp";
     public static final String FOCUS_SENSOR = "focus.sensor";
     public static final String FOCUS_AUTOFOCUS = "focus.autofocus";
 
@@ -113,6 +113,10 @@ public class EffectsClip extends CameraClip
     public static final String BLOOM_STRENGTH = "bloom.strength";
     public static final String BLOOM_THRESHOLD = "bloom.threshold";
     public static final String BLOOM_RADIUS = "bloom.radius";
+    /* A picture over the lens that shines with the same light */
+    public static final String BLOOM_DIRT = "bloom.dirt";
+    public static final String BLOOM_DIRT_SIZE = "bloom.dirt_size";
+    public static final String BLOOM_DIRT_COLOR = "bloom.dirt_color";
 
     /* Gradient / Colorize */
     public static final String GRADIENT_STRENGTH = "gradient.strength";
@@ -245,7 +249,7 @@ public class EffectsClip extends CameraClip
         LENS_DISTORTION, LENS_RADIUS_X, LENS_RADIUS_Y, LENS_HARDNESS, LENS_SHARPEN, LENS_DISTANCE_FACTOR
     );
     public static final List<String> GROUP_GRADE = List.of(
-        GRADE_EXPOSURE, GRADE_BRIGHTNESS, GRADE_CONTRAST, GRADE_SATURATION, GRADE_VIBRANCE, GRADE_HUE, GRADE_INVERT,
+        GRADE_EXPOSURE, GRADE_BRIGHTNESS, GRADE_CONTRAST, GRADE_SATURATION, GRADE_VIBRANCE, GRADE_HUE, GRADE_INVERT, GRADE_FILM, GRADE_FILM_CURVE,
         GRADE_TEMPERATURE, GRADE_TINT,
         GRADE_LEVELS_BLACK, GRADE_LEVELS_WHITE, GRADE_LEVELS_GAMMA,
         GRADE_LIFT, GRADE_GAMMA, GRADE_GAIN
@@ -265,11 +269,8 @@ public class EffectsClip extends CameraClip
     public static final List<String> GROUP_BLUR = List.of(
         BLUR_STRENGTH, BLUR_RADIAL
     );
-    public static final List<String> GROUP_DOF = List.of(
-        DOF_STRENGTH, DOF_FOCUS_DISTANCE, DOF_FOCUS_RANGE, DOF_AUTOFOCUS
-    );
     public static final List<String> GROUP_FOCUS = List.of(
-        FOCUS_STRENGTH, FOCUS_DISTANCE, FOCUS_FSTOP, FOCUS_SENSOR, FOCUS_AUTOFOCUS
+        FOCUS_STRENGTH, FOCUS_DISTANCE, FOCUS_SHARP, FOCUS_FSTOP, FOCUS_SENSOR, FOCUS_AUTOFOCUS
     );
     public static final List<String> GROUP_UNDERWATER = List.of(
         UNDERWATER_STRENGTH, UNDERWATER_DISTORTION, UNDERWATER_CAUSTICS, UNDERWATER_FOG, UNDERWATER_COLOR
@@ -284,7 +285,7 @@ public class EffectsClip extends CameraClip
         LIGHT_LEAK_STRENGTH
     );
     public static final List<String> GROUP_BLOOM = List.of(
-        BLOOM_STRENGTH, BLOOM_THRESHOLD, BLOOM_RADIUS
+        BLOOM_STRENGTH, BLOOM_THRESHOLD, BLOOM_RADIUS, BLOOM_DIRT, BLOOM_DIRT_SIZE, BLOOM_DIRT_COLOR
     );
     public static final List<String> GROUP_GRADIENT = List.of(
         GRADIENT_STRENGTH, GRADIENT_COLOR_A, GRADIENT_COLOR_B, GRADIENT_ANGLE
@@ -337,9 +338,13 @@ public class EffectsClip extends CameraClip
         IMPACT_DARK_COLOR, IMPACT_LIGHT_COLOR, IMPACT_CORE_COLOR
     );
 
+    /** Before the category of an effect, among the values: whether its sizes follow the height of the picture. */
+    public static final String RELATIVE_SIZE = "effects.relative.";
+    private static final Set<String> PIXEL_CATEGORIES = Set.of("pixelate", "cartoon", "sort", "halftone", "impact", "underwater", "crt");
+
     public static final List<String> CATEGORY_ORDER = List.of(
         "aberration", "lens", "grade", "bloom", "gradient", "vignette", "grain", "vhs", "vintage",
-        "blur", "dof", "focus", "underwater", "rain", "heat", "light_leak", "pixelate", "glitch", "crt",
+        "blur", "focus", "underwater", "rain", "heat", "light_leak", "pixelate", "glitch", "crt",
         "halftone", "cartoon", "outline", "sort", "swirl", "speedlines", "color", "letterbox", "eye", "impact"
     );
 
@@ -370,7 +375,7 @@ public class EffectsClip extends CameraClip
 
         return switch (category)
         {
-            case "aberration", "lens", "blur", "dof", "focus", "vignette" -> EffectFamily.CAMERA;
+            case "aberration", "lens", "blur", "focus", "vignette" -> EffectFamily.CAMERA;
             case "grade", "bloom", "gradient", "color", "light_leak" -> EffectFamily.COLOR;
             case "underwater", "rain", "heat" -> EffectFamily.ATMOSPHERE;
             case "speedlines", "letterbox", "eye", "impact" -> EffectFamily.ACTION;
@@ -387,6 +392,9 @@ public class EffectsClip extends CameraClip
     /** The replay that is kept in focus, or a negative number to use the distance. */
     public final ValueInt focusActor = new ValueInt("focus_actor", -1);
     public final ValueString focusBone = new ValueString("focus_bone", "");
+    public final ValueLink dirtTexture = new ValueLink("dirt_texture", Link.assets("textures/lens_dirt.png"));
+    /** Whether the sizes in pixels are the ones of a picture 1080 high. Clips made before it keep the pixels of theirs. */
+    public final ValueBoolean relativeSizes = new ValueBoolean("relative_sizes", true);
 
     public static String getChannelCategory(String id)
     {
@@ -424,6 +432,7 @@ public class EffectsClip extends CameraClip
 
             /* Color Grading */
             case GRADE_EXPOSURE, GRADE_BRIGHTNESS, GRADE_CONTRAST, GRADE_SATURATION, GRADE_VIBRANCE, GRADE_HUE, GRADE_INVERT -> "basic";
+            case GRADE_FILM, GRADE_FILM_CURVE -> "film";
             case GRADE_TEMPERATURE, GRADE_TINT -> "balance";
             case GRADE_LEVELS_BLACK, GRADE_LEVELS_WHITE, GRADE_LEVELS_GAMMA -> "levels";
             case GRADE_LIFT, GRADE_GAMMA, GRADE_GAIN -> "wheels";
@@ -456,7 +465,7 @@ public class EffectsClip extends CameraClip
         return switch (subcategory)
         {
             case "base", "shape", "basic" -> 0;
-            case "edges", "mask", "balance", "transform", "depth" -> 1;
+            case "edges", "mask", "balance", "transform", "depth", "film" -> 1;
             case "blast", "spectrum", "levels" -> 2;
             case "fx", "wheels" -> 3;
             case "colors" -> 4;
@@ -483,7 +492,6 @@ public class EffectsClip extends CameraClip
             case "vhs" -> GROUP_VHS;
             case "vintage" -> GROUP_VINTAGE;
             case "blur" -> GROUP_BLUR;
-            case "dof" -> GROUP_DOF;
             case "focus" -> GROUP_FOCUS;
             case "underwater" -> GROUP_UNDERWATER;
             case "rain" -> GROUP_RAIN;
@@ -538,7 +546,8 @@ public class EffectsClip extends CameraClip
             || GRADIENT_COLOR_A.equals(id)
             || GRADIENT_COLOR_B.equals(id)
             || SPEEDLINES_COLOR.equals(id)
-            || OUTLINE_COLOR.equals(id);
+            || OUTLINE_COLOR.equals(id)
+            || BLOOM_DIRT_COLOR.equals(id);
     }
 
     public static Map<String, Double> getValues(ClipContext context)
@@ -549,6 +558,17 @@ public class EffectsClip extends CameraClip
         }
 
         return context.clipData.get("effects_data", HashMap::new);
+    }
+
+    /** The pictures of the effects, by the id of their strength. */
+    public static Map<String, Link> getTextures(ClipContext context)
+    {
+        if (context == null || context.clipData == null)
+        {
+            return null;
+        }
+
+        return context.clipData.get("effects_textures", HashMap::new);
     }
 
     public static Map<String, Integer> getColorValues(ClipContext context)
@@ -571,6 +591,8 @@ public class EffectsClip extends CameraClip
         this.add(this.seed);
         this.add(this.focusActor);
         this.add(this.focusBone);
+        this.add(this.dirtTexture);
+        this.add(this.relativeSizes);
         for (String category : CATEGORY_ORDER)
         {
             this.groups.add(new ValueBoolean(category, true));
@@ -610,6 +632,8 @@ public class EffectsClip extends CameraClip
                 /* There is nothing between two choices */
                 values.put(id, EffectsParameters.isChoice(id) ? target : previous + (target - previous) * factor);
 
+                this.applyExtras(context, values, id, target);
+
                 if (LENS_DISTANCE_FACTOR.equals(id))
                 {
                     distanceFactor = target;
@@ -645,6 +669,22 @@ public class EffectsClip extends CameraClip
         }
         values.put("effects.time", (context.ticks + context.transition) / 20D);
         values.put("effects.seed", (double) this.seed.get());
+    }
+
+    /** What an effect needs besides its numbers. */
+    private void applyExtras(ClipContext context, Map<String, Double> values, String id, double value)
+    {
+        String category = getChannelCategory(id);
+
+        if (PIXEL_CATEGORIES.contains(category))
+        {
+            values.put(RELATIVE_SIZE + category, this.relativeSizes.get() ? 1D : 0D);
+        }
+
+        if (BLOOM_DIRT.equals(id) && value > 0D && this.dirtTexture.get() != null)
+        {
+            getTextures(context).put(id, this.dirtTexture.get());
+        }
     }
 
     /** Dollies the camera along its look to counter the zoom of a positive fisheye, as far as the distance factor asks. */
@@ -685,6 +725,17 @@ public class EffectsClip extends CameraClip
         return this.animated.get() ? this.channels : this.staticValues;
     }
 
+    private void migrateFocus(BaseType data)
+    {
+        boolean animated = FocusMigration.migrate(this.channels);
+        boolean still = FocusMigration.migrate(this.staticValues);
+
+        if ((this.animated.get() ? animated : still) && data.isMap() && this.groups.get("focus") instanceof ValueBoolean enabled)
+        {
+            enabled.set(data.asMap().getMap("groups").getBool(FocusMigration.OLD_CATEGORY, true));
+        }
+    }
+
     @Override
     protected Clip create()
     {
@@ -715,5 +766,12 @@ public class EffectsClip extends CameraClip
         {
             this.animated.set(true);
         }
+
+        if (data.isMap() && !data.asMap().has("relative_sizes"))
+        {
+            this.relativeSizes.set(false);
+        }
+
+        this.migrateFocus(data);
     }
 }

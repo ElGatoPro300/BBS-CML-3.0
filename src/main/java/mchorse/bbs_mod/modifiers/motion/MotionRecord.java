@@ -29,6 +29,8 @@ public final class MotionRecord<S>
     private static final double EPSILON = 1.0E-6D;
     /** How many answers are kept: the forms of an actor ask for the same moments. */
     private static final int MAX_KNOWN = 256;
+    /** Ticks: a moment this little after what was drawn last is still that one. */
+    private static final double LATE = 1D;
 
     private record Question(double time, boolean held, boolean evaluated)
     {}
@@ -83,6 +85,32 @@ public final class MotionRecord<S>
     {
         this.evaluated.put(time, state);
         this.known.clear();
+    }
+
+    /**
+     * What was worked out for a moment since the last frame goes with what was drawn, before the next one is. Not for what cannot be worked out as it is drawn: the last frame goes on being the last
+     * thing that is known of it.
+     */
+    public void join(double time)
+    {
+        S state = this.evaluated.get(time);
+
+        if (state != null && !this.drawn.isEmpty() && time > this.drawn.lastTime())
+        {
+            this.draw(time, state, 0D);
+        }
+    }
+
+    /** The last moment that was drawn, or not a number when there is none. */
+    public double lastDrawn()
+    {
+        return this.drawn.lastTime();
+    }
+
+    /** Whether this very moment was worked out. */
+    public boolean hasEvaluated(double time)
+    {
+        return this.evaluated.containsKey(time);
     }
 
     /** Whether what was worked out for other moments tells this one. */
@@ -159,7 +187,7 @@ public final class MotionRecord<S>
         }
 
         IStateBlend<S> blend = held ? (a, b, t) -> t < 0.5D ? a : b : this.blend;
-        S state = evaluated ? this.evaluated(time, blend) : this.drawn.sample(time, blend);
+        S state = evaluated ? this.evaluated(time, blend) : this.drawn.sampleOrLatest(time, blend, LATE);
 
         if (state != null)
         {

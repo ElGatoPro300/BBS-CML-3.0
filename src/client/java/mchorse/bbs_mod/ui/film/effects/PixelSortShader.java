@@ -48,7 +48,7 @@ final class PixelSortShader
             return;
         }
 
-        int steps = Math.max(1, (int) get(values, EffectsClip.SORT_LENGTH));
+        int steps = Math.max(1, Math.round(get(values, EffectsClip.SORT_LENGTH) * PictureScale.get(values, "sort", screen.height)));
         int direction = Math.round(get(values, EffectsClip.SORT_DIRECTION));
         boolean vertical = direction >= DOWN;
 

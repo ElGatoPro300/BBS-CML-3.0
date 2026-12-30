@@ -259,6 +259,12 @@ public class BBSRendering
         BBSRenderingWorldPass.onWorldGeometryComplete(effectsRenderer);
     }
 
+    /** Puts the colors that the film gives to the picture on what is being drawn to, and nothing that depends on its edges. */
+    public static void renderColorEffects()
+    {
+        effectsRenderer.renderColors(BBSRenderingWorldPass.resolveActiveEffectsContext());
+    }
+
     public static void onRenderBeforeScreen()
     {
         framebufferController.onRenderBeforeScreen();

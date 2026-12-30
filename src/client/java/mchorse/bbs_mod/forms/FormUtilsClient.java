@@ -23,6 +23,7 @@ import mchorse.bbs_mod.forms.forms.ParticleForm;
 import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
 import mchorse.bbs_mod.forms.forms.ParticleStreamForm;
 import mchorse.bbs_mod.forms.forms.PathForm;
+import mchorse.bbs_mod.forms.forms.ShapeForm;
 import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.forms.TrailForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
@@ -124,6 +125,7 @@ public class FormUtilsClient
         register(ExtrudedForm.class, ExtrudedFormRenderer::new);
         register(LabelForm.class, LabelFormRenderer::new);
         register(ModelForm.class, ModelFormRenderer::new);
+        register(ShapeForm.class, ModelFormRenderer::new);
         register(ParticleForm.class, ParticleFormRenderer::new);
         register(BlockForm.class, BlockFormRenderer::new);
         register(StructureForm.class, StructureFormRenderer::new);
@@ -150,7 +152,7 @@ public class FormUtilsClient
         return customVertexConsumerProvider;
     }
 
-    public static <T extends Form> void register(Class<T> clazz, IFormRendererFactory<T> function)
+    public static <T extends Form> void register(Class<? extends T> clazz, IFormRendererFactory<T> function)
     {
         map.put(clazz, function);
     }

@@ -81,12 +81,13 @@ public final class ReplayChannelSheetBuilder
         Map<UIKeyframeSheet, List<UIKeyframeSheet>> poseTabs = new HashMap<>();
         Map<UIKeyframeSheet, TreeGuides.Meta> poseTabMetas = new HashMap<>();
 
-        /* A group has the tracks its forms have in common, in the tabs that show the form properties */
+        /* A group has the tracks its forms have in common, split across the same tabs as a replay */
         if (replay.isGroup.get())
         {
-            boolean shown = all || category == UIReplaysEditor.ReplayCategory.MODEL;
+            sheets.addAll(GroupSheets.build(replay, category));
+            AddonTrackPresentation.decorate(sheets, poseTabs, poseTabMetas);
 
-            return new Result(shown ? GroupSheets.build(replay) : sheets, poseTabs, poseTabMetas);
+            return new Result(sheets, poseTabs, poseTabMetas);
         }
 
         if (category.isPov())
@@ -219,11 +220,7 @@ public final class ReplayChannelSheetBuilder
         {
             KeyframeChannel property = replay.properties.getOrCreate(replay.form.get(), key);
             String name = StringUtils.fileName(key);
-            boolean isPose
-                = name.startsWith("transform")
-                || name.startsWith("pose")
-                || name.startsWith("pose_overlay")
-                || name.startsWith("shape_keys");
+            boolean isPose = isPoseTrack(name);
 
             /* The single NBT track is the one of older films: a mob replay shows it only when it is used */
             if (property != null && property.isEmpty() && key.equals(MobNbtConversion.SINGLE)
@@ -288,6 +285,15 @@ public final class ReplayChannelSheetBuilder
         AddonTrackPresentation.decorate(sheets, poseTabs, poseTabMetas);
 
         return new Result(sheets, poseTabs, poseTabMetas);
+    }
+
+    /** Whether a form property belongs in the Pose tab rather than the Model tab. */
+    static boolean isPoseTrack(String name)
+    {
+        return name.startsWith("transform")
+            || name.startsWith("pose")
+            || name.startsWith("pose_overlay")
+            || name.startsWith("shape_keys");
     }
 
     /** Whether a model has something that can reach. */

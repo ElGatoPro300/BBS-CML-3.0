@@ -3,7 +3,7 @@ package mchorse.bbs_mod.api.client.editor;
 import mchorse.bbs_mod.api.Experimental;
 
 /**
- * The film editor refused a request and changed nothing. The message is technical and in English: an addon that shows
+ * An editor refused a request and changed nothing. The message is technical and in English: an addon that shows
  * it to a player must translate the {@link Reason} instead.
  */
 @Experimental
@@ -41,6 +41,8 @@ public class FilmEditorException extends RuntimeException
         READ_ONLY,
         /** A take or a video export is running */
         BUSY,
+        /** Something is missing in the settings, such as FFmpeg for the videos */
+        NOT_SET_UP,
         /** Another addon owns the open document */
         DELEGATED,
         /** The open film changed while the edit was being made */

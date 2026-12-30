@@ -1,7 +1,9 @@
 package mchorse.bbs_mod.film.converter.domain.mineimator;
 
+import mchorse.bbs_mod.camera.CameraLens;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.camera.clips.effects.EffectsParameters;
+import mchorse.bbs_mod.camera.clips.effects.FocusMigration;
 
 import java.util.ArrayList;
 import java.util.BitSet;
@@ -17,10 +19,8 @@ public final class MineimatorEffects
 {
     /** The height of the picture, in pixels, that the sizes are for: here some do not follow the picture. */
     private static final double HEIGHT = 1080D;
-    /** The distance, in units, that the depth of field of this mod counts as 1. */
-    private static final double FAR = 160D * MineimatorPlacement.BLOCK;
-    /** The widest blur of the depth of field, in pixels. */
-    private static final double BLUR = 22D;
+    /** The shape of the picture that the aperture is for. */
+    private static final float ASPECT = 16F / 9F;
     /** How far the light goes with a radius of 1, in pixels of a picture of that height: three blurs, one after the other. */
     static final double SPREAD = 5.7D;
     private static final double CORNER = Math.sqrt(0.5D);
@@ -47,7 +47,7 @@ public final class MineimatorEffects
     {}
 
     private static final List<Effect> EFFECTS = List.of(
-        new Effect(MineimatorValue.CAM_DOF, List.of(EffectsClip.DOF_STRENGTH, EffectsClip.DOF_FOCUS_DISTANCE, EffectsClip.DOF_FOCUS_RANGE), 1, MineimatorEffects::getFocus),
+        new Effect(MineimatorValue.CAM_DOF, List.of(EffectsClip.FOCUS_STRENGTH, EffectsClip.FOCUS_DISTANCE, EffectsClip.FOCUS_SHARP, EffectsClip.FOCUS_FSTOP), 1, MineimatorEffects::getFocus),
         new Effect(MineimatorValue.CAM_BLOOM, List.of(EffectsClip.BLOOM_STRENGTH, EffectsClip.BLOOM_THRESHOLD, EffectsClip.BLOOM_RADIUS), 1, MineimatorEffects::getBloom),
         new Effect(MineimatorValue.CAM_CA, List.of(EffectsClip.ABERRATION_STRENGTH), 1, MineimatorEffects::getAberration),
         new Effect(MineimatorValue.CAM_DISTORT, List.of(EffectsClip.LENS_DISTORTION), 1, (node) -> new double[] {getDistortion(node)}),
@@ -127,7 +127,7 @@ public final class MineimatorEffects
         }
 
         /* These are small numbers: a bit of them is a lot */
-        boolean fine = id.equals(EffectsClip.HEAT_STRENGTH) || id.equals(EffectsClip.LETTERBOX_SIZE) || id.equals(EffectsClip.ABERRATION_STRENGTH) || id.equals(EffectsClip.DOF_FOCUS_DISTANCE) || id.equals(EffectsClip.DOF_FOCUS_RANGE);
+        boolean fine = id.equals(EffectsClip.HEAT_STRENGTH) || id.equals(EffectsClip.LETTERBOX_SIZE) || id.equals(EffectsClip.ABERRATION_STRENGTH) || id.equals(EffectsClip.FOCUS_FSTOP);
 
         return fine ? 0.0005D : 0.005D;
     }
@@ -228,15 +228,19 @@ public final class MineimatorEffects
         return (1D + Math.max(0D, getDistortion(this.node)) * 0.5D) / Math.max(0.01D, this.node.get(MineimatorValue.CAM_DISTORT_ZOOM_AMOUNT));
     }
 
-    /** There what is within the range is sharp, and then it fades; here the fade is wider the wider the range is. The middle of the fade is the same. */
+    /** There the blur is the widest where the fade ends, and here the aperture is the one that does the same. */
     private static double[] getFocus(MineimatorNode node)
     {
-        double middle = (node.get(MineimatorValue.CAM_DOF_RANGE) + node.get(MineimatorValue.CAM_DOF_FADE_SIZE) / 2D) / FAR;
+        double distance = Math.max(node.get(MineimatorValue.CAM_DOF_DEPTH) / MineimatorPlacement.BLOCK, EffectsParameters.min(EffectsClip.FOCUS_DISTANCE));
+        double sharp = node.get(MineimatorValue.CAM_DOF_RANGE) / MineimatorPlacement.BLOCK;
+        double end = distance + sharp + node.get(MineimatorValue.CAM_DOF_FADE_SIZE) / MineimatorPlacement.BLOCK;
+        float fov = (float) Math.max(1D, node.get(MineimatorValue.CAM_FOV));
 
         return new double[] {
-            node.get(MineimatorValue.CAM_DOF_BLUR_SIZE) * HEIGHT / BLUR,
-            node.get(MineimatorValue.CAM_DOF_DEPTH) / FAR,
-            (middle - 0.02D) / 1.3D
+            node.get(MineimatorValue.CAM_DOF_BLUR_SIZE) / FocusMigration.WIDEST,
+            distance,
+            sharp,
+            FocusMigration.getAperture(distance, sharp, end, fov, CameraLens.DEFAULT_SENSOR, ASPECT)
         };
     }
 

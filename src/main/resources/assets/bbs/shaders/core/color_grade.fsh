@@ -9,6 +9,8 @@ uniform float u_time;
 
 /* Basic & Photographic Color Grading */
 uniform float u_exposure;
+/* How the light turns into color (x = amount, y = 0 soft film, 1 strong film, 2 neutral) */
+uniform vec2 u_filmCurve;
 uniform float u_brightness;
 uniform float u_contrast;
 uniform float u_saturation;
@@ -105,6 +107,46 @@ float hash(vec2 p)
     return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
 }
 
+/* Each channel on its own, so what is very bright loses its color as in a film: soft lights and close darks */
+vec3 softFilm(vec3 light)
+{
+    return light * (1.0 + light * 0.25) / (1.0 + light) * 1.25;
+}
+
+/* Deep darks and long highlights */
+vec3 strongFilm(vec3 light)
+{
+    vec3 x = light * 0.8;
+
+    return x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14);
+}
+
+/* Only the brightest is pressed, and all the channels at once: the colors stay */
+vec3 neutralFilm(vec3 light)
+{
+    const float start = 0.76;
+    float peak = max(light.r, max(light.g, light.b));
+
+    if (peak <= start)
+    {
+        return light;
+    }
+
+    float room = 1.0 - start;
+    float pressed = 1.0 - room * room / (peak + room - start);
+    vec3 color = light * pressed / peak;
+
+    return mix(color, vec3(pressed), 1.0 - 1.0 / (0.15 * (peak - pressed) + 1.0));
+}
+
+vec3 applyFilm(vec3 srgb)
+{
+    vec3 light = max(toLinear(srgb), vec3(0.0));
+    vec3 film = u_filmCurve.y < 0.5 ? softFilm(light) : (u_filmCurve.y < 1.5 ? strongFilm(light) : neutralFilm(light));
+
+    return toSRGB(mix(light, min(film, vec3(1.0)), clamp(u_filmCurve.x, 0.0, 1.0)));
+}
+
 vec3 colorizeW3C(vec3 color, vec3 tint)
 {
     float luma = clamp(dot(color, LUMA), 0.0, 1.0);
@@ -134,6 +176,11 @@ void main()
     if (abs(u_exposure) > 0.0001)
     {
         rgb = toSRGB(max(toLinear(rgb) * exp2(u_exposure), vec3(0.0)));
+    }
+
+    if (u_filmCurve.x > 0.0001)
+    {
+        rgb = applyFilm(rgb);
     }
 
     /* 2. White Balance (Temperature + Tint preserving luminance) */
