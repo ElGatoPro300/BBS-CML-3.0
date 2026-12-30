@@ -3,8 +3,10 @@ package mchorse.bbs_mod.settings.ui;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.ui.ValueVideoSettings;
+import mchorse.bbs_mod.settings.values.ui.VideoQuality;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
@@ -17,6 +19,7 @@ public class UIVideoSettingsEditor extends UIElement
 {
     private ValueVideoSettings value;
 
+    private UIDropdown quality;
     private UITextbox arguments;
     private UITextbox argumentsAudio;
     private UIToggle audio;
@@ -37,6 +40,19 @@ public class UIVideoSettingsEditor extends UIElement
         this.value = value;
         this.column(5).vertical().stretch().height(20);
 
+        this.quality = new UIDropdown((b) -> this.value.quality.set(b.getValue()));
+
+        for (VideoQuality quality : VideoQuality.values())
+        {
+            this.quality.addLabel(switch (quality)
+            {
+                case LIGHT -> UIKeys.VIDEO_SETTINGS_QUALITY_LIGHT;
+                case BALANCED -> UIKeys.VIDEO_SETTINGS_QUALITY_BALANCED;
+                case HIGH -> UIKeys.VIDEO_SETTINGS_QUALITY_HIGH;
+            });
+        }
+
+        this.quality.tooltip(UIKeys.VIDEO_SETTINGS_QUALITY_TOOLTIP);
         this.arguments = new UITextbox(1024, (s) -> this.value.arguments.set(s));
         this.argumentsAudio = new UITextbox(1024, (s) -> this.value.argumentsAudio.set(s));
         this.audio = new UIToggle(UIKeys.VIDEO_SETTINGS_AUDIO, (b) -> this.value.audio.set(b.getValue()));
@@ -94,6 +110,8 @@ public class UIVideoSettingsEditor extends UIElement
         UIIcon presets = UIResolutionPresets.button(this, this::setPreset);
 
         this.add(
+            UI.label(UIKeys.VIDEO_SETTINGS_QUALITY),
+            this.quality,
             UI.labelRow(UI.label(UIKeys.VIDEO_SETTINGS_ARGS), 20, this.createReset(this.value.arguments)),
             this.arguments,
             UI.labelRow(UI.label(UIKeys.VIDEO_SETTINGS_AUDIO_ARGS), 20, this.createReset(this.value.argumentsAudio)),
@@ -140,6 +158,7 @@ public class UIVideoSettingsEditor extends UIElement
 
     private void fill()
     {
+        this.quality.setValue(this.value.quality.get());
         this.arguments.setText(this.value.arguments.get());
         this.argumentsAudio.setText(this.value.argumentsAudio.get());
         this.audio.setValue(this.value.audio.get());

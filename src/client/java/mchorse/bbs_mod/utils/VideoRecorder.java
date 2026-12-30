@@ -7,6 +7,7 @@ import mchorse.bbs_mod.audio.capture.GameAudioCapture;
 import mchorse.bbs_mod.audio.capture.GameAudioExport;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.values.ui.VideoQuality;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.utils.UIUtils;
@@ -143,6 +144,7 @@ public class VideoRecorder implements AutoCloseable
 
             movies.mkdirs();
 
+            VideoQuality quality = BBSSettings.videoSettings.getQuality();
             boolean keepLog = BBSSettings.videoEncoderLog.get();
             File logs = keepLog ? new File(movies, "logs") : BBSMod.getRuntimePath("video.log").getAbsoluteFile().getParentFile();
 
@@ -150,7 +152,7 @@ public class VideoRecorder implements AutoCloseable
 
             if (BBSSettings.videoSettings.gameAudio.get())
             {
-                this.gameExport = new GameAudioExport(movies, logs, audioFile);
+                this.gameExport = new GameAudioExport(movies, logs, audioFile, quality.audioBitrate);
             }
 
             String params = audioFile == null || this.gameExport != null
@@ -172,6 +174,8 @@ public class VideoRecorder implements AutoCloseable
             variables.put("%HEIGHT%", String.valueOf(height));
             variables.put("%FPS%", String.valueOf(frameRate));
             variables.put("%FILTERS%", filters.toString());
+            variables.put("%CRF%", String.valueOf(quality.crf));
+            variables.put("%AUDIO_BITRATE%", quality.audioBitrate);
 
             if (audioFile != null)
             {

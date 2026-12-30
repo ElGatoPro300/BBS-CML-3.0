@@ -3445,6 +3445,11 @@ public class UIKeys
     public static final IKey VIDEO_SETTINGS_PRESETS_CINEMASCOPE_4K = L10n.lang("bbs.ui.video_settings.presets.cinemascope_4k");
     public static final IKey VIDEO_SETTINGS_PRESETS_720p = L10n.lang("bbs.ui.video_settings.presets.720p");
     public static final IKey VIDEO_SETTINGS_PRESETS_SHORTS_1080P = L10n.lang("bbs.ui.video_settings.presets.shorts_1080p");
+    public static final IKey VIDEO_SETTINGS_QUALITY = L10n.lang("bbs.ui.video_settings.quality");
+    public static final IKey VIDEO_SETTINGS_QUALITY_TOOLTIP = L10n.lang("bbs.ui.video_settings.quality-tooltip");
+    public static final IKey VIDEO_SETTINGS_QUALITY_LIGHT = L10n.lang("bbs.ui.video_settings.quality.light");
+    public static final IKey VIDEO_SETTINGS_QUALITY_BALANCED = L10n.lang("bbs.ui.video_settings.quality.balanced");
+    public static final IKey VIDEO_SETTINGS_QUALITY_HIGH = L10n.lang("bbs.ui.video_settings.quality.high");
     public static final IKey VIDEO_SETTINGS_RESOLUTION = L10n.lang("bbs.ui.video_settings.resolution");
     public static final IKey VIDEO_SETTINGS_TITLE = L10n.lang("bbs.ui.video_settings.title");
     public static final IKey VALUE_RESET = L10n.lang("bbs.ui.value_reset");

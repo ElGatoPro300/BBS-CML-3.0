@@ -7,10 +7,12 @@ import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 
+import java.util.List;
+
 public class ValueVideoSettings extends ValueGroup
 {
-    public static final String DEFAULT_FFMPEG_ARGUMENTS = "-f rawvideo -pix_fmt bgr24 -s %WIDTH%x%HEIGHT% -r %FPS% -i - -vf %FILTERS%,scale=out_color_matrix=bt709:out_range=tv:flags=bicubic+accurate_rnd+full_chroma_int,format=yuv420p -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv %NAME%.mp4";
-    public static final String DEFAULT_AUDIO_FFMPEG_ARGUMENTS = "-f rawvideo -pix_fmt bgr24 -s %WIDTH%x%HEIGHT% -r %FPS% -i - -i %AUDIO_TRACK% -vf %FILTERS%,scale=out_color_matrix=bt709:out_range=tv:flags=bicubic+accurate_rnd+full_chroma_int,format=yuv420p -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a aac -b:a 128k -shortest %NAME%.mp4";
+    public static final String DEFAULT_FFMPEG_ARGUMENTS = "-f rawvideo -pix_fmt bgr24 -s %WIDTH%x%HEIGHT% -r %FPS% -i - -vf %FILTERS%,scale=out_color_matrix=bt709:out_range=tv:flags=bicubic+accurate_rnd+full_chroma_int,format=yuv420p -c:v libx264 -preset veryfast -crf %CRF% -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv %NAME%.mp4";
+    public static final String DEFAULT_AUDIO_FFMPEG_ARGUMENTS = "-f rawvideo -pix_fmt bgr24 -s %WIDTH%x%HEIGHT% -r %FPS% -i - -i %AUDIO_TRACK% -vf %FILTERS%,scale=out_color_matrix=bt709:out_range=tv:flags=bicubic+accurate_rnd+full_chroma_int,format=yuv420p -c:v libx264 -preset veryfast -crf %CRF% -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a aac -b:a %AUDIO_BITRATE% -shortest %NAME%.mp4";
 
     /** Players read HD videos as BT.709; without this the encoder uses BT.601 and the colors shift. */
     private static final String COLOR_FILTER = ",scale=out_color_matrix=bt709:out_range=tv:flags=bicubic+accurate_rnd+full_chroma_int,format=yuv420p";
@@ -23,6 +25,7 @@ public class ValueVideoSettings extends ValueGroup
     public final ValueString argumentsAudio = new ValueString("arguments_audio", DEFAULT_AUDIO_FFMPEG_ARGUMENTS);
     public final ValueBoolean gameAudio = new ValueBoolean("game_audio", false);
     public final ValueBoolean audio = new ValueBoolean("audio", false);
+    public final ValueInt quality = new ValueInt("quality", VideoQuality.BALANCED.ordinal(), 0, VideoQuality.values().length - 1);
     public final ValueInt width = new ValueInt("width", 1280, 2, 8096);
     public final ValueInt height = new ValueInt("height", 720, 2, 8096);
     public final ValueInt frameRate = new ValueInt("frameRate", 60, 10, 1000);
@@ -41,6 +44,7 @@ public class ValueVideoSettings extends ValueGroup
         this.add(this.argumentsAudio);
         this.add(this.audio);
         this.add(this.gameAudio);
+        this.add(this.quality);
         this.add(this.width);
         this.add(this.height);
         this.add(this.frameRate);
@@ -50,6 +54,11 @@ public class ValueVideoSettings extends ValueGroup
         this.add(this.path);
         this.add(this.openFolderAfterExport);
         this.add(this.playSoundAfterExport);
+    }
+
+    public VideoQuality getQuality()
+    {
+        return VideoQuality.values()[this.quality.get()];
     }
 
     @Override
@@ -64,9 +73,10 @@ public class ValueVideoSettings extends ValueGroup
     /** The settings file keeps the defaults too, so the old ones are replaced; arguments that the user changed stay. */
     private void updateOldDefault(ValueString value, String defaultValue)
     {
-        String withoutColor = defaultValue.replace(COLOR_FILTER, "").replace(COLOR_TAGS, "");
+        String withoutQuality = defaultValue.replace("%CRF%", "18").replace("%AUDIO_BITRATE%", "128k");
+        String withoutColor = withoutQuality.replace(COLOR_FILTER, "").replace(COLOR_TAGS, "");
 
-        if (value.get().equals(withoutColor) || value.get().equals(withoutColor.replace(ENCODING, OLD_ENCODING)))
+        if (List.of(withoutQuality, withoutColor, withoutColor.replace(ENCODING, OLD_ENCODING)).contains(value.get()))
         {
             value.setDirect(defaultValue);
         }
