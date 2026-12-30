@@ -6325,6 +6325,8 @@
     "bbs.ui.video_settings.motion_blur-tooltip": "Je höher die Nummer, desto besser is die Qualität der Bewegungsunschärfe, aber es dauert auch länger aufzunehmen.",
     "bbs.ui.video_settings.open_folder_after_export": "Ordner nach Export öffnen",
     "bbs.ui.video_settings.open_folder_after_export-tooltip": "Aktiviert: Der Ordner mit dem exportierten Video öffnet sich nach dem Rendern.",
+    "bbs.ui.video_settings.panorama": "360°-Video",
+    "bbs.ui.video_settings.panorama-tooltip": "Nimmt alles rund um die Kamera auf, um im Player oder auf YouTube in jede Richtung zu schauen. Das Video ist doppelt so breit wie hoch (am besten 4K oder mehr) und dauert länger. Es dreht sich mit der Kamera zur Seite, bleibt aber waagerecht. Von den Effekten bleiben nur die Farben: keine Vignette, Balken, Unschärfe oder Untertitel",
     "bbs.ui.video_settings.path": "Export-Pfad",
     "bbs.ui.video_settings.play_sound_after_export": "Ton nach Export abspielen",
     "bbs.ui.video_settings.play_sound_after_export-tooltip": "Aktiviert: Spielt einen Ton ab, wenn das Rendern abgeschlossen ist.",

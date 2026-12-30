@@ -6325,6 +6325,8 @@
     "bbs.ui.video_settings.motion_blur-tooltip": "Чим більше число, тим краща якість розмиття руху, але й тим більше часу знадобиться на запис",
     "bbs.ui.video_settings.open_folder_after_export": "Відкрити папку після експорту",
     "bbs.ui.video_settings.open_folder_after_export-tooltip": "Увімкнено: папка з відео відкриється у файловому менеджері після завершення рендерингу.",
+    "bbs.ui.video_settings.panorama": "Відео 360°",
+    "bbs.ui.video_settings.panorama-tooltip": "Записує все навколо камери, щоб у плеєрі або на YouTube можна було дивитися в будь-який бік. Ширина відео вдвічі більша за висоту (краще 4K і вище), і запис триває довше. Воно повертається в боки разом із камерою, але не нахиляється. З ефектів лишаються тільки кольори: без віньєтки, смуг, розмиття та субтитрів",
     "bbs.ui.video_settings.path": "Шлях експорту",
     "bbs.ui.video_settings.play_sound_after_export": "Відтворити звук після експорту",
     "bbs.ui.video_settings.play_sound_after_export-tooltip": "Увімкнено: відтворює сигнал сповіщення після завершення рендерингу.",

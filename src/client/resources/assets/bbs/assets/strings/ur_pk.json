@@ -6325,6 +6325,8 @@
     "bbs.ui.video_settings.motion_blur-tooltip": "عدد جتنا بڑا ہو گا، موشن بلر کا معیار اتنا بہتر ہوگا، مگر ریکارڈ کرنے میں زیادہ وقت لگے گا",
     "bbs.ui.video_settings.open_folder_after_export": "ایکسپورٹ کے بعد فولڈر کھولیں",
     "bbs.ui.video_settings.open_folder_after_export-tooltip": "فعال: رینڈرنگ مکمل ہونے پر فائل مینیجر میں فولڈر کھولتا ہے۔",
+    "bbs.ui.video_settings.panorama": "360° ویڈیو",
+    "bbs.ui.video_settings.panorama-tooltip": "کیمرے کے چاروں طرف سب کچھ ریکارڈ کرتا ہے تاکہ پلیئر یا YouTube میں کسی بھی طرف دیکھا جا سکے۔ ویڈیو کی چوڑائی اونچائی سے دگنی ہوتی ہے (4K یا زیادہ بہتر ہے) اور زیادہ وقت لگتا ہے۔ یہ کیمرے کے ساتھ دائیں بائیں گھومتی ہے مگر ہموار رہتی ہے۔ اثرات میں سے صرف رنگ رہتے ہیں: ونیٹ، پٹیاں، دھندلاہٹ یا سب ٹائٹل نہیں",
     "bbs.ui.video_settings.path": "ایکسپورٹ راہ",
     "bbs.ui.video_settings.play_sound_after_export": "ایکسپورٹ کے بعد آواز چلائیں",
     "bbs.ui.video_settings.play_sound_after_export-tooltip": "فعال: رینڈرنگ مکمل ہونے پر الرٹ آواز چلتی ہے۔",

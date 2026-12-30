@@ -6325,6 +6325,8 @@
     "bbs.ui.video_settings.motion_blur-tooltip": "Im większa liczba, tym lepsza jakość rozmycia ruchu, ale także dłuższy czas nagrywania",
     "bbs.ui.video_settings.open_folder_after_export": "Otwórz folder po eksporcie",
     "bbs.ui.video_settings.open_folder_after_export-tooltip": "Włączone: folder z wyeksportowanym wideo otworzy się po zakończeniu renderowania.",
+    "bbs.ui.video_settings.panorama": "Wideo 360°",
+    "bbs.ui.video_settings.panorama-tooltip": "Nagrywa wszystko wokół kamery, aby w odtwarzaczu lub na YouTube patrzeć w dowolną stronę. Wideo jest dwa razy szersze niż wyższe (najlepiej 4K lub więcej) i trwa dłużej. Obraca się na boki z kamerą, ale pozostaje poziome. Z efektów zostają tylko kolory: bez winiety, pasów, rozmycia i napisów",
     "bbs.ui.video_settings.path": "Ścieżka eksportu",
     "bbs.ui.video_settings.play_sound_after_export": "Odtwórz dźwięk po eksporcie",
     "bbs.ui.video_settings.play_sound_after_export-tooltip": "Włączone: odtwarza dźwięk po zakończeniu renderowania.",

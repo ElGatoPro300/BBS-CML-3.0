@@ -6325,6 +6325,8 @@
     "bbs.ui.video_settings.motion_blur-tooltip": "ยิ่งตัวเลขมากขึ้น คุณภาพของเบลอการเคลื่อนไหวจะยิ่งดีขึ้น แต่ก็จะใช้เวลาในการบันทึกนานขึ้นด้วย",
     "bbs.ui.video_settings.open_folder_after_export": "เปิดโฟลเดอร์หลังส่งออกเสร็จ",
     "bbs.ui.video_settings.open_folder_after_export-tooltip": "เปิด: โฟลเดอร์วิดีโอจะเปิดขึ้นในโปรแกรมจัดการไฟล์หลังเรนเดอร์เสร็จสิ้น",
+    "bbs.ui.video_settings.panorama": "วิดีโอ 360°",
+    "bbs.ui.video_settings.panorama-tooltip": "บันทึกทุกสิ่งรอบกล้อง เพื่อมองไปทางใดก็ได้ในเครื่องเล่นหรือบน YouTube วิดีโอกว้างเป็นสองเท่าของความสูง (แนะนำ 4K ขึ้นไป) และใช้เวลานานกว่า ภาพหันซ้ายขวาตามกล้องแต่ไม่เอียง เอฟเฟกต์จะเหลือเฉพาะสี ไม่มีขอบมืด แถบดำ ความเบลอ หรือคำบรรยาย",
     "bbs.ui.video_settings.path": "ส่งออกเส้นทาง",
     "bbs.ui.video_settings.play_sound_after_export": "เล่นเสียงเมื่อส่งออกเสร็จ",
     "bbs.ui.video_settings.play_sound_after_export-tooltip": "เปิด: เล่นเสียงแจ้งเตือนเมื่อเรนเดอร์เสร็จสิ้น",

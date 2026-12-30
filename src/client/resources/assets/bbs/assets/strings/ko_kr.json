@@ -6325,6 +6325,8 @@
     "bbs.ui.video_settings.motion_blur-tooltip": "숫자가 클수록 모션 블러 품질이 좋아지지만, 녹화 시간도 길어집니다.",
     "bbs.ui.video_settings.open_folder_after_export": "내보내기 완료 후 폴더 열기",
     "bbs.ui.video_settings.open_folder_after_export-tooltip": "활성화 시 렌더링이 끝나면 비디오가 저장된 폴더를 탐색기에서 엽니다.",
+    "bbs.ui.video_settings.panorama": "360° 동영상",
+    "bbs.ui.video_settings.panorama-tooltip": "카메라 주위를 모두 녹화하여 플레이어나 YouTube에서 어느 방향이든 볼 수 있습니다. 동영상의 너비는 높이의 두 배이며(4K 이상 권장) 시간이 더 걸립니다. 카메라를 따라 좌우로 돌지만 수평은 유지됩니다. 효과는 색상만 남고 비네트, 검은 띠, 흐림, 자막은 빠집니다",
     "bbs.ui.video_settings.path": "내보내기 경로",
     "bbs.ui.video_settings.play_sound_after_export": "내보내기 완료 후 소리 재생",
     "bbs.ui.video_settings.play_sound_after_export-tooltip": "활성화 시 렌더링이 완료되면 알림음을 재생합니다.",

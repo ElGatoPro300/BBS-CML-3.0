@@ -6325,6 +6325,8 @@
     "bbs.ui.video_settings.motion_blur-tooltip": "Số càng lớn thì chất lượng hiệu ứng mờ chuyển động càng tốt, nhưng sẽ mất nhiều thời gian hơn để ghi hình",
     "bbs.ui.video_settings.open_folder_after_export": "Mở thư mục sau khi xuất",
     "bbs.ui.video_settings.open_folder_after_export-tooltip": "Bật: thư mục video xuất sẽ được mở trong trình quản lý tệp sau khi kết xuất hoàn tất.",
+    "bbs.ui.video_settings.panorama": "Video 360°",
+    "bbs.ui.video_settings.panorama-tooltip": "Ghi lại mọi thứ quanh máy quay để nhìn theo bất kỳ hướng nào trong trình phát hoặc trên YouTube. Video rộng gấp đôi chiều cao (tốt nhất từ 4K trở lên) và mất nhiều thời gian hơn. Video xoay ngang theo máy quay nhưng luôn cân bằng. Trong các hiệu ứng chỉ giữ lại màu sắc: không có viền tối, thanh đen, làm mờ hay phụ đề",
     "bbs.ui.video_settings.path": "Đường dẫn xuất",
     "bbs.ui.video_settings.play_sound_after_export": "Phát âm thanh sau khi xuất",
     "bbs.ui.video_settings.play_sound_after_export-tooltip": "Bật: phát âm thanh thông báo khi quá trình kết xuất hoàn tất.",

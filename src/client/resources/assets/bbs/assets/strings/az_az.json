@@ -6325,6 +6325,8 @@
     "bbs.ui.video_settings.motion_blur-tooltip": "Rəqəm nə qədər böyük olarsa, hərəkət bulanıqlığı keyfiyyəti o qədər yaxşı olar, lakin eyni zamanda qeyd o qədər uzun çəkər",
     "bbs.ui.video_settings.open_folder_after_export": "Eksportdan sonra qovluğu açın",
     "bbs.ui.video_settings.open_folder_after_export-tooltip": "Aktivləşdirildikdə, ixrac edilmiş videonu ehtiva edən qovluq göstərmə tamamlandıqdan sonra sistem fayl menecerində açılacaq.",
+    "bbs.ui.video_settings.panorama": "360° video",
+    "bbs.ui.video_settings.panorama-tooltip": "Kameranın ətrafındakı hər şeyi yazır ki, pleyerdə və ya YouTube-da istənilən tərəfə baxmaq olsun. Videonun eni hündürlüyündən iki dəfə böyükdür (4K və ya daha çox yaxşıdır) və daha uzun çəkir. Kamera ilə yanlara dönür, amma üfüqi qalır. Effektlərdən yalnız rənglər qalır: vinyet, zolaqlar, bulanıqlıq və altyazılar olmur",
     "bbs.ui.video_settings.path": "İxrac qovluğu",
     "bbs.ui.video_settings.play_sound_after_export": "Eksportdan sonra səs çalın",
     "bbs.ui.video_settings.play_sound_after_export-tooltip": "Aktivləşdirildikdə, göstərmə tamamlandıqda səs çalınır. Əlil olduqda, heç bir səs oxunmur.",

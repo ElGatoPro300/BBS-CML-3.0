@@ -6325,6 +6325,8 @@
     "bbs.ui.video_settings.motion_blur-tooltip": "Le plus grand nombre sera la meilleur qualitée de flou de mouvement, le plus long ça va prendre à enregistrer",
     "bbs.ui.video_settings.open_folder_after_export": "Ouvrir dossier après export",
     "bbs.ui.video_settings.open_folder_after_export-tooltip": "Activé: le dossier de la vidéo s'ouvrira à la fin du rendu.",
+    "bbs.ui.video_settings.panorama": "Vidéo 360°",
+    "bbs.ui.video_settings.panorama-tooltip": "Enregistre tout autour de la caméra, pour regarder partout dans un lecteur ou sur YouTube. La vidéo est deux fois plus large que haute (4K ou plus de préférence) et prend plus de temps. Elle tourne sur les côtés avec la caméra, mais reste à l’horizontale. Des effets, seules les couleurs restent : ni vignettage, ni bandes, ni flou, ni sous-titres",
     "bbs.ui.video_settings.path": "Chemin d'exportation",
     "bbs.ui.video_settings.play_sound_after_export": "Jouer son après export",
     "bbs.ui.video_settings.play_sound_after_export-tooltip": "Activé: joue un son lorsque le rendu est terminé.",

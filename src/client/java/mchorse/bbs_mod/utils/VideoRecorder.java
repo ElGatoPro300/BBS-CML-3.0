@@ -9,8 +9,11 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.ui.VideoQuality;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.views.PanoramaCapture;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.utils.UIUtils;
+import mchorse.bbs_mod.utils.panorama.PanoramaLayout;
+import mchorse.bbs_mod.utils.panorama.PanoramaTag;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.sound.SoundCategory;
@@ -26,6 +29,8 @@ import java.lang.reflect.Field;
 import java.nio.ByteBuffer;
 import java.nio.channels.Channels;
 import java.nio.channels.WritableByteChannel;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -64,6 +69,30 @@ public class VideoRecorder implements AutoCloseable
 
     public int serverTicks;
     public int lastServerTicks;
+
+    /** The six views of a 360° video; it is only open while one is made. */
+    public PanoramaCapture getPanorama()
+    {
+        return this.panorama;
+    }
+
+    /**
+     * With the 360° option, begins to draw the six views, so that they are ready when the video starts.
+     *
+     * @param width the one of the video; its height is always the half
+     */
+    public void preparePanorama(int width)
+    {
+        if (BBSSettings.videoSettings.panorama.get())
+        {
+            this.panorama.open(width);
+        }
+    }
+
+    public boolean isPanoramaReady()
+    {
+        return !this.panorama.isOpen() || this.panorama.isReady();
+    }
 
     public boolean isRecording()
     {
@@ -109,6 +138,10 @@ public class VideoRecorder implements AutoCloseable
         return this.counter;
     }
 
+    private final PanoramaCapture panorama = new PanoramaCapture();
+    /** Where to tell that the video is a 360° one, or {@code null}. */
+    private Path panoramaFile;
+
     private int[] pbos;
     private int pboIndex;
 
@@ -125,6 +158,18 @@ public class VideoRecorder implements AutoCloseable
             return;
         }
 
+        this.preparePanorama(width);
+
+        PanoramaLayout layout = this.panorama.getLayout();
+
+        if (layout != null)
+        {
+            textureId = this.panorama.getTexture();
+            width = layout.sheetWidth();
+            height = layout.sheetHeight();
+        }
+
+        this.panoramaFile = null;
         this.counter = 0;
         this.muteClipAudio = BBSSettings.editorMuteRenderAudioClips.get();
         this.textureId = textureId;
@@ -168,6 +213,11 @@ public class VideoRecorder implements AutoCloseable
                 filters.append(",tblend=all_mode=average,framestep=2");
             }
 
+            if (layout != null)
+            {
+                filters.append(',').append(layout.filter());
+            }
+
             Map<String, String> variables = new HashMap<>();
 
             variables.put("%WIDTH%", String.valueOf(width));
@@ -190,6 +240,11 @@ public class VideoRecorder implements AutoCloseable
 
             args.add(encoder);
             args.addAll(output.arguments);
+
+            if (layout != null)
+            {
+                this.panoramaFile = movies.getAbsoluteFile().toPath().resolve(args.get(args.size() - 1));
+            }
 
             if (this.gameExport != null)
             {
@@ -264,6 +319,7 @@ public class VideoRecorder implements AutoCloseable
             e.printStackTrace();
             this.recording = false;
             this.releaseResources();
+            this.panorama.close();
 
             if (this.gameExport != null)
             {
@@ -313,6 +369,7 @@ public class VideoRecorder implements AutoCloseable
         Process encoder = this.process;
         GameAudioExport export = this.gameExport;
         File audio = this.audioFile;
+        Path panoramaFile = this.panoramaFile;
         boolean empty = export != null && this.counter == 0;
         boolean captured = false;
 
@@ -347,12 +404,13 @@ public class VideoRecorder implements AutoCloseable
         finally
         {
             this.releaseResources();
+            this.panorama.close();
             this.serverTicks = this.lastServerTicks = 0;
         }
 
         boolean complete = captured;
 
-        this.finalization = CompletableFuture.runAsync(() -> this.finalizeVideo(encoder, export, audio, complete, empty));
+        this.finalization = CompletableFuture.runAsync(() -> this.finalizeVideo(encoder, export, audio, panoramaFile, complete, empty));
         this.finalization.whenComplete((result, error) -> MinecraftClient.getInstance().execute(() ->
         {
             if (error != null)
@@ -368,7 +426,7 @@ public class VideoRecorder implements AutoCloseable
     }
 
     /** Runs out of the client thread, so the game doesn't freeze while the encoder ends. */
-    private void finalizeVideo(Process encoder, GameAudioExport export, File audio, boolean captured, boolean empty)
+    private void finalizeVideo(Process encoder, GameAudioExport export, File audio, Path panoramaFile, boolean captured, boolean empty)
     {
         try
         {
@@ -389,6 +447,11 @@ public class VideoRecorder implements AutoCloseable
             if (export != null)
             {
                 export.finish();
+            }
+
+            if (panoramaFile != null && PanoramaTag.isSupported(panoramaFile) && Files.exists(panoramaFile))
+            {
+                PanoramaTag.write(panoramaFile);
             }
         }
         catch (Exception error)
@@ -577,6 +640,11 @@ public class VideoRecorder implements AutoCloseable
 
         try
         {
+            if (this.panorama.hasFailed())
+            {
+                throw new IOException("The 360° picture couldn't be drawn");
+            }
+
             int pbo = this.pboIndex;
             int nextPbo = (this.pboIndex + 1) % this.pbos.length;
 

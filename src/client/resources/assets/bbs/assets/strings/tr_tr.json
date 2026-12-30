@@ -6325,6 +6325,8 @@
     "bbs.ui.video_settings.motion_blur-tooltip": "Sayı ne kadar büyük olursa, hareket bulanıklığı kalitesi o kadar iyi olur, ancak aynı zamanda kayıt o kadar uzun sürer",
     "bbs.ui.video_settings.open_folder_after_export": "Dışa aktardıktan sonra klasörü aç",
     "bbs.ui.video_settings.open_folder_after_export-tooltip": "Açık: işleme bittiğinde video klasörü dosya yöneticisinde açılır.",
+    "bbs.ui.video_settings.panorama": "360° video",
+    "bbs.ui.video_settings.panorama-tooltip": "Bir oynatıcıda ya da YouTube’da her yöne bakabilmek için kameranın çevresindeki her şeyi kaydeder. Videonun genişliği yüksekliğinin iki katıdır (en iyisi 4K veya üstü) ve daha uzun sürer. Kamerayla birlikte yanlara döner ama yatay kalır. Efektlerden yalnızca renkler kalır: vinyet, şerit, bulanıklık ve altyazı olmaz",
     "bbs.ui.video_settings.path": "Dışa aktarma dizini",
     "bbs.ui.video_settings.play_sound_after_export": "Dışa aktardıktan sonra ses çal",
     "bbs.ui.video_settings.play_sound_after_export-tooltip": "Açık: işleme tamamlandığında bir ses çalar.",

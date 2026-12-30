@@ -6325,6 +6325,8 @@
     "bbs.ui.video_settings.motion_blur-tooltip": "數字越大，動態模糊的質量越好，但錄製所需的時間也越長",
     "bbs.ui.video_settings.open_folder_after_export": "导出后打開資料夾",
     "bbs.ui.video_settings.open_folder_after_export-tooltip": "開启：渲染完成后自动打開导出的视频資料夾。",
+    "bbs.ui.video_settings.panorama": "360° 影片",
+    "bbs.ui.video_settings.panorama-tooltip": "錄製攝影機四周的一切，可在播放器或 YouTube 上朝任意方向觀看。影片寬度是高度的兩倍（建議 4K 或更高），耗時更長。畫面隨攝影機左右轉動，但始終保持水平。效果中只保留顏色：沒有暗角、黑邊、模糊和字幕",
     "bbs.ui.video_settings.path": "導出路徑",
     "bbs.ui.video_settings.play_sound_after_export": "导出后播放提示音",
     "bbs.ui.video_settings.play_sound_after_export-tooltip": "開启：渲染完成后播放提示音。",

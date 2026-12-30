@@ -6325,6 +6325,8 @@
     "bbs.ui.video_settings.motion_blur-tooltip": "ככל שהמספר גדול יותר, כך איכות טשטוש התנועה טובה יותר, אך גם ייקח יותר זמן להקליט",
     "bbs.ui.video_settings.open_folder_after_export": "פתח תיקייה לאחר הייצוא",
     "bbs.ui.video_settings.open_folder_after_export-tooltip": "כאשר מופעל, התיקיה המכילה את הסרטון המיוצא תיפתח במנהל קבצי המערכת לאחר השלמת העיבוד.",
+    "bbs.ui.video_settings.panorama": "סרטון 360°",
+    "bbs.ui.video_settings.panorama-tooltip": "מקליט את כל מה שסביב המצלמה, כדי להביט לכל כיוון בנגן או ב-YouTube. רוחב הסרטון כפול מגובהו (עדיף 4K ומעלה) והוא לוקח יותר זמן. הוא מסתובב לצדדים עם המצלמה אך נשאר מאוזן. מהאפקטים נשארים רק הצבעים: בלי וינייטה, פסים, טשטוש או כתוביות",
     "bbs.ui.video_settings.path": "נתיב ייצוא",
     "bbs.ui.video_settings.play_sound_after_export": "השמע צליל לאחר הייצוא",
     "bbs.ui.video_settings.play_sound_after_export-tooltip": "כאשר מופעלת, מושמע צליל כאשר העיבוד מסתיים. כאשר מושבת, לא מושמע צליל.",

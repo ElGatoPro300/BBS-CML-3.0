@@ -6325,6 +6325,8 @@
     "bbs.ui.video_settings.motion_blur-tooltip": "كلما زاد الرقم، كلما تحسنت جودة طمس الحركة، ولكن أيضًا سيستغرق التسجيل وقتًا أطول",
     "bbs.ui.video_settings.open_folder_after_export": "فتح المجلد بعد التصدير",
     "bbs.ui.video_settings.open_folder_after_export-tooltip": "مفعل: يفتح مجلد الفيديو في مدير الملفات بعد اكتمال المعالجة.",
+    "bbs.ui.video_settings.panorama": "فيديو 360°",
+    "bbs.ui.video_settings.panorama-tooltip": "يسجل كل ما يحيط بالكاميرا، للنظر في أي اتجاه داخل مشغل أو على YouTube. عرض الفيديو ضعف ارتفاعه (الأفضل 4K أو أكثر) ويستغرق وقتًا أطول. يدور جانبيًا مع الكاميرا لكنه يبقى مستويًا. من التأثيرات تبقى الألوان فقط: بلا تظليل للحواف أو أشرطة أو ضبابية أو ترجمات",
     "bbs.ui.video_settings.path": "مسار التصدير",
     "bbs.ui.video_settings.play_sound_after_export": "تشغيل صوت عند انتهاء التصدير",
     "bbs.ui.video_settings.play_sound_after_export-tooltip": "مفعل: تشغيل صوت تنبيه عند اكتمال المعالجة والتصدير.",

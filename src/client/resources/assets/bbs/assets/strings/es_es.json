@@ -6325,6 +6325,8 @@
     "bbs.ui.video_settings.motion_blur-tooltip": "Cuanto mayor sea el número, mejor calidad del desenfoque de movimiento, pero también más tiempo tardará en grabarse",
     "bbs.ui.video_settings.open_folder_after_export": "Abrir carpeta al exportar",
     "bbs.ui.video_settings.open_folder_after_export-tooltip": "Activado: la carpeta con el video exportado se abrirá en el explorador de archivos al completarse el render.",
+    "bbs.ui.video_settings.panorama": "Vídeo 360°",
+    "bbs.ui.video_settings.panorama-tooltip": "Graba todo lo que rodea a la cámara, para mirar a cualquier lado en un reproductor o en YouTube. El vídeo es el doble de ancho que de alto (mejor en 4K o más) y tarda más. Gira hacia los lados con la cámara, pero no se inclina. De los efectos solo quedan los colores: sin viñeta, barras, desenfoque ni subtítulos",
     "bbs.ui.video_settings.path": "Ruta de exportación",
     "bbs.ui.video_settings.play_sound_after_export": "Reproducir sonido al exportar",
     "bbs.ui.video_settings.play_sound_after_export-tooltip": "Activado: reproduce un sonido al terminar el render. Desactivado: no reproduce ningún sonido.",

@@ -6325,6 +6325,8 @@
     "bbs.ui.video_settings.motion_blur-tooltip": "Minél nagyobb a szám, annál jobb minőségű a mozgási elmosódás, de annál hosszabb ideig tart a felvétel.",
     "bbs.ui.video_settings.open_folder_after_export": "Mappa megnyitása exportálás után",
     "bbs.ui.video_settings.open_folder_after_export-tooltip": "Bekapcsolva: az exportált videó mappája megnyílik a fájlkezelőben a renderelés után.",
+    "bbs.ui.video_settings.panorama": "360°-os videó",
+    "bbs.ui.video_settings.panorama-tooltip": "Mindent felvesz a kamera körül, így a lejátszóban vagy a YouTube-on bármerre lehet nézni. A videó kétszer olyan széles, mint magas (4K vagy több a legjobb), és tovább tart. Oldalra együtt fordul a kamerával, de vízszintes marad. Az effektek közül csak a színek maradnak: nincs vignetta, sáv, elmosás és felirat",
     "bbs.ui.video_settings.path": "Exportálási útvonal",
     "bbs.ui.video_settings.play_sound_after_export": "Hang lejátszása exportálás után",
     "bbs.ui.video_settings.play_sound_after_export-tooltip": "Bekapcsolva: értesítő hangot játszik le, amikor a renderelés befejeződik.",

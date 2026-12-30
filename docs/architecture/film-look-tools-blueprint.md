@@ -1,6 +1,6 @@
 # Film look tools — blueprint (LK1 to LK8)
 
-> **Status:** approved on 2026-12-30. LK1 to LK7 are done. One depth of field, a review of the effects clip, spring, basic shapes, 3D text, wind, rounded edges and maybe 360° video. The ideas come from Mine-imator Community Build; nothing is copied from it. Particle magnets are left out: a modifier covers them.
+> **Status:** approved on 2026-12-30. LK1 to LK8 are done. One depth of field, a review of the effects clip, spring, basic shapes, 3D text, wind, rounded edges and 360° video. The ideas come from Mine-imator Community Build; nothing is copied from it. Particle magnets are left out: a modifier covers them.
 
 ## 1. Findings
 
@@ -83,6 +83,7 @@ Only for the cubes of cubic models and for the cube of LK4. Size and segments, s
 
 - **First a test:** one scene drawn in six directions, joined with the `v360` filter of FFmpeg, with and without shaders. Then you decide.
 - Known limits: six times slower; effects that depend on the edges of the picture (vignette, bars, distortion, subtitles) make no sense in it; shader packs that mix frames or measure the light of the picture can show the joins.
+- **Built** after the test, as an option of the video settings. See [how-to-panorama-video.md](how-to-panorama-video.md).
 
 ## 3. Order
 

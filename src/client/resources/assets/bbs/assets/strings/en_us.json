@@ -6325,6 +6325,8 @@
     "bbs.ui.video_settings.motion_blur-tooltip": "The bigger the number, the better quality of motion blur, but also the longer it will take to record",
     "bbs.ui.video_settings.open_folder_after_export": "Open folder after export",
     "bbs.ui.video_settings.open_folder_after_export-tooltip": "When enabled, the folder containing the exported video will open in the system file manager after the render completes.",
+    "bbs.ui.video_settings.panorama": "360° video",
+    "bbs.ui.video_settings.panorama-tooltip": "Records all around the camera, to look anywhere in a player or on YouTube. The video is twice as wide as it is high (4K or more looks best) and takes longer. It turns to the sides with the camera, but stays level. Of the effects, only the colors are kept: no vignette, bars, blur or subtitles",
     "bbs.ui.video_settings.path": "Export path",
     "bbs.ui.video_settings.play_sound_after_export": "Play sound after export",
     "bbs.ui.video_settings.play_sound_after_export-tooltip": "When enabled, a sound is played when the render completes. When disabled, no sound is played.",

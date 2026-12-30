@@ -6325,6 +6325,8 @@
     "bbs.ui.video_settings.motion_blur-tooltip": "Semakin besar angkanya, semakin baik kualitas blur gerakan, tetapi juga semakin lama waktu yang dibutuhkan untuk merekam",
     "bbs.ui.video_settings.open_folder_after_export": "Buka folder setelah ekspor",
     "bbs.ui.video_settings.open_folder_after_export-tooltip": "Aktif: folder video terbuka di pengelola file setelah rendering selesai.",
+    "bbs.ui.video_settings.panorama": "Video 360°",
+    "bbs.ui.video_settings.panorama-tooltip": "Merekam semua yang ada di sekitar kamera, agar bisa melihat ke mana saja di pemutar atau YouTube. Lebar video dua kali tingginya (terbaik 4K atau lebih) dan butuh waktu lebih lama. Video berputar ke samping mengikuti kamera, tetapi tetap datar. Dari efek hanya warna yang tetap: tanpa vignette, bilah, blur, atau subtitel",
     "bbs.ui.video_settings.path": "Jalur ekspor",
     "bbs.ui.video_settings.play_sound_after_export": "Putar suara setelah ekspor",
     "bbs.ui.video_settings.play_sound_after_export-tooltip": "Aktif: memutar suara pemberitahuan saat rendering selesai.",

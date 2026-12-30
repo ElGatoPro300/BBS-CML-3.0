@@ -6325,6 +6325,8 @@
     "bbs.ui.video_settings.motion_blur-tooltip": "هرچه عدد بزرگتر باشد، کیفیت تاری حرکت بهتر است، اما ضبط آن نیز طولانی‌تر خواهد بود",
     "bbs.ui.video_settings.open_folder_after_export": "پس از صادرات پوشه را باز کنید",
     "bbs.ui.video_settings.open_folder_after_export-tooltip": "پس از فعال شدن، پوشه حاوی ویدیوی صادر شده پس از تکمیل رندر در مدیر فایل سیستم باز می شود.",
+    "bbs.ui.video_settings.panorama": "ویدیوی 360°",
+    "bbs.ui.video_settings.panorama-tooltip": "همهٔ اطراف دوربین را ضبط می‌کند تا در پخش‌کننده یا YouTube بتوان به هر سو نگاه کرد. عرض ویدیو دو برابر ارتفاع آن است (4K یا بیشتر بهتر است) و بیشتر طول می‌کشد. با دوربین به طرفین می‌چرخد اما تراز می‌ماند. از جلوه‌ها فقط رنگ‌ها می‌مانند: بدون وینیت، نوار، محوی یا زیرنویس",
     "bbs.ui.video_settings.path": "مسیر خروجی",
     "bbs.ui.video_settings.play_sound_after_export": "پخش صدا پس از صادرات",
     "bbs.ui.video_settings.play_sound_after_export-tooltip": "وقتی فعال باشد، پس از اتمام رندر، صدایی پخش می شود. وقتی غیرفعال است، هیچ صدایی پخش نمی شود.",

@@ -28,6 +28,8 @@ public class ValueVideoSettings extends ValueGroup
     public final ValueInt quality = new ValueInt("quality", VideoQuality.BALANCED.ordinal(), 0, VideoQuality.values().length - 1);
     public final ValueInt width = new ValueInt("width", 1280, 2, 8096);
     public final ValueInt height = new ValueInt("height", 720, 2, 8096);
+    /** The width is the one of the video, which is always twice as wide as it is high. */
+    public final ValueBoolean panorama = new ValueBoolean("panorama", false);
     public final ValueInt frameRate = new ValueInt("frameRate", 60, 10, 1000);
     public final ValueInt motionBlur = new ValueInt("motionBlur", 0, 0, 6);
     public final ValueInt heldFrames = new ValueInt("heldFrames", 1, 1, 1000);
@@ -47,6 +49,7 @@ public class ValueVideoSettings extends ValueGroup
         this.add(this.quality);
         this.add(this.width);
         this.add(this.height);
+        this.add(this.panorama);
         this.add(this.frameRate);
         this.add(this.motionBlur);
         this.add(this.heldFrames);
