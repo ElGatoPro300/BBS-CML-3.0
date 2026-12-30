@@ -28,7 +28,7 @@ public class ColorGradeShader
     private static final List<String> ACTIVE_KEYS = List.of(
         EffectsClip.GRADE_EXPOSURE, EffectsClip.GRADE_BRIGHTNESS, EffectsClip.GRADE_CONTRAST,
         EffectsClip.GRADE_SATURATION, EffectsClip.GRADE_VIBRANCE, EffectsClip.GRADE_HUE,
-        EffectsClip.GRADE_INVERT, EffectsClip.GRADE_TEMPERATURE, EffectsClip.GRADE_TINT, EffectsClip.GRADE_LEVELS_BLACK,
+        EffectsClip.GRADE_INVERT, EffectsClip.GRADE_FILM, EffectsClip.GRADE_TEMPERATURE, EffectsClip.GRADE_TINT, EffectsClip.GRADE_LEVELS_BLACK,
         EffectsClip.GRADIENT_STRENGTH, EffectsClip.VIGNETTE_STRENGTH, EffectsClip.GRAIN_STRENGTH,
         EffectsClip.VINTAGE_STRENGTH, EffectsClip.VINTAGE_DUST, EffectsClip.LIGHT_LEAK_STRENGTH
     );
@@ -47,6 +47,7 @@ public class ColorGradeShader
     private int uAspect;
     private int uTime;
     private int uExposure;
+    private int uFilmCurve;
     private int uBrightness;
     private int uContrast;
     private int uSaturation;
@@ -88,6 +89,7 @@ public class ColorGradeShader
         this.uAspect = GL20.glGetUniformLocation(this.program, "u_aspect");
         this.uTime = GL20.glGetUniformLocation(this.program, "u_time");
         this.uExposure = GL20.glGetUniformLocation(this.program, "u_exposure");
+        this.uFilmCurve = GL20.glGetUniformLocation(this.program, "u_filmCurve");
         this.uBrightness = GL20.glGetUniformLocation(this.program, "u_brightness");
         this.uContrast = GL20.glGetUniformLocation(this.program, "u_contrast");
         this.uSaturation = GL20.glGetUniformLocation(this.program, "u_saturation");
@@ -185,6 +187,9 @@ public class ColorGradeShader
         GL20.glUniform1f(this.uTime, time);
 
         GL20.glUniform1f(this.uExposure, v.getOrDefault(EffectsClip.GRADE_EXPOSURE, 0D).floatValue());
+        GL20.glUniform2f(this.uFilmCurve,
+            v.getOrDefault(EffectsClip.GRADE_FILM, 0D).floatValue(),
+            v.getOrDefault(EffectsClip.GRADE_FILM_CURVE, 0D).floatValue());
         GL20.glUniform1f(this.uBrightness, v.getOrDefault(EffectsClip.GRADE_BRIGHTNESS, 0D).floatValue());
         GL20.glUniform1f(this.uContrast, v.getOrDefault(EffectsClip.GRADE_CONTRAST, 0D).floatValue());
         GL20.glUniform1f(this.uSaturation, v.getOrDefault(EffectsClip.GRADE_SATURATION, 0D).floatValue());

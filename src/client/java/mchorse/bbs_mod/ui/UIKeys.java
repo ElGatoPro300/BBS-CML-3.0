@@ -459,6 +459,17 @@ public class UIKeys
     public static final IKey CAMERA_PANELS_EFFECTS_BLOOM_STRENGTH = L10n.lang("bbs.ui.camera.panels.effects.bloom.strength");
     public static final IKey CAMERA_PANELS_EFFECTS_BLOOM_THRESHOLD = L10n.lang("bbs.ui.camera.panels.effects.bloom.threshold");
     public static final IKey CAMERA_PANELS_EFFECTS_BLOOM_RADIUS = L10n.lang("bbs.ui.camera.panels.effects.bloom.radius");
+    public static final IKey CAMERA_PANELS_EFFECTS_BLOOM_DIRT = L10n.lang("bbs.ui.camera.panels.effects.bloom.dirt");
+    public static final IKey CAMERA_PANELS_EFFECTS_BLOOM_DIRT_SIZE = L10n.lang("bbs.ui.camera.panels.effects.bloom.dirt_size");
+    public static final IKey CAMERA_PANELS_EFFECTS_BLOOM_DIRT_COLOR = L10n.lang("bbs.ui.camera.panels.effects.bloom.dirt_color");
+    public static final IKey CAMERA_PANELS_EFFECTS_BLOOM_DIRT_TEXTURE = L10n.lang("bbs.ui.camera.panels.effects.bloom.dirt_texture");
+    public static final IKey CAMERA_PANELS_EFFECTS_GRADE_FILM = L10n.lang("bbs.ui.camera.panels.effects.grade.film");
+    public static final IKey CAMERA_PANELS_EFFECTS_GRADE_FILM_CURVE = L10n.lang("bbs.ui.camera.panels.effects.grade.film_curve");
+    public static final IKey CAMERA_PANELS_EFFECTS_GRADE_FILM_SOFT = L10n.lang("bbs.ui.camera.panels.effects.grade.film_curve_soft");
+    public static final IKey CAMERA_PANELS_EFFECTS_GRADE_FILM_STRONG = L10n.lang("bbs.ui.camera.panels.effects.grade.film_curve_strong");
+    public static final IKey CAMERA_PANELS_EFFECTS_GRADE_FILM_NEUTRAL = L10n.lang("bbs.ui.camera.panels.effects.grade.film_curve_neutral");
+    public static final IKey CAMERA_PANELS_EFFECTS_RELATIVE_SIZES = L10n.lang("bbs.ui.camera.panels.effects.relative_sizes");
+    public static final IKey CAMERA_PANELS_EFFECTS_RELATIVE_SIZES_TOOLTIP = L10n.lang("bbs.ui.camera.panels.effects.relative_sizes_tooltip");
     public static final IKey CAMERA_PANELS_EFFECTS_GRADIENT_STRENGTH = L10n.lang("bbs.ui.camera.panels.effects.gradient.strength");
     public static final IKey CAMERA_PANELS_EFFECTS_GRADIENT_COLOR_A = L10n.lang("bbs.ui.camera.panels.effects.gradient.color_a");
     public static final IKey CAMERA_PANELS_EFFECTS_GRADIENT_COLOR_B = L10n.lang("bbs.ui.camera.panels.effects.gradient.color_b");

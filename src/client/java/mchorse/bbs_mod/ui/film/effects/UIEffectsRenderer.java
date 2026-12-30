@@ -30,15 +30,16 @@ public class UIEffectsRenderer
     private final EyeMaskPass eyeMaskPass = new EyeMaskPass();
     private final LetterboxPass letterboxPass = new LetterboxPass();
 
-    private final CinematicDepthShader cinematicDepthShader = new CinematicDepthShader();
-    private final CameraFocusShader cameraFocusShader = new CameraFocusShader();
+    private final SceneProjection projection = new SceneProjection();
+    private final CinematicDepthShader cinematicDepthShader = new CinematicDepthShader(this.projection);
+    private final CameraFocusShader cameraFocusShader = new CameraFocusShader(this.projection);
     private final ScreenBlurShader screenBlurShader = new ScreenBlurShader();
     private final BloomShader bloomShader = new BloomShader();
     private final OpticalDistortionShader opticalDistortionShader = new OpticalDistortionShader();
     private final ColorGradeShader colorGradeShader = new ColorGradeShader();
-    private final StylizedShader stylizedShader = new StylizedShader();
-    private final ImpactFrameShader impactShader = new ImpactFrameShader();
-    private final DrawnLookShader drawnLookShader = new DrawnLookShader();
+    private final StylizedShader stylizedShader = new StylizedShader(this.projection);
+    private final ImpactFrameShader impactShader = new ImpactFrameShader(this.projection);
+    private final DrawnLookShader drawnLookShader = new DrawnLookShader(this.projection);
     private final SwirlShader swirlShader = new SwirlShader();
     private final PixelSortShader pixelSortShader = new PixelSortShader();
 
@@ -104,8 +105,7 @@ public class UIEffectsRenderer
     {
         if (this.needsSceneDepth(context))
         {
-            this.cameraFocusShader.captureProjection();
-            this.drawnLookShader.captureProjection();
+            this.projection.capture();
             this.sceneDepthTex = PostProcessShaderHelper.captureCurrentDepth(this.sceneDepthTex);
             this.hasSceneDepth = this.sceneDepthTex != null;
         }
@@ -202,7 +202,7 @@ public class UIEffectsRenderer
             this.cameraFocusShader.apply(values, sceneDepthId, screenCapture);
             this.cinematicDepthShader.apply(values, colorValues, sceneDepthId, screenCapture);
             this.screenBlurShader.apply(values, screenCapture);
-            this.bloomShader.apply(values, screenCapture);
+            this.bloomShader.apply(values, colorValues, EffectsClip.getTextures(context), screenCapture);
             this.opticalDistortionShader.apply(values, screenCapture);
             this.swirlShader.apply(values, screenCapture);
             this.pixelSortShader.apply(values, screenCapture);

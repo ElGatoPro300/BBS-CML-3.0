@@ -22,7 +22,7 @@ import java.util.function.Supplier;
  * Dedicated post-processing pass for depth-aware cinematic optical effects:
  * Underwater refraction/caustics/fog.
  */
-public class CinematicDepthShader
+final class CinematicDepthShader
 {
     private boolean initialized;
     private boolean failed;
@@ -41,6 +41,13 @@ public class CinematicDepthShader
     private int uUnderwaterCaustics;
     private int uUnderwaterFog;
     private int uUnderwaterColor;
+    private int uProjection;
+    private final SceneProjection scene;
+
+    CinematicDepthShader(SceneProjection scene)
+    {
+        this.scene = scene;
+    }
 
     private void init()
     {
@@ -65,6 +72,7 @@ public class CinematicDepthShader
         this.uAspect = GL20.glGetUniformLocation(this.program, "u_aspect");
         this.uTime = GL20.glGetUniformLocation(this.program, "u_time");
         this.uHasDepth = GL20.glGetUniformLocation(this.program, "u_hasDepth");
+        this.uProjection = GL20.glGetUniformLocation(this.program, "u_projection");
         this.uUnderwaterStrength = GL20.glGetUniformLocation(this.program, "u_underwaterStrength");
         this.uUnderwaterDistortion = GL20.glGetUniformLocation(this.program, "u_underwaterDistortion");
         this.uUnderwaterCaustics = GL20.glGetUniformLocation(this.program, "u_underwaterCaustics");
@@ -117,10 +125,13 @@ public class CinematicDepthShader
         GL20.glUniform1i(this.uDepthSampler, 1);
         RenderSystem.activeTexture(GL13.GL_TEXTURE0);
 
-        GL20.glUniform2f(this.uTexelSize, 1F / fbW, 1F / fbH);
+        float scale = PictureScale.get(values, "underwater", fbH);
+
+        GL20.glUniform2f(this.uTexelSize, scale / fbW, scale / fbH);
         GL20.glUniform1f(this.uAspect, (float) fbW / (float) fbH);
         GL20.glUniform1f(this.uTime, values.getOrDefault("effects.time", 0D).floatValue());
         GL20.glUniform1f(this.uHasDepth, sceneDepthTexId > 0 ? 1F : 0F);
+        this.scene.uploadDepth(this.uProjection);
 
 
         GL20.glUniform1f(this.uUnderwaterStrength, underwaterStrength);

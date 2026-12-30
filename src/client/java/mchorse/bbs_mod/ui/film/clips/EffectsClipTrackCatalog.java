@@ -169,6 +169,8 @@ public final class EffectsClipTrackCatalog
             case EffectsClip.GRADE_VIBRANCE -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_VIBRANCE;
             case EffectsClip.GRADE_HUE -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_HUE;
             case EffectsClip.GRADE_INVERT -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_INVERT;
+            case EffectsClip.GRADE_FILM -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_FILM;
+            case EffectsClip.GRADE_FILM_CURVE -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_FILM_CURVE;
             case EffectsClip.GRADE_TEMPERATURE -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_TEMPERATURE;
             case EffectsClip.GRADE_TINT -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_TINT;
             case EffectsClip.GRADE_LEVELS_BLACK -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_LEVELS_BLACK;
@@ -182,6 +184,9 @@ public final class EffectsClipTrackCatalog
             case EffectsClip.BLOOM_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_BLOOM_STRENGTH;
             case EffectsClip.BLOOM_THRESHOLD -> UIKeys.CAMERA_PANELS_EFFECTS_BLOOM_THRESHOLD;
             case EffectsClip.BLOOM_RADIUS -> UIKeys.CAMERA_PANELS_EFFECTS_BLOOM_RADIUS;
+            case EffectsClip.BLOOM_DIRT -> UIKeys.CAMERA_PANELS_EFFECTS_BLOOM_DIRT;
+            case EffectsClip.BLOOM_DIRT_SIZE -> UIKeys.CAMERA_PANELS_EFFECTS_BLOOM_DIRT_SIZE;
+            case EffectsClip.BLOOM_DIRT_COLOR -> UIKeys.CAMERA_PANELS_EFFECTS_BLOOM_DIRT_COLOR;
 
             /* Gradient / Colorize */
             case EffectsClip.GRADIENT_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_GRADIENT_STRENGTH;
@@ -340,6 +345,9 @@ public final class EffectsClipTrackCatalog
     {
         return switch (channelId)
         {
+            case EffectsClip.GRADE_FILM_CURVE -> List.of(
+                UIKeys.CAMERA_PANELS_EFFECTS_GRADE_FILM_SOFT, UIKeys.CAMERA_PANELS_EFFECTS_GRADE_FILM_STRONG, UIKeys.CAMERA_PANELS_EFFECTS_GRADE_FILM_NEUTRAL
+            );
             case EffectsClip.OUTLINE_BLEND -> List.of(
                 UIKeys.CAMERA_PANELS_IMAGE_BLEND_MODE_NORMAL, UIKeys.CAMERA_PANELS_IMAGE_BLEND_MODE_ADD, UIKeys.CAMERA_PANELS_IMAGE_BLEND_MODE_SCREEN,
                 UIKeys.CAMERA_PANELS_IMAGE_BLEND_MODE_MULTIPLY, UIKeys.CAMERA_PANELS_IMAGE_BLEND_MODE_OVERLAY

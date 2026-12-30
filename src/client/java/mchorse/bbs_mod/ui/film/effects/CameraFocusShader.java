@@ -23,7 +23,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 /** Blurs what a real lens would leave out of focus, with distances in blocks. */
-public class CameraFocusShader
+final class CameraFocusShader
 {
     private static final float BLOCK = 1000F;
 
@@ -44,8 +44,12 @@ public class CameraFocusShader
     private int uFocalLength;
     private int uAperture;
 
-    /** The projection the depth of the scene was drawn with. */
-    private final Matrix4f projection = new Matrix4f();
+    private final SceneProjection scene;
+
+    CameraFocusShader(SceneProjection scene)
+    {
+        this.scene = scene;
+    }
 
     private void init()
     {
@@ -81,17 +85,11 @@ public class CameraFocusShader
         this.initialized = true;
     }
 
-    /** Keeps the projection of the scene, while it is still the one in use. */
-    public void captureProjection()
-    {
-        this.projection.set(RenderSystem.getProjectionMatrix());
-    }
-
     public boolean apply(Map<String, Double> values, int depth, Supplier<Texture> screenCapture)
     {
-        boolean perspective = this.projection.m23() < 0F && this.projection.m32() < 0F && this.projection.m11() > 0F;
+        Matrix4f projection = this.scene.get();
 
-        if (depth <= 0 || !perspective || !CameraFocus.isActive(values))
+        if (depth <= 0 || !this.scene.isPerspective() || !CameraFocus.isActive(values))
         {
             return false;
         }
@@ -111,9 +109,9 @@ public class CameraFocusShader
         double distance = CameraFocus.getDistance(values, camera.getPos().x, camera.getPos().y, camera.getPos().z, camera.getHorizontalPlane());
 
         /* The picture may be stretched to the buffer, its shape is the one of the projection */
-        float aspect = this.projection.m11() / this.projection.m00();
+        float aspect = projection.m11() / projection.m00();
         float sensor = (float) CameraFocus.get(values, EffectsClip.FOCUS_SENSOR);
-        float fov = (float) Math.toDegrees(2D * Math.atan(1D / this.projection.m11()));
+        float fov = (float) Math.toDegrees(2D * Math.atan(1D / projection.m11()));
         float focalLength = CameraLens.toFocalLength(fov, sensor, aspect);
         float aperture = CameraLens.getAperture(focalLength, CameraLens.getSensorHeight(sensor, aspect), (float) CameraFocus.get(values, EffectsClip.FOCUS_FSTOP));
 
@@ -129,7 +127,7 @@ public class CameraFocusShader
         RenderSystem.activeTexture(GL13.GL_TEXTURE0);
 
         GL20.glUniform2f(this.uTexelSize, 1F / w, 1F / h);
-        GL20.glUniform2f(this.uProjection, this.projection.m22(), this.projection.m32());
+        this.scene.uploadDepth(this.uProjection);
         GL20.glUniform1f(this.uStrength, (float) Math.min(1D, CameraFocus.get(values, EffectsClip.FOCUS_STRENGTH)));
         GL20.glUniform1f(this.uDistance, (float) distance);
         GL20.glUniform1f(this.uSharp, (float) CameraFocus.get(values, EffectsClip.FOCUS_SHARP));

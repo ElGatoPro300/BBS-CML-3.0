@@ -1,6 +1,6 @@
 # Film look tools — blueprint (LK1 to LK8)
 
-> **Status:** approved on 2026-12-30. LK1 is done. One depth of field, a review of the effects clip, spring, basic shapes, 3D text, wind, rounded edges and maybe 360° video. The ideas come from Mine-imator Community Build; nothing is copied from it. Particle magnets are left out: a modifier covers them.
+> **Status:** approved on 2026-12-30. LK1 and LK2 are done. One depth of field, a review of the effects clip, spring, basic shapes, 3D text, wind, rounded edges and maybe 360° video. The ideas come from Mine-imator Community Build; nothing is copied from it. Particle magnets are left out: a modifier covers them.
 
 ## 1. Findings
 
