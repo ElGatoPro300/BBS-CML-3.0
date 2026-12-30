@@ -87,6 +87,11 @@ final class ClientVideoExportController
             return;
         }
 
+        if (videoRecorder.isFinalizing())
+        {
+            return;
+        }
+
         Window window = mc.getWindow();
         VideoSize videoSize = this.getWorldExportVideoSize(window);
 
@@ -118,7 +123,7 @@ final class ClientVideoExportController
             return;
         }
 
-        if (videoRecorder.isRecording() || this.isVideoExportDelayPending() || this.playFilmAndRecordFilmId != null)
+        if (videoRecorder.isRecording() || videoRecorder.isFinalizing() || this.isVideoExportDelayPending() || this.playFilmAndRecordFilmId != null)
         {
             return;
         }

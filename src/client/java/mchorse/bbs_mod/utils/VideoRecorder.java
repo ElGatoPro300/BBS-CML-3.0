@@ -40,6 +40,7 @@ import sun.misc.Unsafe;
 public class VideoRecorder implements AutoCloseable
 {
     private static final Link RENDER_COMPLETE_SOUND = Link.assets("sounds/render_complete.ogg");
+    private static final long ENCODER_TIMEOUT_MINUTES = 10L;
 
     private Process process;
     private WritableByteChannel channel;
@@ -48,6 +49,8 @@ public class VideoRecorder implements AutoCloseable
     private boolean muteClipAudio;
     private GameAudioCapture gameAudio;
     private GameAudioExport gameExport;
+    /** Track with the audio clips of the film, temporary. */
+    private File audioFile;
     private CompletableFuture<Void> finalization = CompletableFuture.completedFuture(null);
 
     private ByteBuffer buffer;
@@ -113,6 +116,7 @@ public class VideoRecorder implements AutoCloseable
      * Start recording the video using ffmpeg
      *
      * @param filmId film that gives its name to the video; null to name it by the date
+     * @param audioFile temporary track of the film, or null; once the recording starts, the recorder deletes it at the end
      */
     public void startRecording(String filmId, File audioFile, int textureId, int width, int height)
     {
@@ -245,6 +249,7 @@ public class VideoRecorder implements AutoCloseable
                 this.gameAudio = new GameAudioCapture(this.gameExport.getAudioFile(), frameRate);
             }
 
+            this.audioFile = audioFile;
             this.recording = true;
             /* Loopback capture is already inaudible and must retain its normal gain. */
             this.setPlaybackMuted(this.gameAudio == null);
@@ -287,14 +292,14 @@ public class VideoRecorder implements AutoCloseable
         this.serverTicks = this.lastServerTicks = 0;
     }
 
-    /**
-     * Stop recording
-     */
     public void setEndCondition(BooleanSupplier endCondition)
     {
         this.endCondition = endCondition;
     }
 
+    /**
+     * Stops capturing. The encoder ends the file in the background, see {@link #isFinalizing()} and {@link #whenFinalized(Runnable)}.
+     */
     public void stopRecording()
     {
         if (!this.recording)
@@ -304,9 +309,15 @@ public class VideoRecorder implements AutoCloseable
 
         this.recording = false;
         this.endCondition = null;
+
+        Process encoder = this.process;
         GameAudioExport export = this.gameExport;
+        File audio = this.audioFile;
+        boolean empty = export != null && this.counter == 0;
+        boolean captured = false;
+
         this.gameExport = null;
-        boolean success = true;
+        this.audioFile = null;
 
         try
         {
@@ -324,11 +335,13 @@ public class VideoRecorder implements AutoCloseable
 
             this.channel.close();
             this.channel = null;
-            success = this.process.waitFor(60L, TimeUnit.SECONDS) && this.process.exitValue() == 0;
+
+            /* From here the encoder is not a resource of the recording: it has to end the file */
+            this.process = null;
+            captured = true;
         }
         catch (Exception error)
         {
-            success = false;
             error.printStackTrace();
         }
         finally
@@ -337,56 +350,67 @@ public class VideoRecorder implements AutoCloseable
             this.serverTicks = this.lastServerTicks = 0;
         }
 
-        if (export != null && this.counter == 0)
+        boolean complete = captured;
+
+        this.finalization = CompletableFuture.runAsync(() -> this.finalizeVideo(encoder, export, audio, complete, empty));
+        this.finalization.whenComplete((result, error) -> MinecraftClient.getInstance().execute(() ->
         {
-            try
-            {
-                export.discard();
-            }
-            catch (IOException error)
+            if (error != null)
             {
                 error.printStackTrace();
+                this.notifyExportFailure(export != null);
+            }
+            else if (!empty)
+            {
+                this.onExportComplete();
+            }
+        }));
+    }
+
+    /** Runs out of the client thread, so the game doesn't freeze while the encoder ends. */
+    private void finalizeVideo(Process encoder, GameAudioExport export, File audio, boolean captured, boolean empty)
+    {
+        try
+        {
+            boolean ended = encoder.waitFor(ENCODER_TIMEOUT_MINUTES, TimeUnit.MINUTES);
+
+            if (empty)
+            {
+                export.discard();
+
+                return;
             }
 
-            return;
-        }
-
-        if (!success)
-        {
-            this.notifyExportFailure(export != null);
-            return;
-        }
-
-        if (export != null && this.counter > 0)
-        {
-            this.finalization = CompletableFuture.runAsync(() ->
+            if (!captured || !ended || encoder.exitValue() != 0)
             {
-                try
-                {
-                    export.finish();
-                }
-                catch (Exception error)
-                {
-                    throw new CompletionException(error);
-                }
-            });
-            this.finalization.whenComplete((result, error) -> MinecraftClient.getInstance().execute(() ->
+                throw new IOException("The encoder did not complete the video");
+            }
+
+            if (export != null)
             {
-                if (error == null)
-                {
-                    this.onExportComplete();
-                }
-                else
-                {
-                    error.printStackTrace();
-                    this.notifyExportFailure(true);
-                }
-            }));
+                export.finish();
+            }
         }
-        else if (export == null)
+        catch (Exception error)
         {
-            this.onExportComplete();
+            throw new CompletionException(error);
         }
+        finally
+        {
+            encoder.destroy();
+
+            /* It was only made to be put in the video */
+            if (audio != null && !audio.delete())
+            {
+                audio.deleteOnExit();
+            }
+        }
+    }
+
+    /** Runs the given code on the client thread once the last video is written, or right away if there is none pending. */
+    public void whenFinalized(Runnable runnable)
+    {
+        this.finalization.whenComplete((result, error) -> MinecraftClient.getInstance().execute(runnable));
     }
 
     private void releaseResources()
