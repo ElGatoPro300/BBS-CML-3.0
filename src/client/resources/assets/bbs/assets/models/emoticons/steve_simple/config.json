@@ -1,5 +1,6 @@
 {
 	"texture": "assets:models/player/steve/steve.png",
+	"pose_group": "emoticons/steve",
 	"culling": false,
 	"scale": [
 		0.9375,
@@ -41,7 +42,6 @@
 		}
 	],
 	"disabledBones": [
-		"body",
 		"low_left_arm.end",
 		"low_right_arm.end",
 		"misc_bone_1",

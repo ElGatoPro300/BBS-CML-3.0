@@ -56,7 +56,7 @@ With temporary fixtures, not kept:
 - 20,000 random curves: the bones keep their length within 0.001%, and the stretched ones end at the last point.
 - Three imported `.mimodel` characters of 130 to 343 parts: creating the controls moves no bone, at rest nothing moves, and the pupils stay in their limits. A chain of 25 bones, 2,000 random poses: stretched, it misses the last point by 0.004 px at worst and a change of 0.02 px never turns a bone more than 0.13 rad. With its size kept, 0 to 2 of 2,000 of those changes make it jump, where a curve comes back near itself.
 - The four eye models: `closed`, `look_left` and `look_right` are the same as their poses; `look_up` and `look_down` differ in 0.18 px sideways.
-- A made-up BOBJ skeleton of 18 bones: looks, copies and curves work the same there. No BOBJ model gets controls made for it; it has to bring its own.
+- A made-up BOBJ skeleton of 18 bones: looks, copies and curves work the same there. No BOBJ model gets controls made for it; it has to bring its own, as the emoticons do (see the end).
 - About 0.05 to 0.15 ms for each draw of a character, most of it walking its bones.
 
 ## 7. Left
@@ -89,3 +89,18 @@ The eye of these models is a hole: a mask that is not seen opens the face over t
 - A part is scaled along its own axes at rest, as in Mine-imator (`ModelGroup.scaleAxes`), and not along the ones of the model: the face of Neuro leans 2.5 degrees, and its lid came out of the face when the eye was squashed. The project importer solves its bones along the same axes.
 - `inherit.scale` of a `.miobject` is read (`ModelGroup.inheritsScale`): the part keeps its size when the one above is scaled, and its place still follows it.
 - Still different: with a turn and an uneven scale on the same part, Mine-imator scales after the turn, which skews the part, and a bone scales before it.
+
+## IK of the emoticons (2026-12-30)
+
+The four emoticons bring the bones and the presets of the IK, taken from the `dev` branch of [BBS FS](https://github.com/Wemppy4/bbs-fs) (MIT, see `licenses/bbs-fs.md`).
+
+- **Bones:** an end, a controller and a pole for each arm, each leg and the torso (15), with the names of the player models. They go after the ones that were there, so the indices of the weights do not change, and they move no vertex.
+- **Presets:** `ik` (all) and `ik_legs`, in `emoticons/steve/ik_presets.json`. The other three share them with `pose_group`, which also makes them share the saved poses, the shape keys and the bone categories. What was saved for one of them stays in the `poses.json` of its folder, but it is not listed any more.
+- **`body`** is not hidden any more: it is the hip. Moving it leaves the feet where their controllers are.
+- **Cache of the models:** the cache of the disk does not notice a change in a model inside the jar. `ModelDiskCache.BOBJ_MODEL_TAG` has to be raised with one, or the players keep the old bones.
+- **Camera inside a limb:** `BOBJBoneBoxes` goes from the arm to the hand while there is no branch. A bone with nothing to draw does not count as one.
+
+Checked without the game, 3,000 random poses for each preset and model: a hand or a foot ends within 0.05 px of its controller, 0.22 px when the limb is almost straight (the default softness), and elbows and knees point to their poles. Applying a preset at rest bends a straight limb a little (1.35 px at the elbow), also from the softness.
+
+- [ ] In game: both presets, the stock animations, worn armor and held items, with and without shaders.
+- [ ] Next: a color for each target, and any bone as a control with its own mark (the hip), for every model form.
