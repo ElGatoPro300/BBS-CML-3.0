@@ -115,6 +115,7 @@ import mchorse.bbs_mod.forms.forms.ParticleForm;
 import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
 import mchorse.bbs_mod.forms.forms.ParticleStreamForm;
 import mchorse.bbs_mod.forms.forms.PathForm;
+import mchorse.bbs_mod.forms.forms.ShapeForm;
 import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.forms.TrailForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
@@ -624,7 +625,8 @@ public class BBSMod implements ModInitializer
             .register(Link.bbs("trail"), TrailForm.class, null)
             .register(Link.bbs("framebuffer"), FramebufferForm.class, null)
             .register(Link.bbs("fluid"), FluidForm.class, null)
-            .register(Link.bbs("light"), LightForm.class, null);
+            .register(Link.bbs("light"), LightForm.class, null)
+            .register(Link.bbs("shape"), ShapeForm.class, null);
 
         events.post(new RegisterFormsEvent(forms));
         events.post(new RegisterFormModifiersEvent());

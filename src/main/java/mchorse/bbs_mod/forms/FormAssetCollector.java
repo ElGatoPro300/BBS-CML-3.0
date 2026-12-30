@@ -135,7 +135,7 @@ public final class FormAssetCollector
         {
             String modelId = modelForm.model.get();
 
-            if (modelId != null && !modelId.isBlank())
+            if (modelForm.hasModelFiles() && modelId != null && !modelId.isBlank())
             {
                 modelIds.add(modelId);
             }

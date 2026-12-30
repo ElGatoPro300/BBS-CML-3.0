@@ -21,6 +21,7 @@ import mchorse.bbs_mod.forms.FormCategories;
 import mchorse.bbs_mod.forms.FormFavorites;
 import mchorse.bbs_mod.forms.categories.UserFormCategory;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.shape.ShapeSpec;
 import mchorse.bbs_mod.math.molang.MolangParser;
 import mchorse.bbs_mod.models.ModelConfigInheritance;
 import mchorse.bbs_mod.models.ModelFormats;
@@ -61,6 +62,7 @@ public class ModelManager implements IWatchDogListener
     public final AssetProvider provider;
     public final MolangParser parser;
 
+    private final ShapeModels shapes = new ShapeModels(this::createParser);
     private final Set<String> failedModels = ConcurrentHashMap.newKeySet();
     private final AtomicInteger reloadEpoch = new AtomicInteger();
     /** How many times the files of each model changed, to tell when one changed while it was read. */
@@ -149,6 +151,12 @@ public class ModelManager implements IWatchDogListener
         return new ArrayList<>(keys);
     }
 
+    /** Lets go of the shapes that nothing draws any more. */
+    public void tick()
+    {
+        this.shapes.tick();
+    }
+
     /**
      * Creates an isolated {@link MolangParser} with standard model variables registered so
      * parallel worker threads and the render thread never mutate a shared parser concurrently.
@@ -172,6 +180,11 @@ public class ModelManager implements IWatchDogListener
         if (id == null || id.isEmpty())
         {
             return null;
+        }
+
+        if (ShapeSpec.isShape(id))
+        {
+            return this.shapes.get(id);
         }
 
         ModelInstance existing = this.models.get(id);
@@ -519,6 +532,7 @@ public class ModelManager implements IWatchDogListener
         }
 
         this.models.clear();
+        this.shapes.clear();
         this.failedModels.clear();
         this.dependencies.clear();
         this.mixamo.clear();

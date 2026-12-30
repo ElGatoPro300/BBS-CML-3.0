@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.film.converter.domain.mineimator;
 
+import mchorse.bbs_mod.forms.shape.ShapeMesh;
+
 import org.joml.Vector3d;
 
 import com.google.gson.JsonObject;
@@ -11,7 +13,7 @@ final class MineimatorTubes
     static final String BAND = "flat";
 
     private final MineimatorPath path;
-    private final MineimatorShapes shapes;
+    private final ShapeMesh shapes;
     private final boolean band;
     private final boolean mapped;
     private final boolean fixed;
@@ -49,17 +51,13 @@ final class MineimatorTubes
             along = next;
         }
 
-        return tubes.shapes.write(getKind(settings));
+        return MineimatorShapes.write(tubes.shapes, getKind(settings));
     }
 
     private MineimatorTubes(MineimatorPath path, JsonObject settings)
     {
-        JsonObject options = new JsonObject();
-
-        options.addProperty("invert", MineimatorProjectReader.flag(settings, "shape_invert", false));
-
         this.path = path;
-        this.shapes = new MineimatorShapes(options);
+        this.shapes = new ShapeMesh(MineimatorProjectReader.flag(settings, "shape_invert", false));
         this.band = getKind(settings).equals(BAND);
         this.mapped = MineimatorProjectReader.flag(settings, "shape_tex_mapped", false);
         this.fixed = MineimatorProjectReader.flag(settings, "shape_tex_fixed", true);
@@ -183,16 +181,16 @@ final class MineimatorTubes
 
     private void addQuad(Vector3d a, Vector3d b, Vector3d c, Vector3d d, Vector3d[] normals, double[] u, double[] v)
     {
-        MineimatorShapes.Vertex first = this.createSide(a, normals[0], u[0], v[0]);
-        MineimatorShapes.Vertex second = this.createSide(b, normals[1], u[1], v[0]);
-        MineimatorShapes.Vertex third = this.createSide(c, normals[2], u[0], v[1]);
-        MineimatorShapes.Vertex fourth = this.createSide(d, normals[3], u[1], v[1]);
+        ShapeMesh.Vertex first = this.createSide(a, normals[0], u[0], v[0]);
+        ShapeMesh.Vertex second = this.createSide(b, normals[1], u[1], v[0]);
+        ShapeMesh.Vertex third = this.createSide(c, normals[2], u[0], v[1]);
+        ShapeMesh.Vertex fourth = this.createSide(d, normals[3], u[1], v[1]);
 
         this.shapes.add(fourth, first, second);
         this.shapes.add(fourth, third, first);
     }
 
-    private MineimatorShapes.Vertex createSide(Vector3d place, Vector3d normal, double u, double v)
+    private ShapeMesh.Vertex createSide(Vector3d place, Vector3d normal, double u, double v)
     {
         /* The sides and the two ends share a mapped picture, a third for each */
         double x = this.mapped ? u / 3D : u;
@@ -210,7 +208,7 @@ final class MineimatorTubes
             y = (y + this.offsetY) * (this.fixed ? 1D : this.repeatY);
         }
 
-        return new MineimatorShapes.Vertex(place, normal, x, y);
+        return new ShapeMesh.Vertex(place, normal, x, y);
     }
 
     private void addEnd(int point, Vector3d a, Vector3d b, double from, double to, boolean last)
@@ -227,7 +225,7 @@ final class MineimatorTubes
         return new double[] {(Math.cos(angle) + 1D) / 2D, (Math.sin(angle) + 1D) / 2D};
     }
 
-    private MineimatorShapes.Vertex createEnd(Vector3d place, Vector3d normal, double[] at, boolean last)
+    private ShapeMesh.Vertex createEnd(Vector3d place, Vector3d normal, double[] at, boolean last)
     {
         double x = this.mapped ? at[0] / 3D + 1D / 3D : (at[0] - this.offsetX) * this.repeatX;
         double y = this.mapped ? at[1] : (at[1] + this.offsetY) * this.repeatY;
@@ -241,6 +239,6 @@ final class MineimatorTubes
             y = 1D - (this.mapped ? y : y - this.offsetY * 2D);
         }
 
-        return new MineimatorShapes.Vertex(place, normal, x, y);
+        return new ShapeMesh.Vertex(place, normal, x, y);
     }
 }

@@ -192,6 +192,12 @@ public abstract class Form extends ValueGroup
             && !(value instanceof ValueActorLink link && link.getOriginalValue().actor == ActorLink.NO_ACTOR) && super.canPersist(value);
     }
 
+    /** Whether a property does something with how the others are now, so its track is worth a place. */
+    public boolean isUsed(BaseValue value)
+    {
+        return true;
+    }
+
     /** What holds this form somewhere else, with the values of the frame. */
     public ActorHold getHold()
     {

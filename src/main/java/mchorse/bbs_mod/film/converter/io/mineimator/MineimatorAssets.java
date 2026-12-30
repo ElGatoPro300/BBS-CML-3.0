@@ -6,7 +6,6 @@ import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPictures;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorPivots;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProject;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProjectReader;
-import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorShapes;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorSkeleton;
 import mchorse.bbs_mod.models.mineimator.MineimatorRig;
 import mchorse.bbs_mod.resources.AssetProvider;
@@ -262,13 +261,11 @@ public final class MineimatorAssets
         return "";
     }
 
-    /** The id of the model of a shape, which the ones that look the same share. */
-    String getShape(String type, JsonObject shape) throws IOException
-    {
-        return this.getShape(type, MineimatorShapes.createObj(type, shape));
-    }
-
-    /** @param text the text of its OBJ model */
+    /**
+     * The id of the model of something made for the project, which the ones that look the same share.
+     *
+     * @param text the text of its OBJ model
+     */
     String getShape(String type, String text) throws IOException
     {
         String id = this.shapes.get(text);

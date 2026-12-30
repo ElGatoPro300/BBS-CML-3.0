@@ -672,6 +672,7 @@ public class BBSModClient implements ClientModInitializer
 
             windows.tick();
             liveFluids.tick();
+            models.tick();
             BBSMod.getTextStyles().save(false);
             DiscordPresenceManager.INSTANCE.tick();
             McpServerManager.INSTANCE.tick();

@@ -65,7 +65,7 @@ public class FormEditorModelSettingsController
 
     private ModelForm getEditedModelForm()
     {
-        return this.editor.editor != null && this.editor.editor.form instanceof ModelForm form ? form : null;
+        return this.editor.editor != null && this.editor.editor.form instanceof ModelForm form && form.hasModelFiles() ? form : null;
     }
 
     /** Enables the icon only when the edited form has a model, and follows the model when another form is picked. */
