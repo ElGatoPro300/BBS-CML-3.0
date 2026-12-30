@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.ui.forms.editors.panels;
 
+import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.forms.forms.LabelForm;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.text.style.TextSpans;
 import mchorse.bbs_mod.text.style.TextStyle;
 import mchorse.bbs_mod.text.style.TextStyleField;
@@ -18,6 +20,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.text.utils.TextLine;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIFontOverlayPanel;
 import mchorse.bbs_mod.ui.text.UITextSpans;
 import mchorse.bbs_mod.ui.text.UITextStyle;
+import mchorse.bbs_mod.ui.text.UITextStyleLink;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -26,6 +29,7 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
     public UITextarea<TextLine> text;
     public UITextStyle style;
     public UITextSpans spans;
+    public UITextStyleLink link;
     public UIButton font;
     public UIToggle billboard;
     public UIToggle nametag;
@@ -164,7 +168,8 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
             }
         });
 
-        this.options.add(this.labelSection, this.spans.marginTop(4));
+        this.link = new UITextStyleLink(() -> this.form.link, (name) -> BaseValue.edit(this.form, (form) -> form.link.pick(name, BBSMod.getTextStyles())), () -> this.startEdit(this.form));
+        this.options.add(this.labelSection, this.link.marginTop(4), this.spans.marginTop(4));
 
         for (UISection section : this.style.getSections())
         {

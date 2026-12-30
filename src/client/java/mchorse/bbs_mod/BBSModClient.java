@@ -672,6 +672,7 @@ public class BBSModClient implements ClientModInitializer
 
             windows.tick();
             liveFluids.tick();
+            BBSMod.getTextStyles().save(false);
             DiscordPresenceManager.INSTANCE.tick();
             McpServerManager.INSTANCE.tick();
 
@@ -777,6 +778,7 @@ public class BBSModClient implements ClientModInitializer
             DiscordPresenceManager.INSTANCE.shutdown();
             McpServerManager.INSTANCE.shutdown();
             windows.closeAll();
+            BBSMod.getTextStyles().save(true);
             TextureTweenManager.get().invalidateAll();
             liveFluids.clear();
             BBSDynamicLights.clear();

@@ -1,9 +1,11 @@
 package mchorse.bbs_mod.ui.film.clips;
 
+import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.camera.clips.hud.HudProperty;
 import mchorse.bbs_mod.camera.clips.misc.SubtitleClip;
 import mchorse.bbs_mod.client.hud.SubtitleTracks;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.text.style.TextSpans;
 import mchorse.bbs_mod.text.style.TextStyle;
 import mchorse.bbs_mod.text.style.TextStyleField;
@@ -25,6 +27,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.text.utils.TextLine;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIFontOverlayPanel;
 import mchorse.bbs_mod.ui.text.UITextSpans;
 import mchorse.bbs_mod.ui.text.UITextStyle;
+import mchorse.bbs_mod.ui.text.UITextStyleLink;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -46,6 +49,7 @@ public final class UISubtitleClip extends UIClip<SubtitleClip>
     private Map<String, UISection> groups;
     private UITextStyle style;
     private UITextSpans spans;
+    private UITextStyleLink link;
 
     public UISubtitleClip(SubtitleClip clip, IUIClipsDelegate editor)
     {
@@ -115,6 +119,8 @@ public final class UISubtitleClip extends UIClip<SubtitleClip>
                 HudPropertyBinding.write(UISubtitleClip.this.editor, UISubtitleClip.this.clip.content.getStyle(field), value);
             }
         });
+        this.link = new UITextStyleLink(() -> this.clip.content.link,
+            (name) -> this.editor.editMultiple(this.clip.content, (content) -> BaseValue.edit(content, (value) -> value.link.pick(name, BBSMod.getTextStyles()))), this::fillData);
         this.groups.get("image").addFields(new UIButton(UIKeys.CAMERA_PANELS_SUBTITLE_IMAGE_PICK, button ->
             UITexturePicker.open(this.getContext(), this.clip.image.get(), link -> this.editor.editMultiple(this.clip.image, value -> value.set(link)))));
     }
@@ -201,7 +207,7 @@ public final class UISubtitleClip extends UIClip<SubtitleClip>
     protected void registerPanels()
     {
         super.registerPanels();
-        this.panels.add(this.groups.get("text"), this.spans);
+        this.panels.add(this.groups.get("text"), this.link, this.spans);
         this.style.getSections().forEach(this.panels::add);
         this.panels.add(this.layout.transform, this.layout.opacity, this.groups.get("background"),
             this.groups.get("shadow"), this.groups.get("image"),

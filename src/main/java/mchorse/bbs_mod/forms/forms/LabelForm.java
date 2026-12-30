@@ -6,7 +6,9 @@ import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
+import mchorse.bbs_mod.text.style.TextStyleField;
 import mchorse.bbs_mod.text.style.TextStyleFields;
+import mchorse.bbs_mod.text.style.TextStyleLink;
 import mchorse.bbs_mod.text.style.TextStyleValues;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -38,6 +40,9 @@ public class LabelForm extends Form
 
     public final TextStyleValues style = new TextStyleValues(TextStyleFields.LABEL);
 
+    /** The saved style it has, if any. */
+    public final TextStyleLink link = new TextStyleLink("text_style", new TextStyleLink.Slot<>(this.font::getOriginalValue, this.font::setDirect));
+
     public LabelForm()
     {
         super();
@@ -60,11 +65,37 @@ public class LabelForm extends Form
         this.add(this.offset);
 
         this.add(this.style.spans);
+        this.add(this.link.name);
 
         for (BaseKeyframeFactoryValue<?> value : this.style.getValues())
         {
             this.add(value);
         }
+
+        for (TextStyleField<?> field : this.style.getFields())
+        {
+            if (TextStyleFields.SAVED.contains(field))
+            {
+                this.link(field, this.style.get(field));
+            }
+        }
+
+        this.link(TextStyleFields.TEXT_COLOR, this.color);
+        this.link(TextStyleFields.BOX_COLOR, this.background);
+        this.link(TextStyleFields.BOX_PADDING, this.offset);
+        this.link(TextStyleFields.STROKES.get(0).width(), this.outlineWidth);
+        this.link(TextStyleFields.STROKES.get(0).color(), this.outlineColor);
+        this.link(TextStyleFields.SHADOWS.get(0).color(), this.shadowColor);
+        this.link(TextStyleFields.SHADOWS.get(0).x(), this.shadowX);
+        this.link(TextStyleFields.SHADOWS.get(0).y(), this.shadowY);
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> void link(TextStyleField<T> field, BaseKeyframeFactoryValue<?> value)
+    {
+        BaseKeyframeFactoryValue<T> typed = (BaseKeyframeFactoryValue<T>) value;
+
+        this.link.add(field, typed::getOriginalValue, typed::setDirect);
     }
 
     @Override

@@ -19,6 +19,10 @@ Known limits: translucent strokes of letters that touch each other are darker wh
 
 `TextSpans` are ranges of the written text (with its formatting codes) that have their own font or properties of `TextStyleFields.LETTER`, over the style of the text and over the codes. They have no track. `UITextSpans` edits the ones of the selection of a text area, and every write of the text goes through `UITextSpans.writeText`, which moves the ranges with `TextSpans.edit` so that they stay on their letters. Strokes, shadows and gradients are of the whole text.
 
+## Saved styles
+
+`TextStyleLibrary` keeps them by name in `text_styles.json` of the settings of the library. A text has the name of its style (`TextStyleLink`) and a copy of its values, so it needs no library to be drawn and other players see it as it was saved. `update` writes the copy again when the style changed; `publish`, called only by the editor of the text, puts what the user changed into the style. The keyframes of a text win over its style: a label through its runtime values, a subtitle through any track with more than one keyframe. The size is not part of a style.
+
 ## Rules
 
 - A text whose style is plain goes through `PlainTextArt` (label) or the old path (subtitle): existing films must not change.

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers;
 
+import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
@@ -114,6 +115,8 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
     @Override
     public void renderInUI(UIContext context, int x1, int y1, int x2, int y2)
     {
+        this.form.link.update(BBSMod.getTextStyles());
+
         int color = this.form.color.get().getARGBColor();
         String text = StringUtils.processColoredText(this.form.text.get());
         FontRenderer font = BBSModClient.getFonts().getFontRenderer(this.form.font.get());
@@ -162,6 +165,8 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
     {
         int color = context.color;
         Matrix4f undeformed = context.getUndeformed();
+
+        this.form.link.update(BBSMod.getTextStyles());
 
         context.stack.push();
 

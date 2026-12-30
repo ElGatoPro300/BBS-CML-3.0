@@ -58,6 +58,14 @@ public final class TextStyleFields
     public static final List<TextStyleField<?>> SUBTITLE = Collections.unmodifiableList(SHARED);
     public static final List<TextStyleField<?>> LABEL = label();
 
+    /* What both kinds of text have as their own properties, for the saved styles */
+    public static final TextStyleField<Color> TEXT_COLOR = TextStyleField.color("text_color", FILL, 0xFFFFFFFF);
+    public static final TextStyleField<Color> BOX_COLOR = TextStyleField.color("box_color", BACKGROUND, 0);
+    public static final TextStyleField<Float> BOX_PADDING = TextStyleField.number("box_padding", BACKGROUND, 3F, -100F, 100F);
+
+    /** What a saved style has. The size is not there: that of a subtitle and that of a label are not alike. */
+    public static final List<TextStyleField<?>> SAVED = saved();
+
     private static <T> TextStyleField<T> add(TextStyleField<T> field)
     {
         SHARED.add(field);
@@ -93,6 +101,15 @@ public final class TextStyleFields
         out.add(out.indexOf(STROKES.get(1).width()), STROKE_ROUND);
         /* A label has always had these as its own properties */
         out.removeAll(List.of(STROKES.get(0).width(), STROKES.get(0).color(), SHADOWS.get(0).x(), SHADOWS.get(0).y(), SHADOWS.get(0).color()));
+
+        return Collections.unmodifiableList(out);
+    }
+
+    private static List<TextStyleField<?>> saved()
+    {
+        List<TextStyleField<?>> out = new ArrayList<>(List.of(TEXT_COLOR, BOX_COLOR, BOX_PADDING, LEADING, STROKE_ROUND));
+
+        out.addAll(SHARED);
 
         return Collections.unmodifiableList(out);
     }

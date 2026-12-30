@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.camera.clips.misc;
 
+import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.camera.clips.hud.HudContent;
 import mchorse.bbs_mod.camera.clips.hud.HudProperty;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
@@ -10,6 +11,7 @@ import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 import mchorse.bbs_mod.text.style.TextStyle;
 import mchorse.bbs_mod.text.style.TextStyleField;
 import mchorse.bbs_mod.text.style.TextStyleFields;
+import mchorse.bbs_mod.text.style.TextStyleLink;
 import mchorse.bbs_mod.text.style.ValueTextSpans;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
@@ -44,6 +46,8 @@ public final class SubtitleContent extends HudContent
     public final Map<TextStyleField<?>, HudProperty<?>> style = new LinkedHashMap<>();
     /** The letters that look different, at any moment of the clip. */
     public final ValueTextSpans spans = new ValueTextSpans("spans");
+    /** The saved style it has, if any. */
+    public final TextStyleLink link = new TextStyleLink("text_style", new TextStyleLink.Slot<>(this.font.value::getOriginalValue, (value) -> store(this.font, value)));
     private final List<HudProperty<?>> properties;
 
     public SubtitleContent(String id)
@@ -67,6 +71,41 @@ public final class SubtitleContent extends HudContent
         }
 
         this.add(this.spans);
+        this.add(this.link.name);
+
+        for (TextStyleField<?> field : this.style.keySet())
+        {
+            this.link(field, this.getStyle(field));
+        }
+
+        this.link(TextStyleFields.TEXT_COLOR, this.color);
+        this.link(TextStyleFields.BOX_COLOR, this.background);
+        this.linkNumber(TextStyleFields.BOX_PADDING, this.padding);
+        this.linkNumber(TextStyleFields.LEADING, this.lineHeight);
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> void link(TextStyleField<T> field, HudProperty<?> property)
+    {
+        HudProperty<T> typed = (HudProperty<T>) property;
+
+        this.link.add(field, typed.value::getOriginalValue, (value) -> store(typed, value));
+    }
+
+    private void linkNumber(TextStyleField<Float> field, HudProperty<Double> property)
+    {
+        this.link.add(field, () -> property.value.getOriginalValue().floatValue(), (value) -> store(property, (double) value));
+    }
+
+    /** A track with one keyframe is not an animation: it is there since the content of the clip can be animated. */
+    private static <T> void store(HudProperty<T> property, T value)
+    {
+        property.value.setDirect(value);
+
+        if (property.track.getKeyframes().size() == 1)
+        {
+            property.track.getKeyframes().get(0).setValue(property.track.getFactory().copy(value));
+        }
     }
 
     private static HudProperty<Double> number(String id, double value, double min, double max)
@@ -111,6 +150,8 @@ public final class SubtitleContent extends HudContent
         ClipContext<?, ?> context
     )
     {
+        this.link.update(BBSMod.getTextStyles());
+
         target.label = this.text.sample(tick, animated, clip, context);
         target.font = this.font.sample(tick, animated, clip, context);
         target.size = (float) bounded(this.size.sample(tick, animated, clip, context), 0.1D, 100D);
