@@ -20,7 +20,7 @@ public class ParticleEffectsModifierType implements IModifierType
     private static final List<String> DOPE_PARAMS = List.of(
         "mode", "particle", "arguments", "count", "frequency", "chance",
         "area_mode", "shape", "radius", "area_x", "area_y", "area_z", "offset_x", "offset_y", "offset_z",
-        "velocity_x", "velocity_y", "velocity_z", "scatter", "seed"
+        "velocity_x", "velocity_y", "velocity_z", "scatter", "seed", "envelope"
     );
 
     private static final List<DopeParamGroup> GROUPS = List.of(
@@ -74,6 +74,13 @@ public class ParticleEffectsModifierType implements IModifierType
     public List<DopeParamGroup> getDopeParamGroups()
     {
         return GROUPS;
+    }
+
+    /** Fewer particles are given off as it fades, down to none. */
+    @Override
+    public boolean supportsEnvelope()
+    {
+        return true;
     }
 
     /** A real actor may give the same particles off itself, as it does with the swirls of a potion. */

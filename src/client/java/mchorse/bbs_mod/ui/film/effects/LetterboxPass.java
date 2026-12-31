@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.film.effects;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.MathUtils;
+import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.RotationAxis;
@@ -31,9 +32,11 @@ public class LetterboxPass
         float offsetX = values.containsKey(EffectsClip.LETTERBOX_OFFSET_X) ? values.get(EffectsClip.LETTERBOX_OFFSET_X).floatValue() : 0F;
         float offsetY = values.containsKey(EffectsClip.LETTERBOX_OFFSET_Y) ? values.get(EffectsClip.LETTERBOX_OFFSET_Y).floatValue() : 0F;
 
-        int barH = (int) Math.round(screenH * Math.max(0D, Math.min(0.5D, size)));
+        float height = (float) (screenH * Math.max(0D, Math.min(0.5D, size)));
+        int barH = (int) height;
+        int edge = Colors.mulA(color, height - barH);
 
-        if (barH <= 0)
+        if (height <= 0F)
         {
             return;
         }
@@ -57,6 +60,13 @@ public class LetterboxPass
         /* Top and Bottom Bars */
         batcher.box(-reach, -reach, screenW + reach, barH, color);
         batcher.box(-reach, screenH - barH, screenW + reach, screenH + reach, color);
+
+        /* The part of a pixel that is left, so a bar that moves slowly does not go pixel by pixel */
+        if (height > barH && barH * 2 < screenH)
+        {
+            batcher.box(-reach, barH, screenW + reach, barH + 1, edge);
+            batcher.box(-reach, screenH - barH - 1, screenW + reach, screenH - barH, edge);
+        }
 
         if (transformed)
         {

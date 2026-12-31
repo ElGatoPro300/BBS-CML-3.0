@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.input;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UISurfaceControl;
 import mchorse.bbs_mod.ui.framework.elements.input.text.highlighting.SyntaxLine;
@@ -35,6 +36,9 @@ final class TrackpadSliderRenderer
     private static final int SLIDER_TRACK_EMPTY = 0x444444;
 
     private final UITrackpad trackpad;
+    private boolean fine;
+    private int fineX;
+    private double fineFrom;
     private double glideFrom;
     private long glideAt;
 
@@ -75,6 +79,24 @@ final class TrackpadSliderRenderer
         return context.mouseX < this.trackpad.area.x + SLIDER_VALUE_W;
     }
 
+    void startDrag()
+    {
+        this.fine = false;
+    }
+
+    /** With Alt the value goes from where it is, little by little, and not to where the cursor is; it stays so until the button is let go, or the value would jump to the cursor. */
+    private double getFineValue(UIContext context)
+    {
+        if (!this.fine)
+        {
+            this.fine = true;
+            this.fineX = context.mouseX;
+            this.fineFrom = this.trackpad.getValue();
+        }
+
+        return MathUtils.clamp(this.fineFrom + (context.mouseX - this.fineX) * this.trackpad.getFineSliderStep(), this.trackpad.min, this.trackpad.max);
+    }
+
     void applySliderValue(UIContext context)
     {
         int knob = this.getKnobSize();
@@ -87,6 +109,10 @@ final class TrackpadSliderRenderer
         if (this.trackpad.integer)
         {
             newValue = (int) newValue;
+        }
+        else if (this.fine || Window.isAltPressed())
+        {
+            newValue = this.getFineValue(context);
         }
         else if (this.trackpad.sliderStep > 0D)
         {

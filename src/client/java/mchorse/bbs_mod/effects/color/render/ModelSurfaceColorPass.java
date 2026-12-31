@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.effects.color.render;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.rendering.soft.SoftFade;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -139,6 +141,9 @@ public final class ModelSurfaceColorPass
             redrawingIntensity = glow.intensity();
             redrawingMasked = layers.steps().stream().anyMatch((step) -> !step.masks().isEmpty());
 
+            SoftFade fade = BBSModClient.getSoftTransparency().getFade();
+            float previous = fade.open(glow.intensity());
+
             try
             {
                 redraw(() -> MaskedModelColorPass.renderSurface(glow, 2, layers, bounds, root, program, shaders,
@@ -146,6 +151,7 @@ public final class ModelSurfaceColorPass
             }
             finally
             {
+                fade.close(previous);
                 redrawingIntensity = 1F;
                 redrawingMasked = false;
             }
@@ -194,10 +200,17 @@ public final class ModelSurfaceColorPass
              * paint of 0.01 turned the form white */
             RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
+            SoftFade fade = BBSModClient.getSoftTransparency().getFade();
+            float previous = fade.open(paint.intensity());
+
             try (PackEmission boost = boosted ? new PackEmission(emitting, 1F) : null)
             {
                 redraw(() -> MaskedModelColorPass.renderSurface(paint, 3, ColorPassPlan.of(step), bounds, root, program, shaders,
                     selected -> draw.render(selected, flat, LightmapTextureManager.MAX_LIGHT_COORDINATE)));
+            }
+            finally
+            {
+                fade.close(previous);
             }
         }
     }

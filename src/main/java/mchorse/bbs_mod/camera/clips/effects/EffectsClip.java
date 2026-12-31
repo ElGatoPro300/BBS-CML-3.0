@@ -616,21 +616,17 @@ public class EffectsClip extends CameraClip
             return;
         }
         ValueChannels source = this.animated.get() ? this.channels : this.staticValues;
+        Map<String, Double> shares = this.getShares(context, source, values, factor);
         double distanceFactor = 0D;
         for (KeyframeChannel<Double> channel : source.getChannels())
         {
             if (!channel.isEmpty() && this.isGroupEnabled(getChannelCategory(channel.getId())))
             {
                 String id = channel.getId();
-                double base = this.animated.get()
-                    ? channel.interpolate(ModifierClipOverlay.trackTick(context, this, id, tick))
-                    : channel.interpolate(0F);
-                /* Static mode still gets CLIP overlays; in-range gate lives in resolveValue. */
-                double sampled = ModifierClipOverlay.overlayDouble(context, this, id, base);
-                double target = EffectsParameters.finite(id, sampled);
+                double target = this.sample(context, channel);
                 double previous = values.getOrDefault(id, EffectsParameters.neutral(id));
                 /* There is nothing between two choices */
-                values.put(id, EffectsParameters.isChoice(id) ? target : previous + (target - previous) * factor);
+                values.put(id, EffectsParameters.isChoice(id) ? target : previous + (target - previous) * shareOf(shares, id, factor));
 
                 this.applyExtras(context, values, id, target);
 
@@ -649,6 +645,7 @@ public class EffectsClip extends CameraClip
                 Color target = channel.interpolate(this.animated.get() ? tick : 0F, null);
                 if (target != null)
                 {
+                    double share = shareOf(shares, id, factor);
                     Color previous = Color.rgba(colors.getOrDefault(id, EffectsParameters.neutralColor(id)));
                     if (COLOR_TINT.equals(id) && !colors.containsKey(id))
                     {
@@ -660,15 +657,75 @@ public class EffectsClip extends CameraClip
                         }
                     }
                     colors.put(id, new Color(
-                        (float) (previous.r + (target.r - previous.r) * factor),
-                        (float) (previous.g + (target.g - previous.g) * factor),
-                        (float) (previous.b + (target.b - previous.b) * factor),
-                        (float) (previous.a + (target.a - previous.a) * factor)).getARGBColor());
+                        (float) (previous.r + (target.r - previous.r) * share),
+                        (float) (previous.g + (target.g - previous.g) * share),
+                        (float) (previous.b + (target.b - previous.b) * share),
+                        (float) (previous.a + (target.a - previous.a) * share)).getARGBColor());
                 }
             }
         }
         values.put("effects.time", (context.ticks + context.transition) / 20D);
         values.put("effects.seed", (double) this.seed.get());
+    }
+
+    private double sample(ClipContext context, KeyframeChannel<Double> channel)
+    {
+        String id = channel.getId();
+        double base = this.animated.get()
+            ? channel.interpolate(ModifierClipOverlay.trackTick(context, this, id, context.relativeTick + context.transition))
+            : channel.interpolate(0F);
+
+        /* Static mode still gets CLIP overlays; in-range gate lives in resolveValue. */
+        return EffectsParameters.finite(id, ModifierClipOverlay.overlayDouble(context, this, id, base));
+    }
+
+    /** How much of the parameters of each effect are the ones of this clip, by the id of its strength (see {@link EffectsBlend}). */
+    private Map<String, Double> getShares(ClipContext context, ValueChannels source, Map<String, Double> values, double factor)
+    {
+        Map<String, Double> shares = new HashMap<>();
+
+        for (KeyframeChannel<Double> channel : source.getChannels())
+        {
+            String strength = EffectsBlend.strengthOf(channel.getId());
+
+            if (strength != null && !channel.isEmpty() && !shares.containsKey(strength))
+            {
+                this.addShare(context, source, values, factor, strength, shares);
+            }
+        }
+
+        for (KeyframeChannel<Color> channel : source.getColorChannels())
+        {
+            String strength = EffectsBlend.strengthOf(channel.getId());
+
+            if (strength != null && !channel.isEmpty() && !shares.containsKey(strength))
+            {
+                this.addShare(context, source, values, factor, strength, shares);
+            }
+        }
+
+        return shares;
+    }
+
+    @SuppressWarnings("unchecked")
+    private void addShare(ClipContext context, ValueChannels source, Map<String, Double> values, double factor, String strength, Map<String, Double> shares)
+    {
+        double share = factor;
+
+        /* A clip that says nothing of the strength changes the parameters of the effect that another one draws */
+        if (source.get(strength) instanceof KeyframeChannel<?> channel && !channel.isEmpty())
+        {
+            share = EffectsBlend.share(values.getOrDefault(strength, EffectsParameters.neutral(strength)), this.sample(context, (KeyframeChannel<Double>) channel), factor);
+        }
+
+        shares.put(strength, share);
+    }
+
+    private static double shareOf(Map<String, Double> shares, String id, double factor)
+    {
+        String strength = EffectsBlend.strengthOf(id);
+
+        return strength == null ? factor : shares.getOrDefault(strength, factor);
     }
 
     /** What an effect needs besides its numbers. */

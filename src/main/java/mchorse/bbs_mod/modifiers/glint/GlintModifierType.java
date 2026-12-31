@@ -53,7 +53,8 @@ public class GlintModifierType implements IModifierType
             ids.add(variable.id());
         }
 
-        ids.add(GlintModifier.TEXTURE);
+        /* The envelope is the last row of every type */
+        ids.add(ids.indexOf("envelope"), GlintModifier.TEXTURE);
 
         return ids;
     }
@@ -86,6 +87,12 @@ public class GlintModifierType implements IModifierType
     public List<ModifierScope> getSupportedScopes()
     {
         return List.of(ModifierScope.FORM, ModifierScope.LIMB);
+    }
+
+    @Override
+    public boolean supportsEnvelope()
+    {
+        return true;
     }
 
     /** The Form scope can also reach the body parts of the form (the option Include body parts). */

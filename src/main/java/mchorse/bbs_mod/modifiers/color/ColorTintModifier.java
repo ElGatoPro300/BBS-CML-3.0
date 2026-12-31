@@ -3,7 +3,6 @@ package mchorse.bbs_mod.modifiers.color;
 import mchorse.bbs_mod.modifiers.effects.ColorTarget;
 import mchorse.bbs_mod.modifiers.effects.IColorModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
-import mchorse.bbs_mod.modifiers.runtime.LimbReach;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
@@ -29,23 +28,14 @@ public class ColorTintModifier extends ColorModifier implements IColorModifier
     @Override
     public void contributeColor(ColorTarget target, ModifierEnv env)
     {
-        LimbReach reach = this.reach(target, env);
+        float red = this.keyedFloat(env, "color_r", this.colorR.get());
+        float green = this.keyedFloat(env, "color_g", this.colorG.get());
+        float blue = this.keyedFloat(env, "color_b", this.colorB.get());
+        float amount = this.keyedFloat(env, "strength", this.strength.get());
+        ColorPassPlan.TintMode mode = ColorPassPlan.TintMode.fromId(this.mode.get());
 
-        if (reach.isNone())
-        {
-            return;
-        }
-
-        target.table().addTint(
-            this.instanceId.get(),
-            this.keyedFloat(env, "color_r", this.colorR.get()),
-            this.keyedFloat(env, "color_g", this.colorG.get()),
-            this.keyedFloat(env, "color_b", this.colorB.get()),
-            this.keyedFloat(env, "strength", this.strength.get()),
-            ColorPassPlan.TintMode.fromId(this.mode.get()),
-            limbsOf(reach),
-            this.renderLayers.reach()
-        );
+        this.eachPart(target, env, (reach, strength) ->
+            target.table().addTint(this.instanceId.get(), red, green, blue, amount * strength, mode, limbsOf(reach), this.renderLayers.reach()));
     }
 
     @Override

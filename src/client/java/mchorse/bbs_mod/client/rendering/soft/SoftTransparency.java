@@ -16,10 +16,11 @@ import java.util.function.Supplier;
  */
 public class SoftTransparency
 {
+    private final SoftFade fade = new SoftFade();
     private final SoftDrawQueue queue = new SoftDrawQueue(() -> this.submitRetainer);
     private final SoftDrawQueue postComposite = new SoftDrawQueue(() -> this.submitRetainer);
     private final SoftDrawGate gate = new SoftDrawGate(this.queue, this.postComposite);
-    private final SoftFlushScheduler scheduler = new SoftFlushScheduler(this.queue, this.postComposite, new SoftEntryRunner(), new PostCompositeDepth());
+    private final SoftFlushScheduler scheduler = new SoftFlushScheduler(this.queue, this.postComposite, new SoftEntryRunner(this.fade), new PostCompositeDepth());
     private Supplier<Runnable> submitRetainer;
 
     public SoftDrawQueue getQueue()
@@ -30,6 +31,12 @@ public class SoftTransparency
     public SoftDrawQueue getPostComposite()
     {
         return this.postComposite;
+    }
+
+    /** The opacity of what is being drawn now. */
+    public SoftFade getFade()
+    {
+        return this.fade;
     }
 
     public SoftDrawGate getGate()
