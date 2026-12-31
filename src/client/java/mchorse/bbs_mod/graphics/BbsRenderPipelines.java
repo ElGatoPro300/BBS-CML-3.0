@@ -6,11 +6,15 @@ import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.pipeline.RenderPipelines.DebugPrimitiveParameters;
 import net.minecraft.client.renderer.pipeline.RenderPipelines.EntityParameters;
 import net.minecraft.client.renderer.pipeline.RenderPipelines.GuiParameters;
+import net.minecraft.client.renderer.pipeline.RenderPipelines.ItemParameters;
 import net.minecraft.client.renderer.pipeline.RenderPipelines.LinesParameters;
+import net.minecraft.client.renderer.pipeline.RenderPipelines.TextParameters;
 import net.minecraft.client.renderer.pipeline.variant.DebugPrimitiveRenderPipelineVariant;
 import net.minecraft.client.renderer.pipeline.variant.EntityRenderPipelineVariant;
 import net.minecraft.client.renderer.pipeline.variant.GuiRenderPipelineVariant;
+import net.minecraft.client.renderer.pipeline.variant.ItemRenderPipelineVariant;
 import net.minecraft.client.renderer.pipeline.variant.LineRenderPipelineVariant;
+import net.minecraft.client.renderer.pipeline.variant.TextRenderPipelineVariant;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -57,6 +61,14 @@ public final class BbsRenderPipelines
 
     public static final RenderPipeline ENTITY_TRANSLUCENT_EMISSIVE = RenderPipelines.entity(
         new EntityParameters(EntityRenderPipelineVariant.TRANSLUCENT_EMISSIVE, null)
+    );
+
+    public static final RenderPipeline ITEM_TRANSLUCENT = RenderPipelines.item(
+        new ItemParameters(ItemRenderPipelineVariant.TRANSLUCENT, null)
+    );
+
+    public static final RenderPipeline TEXT = RenderPipelines.text(
+        new TextParameters(TextRenderPipelineVariant.WORLD, null)
     );
 
     public static final RenderPipeline.Snippet ENTITY_SNIPPET = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)

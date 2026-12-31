@@ -2,7 +2,6 @@ package mchorse.bbs_mod.ui.film.effects;
 
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.camera.clips.effects.EffectsParameters;
-import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.texture.Texture;
 
@@ -17,8 +16,12 @@ final class DrawnLookShader
 {
     private final EffectPass cartoon = new EffectPass(() -> PostProcessPipelines.cartoonPipeline, PostProcessPipelines.CARTOON);
     private final EffectPass outline = new EffectPass(() -> PostProcessPipelines.sceneOutlinePipeline, PostProcessPipelines.SCENE_OUTLINE);
-    /** The projection the depth of the scene was drawn with. */
-    private final Matrix4f projection = new Matrix4f();
+    private final SceneProjection scene;
+
+    DrawnLookShader(SceneProjection scene)
+    {
+        this.scene = scene;
+    }
 
     private static float get(Map<String, Double> values, String id)
     {
@@ -28,12 +31,6 @@ final class DrawnLookShader
     static boolean hasOutline(Map<String, Double> values)
     {
         return get(values, EffectsClip.OUTLINE_STRENGTH) > 0.0001F;
-    }
-
-    /** Keeps the projection of the scene, while it is still the one in use. */
-    void captureProjection()
-    {
-        this.projection.set(BBSRendering.getProjectionMatrix());
     }
 
     void applyCartoon(Map<String, Double> values, Supplier<Texture> screenCapture)
@@ -52,8 +49,10 @@ final class DrawnLookShader
             return;
         }
 
+        float scale = PictureScale.get(values, "cartoon", screen.height);
+
         this.cartoon.setTexture(0, screen.id);
-        this.cartoon.set("u_size", screen.width, screen.height);
+        this.cartoon.set("u_size", screen.width / scale, screen.height / scale);
         this.cartoon.set("u_strength", strength);
         this.cartoon.set("u_paint",
             get(values, EffectsClip.CARTOON_RADIUS), get(values, EffectsClip.CARTOON_LEVELS),
@@ -67,14 +66,14 @@ final class DrawnLookShader
     /** @param depth the texture with the depth of the scene, or 0 */
     void applyOutline(Map<String, Double> values, Map<String, Integer> colors, int depth, Supplier<Texture> screenCapture)
     {
-        boolean perspective = this.projection.m23() < 0F && this.projection.m32() > 0F && this.projection.m11() > 0F;
+        Matrix4f projection = this.scene.get();
 
-        if (depth <= 0 || !perspective || !hasOutline(values))
+        if (depth <= 0 || !this.scene.isPerspective() || !hasOutline(values))
         {
             return;
         }
 
-        Vector2f terms = DepthConvention.distanceTerms(this.projection);
+        Vector2f terms = DepthConvention.distanceTerms(projection);
         Texture screen = screenCapture.get();
 
         if (!this.outline.isReady())
@@ -85,7 +84,7 @@ final class DrawnLookShader
         this.outline.setTexture(0, screen.id);
         this.outline.setTexture(1, depth);
         this.outline.set("u_size", screen.width, screen.height);
-        this.outline.set("u_projection", this.projection.m00(), this.projection.m11(), terms.x, terms.y);
+        this.outline.set("u_projection", projection.m00(), projection.m11(), terms.x, terms.y);
         this.outline.setColor("u_color", colors, EffectsClip.OUTLINE_COLOR, EffectsParameters.neutralColor(EffectsClip.OUTLINE_COLOR));
         this.outline.set("u_strength", get(values, EffectsClip.OUTLINE_STRENGTH));
         this.outline.set("u_radius", get(values, EffectsClip.OUTLINE_RADIUS));

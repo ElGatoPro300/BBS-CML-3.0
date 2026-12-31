@@ -5,17 +5,19 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * The sharp style of a joint: both halves of the limb stay straight and are cut along the plane between them, as the corner
- * of a frame. Points only slide along the limb to reach that plane, so the faces stay flat. Points are in pixels from the
+ * The sharp style of a joint, as the blocky one of Mine-imator: both halves of the limb stay straight until the last bit before
+ * the joint, and there they go straight to a section in the middle, turned by half of the fold and wider so the corner is not
+ * pinched. The halves go into each other on the inner side, so the texture of neither is squeezed. Points are in pixels from the
  * joint, in the axes of the limb.
  */
 final class BendCorner
 {
-    /** How far the corner may reach for each pixel of thickness. More closed than this it is cut flat instead of growing a point. */
-    private static final float MAX_OUTER = 1.2F;
-    private static final float MAX_INNER = 1.75F;
-    /** The part of the size of the joint whose texture stretches over the outer side of the corner. */
-    private static final float STRETCH = 0.25F;
+    /** How long the bit of each half that goes to the middle section is. */
+    static final float LENGTH = 0.5F;
+    /** How much wider the middle section is at a right angle. */
+    private static final float WIDER = 0.4F;
+    /** How much bigger the half that moves is, so its faces win where both halves are at the same place. */
+    private static final float BIGGER = 0.005F;
     private static final float EPSILON = 0.00001F;
 
     private final float size;
@@ -24,12 +26,11 @@ final class BendCorner
     /** Across the limb, toward the outer side of the corner. */
     private final Vector3f across = new Vector3f();
     private final Quaternionf fold = new Quaternionf();
+    /** Half of the fold, the turn of the middle section. */
+    private final Quaternionf half = new Quaternionf();
     private final float twist;
-    private final float outer;
-    private final float inner;
-    /** The plane between the halves, seen from the side: its direction in {@link #along} and {@link #across}. */
-    private float planeAlong;
-    private float planeAcross;
+    /** How much wider the middle section is, along {@link #across}. */
+    private final float wider;
 
     /** @param rotation the whole turn of the half that moves */
     BendCorner(BoneBend bend, Matrix4f rotation)
@@ -40,7 +41,6 @@ final class BendCorner
         Vector3f turned = rotation.transformDirection(new Vector3f(this.along));
         float cos = turned.dot(this.along);
         float sin = this.along.cross(turned, new Vector3f()).length();
-        double half = Math.atan2(sin, cos) / 2D;
 
         Quaternionf whole = rotation.getNormalizedRotation(new Quaternionf());
         boolean closed = sin <= EPSILON && cos < 0F;
@@ -63,8 +63,6 @@ final class BendCorner
 
         if (sin > EPSILON || closed)
         {
-            float slope = (float) Math.tan(half);
-
             if (closed)
             {
                 this.along.cross(whole.x, whole.y, whole.z, this.across).normalize();
@@ -74,16 +72,22 @@ final class BendCorner
                 this.across.set(this.along).mul(cos).sub(turned).normalize();
             }
 
-            this.outer = Math.min(slope, MAX_OUTER);
-            this.inner = Math.min(slope, MAX_INNER);
-            this.planeAlong = (float) -Math.sin(half);
-            this.planeAcross = (float) -Math.cos(half);
+            this.wider = getWider((float) Math.toDegrees(Math.atan2(sin, cos)));
         }
         else
         {
-            this.outer = 0F;
-            this.inner = 0F;
+            this.wider = 0F;
         }
+
+        this.half.slerp(this.fold, 0.5F);
+    }
+
+    /** @param angle of the fold, from 0 to 180: past a right angle the corner goes back in */
+    private static float getWider(float angle)
+    {
+        float closed = Math.min(angle, 180F - angle) / 90F;
+
+        return WIDER * closed * closed * closed;
     }
 
     /** The turn of the half a position is in, with the twist it has there. */
@@ -102,38 +106,40 @@ final class BendCorner
         return point.dot(this.along);
     }
 
-    /** @return how far the plane cut the point along the limb, toward the half that moves; what is stretched to the plane does not count */
-    float transform(Vector3f point)
+    void transform(Vector3f point)
     {
         float position = this.getPosition(point);
-        float distance = Math.abs(position);
 
         if (this.twist != 0F)
         {
             point.rotateAxis(this.twist * Math.max(0F, Math.min(1F, position / this.size + 0.5F)), this.along.x, this.along.y, this.along.z);
         }
 
-        float side = point.dot(this.across);
-        float shift = -side * (side < 0F ? this.inner : this.outer);
-        /* Where the end of the half meets the plane. Sliding gets there, unless the corner is cut flat: then it is pushed across too */
-        float reach = side * this.planeAcross - shift * this.planeAlong;
-        float end = -reach * this.planeAlong;
-        float push = (reach * this.planeAcross - side) * Math.max(0F, 1F - distance / Math.max(this.size / 2F, Math.abs(shift)));
-        /* On the inner side the plane only cuts; on the outer one the last bit of the half stretches to it */
-        float slid = end > 0F ? Math.max(distance, end) : distance + end * Math.max(0F, 1F - distance / (this.size * STRETCH));
+        float distance = Math.abs(position);
 
-        point.fma(position > 0F ? slid - distance : distance - slid, this.along).fma(push, this.across);
+        if (distance >= LENGTH)
+        {
+            this.turn(point, position);
 
+            return;
+        }
+
+        /* From the end of the straight part of its half, straight to the middle section */
+        Vector3f middle = new Vector3f(point).fma(-position, this.along);
+
+        middle.fma(middle.dot(this.across) * this.wider, this.across).mul(1F + BIGGER / 2F);
+        this.half.transform(middle);
+
+        this.turn(point.fma(Math.copySign(LENGTH, position) - position, this.along), position);
+        point.lerp(middle, 1F - distance / LENGTH);
+    }
+
+    /** Moves a point with the half it is in. */
+    private void turn(Vector3f point, float position)
+    {
         if (position > 0F)
         {
-            this.fold.transform(point);
+            this.fold.transform(point.mul(1F + BIGGER));
         }
-
-        if (end <= 0F)
-        {
-            return 0F;
-        }
-
-        return position > 0F ? slid - distance : distance - slid;
     }
 }

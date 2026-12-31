@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.mixin.client.iris;
 
+import mchorse.bbs_mod.rendering.panorama.PackLensPatches;
 import mchorse.bbs_mod.utils.iris.ShaderCurves;
 import mchorse.bbs_mod.utils.iris.ShadowDitherProcessor;
 
@@ -20,6 +21,6 @@ public class JcppProcessorMixin
     )
     private static String returnClean(String source)
     {
-        return ShadowDitherProcessor.process(ShaderCurves.processSource(source));
+        return PackLensPatches.process(ShadowDitherProcessor.process(ShaderCurves.processSource(source)));
     }
 }

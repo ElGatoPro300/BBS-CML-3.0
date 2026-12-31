@@ -84,6 +84,20 @@ public class Texture implements TextureHandle
             return null;
         }
 
+        /* The pictures have four components: one of another kind can only be read as its bytes */
+        ByteBuffer bytes = gpu.getFormat().blockSize() == 4 ? bytesFromGpuTexture(gpu) : null;
+
+        return bytes == null ? null : new Pixels(bytes, gpu.getWidth(0), gpu.getHeight(0));
+    }
+
+    /** @return the pixels one after another in the format of the texture, to be freed by the caller; {@code null} for a texture that can't be read */
+    public static ByteBuffer bytesFromGpuTexture(GpuTexture gpu)
+    {
+        if (gpu == null || gpu.isClosed() || (gpu.usage() & GpuTexture.USAGE_COPY_SRC) == 0)
+        {
+            return null;
+        }
+
         int width = gpu.getWidth(0);
         int height = gpu.getHeight(0);
 
@@ -99,7 +113,7 @@ public class Texture implements TextureHandle
             return null;
         }
 
-        int byteSize = width * height * 4;
+        int byteSize = width * height * gpu.getFormat().blockSize();
 
         try (GpuBuffer staging = device.createBuffer(() -> "bbs_texture_readback", GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_MAP_READ, byteSize))
         {
@@ -121,7 +135,7 @@ public class Texture implements TextureHandle
                 out.put(src);
                 out.flip();
 
-                return new Pixels(out, width, height);
+                return out;
             }
         }
     }

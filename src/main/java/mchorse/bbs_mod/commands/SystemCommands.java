@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.commands;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.mixin.LevelPropertiesAccessor;
@@ -57,6 +58,11 @@ public final class SystemCommands
                         {
                             for (ValueGroup value : settings.categories.values())
                             {
+                                if (isLocked(value.getId()))
+                                {
+                                    continue;
+                                }
+
                                 for (BaseValue baseValue : value.getAll())
                                 {
                                     builder.suggest(value.getId() + "." + baseValue.getId());
@@ -77,6 +83,15 @@ public final class SystemCommands
                 .executes(SystemCommands::setCheats));
     }
 
+    /**
+     * A program that runs commands through the MCP server must not give itself more permissions, nor choose with the
+     * settings of the videos what the game executes. A command can hide in another one, so it is refused here.
+     */
+    private static boolean isLocked(String category)
+    {
+        return category.equals("mcp") || category.equals("video") && BBSSettings.mcpEnabled.get();
+    }
+
     private static int setConfigOption(CommandContext<CommandSourceStack> ctx)
     {
         Settings settings = BBSMod.getSettings().modules.get("bbs");
@@ -88,7 +103,7 @@ public final class SystemCommands
             BaseType valueType = DataToString.fromString(value);
             String[] split = option.split("\\.");
 
-            if (valueType != null && split.length >= 2)
+            if (valueType != null && split.length >= 2 && !isLocked(split[0]))
             {
                 BaseValue baseValue = settings.get(split[0], split[1]);
 

@@ -16,6 +16,7 @@ import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ParticleGroupForm;
 import mchorse.bbs_mod.forms.forms.ParticleStreamForm;
 import mchorse.bbs_mod.forms.forms.PathForm;
+import mchorse.bbs_mod.forms.forms.ShapeForm;
 import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.forms.TrailForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
@@ -85,6 +86,7 @@ public class ExtraFormSection extends FormSection
         extra.addForm(new VideoForm());
         extra.addForm(label);
         extra.addForm(extruded);
+        extra.addForm(new ShapeForm());
         extra.addForm(block);
         extra.addForm(structure);
         extra.addForm(item);

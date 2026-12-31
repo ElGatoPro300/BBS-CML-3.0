@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.ui.film.effects;
 
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
-import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.uniform.UniformBlock;
 
@@ -16,8 +15,15 @@ import java.util.function.Supplier;
  * Dedicated post-processing pass for depth-aware cinematic optical effects:
  * Depth of Field (DoF) and Underwater refraction/caustics/fog.
  */
-public class CinematicDepthShader
+final class CinematicDepthShader
 {
+    private final SceneProjection scene;
+
+    CinematicDepthShader(SceneProjection scene)
+    {
+        this.scene = scene;
+    }
+
     public boolean apply(Map<String, Double> values, Map<String, Integer> colorValues, int sceneDepthTexId, Supplier<Texture> screenCapture)
     {
         if (values == null || values.isEmpty() || PostProcessPipelines.cinematicDepthPipeline == null)
@@ -25,10 +31,9 @@ public class CinematicDepthShader
             return false;
         }
 
-        float dofStrength = values.getOrDefault(EffectsClip.DOF_STRENGTH, 0D).floatValue();
         float underwaterStrength = values.getOrDefault(EffectsClip.UNDERWATER_STRENGTH, 0D).floatValue();
 
-        if (dofStrength <= 0.0001F && underwaterStrength <= 0.0001F)
+        if (underwaterStrength <= 0.0001F)
         {
             return false;
         }
@@ -39,16 +44,13 @@ public class CinematicDepthShader
         Texture screenTex = screenCapture.get();
         UniformBlock block = PostProcessPipelines.CINEMATIC_DEPTH;
 
-        block.set("u_texelSize", 1F / fbW, 1F / fbH);
+        float scale = PictureScale.get(values, "underwater", fbH);
+
+        block.set("u_texelSize", scale / fbW, scale / fbH);
         block.set("u_aspect", (float) fbW / (float) fbH);
         block.set("u_time", values.getOrDefault("effects.time", 0D).floatValue());
         block.set("u_hasDepth", sceneDepthTexId > 0 ? 1F : 0F);
-        block.set("u_depthFar", (float) DepthConvention.FARTHEST);
-
-        block.set("u_dofStrength", dofStrength);
-        block.set("u_dofFocusDistance", values.getOrDefault(EffectsClip.DOF_FOCUS_DISTANCE, 0.15D).floatValue());
-        block.set("u_dofFocusRange", values.getOrDefault(EffectsClip.DOF_FOCUS_RANGE, 0.08D).floatValue());
-        block.set("u_dofAutofocus", values.getOrDefault(EffectsClip.DOF_AUTOFOCUS, 0D).floatValue());
+        this.scene.setDepth(block);
 
         block.set("u_underwaterStrength", underwaterStrength);
         block.set("u_underwaterDistortion", values.getOrDefault(EffectsClip.UNDERWATER_DISTORTION, 0.5D).floatValue());

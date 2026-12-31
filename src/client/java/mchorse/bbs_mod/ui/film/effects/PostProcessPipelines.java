@@ -23,6 +23,9 @@ public final class PostProcessPipelines
 {
     public static final UniformBlock BLOOM = UniformBlock.builder("BBSPostBloom")
         .vec3("u_params")
+        .vec3("u_dirtColor")
+        .vec2("u_dirtSize")
+        .floatField("u_dirtStrength")
         .intField("u_mode")
         .floatField("u_strength")
         .build();
@@ -35,14 +38,10 @@ public final class PostProcessPipelines
     public static final UniformBlock CINEMATIC_DEPTH = UniformBlock.builder("BBSPostCinematicDepth")
         .vec3("u_underwaterColor")
         .vec2("u_texelSize")
+        .vec2("u_projection")
         .floatField("u_aspect")
         .floatField("u_time")
         .floatField("u_hasDepth")
-        .floatField("u_depthFar")
-        .floatField("u_dofStrength")
-        .floatField("u_dofFocusDistance")
-        .floatField("u_dofFocusRange")
-        .floatField("u_dofAutofocus")
         .floatField("u_underwaterStrength")
         .floatField("u_underwaterDistortion")
         .floatField("u_underwaterCaustics")
@@ -54,6 +53,7 @@ public final class PostProcessPipelines
         .vec2("u_projection")
         .floatField("u_strength")
         .floatField("u_distance")
+        .floatField("u_sharp")
         .floatField("u_autofocus")
         .floatField("u_focalLength")
         .floatField("u_aperture")
@@ -95,6 +95,7 @@ public final class PostProcessPipelines
         .vec3("u_filmFinish")
         .vec2("u_whiteBalance")
         .vec2("u_vignette")
+        .vec2("u_filmCurve")
         .floatField("u_aspect")
         .floatField("u_time")
         .floatField("u_exposure")
@@ -112,12 +113,13 @@ public final class PostProcessPipelines
         .vec4("u_pixelate")
         .vec4("u_speedlines")
         .vec4("u_halftoneDepth")
+        .vec4("u_crt")
         .vec3("u_glitch")
         .vec3("u_speedlinesColor")
-        .vec3("u_crt")
         .vec3("u_halftone")
+        .vec3("u_halftoneComic")
         .vec2("u_texelSize")
-        .vec2("u_halftoneComic")
+        .vec2("u_projection")
         .floatField("u_hasDepth")
         .floatField("u_aspect")
         .floatField("u_time")
@@ -130,6 +132,7 @@ public final class PostProcessPipelines
         .vec3("u_coreColor")
         .vec2("u_texelSize")
         .vec2("u_center")
+        .vec2("u_projection")
         .floatField("u_aspect")
         .floatField("u_seed")
         .floatField("u_hasDepth")
@@ -222,7 +225,7 @@ public final class PostProcessPipelines
 
     public static void init()
     {
-        bloomPipeline = register("post_bloom", "core/bloom", BLOOM, BindGroupLayouts.SAMPLER0_SAMPLER1);
+        bloomPipeline = register("post_bloom", "core/bloom", BLOOM, BindGroupLayouts.SAMPLER0_SAMPLER1_SAMPLER2);
         screenBlurPipeline = register("post_screen_blur", "core/screen_blur", SCREEN_BLUR, BindGroupLayouts.SAMPLER0_SAMPLER1);
         cinematicDepthPipeline = register("post_cinematic_depth", "core/cinematic_depth", CINEMATIC_DEPTH, BindGroupLayouts.SAMPLER0_SAMPLER1);
         cameraFocusPipeline = register("post_camera_focus", "core/camera_focus", CAMERA_FOCUS, BindGroupLayouts.SAMPLER0_SAMPLER1);

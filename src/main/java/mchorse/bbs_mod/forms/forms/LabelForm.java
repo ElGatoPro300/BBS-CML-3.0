@@ -1,10 +1,15 @@
 package mchorse.bbs_mod.forms.forms;
 
+import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
 import mchorse.bbs_mod.settings.values.core.ValueColor;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
+import mchorse.bbs_mod.text.style.TextStyleField;
+import mchorse.bbs_mod.text.style.TextStyleFields;
+import mchorse.bbs_mod.text.style.TextStyleLink;
+import mchorse.bbs_mod.text.style.TextStyleValues;
 import mchorse.bbs_mod.utils.colors.Color;
 
 public class LabelForm extends Form
@@ -29,9 +34,18 @@ public class LabelForm extends Form
     public final ValueFloat outlineWidth = new ValueFloat("outlineWidth", 0F, 0F, 8F);
     public final ValueColor outlineColor = new ValueColor("outlineColor", new Color(0F, 0F, 0F, 1F));
 
+    /* Depth: how thick the letters are, in pixels of the font, or 0 for flat ones */
+    public final ValueFloat thickness = new ValueFloat("thickness", 0F, 0F, 64F);
+    public final ValueColor sideColor = new ValueColor("sideColor", new Color(0.6F, 0.6F, 0.6F, 1F));
+
     /* Background */
     public final ValueColor background = new ValueColor("background", new Color(0, 0, 0, 0));
     public final ValueFloat offset = new ValueFloat("offset", 3F);
+
+    public final TextStyleValues style = new TextStyleValues(TextStyleFields.LABEL);
+
+    /** The saved style it has, if any. */
+    public final TextStyleLink link = new TextStyleLink("text_style", new TextStyleLink.Slot<>(this.font::getOriginalValue, this.font::setDirect));
 
     public LabelForm()
     {
@@ -51,8 +65,43 @@ public class LabelForm extends Form
         this.add(this.shadowColor);
         this.add(this.outlineWidth);
         this.add(this.outlineColor);
+        this.add(this.thickness);
+        this.add(this.sideColor);
         this.add(this.background);
         this.add(this.offset);
+
+        this.add(this.style.spans);
+        this.add(this.link.name);
+
+        for (BaseKeyframeFactoryValue<?> value : this.style.getValues())
+        {
+            this.add(value);
+        }
+
+        for (TextStyleField<?> field : this.style.getFields())
+        {
+            if (TextStyleFields.SAVED.contains(field))
+            {
+                this.link(field, this.style.get(field));
+            }
+        }
+
+        this.link(TextStyleFields.TEXT_COLOR, this.color);
+        this.link(TextStyleFields.BOX_COLOR, this.background);
+        this.link(TextStyleFields.BOX_PADDING, this.offset);
+        this.link(TextStyleFields.STROKES.get(0).width(), this.outlineWidth);
+        this.link(TextStyleFields.STROKES.get(0).color(), this.outlineColor);
+        this.link(TextStyleFields.SHADOWS.get(0).color(), this.shadowColor);
+        this.link(TextStyleFields.SHADOWS.get(0).x(), this.shadowX);
+        this.link(TextStyleFields.SHADOWS.get(0).y(), this.shadowY);
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> void link(TextStyleField<T> field, BaseKeyframeFactoryValue<?> value)
+    {
+        BaseKeyframeFactoryValue<T> typed = (BaseKeyframeFactoryValue<T>) value;
+
+        this.link.add(field, typed::getOriginalValue, typed::setDirect);
     }
 
     @Override

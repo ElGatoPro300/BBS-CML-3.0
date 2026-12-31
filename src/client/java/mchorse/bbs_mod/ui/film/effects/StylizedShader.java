@@ -16,8 +16,15 @@ import java.util.function.Supplier;
  * Pixelate/Retro (with Bayer dither & quantization), Digital Glitch,
  * Anime Speedlines, CRT Monitor, and Comic Halftone.
  */
-public class StylizedShader
+final class StylizedShader
 {
+    private final SceneProjection scene;
+
+    StylizedShader(SceneProjection scene)
+    {
+        this.scene = scene;
+    }
+
     public boolean apply(Map<String, Double> values, Map<String, Integer> colorValues, int sceneDepthTexId, Supplier<Texture> screenCapture)
     {
         if (values == null || values.isEmpty() || PostProcessPipelines.stylizedPipeline == null)
@@ -44,6 +51,7 @@ public class StylizedShader
         UniformBlock block = PostProcessPipelines.STYLIZED;
 
         block.set("u_hasDepth", sceneDepthTexId > 0 ? 1F : 0F);
+        this.scene.setDepth(block);
         block.set("u_texelSize", 1F / fbW, 1F / fbH);
         block.set("u_aspect", (float) fbW / (float) fbH);
         block.set("u_time", values.getOrDefault("effects.time", 0D).floatValue());
@@ -51,7 +59,7 @@ public class StylizedShader
 
         block.set("u_pixelate",
             pixelateStr,
-            values.getOrDefault(EffectsClip.PIXELATE_SIZE, 6D).floatValue(),
+            values.getOrDefault(EffectsClip.PIXELATE_SIZE, 6D).floatValue() * PictureScale.get(values, "pixelate", fbH),
             values.getOrDefault(EffectsClip.PIXELATE_COLORS, 0D).floatValue(),
             values.getOrDefault(EffectsClip.PIXELATE_DITHER, 0D).floatValue());
 
@@ -70,7 +78,8 @@ public class StylizedShader
         block.set("u_crt",
             crtStr,
             values.getOrDefault(EffectsClip.CRT_CURVATURE, 0.35D).floatValue(),
-            values.getOrDefault(EffectsClip.CRT_SCANLINES, 0.5D).floatValue());
+            values.getOrDefault(EffectsClip.CRT_SCANLINES, 0.5D).floatValue(),
+            Math.max(1, Math.round(PictureScale.get(values, "crt", fbH))));
 
         block.set("u_halftone",
             halftoneStr,
@@ -85,7 +94,8 @@ public class StylizedShader
 
         block.set("u_halftoneComic",
             values.getOrDefault(EffectsClip.HALFTONE_CMYK_SHIFT, 0.4D).floatValue(),
-            values.getOrDefault(EffectsClip.HALFTONE_HATCHING, 0.35D).floatValue());
+            values.getOrDefault(EffectsClip.HALFTONE_HATCHING, 0.35D).floatValue(),
+            PictureScale.get(values, "halftone", fbH));
 
         int depthTex = sceneDepthTexId > 0 ? sceneDepthTexId : screenTex.id;
 

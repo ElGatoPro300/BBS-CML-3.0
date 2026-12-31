@@ -6,6 +6,7 @@ import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.editor.FilmEditorException.Reason;
 import mchorse.bbs_mod.api.client.events.FilmEditorDocumentEvent;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.projects.ProjectTrail;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.tabs.DataTab;
@@ -148,6 +149,102 @@ final class FilmDocuments
         });
 
         return future;
+    }
+
+    static CompletableFuture<Void> rename(String id, String to)
+    {
+        CompletableFuture<Void> future = createRequest();
+
+        if (!ID.matcher(to).matches())
+        {
+            future.completeExceptionally(new FilmEditorException(Reason.INVALID_ID, "Not a valid film id: " + to));
+
+            return future;
+        }
+
+        whenKeysArrive(future, (keys) ->
+        {
+            UIFilmPanel panel = requireChangeable(keys, id);
+            String folder = to.substring(0, to.lastIndexOf('/') + 1);
+
+            if (keys.contains(to))
+            {
+                throw new FilmEditorException(Reason.ALREADY_EXISTS, "There is already a film " + to);
+            }
+
+            if (folder.isEmpty() || keys.stream().anyMatch((key) -> key.startsWith(folder)))
+            {
+                renameNow(panel, id, to);
+                future.complete(null);
+
+                return;
+            }
+
+            ContentType.FILMS.getRepository().addFolder(folder, (added) -> answer(future, () ->
+            {
+                if (!added)
+                {
+                    throw new FilmEditorException(Reason.READ_ONLY, "Could not create the folder " + folder);
+                }
+
+                renameNow(panel, id, to);
+                future.complete(null);
+            }));
+        });
+
+        return future;
+    }
+
+    static CompletableFuture<Void> delete(String id)
+    {
+        CompletableFuture<Void> future = createRequest();
+
+        whenKeysArrive(future, (keys) ->
+        {
+            UIFilmPanel panel = requireChangeable(keys, id);
+
+            ContentType.FILMS.getRepository().delete(id);
+            panel.onDataRemoved(id);
+            ProjectTrail.remove(ContentType.FILMS.getId(), id);
+            panel.requestNames();
+            future.complete(null);
+        });
+
+        return future;
+    }
+
+    /** What the project browser does when the user renames a film */
+    private static void renameNow(UIFilmPanel panel, String id, String to)
+    {
+        ContentType.FILMS.getRepository().rename(id, to);
+        ProjectTrail.rename(ContentType.FILMS.getId(), id, to);
+
+        if (panel.getData() != null && id.equals(panel.getData().getId()))
+        {
+            panel.getData().setId(to);
+        }
+
+        panel.onDataRenamed(id, to);
+        panel.requestNames();
+    }
+
+    private static UIFilmPanel requireChangeable(Collection<String> keys, String id)
+    {
+        if (!keys.contains(id))
+        {
+            throw new FilmEditorException(Reason.NOT_FOUND, "There is no film " + id);
+        }
+
+        UIFilmPanel panel = BBSModClient.getDashboard().getPanel(UIFilmPanel.class);
+
+        if (panel.getData() != null)
+        {
+            FilmEditorApi.requireIdle(panel);
+        }
+
+        FilmEditorApi.requireEditable(panel, id);
+
+        return panel;
     }
 
     private static void createIn(UIFilmPanel panel, String id, CompletableFuture<Film> future)

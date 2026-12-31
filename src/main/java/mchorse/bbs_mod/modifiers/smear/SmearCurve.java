@@ -380,6 +380,12 @@ public final class SmearCurve implements MeshDeform
             {
                 way.pull.key(own);
                 way.span.key(own);
+
+                /* It gets thinner towards the middle of all that goes with it: an item that is taken moves that, also across the way */
+                if (this.squash > 0F)
+                {
+                    own.add(way.pull.piece().centre(new Vector3f()));
+                }
             }
 
             if (this.tip != null)

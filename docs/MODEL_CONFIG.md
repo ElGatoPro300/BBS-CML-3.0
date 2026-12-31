@@ -41,7 +41,7 @@ For a cubic model whose bones bend (`bends`). `"ik_bones": ["left_arm", "right_a
 
 ## `ik_looks`
 
-For a cubic model with eyes. `"ik_looks": ["pupil_l", "pupil_r"]` adds two bones next to the eyes of the list, children of the bone all of them hang from: `controller_look`, 16 pixels in front of them, and `controller_face`, at the side of the face. They do nothing by themselves: in the IK panel of the form, an eye can look at the first one and an eyebrow or an eyelid can copy the second one. They are made when the model loads. The section of the bends of the model editor has a toggle for it ("Create eye and face controls").
+For a cubic model with eyes. `"ik_looks": ["pupil_l", "pupil_r"]` adds some bones next to the eyes of the list, children of the bone all of them hang from: `controller_look`, 16 pixels in front of them, `controller_face`, at the side of the face, and one for each eye beside it, `controller_pupil_l` and `controller_pupil_r` here. They do nothing by themselves: in the IK panel of the form, an eye can look at the first one and an eyebrow or an eyelid can copy the others. They are made when the model loads. The section of the bends of the model editor has a toggle for it ("Create eye and face controls").
 
 ## `ik_curves`
 

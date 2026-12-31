@@ -5,11 +5,13 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGrid.Quad;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.GpuTextureRegistry;
 import mchorse.bbs_mod.graphics.texture.Texture;
-import mchorse.bbs_mod.utils.resources.Pixels;
 
 import net.minecraft.client.renderer.rendertype.RenderType;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.renderpearl.api.textures.GpuTexture;
+
+import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -68,6 +70,12 @@ public final class OutlineTextQuads
         }
     }
 
+    /** @return the GL id of the texture the layer binds when it starts to draw, or 0 */
+    public static int textureOf(RenderType layer)
+    {
+        return ShaderDrawScope.getLayerTextureId(layer);
+    }
+
     /** Records the vertices drawn into each layer; every four make a quad. */
     private static final class Recorder implements MultiBufferSource
     {
@@ -112,12 +120,6 @@ public final class OutlineTextQuads
             }
 
             return quads;
-        }
-
-        /** @return the texture id of the texture the layer binds when it starts to draw, or 0 */
-        private static int textureOf(RenderType layer)
-        {
-            return ShaderDrawScope.getLayerTextureId(layer);
         }
     }
 
@@ -201,7 +203,7 @@ public final class OutlineTextQuads
     }
 
     /** The alpha of the atlas textures of the game, read from the GPU once each for one grid (the atlas takes new glyphs as they are used, so nothing is kept). */
-    private static final class Atlases implements OutlineTextGrid.Texels, AutoCloseable
+    public static final class Atlases implements OutlineTextGrid.Texels, AutoCloseable
     {
         private record Alpha(int width, int height, byte[] values)
         {}
@@ -219,28 +221,32 @@ public final class OutlineTextQuads
                     return new Alpha(0, 0, new byte[0]);
                 }
 
-                Pixels pixels = Texture.pixelsFromGpuTexture(GpuTextureRegistry.resolveTexture(id));
+                GpuTexture atlas = GpuTextureRegistry.resolveTexture(id);
+                ByteBuffer data = Texture.bytesFromGpuTexture(atlas);
 
-                if (pixels == null)
+                if (data == null)
                 {
                     return new Alpha(0, 0, new byte[0]);
                 }
 
                 try
                 {
-                    ByteBuffer data = pixels.getBuffer();
-                    byte[] values = new byte[pixels.width * pixels.height];
+                    /* The coverage is the last component: the alpha, or the only one of a gray atlas */
+                    int size = atlas.getFormat().blockSize();
+                    int width = atlas.getWidth(0);
+                    int height = atlas.getHeight(0);
+                    byte[] values = new byte[width * height];
 
                     for (int i = 0; i < values.length; i++)
                     {
-                        values[i] = data.get(i * 4 + 3);
+                        values[i] = data.get(i * size + size - 1);
                     }
 
-                    return new Alpha(pixels.width, pixels.height, values);
+                    return new Alpha(width, height, values);
                 }
                 finally
                 {
-                    pixels.delete();
+                    MemoryUtil.memFree(data);
                 }
             });
         }
@@ -260,9 +266,15 @@ public final class OutlineTextQuads
         @Override
         public boolean opaque(int texture, int x, int y)
         {
+            return this.alpha(texture, x, y) >= ALPHA_THRESHOLD;
+        }
+
+        /** @return from 0 to 255, and 0 outside of the texture */
+        public int alpha(int texture, int x, int y)
+        {
             Alpha alpha = this.of(texture);
 
-            return x >= 0 && y >= 0 && x < alpha.width() && y < alpha.height() && (alpha.values()[y * alpha.width() + x] & 255) >= ALPHA_THRESHOLD;
+            return x >= 0 && y >= 0 && x < alpha.width() && y < alpha.height() ? alpha.values()[y * alpha.width() + x] & 255 : 0;
         }
 
         @Override

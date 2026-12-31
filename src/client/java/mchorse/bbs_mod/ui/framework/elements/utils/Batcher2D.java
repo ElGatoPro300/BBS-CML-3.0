@@ -5,10 +5,13 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.hud.HudGuiRenderer;
+import mchorse.bbs_mod.client.render.MultiBufferSource;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.graphics.BbsRenderPipelines;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GuiQuadMesh;
 import mchorse.bbs_mod.graphics.GuiShadowMesh;
+import mchorse.bbs_mod.graphics.GuiTextMesh;
 import mchorse.bbs_mod.graphics.GuiTriangleMesh;
 import mchorse.bbs_mod.graphics.GuiTriangleStripMesh;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
@@ -23,6 +26,9 @@ import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
 import mchorse.bbs_mod.text.RtlAwtTextRenderer;
 import mchorse.bbs_mod.text.RtlFontManager;
 import mchorse.bbs_mod.text.RtlTextEngine;
+import mchorse.bbs_mod.text.render.StyledTextArt;
+import mchorse.bbs_mod.text.style.TextLayer;
+import mchorse.bbs_mod.text.style.TextStyleFields;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.UIScreenScale;
 import mchorse.bbs_mod.ui.utils.Area;
@@ -44,6 +50,7 @@ import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fStack;
 import org.joml.Matrix3x2fc;
+import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -60,7 +67,10 @@ import com.mojang.renderpearl.api.textures.AddressMode;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 
 /**
@@ -821,6 +831,63 @@ public class Batcher2D
     private void drawTextDirect(String label, float x, float y, int color, boolean shadow)
     {
         this.text(this.font, label, x, y, color, shadow);
+    }
+
+    /** Draws letters that were placed one by one. */
+    public void text(StyledTextArt art, float x, float y, int color, float brightness)
+    {
+        this.drawLetters((matrix, consumers) -> art.draw(x, y, this.applyOpacity(color), brightness, matrix, consumers, LightTexture.FULL_BRIGHT));
+    }
+
+    /** Draws the letters with the gradient of their style, if they have one. */
+    public void textFill(StyledTextArt art, float x, float y, int color)
+    {
+        int gradient = this.applyOpacity(art.getStyle().get(TextStyleFields.GRADIENT_COLOR).getARGBColor());
+
+        this.drawLetters((matrix, consumers) -> art.drawFill(x, y, this.applyOpacity(color), gradient, matrix, consumers, LightTexture.FULL_BRIGHT));
+    }
+
+    /** Draws a stroke or a shadow of the letters. */
+    public void textLayer(StyledTextArt art, float x, float y, TextLayer layer)
+    {
+        int color = this.applyOpacity(layer.color().getARGBColor());
+
+        this.drawLetters((matrix, consumers) -> art.drawLayer(x, y, layer, color, matrix, consumers, LightTexture.FULL_BRIGHT));
+    }
+
+    /** The interface is drawn later: what is written now is kept as one more thing of it. */
+    private void drawLetters(BiConsumer<Matrix4f, MultiBufferSource> letters)
+    {
+        Map<RenderType, GuiTextMesh> meshes = new LinkedHashMap<>();
+        ScreenRectangle scissor = this.context.scissorStack.peek();
+
+        letters.accept(new Matrix4f().mul(this.matrix()), (layer) -> meshes.computeIfAbsent(layer, (key) -> new GuiTextMesh()));
+        meshes.forEach((layer, mesh) ->
+        {
+            GuiTextMesh.State state = mesh.toState(layer, scissor);
+
+            if (state != null)
+            {
+                this.context.guiRenderState.addGuiElement(state);
+            }
+        });
+    }
+
+    /** @param quads the x and y of the corners of each one: top right, top left, bottom left, bottom right */
+    public void quads(List<float[]> quads, int color)
+    {
+        GuiQuadMesh mesh = new GuiQuadMesh();
+        Matrix3x2fc matrix = this.matrix();
+
+        for (float[] quad : quads)
+        {
+            for (int i = 0; i < quad.length; i += 2)
+            {
+                mesh.addVertexWith2DPose(matrix, quad[i], quad[i + 1]).setColor(color);
+            }
+        }
+
+        this.drawQuadMesh(mesh);
     }
 
     /* Text helpers */

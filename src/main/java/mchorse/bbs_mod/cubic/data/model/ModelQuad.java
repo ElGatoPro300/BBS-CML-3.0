@@ -17,6 +17,12 @@ public class ModelQuad
         return this;
     }
 
+    /** @return where the surface faces at one of its corners. It is read and never changed */
+    public Vector3f normalOf(ModelVertex vertex)
+    {
+        return vertex.normal == null ? this.normal : vertex.normal;
+    }
+
     public ModelQuad vertex(float x, float y, float z, float u, float v)
     {
         ModelVertex vertex = new ModelVertex();

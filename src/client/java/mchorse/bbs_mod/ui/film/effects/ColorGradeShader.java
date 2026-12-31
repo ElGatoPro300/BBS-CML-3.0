@@ -22,7 +22,7 @@ public class ColorGradeShader
     private static final List<String> ACTIVE_KEYS = List.of(
         EffectsClip.GRADE_EXPOSURE, EffectsClip.GRADE_BRIGHTNESS, EffectsClip.GRADE_CONTRAST,
         EffectsClip.GRADE_SATURATION, EffectsClip.GRADE_VIBRANCE, EffectsClip.GRADE_HUE,
-        EffectsClip.GRADE_INVERT, EffectsClip.GRADE_TEMPERATURE, EffectsClip.GRADE_TINT, EffectsClip.GRADE_LEVELS_BLACK,
+        EffectsClip.GRADE_INVERT, EffectsClip.GRADE_FILM, EffectsClip.GRADE_TEMPERATURE, EffectsClip.GRADE_TINT, EffectsClip.GRADE_LEVELS_BLACK,
         EffectsClip.GRADIENT_STRENGTH, EffectsClip.VIGNETTE_STRENGTH, EffectsClip.GRAIN_STRENGTH,
         EffectsClip.VINTAGE_STRENGTH, EffectsClip.VINTAGE_DUST, EffectsClip.LIGHT_LEAK_STRENGTH
     );
@@ -85,6 +85,9 @@ public class ColorGradeShader
         block.set("u_time", time);
 
         block.set("u_exposure", v.getOrDefault(EffectsClip.GRADE_EXPOSURE, 0D).floatValue());
+        block.set("u_filmCurve",
+            v.getOrDefault(EffectsClip.GRADE_FILM, 0D).floatValue(),
+            v.getOrDefault(EffectsClip.GRADE_FILM_CURVE, 0D).floatValue());
         block.set("u_brightness", v.getOrDefault(EffectsClip.GRADE_BRIGHTNESS, 0D).floatValue());
         block.set("u_contrast", v.getOrDefault(EffectsClip.GRADE_CONTRAST, 0D).floatValue());
         block.set("u_saturation", v.getOrDefault(EffectsClip.GRADE_SATURATION, 0D).floatValue());

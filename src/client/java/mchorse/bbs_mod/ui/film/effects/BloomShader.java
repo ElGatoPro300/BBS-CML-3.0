@@ -1,8 +1,13 @@
 package mchorse.bbs_mod.ui.film.effects;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.graphics.RenderBackend;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.graphics.texture.SmoothTexture;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.uniform.UniformBlock;
+import mchorse.bbs_mod.resources.Link;
 
 import net.minecraft.client.Minecraft;
 
@@ -17,6 +22,7 @@ import java.util.function.Supplier;
 public class BloomShader
 {
     private static final int MIP_COUNT = 5;
+    private static final int DIRT_UNIT = 2;
 
     private final PostProcessMipPyramid pyramid = new PostProcessMipPyramid(MIP_COUNT);
 
@@ -28,7 +34,7 @@ public class BloomShader
         PostProcessShaderHelper.drawFullscreenPass(PostProcessPipelines.bloomPipeline, tex0, tex1 > 0 ? tex1 : tex0, 0);
     }
 
-    public boolean apply(Map<String, Double> values, Supplier<Texture> screenCapture)
+    public boolean apply(Map<String, Double> values, Map<String, Integer> colors, Map<String, Link> textures, Supplier<Texture> screenCapture)
     {
         if (values == null || values.isEmpty() || PostProcessPipelines.bloomPipeline == null)
         {
@@ -37,7 +43,11 @@ public class BloomShader
 
         float strength = values.getOrDefault(EffectsClip.BLOOM_STRENGTH, 0D).floatValue();
 
-        if (strength <= 0.0001F)
+        float dirt = values.getOrDefault(EffectsClip.BLOOM_DIRT, 0D).floatValue();
+        Link dirtLink = textures == null || dirt <= 0.0001F ? null : textures.get(EffectsClip.BLOOM_DIRT);
+        Texture dirtTex = dirtLink == null ? null : BBSModClient.getTextures().getTexture(dirtLink);
+
+        if (strength <= 0.0001F && dirtTex == null)
         {
             return false;
         }
@@ -51,6 +61,10 @@ public class BloomShader
 
         this.pyramid.ensure(fbW, fbH);
         Texture screenTex = screenCapture.get();
+
+        /* The levels are drawn without the dirt, only the last pass has it */
+        PostProcessPipelines.BLOOM.set("u_dirtStrength", 0F);
+        ShaderDrawScope.setBoundTexture(DIRT_UNIT, screenTex);
 
         /* 1. Downsample chain (mip 0 uses Karis prefilter, mips 1..4 use 13-tap downsample) */
         int sourceTex = screenTex.id;
@@ -74,9 +88,29 @@ public class BloomShader
 
         /* 3. Final composite onto main framebuffer */
         RenderBackend.bindFramebuffer(fb);
+        this.setDirt(values, colors, dirtTex, dirt, (float) fbW / fbH);
         this.drawQuad(screenTex.id, currentUp, 3, strength, threshold, radius);
+        ShaderDrawScope.setBoundTexture(DIRT_UNIT, null);
 
         return true;
+    }
+
+    /** The picture keeps its shape and covers the whole one, however wide this is. */
+    private void setDirt(Map<String, Double> values, Map<String, Integer> colors, Texture texture, float strength, float aspect)
+    {
+        if (texture == null)
+        {
+            return;
+        }
+
+        UniformBlock block = PostProcessPipelines.BLOOM;
+        float shape = aspect * Math.max(1, texture.height) / Math.max(1, texture.width);
+        float size = Math.max(0.1F, values.getOrDefault(EffectsClip.BLOOM_DIRT_SIZE, 1D).floatValue());
+
+        ShaderDrawScope.setBoundTexture(DIRT_UNIT, new SmoothTexture(texture.textureView()));
+        block.set("u_dirtStrength", strength);
+        block.set("u_dirtSize", Math.min(1F, shape) / size, Math.min(1F, 1F / shape) / size);
+        PostProcessShaderHelper.setColorUniform(block, "u_dirtColor", colors, EffectsClip.BLOOM_DIRT_COLOR, 0xFFFFFFFF);
     }
 
     public void delete()

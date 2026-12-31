@@ -81,7 +81,7 @@ public class UIFormCategory extends UIElement
                 });
             }
 
-            if (this.selected instanceof ModelForm modelForm)
+            if (this.selected instanceof ModelForm modelForm && modelForm.hasModelFiles())
             {
                 menu.action(Icons.FOLDER, UIKeys.FORMS_CATEGORIES_CONTEXT_OPEN_MODEL_FOLDER, () ->
                 {

@@ -26,6 +26,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 
 public class CubicCubeRenderer implements ICubicRenderer
 {
+    /** The two triangles of a face of 4 corners. */
+    private static final int[] QUAD = {0, 1, 2, 0, 2, 3};
+
     private final static Vector3f v1 = new Vector3f();
     private final static Vector3f v2 = new Vector3f();
     private final static Vector3f v3 = new Vector3f();
@@ -204,17 +207,16 @@ public class CubicCubeRenderer implements ICubicRenderer
 
         for (ModelQuad quad : cube.quads)
         {
-            this.normal.set(quad.normal.x, quad.normal.y, quad.normal.z);
-            this.turnNormal(stack, group);
-
             if (quad.vertices.size() == 4)
             {
-                this.writeVertex(builder, stack, group, quad.vertices.get(0), this.normal);
-                this.writeVertex(builder, stack, group, quad.vertices.get(1), this.normal);
-                this.writeVertex(builder, stack, group, quad.vertices.get(2), this.normal);
-                this.writeVertex(builder, stack, group, quad.vertices.get(0), this.normal);
-                this.writeVertex(builder, stack, group, quad.vertices.get(2), this.normal);
-                this.writeVertex(builder, stack, group, quad.vertices.get(3), this.normal);
+                for (int corner : QUAD)
+                {
+                    ModelVertex vertex = quad.vertices.get(corner);
+
+                    this.normal.set(quad.normalOf(vertex));
+                    this.turnNormal(stack, group);
+                    this.writeVertex(builder, stack, group, vertex, this.normal);
+                }
             }
         }
 

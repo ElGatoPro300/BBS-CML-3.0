@@ -7,10 +7,12 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.forms.utils.BlockGridLayout;
 import mchorse.bbs_mod.forms.structure.BakedBuffer;
 import mchorse.bbs_mod.forms.structure.BakedFaces;
+import mchorse.bbs_mod.forms.structure.BakedRounding;
 import mchorse.bbs_mod.forms.structure.BakedStructure;
 import mchorse.bbs_mod.forms.structure.StructureLighting;
 import mchorse.bbs_mod.forms.structure.StructureRenderWorld;
 import mchorse.bbs_mod.forms.structure.TransformingVertexConsumer;
+import mchorse.bbs_mod.modifiers.bevel.EdgeAmount;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 
@@ -75,6 +77,12 @@ public class BakedBlockGrid
     private BakedBuffer fluidMesh;
     private RenderType blockLayer;
     private BakedFaces faces;
+    /** The same with its edges rounded, as they were asked for last, or {@code null}. */
+    private Rounded rounded;
+
+    /** @param mesh {@code null} when there is none */
+    private record Rounded(float radius, int segments, BakedBuffer mesh, BakedFaces faces)
+    {}
 
     public void draw(
         BlockState state,
@@ -89,23 +97,46 @@ public class BakedBlockGrid
     {
         this.ensureBaked(state, biomeId, renderFluid, layout);
 
+        EdgeAmount edges = consumers.getRounding();
+        BakedBuffer mesh = this.blockMesh;
+
+        if (edges != null && mesh != null)
+        {
+            if (this.rounded == null || this.rounded.radius() != edges.radius() || this.rounded.segments() != edges.segments())
+            {
+                BakedBuffer made = BakedRounding.of(List.of(mesh), edges.radius(), edges.segments()).buffers().get(0);
+
+                this.rounded = new Rounded(edges.radius(), edges.segments(), made, new BakedFaces(Arrays.asList(made, this.fluidMesh)));
+            }
+
+            mesh = this.rounded.mesh();
+        }
+
+        BakedBuffer blocks = mesh;
+
+        /* The blocks have their edges already, and the fluids have none */
+        consumers.rounding(null, () -> this.draw(blocks, edges != null && blocks != null, matrices, consumers, light, overlay));
+    }
+
+    private void draw(BakedBuffer blocks, boolean rounded, PoseStack matrices, CustomVertexConsumerProvider consumers, int light, int overlay)
+    {
         GeometryStream stream = consumers.getStream();
         BoneDeform deform = stream == null ? null : stream.within(matrices.last().pose());
 
         if (deform == null)
         {
-            this.draw(this.blockMesh, this.fluidMesh, matrices.last(), consumers, light, overlay);
+            this.draw(blocks, this.fluidMesh, matrices.last(), consumers, light, overlay);
 
             return;
         }
 
-        if (this.faces == null)
+        if (!rounded && this.faces == null)
         {
             this.faces = new BakedFaces(Arrays.asList(this.blockMesh, this.fluidMesh));
         }
 
         /* All of them are moved at once, and not one face after another by the provider */
-        BakedFaces.Holed holed = this.faces.drawn(stream, deform, !consumers.isTracing() && Holes.areSupportedByBlocks());
+        BakedFaces.Holed holed = (rounded ? this.rounded.faces() : this.faces).drawn(stream, deform, !consumers.isTracing() && Holes.areSupportedByBlocks());
 
         consumers.holed(holed.holes(), () -> this.drawHoled(holed, matrices.last(), consumers, light, overlay));
     }
@@ -158,6 +189,7 @@ public class BakedBlockGrid
         this.blockMesh = null;
         this.fluidMesh = null;
         this.faces = null;
+        this.rounded = null;
         this.blockLayer = null;
     }
 
@@ -178,6 +210,7 @@ public class BakedBlockGrid
         this.blockMesh = null;
         this.fluidMesh = null;
         this.faces = null;
+        this.rounded = null;
         this.blockLayer = this.mesh.layer(state);
 
         BlockMeshAdapter manager = this.mesh;

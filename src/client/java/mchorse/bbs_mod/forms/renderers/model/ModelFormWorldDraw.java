@@ -114,6 +114,9 @@ public final class ModelFormWorldDraw
 
         void renderArmParts(FormRenderingContext context, String root);
 
+        /** Keeps where the bones have just been drawn, for what is attached to them. */
+        void collectDrawnMatrices(FormRenderingContext context, MatrixCache matrices);
+
         Supplier<RenderPipeline> resolveWorldShader(FormRenderingContext context, Supplier<RenderPipeline> mainShader);
     }
 

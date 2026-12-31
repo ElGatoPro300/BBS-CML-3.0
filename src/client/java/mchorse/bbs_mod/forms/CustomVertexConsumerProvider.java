@@ -25,6 +25,8 @@ import mchorse.bbs_mod.graphics.PipelineVariants;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.RenderPipelineUtils;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.modifiers.bevel.EdgeAmount;
+import mchorse.bbs_mod.modifiers.bevel.RoundingVertexConsumer;
 import mchorse.bbs_mod.modifiers.geometry.CutQuads;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
@@ -38,6 +40,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.SequencedMap;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -56,6 +60,10 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
     private Function<VertexConsumer, VertexConsumer> substitute;
     private Function<RenderType, RenderType> layerSubstitute;
     private GeometryStream stream;
+    /** How much the edges of what is drawn now are rounded, or {@code null}. */
+    private EdgeAmount rounding;
+    /** The ones that wait for the boxes to be whole. */
+    private List<RoundingVertexConsumer> boxes = new ArrayList<>();
     /** The holes of what is drawn now, when it has a picture of its own for them, or {@code null}. */
     private Holes holes;
     private boolean ui;
@@ -298,6 +306,43 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
         }
     }
 
+    /**
+     * Runs a draw whose boxes have their edges rounded, before anything else is done to their points. A draw that waits in a queue has to do it inside.
+     *
+     * @param amount {@code null} for sharp ones
+     */
+    public void rounding(EdgeAmount amount, Runnable draw)
+    {
+        EdgeAmount previous = this.rounding;
+        List<RoundingVertexConsumer> waiting = this.boxes;
+
+        this.flushBoxes();
+        this.boxes = new ArrayList<>();
+        this.rounding = amount;
+
+        try
+        {
+            draw.run();
+            this.flushBoxes();
+        }
+        finally
+        {
+            this.boxes = waiting;
+            this.rounding = previous;
+        }
+    }
+
+    /** @return how much the edges of what is drawn now are rounded, or {@code null} for nothing */
+    public EdgeAmount getRounding()
+    {
+        return this.rounding;
+    }
+
+    private void flushBoxes()
+    {
+        this.boxes.forEach(RoundingVertexConsumer::flush);
+    }
+
     /** Whether nothing of what is written now is drawn: it only says where its points go. */
     public boolean isTracing()
     {
@@ -343,7 +388,18 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
     @Override
     public VertexConsumer getBuffer(RenderType renderLayer)
     {
-        return this.getBuffer(renderLayer, this.stream == null ? this.holes != null : this.stream.isHoled());
+        VertexConsumer buffer = this.getBuffer(renderLayer, this.stream == null ? this.holes != null : this.stream.isHoled());
+
+        if (this.rounding == null || renderLayer.primitiveTopology() != PrimitiveTopology.QUADS)
+        {
+            return buffer;
+        }
+
+        RoundingVertexConsumer rounded = new RoundingVertexConsumer(buffer, this.rounding);
+
+        this.boxes.add(rounded);
+
+        return rounded;
     }
 
     /** @param holed whether what is going to be written can lose something, and gives all its vertices an overlay to say where if the layer it goes to asks for it ({@link HoleTarget#needsPlace}) */
@@ -353,6 +409,8 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
         {
             return DiscardingVertexConsumer.create();
         }
+
+        this.flushBoxes();
 
         if (this.tracing)
         {
@@ -479,6 +537,9 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
     @Override
     public void endBatch()
     {
+        this.flushBoxes();
+        this.boxes.clear();
+
         if (this.stream != null)
         {
             this.stream.close();

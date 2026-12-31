@@ -15,8 +15,15 @@ import java.util.function.Supplier;
 /**
  * Dedicated post-processing shader pass for anime/manga impact frames.
  */
-public class ImpactFrameShader
+final class ImpactFrameShader
 {
+    private final SceneProjection scene;
+
+    ImpactFrameShader(SceneProjection scene)
+    {
+        this.scene = scene;
+    }
+
     public boolean apply(Map<String, Double> values, Map<String, Integer> colorValues, int depthTexId, int terrainDepthTexId, Supplier<Texture> screenCapture)
     {
         if (values == null || values.isEmpty() || PostProcessPipelines.impactFramePipeline == null)
@@ -44,6 +51,7 @@ public class ImpactFrameShader
         block.set("u_aspect", (float) fbW / (float) fbH);
         block.set("u_hasDepth", depthTexId > 0 ? 1F : 0F);
         block.set("u_depthFar", (float) DepthConvention.FARTHEST);
+        this.scene.setDepth(block);
 
         float time = values.getOrDefault("effects.time", 0D).floatValue();
         float seedVal = values.getOrDefault("effects.seed", 0D).floatValue();
@@ -53,7 +61,7 @@ public class ImpactFrameShader
         block.set("u_threshold", values.getOrDefault(EffectsClip.IMPACT_THRESHOLD, 0.5D).floatValue());
         block.set("u_contrast", values.getOrDefault(EffectsClip.IMPACT_CONTRAST, 0.95D).floatValue());
         block.set("u_edgeStrength", edgeStrength);
-        block.set("u_edgeThickness", values.getOrDefault(EffectsClip.IMPACT_EDGE_THICKNESS, 1.5D).floatValue());
+        block.set("u_edgeThickness", values.getOrDefault(EffectsClip.IMPACT_EDGE_THICKNESS, 1.5D).floatValue() * PictureScale.get(values, "impact", fbH));
         block.set("u_center",
             values.getOrDefault(EffectsClip.IMPACT_CENTER_X, 0.5D).floatValue(),
             values.getOrDefault(EffectsClip.IMPACT_CENTER_Y, 0.5D).floatValue());

@@ -80,6 +80,25 @@ final class BendLimbApplier
         return frame.parentRotation().transform(joint).add(frame.position());
     }
 
+    /** Where the joint of a chain that is solved with its bend sticks out to, also when the limb is straight. */
+    static Vector3f getSide(IModel model, List<String> chainIds, Map<String, PivotFrame> frames)
+    {
+        ModelGroup limb = getLimb(model, chainIds);
+        int fold = BendLimbSolver.getFold(limb.joint);
+        BendLimbSolver solver = createSolver(limb, ((Model) model).getGroup(chainIds.get(1)));
+        Vector3f side = solver.getSide(solver.clamp(limb.getBendAngle(new Vector3f()).get(fold) + limb.joint.rest.get(fold)));
+
+        return frames.get(limb.id).parentRotation().transform(limb.evaluatedRotation().transform(side));
+    }
+
+    /** How far the end of a chain that is solved with its bend can get. */
+    static float getReach(IModel model, List<String> chainIds, Map<String, PivotFrame> frames)
+    {
+        ModelGroup limb = getLimb(model, chainIds);
+
+        return createSolver(limb, ((Model) model).getGroup(chainIds.get(1))).getReach() * frames.get(limb.id).scale().x / PIXELS;
+    }
+
     static BendLimbSolver createSolver(ModelGroup limb, ModelGroup end)
     {
         Vector3f translate = end.current.translate;
