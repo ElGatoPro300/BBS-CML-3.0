@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.forms;
 
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.path.PathCurve;
+import mchorse.bbs_mod.forms.path.PathCurveKind;
 import mchorse.bbs_mod.forms.path.PathMesh;
 import mchorse.bbs_mod.forms.path.PathPointTracks;
 import mchorse.bbs_mod.forms.path.PathPoints;
@@ -9,6 +10,7 @@ import mchorse.bbs_mod.forms.path.ValuePathPoints;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueColor;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
+import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
@@ -28,7 +30,8 @@ public class PathForm extends Form
     /** They have the names of bones too ({@link PathPointTracks}), so that the gizmo can hold them and something can be anchored to one. */
     public final ValuePathPoints points = new ValuePathPoints(PathPointTracks.POINTS);
     public final ValueBoolean closed = new ValueBoolean("closed", false);
-    public final ValueBoolean smooth = new ValueBoolean("smooth", true);
+    /** The id of a {@link PathCurveKind}. */
+    public final ValueString curveKind = new ValueString("curve", PathCurveKind.THROUGH.id);
     /** Whether what goes along keeps its head up instead of leaning with the curve. */
     public final ValueBoolean upright = new ValueBoolean("upright", true);
     /** How many samples each piece of the curve has. */
@@ -74,6 +77,7 @@ public class PathForm extends Form
     {
         super();
 
+        this.curveKind.invisible();
         this.detail.invisible();
         this.upright.invisible();
         this.shape.invisible();
@@ -83,7 +87,7 @@ public class PathForm extends Form
 
         this.add(this.points);
         this.add(this.closed);
-        this.add(this.smooth);
+        this.add(this.curveKind);
         this.add(this.upright);
         this.add(this.detail);
         this.add(this.shape);
@@ -95,7 +99,12 @@ public class PathForm extends Form
 
     private PathCurve createCurve(boolean upright)
     {
-        return PathCurve.create(this.curvePoints, this.closed.get(), this.smooth.get(), this.detail.get(), upright);
+        return PathCurve.create(this.curvePoints, this.closed.get(), this.getCurveKind(), this.detail.get(), upright);
+    }
+
+    public PathCurveKind getCurveKind()
+    {
+        return PathCurveKind.of(this.curveKind.get());
     }
 
     public boolean hasShape()
@@ -143,7 +152,7 @@ public class PathForm extends Form
     /** The curve of the points as they are now; it is made again only when they change. */
     public PathCurve getCurve()
     {
-        int options = this.detail.get() << 3 | (this.closed.get() ? 1 : 0) | (this.smooth.get() ? 2 : 0) | (this.upright.get() ? 4 : 0);
+        int options = this.detail.get() << 4 | this.getCurveKind().ordinal() << 2 | (this.closed.get() ? 1 : 0) | (this.upright.get() ? 2 : 0);
 
         if (this.curve == null || this.curveOptions != options || !this.points.matches(this.curvePoints))
         {

@@ -104,7 +104,7 @@ One phase, or one part of it, for each request. In-game checks are done by the a
 
 | Phase | What | |
 |---|---|---|
-| CN1a | The curve goes through its points | |
+| CN1a | The curve goes through its points | ✅ written 2026-12-31, not checked in game |
 | CN1b | "Draw path" in the form editor | |
 | CN1c | "Draw path" in a film | |
 | CN2a | The category, the shared base and Follow Path on a replay | |
@@ -132,6 +132,9 @@ Today "Smooth" is a switch. On, the points only attract the curve, as in Mine-im
 
 - The maths of the first one are already here: `CurveChainSolver.getPoint` (Catmull-Rom with centripetal spacing, which makes no loops). It moves to a pure class that both use, `forms/path/PathSpline`.
 - The choice is saved by its name, so CN7 adds a fourth one, **Bezier**, without changing the others.
+- Each piece has its samples between its two points, so the points are samples: at even distances along the whole curve, as the other two have them, it would cut past them.
+- The turn and the size go smoothly from point to point, and never past the ones of the points.
+- The choice has no track, as the shape. "Smooth" had one.
 - `PathCurve` gets the kind of curve in place of the boolean. The turn and the size of the points, the even speed, the closed curve and the side that is up stay as they are, and work with the three.
 - **A path that exists takes the new default**, as the old one was not written in the file. The curve passes through its points instead of near them. The value `smooth` is not read (section 3, Migration). The importer writes "Attracted".
 - "Create a path from its keyframes" gets better by itself: its points are places where the actor was, and now the curve passes through them.
@@ -190,6 +193,7 @@ The same tool with the same clicks, over the main view of the film.
 
 ### CN2a: on a replay
 
+- **The tab of the category has a tinted background of its own** in the picker, always, whether it is the open one or not, and so does its column in the view of all. It says that a constraint is a special kind of modifier, as Blender says it with a separate tab. The color comes from `Colors`, and `UITabbedContextMenu` gets it as an option of a tab, so the picker draws nothing by itself.
 - `ModifierUiCategory.CONSTRAINT`, `IConstraintModifier`, `ConstraintTable`, the shared picker of section 4.2 and its panel section.
 - Follow Path:
 

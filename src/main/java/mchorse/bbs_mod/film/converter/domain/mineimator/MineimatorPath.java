@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film.converter.domain.mineimator;
 
 import mchorse.bbs_mod.forms.path.PathCurve;
+import mchorse.bbs_mod.forms.path.PathCurveKind;
 
 import org.joml.Matrix4d;
 import org.joml.Vector3d;
@@ -41,7 +42,7 @@ final class MineimatorPath extends PathCurve
 
     private MineimatorPath(float[][] control, boolean closed, boolean smooth, double detail)
     {
-        super(control, closed, smooth, detail, false);
+        super(control, closed, smooth ? PathCurveKind.ATTRACTED : PathCurveKind.STRAIGHT, detail, false);
 
         this.control = control;
     }

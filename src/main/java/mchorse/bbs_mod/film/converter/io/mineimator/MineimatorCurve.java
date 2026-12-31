@@ -3,6 +3,7 @@ package mchorse.bbs_mod.film.converter.io.mineimator;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorNode;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProjectReader;
 import mchorse.bbs_mod.forms.forms.PathForm;
+import mchorse.bbs_mod.forms.path.PathCurveKind;
 import mchorse.bbs_mod.forms.path.PathPoint;
 import mchorse.bbs_mod.forms.path.PathPoints;
 
@@ -40,7 +41,7 @@ final class MineimatorCurve
         double detail = MineimatorProjectReader.number(settings, "detail", 6D);
 
         form.closed.set(MineimatorProjectReader.flag(settings, "closed", false));
-        form.smooth.set(MineimatorProjectReader.flag(settings, "smooth", true));
+        form.curveKind.set((MineimatorProjectReader.flag(settings, "smooth", true) ? PathCurveKind.ATTRACTED : PathCurveKind.STRAIGHT).id);
         form.upright.set(false);
         form.detail.set((int) Math.max(DETAIL, detail));
         form.points.set(createPoints(points));

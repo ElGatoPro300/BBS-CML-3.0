@@ -3756,8 +3756,11 @@ public class UIKeys
     public static final IKey FORMS_PATH_CLICK = L10n.lang("bbs.ui.forms.editors.path.click");
     public static final IKey FORMS_PATH_CLICK_HINT = L10n.lang("bbs.ui.forms.editors.path.click_hint");
     public static final IKey FORMS_PATH_CLOSED = L10n.lang("bbs.ui.forms.editors.path.closed");
-    public static final IKey FORMS_PATH_SMOOTH = L10n.lang("bbs.ui.forms.editors.path.smooth");
-    public static final IKey FORMS_PATH_SMOOTH_TOOLTIP = L10n.lang("bbs.ui.forms.editors.path.smooth-tooltip");
+    public static final IKey FORMS_PATH_CURVE = L10n.lang("bbs.ui.forms.editors.path.curve");
+    public static final IKey FORMS_PATH_CURVE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.path.curve-tooltip");
+    public static final IKey FORMS_PATH_CURVE_THROUGH = L10n.lang("bbs.ui.forms.editors.path.curve_through");
+    public static final IKey FORMS_PATH_CURVE_ATTRACTED = L10n.lang("bbs.ui.forms.editors.path.curve_attracted");
+    public static final IKey FORMS_PATH_CURVE_STRAIGHT = L10n.lang("bbs.ui.forms.editors.path.curve_straight");
     public static final IKey FORMS_PATH_UPRIGHT = L10n.lang("bbs.ui.forms.editors.path.upright");
     public static final IKey FORMS_PATH_UPRIGHT_TOOLTIP = L10n.lang("bbs.ui.forms.editors.path.upright-tooltip");
     public static final IKey FORMS_PATH_DETAIL = L10n.lang("bbs.ui.forms.editors.path.detail");

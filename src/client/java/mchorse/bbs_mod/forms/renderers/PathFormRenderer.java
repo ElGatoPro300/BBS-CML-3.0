@@ -7,6 +7,7 @@ import mchorse.bbs_mod.cubic.render.ScreenMarks;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.path.PathCurve;
+import mchorse.bbs_mod.forms.path.PathCurveKind;
 import mchorse.bbs_mod.forms.path.PathMesh;
 import mchorse.bbs_mod.forms.path.PathPoint;
 import mchorse.bbs_mod.forms.path.PathPointTracks;
@@ -145,9 +146,9 @@ public class PathFormRenderer extends FormRenderer<PathForm>
         {
             List<PathPoint> points = this.form.getPoints().getList();
 
-            for (int i = 0; i < points.size() - 1 + (this.form.closed.get() ? 1 : 0); i++)
+            if (this.form.getCurveKind() == PathCurveKind.ATTRACTED)
             {
-                if (this.form.smooth.get())
+                for (int i = 0; i < points.size() - 1 + (this.form.closed.get() ? 1 : 0); i++)
                 {
                     marks.dashes(points.get(i).getPlace(), points.get((i + 1) % points.size()).getPlace(), HULL_WIDTH, HULL_DASH, HULL_COLOR);
                 }

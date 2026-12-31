@@ -11,6 +11,7 @@ import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.forms.utils.ActorLink;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.forms.path.PathCurve;
+import mchorse.bbs_mod.forms.path.PathCurveKind;
 import mchorse.bbs_mod.forms.path.PathMesh;
 import mchorse.bbs_mod.forms.path.PathPoint;
 import mchorse.bbs_mod.forms.path.PathPointTracks;
@@ -90,7 +91,7 @@ public final class ActorHoldCheck
     /** Every triangle of a tube and of a band has to look outside, or it is not seen. */
     private static void checkShape()
     {
-        for (int i = 0; i < 32; i++)
+        for (int i = 0; i < 48; i++)
         {
             PathForm form = new PathForm();
 
@@ -98,9 +99,9 @@ public final class ActorHoldCheck
             form.width.set(0.05F);
             form.shape.set(i % 2 == 0 ? PathForm.SHAPE_TUBE : PathForm.SHAPE_BAND);
             form.closed.set(i / 2 % 2 == 1);
-            form.smooth.set(i / 4 % 2 == 1);
-            form.upright.set(i / 8 % 2 == 1);
-            form.smoothSides.set(i < 16);
+            form.curveKind.set(PathCurveKind.values()[i / 4 % 3].id);
+            form.upright.set(i / 12 % 2 == 1);
+            form.smoothSides.set(i < 24);
 
             PathMesh mesh = form.getMesh();
             float[] at = mesh.getPositions();
@@ -115,7 +116,7 @@ public final class ActorHoldCheck
                 Vector3f face = b.cross(new Vector3f(at[j + 6], at[j + 7], at[j + 8]).sub(a));
 
                 /* The inner side of a corner that is sharper than the tube is wide folds */
-                if (form.smooth.get() && face.length() > 1E-6F)
+                if (form.getCurveKind() != PathCurveKind.STRAIGHT && face.length() > 1E-6F)
                 {
                     expect(face.dot(mesh.getNormals()[j], mesh.getNormals()[j + 1], mesh.getNormals()[j + 2]) > 0F, "a face that looks inside: " + i + " " + j / 9);
                 }
@@ -137,16 +138,18 @@ public final class ActorHoldCheck
 
         for (boolean closed : new boolean[] {false, true})
         {
-            for (boolean smooth : new boolean[] {false, true})
+            for (PathCurveKind kind : PathCurveKind.values())
             {
                 for (boolean upright : new boolean[] {false, true})
                 {
-                    checkEven(PathCurve.create(points, closed, smooth, 12, upright), closed, smooth, upright);
+                    checkEven(PathCurve.create(points, closed, kind, 12, upright), closed, kind, upright);
                 }
             }
         }
 
-        PathCurve open = PathCurve.create(points, false, true, 12, true);
+        checkThrough(points);
+
+        PathCurve open = PathCurve.create(points, false, PathCurveKind.ATTRACTED, 12, true);
 
         near(open.getMatrix(0F).getTranslation(new Vector3f()), new Vector3f(), 1E-4F, "starts at the first point");
         near(open.getMatrix(1F).getTranslation(new Vector3f()), new Vector3f(0F, 5F, 6F), 1E-3F, "ends at the last point");
@@ -159,15 +162,78 @@ public final class ActorHoldCheck
         turned.get(1).setTurn(90F);
         turned.get(1).setSize(3F);
 
-        PathCurve line = PathCurve.create(turned, false, false, 12, true);
+        PathCurve line = PathCurve.create(turned, false, PathCurveKind.STRAIGHT, 12, true);
 
         near(line.getMatrix(0F), new Matrix4f(), "at the start of a straight path nothing turns");
         near(line.getMatrix(1F), new Matrix4f().translation(0F, 0F, 4F).rotateZ((float) Math.PI / 2F).scale(3F), "the turn and the size of a point");
     }
 
-    private static void checkEven(PathCurve curve, boolean closed, boolean smooth, boolean upright)
+    /** Every point is on the curve, with its turn and its size, and nothing breaks when two are in the same place. */
+    private static void checkThrough(PathPoints points)
     {
-        String name = "closed " + closed + ", smooth " + smooth + ", upright " + upright;
+        points.get(1).setTurn(30F);
+        points.get(1).setSize(3F);
+
+        for (int detail : new int[] {1, 5, 12})
+        {
+            for (boolean closed : new boolean[] {false, true})
+            {
+                PathCurve curve = PathCurve.create(points, closed, PathCurveKind.THROUGH, detail, true);
+
+                for (int i = 0; i < points.size(); i++)
+                {
+                    PathPoint point = points.get(i);
+                    Matrix4f matrix = curve.getMatrix(curve.getClosest(point.getPlace()));
+
+                    near(matrix.getTranslation(new Vector3f()), point.getPlace(), 1E-3F, "a point is on the curve");
+                    expect(Math.abs(matrix.getScale(new Vector3f()).y - point.getSize()) < 1E-2F, "the size of a point: " + i);
+                }
+
+                for (int i = 0; i <= 200; i++)
+                {
+                    float size = curve.getMatrix(i / 200F).getScale(new Vector3f()).y;
+
+                    expect(size > 0.99F && size < 3.01F, "no size goes past the ones of the points: " + size);
+                }
+            }
+        }
+
+        points.get(1).setTurn(0F);
+        points.get(1).setSize(1F);
+
+        PathPoints together = new PathPoints();
+
+        for (float x : new float[] {0F, 0F, 2F, 2F, 2F, 5F, 5F})
+        {
+            together.add(new PathPoint(x, 0F, x));
+        }
+
+        for (boolean closed : new boolean[] {false, true})
+        {
+            for (int i = 0; i <= 100; i++)
+            {
+                Matrix4f matrix = PathCurve.create(together, closed, PathCurveKind.THROUGH, 12, true).getMatrix(i / 100F);
+
+                expect(matrix.isFinite() && Math.abs(matrix.determinant3x3() - 1F) < 1E-3F, "points that are together");
+            }
+        }
+
+        PathForm form = new PathForm();
+
+        expect(form.getCurveKind() == PathCurveKind.THROUGH, "the curve of a new path");
+        form.curveKind.set(PathCurveKind.ATTRACTED.id);
+
+        PathCurve attracted = form.getCurve();
+
+        form.curveKind.set(PathCurveKind.STRAIGHT.id);
+        expect(form.getCurve() != attracted, "another kind makes the curve again");
+        expect(PathCurveKind.of("something else") == PathCurveKind.THROUGH, "a kind that is not known");
+    }
+
+    private static void checkEven(PathCurve curve, boolean closed, PathCurveKind kind, boolean upright)
+    {
+        boolean smooth = kind != PathCurveKind.STRAIGHT;
+        String name = "closed " + closed + ", " + kind + ", upright " + upright;
         Matrix4f last = curve.getMatrix(0F);
         float shortest = Float.MAX_VALUE;
         float longest = 0F;
@@ -189,7 +255,10 @@ public final class ActorHoldCheck
 
             if (upright)
             {
-                expect(matrix.m11() >= 0F && Math.abs(matrix.m01()) < (smooth ? 0.02F : 0.2F), name + ": the head is up at " + i);
+                /* Between two samples it leans a bit, more where the curve is tighter */
+                float lean = kind == PathCurveKind.STRAIGHT ? 0.2F : kind == PathCurveKind.THROUGH ? 0.03F : 0.02F;
+
+                expect(matrix.m11() >= 0F && Math.abs(matrix.m01()) < lean, name + ": the head is up at " + i);
             }
 
             last = matrix;

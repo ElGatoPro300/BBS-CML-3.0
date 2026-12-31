@@ -9,7 +9,7 @@ import java.util.List;
 
 /**
  * The curve that some points make: a list of samples, each one with where the curve goes and which side is up.
- * When it is smooth the points pull the curve and only the ends are on it, so it has no corners.
+ * {@link PathCurveKind} says how it goes from point to point.
  */
 public class PathCurve
 {
@@ -32,7 +32,7 @@ public class PathCurve
 
     private final float[][] control;
     private final boolean closed;
-    private final boolean smooth;
+    private final PathCurveKind kind;
     private final boolean upright;
 
     /** A point from its place, its turn around the curve in degrees and its scale. */
@@ -49,9 +49,9 @@ public class PathCurve
         return point;
     }
 
-    public static PathCurve create(PathPoints points, boolean closed, boolean smooth, int detail, boolean upright)
+    public static PathCurve create(PathPoints points, boolean closed, PathCurveKind kind, int detail, boolean upright)
     {
-        return new PathCurve(points.toControl(), closed, smooth, detail, upright);
+        return new PathCurve(points.toControl(), closed, kind, detail, upright);
     }
 
     /**
@@ -59,12 +59,22 @@ public class PathCurve
      * @param detail how many samples each piece has
      * @param upright whether what goes along keeps its head up, instead of turning with the curve as little as it can
      */
-    public PathCurve(float[][] control, boolean closed, boolean smooth, double detail, boolean upright)
+    public PathCurve(float[][] control, boolean closed, PathCurveKind kind, double detail, boolean upright)
     {
         this.control = control;
         this.closed = closed;
-        this.smooth = smooth;
+        this.kind = kind;
         this.upright = upright;
+
+        if (kind == PathCurveKind.THROUGH)
+        {
+            this.points = PathSpline.create(control, closed, Math.max(1, (int) detail));
+            this.distances = measure(this.points);
+            this.length = this.getLength();
+            this.turn();
+
+            return;
+        }
 
         float[][] curve = this.subdivide();
         float[] lengths = new float[curve.length];
@@ -94,14 +104,21 @@ public class PathCurve
             this.points[i] = this.sample(curve, piece + along / lengths[piece], curve.length);
         }
 
-        this.distances = new float[this.points.length];
+        this.distances = measure(this.points);
+        this.turn();
+    }
 
-        for (int i = 1; i < this.points.length; i++)
+    /** How far along each sample is, going from one to the next one. */
+    private static float[] measure(float[][] points)
+    {
+        float[] distances = new float[points.length];
+
+        for (int i = 1; i < points.length; i++)
         {
-            this.distances[i] = this.distances[i - 1] + getDistance(this.points[i - 1], this.points[i]);
+            distances[i] = distances[i - 1] + getDistance(points[i - 1], points[i]);
         }
 
-        this.turn();
+        return distances;
     }
 
     /** Puts a point between each two, so the curve goes through the middles and the points only pull it. */
@@ -390,7 +407,7 @@ public class PathCurve
         /* With all the points of a list, the curve goes from where the pieces are after going around */
         float progress = amount == points.length ? getProgress(at, a, c) : getProgress(at, start, start + 2F);
 
-        if (this.smooth)
+        if (this.kind == PathCurveKind.ATTRACTED)
         {
             return mix(mix(points[a], points[b], progress), mix(points[b], points[c], progress), progress);
         }

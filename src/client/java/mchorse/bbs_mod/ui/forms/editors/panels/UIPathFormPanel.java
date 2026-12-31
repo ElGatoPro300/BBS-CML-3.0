@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.forms.editors.panels;
 
 import mchorse.bbs_mod.forms.forms.PathForm;
+import mchorse.bbs_mod.forms.path.PathCurveKind;
 import mchorse.bbs_mod.forms.path.PathPointTracks;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.path.UIPathPoints;
@@ -18,7 +19,7 @@ import mchorse.bbs_mod.utils.colors.Color;
 public class UIPathFormPanel extends UIFormPanel<PathForm>
 {
     private final UIToggle closed;
-    private final UIToggle smooth;
+    private final UICirculate curve;
     private final UIToggle upright;
     private final UITrackpad detail;
     private final UICirculate shape;
@@ -43,8 +44,12 @@ public class UIPathFormPanel extends UIFormPanel<PathForm>
         super(editor);
 
         this.closed = new UIToggle(UIKeys.FORMS_PATH_CLOSED, (b) -> this.form.closed.set(b.getValue()));
-        this.smooth = new UIToggle(UIKeys.FORMS_PATH_SMOOTH, (b) -> this.form.smooth.set(b.getValue()));
-        this.smooth.tooltip(UIKeys.FORMS_PATH_SMOOTH_TOOLTIP);
+        /* In the order of PathCurveKind */
+        this.curve = new UICirculate((b) -> this.form.curveKind.set(PathCurveKind.values()[b.getValue()].id));
+        this.curve.addLabel(UIKeys.FORMS_PATH_CURVE_THROUGH);
+        this.curve.addLabel(UIKeys.FORMS_PATH_CURVE_ATTRACTED);
+        this.curve.addLabel(UIKeys.FORMS_PATH_CURVE_STRAIGHT);
+        this.curve.tooltip(UIKeys.FORMS_PATH_CURVE_TOOLTIP);
         this.upright = new UIToggle(UIKeys.FORMS_PATH_UPRIGHT, (b) -> this.form.upright.set(b.getValue()));
         this.upright.tooltip(UIKeys.FORMS_PATH_UPRIGHT_TOOLTIP);
         this.detail = new UITrackpad((v) -> this.form.detail.set(v.intValue()));
@@ -92,7 +97,7 @@ public class UIPathFormPanel extends UIFormPanel<PathForm>
         super.startEdit(form);
 
         this.closed.setValue(form.closed.get());
-        this.smooth.setValue(form.smooth.get());
+        this.curve.setValue(form.getCurveKind().ordinal());
         this.upright.setValue(form.upright.get());
         this.detail.setValue(form.detail.get());
         this.shape.setValue(form.shape.get());
@@ -112,7 +117,7 @@ public class UIPathFormPanel extends UIFormPanel<PathForm>
         this.points.transform.hotkeyDrag(() -> this.editor.editor == null ? null : this.editor.editor.buildHotkeyDrag(this.points.transform));
 
         this.options.removeAll();
-        this.options.add(this.points, this.closed.marginTop(8), this.smooth, this.upright);
+        this.options.add(this.points, UI.label(UIKeys.FORMS_PATH_CURVE).marginTop(8), this.curve, this.closed, this.upright);
         this.options.add(UI.label(UIKeys.FORMS_PATH_DETAIL).marginTop(6), this.detail);
         this.options.add(UI.label(UIKeys.FORMS_PATH_SHAPE).marginTop(8), this.shape);
         this.showLook();

@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.cubic.ik;
 
+import mchorse.bbs_mod.forms.path.PathSpline;
+
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -43,8 +45,8 @@ public final class CurveChainSolver
         {
             Vector3f a = distinct.get(i);
             Vector3f b = distinct.get(i + 1);
-            Vector3f before = i == 0 ? new Vector3f(a).mul(2F).sub(b) : distinct.get(i - 1);
-            Vector3f after = i + 1 == last ? new Vector3f(b).mul(2F).sub(a) : distinct.get(i + 2);
+            Vector3f before = i == 0 ? null : distinct.get(i - 1);
+            Vector3f after = i + 1 == last ? null : distinct.get(i + 2);
 
             for (int j = 0; j < DETAIL; j++)
             {
@@ -62,22 +64,17 @@ public final class CurveChainSolver
         this.curve.get(this.curve.size() - 1).sub(this.curve.get(this.curve.size() - 2), this.end).normalize();
     }
 
-    /** The curve of Catmull and Rom with the centripetal spacing, which makes no loops where the points are near each other. */
     private static Vector3f getPoint(Vector3f a, Vector3f b, Vector3f c, Vector3f d, float x)
     {
-        float t1 = (float) Math.sqrt(a.distance(b));
-        float t2 = t1 + (float) Math.sqrt(b.distance(c));
-        float t3 = t2 + (float) Math.sqrt(c.distance(d));
-        float t = t1 + (t2 - t1) * x;
+        float[] weights = PathSpline.getWeights(a, b, c, d, x);
+        Vector3f point = new Vector3f(b).mul(weights[1]).fma(weights[2], c);
 
-        Vector3f ab = new Vector3f(a).lerp(b, t / t1);
-        Vector3f bc = new Vector3f(b).lerp(c, (t - t1) / (t2 - t1));
-        Vector3f cd = new Vector3f(c).lerp(d, (t - t2) / (t3 - t2));
+        if (a != null)
+        {
+            point.fma(weights[0], a);
+        }
 
-        ab.lerp(bc, t / t2);
-        bc.lerp(cd, (t - t1) / (t3 - t1));
-
-        return ab.lerp(bc, x);
+        return d == null ? point : point.fma(weights[3], d);
     }
 
     /** Whether the points are not all in the same place. */
