@@ -1,6 +1,6 @@
 # Constraint modifiers — blueprint (CN series)
 
-> **Status:** written 2026-12-31, waiting for sign-off. No code yet.
+> **Status:** written 2026-12-31, waiting for sign-off. No code yet. The same day: parity with Blender reviewed (section 2) and the handles of the points added (CN7).
 > **Depends on:** paths, links and the tracks of the points ([scene-tools-blueprint.md](scene-tools-blueprint.md), ST2, ST4, PP), and [how-to-modifier.md](how-to-modifier.md).
 
 ## 1. Problem
@@ -24,6 +24,24 @@ From its [manual](https://docs.blender.org/manual/en/latest/). Only the ideas ar
 - Points are drawn in the view with the [Curve Pen](https://docs.blender.org/manual/en/latest/modeling/curves/tools/pen.html).
 - Constraints are a list on an object or a bone, each one with an influence.
 - Spline IK ignores its position in the list, as every IK there.
+
+How close each phase is:
+
+| Here | In Blender |
+|---|---|
+| Curve through the points, attracted, straight, Bezier | Bezier with automatic handles, NURBS, Poly, Bezier |
+| "Draw path" | Curve Pen, with the same clicks |
+| Follow Path | Follow Path, plus the distance in blocks |
+| Spline IK | Spline IK, plus "Create curve" |
+| Look At | [Track To](https://docs.blender.org/manual/en/latest/animation/constraints/tracking/track_to.html), [Damped Track](https://docs.blender.org/manual/en/latest/animation/constraints/tracking/damped_track.html) and [Locked Track](https://docs.blender.org/manual/en/latest/animation/constraints/tracking/locked_track.html), as three ways of one constraint |
+| Copy Location, Rotation, Scale | [The](https://docs.blender.org/manual/en/latest/animation/constraints/transform/copy_location.html) [same](https://docs.blender.org/manual/en/latest/animation/constraints/transform/copy_rotation.html) [three](https://docs.blender.org/manual/en/latest/animation/constraints/transform/copy_scale.html) |
+
+What is different on purpose:
+
+- **One list.** Blender keeps the constraints apart from the modifiers. Here they are a category of the same list, to have its presets, folders and tracks.
+- **Follow Path replaces the place** of who follows. Blender adds it to the one of the path, and here an actor at X 500 would end 500 blocks away from the curve.
+- **The points are animated by their tracks**, and not by hooks.
+- **The rotation limits stay as a tab**, after everything. They work on the bones of an IK chain, where the ones of Blender do not.
 
 ## 3. Decisions
 
@@ -65,7 +83,18 @@ One picker, shared by the six types: another replay, a bone or a body part of it
 
 Enabled, influence (0 to 1, a track), scopes Form and Limb, and what every modifier already has: order, folders, presets, copy and paste, variables.
 
-### 4.4 Cycles
+### 4.4 The space
+
+The three Copy have two choices, **target space** and **own space**, as in Blender:
+
+| Space | Replay | Body part | Bone |
+|---|---|---|---|
+| **World** (default) | As it is in the scene | As it is in the scene | As it is in the scene |
+| **Local** | From what its anchor and its groups give | From the bone it is on | From its rest, once its parents have moved it: what its pose says |
+
+With both in Local, a bone copies the turn that another one makes by itself, without the one its parents give it.
+
+### 4.5 Cycles
 
 The guard of `AnchorResolver.Trace` stays. Two actors can look at each other: each one sees the other without its own constraints. Something that is carried by what it carries does nothing, and the panel says why.
 
@@ -84,6 +113,8 @@ One phase, or one part of it, for each request. In-game checks are done by the a
 | CN4 | Look At | |
 | CN5 | Copy Location, Copy Rotation, Copy Scale | |
 | CN6 | Remove what was replaced, rename the bone limits, guide for users | |
+| CN7a | Bezier curves: handles of the points, in the form editor | |
+| CN7b | The handles in the keyframes of each point | |
 
 ## 6. CN1 — Draw a path in the view
 
@@ -100,6 +131,7 @@ Today "Smooth" is a switch. On, the points only attract the curve, as in Mine-im
 | **Straight** | From point to point | What "Smooth" off does today |
 
 - The maths of the first one are already here: `CurveChainSolver.getPoint` (Catmull-Rom with centripetal spacing, which makes no loops). It moves to a pure class that both use, `forms/path/PathSpline`.
+- The choice is saved by its name, so CN7 adds a fourth one, **Bezier**, without changing the others.
 - `PathCurve` gets the kind of curve in place of the boolean. The turn and the size of the points, the even speed, the closed curve and the side that is up stay as they are, and work with the three.
 - **A path that exists takes the new default**, as the old one was not written in the file. The curve passes through its points instead of near them. The value `smooth` is not read (section 3, Migration). The importer writes "Attracted".
 - "Create a path from its keyframes" gets better by itself: its points are places where the actor was, and now the curve passes through them.
@@ -110,8 +142,8 @@ A button **Draw path** in the panel of the points, and in the gizmo toolbar whil
 
 | In the view | Does |
 |---|---|
-| Click on nothing | Adds a point after the last one, or before the first one when that is the picked one |
-| Click on the line | Inserts a point there, without changing where the others are |
+| Click | Adds a point after the last one, or before the first one when that is the picked one. Also over the line, so drawing near the curve never inserts by mistake |
+| Ctrl + click on the line | Inserts a point there, without changing where the others are |
 | Press on a point and drag | Moves it |
 | Click on a point | Picks it |
 | Click on the first point, with the last one picked | Closes the path |
@@ -119,7 +151,7 @@ A button **Draw path** in the panel of the points, and in the gizmo toolbar whil
 | Shift while adding | Snaps to half blocks |
 
 - **Depth of a point in the air:** the plane that faces the camera and goes through the point it continues from. To draw on the floor, look from above.
-- **Preview:** the next piece of the curve is drawn up to the pointer, and the point that would be inserted, or the one that would be removed, is marked. A line of text says what each click does.
+- **Preview:** the next piece of the curve is drawn up to the pointer, and with Ctrl held the point that would be inserted, or the one that would be removed, is marked. A line of text says what each click does.
 - **A path that was not touched** still has the four points of a new form. The first click takes them away and starts from there, so nobody has to delete them.
 - Each click, or each drag, is one undo step.
 - Middle button, wheel and the keys of the camera work as always.
@@ -141,7 +173,7 @@ The same tool with the same clicks, over the main view of the film.
 |---|---|
 | `forms/path/PathSpline` (new, main) | Pure: the Catmull-Rom curve, from `CurveChainSolver` |
 | `forms/path/PathCurveKind` (new, main) | Through, attracted, straight |
-| `forms/path/PathHit` (new, main) | Pure: which point or which piece of the curve is under the pointer, from the points on the screen |
+| `forms/path/PathHit` (new, main) | Pure: which point or which piece of the curve is under the pointer, and at which part of the piece, from the points on the screen |
 | `ui/film/path/PathDrawTool` (new, client) | What a click means and what is previewed. It knows nothing of the form editor nor of the film |
 | `ui/film/path/PathDrawTool.Host` (new, client) | What each view gives: ray, matrix of the path, and add, insert, move, remove and close |
 | `ui/forms/editors/path/FormPathDrawHost`, `ui/film/path/FilmPathDrawHost` (new, client) | The two hosts |
@@ -195,14 +227,31 @@ The same tool with the same clicks, over the main view of the film.
 
 One constraint in place of the two there are.
 
-- Target of section 4.2, forward axis, up axis, axes that can turn, **limit of the angle**, offset, influence.
+- Target of section 4.2, forward axis, **limit of the angle**, offset, influence, and how it turns:
+
+| Way | Turns | In Blender |
+|---|---|---|
+| **With an axis up** (default) | To the target, with the side that is chosen as far up as it can | Track To |
+| **The least it can** | To the target, without rolling. For bones, and for what can have the target right above it | Damped Track |
+| **Around one axis** | Only around the chosen one: a compass, a door, a sign that faces the camera | Locked Track |
+
+- The forward axis cannot be the up axis nor the one it turns around: the panel does not offer it.
 - Mode **Slide** for flat eyes, with its travel and limits: it is what the faces of the models use. **Turn is the default.**
 - The bones above go first, as now: an eye goes with a head that looks too.
 - The face controls of `steve`, `eyes` and `eyes_1px` are IK presets today. A preset of the mod has to be able to bring modifiers, or their look has to stay where it is until it can. **This is decided at the start of the phase**, after seeing how a model gives its controls.
 
 ## 10. CN5 — Copy Location, Copy Rotation, Copy Scale
 
-- Three types on one base: target, axes, invert, offset, influence, and "Keep it where it is", which sets the offset so that nothing jumps.
+- Three types on one base: target, target space and own space (section 4.4), axes, invert, offset, influence, and "Keep it where it is", which sets the offset so that nothing jumps.
+- **How it mixes with its own.** The offset of the user is a number; this is another choice:
+
+| Type | Choices |
+|---|---|
+| Copy Location | Replace (default), or add to its own |
+| Copy Rotation | Replace (default), add, before its own, after its own |
+| Copy Scale | Replace (default), or multiply its own |
+
+- Copy Scale has **Even size**: one size for the three axes, with the same volume.
 - The maths are those of `LinkResolver`, one goal at a time and in the order of the list. The importer adds them in the order of Mine-imator: turn, place, look, size.
 - On body parts and bones too. Two of the same type mix by their influence.
 
@@ -222,15 +271,70 @@ One constraint in place of the two there are.
 
 All of this was written by ElGatoPro300 in the last days, so it is agreed with them **before CN2a**.
 
-## 12. Not included
+## 12. CN7 — Handles
+
+Bezier curves, for who wants more control than a curve that goes by itself through its points. It is the last phase, and nothing else needs it.
+
+### 12.1 What it is
+
+- A fourth curve, **Bezier**. It goes through its points, and each one has two handles, before and after it, that say where the curve comes from and goes to, and how much.
+- The other three have no handles, as in Blender: "Through the points" works them out by itself, "Attracted" does not go through its points, and "Straight" has no curve to shape.
+- Each point says how its handles work:
+
+| Handles | |
+|---|---|
+| **Automatic** (default) | Worked out from the points next to it. Dragging one makes the point Aligned |
+| **Aligned** | On one line, each one with its length. No corner |
+| **Free** | Each one on its own. Makes corners |
+| **Vector** | To the point next to it: straight pieces. Dragging one makes the point Free |
+
+- **Changing the kind of curve keeps the shape** from "Through the points" to Bezier and from "Straight" to Bezier: both are Bezier curves with certain handles. "Attracted" changes, as it does not pass through its points.
+- Inserting a point on the line keeps the shape too: the piece is cut in two and the handles next to it are shortened.
+
+### 12.2 CN7a: in the form editor
+
+- The handles of the **picked point** are drawn, and picked and dragged as a point is. All of them at once would cover the curve.
+- In "Draw path", pressing to add a point and dragging before letting go pulls its handles, as in the Curve Pen. Double click on a point goes to its next kind of handles.
+- In the panel of the points: the kind of handles, and the place of each one from its point.
+- Reversing the path swaps the two handles of every point.
+
+### 12.3 CN7b: in the keyframes
+
+- **The handles go in the keyframe of the point**, in the track it has now, `points/<id>/point`. There are no new tracks: a keyframe says the place, the turn, the size and the two handles, with one easing for all.
+- They are kept **from the point**, so moving a point, or a Shake on it, takes its handles along.
+- The kind of handles is of the form, not of the keyframe, as in Blender. An automatic or a vector point works them out at every tick from where its neighbours are, so a path with moving points needs no handles.
+- Between two keyframes of an aligned point, both handles are put back on one line, as mixing two lines does not give one.
+- In a film, dragging a handle edits the keyframe at the cursor, with the rules of CN1c.
+- They have no curves of their own in the graph editor: they follow the easing of the keyframe.
+
+### 12.4 Code of CN7
+
+| Class | Role |
+|---|---|
+| `forms/path/PathHandles` (new, main) | Pure: the handles of each kind, the change from other curves, the cut of a piece |
+| `forms/path/HandleKind` (new, main) | Automatic, aligned, free, vector. A value of `ValuePathPoint`, without a track |
+| `forms/path/PathPointTransform` (new, main) | The value of a keyframe of a point: a `Transform` with the two handles, as `PoseTransform` has its own additions |
+| `utils/keyframes/factories/PathPointKeyframeFactory` (new, main) | Its factory. The editors of transforms go on working with it |
+| `PathPointTracks` | Two more bones for each point, `handle_in_<id>` and `handle_out_<id>` |
+
+- The handles are not hidden in fields of `Transform` that a point does not use: other tools read them with their own meaning.
+- **The type of the track changes** from a transform to one of its own. If 3.1 has been released by then, a track saved as a transform has to be read too: it is the same without handles.
+- Follow Path, Spline IK, the tube and the band read `PathCurve`, so they do not change.
+
+### 12.5 Checks of CN7
+
+- Pure: "Through the points" and "Straight" give the same curve before and after they change to Bezier; a cut keeps the shape; an aligned point has no corner at any tick between two keyframes; a path without handles is saved as before.
+- In game: each kind, corners, a closed path, a handle that moves with keyframes, undo, a path in a body part with a size, an actor and a tail on a curve whose handles move.
+
+## 13. Not included
 
 - Moving the basic IK to a modifier.
 - Bendy Bones, and bending a mesh along a curve (the Curve modifier of Blender).
 - Hooks: a point of a path held by a bone or an actor. With CN2b and CN5 a Copy Location on a point may be enough: seen after CN5.
-- Bezier handles on the points.
+- Of Blender: the power of Copy Scale, even divisions and the ways to thicken of Spline IK, a space taken from another object, a target between the head and the tail of a bone, and dragging a piece of the curve to bend it.
 - The operation "Look at" of the panel to process replays: it writes keyframes once and stays.
 
-## 13. Risks
+## 14. Risks
 
 - **`AnchorResolver` is used by everything.** Without constraints it has to give the very same matrix as today. A pure check compares both.
 - **Body parts are the hardest part** (CN2b): the matrices that are collected and the ones that are drawn come from two walks. If they differ, the gizmo is not where the form is.
@@ -239,11 +343,11 @@ All of this was written by ElGatoPro300 in the last days, so it is agreed with t
 - **Modifiers can be turned off** in the settings, and constraints go with them. Today the paths and the links do not depend on it. It is on by default.
 - **Real actors on the server** (`Replay.actor`) are where their keyframes say, without anchors nor constraints. As today.
 
-## 14. Questions
+## 15. Questions
 
 | | Question | Recommendation |
 |---|---|---|
 | Q1 | Do the paths that exist change to the curve through their points? | **Yes.** It is what is expected, and "Attracted" gives the old one back |
 | Q2 | Does an actor on a path keep its own movement? | **No**, as with the anchor today: the path says where it is, and the offset moves it. A lower influence mixes both |
-| Q3 | Right click in the tool: end it, or remove a point? | **End it.** Ctrl + click removes, as in Blender |
+| Q3 | Right click in the tool: end it, or remove a point? | **End it.** Ctrl + click removes and inserts, as in Blender |
 | Q4 | Spanish names | Seguir recorrido, IK de curva (Spline IK), Mirar a, Copiar posición, Copiar rotación, Copiar escala |
