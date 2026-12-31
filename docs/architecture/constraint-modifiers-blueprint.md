@@ -1,6 +1,6 @@
 # Constraint modifiers — blueprint (CN series)
 
-> **Status:** written 2026-12-31, waiting for sign-off. No code yet. The same day: parity with Blender reviewed (section 2) and the handles of the points added (CN7).
+> **Status:** written and signed off 2026-12-31, in progress: section 5 says what is done. The same day: parity with Blender reviewed (section 2) and the handles of the points added (CN8). After CN1b: the constraints get a place of their own in the editors (section 4.6) and the rotation limits become one of them (CN6).
 > **Depends on:** paths, links and the tracks of the points ([scene-tools-blueprint.md](scene-tools-blueprint.md), ST2, ST4, PP), and [how-to-modifier.md](how-to-modifier.md).
 
 ## 1. Problem
@@ -38,21 +38,22 @@ How close each phase is:
 
 What is different on purpose:
 
-- **One list.** Blender keeps the constraints apart from the modifiers. Here they are a category of the same list, to have its presets, folders and tracks.
+- **One list inside, two places to see it.** Blender keeps the constraints apart from the modifiers, and here they have their own tab and their own category in the timeline (section 4.6). They are saved in the same stack, to have its presets, folders and tracks.
 - **Follow Path replaces the place** of who follows. Blender adds it to the one of the path, and here an actor at X 500 would end 500 blocks away from the curve.
 - **The points are animated by their tracks**, and not by hooks.
-- **The rotation limits stay as a tab**, after everything. They work on the bones of an IK chain, where the ones of Blender do not.
+- **Limit Rotation works on the bones of an IK chain**, where the one of Blender does not.
 
 ## 3. Decisions
 
 | Topic | Decision |
 |---|---|
-| Category | A new one in the Add modifier menu: **Constraints** (Spanish: Restricciones) |
-| Types | Follow Path, Spline IK, Look At, Copy Location, Copy Rotation, Copy Scale |
+| Category | **Constraints** (Spanish: Restricciones), apart from the modifiers in the form editor and in the timeline: section 4.6 |
+| Types | Follow Path, Spline IK, Look At, Copy Location, Copy Rotation, Copy Scale, Limit Rotation |
 | Basic IK | "Reach the target" **stays in the IK chains**. It was released in 3.0, and films, presets and emoticons use it |
 | Curve | Always a **Path form**. Nothing else keeps points of its own |
-| Bone limits | The "Constraints" tab of the form editor is renamed to **Rotation limits** (Spanish: Límites de rotación). Only its name changes: the ids, the saved data and the presets stay |
-| Migration | None for paths, links, looks and curves: they are of 3.1, which is not released. The presets of the mod and the Mine-imator import are adapted |
+| Bone limits | They become the constraint **Limit Rotation** (Spanish: Limitar rotación). The "Constraints" tab they have now stays, with its name and its icon, and becomes the one of all the constraints. This replaces the first decision, which was to rename it |
+| Turning them off | The switch of the modifiers does not touch the constraints. They have one of their own, on by default: section 4.7 |
+| Migration | **Yes for the rotation limits**, which were released in 3.0 with their track: section 11. None for paths, links, looks and curves: they are of 3.1, which is not released. The presets of the mod and the Mine-imator import are adapted |
 | What is replaced | It is removed in the last phase, when all of its replacements work |
 
 ## 4. Shared design
@@ -65,7 +66,7 @@ This is the main point of the design. The pose modifiers run before the scene is
 |---|---|---|
 | A whole replay | After the anchor, where the links are applied now | `AnchorResolver`, through `ActorHold` |
 | A body part | When the matrix of the part is worked out | The walk of the matrices of a form, and its drawing. Both have to give the same |
-| A bone | After the IK, before the rotation limits | The stage `ModelIKRuntime` → `ModelConstraintsRuntime` |
+| A bone | After the IK, before the rotation limits; from CN6 on, those are one more of the list | The stage `ModelIKRuntime` → `ModelConstraintsRuntime` |
 
 - The constraints of one target go **in the order of the list**, and each one starts from what the one before it left. The exception is Spline IK, which goes with the IK: its panel says so.
 - A constraint only collects what it asks for in a table (`ConstraintTable`), as the ropes do. Who applies it is the stage of its target, and the maths are pure and shared by the three.
@@ -98,6 +99,38 @@ With both in Local, a bone copies the turn that another one makes by itself, wit
 
 The guard of `AnchorResolver.Trace` stays. Two actors can look at each other: each one sees the other without its own constraints. Something that is carried by what it carries does nothing, and the panel says why.
 
+### 4.6 Where they are seen
+
+The constraints of a body part or a bone act after the pose modifiers, wherever they are in the list (section 4.1). So the order between a modifier and a constraint says nothing, and seeing them apart is also the truth.
+
+**In the form editor**, two tabs with one panel:
+
+- **Modifiers**, as now, and **Constraints**, which takes the tab of the rotation limits, with its icon (`Icons.LOCKED`) and its name. Every form has it, and not only the ones with a model.
+- Both hold the same `UIModifierStackPanel`, so going from one to the other keeps the scroll, the selection and what is folded.
+- On top there is a header with **All, Modifiers, Constraints**. Choosing Modifiers or Constraints changes the tab too, and changing the tab changes the header. All stays in the tab it was chosen from.
+- All has two sections, the modifiers first and the constraints below. Nothing is dragged from one to the other.
+- The button to add says what it adds: a modifier or a constraint. In All there are both.
+
+**In the timeline** the bar has **Modifiers, Constraints, Clips**, in place of Replay and Clips. There is no All here.
+
+- The context menu has **Add modifier** in one and **Add constraint** in the other, each one with its own types only.
+- In Constraints, the panel of the timeline takes the icon and the title of the constraints. That is what makes a second timeline unnecessary.
+- The timeline of an animation state has the first two.
+- The variables stay in Modifiers. A rule can drive a constraint as it drives a modifier.
+
+**For both:**
+
+- One stack is saved, as now: nothing changes in the files. `ModifierUiCategory.CONSTRAINT` says which family a type is of.
+- **A folder is of one family**, or it would be half seen in each place. So is a preset. What is pasted goes to its own family, whatever is open.
+- The picker does not mix them any more, so the tab with a tinted background that was planned is not needed.
+
+### 4.7 Turning them off
+
+- A new switch, **Enable constraints**, next to the one of the modifiers in the settings and on by default. Each one hides and stops its own family only.
+- With the modifiers off, the tab and the category of the constraints are still there. The timeline goes away only with both off.
+- `ModifiersFeatures.isEnabled()` is asked in more than twenty places as "are there modifiers". Those stay as they are, for the modifiers. The constraints are collected on their own, behind `ModifiersFeatures.areConstraintsEnabled()`, and the walk of a stack leaves out the family that is off.
+- The rotation limits cannot be turned off today. With this they can, but not by turning off the modifiers.
+
 ## 5. Phases
 
 One phase, or one part of it, for each request. In-game checks are done by the author.
@@ -107,14 +140,16 @@ One phase, or one part of it, for each request. In-game checks are done by the a
 | CN1a | The curve goes through its points | ✅ checked in game |
 | CN1b | "Draw path" in the form editor | ✅ checked in game |
 | CN1c | "Draw path" in a film | |
-| CN2a | The category, the shared base and Follow Path on a replay | |
-| CN2b | Follow Path on body parts and bones | |
+| CN2a | The constraints apart: tab, timeline, menus and switch | |
+| CN2b | The shared base and Follow Path on a replay | |
+| CN2c | Follow Path on body parts and bones | |
 | CN3 | Spline IK, with "Create curve" | |
 | CN4 | Look At | |
 | CN5 | Copy Location, Copy Rotation, Copy Scale | |
-| CN6 | Remove what was replaced, rename the bone limits, guide for users | |
-| CN7a | Bezier curves: handles of the points, in the form editor | |
-| CN7b | The handles in the keyframes of each point | |
+| CN6 | Limit Rotation, with the migration of the rotation limits | |
+| CN7 | Remove what was replaced, guide for users | |
+| CN8a | Bezier curves: handles of the points, in the form editor | |
+| CN8b | The handles in the keyframes of each point | |
 
 ## 6. CN1 — Draw a path in the view
 
@@ -131,7 +166,7 @@ Today "Smooth" is a switch. On, the points only attract the curve, as in Mine-im
 | **Straight** | From point to point | What "Smooth" off does today |
 
 - The maths of the first one are already here: `CurveChainSolver.getPoint` (Catmull-Rom with centripetal spacing, which makes no loops). It moves to a pure class that both use, `forms/path/PathSpline`.
-- The choice is saved by its name, so CN7 adds a fourth one, **Bezier**, without changing the others.
+- The choice is saved by its name, so CN8 adds a fourth one, **Bezier**, without changing the others.
 - Each piece has its samples between its two points, so the points are samples: at even distances along the whole curve, as the other two have them, it would cut past them.
 - The turn and the size go smoothly from point to point, and never past the ones of the points.
 - The choice has no track, as the shape. "Smooth" had one.
@@ -197,10 +232,16 @@ The same tool with the same clicks, over the main view of the film.
 
 ## 7. CN2 — The category and Follow Path
 
-### CN2a: on a replay
+### CN2a: the constraints apart
 
-- **The tab of the category has a tinted background of its own** in the picker, always, whether it is the open one or not, and so does its column in the view of all. It says that a constraint is a special kind of modifier, as Blender says it with a separate tab. The color comes from `Colors`, and `UITabbedContextMenu` gets it as an option of a tab, so the picker draws nothing by itself.
-- `ModifierUiCategory.CONSTRAINT`, `IConstraintModifier`, `ConstraintTable`, the shared picker of section 4.2 and its panel section.
+- Everything of sections 4.6 and 4.7. There is no constraint yet, so the lists are empty and say what they are for.
+- **The rotation limits are not lost meanwhile.** In a form with a model, the tab of the constraints has them below the list, in a section that can be folded, with the same fields, bones and presets. CN6 takes it away.
+- `UIModifiersTimelineView` (830 lines), `ModifierTimelineContextActions` (806) and `ModifierTimelineAnimatableSink` (852) are over the limit: the filter by family goes in a class of its own, `ModifierFamily`, that says which modifiers are seen, and they only ask it.
+- In game: the scroll and the selection when changing between tabs, dragging in each section of All, folders, presets, copy and paste between forms, undo, the timeline of a film and of a state, and each switch on and off.
+
+### CN2b: on a replay
+
+- `IConstraintModifier`, `ConstraintTable`, the shared picker of section 4.2 and its panel section.
 - Follow Path:
 
 | Setting | |
@@ -218,7 +259,7 @@ The same tool with the same clicks, over the main view of the film.
 - Changing of path in the middle of a film: a keyframe in Path, or two constraints that cross their influence.
 - The entries of the replay list ("Create a path from its keyframes", "Keyframes from its path") are adapted to the modifier.
 
-### CN2b: on body parts and bones
+### CN2c: on body parts and bones
 
 - Scope Limb. The place on the path goes to the axes of the parent of the part or the bone.
 - The matrices of the form (`collectMatrices`) and the drawing have to agree: anchors, gizmos and picking read the first one.
@@ -265,7 +306,30 @@ One constraint in place of the two there are.
 - The maths are those of `LinkResolver`, one goal at a time and in the order of the list. The importer adds them in the order of Mine-imator: turn, place, look, size.
 - On body parts and bones too. Two of the same type mix by their influence.
 
-## 11. CN6 — Remove and rename
+## 11. CN6 — Limit Rotation
+
+The rotation limits of the bones (`FormBone.constraints` and the track `constraints`), as one more constraint. It is the last one because it is the only one that was released: the others have to work first.
+
+- Scope Limb, with as many bones as wanted: the ones with the same limits need only one. "Apply to children" is picking them in the tree.
+- Limit X, Y and Z, a minimum and a maximum for each one, influence. All of them are tracks: the angles go from one to the other and the switches step, as now.
+- It acts where the limits act now, after the FK, the IK and the physics, and it is one more of the list of its bone.
+- The limits of the joints of an IK chain (`JointDoF`) are another thing and stay there.
+
+**Migration**, when the data is loaded and without a setting, as `OutlineMigration` does. Nothing is written until the film or the form is saved.
+
+| Before | After |
+|---|---|
+| Limits of the bones of a form | One Limit Rotation for each group of bones with the same limits, at the end of the list, in a folder "Rotation limits" |
+| Track `constraints` of a replay or a state, with the limits of many bones in each keyframe | The tracks of those constraints, with the same ticks and easing. Bones share one only if they have the same limits in every keyframe |
+| `constraints_presets.json` of a model, of the mod or of the user | Offered with the presets of the constraints, and turned into them when used. The file is not touched |
+
+- Fixed ids for what is made, so loading the same data twice does not add it twice.
+- The converters of BBS 2, BBS FS and CML 2 write what 3.0 had, and the load turns it into the constraint: they should need no changes, and their checks have to prove it.
+- The setting "Convert BBS 2 / BBS FS / CML 2.0 films" is for those versions and has nothing to do with this.
+- A film saved with 3.1 loses its limits when 3.0 opens it. The other way around, nothing is lost.
+- Pure check: the same pose before and after, with static limits, with a track and between two keyframes; loading twice; a form without limits is not touched.
+
+## 12. CN7 — Remove
 
 | Removed | Replaced by |
 |---|---|
@@ -273,19 +337,19 @@ One constraint in place of the two there are.
 | `Form.linkTurn`, `linkPlace`, `linkLook`, `linkSize`, "Link to another actor", `ReplayLinkActions` | Look At and the three Copy |
 | Modes "Follow a curve" and "Look at the target" of the IK chains, and the choice of mode | Spline IK, Look At |
 | "Create curve points" of the model editor, `RigBones.MIN_CHAIN` | "Create curve" of Spline IK |
+| The section of the rotation limits, `UIModelConstraintsFormPanel`, `UIBoneConstraintsKeyframeFactory` (they go with CN6) | Limit Rotation. The reader of the old data stays, for the migration |
 
 - **Stays:** the class `ActorLink`, as "IK: reach an actor" uses it; the anchor to an actor or a bone; the drivers; the snapping to controls.
 - An anchor to a Path form without a modifier stays at the origin of the path.
-- Rotation limits: the two texts of the tab, in the 22 languages.
 - `how-to-constraints.md`: a tail in three steps, a cart on rails, two eyes that look, a held object.
 
-All of this was written by ElGatoPro300 in the last days, so it is agreed with them **before CN2a**.
+All but the rotation limits was written by ElGatoPro300 in the last days, so it is agreed with them **before CN2b**.
 
-## 12. CN7 — Handles
+## 13. CN8 — Handles
 
 Bezier curves, for who wants more control than a curve that goes by itself through its points. It is the last phase, and nothing else needs it.
 
-### 12.1 What it is
+### 13.1 What it is
 
 - A fourth curve, **Bezier**. It goes through its points, and each one has two handles, before and after it, that say where the curve comes from and goes to, and how much.
 - The other three have no handles, as in Blender: "Through the points" works them out by itself, "Attracted" does not go through its points, and "Straight" has no curve to shape.
@@ -301,14 +365,14 @@ Bezier curves, for who wants more control than a curve that goes by itself throu
 - **Changing the kind of curve keeps the shape** from "Through the points" to Bezier and from "Straight" to Bezier: both are Bezier curves with certain handles. "Attracted" changes, as it does not pass through its points.
 - Inserting a point on the line keeps the shape too: the piece is cut in two and the handles next to it are shortened.
 
-### 12.2 CN7a: in the form editor
+### 13.2 CN8a: in the form editor
 
 - The handles of the **picked point** are drawn, and picked and dragged as a point is. All of them at once would cover the curve.
 - In "Draw path", pressing to add a point and dragging before letting go pulls its handles, as in the Curve Pen. In the form editor that drag turns the camera (CN1b), so it needs a key: to be decided at the start of the phase. Double click on a point goes to its next kind of handles.
 - In the panel of the points: the kind of handles, and the place of each one from its point.
 - Reversing the path swaps the two handles of every point.
 
-### 12.3 CN7b: in the keyframes
+### 13.3 CN8b: in the keyframes
 
 - **The handles go in the keyframe of the point**, in the track it has now, `points/<id>/point`. There are no new tracks: a keyframe says the place, the turn, the size and the two handles, with one easing for all.
 - They are kept **from the point**, so moving a point, or a Shake on it, takes its handles along.
@@ -317,7 +381,7 @@ Bezier curves, for who wants more control than a curve that goes by itself throu
 - In a film, dragging a handle edits the keyframe at the cursor, with the rules of CN1c.
 - They have no curves of their own in the graph editor: they follow the easing of the keyframe.
 
-### 12.4 Code of CN7
+### 13.4 Code of CN8
 
 | Class | Role |
 |---|---|
@@ -331,33 +395,34 @@ Bezier curves, for who wants more control than a curve that goes by itself throu
 - **The type of the track changes** from a transform to one of its own. If 3.1 has been released by then, a track saved as a transform has to be read too: it is the same without handles.
 - Follow Path, Spline IK, the tube and the band read `PathCurve`, so they do not change.
 
-### 12.5 Checks of CN7
+### 13.5 Checks of CN8
 
 - Pure: "Through the points" and "Straight" give the same curve before and after they change to Bezier; a cut keeps the shape; an aligned point has no corner at any tick between two keyframes; a path without handles is saved as before.
 - In game: each kind, corners, a closed path, a handle that moves with keyframes, undo, a path in a body part with a size, an actor and a tail on a curve whose handles move.
 
-## 13. Not included
+## 14. Not included
 
 - Moving the basic IK to a modifier.
 - Bendy Bones, and bending a mesh along a curve (the Curve modifier of Blender).
-- Hooks: a point of a path held by a bone or an actor. With CN2b and CN5 a Copy Location on a point may be enough: seen after CN5.
+- Hooks: a point of a path held by a bone or an actor. With CN2c and CN5 a Copy Location on a point may be enough: seen after CN5.
 - Of Blender: the power of Copy Scale, even divisions and the ways to thicken of Spline IK, a space taken from another object, a target between the head and the tail of a bone, and dragging a piece of the curve to bend it.
 - The operation "Look at" of the panel to process replays: it writes keyframes once and stays.
 
-## 14. Risks
+## 15. Risks
 
 - **`AnchorResolver` is used by everything.** Without constraints it has to give the very same matrix as today. A pure check compares both.
-- **Body parts are the hardest part** (CN2b): the matrices that are collected and the ones that are drawn come from two walks. If they differ, the gizmo is not where the form is.
+- **Body parts are the hardest part** (CN2c): the matrices that are collected and the ones that are drawn come from two walks. If they differ, the gizmo is not where the form is.
 - **Speed.** A constraint asks for the matrices of another actor. They are kept once per frame, and a form without constraints must not pay anything.
 - **The past.** A Trail asks where an actor was: the path has to be read with its points at that tick.
-- **Modifiers can be turned off** in the settings, and constraints go with them. Today the paths and the links do not depend on it. It is on by default.
+- **The migration of the limits touches released films.** It is the only part of the series that can break something people already have, which is why it is late and has a check of its own.
+- **Two families in one stack.** Whatever goes through a stack without asking the family (presets, folders, the order, variables, copies) can mix them. CN2a looks at each one while there are no constraints yet.
 - **Real actors on the server** (`Replay.actor`) are where their keyframes say, without anchors nor constraints. As today.
 
-## 15. Questions
+## 16. Questions
 
 | | Question | Recommendation |
 |---|---|---|
 | Q1 | Do the paths that exist change to the curve through their points? | **Yes.** It is what is expected, and "Attracted" gives the old one back |
 | Q2 | Does an actor on a path keep its own movement? | **No**, as with the anchor today: the path says where it is, and the offset moves it. A lower influence mixes both |
 | Q3 | Right click in the tool: end it, or remove a point? | **End it.** Ctrl + click removes and inserts, as in Blender |
-| Q4 | Spanish names | Seguir recorrido, IK de curva (Spline IK), Mirar a, Copiar posición, Copiar rotación, Copiar escala |
+| Q4 | Spanish names | Seguir recorrido, IK de curva (Spline IK), Mirar a, Copiar posición, Copiar rotación, Copiar escala, Limitar rotación |
