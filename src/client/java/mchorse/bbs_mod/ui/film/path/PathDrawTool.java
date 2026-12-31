@@ -307,7 +307,12 @@ public class PathDrawTool
         }
 
         this.update(context);
-        this.renderHint(context, area);
+
+        /* It is about going on with the path, and a closed one has no ends */
+        if (!this.form.closed.get())
+        {
+            this.renderHint(context, area);
+        }
 
         PathView view = this.host.getView(context);
 

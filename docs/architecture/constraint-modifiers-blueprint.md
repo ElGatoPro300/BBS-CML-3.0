@@ -105,7 +105,7 @@ One phase, or one part of it, for each request. In-game checks are done by the a
 | Phase | What | |
 |---|---|---|
 | CN1a | The curve goes through its points | ✅ checked in game |
-| CN1b | "Draw path" in the form editor | ✅ written 2026-12-31, not checked in game |
+| CN1b | "Draw path" in the form editor | ✅ checked in game |
 | CN1c | "Draw path" in a film | |
 | CN2a | The category, the shared base and Follow Path on a replay | |
 | CN2b | Follow Path on body parts and bones | |
@@ -155,7 +155,7 @@ A switch **Draw path** over the points in the panel, and a button in the gizmo t
 | Shift while adding | Snaps to half blocks |
 
 - **Depth of a point in the air:** the plane that faces the camera and goes through the point it continues from. To draw on the floor, look from above.
-- **Preview:** the next piece of the curve is drawn up to the pointer, and with Ctrl held the point that would be inserted, or the one that would be removed, is marked. A line of text says what each click does.
+- **Preview:** the next piece of the curve is drawn up to the pointer, and with Ctrl held the point that would be inserted, or the one that would be removed, is marked. A line of text says what each click does, until the path is closed.
 - **A path that was not touched** still has the four points of a new form. The first click takes them away and starts from there, so nobody has to delete them.
 - A path has two points at least, so after the first click both are in the same place, and the second click moves the other one.
 - Turning it on picks the last point when the first one was picked, as the first one is picked when nobody chose one.
