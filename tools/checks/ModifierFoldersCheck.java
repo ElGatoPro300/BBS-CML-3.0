@@ -6,11 +6,19 @@ import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolderEditor;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolderLayout.Row;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierFamily;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
+import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
+import mchorse.bbs_mod.modifiers.model.UnknownModifier;
+import mchorse.bbs_mod.modifiers.presets.ModifierPreset;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
+import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.runtime.ModifierStackWalk;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.SettingsBuilder;
 
@@ -21,7 +29,8 @@ import java.util.List;
 /**
  * Folders of the modifiers timeline in the domain: the rows (folders as contiguous stretches of the evaluation order, empty folders by
  * anchor), the edits (create, rename, colour, lock, move a modifier or a folder, remove), what a move writes into the stacks (owners
- * never change, film modifiers are re-anchored), the lock rules and the sparse data. Nothing here needs the client.
+ * never change, film modifiers are re-anchored), the lock rules and the sparse data; and the two families that share a stack, which are
+ * seen, moved and turned off apart. Nothing here needs the client.
  */
 public class ModifierFoldersCheck
 {
@@ -358,6 +367,113 @@ public class ModifierFoldersCheck
         check(regionEditor.moveFolder("G", 0) && ids(region).equals(List.of("r2", "r1")), "moving a folder of a region reorders its stack");
     }
 
+    /** A modifier of the other family; no type of it is needed for what is checked. */
+    private static final IModifierType CONSTRAINT = new IModifierType()
+    {
+        @Override
+        public Link getId()
+        {
+            return Link.create("bbs:check_constraint");
+        }
+
+        @Override
+        public ModifierUiCategory getUiCategory()
+        {
+            return ModifierUiCategory.CONSTRAINT;
+        }
+
+        @Override
+        public Modifier create()
+        {
+            return new UnknownModifier(this.getId());
+        }
+    };
+
+    private static Modifier constraint(String id)
+    {
+        Modifier modifier = ModifierRegistry.INSTANCE.create(CONSTRAINT.getId());
+
+        modifier.instanceId.set(id);
+
+        return modifier;
+    }
+
+    /** The modifiers and the constraints of one stack, seen and moved apart: m1 k1 m2 k2 m3, and in the film kc before m2. */
+    private static void checkFamilies()
+    {
+        ModifierStack form = new ModifierStack("modifiers", ModifierStackKind.FORM);
+        ModifierStack context = new ModifierStack("context_modifiers", ModifierStackKind.REPLAY);
+        ModifierFolders folders = new ModifierFolders("modifier_folders");
+        ModifierFolders contextFolders = new ModifierFolders("context_modifier_folders");
+
+        for (Modifier modifier : List.of(modifier("m1"), constraint("k1"), modifier("m2"), constraint("k2"), modifier("m3")))
+        {
+            form.addModifier(modifier);
+        }
+
+        context.addModifier(constraint("kc"));
+        context.findByInstanceId("kc").runsBefore.set("m2");
+
+        ModifierFolderEditor both = new ModifierFolderEditor(form, context, folders, contextFolders, null);
+        ModifierFolderEditor modifiers = new ModifierFolderEditor(form, context, folders, contextFolders, null, ModifierFamily.MODIFIER);
+        ModifierFolderEditor constraints = new ModifierFolderEditor(form, context, folders, contextFolders, null, ModifierFamily.CONSTRAINT);
+
+        check(show(modifiers).equals("m1 m2 m3") && show(constraints).equals("k1 kc k2"), "each family has only its rows: " + show(modifiers) + " / " + show(constraints));
+        check(constraints.moveModifier(form.findByInstanceId("k2"), "", 0) && show(constraints).equals("k2 k1 kc"), "a constraint moves among the constraints: " + show(constraints));
+        check(show(modifiers).equals("m1 m2 m3") && show(both).equals("m1 k2 k1 m2 kc m3"), "and the modifiers stay where they were: " + show(both));
+        check(modifiers.moveModifier(form.findByInstanceId("m3"), "", 0) && show(both).equals("m3 k2 k1 m1 kc m2"), "a modifier leaves the constraints where they were: " + show(both));
+        check(form.size() == 5 && context.size() == 1, "nothing changes of owner or is lost");
+
+        check(constraints.createFolderWith("Rig", form.findByInstanceId("k1")) && show(constraints).equals("k2 [Rig k1] kc"), "a folder of constraints: " + show(constraints));
+        check(show(modifiers).equals("m3 m1 m2") && modifiers.folders().isEmpty(), "is not among the modifiers: " + show(modifiers));
+        check(!modifiers.createFolder("Rig") && !modifiers.createFolderWith("Rig", form.findByInstanceId("m1")), "and its name is taken there too");
+        check(constraints.createFolder("Empty") && show(constraints).endsWith("[Empty]") && show(modifiers).equals("m3 m1 m2"), "an empty folder is only in the family it was made in: " + show(constraints) + " / " + show(modifiers));
+
+        ModifierFolders loaded = new ModifierFolders("context_modifier_folders");
+
+        loaded.fromData(contextFolders.toData());
+        check(loaded.find("Empty").family() == ModifierFamily.CONSTRAINT, "also after saving and loading it");
+
+        /* A preset of modifiers with a folder called as one of constraints */
+        ModifierStack source = new ModifierStack("modifiers", ModifierStackKind.FORM);
+        Modifier grouped = modifier("p1");
+
+        grouped.group.set("Rig");
+        source.addModifier(grouped);
+
+        MapType preset = ModifierPreset.capture(ModifierStackKind.FORM, List.of(grouped), new ModifierFolders("folders"), null, null);
+
+        check(ModifierPreset.apply(preset, context, -1, contextFolders, null, null).added().get(0).group.get().equals("Rig 2") && show(constraints).contains("[Rig k1]"), "a preset does not mix the two families in one folder: " + show(modifiers));
+        check(constraints.folders().stream().noneMatch((folder) -> folder.name().equals("Rig 2")), "and its folder is of its own family");
+    }
+
+    private static List<String> walked(Form form)
+    {
+        List<String> seen = new ArrayList<>();
+
+        ModifierStackWalk.walk(form, ModifierKeyframeContext.FILM_REPLAY, new ModifierKeyframeMaps("maps"), 0F, null, (modifier) -> true, (modifier, place, env) -> seen.add(modifier.instanceId.get()));
+
+        return seen;
+    }
+
+    /** Each switch stops its own family only. */
+    private static void checkSwitches()
+    {
+        Form form = new LabelForm();
+
+        form.modifiers.addModifier(modifier("m"));
+        form.modifiers.addModifier(constraint("k"));
+
+        check(walked(form).equals(List.of("m", "k")), "with both on both run: " + walked(form));
+        BBSSettings.constraintsEnabled.set(false);
+        check(walked(form).equals(List.of("m")), "without the constraints the modifiers run: " + walked(form));
+        BBSSettings.modifiersEnabled.set(false);
+        check(walked(form).isEmpty(), "with both off nothing does: " + walked(form));
+        BBSSettings.constraintsEnabled.set(true);
+        check(walked(form).equals(List.of("k")), "without the modifiers the constraints run: " + walked(form));
+        BBSSettings.modifiersEnabled.set(true);
+    }
+
     private static void checkData()
     {
         ModifierFolders folders = new ModifierFolders("modifier_folders");
@@ -395,6 +511,7 @@ public class ModifierFoldersCheck
     {
         BBSSettings.register(new SettingsBuilder(null, "bbs", new File(System.getProperty("java.io.tmpdir"), "modifier-folders-check.json")));
         BuiltInModifierTypes.register(ModifierRegistry.INSTANCE);
+        ModifierRegistry.INSTANCE.register(CONSTRAINT);
 
         checkRows();
         checkMoves();
@@ -405,6 +522,8 @@ public class ModifierFoldersCheck
         checkEdits();
         checkEmptyAnchors();
         checkData();
+        checkFamilies();
+        checkSwitches();
 
         System.out.println(failures == 0 ? "ModifierFoldersCheck ok" : "ModifierFoldersCheck FAILED (" + failures + ")");
 

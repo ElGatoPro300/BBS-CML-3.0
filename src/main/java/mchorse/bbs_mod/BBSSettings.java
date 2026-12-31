@@ -108,6 +108,7 @@ public class BBSSettings {
 	public static ValueString uiFont;
 	public static ValueFloat uiFontSize;
 	public static ValueBoolean modifiersEnabled;
+	public static ValueBoolean constraintsEnabled;
 	public static ValueBoolean modifiersRemoveFolderDeletesModifiers;
 	public static ValueBoolean variablesRemoveGroupDeletesVariables;
 	public static ValueBoolean modifiersShowCompanionTracks;
@@ -1105,6 +1106,7 @@ public class BBSSettings {
 
 		builder.category(ModifiersConstants.SETTINGS_CATEGORY);
 		modifiersEnabled = builder.getBoolean(ModifiersConstants.SETTINGS_ENABLED_KEY, ModifiersConstants.FEATURE_ENABLED_DEFAULT);
+		constraintsEnabled = builder.getBoolean(ModifiersConstants.SETTINGS_CONSTRAINTS_ENABLED_KEY, true);
 		modifiersRemoveFolderDeletesModifiers = builder.getBoolean("remove_folder_deletes_modifiers", true);
 		modifiersShowCompanionTracks = builder.getBoolean(ModifiersConstants.SETTINGS_SHOW_COMPANION_TRACKS_KEY, true);
 		modifiersAutoFoldCompanionGroups = builder.getBoolean(ModifiersConstants.SETTINGS_AUTO_FOLD_COMPANION_GROUPS_KEY, true);

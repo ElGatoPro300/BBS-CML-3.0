@@ -37,6 +37,9 @@ public final class ModifiersConstants
     /** Boolean option id under {@link #SETTINGS_CATEGORY}. */
     public static final String SETTINGS_ENABLED_KEY = "enabled";
 
+    /** The switch of the constraints, apart from the one of the modifiers. */
+    public static final String SETTINGS_CONSTRAINTS_ENABLED_KEY = "constraints_enabled";
+
     /**
      * When true, expanded multi-track timeline also shows inspector-only
      * companion channels (scope / mask / targets / replay bindings). Default off.

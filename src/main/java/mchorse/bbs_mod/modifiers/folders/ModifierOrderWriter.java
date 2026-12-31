@@ -1,43 +1,58 @@
 package mchorse.bbs_mod.modifiers.folders;
 
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierFamily;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 
 /**
  * Writes an evaluation order into the two stacks that make it: the form stack (reordered) and the context stack (reordered, and its
  * modifiers re-anchored to the form modifiers around them, as the timeline drag does), so every modifier keeps its owner (A1 of the
  * order-anchors series) and the merged order comes out as asked. The lock rules are not applied here. A stack may be {@code null}
- * (a body-part region has no context stack). Zero-UI.
+ * (a body-part region has no context stack).
+ *
+ * <p>With a family it reads and writes only the modifiers of that family: they take the places the family had in the whole order, and the
+ * ones of the other family stay where they are. Zero-UI.</p>
  */
 final class ModifierOrderWriter
 {
     private final ModifierStack form;
     private final ModifierStack context;
+    private final ModifierFamily family;
 
-    ModifierOrderWriter(ModifierStack form, ModifierStack context)
+    /** @param family the only modifiers it is about, or {@code null} for all of them */
+    ModifierOrderWriter(ModifierStack form, ModifierStack context, ModifierFamily family)
     {
         this.form = form;
         this.context = context;
+        this.family = family;
     }
 
-    /** The modifiers in the order they run now. */
+    /** The modifiers of the family in the order they run now. */
     List<Modifier> order()
+    {
+        return ModifierFamily.filter(this.all(), this.family);
+    }
+
+    /** The modifiers of both families in the order they run now. */
+    List<Modifier> all()
     {
         return ModifierEvaluationOrder.merge(this.copy(this.form), this.copy(this.context));
     }
 
     /**
-     * Makes {@code desired} the order of the modifiers.
+     * Makes {@code own} the order of the modifiers of the family.
      *
      * @return whether anything changed
      */
-    boolean write(List<Modifier> desired)
+    boolean write(List<Modifier> own)
     {
-        List<Modifier> before = this.order();
+        List<Modifier> before = this.all();
+        List<Modifier> desired = this.weave(before, own);
         List<Modifier> newForm = new ArrayList<>();
         List<Modifier> newContext = new ArrayList<>();
 
@@ -69,6 +84,34 @@ final class ModifierOrderWriter
         }
 
         return changed;
+    }
+
+    /** The whole order with the places of the family filled in the order asked for. */
+    private List<Modifier> weave(List<Modifier> before, List<Modifier> own)
+    {
+        if (this.family == null)
+        {
+            return own;
+        }
+
+        List<Modifier> woven = new ArrayList<>();
+        Iterator<Modifier> next = own.iterator();
+
+        for (Modifier modifier : before)
+        {
+            if (!this.family.has(modifier))
+            {
+                woven.add(modifier);
+            }
+            else if (next.hasNext())
+            {
+                woven.add(next.next());
+            }
+        }
+
+        next.forEachRemaining(woven::add);
+
+        return woven;
     }
 
     boolean isForm(Modifier modifier)

@@ -9,12 +9,15 @@ import mchorse.bbs_mod.forms.renderers.mob.MobBoneFrame;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.model.ModifierFamily;
+import mchorse.bbs_mod.modifiers.ui.ModifierFamilyUi;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.forms.editors.FormEditorGizmoController.GizmoTarget;
 import mchorse.bbs_mod.ui.forms.editors.UIFormEditor;
 import mchorse.bbs_mod.ui.forms.editors.UIGizmoHotkeys;
+import mchorse.bbs_mod.ui.forms.editors.panels.ModifierFormTabs;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIBoneListFormPanel;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIFormPanel;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIGeneralFormPanel;
@@ -53,6 +56,7 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
     public UIGeneralFormPanel generalPanel;
 
     private UIPropTransform general;
+    private ModifierFormTabs modifierTabs;
 
     private final BoneSelection boneSelection = new BoneSelection();
     /** The panels are being told about a bone: what they answer is not a pick. */
@@ -95,6 +99,11 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
     @Override
     public void setPanel(UIFormPanel<T> panel)
     {
+        if (this.modifierTabs != null)
+        {
+            this.modifierTabs.opened(panel);
+        }
+
         super.setPanel(panel);
 
         if (this.editor != null)
@@ -126,9 +135,21 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
         return poseEditor == null ? null : poseEditor.transform;
     }
 
-    /** Opens the panel of a kind, when this form has it. */
-    public void openPanel(Class<?> type)
+    /** Opens the panel that another form has open, when this one has it: the same kind of panel, or the tab of the same family of the stack. */
+    public void openPanelOf(UIForm<?> other)
     {
+        ModifierFamily family = other.modifierTabs == null ? null : other.modifierTabs.familyOf(other.view);
+        UIFormPanel tab = family == null || this.modifierTabs == null ? null : this.modifierTabs.get(family);
+
+        if (tab != null)
+        {
+            this.setPanel(tab);
+
+            return;
+        }
+
+        Class<?> type = other.view.getClass();
+
         for (UIFormPanel<T> panel : this.panels)
         {
             if (panel.getClass() == type)
@@ -256,10 +277,27 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
         this.general = panel.transform;
         this.general.hotkeyDrag(() -> this.editor == null ? null : this.editor.buildHotkeyDrag(this.general));
 
-        if (ModifiersFeatures.isEnabled())
+        if (ModifiersFeatures.isAnyEnabled())
         {
-            this.registerPanel(new UIModifiersFormPanel(this), UIKeys.FORMS_EDITORS_MODIFIERS_TITLE, Icons.WRENCH);
+            this.modifierTabs = new ModifierFormTabs(this);
         }
+
+        for (ModifierFamily family : ModifierFamily.values())
+        {
+            if (ModifiersFeatures.isEnabled(family))
+            {
+                UIFormPanel tab = family == ModifierFamily.CONSTRAINT ? this.createConstraintsPanel() : new UIModifiersFormPanel(this);
+
+                this.registerPanel(tab, ModifierFamilyUi.title(family), ModifierFamilyUi.icon(family));
+                this.modifierTabs.register(family, tab);
+            }
+        }
+    }
+
+    /** The tab of the constraints; the stack goes on top of what it has. */
+    protected UIFormPanel createConstraintsPanel()
+    {
+        return new UIModifiersFormPanel(this);
     }
 
     public void setEditor(UIFormEditor editor)
@@ -275,6 +313,11 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
         for (UIFormPanel<T> panel : this.panels)
         {
             panel.startEdit(form);
+        }
+
+        if (this.modifierTabs != null)
+        {
+            this.modifierTabs.startEdit(form);
         }
 
         this.sharingBone = false;

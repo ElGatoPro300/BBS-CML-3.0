@@ -4,6 +4,9 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.collab.commits.UIFilmCommitsView;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.model.ModifierFamily;
+import mchorse.bbs_mod.modifiers.ui.ModifierFamilyUi;
+import mchorse.bbs_mod.modifiers.ui.timeline.UIModifiersTimelinePanel;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.film.views.FreeViews;
@@ -89,8 +92,15 @@ final class FilmPanelChrome
         };
     }
 
-    static Icon getDockPanelIcon(String panelId)
+    static Icon getDockPanelIcon(UIFilmPanel panel, String panelId)
     {
+        ModifierFamily family = familyOf(panel, panelId);
+
+        if (family != null)
+        {
+            return ModifierFamilyUi.icon(family);
+        }
+
         if (FreeViews.isView(panelId))
         {
             return Icons.CAMERA;
@@ -107,7 +117,6 @@ final class FilmPanelChrome
             case "replayTimeline": return Icons.SCENE;
             case UIFilmPanel.PANEL_POV_TIMELINE_ID: return Icons.VISIBLE;
             case "actionTimeline": return Icons.ACTION;
-            case UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID: return Icons.WRENCH;
             case UIFilmPanel.PANEL_VARIABLES_ID: return Icons.CURVES;
             default: return Icons.FILE;
         }
@@ -120,6 +129,19 @@ final class FilmPanelChrome
             return videoWindows.label(panelId);
         }
 
-        return FilmWorkspace.label(panelId);
+        ModifierFamily family = familyOf(panel, panelId);
+
+        return family == null ? FilmWorkspace.label(panelId) : ModifierFamilyUi.title(family);
+    }
+
+    /** What the timeline of the modifiers shows, which gives the panel its icon and its title; {@code null} for the other panels. */
+    private static ModifierFamily familyOf(UIFilmPanel panel, String panelId)
+    {
+        if (!UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID.equals(panelId))
+        {
+            return null;
+        }
+
+        return panel.panelById.get(panelId) instanceof UIModifiersTimelinePanel timeline ? timeline.getWorkspace().family : ModifierFamily.MODIFIER;
     }
 }

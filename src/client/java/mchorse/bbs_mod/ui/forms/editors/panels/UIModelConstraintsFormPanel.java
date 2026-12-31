@@ -24,6 +24,10 @@ import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
+/**
+ * The tab of the constraints of a model: the stack of the form on top, as in any other form, and the rotation limits of its bones in a
+ * section below, until they are a constraint like the others.
+ */
 public class UIModelConstraintsFormPanel extends UIBoneListFormPanel
 {
     public UIToggle limitX;
@@ -66,7 +70,7 @@ public class UIModelConstraintsFormPanel extends UIBoneListFormPanel
         this.maxZ = axisTrackpad((v) -> this.editConstraint((c) -> c.maxZ = v.floatValue()), Colors.BLUE, UIKeys.FORMS_EDITORS_MODEL_IK_JOINT_MAX.format(UIKeys.GENERAL_Z));
         this.applyToChildren = new UIButton(UIKeys.POSE_CONTEXT_APPLY, (b) -> this.applySelectedToChildren());
 
-        UISection params = this.section(UIKeys.FORMS_EDITORS_MODEL_CONSTRAINTS_TITLE, "constraints.settings", true);
+        UISection params = this.section(UIKeys.FORMS_EDITORS_MODEL_CONSTRAINTS_LIMITS, "constraints.settings", true);
 
         this.limitRowX = UI.row(this.minX, this.maxX);
         this.limitRowY = UI.row(this.minY, this.maxY);
@@ -77,6 +81,7 @@ public class UIModelConstraintsFormPanel extends UIBoneListFormPanel
          * constraint has no say in: no lock (nothing is being solved here, so
          * there is no channel to freeze) and no stiffness. */
         params.fields.add(
+            this.bonesSearch,
             this.axisHeader(UIKeys.FORMS_EDITORS_MODEL_IK_JOINT_AXIS.format(UIKeys.GENERAL_X), this.limitX),
             this.limitRowX,
             this.axisHeader(UIKeys.FORMS_EDITORS_MODEL_IK_JOINT_AXIS.format(UIKeys.GENERAL_Y), this.limitY),
@@ -86,10 +91,7 @@ public class UIModelConstraintsFormPanel extends UIBoneListFormPanel
             this.applyToChildren.marginTop(UIConstants.SECTION_GAP)
         );
 
-        this.options.add(
-            this.bonesSearch,
-            params
-        );
+        this.options.add(params);
     }
 
     /** One axis' switch: its own name as a tooltip, the constraint edited like any other field. */

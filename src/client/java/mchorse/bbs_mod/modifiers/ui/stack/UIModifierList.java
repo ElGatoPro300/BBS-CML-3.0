@@ -11,6 +11,7 @@ import mchorse.bbs_mod.modifiers.folders.ModifierFolderEditor;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolderLayout;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierFamily;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.ui.ModifierLabels;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
@@ -49,6 +50,7 @@ public class UIModifierList extends UIList<ModifierListRow>
     private static final int HEADER_ICON_W = 18;
 
     private final Consumer<List<Modifier>> selection;
+    private final ModifierFamily family;
 
     /** How far the mouse must move, pressed on a row, before it is a drag. */
     private static final int DRAG_THRESHOLD = 4;
@@ -68,8 +70,15 @@ public class UIModifierList extends UIList<ModifierListRow>
     /** @param callback receives the selected modifier (a list of one), or an empty list when a folder or nothing is selected */
     public UIModifierList(Consumer<List<Modifier>> callback)
     {
+        this(null, callback);
+    }
+
+    /** @param family the only modifiers and folders that are rows, or {@code null} for all of them */
+    public UIModifierList(ModifierFamily family, Consumer<List<Modifier>> callback)
+    {
         super(null);
 
+        this.family = family;
         this.selection = callback;
         this.callback = this::onRows;
         this.scroll.scrollItemSize = UIStringList.DEFAULT_HEIGHT;
@@ -121,15 +130,19 @@ public class UIModifierList extends UIList<ModifierListRow>
         this.scroll.setScroll(scrolled);
     }
 
+    private ModifierFolderEditor folderEditor()
+    {
+        return new ModifierFolderEditor(this.stack, null, this.folders, null, null, this.family);
+    }
+
     private void fill()
     {
-
         if (this.stack == null)
         {
             return;
         }
 
-        List<ModifierFolderLayout.Row> layout = new ModifierFolderEditor(this.stack, null, this.folders, null, null).rows();
+        List<ModifierFolderLayout.Row> layout = this.folderEditor().rows();
         List<ModifierListRow> rows = new ArrayList<>();
 
         for (int i = 0; i < layout.size(); i++)
@@ -365,7 +378,7 @@ public class UIModifierList extends UIList<ModifierListRow>
 
     private void drop(ModifierListRow row, Zone landed)
     {
-        ModifierFolderEditor editor = new ModifierFolderEditor(this.stack, null, this.folders, null, null);
+        ModifierFolderEditor editor = this.folderEditor();
 
         this.beforeReorder.run();
 

@@ -7,6 +7,7 @@ import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierFamily;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 
@@ -46,14 +47,14 @@ public final class ModifierStackWalk
         Visitor visitor
     )
     {
-        if (!ModifiersFeatures.isEnabled() || form == null || context == null)
+        if (!ModifiersFeatures.isAnyEnabled() || form == null || context == null)
         {
             return false;
         }
 
         ModifierHostStacks stacks = ModifierHostStacks.of(form, contextModifiers);
 
-        if (!stacks.contain(relevant))
+        if (!stacks.contain(enabled(relevant)))
         {
             return false;
         }
@@ -61,6 +62,17 @@ public final class ModifierStackWalk
         visit(form, stacks, context, maps, tick, contextModifiers, relevant, visitor);
 
         return true;
+    }
+
+    /** Leaves out the family that is turned off; with both on nothing is looked up. */
+    private static Predicate<Modifier> enabled(Predicate<Modifier> relevant)
+    {
+        if (ModifiersFeatures.isEnabled() && ModifiersFeatures.areConstraintsEnabled())
+        {
+            return relevant;
+        }
+
+        return (modifier) -> relevant.test(modifier) && ModifiersFeatures.isEnabled(ModifierFamily.of(modifier));
     }
 
     /** What changes the time of a form at any depth of the tree, and of its modifiers, for what reads the form without walking its stacks. */
@@ -84,6 +96,8 @@ public final class ModifierStackWalk
         ModifierEnv env = new ModifierEnv(tick, context, maps, form.modifierPlayback.getInstance());
         ModifierClock clock = new ModifierClock(env, form.modifierPlayback.getModifierTicks(), stacks.timeline(context, maps), TimeTarget.MODIFIER);
 
+        Predicate<Modifier> running = enabled(relevant);
+
         ModifierRuleHost.prepareForFrame(form.modifierPlayback, maps, context, tick, stacks.owner().modifiers, contextModifiers);
 
         for (int i = 0; i < stacks.size(); i++)
@@ -100,7 +114,7 @@ public final class ModifierStackWalk
 
             for (Modifier modifier : stack)
             {
-                if (!relevant.test(modifier))
+                if (!running.test(modifier))
                 {
                     continue;
                 }

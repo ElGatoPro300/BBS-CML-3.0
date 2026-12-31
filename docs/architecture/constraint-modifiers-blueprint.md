@@ -140,7 +140,7 @@ One phase, or one part of it, for each request. In-game checks are done by the a
 | CN1a | The curve goes through its points | ✅ checked in game |
 | CN1b | "Draw path" in the form editor | ✅ checked in game |
 | CN1c | "Draw path" in a film | ✅ written 2026-12-31, not checked in game |
-| CN2a | The constraints apart: tab, timeline, menus and switch | |
+| CN2a | The constraints apart: tab, timeline, menus and switch | ✅ written 2026-12-31, not checked in game |
 | CN2b | The shared base and Follow Path on a replay | |
 | CN2c | Follow Path on body parts and bones | |
 | CN3 | Spline IK, with "Create curve" | |
@@ -242,6 +242,17 @@ The same tool with the same clicks, over the main view of the film.
 - Everything of sections 4.6 and 4.7. There is no constraint yet, so the lists are empty and say what they are for.
 - **The rotation limits are not lost meanwhile.** In a form with a model, the tab of the constraints has them below the list, in a section that can be folded, with the same fields, bones and presets. CN6 takes it away.
 - `UIModifiersTimelineView` (830 lines), `ModifierTimelineContextActions` (806) and `ModifierTimelineAnimatableSink` (852) are over the limit: the filter by family goes in a class of its own, `ModifierFamily`, that says which modifiers are seen, and they only ask it.
+- **As written:**
+  - `ModifierFamily` says what a type is of and filters a list. `ModifierFamilyUi` has the icon and the texts of each family, and `UICategoryTab` is the tab that the header and the bar of the states share.
+  - `ModifierFormTabs` keeps the panel of the stack and moves it to the tab that is opened. `UIModifierSection` is one family in that panel (its buttons and its list), so All is both sections one under the other.
+  - The folder editor and the order writer take a family. The modifiers of the other one keep their places in the whole order, also when something is moved from the menu of the timeline.
+  - An empty folder has no modifiers to say what it is of, so a folder made in the constraints saves `family`. It is the only new thing in the files, and a folder of modifiers is saved as before.
+  - The name of a folder is taken in both families, because a modifier knows its folder by the name. A preset with a name that the other family uses gets another one ("Rig 2").
+  - What is added by a preset opens its own category if another one was open.
+  - The switch off also stops the rotation limits, and the variables go away only with both switches off.
+  - `ModifierStackWalk` leaves out the family that is off. The pose still asks for the modifiers only: CN2b collects the constraints.
+  - The tab of the constraints is next to the one of the modifiers in every form, also in the models.
+  - Checked in `modifier_folders`: rows, moves, folders, presets and switches of both families.
 - In game: the scroll and the selection when changing between tabs, dragging in each section of All, folders, presets, copy and paste between forms, undo, the timeline of a film and of a state, and each switch on and off.
 
 ### CN2b: on a replay

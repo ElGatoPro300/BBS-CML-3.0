@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierPerTargetTracks;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierFamily;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.overlay.TransitionTextureModifier;
 import mchorse.bbs_mod.modifiers.presets.ModifierFoldRoles;
@@ -76,7 +77,7 @@ public final class ModifierKeyframeSheetBuilder
     )
     {
         return buildElements(
-            entries, Collections.emptyList(), entries == null ? 0 : entries.size(), maps, ownershipIcon, form
+            entries, Collections.emptyList(), entries == null ? 0 : entries.size(), maps, ownershipIcon, form, null
         );
     }
 
@@ -84,6 +85,8 @@ public final class ModifierKeyframeSheetBuilder
      * Display order matches evaluation order: the entries (form and anchored
      * context tracks), with one group per nested body-part region inserted at
      * {@code regionSlot}.
+     *
+     * @param family the only modifiers of the regions that are shown, or {@code null} for all of them
      */
     public static List<UIKeyframeElement> buildElements(
         List<ModifierTrackListModel.Entry> entries,
@@ -91,7 +94,8 @@ public final class ModifierKeyframeSheetBuilder
         int regionSlot,
         ModifierKeyframeMaps maps,
         Function<ModifierTrackOwnership, Icon> ownershipIcon,
-        Form form
+        Form form,
+        ModifierFamily family
     )
     {
         if (entries == null || regions == null || (entries.isEmpty() && regions.isEmpty()) || maps == null)
@@ -110,7 +114,7 @@ public final class ModifierKeyframeSheetBuilder
             {
                 for (ModifierTrackRegion region : regions)
                 {
-                    addRegion(elements, region, maps, ownershipIcon, showCompanionTracks, layout);
+                    addRegion(elements, region, family, maps, ownershipIcon, showCompanionTracks, layout);
                 }
             }
 
@@ -134,6 +138,7 @@ public final class ModifierKeyframeSheetBuilder
     private static void addRegion(
         List<UIKeyframeElement> elements,
         ModifierTrackRegion region,
+        ModifierFamily family,
         ModifierKeyframeMaps maps,
         Function<ModifierTrackOwnership, Icon> ownershipIcon,
         boolean showCompanionTracks,
@@ -147,7 +152,7 @@ public final class ModifierKeyframeSheetBuilder
         regionGroup.collapsed = layout != null
             && layout.isModifierTrackFolded(regionGroup.foldKey(), false);
 
-        for (Modifier modifier : region.stack().getAllTyped())
+        for (Modifier modifier : ModifierFamily.filter(region.stack().getAllTyped(), family))
         {
             ModifierTrackListModel.Entry entry = new ModifierTrackListModel.Entry(modifier, ModifierTrackOwnership.NESTED);
             ModifierTrackGroup group = buildGroup(

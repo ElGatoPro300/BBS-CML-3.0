@@ -4,6 +4,7 @@ import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.RigBone;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.FormBone;
+import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.MathUtils;
 
@@ -22,7 +23,7 @@ public final class ModelConstraintsRuntime
      */
     public static void apply(IModel model, ModelForm form)
     {
-        if (model == null || form == null)
+        if (model == null || form == null || !ModifiersFeatures.areConstraintsEnabled())
         {
             return;
         }

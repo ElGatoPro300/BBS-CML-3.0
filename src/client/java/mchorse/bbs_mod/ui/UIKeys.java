@@ -1253,10 +1253,10 @@ public class UIKeys
     public static final IKey FILM_WORKSPACE_CHANNELS = L10n.lang("bbs.ui.film.workspace.channels");
     public static final IKey FILM_WORKSPACE_ACTIONS = L10n.lang("bbs.ui.film.workspace.actions");
     public static final IKey FILM_WORKSPACE_MODIFIERS = L10n.lang("bbs.ui.film.workspace.modifiers");
-    public static final IKey FILM_WORKSPACE_MODIFIERS_CATEGORY_CLIP = L10n.lang("bbs.ui.film.workspace.modifiers.category.clip");
     public static final IKey FILM_WORKSPACE_MODIFIERS_CATEGORY_CLIP_TOOLTIP = L10n.lang("bbs.ui.film.workspace.modifiers.category.clip.tooltip");
-    public static final IKey FILM_WORKSPACE_MODIFIERS_CATEGORY_REPLAY = L10n.lang("bbs.ui.film.workspace.modifiers.category.replay");
+    public static final IKey FILM_WORKSPACE_MODIFIERS_CATEGORY_CONSTRAINTS_TOOLTIP = L10n.lang("bbs.ui.film.workspace.modifiers.category.constraints.tooltip");
     public static final IKey FILM_WORKSPACE_MODIFIERS_CATEGORY_REPLAY_TOOLTIP = L10n.lang("bbs.ui.film.workspace.modifiers.category.replay.tooltip");
+    public static final IKey FILM_WORKSPACE_CONSTRAINTS_EMPTY = L10n.lang("bbs.ui.film.workspace.constraints_empty");
     public static final IKey FILM_WORKSPACE_MODIFIERS_EMPTY = L10n.lang("bbs.ui.film.workspace.modifiers_empty");
     public static final IKey FILM_WORKSPACE_MODIFIERS_EMPTY_CLIP = L10n.lang("bbs.ui.film.workspace.modifiers_empty_clip");
     public static final IKey FILM_WORKSPACE_VARIABLES = L10n.lang("bbs.ui.film.workspace.variables");
@@ -1689,6 +1689,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODEL_IK_CYCLE = L10n.lang("bbs.ui.forms.editors.model.ik.cycle");
     public static final IKey FORMS_EDITORS_MODEL_IK_POLE_CYCLE = L10n.lang("bbs.ui.forms.editors.model.ik.pole_cycle");
     public static final IKey FORMS_EDITORS_MODEL_CONSTRAINTS_TITLE = L10n.lang("bbs.ui.forms.editors.model.constraints.title");
+    public static final IKey FORMS_EDITORS_MODEL_CONSTRAINTS_LIMITS = L10n.lang("bbs.ui.forms.editors.model.constraints.limits");
     public static final IKey FORMS_EDITORS_MODEL_CONSTRAINTS_RESET = L10n.lang("bbs.ui.forms.editors.model.constraints.reset");
     public static final IKey FORMS_EDITORS_MODEL_IK_MODE_CHAIN = L10n.lang("bbs.ui.forms.editors.model.ik.mode.chain");
     public static final IKey FORMS_EDITORS_MODEL_IK_MODE_LOOK = L10n.lang("bbs.ui.forms.editors.model.ik.mode.look");
@@ -1769,6 +1770,10 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODEL_PHYSICS_CONTEXT_NAME = L10n.lang("bbs.ui.forms.editors.model.physics.context.name");
     public static final IKey FORMS_EDITORS_MODEL_POSE = L10n.lang("bbs.ui.forms.editors.model.pose");
     public static final IKey FORMS_EDITORS_MODEL_TITLE = L10n.lang("bbs.ui.forms.editors.model.title");
+    public static final IKey FORMS_EDITORS_CONSTRAINTS_ADD = L10n.lang("bbs.ui.forms.editors.constraints.add");
+    public static final IKey FORMS_EDITORS_CONSTRAINTS_EMPTY = L10n.lang("bbs.ui.forms.editors.constraints.empty");
+    public static final IKey FORMS_EDITORS_CONSTRAINTS_EMPTY_CATEGORY = L10n.lang("bbs.ui.forms.editors.constraints.empty_category");
+    public static final IKey FORMS_EDITORS_CONSTRAINTS_REORDER_HINT = L10n.lang("bbs.ui.forms.editors.constraints.reorder_hint");
     public static final IKey FORMS_EDITORS_MODIFIERS_ADD = L10n.lang("bbs.ui.forms.editors.modifiers.add");
     public static final IKey FORMS_EDITORS_MODIFIERS_ADD_PRESET = L10n.lang("bbs.ui.forms.editors.modifiers.add_preset");
     public static final IKey FORMS_EDITORS_MODIFIERS_SAVE_PRESET = L10n.lang("bbs.ui.forms.editors.modifiers.save_preset");
@@ -2300,6 +2305,7 @@ public class UIKeys
     public static final IKey FORMS_EDITOR_STATES_TOGGLE = L10n.lang("bbs.ui.forms.editor.states.toggle");
     public static final IKey FORMS_EDITOR_STATES_CATEGORY_BASE = L10n.lang("bbs.ui.forms.editor.states.category.base");
     public static final IKey FORMS_EDITOR_STATES_CATEGORY_BASE_TOOLTIP = L10n.lang("bbs.ui.forms.editor.states.category.base_tooltip");
+    public static final IKey FORMS_EDITOR_STATES_CATEGORY_CONSTRAINTS_TOOLTIP = L10n.lang("bbs.ui.forms.editor.states.category.constraints_tooltip");
     public static final IKey FORMS_EDITOR_STATES_CATEGORY_MODIFIERS = L10n.lang("bbs.ui.forms.editor.states.category.modifiers");
     public static final IKey FORMS_EDITOR_STATES_CATEGORY_MODIFIERS_TOOLTIP = L10n.lang("bbs.ui.forms.editor.states.category.modifiers_tooltip");
     public static final IKey FORMS_EDITOR_TOGGLE_TREE = L10n.lang("bbs.ui.forms.editor.toggle_tree");

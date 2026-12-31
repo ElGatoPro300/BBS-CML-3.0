@@ -15,11 +15,13 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierPerTargetTracks;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierReplayCompanionWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierFamily;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.presets.ModifierFoldRoles;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.ui.ModifierFamilyUi;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickVisuals;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierLimbTreeFiller;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierStackEditor;
@@ -37,7 +39,6 @@ import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
-import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
@@ -91,6 +92,7 @@ public class UIModifiersTimelineView extends UIElement
     private Form lastForm;
     private ModifierKeyframeMaps lastMaps;
     private ModifierStack lastContextStack;
+    private ModifierFamily lastFamily;
     private String lastFingerprint = "";
     /** Rebuild sheets without clearing {@link #lastFingerprint}. */
     private boolean forceSheetRebuild;
@@ -202,6 +204,12 @@ public class UIModifiersTimelineView extends UIElement
         return this.keyframeEditor.view;
     }
 
+    /** What the timeline adds now: a modifier or a constraint. */
+    public IKey getAddLabel()
+    {
+        return ModifierFamilyUi.add(this.host.getFamily());
+    }
+
     public boolean canAddModifier()
     {
         return this.contextActions.canAdd();
@@ -236,13 +244,17 @@ public class UIModifiersTimelineView extends UIElement
         ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
         ModifierStack contextStack = this.host.getContextModifierStack();
 
+        ModifierFamily family = this.host.getFamily();
+
+        this.trackModel.setFamily(family);
         this.trackModel.bind(form == null ? null : form.modifiers, contextStack);
         this.trackModel.bindRegions(ModifierRegionDiscovery.discover(form));
 
         String fingerprint = this.trackModel.orderFingerprint() + "\0" + this.expandFingerprint() + "\0" + this.folderFingerprint();
         boolean identityChanged = form != this.lastForm
             || maps != this.lastMaps
-            || contextStack != this.lastContextStack;
+            || contextStack != this.lastContextStack
+            || family != this.lastFamily;
 
         if (!identityChanged && !this.forceSheetRebuild && fingerprint.equals(this.lastFingerprint))
         {
@@ -275,6 +287,7 @@ public class UIModifiersTimelineView extends UIElement
         this.lastForm = form;
         this.lastMaps = maps;
         this.lastContextStack = contextStack;
+        this.lastFamily = family;
         this.lastFingerprint = fingerprint;
         this.tracks.setStack(this.trackModel.getFormStack());
         this.updateEmptyChrome();
@@ -369,17 +382,14 @@ public class UIModifiersTimelineView extends UIElement
             return;
         }
 
-        for (ModifierTrackListModel.Entry entry : this.trackModel.getAllEntries())
-        {
-        }
-
         List<UIKeyframeElement> elements = ModifierKeyframeSheetBuilder.buildElements(
             this.trackModel.getEntries(),
             this.trackModel.getRegions(),
             this.trackModel.regionSlot(),
             maps,
             this::ownershipIcon,
-            this.host.getForm()
+            this.host.getForm(),
+            this.trackModel.getFamily()
         );
         ModifierFolderEditor folders = ModifierFolderEditors.root(this.host, this.trackModel);
 
@@ -726,7 +736,7 @@ public class UIModifiersTimelineView extends UIElement
 
     /**
      * Inspector-style empty chrome in the graph area only: solid surface (no
-     * dope grid underneath), wrench icon, up to {@link #EMPTY_HINT_MAX_LINES}
+     * dope grid underneath), icon of the family, up to {@link #EMPTY_HINT_MAX_LINES}
      * centered lines. Label column stays mounted for future categories.
      */
     private void renderEmptyGraphState(UIContext context)
@@ -757,7 +767,7 @@ public class UIModifiersTimelineView extends UIElement
         int maxWidth = Math.max(40, graph.w - 24);
         IKey emptyHint = this.host.isClipModifiersWorkspace()
             ? UIKeys.FILM_WORKSPACE_MODIFIERS_EMPTY_CLIP
-            : UIKeys.FILM_WORKSPACE_MODIFIERS_EMPTY;
+            : ModifierFamilyUi.emptyTimeline(this.host.getFamily());
         List<String> lines = wrapEmptyHintLines(
             font,
             emptyHint.get(),
@@ -777,7 +787,7 @@ public class UIModifiersTimelineView extends UIElement
         int top = graph.my() - totalH / 2;
 
         context.batcher.icon(
-            Icons.WRENCH,
+            ModifierFamilyUi.icon(this.host.getFamily()),
             Colors.setA(Colors.WHITE, 0.18F),
             cx,
             top + iconHalf,

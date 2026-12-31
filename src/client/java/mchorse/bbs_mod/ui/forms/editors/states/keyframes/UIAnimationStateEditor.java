@@ -19,6 +19,7 @@ import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.model.ModifierFamily;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
 import mchorse.bbs_mod.modifiers.ui.timeline.ModifierTimelineHost;
@@ -333,7 +334,7 @@ public class UIAnimationStateEditor extends UIElement
         this.applyCategoryVisibility();
         this.syncKeyframePropertiesToInspectorMode();
 
-        if (this.category == AnimationStateCategory.MODIFIERS && this.modifiersTimeline != null)
+        if (this.category.isStack() && this.modifiersTimeline != null)
         {
             this.modifiersTimeline.forceResync();
         }
@@ -346,7 +347,7 @@ public class UIAnimationStateEditor extends UIElement
 
     public void setKeyframePropertiesVisible(boolean visible)
     {
-        boolean modifiersMode = this.category == AnimationStateCategory.MODIFIERS;
+        boolean modifiersMode = this.category.isStack();
 
         if (this.keyframeEditor != null)
         {
@@ -379,7 +380,7 @@ public class UIAnimationStateEditor extends UIElement
     {
         List<ToolbarSection> sections = new ArrayList<>();
 
-        if (this.category == AnimationStateCategory.MODIFIERS && this.modifiersTimeline != null)
+        if (this.category.isStack() && this.modifiersTimeline != null)
         {
             sections.addAll(KeyframeSections.build(this.modifiersTimeline::getKeyframes, TimelineSections.modifierItems(this.modifiersTimeline), null));
         }
@@ -416,7 +417,7 @@ public class UIAnimationStateEditor extends UIElement
 
     private void ensureModifiersUi()
     {
-        if (!ModifiersFeatures.isEnabled() || this.categoryBar != null)
+        if (!ModifiersFeatures.isAnyEnabled() || this.categoryBar != null)
         {
             return;
         }
@@ -454,9 +455,9 @@ public class UIAnimationStateEditor extends UIElement
 
     private void applyCategoryVisibility()
     {
-        boolean modifiersEnabled = ModifiersFeatures.isEnabled() && this.categoryBar != null;
+        boolean modifiersEnabled = ModifiersFeatures.isAnyEnabled() && this.categoryBar != null;
         boolean hasState = this.state != null;
-        boolean modifiersMode = modifiersEnabled && this.category == AnimationStateCategory.MODIFIERS;
+        boolean modifiersMode = modifiersEnabled && this.category.isStack();
 
         this.updateToolbar(hasState);
 
@@ -488,7 +489,7 @@ public class UIAnimationStateEditor extends UIElement
             return UIKeyframes.LABEL_WIDTH_DEFAULT;
         }
 
-        if (this.category == AnimationStateCategory.MODIFIERS && this.modifiersTimeline != null)
+        if (this.category.isStack() && this.modifiersTimeline != null)
         {
             return this.modifiersTimeline.getLabelWidth();
         }
@@ -587,6 +588,18 @@ public class UIAnimationStateEditor extends UIElement
         public ModifierStackKind getStackKind()
         {
             return ModifierStackKind.STATE;
+        }
+
+        @Override
+        public ModifierFamily getFamily()
+        {
+            return UIAnimationStateEditor.this.category == AnimationStateCategory.CONSTRAINTS ? ModifierFamily.CONSTRAINT : ModifierFamily.MODIFIER;
+        }
+
+        @Override
+        public void showFamily(ModifierFamily family)
+        {
+            UIAnimationStateEditor.this.setCategory(family == ModifierFamily.CONSTRAINT ? AnimationStateCategory.CONSTRAINTS : AnimationStateCategory.MODIFIERS);
         }
 
         @Override

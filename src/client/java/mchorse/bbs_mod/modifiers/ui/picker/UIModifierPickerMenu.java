@@ -4,10 +4,12 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.model.FormCapabilities;
 import mchorse.bbs_mod.modifiers.model.ModifierCompatibility;
+import mchorse.bbs_mod.modifiers.model.ModifierFamily;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
 import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.ui.ModifierFamilyUi;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.resources.Link;
@@ -63,15 +65,17 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
         Runnable onClose
     )
     {
-        this(capabilities, null, typeFilter, addCallback, onClose);
+        this(capabilities, null, null, typeFilter, addCallback, onClose);
     }
 
     /**
-     * @param kind the kind of stack the menu adds to; the categories that cannot exist in it are not shown ({@code null}: all)
+     * @param kind   the kind of stack the menu adds to; the categories that cannot exist in it are not shown ({@code null}: all)
+     * @param family the only family it offers ({@code null}: both)
      */
     public UIModifierPickerMenu(
         FormCapabilities capabilities,
         ModifierStackKind kind,
+        ModifierFamily family,
         Predicate<IModifierType> typeFilter,
         Consumer<Link> addCallback,
         Runnable onClose
@@ -82,6 +86,7 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
         this.buildGroups(
             capabilities == null ? FormCapabilities.EMPTY : capabilities,
             kind,
+            family,
             typeFilter,
             addCallback
         );
@@ -111,6 +116,7 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
     private void buildGroups(
         FormCapabilities capabilities,
         ModifierStackKind kind,
+        ModifierFamily family,
         Predicate<IModifierType> typeFilter,
         Consumer<Link> addCallback
     )
@@ -136,7 +142,7 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
 
         for (ModifierUiCategory category : ModifierUiCategory.values())
         {
-            if (!category.availableIn(kind))
+            if (!category.availableIn(kind) || family != null && ModifierFamily.of(category) != family)
             {
                 continue;
             }
@@ -146,7 +152,7 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
 
             if (types == null || types.isEmpty())
             {
-                this.addEmptyCategoryPlaceholder(tab);
+                this.addEmptyCategoryPlaceholder(tab, ModifierFamily.of(category));
             }
             else
             {
@@ -267,11 +273,11 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
         }
     }
 
-    private void addEmptyCategoryPlaceholder(Tab tab)
+    private void addEmptyCategoryPlaceholder(Tab tab, ModifierFamily family)
     {
         ColorfulContextAction placeholder = new ColorfulContextAction(
             Icons.MORE,
-            UIKeys.FORMS_EDITORS_MODIFIERS_EMPTY_CATEGORY,
+            ModifierFamilyUi.emptyCategory(family),
             () -> {},
             Colors.GRAY & Colors.RGB
         );
@@ -336,6 +342,8 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
                 return Icons.PARTICLE;
             case OVERLAY:
                 return Icons.DUPE;
+            case CONSTRAINT:
+                return ModifierFamilyUi.icon(ModifierFamily.CONSTRAINT);
             default:
                 return Icons.MORE;
         }

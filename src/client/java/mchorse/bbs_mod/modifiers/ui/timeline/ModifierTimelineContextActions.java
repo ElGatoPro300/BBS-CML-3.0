@@ -9,6 +9,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ModifierBodyPartDemotion;
 import mchorse.bbs_mod.modifiers.ModifierBodyPartPromotion;
 import mchorse.bbs_mod.modifiers.ModifierOwnershipTransfer;
+import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolderEditor;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
@@ -17,6 +18,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.FormCapabilities;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierFamily;
 import mchorse.bbs_mod.modifiers.model.ModifierNames;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
@@ -119,7 +121,7 @@ final class ModifierTimelineContextActions
         ModifierFolderEditor rootFolders = ModifierFolderEditors.root(this.host, this.trackModel);
 
         /* The ways to add something go above everything, the entries of the keyframes included */
-        menu.action(Icons.ADD, UIKeys.FORMS_EDITORS_MODIFIERS_ADD, () -> this.openPicker(form)).order(ADD_ORDER);
+        menu.action(Icons.ADD, this.view.getAddLabel(), () -> this.openPicker(form)).order(ADD_ORDER);
 
         menu.action(Icons.SAVED, UIKeys.FORMS_EDITORS_MODIFIERS_ADD_PRESET, this::openPresets).order(ADD_ORDER);
 
@@ -343,6 +345,7 @@ final class ModifierTimelineContextActions
                 current.replaceContextMenu(new UIModifierPickerMenu(
                     FormCapabilitiesBuilder.from(node.form()),
                     this.host.getStackKind(),
+                    this.host.getFamily(),
                     this.host.getTypeFilter(),
                     (type) -> this.addBodyPartModifierType(node.prefix(), type),
                     null
@@ -615,6 +618,7 @@ final class ModifierTimelineContextActions
         context.replaceContextMenu(new UIModifierPickerMenu(
             capabilities,
             this.host.getStackKind(),
+            this.host.getFamily(),
             this.host.getTypeFilter(),
             this::addModifierType,
             null
@@ -710,6 +714,14 @@ final class ModifierTimelineContextActions
                 }
             }
         });
+
+        /* A preset goes to its own family, whatever is open */
+        ModifierFamily family = result[0].added().isEmpty() ? this.host.getFamily() : ModifierFamily.of(result[0].added().get(0));
+
+        if (family != this.host.getFamily() && ModifiersFeatures.isEnabled(family))
+        {
+            this.host.showFamily(family);
+        }
 
         this.view.afterStackChange();
         this.reportPreset(context, result[0]);

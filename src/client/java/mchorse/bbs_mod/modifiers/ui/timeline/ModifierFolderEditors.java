@@ -34,7 +34,8 @@ final class ModifierFolderEditors
             model.getContextStack(),
             form == null ? null : form.modifierFolders,
             contextFolders,
-            null
+            null,
+            model.getFamily()
         );
     }
 
@@ -45,7 +46,7 @@ final class ModifierFolderEditors
         {
             if (region.prefix().equals(prefix))
             {
-                return new ModifierFolderEditor(region.stack(), null, region.owner().modifierFolders, null, null);
+                return new ModifierFolderEditor(region.stack(), null, region.owner().modifierFolders, null, null, model.getFamily());
             }
         }
 
@@ -66,7 +67,7 @@ final class ModifierFolderEditors
 
         for (ModifierTrackRegion region : model.getRegions())
         {
-            editors.add(new ModifierFolderEditor(region.stack(), null, region.owner().modifierFolders, null, null));
+            editors.add(new ModifierFolderEditor(region.stack(), null, region.owner().modifierFolders, null, null, model.getFamily()));
         }
 
         return editors;
