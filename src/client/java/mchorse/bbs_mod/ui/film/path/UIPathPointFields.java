@@ -7,7 +7,6 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.utils.pose.Transform;
 
 /** The turn and the size of a point of a path: of its transform, only the turn around the curve and an even size mean something. */
 public class UIPathPointFields extends UIElement
@@ -17,12 +16,11 @@ public class UIPathPointFields extends UIElement
     private final UITrackpad size;
 
     /** The size to give to the three axes when one of them, or all, are changed. */
-    public static double getEvenSize(Transform point, double x, double y, double z)
+    public static double getEvenSize(UIPropTransform transform, double x, double y, double z)
     {
-        float size = point.scale.x;
-        double value = Math.abs(x - size) >= Math.abs(y - size) ? x : y;
+        float size = transform.getTransform().scale.x;
 
-        return Math.max(0D, Math.abs(value - size) >= Math.abs(z - size) ? value : z);
+        return PathPoint.getEvenSize(transform.isEditing() ? transform.getGesture().cache().scale.x : size, size, x, y, z);
     }
 
     /** Leaves in the controls of a transform what a point has, which is its place. */

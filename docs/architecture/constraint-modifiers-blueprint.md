@@ -104,7 +104,7 @@ One phase, or one part of it, for each request. In-game checks are done by the a
 
 | Phase | What | |
 |---|---|---|
-| CN1a | The curve goes through its points | ✅ written 2026-12-31, not checked in game |
+| CN1a | The curve goes through its points | ✅ checked in game |
 | CN1b | "Draw path" in the form editor | |
 | CN1c | "Draw path" in a film | |
 | CN2a | The category, the shared base and Follow Path on a replay | |

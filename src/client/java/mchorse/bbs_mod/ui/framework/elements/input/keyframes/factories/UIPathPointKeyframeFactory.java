@@ -135,11 +135,9 @@ public class UIPathPointKeyframeFactory extends UITransformKeyframeFactory imple
         @Override
         public void setS(Axis axis, double x, double y, double z)
         {
-            Transform point = this.getTransform();
-
-            if (point != null)
+            if (this.getTransform() != null)
             {
-                double size = UIPathPointFields.getEvenSize(point, x, y, z);
+                double size = UIPathPointFields.getEvenSize(this, x, y, z);
 
                 super.setS(axis, size, size, size);
             }

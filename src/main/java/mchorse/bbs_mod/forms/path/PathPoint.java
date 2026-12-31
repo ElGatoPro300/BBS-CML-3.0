@@ -12,6 +12,35 @@ public final class PathPoint
     /** The same values as a transform, for the editors of transforms: the place, the turn around Z and an even scale. */
     public final Transform transform = new Transform();
 
+    /**
+     * The size that a change of some axes asks for. The axes it leaves can come as they are now, or as they were when the gesture
+     * started, so the one that was changed is the one that is neither.
+     */
+    public static double getEvenSize(double start, double now, double x, double y, double z)
+    {
+        double result = x;
+        double most = 0D;
+
+        for (double value : new double[] {x, y, z})
+        {
+            double change = Math.min(Math.abs(value - start), Math.abs(value - now));
+
+            if (change > most)
+            {
+                most = change;
+                result = value;
+            }
+        }
+
+        /* The same as the last time: some come as they were at the start, and the others are the changed ones */
+        if (most == 0D && (x != y || y != z))
+        {
+            result = now;
+        }
+
+        return Math.max(0D, result);
+    }
+
     public PathPoint()
     {}
 

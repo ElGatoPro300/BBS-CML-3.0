@@ -11,7 +11,6 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.utils.Axis;
-import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Quaternionf;
 
@@ -162,11 +161,9 @@ public class UIPathPoints extends UIElement implements UIPathPointBar.Host
         @Override
         public void setS(Axis axis, double x, double y, double z)
         {
-            Transform point = this.getTransform();
-
-            if (point != null)
+            if (this.getTransform() != null)
             {
-                double size = UIPathPointFields.getEvenSize(point, x, y, z);
+                double size = UIPathPointFields.getEvenSize(this, x, y, z);
 
                 super.setS(axis, size, size, size);
             }

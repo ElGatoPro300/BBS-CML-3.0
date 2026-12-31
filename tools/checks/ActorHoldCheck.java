@@ -308,6 +308,8 @@ public final class ActorHoldCheck
         properties.applyProperties(form, 10F);
         expect(getIds(points).equals("p4 p3 p2 p5 p1") && form.getPoints().get(1).getPlace().y == 4F, "turned around, the track still moves its point");
 
+        checkEvenSize();
+
         PathForm read = new PathForm();
 
         read.points.copy(points);
@@ -363,6 +365,30 @@ public final class ActorHoldCheck
 
         expect(trail.size() > 20 && trail.size() < 200 && trail.get(0).getPlace().length() == 0F, "a recorded movement needs few points: " + trail.size());
         expect(PathTrail.create(List.of(new Vector3d(1D), new Vector3d(1D))) == null, "no path without movement");
+    }
+
+    /** One axis is dragged, from the size it had at the start or from the one it has now, bigger and smaller. */
+    private static void checkEvenSize()
+    {
+        for (int axis = 0; axis < 3; axis++)
+        {
+            for (boolean live : new boolean[] {false, true})
+            {
+                double now = 1D;
+
+                for (double size : new double[] {1.5D, 1.5D, 2D, 1.2D, 0.6D, 0.6D, 0.9D, 3D})
+                {
+                    double other = live ? now : 1D;
+
+                    now = PathPoint.getEvenSize(1D, now, axis == 0 ? size : other, axis == 1 ? size : other, axis == 2 ? size : other);
+                    expect(now == size, "the size of a dragged point: " + now + " " + size);
+                }
+
+                expect(PathPoint.getEvenSize(1D, now, 1D, 1D, 1D) == 1D, "the drag is cancelled");
+            }
+        }
+
+        expect(PathPoint.getEvenSize(1D, 1D, 2D, 2D, 1D) == 2D && PathPoint.getEvenSize(1D, 1D, -1D, 1D, 1D) == 0D, "two axes, and less than nothing");
     }
 
     private static String getIds(ValuePathPoints points)
