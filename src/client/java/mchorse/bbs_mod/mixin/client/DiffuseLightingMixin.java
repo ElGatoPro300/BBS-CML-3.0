@@ -24,6 +24,7 @@ public class DiffuseLightingMixin
     @Inject(method = "updateBuffer", at = @At("RETURN"))
     private void bbs$recordLights(Lighting.Entry type, Vector3fc first, Vector3fc second, CallbackInfo info)
     {
-        LightDirections.recordPersistent(this.buffer.slice(type.ordinal() * this.paddedSize, this.paddedSize), first, second);
+        /* The same slice the game binds: its length is the one of the lights, not the padded one, or it is never found */
+        LightDirections.recordPersistent(this.buffer.slice(type.ordinal() * this.paddedSize, Lighting.UBO_SIZE), first, second);
     }
 }
