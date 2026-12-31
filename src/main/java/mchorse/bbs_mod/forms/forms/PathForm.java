@@ -36,6 +36,8 @@ public class PathForm extends Form
 
     public final ValueInt shape = new ValueInt("shape", SHAPE_NONE, SHAPE_NONE, SHAPE_BAND);
     public final ValueInt sides = new ValueInt("sides", 8, 3, 32);
+    /** Whether the light goes around a tube, or each of its sides is flat. */
+    public final ValueBoolean smoothSides = new ValueBoolean("smooth_sides", true);
     public final ValueBoolean shading = new ValueBoolean("shading", true);
     public final ValueFloat width = new ValueFloat("width", 0.5F, 0F, 64F);
     public final ValueLink texture = new ValueLink("texture", null);
@@ -89,6 +91,7 @@ public class PathForm extends Form
         this.upright.invisible();
         this.shape.invisible();
         this.sides.invisible();
+        this.smoothSides.invisible();
         this.shading.invisible();
 
         this.add(this.points);
@@ -98,6 +101,7 @@ public class PathForm extends Form
         this.add(this.detail);
         this.add(this.shape);
         this.add(this.sides);
+        this.add(this.smoothSides);
         this.add(this.shading);
         this.look.forEach(this::add);
     }
@@ -128,7 +132,7 @@ public class PathForm extends Form
         }
 
         PathCurve curve = this.getCurve();
-        PathMesh.Style style = new PathMesh.Style(this.shape.get() == SHAPE_BAND, this.width.get(), this.sides.get(), this.repeatX.get(), this.repeatY.get(), this.offsetX.get(), this.offsetY.get());
+        PathMesh.Style style = new PathMesh.Style(this.shape.get() == SHAPE_BAND, this.width.get(), this.sides.get(), this.smoothSides.get(), this.repeatX.get(), this.repeatY.get(), this.offsetX.get(), this.offsetY.get());
 
         if (this.mesh == null || this.meshCurve != curve || !style.equals(this.meshStyle))
         {
