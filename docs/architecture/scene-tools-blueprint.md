@@ -162,7 +162,7 @@ How it ended:
 
 | | Question | Recommendation |
 |---|---|---|
-| Q1 | How does an actor follow a path: by its anchor, or with a separate system? | **By its anchor**: it works everywhere from the first day, and there is one thing to learn |
+| Q1 | How does an actor follow a path: by its anchor, or with a separate system? | **By its anchor**: it works everywhere from the first day, and there is one thing to learn. To be replaced by a modifier, with the links of ST4 ([constraint-modifiers-blueprint.md](constraint-modifiers-blueprint.md)) |
 | Q2 | Progress from 0 to 1, or in blocks? | **From 0 to 1**: changing the curve does not break the film |
 | Q3 | Can the points of a path have keyframes? | **Yes**, all of them in one track: a rope or a tentacle that moves. Changed on 2026-12-31 to a track for each point (section 8) |
 | Q4 | Markers for the whole film, or for each replay? | **For the whole film**, as in MICB, FS and BBS 2 |
@@ -178,7 +178,7 @@ One track had all the points of a path, so to move one of them made a keyframe o
 | Phase | What | |
 |---|---|---|
 | PP1 | Points with an id and a track of their own, in a group "Points" of the timeline | ✅ checked in game |
-| PP2 | A path with many points lists only the tracks in use. The button for a keyframe on every point was dropped: the user adds them by hand | ✅ written 2026-12-31, not checked in game |
+| PP2 | A path with many points lists only the tracks in use. The button for a keyframe on every point was dropped: the user adds them by hand | ✅ checked in game |
 | PP3 | Import the keyframes of each point of a Mine-imator project | ✅ came with PP1: a moving path is the same within 0.000001 blocks and keeps its keyframes |
 
 How it is:
@@ -191,4 +191,4 @@ How it is:
 - From a timeline, `PathTimeline` adds and removes points in the form, in one undo step. A new one goes between the places the tracks give to the ones next to it at the cursor. The track of a point that was removed stays in the film without doing anything, so an undo brings it back.
 
 - [x] In game (PP1): move, add, insert, remove and reverse points in the form editor, in a film and in an animation state, with undo; points by clicks in the world; an actor that follows a path whose points move; an anchor to a point; Shake on a point; a path inside of a body part.
-- [ ] In game (PP2): a path with more than 16 points (from a recorded movement): the arrows and the number of the group, a click on a point that is not listed, a keyframe by hand on the listed track, undo.
+- [x] In game (PP2): a path with more than 16 points (from a recorded movement): the arrows and the number of the group, a click on a point that is not listed, a keyframe by hand on the listed track, undo.
