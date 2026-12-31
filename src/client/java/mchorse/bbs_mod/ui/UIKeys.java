@@ -2637,6 +2637,8 @@ public class UIKeys
     public static final IKey MODELS_BENDS_IK_LOOKS_TOOLTIP = L10n.lang("bbs.ui.models.bends.ik_looks_tooltip");
     public static final IKey MODELS_BENDS_IK_CURVES = L10n.lang("bbs.ui.models.bends.ik_curves");
     public static final IKey MODELS_BENDS_IK_CURVES_TOOLTIP = L10n.lang("bbs.ui.models.bends.ik_curves_tooltip");
+    public static final IKey MODELS_BENDS_IK_CURVES_EMPTY = L10n.lang("bbs.ui.models.bends.ik_curves_empty");
+    public static final IKey MODELS_BENDS_IK_BONES_EMPTY = L10n.lang("bbs.ui.models.bends.ik_bones_empty");
     public static final IKey MODELS_BENDS_IK_CURVES_POINTS = L10n.lang("bbs.ui.models.bends.ik_curves_points");
     public static final IKey MODELS_BENDS_IK_BONES = L10n.lang("bbs.ui.models.bends.ik_bones");
     public static final IKey MODELS_BENDS_IK_BONES_LIMBS_TOOLTIP = L10n.lang("bbs.ui.models.bends.ik_bones_limbs_tooltip");

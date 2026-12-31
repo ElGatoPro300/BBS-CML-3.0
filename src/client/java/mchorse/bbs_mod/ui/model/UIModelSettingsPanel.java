@@ -569,7 +569,12 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
     @Override
     public void render(UIContext context)
     {
-        this.animations.refresh(this.data);
+        /* What is being typed is not taken away */
+        if (this.animations.isOutdated(this.data) && !context.isFocused())
+        {
+            this.refill();
+        }
+
         this.homeBackground.render(context, this.area);
         super.render(context);
     }

@@ -13,7 +13,9 @@ import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
+import mchorse.bbs_mod.ui.framework.elements.utils.UITabStrip;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIUndoKeys;
+import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
@@ -53,17 +55,22 @@ public final class UIFormModelSettings extends UIElement implements IModelSettin
 
         UIButton equipmentTab = new UIButton(UIKeys.MODEL_BLOCKS_EQUIPMENT, (b) -> this.showTab(true));
         UIButton animationsTab = new UIButton(UIKeys.FORMS_EDITORS_ACTIONS_ANIMATIONS, (b) -> this.showTab(false));
+        UITabStrip tabs = new UITabStrip(ScrollDirection.HORIZONTAL).active(() -> this.showEquipment ? 0 : 1).fixed();
         UIIcon save = new UIIcon(Icons.SAVED, (b) -> this.save());
 
         save.tooltip(UIKeys.GENERAL_SAVE, Direction.BOTTOM);
 
-        UIElement tabs = UI.row(0, 0, equipmentTab, animationsTab, save);
+        for (UIButton tab : new UIButton[] {equipmentTab, animationsTab})
+        {
+            tab.background(false).w((RIGHT_WIDTH - TAB_HEIGHT) / 2).h(TAB_HEIGHT);
+            tabs.addTab(tab);
+        }
 
-        tabs.relative(this.rightPanel).w(1F).h(TAB_HEIGHT);
-        save.w(TAB_HEIGHT);
+        tabs.relative(this.rightPanel).w(1F, -TAB_HEIGHT).h(TAB_HEIGHT);
+        save.relative(this.rightPanel).x(1F, -TAB_HEIGHT).wh(TAB_HEIGHT, TAB_HEIGHT);
         this.equipment.relative(this.rightPanel).y(TAB_HEIGHT + 2).w(1F).h(1F, -(TAB_HEIGHT + 2));
         this.animations.view.relative(this.rightPanel).y(TAB_HEIGHT + 2).w(1F).h(1F, -(TAB_HEIGHT + 2));
-        this.rightPanel.add(tabs, this.equipment, this.animations.view);
+        this.rightPanel.add(tabs, save, this.equipment, this.animations.view);
 
         this.add(this.preview, this.general, this.rightPanel);
         this.add(new UIUndoKeys(() -> this.history(false), () -> this.history(true)).full(this));
@@ -71,7 +78,7 @@ public final class UIFormModelSettings extends UIElement implements IModelSettin
         this.refill();
     }
 
-    /** Opens the settings of a model, keeping the ones already open when the model is the same. */
+    /** Opens the settings of a model, keeping the ones already open when the model is the same and nothing else wrote its file. */
     public void open(String modelId)
     {
         if (modelId == null || modelId.isEmpty())
@@ -82,7 +89,8 @@ public final class UIFormModelSettings extends UIElement implements IModelSettin
             return;
         }
 
-        if (this.settings != null && this.settings.getId().equals(modelId))
+        if (this.settings != null && this.settings.getId().equals(modelId)
+            && (this.hasUnsavedChanges() || BBSModClient.getModels().readOwnConfig(modelId).equals(this.onDisk)))
         {
             return;
         }
@@ -170,6 +178,7 @@ public final class UIFormModelSettings extends UIElement implements IModelSettin
         if (this.isVisible())
         {
             this.setActive(true);
+            this.rightPanel.resize();
         }
     }
 
@@ -235,7 +244,12 @@ public final class UIFormModelSettings extends UIElement implements IModelSettin
     @Override
     public void render(UIContext context)
     {
-        this.animations.refresh(this.settings);
+        /* What is being typed is not taken away */
+        if (this.animations.isOutdated(this.settings) && !context.isFocused())
+        {
+            this.refill();
+        }
+
         /* What is behind is the form editor, or the world when a model block is edited */
         this.homeBackground.render(context, this.area);
 
