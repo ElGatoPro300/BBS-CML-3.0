@@ -4,6 +4,7 @@ import mchorse.bbs_mod.cubic.RigBone;
 import mchorse.bbs_mod.cubic.animation.controller.ControllerLayerMixer;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -15,6 +16,12 @@ import java.util.Set;
 /** Model-space joint transforms for controller queries and entity-relative channels. */
 public final class ControllerBoneTransforms
 {
+    /** By its matrix: the version of JOML in the game loses a part of a turn close to 90 degrees when it reads it from a quaternion. */
+    public static Vector3f eulerZYX(Quaternionf rotation)
+    {
+        return new Matrix3f().rotation(rotation).getEulerAnglesZYX(new Vector3f());
+    }
+
     public static void resolveEntityRotations(Map<String, RigBone> bones, Map<String, float[]> pose, Map<String, Float> weights)
     {
         Set<String> resolved = new HashSet<>();
@@ -74,7 +81,7 @@ public final class ControllerBoneTransforms
         Quaternionf parent = matrix(bone.getParentBone(), pose).getUnnormalizedRotation(new Quaternionf());
         float radians = (float) (Math.PI / 180D);
         Quaternionf target = new Quaternionf().rotationZYX(channels[5] * radians, -channels[4] * radians, -channels[3] * radians);
-        Vector3f local = parent.invert().mul(target).getEulerAnglesZYX(new Vector3f()).div(radians);
+        Vector3f local = eulerZYX(parent.invert().mul(target)).div(radians);
         channels[3] = -local.x;
         channels[4] = -local.y;
         channels[5] = local.z;

@@ -11,6 +11,8 @@ uniform float u_aspect;
 uniform float u_seed;
 uniform float u_hasDepth;
 uniform float u_depthFar;
+/* The two terms that turn the depth buffer into blocks (DepthConvention.distanceTerms) */
+uniform vec2 u_projection;
 
 uniform float u_strength;
 uniform float u_threshold;
@@ -71,6 +73,7 @@ float luma(vec3 c)
     return dot(c, vec3(0.299, 0.587, 0.114));
 }
 
+/* The depth from 0 to 1 as it is with a render distance of 12 chunks, whatever the one of the game is */
 float readLinearDepth(vec2 uv)
 {
     if (u_hasDepth < 0.5)
@@ -78,15 +81,17 @@ float readLinearDepth(vec2 uv)
         return 0.0;
     }
 
-    float z = texture(u_depthSampler, clamp(uv, vec2(0.001), vec2(0.999))).r;
-    /* Convert the engine convention to classic depth for distance reconstruction. */
-    z = abs(z - (1.0 - u_depthFar));
-    float nearPlane = 0.05;
-    float farPlane = 160.0;
-    float ndc = z * 2.0 - 1.0;
-    float linear = (2.0 * nearPlane) / max(1.0e-4, farPlane + nearPlane - ndc * (farPlane - nearPlane));
+    float buffer = texture(u_depthSampler, clamp(uv, vec2(0.001), vec2(0.999))).r;
 
-    return clamp(linear, 0.0, 1.0);
+    /* The depth is reversed since 26.2: what is far is close to 0 */
+    if (buffer <= 0.0)
+    {
+        return 1.0;
+    }
+
+    float blocks = u_projection.y / max(buffer + u_projection.x, 1.0e-6);
+
+    return clamp(0.1 / (0.079172 + 15.996041 / blocks), 0.0, 1.0);
 }
 
 float getSubjectMask(vec2 uv)

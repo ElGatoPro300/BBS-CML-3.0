@@ -14,6 +14,7 @@ import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.text.style.TextLayer;
 import mchorse.bbs_mod.ui.film.views.FilmPreviewCanvas;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
@@ -44,6 +45,8 @@ public final class UISubtitleRenderer
     private static final float RASTER_SCALE = 2F;
     private static final float MAX_SMOOTH_RASTER_SCALE = 8F;
     private static final float MAX_BLUR = 32F;
+    /** As the game draws the shadow of a text. */
+    private static final float TEXT_SHADOW_BRIGHTNESS = 0.25F;
 
     private static Framebuffer surface()
     {
@@ -107,7 +110,8 @@ public final class UISubtitleRenderer
         try (HudRenderScope scope = new HudRenderScope(stack))
         {
             FontRenderer font = BBSModClient.getFonts().getFontRenderer(subtitle.font);
-            boolean smooth = BBSModClient.getFonts().isSmoothFont(subtitle.font);
+            /* Letters with a style are not on whole pixels */
+            boolean smooth = !subtitle.style.isPlain() || BBSModClient.getFonts().isSmoothFont(subtitle.font);
             SubtitleTextLayout measured = SubtitleTextLayout.measure(subtitle, font);
             boolean legacy = subtitle.clip.legacyLayout.get();
             /* Rasterize intrinsic content independently of animated display size. */
@@ -181,9 +185,16 @@ public final class UISubtitleRenderer
     {
         float x = (width - measured.width()) / 2F;
         float y = (height - measured.height()) / 2F;
-        if (Colors.getA(subtitle.backgroundColor) > 0F)
+        float textX = x + (!subtitle.imageRight && measured.imageHeight() > 0F ? measured.imageWidth() + 6F : 0F);
+        float textY = y + (measured.height() - measured.textHeight()) / 2F;
+        float padding = subtitle.backgroundOffset;
+
+        if (Colors.getA(subtitle.backgroundColor) > 0F && measured.art() != null)
         {
-            float padding = subtitle.backgroundOffset;
+            batcher.quads(measured.art().getBackground(x, y, x + measured.width(), y + measured.height(), textX, textY, 0F, padding), subtitle.backgroundColor);
+        }
+        else if (Colors.getA(subtitle.backgroundColor) > 0F)
+        {
             batcher.box(x - padding, y - padding, x + measured.width() + padding, y + measured.height() + padding, subtitle.backgroundColor);
         }
         if (measured.image() != null && measured.imageHeight() > 0F)
@@ -193,8 +204,25 @@ public final class UISubtitleRenderer
             batcher.texturedBox(image, Colors.WHITE, imageX, y + (measured.height() - measured.imageHeight()) / 2F,
                 measured.imageWidth(), measured.imageHeight(), 0F, 0F, image.width, image.height, image.width, image.height);
         }
-        float textX = x + (!subtitle.imageRight && measured.imageHeight() > 0F ? measured.imageWidth() + 6F : 0F);
-        float textY = y + (measured.height() - measured.textHeight()) / 2F;
+
+        if (measured.art() != null)
+        {
+            for (TextLayer layer : TextLayer.of(subtitle.style))
+            {
+                batcher.textLayer(measured.art(), textX, textY, layer);
+            }
+        }
+
+        if (measured.art() != null && Colors.getA(subtitle.color) > 3F / 255F)
+        {
+            if (subtitle.textShadow)
+            {
+                batcher.text(measured.art(), textX + 1F, textY + 1F, subtitle.color, TEXT_SHADOW_BRIGHTNESS);
+            }
+
+            batcher.textFill(measured.art(), textX, textY, subtitle.color);
+        }
+
         for (String line : measured.lines())
         {
             /* Vanilla text rendering substitutes opaque alpha for values below four. */

@@ -8,6 +8,11 @@ uniform sampler2D u_sampler1;
 uniform int u_mode;
 uniform vec3 u_params;
 uniform float u_strength;
+/* The dirt of the lens, that shines with the same light */
+uniform sampler2D u_dirt;
+uniform vec2 u_dirtSize;
+uniform float u_dirtStrength;
+uniform vec3 u_dirtColor;
 
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 const float KNEE = 0.5;
@@ -125,7 +130,18 @@ void main()
     else
     {
         vec4 source = texture(u_sampler0, v_uv);
-        vec3 bloom = tentUpsample(u_sampler1, v_uv) * max(u_params.x, 0.0) * u_strength;
+        vec3 light = tentUpsample(u_sampler1, v_uv);
+        vec3 bloom = light * max(u_params.x, 0.0) * u_strength;
+
+        if (u_dirtStrength > 0.0)
+        {
+            /* Past its border the picture goes on mirrored, without a seam */
+            vec2 place = 1.0 - abs(mod((v_uv - 0.5) * u_dirtSize + 0.5, 2.0) - 1.0);
+            vec4 dirt = texture(u_dirt, place);
+
+            bloom += light * toLinear(dirt.rgb) * dirt.a * toLinear(u_dirtColor) * u_dirtStrength;
+        }
+
         vec3 result = toSRGB(max(toLinear(source.rgb) + bloom, vec3(0.0)));
 
         fragColor = vec4(clamp(result, 0.0, 1.0), source.a);

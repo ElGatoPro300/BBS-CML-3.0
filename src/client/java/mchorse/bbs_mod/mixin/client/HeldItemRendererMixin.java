@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.client.renderer.MorphFirstPerson;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.film.FirstPersonHandBobbing;
 import mchorse.bbs_mod.film.pov.PovHandPlayback;
@@ -54,6 +55,11 @@ public class HeldItemRendererMixin
                 this.bbs$povFrame = null;
             }
 
+            return;
+        }
+
+        if (playerState.avatarRenderState != null && MorphFirstPerson.render(player, matrices, playerState.avatarRenderState.lightCoords, tickDelta))
+        {
             return;
         }
 

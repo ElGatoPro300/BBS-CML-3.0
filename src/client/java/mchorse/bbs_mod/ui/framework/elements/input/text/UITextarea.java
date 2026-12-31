@@ -367,6 +367,19 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
         return this.selection.isThisLessTo(this.cursor) ? this.cursor : this.selection;
     }
 
+    /** Where a cursor is in the whole text. */
+    public int getIndex(Cursor cursor)
+    {
+        int index = 0;
+
+        for (int i = 0; i < Math.min(cursor.line, this.text.size()); i++)
+        {
+            index += this.text.get(i).text.length() + 1;
+        }
+
+        return index + (this.hasLine(cursor.line) ? cursor.getOffset(this.text.get(cursor.line).text) : 0);
+    }
+
     /* Moving cursor API */
 
     public void moveCursor(int x, int y)

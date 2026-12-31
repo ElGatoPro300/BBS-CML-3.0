@@ -15,6 +15,7 @@ import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
+import mchorse.bbs_mod.text.style.TextSpans;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -243,6 +244,48 @@ public class SubtitleClip extends HudOverlayClip
     public ValueBoolean getAnimateContent()
     {
         return this.animateContent;
+    }
+
+    /** What it says when it starts. */
+    public String getText()
+    {
+        return this.content.text.sample(0F, this.animateContent.get());
+    }
+
+    /** Changes what it says when it starts, with the looks of its letters still on them. */
+    public void setText(String text)
+    {
+        this.write(text, this.content.spans.get().edit(this.getText(), text));
+    }
+
+    /** Its title is what it says unless the user gave it another one. */
+    void write(String text, TextSpans spans)
+    {
+        String title = this.title.get();
+
+        if (title.isEmpty() || title.equals(titleOf(this.getText())))
+        {
+            this.title.set(titleOf(text));
+        }
+
+        if (this.animateContent.get() && !this.content.text.track.isEmpty())
+        {
+            this.content.text.track.findSegment(0F).a.setValue(text, true);
+        }
+        else
+        {
+            this.content.text.value.set(text);
+        }
+
+        if (!spans.equals(this.content.spans.get()))
+        {
+            this.content.spans.set(spans);
+        }
+    }
+
+    private static String titleOf(String text)
+    {
+        return text.replace('\n', ' ').replace("\\[", "[").strip();
     }
 
     public Subtitle getSubtitle()

@@ -31,6 +31,7 @@ import mchorse.bbs_mod.graphics.PipelineSnippets;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
+import mchorse.bbs_mod.modifiers.bevel.BevelGrounds;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryAbove;
@@ -431,7 +432,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                         }
                         else
                         {
-                            ModelOutlineRenderer.get().renderTarget(() -> this.renderIsolatedBodyParts(context, bakeWorldLighting));
+                            ModelOutlineRenderer.get().renderTarget(() -> BevelGrounds.without(() -> this.renderIsolatedBodyParts(context, bakeWorldLighting)));
                         }
                     }
                     finally

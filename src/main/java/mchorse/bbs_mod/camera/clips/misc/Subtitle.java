@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.camera.clips.misc;
 
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.text.style.TextStyle;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 public class Subtitle
@@ -13,6 +14,7 @@ public class Subtitle
     public float surfaceHeight = 100F;
     public String label = "";
     public String font = "";
+    public TextStyle style = new TextStyle();
     public int x;
     public int y;
     public float size;

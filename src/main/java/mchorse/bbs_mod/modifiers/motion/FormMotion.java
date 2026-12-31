@@ -7,6 +7,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeSet;
 import java.util.function.DoubleUnaryOperator;
 
 /**
@@ -40,11 +41,14 @@ public final class FormMotion implements MotionSource
         }
     }
 
+    private static final double SAME = 1.0E-4D;
+
     private final double now;
     private final double first;
     private final DoubleUnaryOperator actorHold;
     private final MotionPast<ActorPlace> actor;
     private final List<Link> links;
+    private final boolean ticks;
 
     /**
      * @param now       the moment that is drawn
@@ -52,14 +56,16 @@ public final class FormMotion implements MotionSource
      * @param actorHold the time the actor is shown at when a Step holds it, or {@code null}
      * @param actor     where the actor was drawn
      * @param links     from the form of the actor to the one that is asked for; at least one
+     * @param ticks     whether the whole ticks are looked at too: what a film moves stops and turns at once on them, and a step with that in the middle hides it in some frames and not in others
      */
-    public FormMotion(double now, double first, DoubleUnaryOperator actorHold, MotionPast<ActorPlace> actor, List<Link> links)
+    public FormMotion(double now, double first, DoubleUnaryOperator actorHold, MotionPast<ActorPlace> actor, List<Link> links, boolean ticks)
     {
         this.now = now;
         this.first = first;
         this.actorHold = actorHold;
         this.actor = actor;
         this.links = List.copyOf(links);
+        this.ticks = ticks;
     }
 
     /**
@@ -116,9 +122,8 @@ public final class FormMotion implements MotionSource
         List<MotionSample> samples = new ArrayList<>();
         int steps = MotionTrack.steps(span);
 
-        for (int step = 0; step <= steps; step++)
+        for (double fraction : this.fractions(span, steps))
         {
-            double fraction = steps == 0 ? 0D : (double) step / steps;
             MotionSample sample = this.sample((float) (span * fraction), fraction, actor, reaches, apart);
 
             /* The past ends there */
@@ -131,6 +136,30 @@ public final class FormMotion implements MotionSource
         }
 
         return samples.isEmpty() ? STILL.samples(window) : samples;
+    }
+
+    /** Where along the span it is looked at, from the present back. */
+    private Collection<Double> fractions(double span, int steps)
+    {
+        TreeSet<Double> fractions = new TreeSet<>(List.of(0D));
+
+        for (int step = 1; step <= steps; step++)
+        {
+            fractions.add((double) step / steps);
+        }
+
+        for (double tick : this.ticks && steps > 0 ? MotionTrack.ticks(this.now - span, this.now) : List.<Double>of())
+        {
+            double fraction = (this.now - tick) / span;
+
+            /* Two that are the same one but for the rounding have no time between them */
+            if (fraction - fractions.floor(fraction) > SAME && fractions.ceiling(fraction) - fraction > SAME)
+            {
+                fractions.add(fraction);
+            }
+        }
+
+        return fractions;
     }
 
     private MotionTrack track(DoubleUnaryOperator hold, double window)

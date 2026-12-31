@@ -2,8 +2,6 @@ package mchorse.bbs_mod.forms.renderers.label;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
-import mchorse.bbs_mod.client.render.MultiBufferSource;
-import mchorse.bbs_mod.client.renderer.TextHelper;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
 import mchorse.bbs_mod.effects.color.render.FlatQuadGlow;
@@ -26,10 +24,7 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.IrisTextProgram;
 
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.rendertype.RenderType;
-
-import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
@@ -67,6 +62,14 @@ public final class LabelGlowPass
         }
     }
 
+    /** Around a label with its thickness, in the space of the form. */
+    public static ColorBounds bounds(LabelForm form, int x, int y, int w, int h)
+    {
+        ColorBounds flat = TextColorPass.bounds(SCALE, x, y, w, h);
+
+        return new ColorBounds(flat.minX(), flat.minY(), flat.minZ() - form.thickness.get() * SCALE, flat.maxX(), flat.maxY(), flat.maxZ());
+    }
+
     public static void drawText(LabelForm form, PoseStack root, int x, int y, int w, int h, Color color, int light, TextDraw draw)
     {
         if (root == null)
@@ -76,7 +79,7 @@ public final class LabelGlowPass
             return;
         }
 
-        ColorBounds bounds = TextColorPass.bounds(SCALE, x, y, w, h);
+        ColorBounds bounds = bounds(form, x, y, w, h);
         ColorPassPlan colorPlan = ColorElementPlans.bodyOf(ColorModifierPlans.planOf(form));
         int base = VanillaFormColorPass.usesPack() ? darkened(color, colorPlan) : color.getARGBColor();
 
@@ -190,16 +193,6 @@ public final class LabelGlowPass
         GlProgram program = IrisTextProgram.get();
 
         return PackEmission.supports(program) ? program : null;
-    }
-
-    public static void drawVisible(Font renderer, String text, float x, float y, int argb, boolean shadow, Matrix4f matrix, MultiBufferSource provider, Font.DisplayMode type, int background, int light)
-    {
-        if ((argb >>> 24) < 4)
-        {
-            return;
-        }
-
-        TextHelper.drawInBatch(renderer, text, x, y, argb, shadow, matrix, provider, type, background, light);
     }
 
     public static int channel(float value)

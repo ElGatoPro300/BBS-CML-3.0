@@ -13,6 +13,7 @@ import mchorse.bbs_mod.collab.locks.UIModelBlockLockSection;
 import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
 import mchorse.bbs_mod.collab.permissions.ReadOnlyOverlay;
+import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -648,6 +649,17 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         {
             this.modelBlocks.setCurrentScroll(modelBlock);
         }
+    }
+
+    /** Picks the block and gives it these properties, as one step of the history */
+    public void edit(ModelBlockEntity modelBlock, MapType data)
+    {
+        this.fill(modelBlock, true);
+        this.undoHandler.capture(() ->
+        {
+            modelBlock.getProperties().fromData(data);
+            this.fillData();
+        });
     }
 
     void selectModelBlockWithoutUndoReset(ModelBlockEntity entity)

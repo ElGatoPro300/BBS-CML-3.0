@@ -47,7 +47,7 @@ public record LimbTriangles(float[] positions, float[] normals, float[] uvs, Lis
                 {
                     for (int corner : new int[] {0, 1, 2, 0, 2, 3})
                     {
-                        this.corner(quad.vertices.get(corner), quad.normal);
+                        this.corner(quad.vertices.get(corner), quad.normalOf(quad.vertices.get(corner)));
                     }
                 }
             }

@@ -68,6 +68,12 @@ public final class OutlineTextQuads
         }
     }
 
+    /** @return the GL id of the texture the layer binds when it starts to draw, or 0 */
+    public static int textureOf(RenderType layer)
+    {
+        return ShaderDrawScope.getLayerTextureId(layer);
+    }
+
     /** Records the vertices drawn into each layer; every four make a quad. */
     private static final class Recorder implements MultiBufferSource
     {
@@ -112,12 +118,6 @@ public final class OutlineTextQuads
             }
 
             return quads;
-        }
-
-        /** @return the GL id of the texture the layer binds when it starts to draw, or 0 */
-        private static int textureOf(RenderType layer)
-        {
-            return ShaderDrawScope.getLayerTextureId(layer);
         }
     }
 
@@ -201,7 +201,7 @@ public final class OutlineTextQuads
     }
 
     /** The alpha of the atlas textures of the game, read from the GPU once each for one grid (the atlas takes new glyphs as they are used, so nothing is kept). */
-    private static final class Atlases implements OutlineTextGrid.Texels, AutoCloseable
+    public static final class Atlases implements OutlineTextGrid.Texels, AutoCloseable
     {
         private record Alpha(int width, int height, byte[] values)
         {}
@@ -259,9 +259,15 @@ public final class OutlineTextQuads
         @Override
         public boolean opaque(int texture, int x, int y)
         {
+            return this.alpha(texture, x, y) >= ALPHA_THRESHOLD;
+        }
+
+        /** @return from 0 to 255, and 0 outside of the texture */
+        public int alpha(int texture, int x, int y)
+        {
             Alpha alpha = this.of(texture);
 
-            return x >= 0 && y >= 0 && x < alpha.width() && y < alpha.height() && (alpha.values()[y * alpha.width() + x] & 255) >= ALPHA_THRESHOLD;
+            return x >= 0 && y >= 0 && x < alpha.width() && y < alpha.height() ? alpha.values()[y * alpha.width() + x] & 255 : 0;
         }
 
         @Override

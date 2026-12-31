@@ -35,9 +35,18 @@ final class GroupSheets
     {}
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    static List<UIKeyframeSheet> build(Replay group)
+    static List<UIKeyframeSheet> build(Replay group, UIReplaysEditor.ReplayCategory category)
     {
+        boolean all = category == UIReplaysEditor.ReplayCategory.ALL;
+        boolean model = category == UIReplaysEditor.ReplayCategory.MODEL;
+        boolean pose = category == UIReplaysEditor.ReplayCategory.POSE;
         List<UIKeyframeSheet> sheets = new ArrayList<>();
+
+        if (!all && !model && !pose)
+        {
+            return sheets;
+        }
+
         List<Form> forms = membersForms(group);
 
         if (forms.isEmpty())
@@ -58,6 +67,13 @@ final class GroupSheets
 
         for (GroupTrackSet.Property property : GroupTrackSet.common(sets))
         {
+            boolean isPose = ReplayChannelSheetBuilder.isPoseTrack(property.path());
+
+            if (!(all || (model && !isPose) || (pose && isPose)))
+            {
+                continue;
+            }
+
             KeyframeChannel channel = group.properties.getOrCreate(template, property.path());
             BaseValueBasic formProperty = FormUtils.getProperty(template, property.path());
 
@@ -68,7 +84,10 @@ final class GroupSheets
             }
         }
 
-        sheets.addAll(shadowSheets(group));
+        if (all || model)
+        {
+            sheets.addAll(shadowSheets(group));
+        }
 
         return sheets;
     }

@@ -44,7 +44,17 @@ final class DriverApplier
                 if (control != null && control != bone)
                 {
                     changes = changes == null ? new ArrayList<>() : changes;
-                    changes.add(new Change(bone, driver.to(), driver.getValue(read(control, driver.from()))));
+
+                    float given = driver.getValue(read(control, driver.from()));
+
+                    if (driver.shared())
+                    {
+                        float before = getSum(changes, bone, driver.to());
+
+                        given = driver.limit(before + given) - before;
+                    }
+
+                    changes.add(new Change(bone, driver.to(), given));
                 }
             }
         }
@@ -56,6 +66,18 @@ final class DriverApplier
                 add(change.bone(), change.channel(), change.value());
             }
         }
+    }
+
+    private static float getSum(List<Change> changes, RigBone bone, DriverChannel channel)
+    {
+        float sum = 0F;
+
+        for (Change change : changes)
+        {
+            sum += change.bone() == bone && change.channel() == channel ? change.value() : 0F;
+        }
+
+        return sum;
     }
 
     private static float read(RigBone bone, DriverChannel channel)

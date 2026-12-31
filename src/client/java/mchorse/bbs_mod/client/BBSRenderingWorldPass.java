@@ -75,17 +75,27 @@ final class BBSRenderingWorldPass
     private BBSRenderingWorldPass()
     {}
 
-    static void onWorldRenderBegin(BBSRenderingFramebuffer fb)
+    /** Puts the films and the editor in the frame that is going to be drawn. */
+    static void startFilmFrame()
     {
-        Minecraft mc = Minecraft.getInstance();
+        float transition = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
 
-        BBSModClient.getFilms().startRenderFrame(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        BBSModClient.getFilms().startRenderFrame(transition);
 
         UIBaseMenu menu = UIScreen.getCurrentMenu();
 
         if (menu != null)
         {
-            menu.startRenderFrame(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+            menu.startRenderFrame(transition);
+        }
+    }
+
+    static void onWorldRenderBegin(BBSRenderingFramebuffer fb)
+    {
+        /* The six views of a 360° video are drawn before, and the film has been put in this frame for them */
+        if (!BBSModClient.getVideoRecorder().getPanorama().takeFilmFrame())
+        {
+            startFilmFrame();
         }
 
         BBSModClient.getSoftTransparency().getScheduler().onWorldRenderBegin();
@@ -375,6 +385,8 @@ final class BBSRenderingWorldPass
         }
 
         InverseView.set(new Matrix3f().rotation(Minecraft.getInstance().gameRenderer.mainCamera().rotation()));
+        /* The shadow pass of a shader pack looks from elsewhere */
+        InverseView.setView(BBSRendering.getModelViewMatrix());
 
         if (SecondarySceneRenderer.get().isRendering())
         {

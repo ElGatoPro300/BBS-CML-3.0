@@ -132,6 +132,18 @@ public final class MotionBake
         this.places.evaluate(time, withBones(own, rest, bones));
     }
 
+    /** What was worked out for a moment since the last frame goes with what was drawn. */
+    void join(double time, boolean bones)
+    {
+        if (bones)
+        {
+            this.places.join(time);
+        }
+
+        this.actor.join(time);
+        this.keepEvaluated(time - this.window, Double.POSITIVE_INFINITY);
+    }
+
     void clear()
     {
         this.clearDrawn();

@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.ui.film.effects;
 
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
-import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.texture.Texture;
 
 import net.minecraft.client.Minecraft;
@@ -20,9 +19,9 @@ import java.util.function.Supplier;
 
 /**
  * Dedicated post-processing pass for depth-aware cinematic optical effects:
- * Depth of Field (DoF) and Underwater refraction/caustics/fog.
+ * Underwater refraction/caustics/fog.
  */
-public class CinematicDepthShader
+final class CinematicDepthShader
 {
     private boolean initialized;
     private boolean failed;
@@ -36,16 +35,18 @@ public class CinematicDepthShader
     private int uAspect;
     private int uTime;
     private int uHasDepth;
-    private int uDepthFar;
-    private int uDofStrength;
-    private int uDofFocusDistance;
-    private int uDofFocusRange;
-    private int uDofAutofocus;
     private int uUnderwaterStrength;
     private int uUnderwaterDistortion;
     private int uUnderwaterCaustics;
     private int uUnderwaterFog;
     private int uUnderwaterColor;
+    private int uProjection;
+    private final SceneProjection scene;
+
+    CinematicDepthShader(SceneProjection scene)
+    {
+        this.scene = scene;
+    }
 
     private void init()
     {
@@ -70,11 +71,7 @@ public class CinematicDepthShader
         this.uAspect = GL20.glGetUniformLocation(this.program, "u_aspect");
         this.uTime = GL20.glGetUniformLocation(this.program, "u_time");
         this.uHasDepth = GL20.glGetUniformLocation(this.program, "u_hasDepth");
-        this.uDepthFar = GL20.glGetUniformLocation(this.program, "u_depthFar");
-        this.uDofStrength = GL20.glGetUniformLocation(this.program, "u_dofStrength");
-        this.uDofFocusDistance = GL20.glGetUniformLocation(this.program, "u_dofFocusDistance");
-        this.uDofFocusRange = GL20.glGetUniformLocation(this.program, "u_dofFocusRange");
-        this.uDofAutofocus = GL20.glGetUniformLocation(this.program, "u_dofAutofocus");
+        this.uProjection = GL20.glGetUniformLocation(this.program, "u_projection");
         this.uUnderwaterStrength = GL20.glGetUniformLocation(this.program, "u_underwaterStrength");
         this.uUnderwaterDistortion = GL20.glGetUniformLocation(this.program, "u_underwaterDistortion");
         this.uUnderwaterCaustics = GL20.glGetUniformLocation(this.program, "u_underwaterCaustics");
@@ -95,10 +92,9 @@ public class CinematicDepthShader
             return false;
         }
 
-        float dofStrength = values.getOrDefault(EffectsClip.DOF_STRENGTH, 0D).floatValue();
         float underwaterStrength = values.getOrDefault(EffectsClip.UNDERWATER_STRENGTH, 0D).floatValue();
 
-        if (dofStrength <= 0.0001F && underwaterStrength <= 0.0001F)
+        if (underwaterStrength <= 0.0001F)
         {
             return false;
         }
@@ -128,16 +124,14 @@ public class CinematicDepthShader
         GL20.glUniform1i(this.uDepthSampler, 1);
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
 
-        GL20.glUniform2f(this.uTexelSize, 1F / fbW, 1F / fbH);
+        float scale = PictureScale.get(values, "underwater", fbH);
+
+        GL20.glUniform2f(this.uTexelSize, scale / fbW, scale / fbH);
         GL20.glUniform1f(this.uAspect, (float) fbW / (float) fbH);
         GL20.glUniform1f(this.uTime, values.getOrDefault("effects.time", 0D).floatValue());
         GL20.glUniform1f(this.uHasDepth, sceneDepthTexId > 0 ? 1F : 0F);
-        GL20.glUniform1f(this.uDepthFar, (float) DepthConvention.FARTHEST);
+        this.scene.uploadDepth(this.uProjection);
 
-        GL20.glUniform1f(this.uDofStrength, dofStrength);
-        GL20.glUniform1f(this.uDofFocusDistance, values.getOrDefault(EffectsClip.DOF_FOCUS_DISTANCE, 0.15D).floatValue());
-        GL20.glUniform1f(this.uDofFocusRange, values.getOrDefault(EffectsClip.DOF_FOCUS_RANGE, 0.08D).floatValue());
-        GL20.glUniform1f(this.uDofAutofocus, values.getOrDefault(EffectsClip.DOF_AUTOFOCUS, 0D).floatValue());
 
         GL20.glUniform1f(this.uUnderwaterStrength, underwaterStrength);
         GL20.glUniform1f(this.uUnderwaterDistortion, values.getOrDefault(EffectsClip.UNDERWATER_DISTORTION, 0.5D).floatValue());

@@ -43,7 +43,7 @@ final class TextureLayerFallbacks
     private static Link ofModel(ModelForm form, ValueLink target)
     {
         /* Not through the renderer: that makes the material values of the form, which may be being read right now */
-        ModelInstance model = BBSModClient.getModels().getModel(form.model.get());
+        ModelInstance model = BBSModClient.getModels().getModel(form);
 
         if (model == null)
         {

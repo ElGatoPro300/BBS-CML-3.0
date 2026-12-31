@@ -163,7 +163,7 @@ public final class ShaderDrawScope implements AutoCloseable
             ? gl.glId() : 0;
     }
 
-    private static PreparedRenderType.Texture getLayerTexture(RenderType layer)
+    static PreparedRenderType.Texture getLayerTexture(RenderType layer)
     {
         if (layer == null)
         {

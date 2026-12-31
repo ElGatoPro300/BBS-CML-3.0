@@ -287,6 +287,11 @@ public class UIClips extends UIElement
 
     /* Getters and setters */
 
+    public IUIClipsDelegate getDelegate()
+    {
+        return this.delegate;
+    }
+
     public Clips getClips()
     {
         return this.clips;
