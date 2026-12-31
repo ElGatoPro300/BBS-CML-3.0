@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.mob;
 
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.modifiers.bevel.BevelPlan;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
@@ -42,7 +43,9 @@ public record MobDrawSpec(
     int piece,
     Predicate<String> limbs,
     MobMotion motion,
-    MobShape shape
+    MobShape shape,
+    /* How much its edges are rounded, or null */
+    BevelPlan bevel
 )
 {
     public MobDrawSpec withPiece(MobCapture capture, int piece, ColorPassPlan colors)
@@ -50,7 +53,7 @@ public record MobDrawSpec(
         return new MobDrawSpec(
             this.stack, this.light, this.overlay, this.target, this.picking, this.baked, this.delta, this.tint,
             this.depthWrite, this.ui, this.values, this.pose, this.poseOverlay, this.texture, this.only, this.dragon,
-            this.glint, colors, this.bounds, capture, piece, this.limbs, this.motion, this.shape
+            this.glint, colors, this.bounds, capture, piece, this.limbs, this.motion, this.shape, this.bevel
         );
     }
 }

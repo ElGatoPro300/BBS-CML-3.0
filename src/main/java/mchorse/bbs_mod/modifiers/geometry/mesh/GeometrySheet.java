@@ -39,6 +39,8 @@ public final class GeometrySheet
     private final float stretchY;
     /** What who draws it has to leave out, or {@code null}. */
     private SheetPicture picture;
+    /** Whether each cell is cut in two triangles the other way: from its second corner. */
+    private boolean crossed;
 
     /** Takes what a quad of the plane is now, one quad at a time. */
     @FunctionalInterface
@@ -144,6 +146,19 @@ public final class GeometrySheet
         return this.points.length == 0;
     }
 
+    /** @return the same with its cells cut in triangles the other way, as what is under it is: two surfaces that are not cut alike go through each other */
+    public GeometrySheet crossed()
+    {
+        return new GeometrySheet(this.xs, this.ys, this.points, this.normals, this.stretchX, this.stretchY).cutAs(!this.crossed);
+    }
+
+    private GeometrySheet cutAs(boolean crossed)
+    {
+        this.crossed = crossed;
+
+        return this;
+    }
+
     /** How many times wider it is than it was, on average, straight across its columns. */
     public float stretchX()
     {
@@ -185,7 +200,7 @@ public final class GeometrySheet
         GeometrySheet rest = this.finer(shape);
         float[] moved = GeometryDriver.move(shape.body().bone(), rest.points, shape);
 
-        return new GeometrySheet(rest.xs, rest.ys, moved, rest.turned(moved), rest.stretched(moved, true), rest.stretched(moved, false));
+        return new GeometrySheet(rest.xs, rest.ys, moved, rest.turned(moved), rest.stretched(moved, true), rest.stretched(moved, false)).cutAs(this.crossed);
     }
 
     /** @return the same with the points a deform needs to bend it well */
@@ -538,7 +553,7 @@ public final class GeometrySheet
             away[i] += this.normals[i] * distance;
         }
 
-        return new GeometrySheet(this.xs, this.ys, away, this.normals, this.stretchX, this.stretchY).with(this.picture);
+        return new GeometrySheet(this.xs, this.ys, away, this.normals, this.stretchX, this.stretchY).with(this.picture).cutAs(this.crossed);
     }
 
     private GeometrySheet with(SheetPicture picture)
@@ -551,7 +566,7 @@ public final class GeometrySheet
     /** @return the same with something that has to be left out by who draws it */
     public GeometrySheet holed(SheetPicture picture)
     {
-        return new GeometrySheet(this.xs, this.ys, this.points, this.normals, this.stretchX, this.stretchY).with(picture);
+        return new GeometrySheet(this.xs, this.ys, this.points, this.normals, this.stretchX, this.stretchY).with(picture).cutAs(this.crossed);
     }
 
     /** What who draws it has to leave out, or {@code null}. */
@@ -621,12 +636,14 @@ public final class GeometrySheet
                 int column = cell(this.xs, part(corners, 0, s, t) - insideX);
                 int row = cell(this.ys, part(corners, 1, s, t) - insideY);
 
-                for (int k = 0; k < 4; k++)
+                for (int corner = 0; corner < 4; corner++)
                 {
+                    int k = this.crossed ? (corner + 1) % 4 : corner;
+
                     s = along[k == 1 || k == 2 ? j + 1 : j];
                     t = down[k >= 2 ? i + 1 : i];
 
-                    this.place(column, row, part(corners, 0, s, t), part(corners, 1, s, t), part(corners, 2, s, t), normalX, normalY, normalZ, quad, k * CORNER);
+                    this.place(column, row, part(corners, 0, s, t), part(corners, 1, s, t), part(corners, 2, s, t), normalX, normalY, normalZ, quad, corner * CORNER);
                 }
 
                 sink.quad(quad);

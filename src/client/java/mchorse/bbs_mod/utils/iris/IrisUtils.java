@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureManager;
 import mchorse.bbs_mod.modifiers.pbr.PbrValues;
+import mchorse.bbs_mod.rendering.panorama.PackLensPatches;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.DataPath;
@@ -514,6 +515,8 @@ public class IrisUtils
 
     public static void addUniforms(List<CachedUniform> list, Map<String, ShaderCurves.ShaderVariable> variableMap)
     {
+        list.add(new FloatCachedUniform(PackLensPatches.UNIFORM, UniformUpdateFrequency.PER_FRAME, () -> BBSModClient.getVideoRecorder().getPanorama().isRendering() ? 0F : 1F));
+
         for (ShaderCurves.ShaderVariable value : variableMap.values())
         {
             if (value.integer)

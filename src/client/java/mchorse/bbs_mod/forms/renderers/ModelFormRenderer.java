@@ -39,6 +39,8 @@ import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.bevel.BevelGrounds;
+import mchorse.bbs_mod.modifiers.bevel.FormBevels;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
@@ -191,7 +193,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
     public static ModelInstance getModel(ModelForm form)
     {
-        ModelInstance instance = BBSModClient.getModels().getModel(form.model.get());
+        ModelInstance instance = BBSModClient.getModels().getModel(form);
         if (instance != null)
         {
             for (String name : instance.getMaterialNames()) form.materials.ensure(name);
@@ -411,6 +413,15 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     public void ensureAnimator(float transition)
     {
         ModelInstance model = this.getModel();
+
+        /* Only its edges are others: the animations go on */
+        if (this.lastModel != model && BBSModClient.getModels().areAlike(this.lastModel, model))
+        {
+            this.lastModel = model;
+            /* The animator still has the other one */
+            this.lastConfigs = null;
+        }
+
         boolean copy = this.isCopyFrame(this.form.modifierPlayback);
 
         if (!copy)
@@ -610,14 +621,32 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
             Matrix4f undeformed = context.deform(geometry.bodyParts(part.bone.get(), this.isOver(part, context)));
 
+            BevelGrounds grounds = this.groundsOf(part, context.stack.peek().getPositionMatrix());
+
             MatrixStackUtils.multiply(context.stack, this.holdOf(part));
-            this.renderBodyPart(part, context);
+            grounds.during(() -> this.renderBodyPart(part, context));
             context.undeform(undeformed);
             context.stack.pop();
         });
 
         this.bones.clear();
         context.stack.pop();
+    }
+
+    /** @param root where the root of the model is drawn */
+    private BevelGrounds groundsOf(BodyPart part, Matrix4f root)
+    {
+        ModelInstance model = this.getModel();
+        String bone = part.bone.get();
+
+        if (model == null || !(model.model instanceof Model cubes))
+        {
+            return BevelGrounds.NONE;
+        }
+
+        return BevelGrounds.of(
+            cubes, bone, (id) -> this.bones.get(id).attachment(), root, () -> FormBevels.carries(this.form, bone, cubes.getAllGroupKeys(), cubes::getParentGroupKey)
+        );
     }
 
     /** From what hangs from the bone of a body part to the root of the model; one with no bone stands as the form does, which the model is turned from. */
@@ -852,8 +881,10 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             context.stack.push();
             try
             {
+                BevelGrounds grounds = this.groundsOf(part, context.stack.peek().getPositionMatrix());
+
                 MatrixStackUtils.multiply(context.stack, matrix);
-                this.renderBodyPart(part, context);
+                grounds.during(() -> this.renderBodyPart(part, context));
             }
             finally
             {

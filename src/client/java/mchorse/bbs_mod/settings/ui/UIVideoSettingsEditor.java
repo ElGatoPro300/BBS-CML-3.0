@@ -27,6 +27,7 @@ public class UIVideoSettingsEditor extends UIElement
     private UIIcon flip;
     private UITrackpad width;
     private UITrackpad height;
+    private UIToggle panorama;
     private UITrackpad frameRate;
     private UITrackpad motionBlur;
     private UITrackpad heldFrames;
@@ -75,6 +76,12 @@ public class UIVideoSettingsEditor extends UIElement
         this.height = new UITrackpad((v) -> this.value.height.set(v.intValue()));
         this.height.limit(2, 8096, true);
         this.height.tooltip(UIKeys.VIDEO_SETTINGS_HEIGHT);
+        this.panorama = new UIToggle(UIKeys.VIDEO_SETTINGS_PANORAMA, (b) ->
+        {
+            this.value.panorama.set(b.getValue());
+            this.fill();
+        });
+        this.panorama.tooltip(UIKeys.VIDEO_SETTINGS_PANORAMA_TOOLTIP);
         this.frameRate = new UITrackpad((v) -> this.value.frameRate.set(v.intValue()));
         this.frameRate.limit(10, 1000, true);
         this.motionBlur = new UITrackpad((v) -> this.value.motionBlur.set(v.intValue()));
@@ -120,6 +127,7 @@ public class UIVideoSettingsEditor extends UIElement
             this.playSoundAfterExport,
             UI.labelRow(UI.label(UIKeys.VIDEO_SETTINGS_RESOLUTION), 20, presets).marginTop(6),
             UI.row(this.width, this.flip, this.height),
+            this.panorama,
             UI.label(UIKeys.VIDEO_SETTINGS_FRAME_RATE).marginTop(6),
             this.frameRate,
             UI.label(UIKeys.VIDEO_SETTINGS_MOTION_BLUR).marginTop(6),
@@ -165,6 +173,10 @@ public class UIVideoSettingsEditor extends UIElement
         this.gameAudio.setValue(this.value.gameAudio.get());
         this.width.setValue(this.value.width.get());
         this.height.setValue(this.value.height.get());
+        /* A 360° video is always half as high as it is wide */
+        this.height.setEnabled(!this.value.panorama.get());
+        this.flip.setEnabled(!this.value.panorama.get());
+        this.panorama.setValue(this.value.panorama.get());
         this.frameRate.setValue(this.value.frameRate.get());
         this.motionBlur.setValue(this.value.motionBlur.get());
         this.heldFrames.setValue(this.value.heldFrames.get());

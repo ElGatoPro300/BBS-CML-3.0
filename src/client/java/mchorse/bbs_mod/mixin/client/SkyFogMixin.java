@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.clips.misc.SkyCurves;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -15,6 +16,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+
+import org.joml.Vector3f;
+
 import com.mojang.blaze3d.systems.RenderSystem;
 
 /** The fog that a film gives to the air. It goes before {@link PovFogMixin}, whose effects are over any fog. */
@@ -27,6 +33,13 @@ public class SkyFogMixin
     @Shadow private static float red;
     @Shadow private static float green;
     @Shadow private static float blue;
+
+    /** At sunset the fog takes the color of the sun as much as the camera looks at it, and each side of a 360° picture looks elsewhere: there would be a line between them. */
+    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/Camera;getHorizontalPlane()Lorg/joml/Vector3f;"))
+    private static Vector3f bbs$samePanoramaFog(Camera camera, Operation<Vector3f> original)
+    {
+        return BBSModClient.getVideoRecorder().getPanorama().isRendering() ? new Vector3f() : original.call(camera);
+    }
 
     @Inject(method = "render", at = @At("TAIL"))
     private static void bbs$colorFog(Camera camera, float delta, ClientWorld world, int distance, float darkness, CallbackInfo info)

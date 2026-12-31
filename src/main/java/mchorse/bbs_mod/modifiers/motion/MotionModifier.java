@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.function.Function;
 
 /** What the modifiers that follow the motion of a form share: how they look at it, and the way by hand. */
-public abstract class MotionModifier extends Modifier
+public abstract class MotionModifier extends Modifier implements FollowsMotion
 {
     public static final float MAX_WINDOW = 40F;
 

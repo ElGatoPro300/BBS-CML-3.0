@@ -44,6 +44,7 @@ const CHECKS: &[(&str, CheckKind)] = &[
     ("deferred_writer", CheckKind::Fixture("DeferredWriterCheck")),
     ("film_project", CheckKind::Fixture("FilmProjectCheck")),
     ("film_sync_path", CheckKind::Remap("tools/checks/FilmSyncPathCheck.java")),
+    ("focus_migration", CheckKind::Remap("tools/checks/FocusMigrationCheck.java")),
     ("formula", CheckKind::Remap("tools/checks/FormulaCheck.java")),
     ("fs_conversion", CheckKind::Fixture("FsConversionCheck")),
     ("glint", CheckKind::Remap("tools/checks/GlintCheck.java")),

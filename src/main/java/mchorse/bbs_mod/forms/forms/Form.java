@@ -21,6 +21,7 @@ import mchorse.bbs_mod.forms.values.ValueAnchor;
 import mchorse.bbs_mod.modifiers.ColorMigration;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.OutlineMigration;
+import mchorse.bbs_mod.modifiers.bevel.BevelMigration;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
@@ -190,6 +191,12 @@ public abstract class Form extends ValueGroup
     {
         return ModifierFolders.persists(value) && (value != this.pathProgress || this.pathProgress.getOriginalValue() != 0F)
             && !(value instanceof ValueActorLink link && link.getOriginalValue().actor == ActorLink.NO_ACTOR) && super.canPersist(value);
+    }
+
+    /** Whether a property does something with how the others are now, so its track is worth a place. */
+    public boolean isUsed(BaseValue value)
+    {
+        return true;
     }
 
     /** What holds this form somewhere else, with the values of the frame. */
@@ -524,6 +531,7 @@ public abstract class Form extends ValueGroup
             /* Old properties that became modifiers */
             OutlineMigration.migrateForm(this, map);
             ColorMigration.migrateForm(this, map);
+            BevelMigration.migrateForm(this, map);
         }
     }
 

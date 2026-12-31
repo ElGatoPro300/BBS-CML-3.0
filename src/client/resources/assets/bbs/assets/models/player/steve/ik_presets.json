@@ -40,6 +40,15 @@
                 "target": "controller_body",
                 "classic": true,
                 "color": 16767053
+            },
+            "head": {
+                "target": "controller_head",
+                "enabled": false,
+                "mode": "look",
+                "look": {
+                    "slide": false,
+                    "angle": 80.0
+                }
             }
         },
         "controllers": {
@@ -84,6 +93,15 @@
                 "enabled": true,
                 "target": "controller_body",
                 "color": 16767053
+            },
+            "head": {
+                "target": "controller_head",
+                "enabled": false,
+                "mode": "look",
+                "look": {
+                    "slide": false,
+                    "angle": 80.0
+                }
             }
         },
         "controllers": {
@@ -130,6 +148,15 @@
                 "enabled": true,
                 "target": "controller_body",
                 "color": 16767053
+            },
+            "head": {
+                "target": "controller_head",
+                "enabled": false,
+                "mode": "look",
+                "look": {
+                    "slide": false,
+                    "angle": 80.0
+                }
             }
         },
         "controllers": {

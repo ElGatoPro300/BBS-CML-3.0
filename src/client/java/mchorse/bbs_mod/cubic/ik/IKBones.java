@@ -14,10 +14,8 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /**
  * The bones an IK chain needs besides the limb: its end, what it reaches for and where its joint points to. They have the names
@@ -29,9 +27,6 @@ public final class IKBones
     public static final String KEY = "ik_bones";
 
     private static final float PIXELS = 16F;
-    private static final Pattern CAMEL = Pattern.compile("(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])");
-    /** A name that has an arm or a leg as a word of its own, also with its side in front ("leftarm"). */
-    private static final Pattern LIMB = Pattern.compile("(^|[^a-z])(left|right|l|r)?(arm|leg|brazo|pierna)([^a-z]|$)");
 
     private IKBones()
     {}
@@ -62,18 +57,13 @@ public final class IKBones
     {
         for (ModelGroup parent = group.parent; parent != null; parent = parent.parent)
         {
-            if (hasLimbName(parent))
+            if (ControlNames.isArmOrLeg(parent.id))
             {
                 return false;
             }
         }
 
-        return hasLimbName(group);
-    }
-
-    private static boolean hasLimbName(ModelGroup group)
-    {
-        return LIMB.matcher(CAMEL.matcher(group.id).replaceAll(" ").toLowerCase(Locale.ROOT)).find();
+        return ControlNames.isArmOrLeg(group.id);
     }
 
     /**

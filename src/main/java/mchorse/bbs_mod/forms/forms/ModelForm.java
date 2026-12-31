@@ -42,7 +42,7 @@ public class ModelForm extends Form implements IPosedForm
     public final ValueMaterials materials = new ValueMaterials("materials");
     public final ValueFloat pbrNormalIntensity = new ValueFloat("pbr_normal_intensity", 1F, 0F, 4F);
     public final ValueFloat pbrSpecularIntensity = new ValueFloat("pbr_specular_intensity", 1F, 0F, 4F);
-    public final ValueString model = new ValueString("model", "");
+    public final ValueString model;
     public final ValuePose pose = new ValuePose("pose", new Pose());
     public final ValuePose poseOverlay = new ValuePose("pose_overlay", new Pose());
     public final ValueActionsConfig actions = new ValueActionsConfig("actions", new ActionsConfig());
@@ -71,7 +71,14 @@ public class ModelForm extends Form implements IPosedForm
 
     public ModelForm()
     {
+        this(new ValueString("model", ""));
+    }
+
+    protected ModelForm(ValueString model)
+    {
         super();
+
+        this.model = model;
 
         this.add(this.texture);
         this.add(this.materials);
@@ -138,6 +145,12 @@ public class ModelForm extends Form implements IPosedForm
     public boolean hasBoneTracks()
     {
         return this.boneTracks.get();
+    }
+
+    /** Whether its model is in a folder of the assets, that can be opened, locked or shared. */
+    public boolean hasModelFiles()
+    {
+        return true;
     }
 
     @Override

@@ -20,7 +20,7 @@ public final class FormFavorites
     /** The key of a form that can be a favorite, or null for the ones that cannot. */
     public static String keyOf(Form form)
     {
-        if (!(form instanceof ModelForm model))
+        if (!(form instanceof ModelForm model) || !model.hasModelFiles())
         {
             return null;
         }

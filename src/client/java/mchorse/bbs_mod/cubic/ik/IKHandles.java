@@ -7,7 +7,7 @@ import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.forms.utils.FormBone;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 
-/** Which bones are there to be moved: what a chain goes after, the controllers and the points of a path. */
+/** Which bones are there to be moved: what a chain goes after, the controllers, the hips and the points of a path. */
 public final class IKHandles
 {
     private IKHandles()
@@ -44,6 +44,6 @@ public final class IKHandles
             }
         }
 
-        return compiled.controls().contains(bone);
+        return compiled.controls().contains(bone) || bone.equals(RigControls.findHips(model.model, compiled.chains()));
     }
 }

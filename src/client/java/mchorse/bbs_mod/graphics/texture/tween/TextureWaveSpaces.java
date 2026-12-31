@@ -280,7 +280,7 @@ final class TextureWaveSpaces
 
         if (top instanceof ModelForm model)
         {
-            ModelInstance instance = BBSModClient.getModels().getModel(model.model.get());
+            ModelInstance instance = BBSModClient.getModels().getModel(model);
 
             if (instance != null)
             {
@@ -391,7 +391,7 @@ final class TextureWaveSpaces
             return;
         }
 
-        ModelInstance model = form instanceof ModelForm modelForm ? BBSModClient.getModels().getModel(modelForm.model.get()) : null;
+        ModelInstance model = form instanceof ModelForm modelForm ? BBSModClient.getModels().getModel(modelForm) : null;
         Map<String, Matrix4f> bones = model == null ? Map.of() : ModelBindingGeometry.restBones(model);
 
         for (BodyPart part : form.parts.getAllTyped())
@@ -417,7 +417,7 @@ final class TextureWaveSpaces
 
             if (child instanceof ModelForm childModel)
             {
-                ModelInstance instance = BBSModClient.getModels().getModel(childModel.model.get());
+                ModelInstance instance = BBSModClient.getModels().getModel(childModel);
 
                 if (instance != null)
                 {
@@ -499,7 +499,7 @@ final class TextureWaveSpaces
 
     private static ModelBindingGeometry.ExtractedGeometry geometryOf(ModelForm form)
     {
-        ModelInstance instance = BBSModClient.getModels().getModel(form.model.get());
+        ModelInstance instance = BBSModClient.getModels().getModel(form);
 
         return instance == null ? null : ModelBindingGeometry.extract(instance);
     }
