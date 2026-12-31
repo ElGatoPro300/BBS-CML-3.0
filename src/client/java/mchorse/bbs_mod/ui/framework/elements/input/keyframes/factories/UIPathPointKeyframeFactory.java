@@ -64,7 +64,7 @@ public class UIPathPointKeyframeFactory extends UITransformKeyframeFactory imple
         UIFilmPanel panel = this.getParent(UIFilmPanel.class);
         PathForm form = this.getForm();
         PathTimeline timeline = PathTimeline.of(this.editor, form);
-        String[] last = {this.getPoint()};
+        String[] last = {this.point.getId()};
 
         if (panel != null && timeline != null)
         {
@@ -94,33 +94,21 @@ public class UIPathPointKeyframeFactory extends UITransformKeyframeFactory imple
     }
 
     @Override
-    public String getPoint()
-    {
-        return this.point.getId();
-    }
-
-    @Override
-    public void pickPoint(String id)
-    {
-        this.edit((timeline) -> timeline.pick(id));
-    }
-
-    @Override
     public void addPoint()
     {
-        this.edit((timeline) -> timeline.add(this.getPoint()));
+        this.edit((timeline) -> timeline.add(this.point.getId()));
     }
 
     @Override
     public void removePoint()
     {
-        this.edit((timeline) -> timeline.remove(this.getPoint()));
+        this.edit((timeline) -> timeline.remove(this.point.getId()));
     }
 
     @Override
     public void reversePoints()
     {
-        this.edit((timeline) -> timeline.reverse(this.getPoint()));
+        this.edit((timeline) -> timeline.reverse(this.point.getId()));
     }
 
     private static class PointTransforms extends UIPoseTransforms

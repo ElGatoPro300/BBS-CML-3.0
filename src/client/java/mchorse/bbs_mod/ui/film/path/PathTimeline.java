@@ -117,7 +117,7 @@ public final class PathTimeline
     }
 
     /** Goes to the track of a point, as a click on it in the view does. */
-    public void pick(String point)
+    private void pick(String point)
     {
         PathForm form = this.getForm();
 

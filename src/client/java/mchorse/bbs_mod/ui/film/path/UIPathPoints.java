@@ -5,9 +5,11 @@ import mchorse.bbs_mod.forms.path.ValuePathPoint;
 import mchorse.bbs_mod.forms.path.ValuePathPoints;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
+import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.pose.Transform;
 
@@ -21,6 +23,7 @@ public class UIPathPoints extends UIElement implements UIPathPointBar.Host
     public final UIPropTransform transform;
 
     private final PathForm form;
+    private final UITrackpad index;
     private String point = "";
 
     public UIPathPoints(PathForm form)
@@ -30,8 +33,20 @@ public class UIPathPoints extends UIElement implements UIPathPointBar.Host
         this.transform.callbacks(() -> this.getValue().point.preNotify(), () -> this.getValue().point.postNotify(), () -> this.getValue().point.preNotify(IValueListener.FLAG_UNMERGEABLE));
         UIPathPointFields.setup(this.transform);
 
+        this.index = new UITrackpad((v) ->
+        {
+            List<ValuePathPoint> list = this.form.points.getList();
+
+            this.pickPoint(list.get(Math.max(0, Math.min(list.size(), v.intValue()) - 1)).getId());
+        });
+        this.index.integer().tooltip(UIKeys.FORMS_PATH_POINT);
+
+        UIPathPointBar bar = new UIPathPointBar(this);
+
+        bar.prepend(this.index);
+
         this.column(5).vertical().stretch();
-        this.add(new UIPathPointBar(this), this.transform, new UIPathPointFields(this.transform));
+        this.add(bar, this.transform, new UIPathPointFields(this.transform));
         this.fill();
     }
 
@@ -60,13 +75,12 @@ public class UIPathPoints extends UIElement implements UIPathPointBar.Host
         return this.form.points;
     }
 
-    @Override
+    /** The id of the point that is edited. */
     public String getPoint()
     {
         return this.getValue().getId();
     }
 
-    @Override
     public void pickPoint(String id)
     {
         this.point = id;
@@ -117,6 +131,13 @@ public class UIPathPoints extends UIElement implements UIPathPointBar.Host
         if (this.transform.getTransform() != this.getValue().point.getOriginalValue())
         {
             this.fill();
+        }
+
+        this.index.limit(1D, this.form.points.getList().size(), true);
+
+        if (!this.index.isDragging() && !this.index.isFocused())
+        {
+            this.index.setValue(this.form.points.indexOf(this.getPoint()) + 1);
         }
 
         super.render(context);
