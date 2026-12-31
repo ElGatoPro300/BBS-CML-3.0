@@ -23,8 +23,6 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import org.joml.Vector3f;
-
 import java.util.List;
 import java.util.function.Function;
 
@@ -47,6 +45,12 @@ public final class PathTimeline
         UIFormEditor states = view instanceof UIAnimationStateKeyframes keyframes ? keyframes.editor : null;
 
         return form == null || film == null && states == null ? null : new PathTimeline(states == null ? film : null, states, FormUtils.getPath(form));
+    }
+
+    /** The path that is there in the form of the replay that is edited. */
+    public static PathTimeline of(UIFilmPanel film, String path)
+    {
+        return new PathTimeline(film, null, path);
     }
 
     private PathTimeline(UIFilmPanel film, UIFormEditor states, String path)
@@ -145,28 +149,16 @@ public final class PathTimeline
         }
     }
 
-    /**
-     * Puts a point at a place after another one, or before the first one of the path when that is the other one.
-     *
-     * @return the point that the next one goes after
-     */
-    public String addAt(String after, Vector3f place)
+    /** Joins the ends of the path of a film. */
+    public void close()
     {
         PathForm form = this.getForm();
 
-        if (form == null)
+        if (form != null)
         {
-            return after;
+            BaseValue.edit(this.film.replayEditor.getReplay().form, IValueListener.FLAG_UNMERGEABLE, (value) -> form.closed.set(true));
+            this.film.getController().createEntities();
         }
-
-        int index = Math.max(0, form.points.indexOf(after));
-        PathPoint point = this.getPlaces(form).get(index).copy();
-
-        point.getPlace().set(place);
-
-        String added = this.edit(after, (points) -> points.insert(index == 0 ? 0 : index + 1, point));
-
-        return added == null ? after : added;
     }
 
     public void remove(String point)
@@ -203,12 +195,12 @@ public final class PathTimeline
     }
 
     /**
-     * Changes which points there are, in one undo step.
+     * Changes the points of the form, in one undo step.
      *
      * @param shown the point whose keyframe is shown after it, if it has any
      * @return what the edit returns
      */
-    private String edit(String shown, Function<ValuePathPoints, String> edit)
+    public String edit(String shown, Function<ValuePathPoints, String> edit)
     {
         PathForm form = this.getForm();
 

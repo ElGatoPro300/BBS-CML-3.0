@@ -6,12 +6,13 @@ import mchorse.bbs_mod.forms.path.ValuePathPoint;
 import mchorse.bbs_mod.forms.path.ValuePathPoints;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
-import mchorse.bbs_mod.ui.film.path.PathPointPlacer;
+import mchorse.bbs_mod.ui.film.path.PathDrawTool;
 import mchorse.bbs_mod.ui.film.path.PathTimeline;
 import mchorse.bbs_mod.ui.film.path.UIPathPointBar;
 import mchorse.bbs_mod.ui.film.path.UIPathPointFields;
 import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.utils.Axis;
@@ -26,6 +27,8 @@ import java.util.function.Consumer;
 public class UIPathPointKeyframeFactory extends UITransformKeyframeFactory implements UIPathPointBar.Host
 {
     private final ValuePathPoint point;
+    /** Draws the path in the view of the film. */
+    private final UIToggle draw = new UIToggle(UIKeys.FORMS_PATH_DRAW, (b) -> this.toggleDrawing());
 
     /** @return null when the keyframe is not of the track of a point */
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -41,6 +44,7 @@ public class UIPathPointKeyframeFactory extends UITransformKeyframeFactory imple
         super(keyframe, editor);
 
         this.point = point;
+        this.draw.tooltip(UIKeys.FORMS_PATH_DRAW_TOOLTIP);
 
         UIPathPointFields.setup(this.transform);
         this.scroll.prepend(new UIPathPointBar(this));
@@ -48,7 +52,7 @@ public class UIPathPointKeyframeFactory extends UITransformKeyframeFactory imple
 
         if (editor instanceof UIFilmKeyframes)
         {
-            this.scroll.add(new UIButton(UIKeys.FORMS_PATH_CLICK, (b) -> this.place()));
+            this.scroll.add(this.draw);
         }
     }
 
@@ -58,18 +62,40 @@ public class UIPathPointKeyframeFactory extends UITransformKeyframeFactory imple
         return new PointTransforms(this);
     }
 
-    /** Each point that is added is the one the next click goes after. */
-    private void place()
+    private PathDrawTool getDrawTool()
     {
         UIFilmPanel panel = this.getParent(UIFilmPanel.class);
-        PathForm form = this.getForm();
-        PathTimeline timeline = PathTimeline.of(this.editor, form);
-        String[] last = {this.point.getId()};
 
-        if (panel != null && timeline != null)
+        return panel == null ? null : panel.preview.getPathTool();
+    }
+
+    private void toggleDrawing()
+    {
+        PathDrawTool tool = this.getDrawTool();
+
+        if (tool != null)
         {
-            PathPointPlacer.start(panel, FormUtils.getPath(form), (place) -> last[0] = timeline.addAt(last[0], place));
+            tool.toggle();
         }
+    }
+
+    public ValuePathPoint getPoint()
+    {
+        return this.point;
+    }
+
+    @Override
+    public void render(UIContext context)
+    {
+        PathDrawTool tool = this.draw.hasParent() ? this.getDrawTool() : null;
+
+        if (tool != null)
+        {
+            this.draw.setEnabled(tool.isAvailable());
+            this.draw.setValue(tool.isActive());
+        }
+
+        super.render(context);
     }
 
     private void edit(Consumer<PathTimeline> edit)

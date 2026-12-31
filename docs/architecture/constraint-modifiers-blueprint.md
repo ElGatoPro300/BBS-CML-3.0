@@ -139,7 +139,7 @@ One phase, or one part of it, for each request. In-game checks are done by the a
 |---|---|---|
 | CN1a | The curve goes through its points | ✅ checked in game |
 | CN1b | "Draw path" in the form editor | ✅ checked in game |
-| CN1c | "Draw path" in a film | |
+| CN1c | "Draw path" in a film | ✅ written 2026-12-31, not checked in game |
 | CN2a | The constraints apart: tab, timeline, menus and switch | |
 | CN2b | The shared base and Follow Path on a replay | |
 | CN2c | Follow Path on body parts and bones | |
@@ -202,10 +202,14 @@ A switch **Draw path** over the points in the panel, and a button in the gizmo t
 
 The same tool with the same clicks, over the main view of the film.
 
-- A click puts the point **on the block** under the pointer. When there is only sky, it uses the depth of CN1b; today a click on the sky does nothing. A switch **Stick to surfaces** (on) can be turned off to draw in the air when there is ground behind.
-- A new point goes to the form of the replay, in its rest place and not in a keyframe, as now (`PathTimeline.addAt`).
-- Dragging a point **with keyframes** edits the keyframe at the cursor, as the gizmo does. One **without them** moves its rest place and makes no keyframe.
+- A click puts the point **on the block** under the pointer. When there is only sky, it uses the depth of CN1b; today a click on the sky does nothing. A switch **Stick to surfaces** (on), in the bar of the gizmo while the tool is on, can be turned off to draw in the air when there is ground behind. It is only for new points: one that is dragged goes in the plane that faces the camera, as in the form editor.
+- A new point goes to the form of the replay, in its rest place and not in a keyframe, as before.
+- Dragging a point **with keyframes** edits the keyframe that is closest to the cursor, which goes there, as the gizmo does. No keyframe is made. One **without them** moves its rest place and makes no keyframe.
 - It replaces "Add points with clicks", which is inside of the editor of a keyframe and only adds.
+- Shift snaps to half blocks of the world, and not of the path, which can be anywhere.
+- **Which path:** the one of the keyframe that is open, or else the first one in the form of the replay. Another replay turns the tool off.
+- The camera moves as always, with its orbit, its views and the flight. While flying, the clicks are not of the tool.
+- While it is on there is no gizmo in the main view, and nothing else is highlighted nor picked.
 - Ctrl and Shift with a click open lists of bones in a film. While the tool is on they do what the table says.
 - Not in the free views nor in the animation states: the tool opens from the form editor for those.
 
@@ -222,6 +226,7 @@ The same tool with the same clicks, over the main view of the film.
 | `ui/film/path/PathDrawTool.Host` (new, client) | What each view gives: how the path is seen, the picked point, and how to change the points |
 | `ui/forms/editors/utils/FormPathDrawHost`, `ui/film/path/FilmPathDrawHost` (new, client) | The two hosts |
 | `PathPointPlacer` | Removed in CN1c |
+| `ReplayViewportInput.traceBlock` | The point of the world under the pointer, without snapping it |
 
 `UIFormEditor` (847 lines) and `UIFilmPanel` (1483) are over the limit: they only get the call that hands the click to the tool.
 
@@ -341,7 +346,7 @@ The rotation limits of the bones (`FormBone.constraints` and the track `constrai
 
 - **Stays:** the class `ActorLink`, as "IK: reach an actor" uses it; the anchor to an actor or a bone; the drivers; the snapping to controls.
 - An anchor to a Path form without a modifier stays at the origin of the path.
-- `how-to-constraints.md`: a tail in three steps, a cart on rails, two eyes that look, a held object.
+- The guide is a section of [how-to-modifier.md](how-to-modifier.md), and not a document of its own, as both work almost the same: what is different in a constraint (when it acts, its target, its space), and a tail in three steps, a cart on rails, two eyes that look, a held object. It starts with CN2b, when there is a base to explain.
 
 All but the rotation limits was written by ElGatoPro300 in the last days, so it is agreed with them **before CN2b**.
 

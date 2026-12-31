@@ -84,6 +84,13 @@ public class FormPathDrawHost implements PathDrawTool.Host
     }
 
     @Override
+    public void startMove(String id)
+    {
+        this.pickPoint(id);
+        this.endMove();
+    }
+
+    @Override
     public void move(Vector3f place)
     {
         this.getPanel().points.transform.setT(null, place.x, place.y, place.z);

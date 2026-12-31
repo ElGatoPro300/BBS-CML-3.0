@@ -3753,8 +3753,6 @@ public class UIKeys
     public static final IKey FORMS_PATH_REVERSE = L10n.lang("bbs.ui.forms.editors.path.reverse");
     public static final IKey FORMS_PATH_TURN = L10n.lang("bbs.ui.forms.editors.path.turn");
     public static final IKey FORMS_PATH_SIZE = L10n.lang("bbs.ui.forms.editors.path.size");
-    public static final IKey FORMS_PATH_CLICK = L10n.lang("bbs.ui.forms.editors.path.click");
-    public static final IKey FORMS_PATH_CLICK_HINT = L10n.lang("bbs.ui.forms.editors.path.click_hint");
     public static final IKey FORMS_PATH_CLOSED = L10n.lang("bbs.ui.forms.editors.path.closed");
     public static final IKey FORMS_PATH_DRAW = L10n.lang("bbs.ui.forms.editors.path.draw");
     public static final IKey FORMS_PATH_DRAW_TOOLTIP = L10n.lang("bbs.ui.forms.editors.path.draw-tooltip");
@@ -3762,6 +3760,7 @@ public class UIKeys
     public static final IKey FORMS_PATH_DRAW_HINT_KEYS = L10n.lang("bbs.ui.forms.editors.path.draw_hint_keys");
     public static final IKey FORMS_PATH_DRAW_INSERT = L10n.lang("bbs.ui.forms.editors.path.draw_insert");
     public static final IKey FORMS_PATH_DRAW_CLOSE = L10n.lang("bbs.ui.forms.editors.path.draw_close");
+    public static final IKey FORMS_PATH_DRAW_SURFACES = L10n.lang("bbs.ui.forms.editors.path.draw_surfaces");
     public static final IKey FORMS_PATH_CURVE = L10n.lang("bbs.ui.forms.editors.path.curve");
     public static final IKey FORMS_PATH_CURVE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.path.curve-tooltip");
     public static final IKey FORMS_PATH_CURVE_THROUGH = L10n.lang("bbs.ui.forms.editors.path.curve_through");

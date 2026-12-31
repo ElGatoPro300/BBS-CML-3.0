@@ -19,6 +19,8 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanels;
 import mchorse.bbs_mod.ui.film.controller.UIOnionSkinContextMenu;
 import mchorse.bbs_mod.ui.film.gizmo.UIPlacementGizmo2D;
+import mchorse.bbs_mod.ui.film.path.FilmPathDrawHost;
+import mchorse.bbs_mod.ui.film.path.PathDrawTool;
 import mchorse.bbs_mod.ui.film.toolbar.modes.TimelineInteractionController;
 import mchorse.bbs_mod.ui.film.utils.UICameraUtils;
 import mchorse.bbs_mod.ui.film.views.Passepartout;
@@ -54,6 +56,8 @@ import org.joml.Vector2i;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import org.lwjgl.glfw.GLFW;
+
 import java.io.File;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -87,10 +91,12 @@ public class UIFilmPreview extends UIElement
     private final FilmViewportStrip strip;
     private boolean gizmoBarEnabled = true;
     private final TimelineInteractionController interactions = new TimelineInteractionController();
+    private final PathDrawTool pathTool;
 
     public UIFilmPreview(UIFilmPanel filmPanel)
     {
         this.panel = filmPanel;
+        this.pathTool = new PathDrawTool(new FilmPathDrawHost(filmPanel));
         this.placementGizmo = new UIPlacementGizmo2D(this.panel);
 
         UIScrollView transport = new UIScrollView(ScrollDirection.HORIZONTAL);
@@ -423,10 +429,37 @@ public class UIFilmPreview extends UIElement
         return this.interactions;
     }
 
+    /** Draws a path of the replay that is edited. While it is on, the clicks are its own and there is no gizmo. */
+    public PathDrawTool getPathTool()
+    {
+        return this.pathTool;
+    }
+
     @Override
     protected boolean subKeyPressed(UIContext context)
     {
-        return this.interactions.keyPressed(context) || super.subKeyPressed(context);
+        if (this.interactions.keyPressed(context))
+        {
+            return true;
+        }
+
+        if (context.isPressed(GLFW.GLFW_KEY_ESCAPE) && this.pathTool.isActive())
+        {
+            this.pathTool.stop();
+
+            return true;
+        }
+
+        return super.subKeyPressed(context);
+    }
+
+    /** What is not of the path moves the camera, and nothing else is picked meanwhile. */
+    private void clickPath(UIContext context)
+    {
+        if (!this.pathTool.mouseClicked(context) && !this.panel.getViewNavigation().mouseClicked(context) && this.panel.getController().orbit.enabled)
+        {
+            this.panel.getController().orbit.start(context);
+        }
     }
 
     /** The action safe area (90 % of the frame) and the title safe area (80 %), drawn as two frames. */
@@ -486,6 +519,13 @@ public class UIFilmPreview extends UIElement
 
         if (area.isInside(context) && !this.panel.isFlying() && this.interactions.click(context))
         {
+            return true;
+        }
+
+        if (area.isInside(context) && !this.panel.isFlying() && this.pathTool.isActive())
+        {
+            this.clickPath(context);
+
             return true;
         }
 
@@ -627,6 +667,13 @@ public class UIFilmPreview extends UIElement
         super.render(context);
         context.batcher.unclip(context);
 
+        if (this.pathTool.isActive() && !this.panel.isFlying())
+        {
+            context.batcher.clip(area, context);
+            this.pathTool.render(context, area);
+            context.batcher.unclip(context);
+        }
+
         if (this.interactions.isActive())
         {
             this.interactions.renderPreview(context);
@@ -711,6 +758,11 @@ public class UIFilmPreview extends UIElement
     protected boolean subMouseReleased(UIContext context)
     {
         this.panel.getViewNavigation().mouseReleased(context);
+
+        if (this.pathTool.isActive())
+        {
+            this.pathTool.mouseReleased(context);
+        }
 
         if (this.placementGizmo.mouseReleased(context))
         {

@@ -210,6 +210,23 @@ public final class ReplayViewportInput
     /** The point of the world under the pointer, snapped to the block with Shift, or null when there is only sky. */
     public static Vector3d traceWorld(UIFilmPanel filmPanel, UIContext context, Area area)
     {
+        Vector3d vec = traceBlock(filmPanel, context, area);
+
+        if (vec != null && Window.isShiftPressed())
+        {
+            vec = new Vector3d(
+                Math.floor(vec.x) + 0.5D,
+                Math.round(vec.y),
+                Math.floor(vec.z) + 0.5D
+            );
+        }
+
+        return vec;
+    }
+
+    /** The point of the world under the pointer, or null when there is only sky. */
+    public static Vector3d traceBlock(UIFilmPanel filmPanel, UIContext context, Area area)
+    {
         World world = MinecraftClient.getInstance().world;
         Camera camera = filmPanel.getCamera();
 
@@ -222,22 +239,11 @@ public final class ReplayViewportInput
             return null;
         }
 
-        Vector3d vec = new Vector3d(
+        return new Vector3d(
             blockHitResult.getPos().x,
             blockHitResult.getPos().y,
             blockHitResult.getPos().z
         );
-
-        if (Window.isShiftPressed())
-        {
-            vec = new Vector3d(
-                Math.floor(vec.x) + 0.5D,
-                Math.round(vec.y),
-                Math.floor(vec.z) + 0.5D
-            );
-        }
-
-        return vec;
     }
 
     private static boolean handleWorldRightClick(UIReplaysEditor editor, UIFilmPanel filmPanel, UIContext context, Area area)

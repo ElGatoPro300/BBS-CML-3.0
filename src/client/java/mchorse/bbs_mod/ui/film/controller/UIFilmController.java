@@ -710,13 +710,19 @@ public class UIFilmController extends UIElement
         return this.panel.replayEditor.getCategory() == UIReplaysEditor.ReplayCategory.PLAYER
             && !this.panel.recorder.isRecording() && !this.panel.isFlying()
             && !this.actorControl.isControlling() && this.getPovMode() != CAMERA_MODE_FIRST_PERSON
-            && !this.panel.getCameraRig().isSelected();
+            && !this.panel.getCameraRig().isSelected() && !this.isDrawingPath();
+    }
+
+    /** Whether a path is being drawn in the view, which has no gizmo then. */
+    public boolean isDrawingPath()
+    {
+        return this.panel.preview.getPathTool().isActive();
     }
 
     /** The bone the gizmo is on, or null while it is on something else. */
     public Pair<String, TransformSpace> getBone()
     {
-        return this.panel.getCameraRig().isSelected() ? null : this.findBone();
+        return this.panel.getCameraRig().isSelected() || this.isDrawingPath() ? null : this.findBone();
     }
 
     /** The path of the bone the keyframes that are open are of, or {@code null}. */

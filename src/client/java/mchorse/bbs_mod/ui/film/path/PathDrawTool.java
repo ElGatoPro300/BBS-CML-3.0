@@ -30,6 +30,14 @@ public class PathDrawTool
 {
     public interface Host
     {
+        /** The tool goes on: the path there is now is the one that is drawn. */
+        default void start()
+        {}
+
+        /** The tool goes off. */
+        default void stop()
+        {}
+
         /** The path that can be drawn now, or null. */
         PathForm getForm();
 
@@ -47,16 +55,39 @@ public class PathDrawTool
         /** Joins the ends of the path. */
         void close();
 
-        /** Moves the point that is picked. */
+        /** Picks a point to move it. */
+        void startMove(String id);
+
+        /** Moves the point that {@link #startMove} picked. */
         void move(Vector3f place);
 
-        /** What moves from here on is another undo step. */
+        /** The point stays where it is, and what moves later is another undo step. */
         void endMove();
+
+        /** The place in the path of what is solid under the pointer, or null when there is nothing or points go in the air. */
+        default Vector3f getSurface(UIContext context)
+        {
+            return null;
+        }
+
+        /** The closest place to put a point at with the key to snap. */
+        default Vector3f snap(Vector3f place)
+        {
+            return place.mul((float) SNAP).round().div((float) SNAP);
+        }
+
+        /** Whether the points are the ones a new form has, which go away when a path is drawn. */
+        default boolean isFresh(PathForm form)
+        {
+            return form.points.isDefault();
+        }
     }
+
+    /** How many places there are to snap to in a block. */
+    public static final double SNAP = 2D;
 
     /** Moving the pointer farther than this, in pixels, is a drag and not a click. */
     private static final int DRAG = 3;
-    private static final float SNAP = 2F;
     private static final int MARGIN = 10;
     private static final int LINE = 14;
 
@@ -121,6 +152,7 @@ public class PathDrawTool
 
     private void start()
     {
+        this.host.start();
         this.form = this.host.getForm();
 
         /* The first point is the one that is picked when nobody picked one, and a path goes on from its end */
@@ -133,6 +165,7 @@ public class PathDrawTool
     public void stop()
     {
         this.release();
+        this.host.stop();
         this.form = null;
     }
 
@@ -165,20 +198,25 @@ public class PathDrawTool
 
     private PathDrawStep getStep(PathHit hit)
     {
-        return PathDrawStep.get(this.form.getPoints(), this.form.closed.get(), this.form.points.isDefault(), this.getPicked(), hit, Window.isCtrlPressed());
+        return PathDrawStep.get(this.form.getPoints(), this.form.closed.get(), this.host.isFresh(this.form), this.getPicked(), hit, Window.isCtrlPressed());
     }
 
-    /** Where a point goes: under the pointer, as far as the one the path goes on from. */
-    private Vector3f getPlace(PathView view, float x, float y, Vector3f reference)
+    private Vector3f snap(Vector3f place)
     {
-        Vector3f place = view.getPlace(x, y, reference);
-
-        return place == null || !Window.isShiftPressed() ? place : place.mul(SNAP).round().div(SNAP);
+        return place == null || !Window.isShiftPressed() ? place : this.host.snap(place);
     }
 
+    /** Where the point of a step goes: on what is under the pointer, or as far as the one the path goes on from. */
     private Vector3f getPlace(UIContext context, PathView view, PathDrawStep step, PathHit hit)
     {
-        return step.isNew() ? this.getPlace(view, context.mouseX, context.mouseY, this.form.getPoints().get(step.getFrom()).getPlace()) : hit == null ? null : hit.place();
+        if (!step.isNew())
+        {
+            return hit == null ? null : hit.place();
+        }
+
+        Vector3f surface = this.host.getSurface(context);
+
+        return this.snap(surface != null ? surface : view.getPlace(context.mouseX, context.mouseY, this.form.getPoints().get(step.getFrom()).getPlace()));
     }
 
     /** @return whether the view must not do anything with the click */
@@ -278,8 +316,7 @@ public class PathDrawTool
 
             if (this.grabbed != null)
             {
-                this.host.pickPoint(this.grabbed);
-                this.host.endMove();
+                this.host.startMove(this.grabbed);
             }
         }
 
@@ -288,7 +325,7 @@ public class PathDrawTool
             PathView view = this.host.getView(context);
             int index = this.form.points.indexOf(this.grabbed);
             Vector3f from = index < 0 || view == null ? null : this.form.getPoints().get(index).getPlace();
-            Vector3f place = from == null ? null : this.getPlace(view, context.mouseX + this.grabbedOffset.x, context.mouseY + this.grabbedOffset.y, from);
+            Vector3f place = from == null ? null : this.snap(view.getPlace(context.mouseX + this.grabbedOffset.x, context.mouseY + this.grabbedOffset.y, from));
 
             if (place != null && !place.equals(from, 1.0e-5F))
             {

@@ -204,6 +204,8 @@ public class BBSSettings {
 	public static ValueGizmoToolbar editorGizmoToolbar;
 	public static ValueBoolean editorGizmoToolbarHorizontal;
 	public static ValueBoolean editorScreenClipGizmo;
+	/** Whether the points of a path that is drawn in a film go on the blocks. */
+	public static ValueBoolean editorPathSurfaces;
 	public static ValueFormEditorGizmoToolbar editorFormGizmoToolbar;
 	public static ValueBoolean hideInactiveHandles;
 	public static ValueInt stencilHighlightColor;
@@ -940,6 +942,8 @@ public class BBSSettings {
 		/* 2.2 starts horizontal; 3.0 keeps its column unless asked */
 		editorGizmoToolbarHorizontal = builder.getBoolean("gizmo_toolbar_horizontal", false);
 		editorScreenClipGizmo = builder.getBoolean("screen_clip_gizmo", true);
+		editorPathSurfaces = builder.getBoolean("path_surfaces", true);
+		editorPathSurfaces.invisible();
 		builder.register(editorFormGizmoToolbar = new ValueFormEditorGizmoToolbar("form_gizmo_toolbar"));
 		hideInactiveHandles = builder.getBoolean("gizmo_hide_inactive_handles", true);
 		rotate3dSphereMode = builder.getInt("rotate_3d_sphere_mode", 0, 0, 1);

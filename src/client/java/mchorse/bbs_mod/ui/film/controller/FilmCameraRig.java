@@ -309,7 +309,7 @@ public final class FilmCameraRig
 
     public boolean hasGizmo(boolean main)
     {
-        return this.isSelected() && this.isShown(main) && this.getDepth(new Vector4f()) > NEAREST && this.findClip() != null;
+        return this.isSelected() && this.isShown(main) && !(main && this.panel.getController().isDrawingPath()) && this.getDepth(new Vector4f()) > NEAREST && this.findClip() != null;
     }
 
     /** Selects the camera when the click is on it, and deselects it otherwise. */
