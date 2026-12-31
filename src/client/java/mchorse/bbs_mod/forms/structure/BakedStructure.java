@@ -559,5 +559,6 @@ public class BakedStructure
             HoleBatch.hold(target, this.holes);
         }
 
+        BakedVertices.write(out, now == null ? this.layers.get(layer).data() : now.data(), pose, normalMatrix, contextBlock, contextSky, tint, picking, skyOccluded, now == null ? null : this.moved.spotsOf(layer), start, end - start);
     }
 }
