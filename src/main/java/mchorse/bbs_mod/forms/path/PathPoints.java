@@ -1,9 +1,5 @@
 package mchorse.bbs_mod.forms.path;
 
-import mchorse.bbs_mod.data.types.BaseType;
-import mchorse.bbs_mod.data.types.ListType;
-import mchorse.bbs_mod.utils.interps.IInterp;
-
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -49,31 +45,20 @@ public final class PathPoints
 
     public void add(PathPoint point)
     {
-        this.insert(this.points.size(), point);
-    }
-
-    public void insert(int index, PathPoint point)
-    {
         if (this.points.size() < MAX)
         {
-            this.points.add(Math.max(0, Math.min(this.points.size(), index)), point);
+            this.points.add(point);
         }
     }
 
-    /**
-     * Puts a new point in the middle of a point and the next one, or past the last one.
-     *
-     * @return its index
-     */
-    public int insertAfter(int index, boolean closed)
+    /** The point that goes after one: in the middle of it and the next one, or past the last one. */
+    public PathPoint createAfter(int index, boolean closed)
     {
         PathPoint from = this.get(index);
 
         if (from == null)
         {
-            this.add(new PathPoint());
-
-            return this.points.size() - 1;
+            return new PathPoint();
         }
 
         PathPoint point = from.copy();
@@ -93,27 +78,7 @@ public final class PathPoints
             point.getPlace().add(step);
         }
 
-        this.insert(index + 1, point);
-
-        return Math.min(index + 1, this.points.size() - 1);
-    }
-
-    /** A path always keeps the two points that a curve needs. */
-    public boolean remove(int index)
-    {
-        if (this.points.size() <= MIN || this.get(index) == null)
-        {
-            return false;
-        }
-
-        this.points.remove(index);
-
-        return true;
-    }
-
-    public void reverse()
-    {
-        Collections.reverse(this.points);
+        return point;
     }
 
     float[][] toControl()
@@ -126,71 +91,6 @@ public final class PathPoints
         }
 
         return control;
-    }
-
-    /** Blends point by point. Between lists of different sizes there is no point to blend with, so it holds the first one. */
-    public void lerp(PathPoints before, PathPoints from, PathPoints to, PathPoints after, IInterp interpolation, float x)
-    {
-        boolean same = from.size() == to.size();
-
-        this.points.clear();
-
-        for (int i = 0; i < from.size(); i++)
-        {
-            PathPoint point = from.points.get(i).copy();
-
-            if (same)
-            {
-                point.lerp(before.size() == from.size() ? before.points.get(i) : from.points.get(i), from.points.get(i), to.points.get(i),
-                    after.size() == to.size() ? after.points.get(i) : to.points.get(i), interpolation, x);
-            }
-
-            this.points.add(point);
-        }
-    }
-
-    public PathPoints copy()
-    {
-        PathPoints copy = new PathPoints();
-
-        for (PathPoint point : this.points)
-        {
-            copy.points.add(point.copy());
-        }
-
-        return copy;
-    }
-
-    public ListType toData()
-    {
-        ListType list = new ListType();
-
-        for (PathPoint point : this.points)
-        {
-            list.add(point.toData());
-        }
-
-        return list;
-    }
-
-    public static PathPoints fromData(BaseType data)
-    {
-        PathPoints points = new PathPoints();
-
-        if (data instanceof ListType list)
-        {
-            for (int i = 0; i < Math.min(MAX, list.size()); i++)
-            {
-                points.points.add(PathPoint.fromData(list.get(i)));
-            }
-        }
-
-        while (points.size() < MIN)
-        {
-            points.points.add(new PathPoint(0F, 0F, points.size() * 2F));
-        }
-
-        return points;
     }
 
     @Override

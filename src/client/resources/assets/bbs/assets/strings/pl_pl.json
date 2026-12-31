@@ -4501,6 +4501,8 @@
     "bbs.ui.forms.editors.path.offset": "Przesunięcie tekstury",
     "bbs.ui.forms.editors.path.offset-tooltip": "O ile jest przesunięta dookoła i wzdłuż ścieżki. Z klatkami kluczowymi taśma się porusza",
     "bbs.ui.forms.editors.path.point": "Punkt",
+    "bbs.ui.forms.editors.path.point_number": "Punkt %s",
+    "bbs.ui.forms.editors.path.points": "Punkty",
     "bbs.ui.forms.editors.path.remove": "Usuń ten punkt",
     "bbs.ui.forms.editors.path.repeat": "Powtarzanie tekstury",
     "bbs.ui.forms.editors.path.repeat-tooltip": "Ile razy okrąża kształt i ile razy mieści się w każdym bloku wzdłuż ścieżki",

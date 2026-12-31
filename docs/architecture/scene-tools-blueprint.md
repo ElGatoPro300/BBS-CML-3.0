@@ -48,7 +48,7 @@ A new form, **Path**. A replay with it is a curve in the world, and other actors
 | Class | Role |
 |---|---|
 | `forms/path/PathCurve` (new, from `MineimatorPath`) | Pure: the curve and the matrix at a distance along it. The converter uses this one |
-| `forms/path/PathPoint`, `PathPoints` (new) | Place, turn and size of each point; a value that keyframes blend point by point |
+| `forms/path/PathPoint`, `PathPoints` (new) | Place, turn and size of each point. Since PP1 each one has a track of its own (section 8) |
 | `forms/forms/PathForm` (new) | Points, closed, smooth, detail |
 | `Form.pathProgress` (new) | A track: how far along the path, from 0 to 1. More than 1 goes round again on a closed one |
 | `ActorHold` (new), `AnchorResolver` | What holds an actor: its anchor and its progress. `Source.curve` gives the place on the path, put after the attachment |
@@ -164,9 +164,29 @@ How it ended:
 |---|---|---|
 | Q1 | How does an actor follow a path: by its anchor, or with a separate system? | **By its anchor**: it works everywhere from the first day, and there is one thing to learn |
 | Q2 | Progress from 0 to 1, or in blocks? | **From 0 to 1**: changing the curve does not break the film |
-| Q3 | Can the points of a path have keyframes? | **Yes**, all of them in one track: a rope or a tentacle that moves |
+| Q3 | Can the points of a path have keyframes? | **Yes**, all of them in one track: a rope or a tentacle that moves. Changed on 2026-12-31 to a track for each point (section 8) |
 | Q4 | Markers for the whole film, or for each replay? | **For the whole film**, as in MICB, FS and BBS 2 |
 | Q5 | Sound from the audio clips of the film, or any file? | **Both**: the clips by default, one file if it is chosen |
 | Q6 | Is ST5 done now? | **Yes, but last**: it is the riskiest one, and nothing else needs it |
 
 **Order:** ST1, ST2, ST3, ST4, ST6, ST5.
+
+## 8. A track for each point (PP series)
+
+One track had all the points of a path, so to move one of them made a keyframe of all, with the same easing for all, and to add one changed every keyframe. In Mine-imator each point is an object with keyframes of its own.
+
+| Phase | What | |
+|---|---|---|
+| PP1 | Points with an id and a track of their own, in a group "Points" of the timeline | ✅ written 2026-12-31, not checked in game |
+| PP2 | Only the tracks with keyframes and the one of the picked point; a button for a keyframe on every point | |
+| PP3 | Import the keyframes of each point of a Mine-imator project | ✅ came with PP1: a moving path is the same within 0.000001 blocks and keeps its keyframes |
+
+How it is:
+
+- `ValuePathPoints` has a `ValuePathPoint` for each point, in the order of the curve, and is an `IDynamicTrackContainer` as the materials are. A track is `points/<id>/point`, a transform of which only the place, the turn around Z and an even size count, so the graphs of the transforms work with it.
+- **The id is what a point is known by**, in its track and as a bone (`point_<id>`): to insert one or to turn the path around does not change what moves the others. The names in the timeline are their place in the curve.
+- It is saved as a list with the ids, as a map loses the order. A path without ids is read, and its points get `p1`, `p2`… The old track with all the points is not read: 3.1 was not released.
+- The group replaces the old track, inside of Transforms. It starts folded with more than 16 points, and picking a point in the view unfolds it.
+- From a timeline, `PathTimeline` adds and removes points in the form, in one undo step. A new one goes between the places the tracks give to the ones next to it at the cursor. The track of a point that was removed stays in the film without doing anything, so an undo brings it back.
+
+- [ ] In game: move, add, insert, remove and reverse points in the form editor, in a film and in an animation state, with undo; points by clicks in the world; an actor that follows a path whose points move; an anchor to a point; Shake on a point; a path inside of a body part.

@@ -28,6 +28,7 @@ import org.joml.Vector3d;
 import com.google.gson.JsonObject;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -176,7 +177,11 @@ final class MineimatorProps
             return node.isTube() ? this.createTube(node) : null;
         }
 
-        return new MineimatorProp(curve.getForm(), new Vector3d(), List.of(curve, this.createTubeTexture(node, curve.getForm().texture)));
+        List<MineimatorTrack<?>> tracks = new ArrayList<>(curve.getTracks());
+
+        tracks.add(this.createTubeTexture(node, curve.getForm().texture));
+
+        return new MineimatorProp(curve.getForm(), new Vector3d(), tracks);
     }
 
     private MineimatorChoice<Link> createTubeTexture(MineimatorNode node, ValueLink property)

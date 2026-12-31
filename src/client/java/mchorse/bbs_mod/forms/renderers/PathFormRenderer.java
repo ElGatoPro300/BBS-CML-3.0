@@ -9,6 +9,8 @@ import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.path.PathCurve;
 import mchorse.bbs_mod.forms.path.PathMesh;
 import mchorse.bbs_mod.forms.path.PathPoint;
+import mchorse.bbs_mod.forms.path.PathPointTracks;
+import mchorse.bbs_mod.forms.path.ValuePathPoint;
 import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.VaoPass;
@@ -141,7 +143,7 @@ public class PathFormRenderer extends FormRenderer<PathForm>
 
         this.draw(context.stack, (marks) ->
         {
-            List<PathPoint> points = this.form.points.get().getList();
+            List<PathPoint> points = this.form.getPoints().getList();
 
             for (int i = 0; i < points.size() - 1 + (this.form.closed.get() ? 1 : 0); i++)
             {
@@ -170,7 +172,8 @@ public class PathFormRenderer extends FormRenderer<PathForm>
 
         this.draw(context.stack, (marks) ->
         {
-            List<PathPoint> points = this.form.points.get().getList();
+            List<PathPoint> points = this.form.getPoints().getList();
+            List<ValuePathPoint> values = this.form.points.getList();
 
             /* Replays are picked by any part of them, and only a point can be picked of the current one */
             if (!context.stencilMap.increment)
@@ -184,7 +187,7 @@ public class PathFormRenderer extends FormRenderer<PathForm>
             for (int i = 0; i < points.size(); i++)
             {
                 marks.pick(points.get(i).getPlace(), PICK_SIZE, context.stencilMap.objectIndex);
-                context.stencilMap.addPicking(this.form, PathForm.POINT + i);
+                context.stencilMap.addPicking(this.form, PathPointTracks.getBone(values.get(i).getId()));
             }
         });
     }
@@ -231,7 +234,8 @@ public class PathFormRenderer extends FormRenderer<PathForm>
         super.collectMatrices(entity, stack, matrices, prefix, transition);
 
         PathCurve curve = this.form.getCurve();
-        List<PathPoint> points = this.form.points.get().getList();
+        List<PathPoint> points = this.form.getPoints().getList();
+        List<ValuePathPoint> values = this.form.points.getList();
 
         stack.push();
         this.applyTransforms(stack, false, transition);
@@ -245,7 +249,7 @@ public class PathFormRenderer extends FormRenderer<PathForm>
             PathPoint point = points.get(i);
             Matrix4f origin = new Matrix4f(base).translate(point.getPlace());
 
-            matrices.put(StringUtils.combinePaths(prefix, PathForm.POINT + i), new Matrix4f(origin).mul(curve.getTurn(point)), origin);
+            matrices.put(StringUtils.combinePaths(prefix, PathPointTracks.getBone(values.get(i).getId())), new Matrix4f(origin).mul(curve.getTurn(point)), origin);
         }
     }
 }

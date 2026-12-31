@@ -13,6 +13,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.IPosedForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.PathForm;
+import mchorse.bbs_mod.forms.path.PathPointTracks;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -20,13 +21,13 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
 import mchorse.bbs_mod.ui.film.ICursor;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
-import mchorse.bbs_mod.ui.film.path.UIPathPoints;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
-import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPathPointsKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPoseKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPoseTransformKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UITransformKeyframeFactory;
@@ -209,10 +210,6 @@ public class UIReplaysEditorUtils
         {
             return keyframeFactory.transform;
         }
-        else if (editor.editor instanceof UIPathPointsKeyframeFactory keyframeFactory)
-        {
-            return keyframeFactory.points.transform;
-        }
 
         return null;
     }
@@ -235,7 +232,7 @@ public class UIReplaysEditorUtils
 
         if (form instanceof PathForm)
         {
-            pickPathPoint(keyframeEditor, cursor, path, PathForm.getPointIndex(bone), insert);
+            pickPathPoint(keyframeEditor, cursor, getPathPointSheet(keyframeEditor, path, PathPointTracks.getPoint(bone)), insert);
             return;
         }
 
@@ -301,22 +298,43 @@ public class UIReplaysEditorUtils
     }
 
     /** A track without keyframes gets its first one, which holds for the whole film: there would be nothing to move otherwise. */
-    private static void pickPathPoint(UIKeyframeEditor editor, ICursor cursor, String path, int point, boolean insert)
+    private static void pickPathPoint(UIKeyframeEditor editor, ICursor cursor, UIKeyframeSheet sheet, boolean insert)
     {
-        UIKeyframeSheet sheet = editor.view.getGraph().getSheet(path.isEmpty() ? "points" : path + FormUtils.PATH_SEPARATOR + "points");
-
-        if (sheet == null || point < 0)
+        if (sheet != null)
         {
-            return;
+            pickProperty(editor, cursor, "", sheet, insert || sheet.channel.isEmpty());
+        }
+    }
+
+    /** Selects the keyframe of a point that is the closest to the cursor, which stays where it is. A point without keyframes gets none. */
+    public static void showPathPoint(UIKeyframeEditor editor, ICursor cursor, String path, String point)
+    {
+        UIKeyframeSheet sheet = getPathPointSheet(editor, path, point);
+        Keyframe closest = sheet == null ? null : getClosestKeyframe(sheet, cursor.getCursor());
+
+        if (closest != null)
+        {
+            forceSelectInSheet(editor.view.getGraph(), sheet, closest);
+        }
+    }
+
+    /** The track of a point of a path, with the groups it is in unfolded. */
+    private static UIKeyframeSheet getPathPointSheet(UIKeyframeEditor editor, String path, String point)
+    {
+        UIKeyframeSheet sheet = editor == null || point == null ? null : editor.view.getGraph().getSheet(PathPointTracks.getTrack(path, point));
+
+        if (sheet != null)
+        {
+            for (UIKeyframeElement element : editor.view.getDopeSheet().getElements())
+            {
+                if (element instanceof UIKeyframeGroup group)
+                {
+                    group.unfoldTo(sheet);
+                }
+            }
         }
 
-        UIPathPoints.select(point);
-        pickProperty(editor, cursor, "", sheet, insert || sheet.channel.isEmpty());
-
-        if (editor.editor instanceof UIPathPointsKeyframeFactory factory)
-        {
-            factory.points.pick(point);
-        }
+        return sheet;
     }
 
     private static boolean preparePoseFrame(UIKeyframeEditor editor, ICursor cursor, String path, String bone, String boneKey)

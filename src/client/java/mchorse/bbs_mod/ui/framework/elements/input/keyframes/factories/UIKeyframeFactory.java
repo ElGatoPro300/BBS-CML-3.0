@@ -6,6 +6,7 @@ import mchorse.bbs_mod.camera.clips.modifiers.TrackerClip;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.film.replays.FormProperties;
 import mchorse.bbs_mod.film.replays.pov.PovHandTracks;
+import mchorse.bbs_mod.forms.path.PathPointTracks;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -93,13 +94,13 @@ public abstract class UIKeyframeFactory <T> extends UIElement
         register(KeyframeFactories.PHYSICS, UIPhysicsKeyframeFactory::new);
         register(KeyframeFactories.BONE_CONSTRAINTS, UIBoneConstraintsKeyframeFactory::new);
         register(KeyframeFactories.WIND, UIWindKeyframeFactory::new);
-        register(KeyframeFactories.PATH_POINTS, UIPathPointsKeyframeFactory::new);
         register(KeyframeFactories.FRAMEBUFFER_RESOLUTION, UIFramebufferResolutionKeyframeFactory::new);
         register(KeyframeFactories.FRAMEBUFFER_VIEW_EXTENT, UIFramebufferViewExtentKeyframeFactory::new);
 
         /* The colour track of a form carries the no shading flag. */
         registerProperty("mobNbt", UINbtTextKeyframeFactory::new);
         registerProperty("color", UIKeyframeFactory::createFormColor);
+        registerProperty(PathPointTracks.CHANNEL, UIPathPointKeyframeFactory::create);
         registerProperty("model", UIKeyframeFactory::createModel);
         registerProperty("item_pose", UIKeyframeFactory::createItemPose);
         registerProperty("active_hand", UIKeyframeFactory::createActiveHand);

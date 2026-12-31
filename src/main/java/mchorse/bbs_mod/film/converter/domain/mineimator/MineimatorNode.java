@@ -436,6 +436,12 @@ public final class MineimatorNode
         return this.isTube() && this.path != this.tube;
     }
 
+    /** The objects that are the points of a path, in its order. */
+    public List<MineimatorNode> getPathNodes()
+    {
+        return this.children.stream().filter((node) -> node.timeline.is("pathpoint")).toList();
+    }
+
     /** The points of the curve of a path, as the form of a path has them: five numbers for each one, in blocks and degrees. {@code null} without a curve. */
     public double[] getPathPoints()
     {

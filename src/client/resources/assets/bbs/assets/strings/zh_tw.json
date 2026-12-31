@@ -4501,6 +4501,8 @@
     "bbs.ui.forms.editors.path.offset": "移動紋理",
     "bbs.ui.forms.editors.path.offset-tooltip": "環繞方向和沿路徑方向的移動量。使用關鍵影格時，帶會移動",
     "bbs.ui.forms.editors.path.point": "點",
+    "bbs.ui.forms.editors.path.point_number": "點 %s",
+    "bbs.ui.forms.editors.path.points": "點",
     "bbs.ui.forms.editors.path.remove": "移除此點",
     "bbs.ui.forms.editors.path.repeat": "重複紋理",
     "bbs.ui.forms.editors.path.repeat-tooltip": "環繞的次數，以及沿路徑每個方塊內出現的次數",

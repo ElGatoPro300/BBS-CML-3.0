@@ -56,4 +56,20 @@ public class UIKeyframeGroup extends UIKeyframeElement
     {
         this.children.add(element);
     }
+
+    /** Unfolds the groups that an element is in. */
+    public boolean unfoldTo(UIKeyframeElement element)
+    {
+        for (UIKeyframeElement child : this.children)
+        {
+            if (child == element || child instanceof UIKeyframeGroup group && group.unfoldTo(element))
+            {
+                this.collapsed = false;
+
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

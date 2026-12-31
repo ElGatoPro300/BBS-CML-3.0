@@ -4501,6 +4501,8 @@
     "bbs.ui.forms.editors.path.offset": "Move the texture",
     "bbs.ui.forms.editors.path.offset-tooltip": "How much it is moved around, and along the path. With keyframes, a band moves",
     "bbs.ui.forms.editors.path.point": "Point",
+    "bbs.ui.forms.editors.path.point_number": "Point %s",
+    "bbs.ui.forms.editors.path.points": "Points",
     "bbs.ui.forms.editors.path.remove": "Remove this point",
     "bbs.ui.forms.editors.path.repeat": "Repeat the texture",
     "bbs.ui.forms.editors.path.repeat-tooltip": "How many times it goes around, and how many times it is in each block along the path",

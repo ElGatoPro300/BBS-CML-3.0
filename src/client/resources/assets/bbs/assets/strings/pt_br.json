@@ -4501,6 +4501,8 @@
     "bbs.ui.forms.editors.path.offset": "Mover a textura",
     "bbs.ui.forms.editors.path.offset-tooltip": "Quanto ela é movida ao redor e ao longo do trajeto. Com quadros-chave, uma fita se move",
     "bbs.ui.forms.editors.path.point": "Ponto",
+    "bbs.ui.forms.editors.path.point_number": "Ponto %s",
+    "bbs.ui.forms.editors.path.points": "Pontos",
     "bbs.ui.forms.editors.path.remove": "Remover este ponto",
     "bbs.ui.forms.editors.path.repeat": "Repetir a textura",
     "bbs.ui.forms.editors.path.repeat-tooltip": "Quantas vezes ela dá a volta e quantas vezes aparece em cada bloco ao longo do trajeto",

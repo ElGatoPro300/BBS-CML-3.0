@@ -3,11 +3,12 @@ package mchorse.bbs_mod.forms.forms;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.path.PathCurve;
 import mchorse.bbs_mod.forms.path.PathMesh;
+import mchorse.bbs_mod.forms.path.PathPointTracks;
 import mchorse.bbs_mod.forms.path.PathPoints;
+import mchorse.bbs_mod.forms.path.ValuePathPoints;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueColor;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
-import mchorse.bbs_mod.settings.values.core.ValuePathPoints;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
@@ -20,13 +21,12 @@ import java.util.List;
 /** A curve in the world, which can show a tube or a band along it. What is anchored to it goes along it as far as its own {@link Form#pathProgress} says. */
 public class PathForm extends Form
 {
-    /** The points have the names of bones, so that the gizmo can hold them and something can be anchored to one. */
-    public static final String POINT = "point_";
     public static final int SHAPE_NONE = 0;
     public static final int SHAPE_TUBE = 1;
     public static final int SHAPE_BAND = 2;
 
-    public final ValuePathPoints points = new ValuePathPoints("points", PathPoints.createDefault());
+    /** They have the names of bones too ({@link PathPointTracks}), so that the gizmo can hold them and something can be anchored to one. */
+    public final ValuePathPoints points = new ValuePathPoints(PathPointTracks.POINTS);
     public final ValueBoolean closed = new ValueBoolean("closed", false);
     public final ValueBoolean smooth = new ValueBoolean("smooth", true);
     /** Whether what goes along keeps its head up instead of leaning with the curve. */
@@ -70,19 +70,6 @@ public class PathForm extends Form
         return form instanceof PathForm pathForm && FormUtils.getPath(form).equals(path) ? pathForm.getCurve().getMatrix(progress) : null;
     }
 
-    /** The index of the point that has that name, or -1. */
-    public static int getPointIndex(String bone)
-    {
-        try
-        {
-            return bone.startsWith(POINT) ? Integer.parseInt(bone.substring(POINT.length())) : -1;
-        }
-        catch (NumberFormatException exception)
-        {
-            return -1;
-        }
-    }
-
     public PathForm()
     {
         super();
@@ -108,7 +95,7 @@ public class PathForm extends Form
 
     private PathCurve createCurve(boolean upright)
     {
-        return PathCurve.create(this.points.get(), this.closed.get(), this.smooth.get(), this.detail.get(), upright);
+        return PathCurve.create(this.curvePoints, this.closed.get(), this.smooth.get(), this.detail.get(), upright);
     }
 
     public boolean hasShape()
@@ -145,15 +132,22 @@ public class PathForm extends Form
         return this.mesh;
     }
 
+    /** The points as they are now. They are the ones the curve was made of, so nobody changes them. */
+    public PathPoints getPoints()
+    {
+        this.getCurve();
+
+        return this.curvePoints;
+    }
+
     /** The curve of the points as they are now; it is made again only when they change. */
     public PathCurve getCurve()
     {
-        PathPoints points = this.points.get();
         int options = this.detail.get() << 3 | (this.closed.get() ? 1 : 0) | (this.smooth.get() ? 2 : 0) | (this.upright.get() ? 4 : 0);
 
-        if (this.curve == null || this.curveOptions != options || !points.equals(this.curvePoints))
+        if (this.curve == null || this.curveOptions != options || !this.points.matches(this.curvePoints))
         {
-            this.curvePoints = points.copy();
+            this.curvePoints = this.points.get();
             this.curveOptions = options;
             this.curve = this.createCurve(this.upright.get());
         }

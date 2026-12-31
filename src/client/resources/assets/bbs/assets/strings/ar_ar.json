@@ -4501,6 +4501,8 @@
     "bbs.ui.forms.editors.path.offset": "تحريك النسيج",
     "bbs.ui.forms.editors.path.offset-tooltip": "مقدار تحريكه حول الشكل وعلى طول المسار. مع الإطارات المفتاحية يتحرك الشريط",
     "bbs.ui.forms.editors.path.point": "نقطة",
+    "bbs.ui.forms.editors.path.point_number": "النقطة %s",
+    "bbs.ui.forms.editors.path.points": "النقاط",
     "bbs.ui.forms.editors.path.remove": "إزالة هذه النقطة",
     "bbs.ui.forms.editors.path.repeat": "تكرار النسيج",
     "bbs.ui.forms.editors.path.repeat-tooltip": "عدد مرات التفافه، وعدد مرات ظهوره في كل كتلة على طول المسار",

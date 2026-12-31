@@ -4501,6 +4501,8 @@
     "bbs.ui.forms.editors.path.offset": "เลื่อนพื้นผิว",
     "bbs.ui.forms.editors.path.offset-tooltip": "ระยะที่เลื่อนไปรอบ ๆ และตามเส้นทาง เมื่อใช้คีย์เฟรม แถบจะเคลื่อนที่",
     "bbs.ui.forms.editors.path.point": "จุด",
+    "bbs.ui.forms.editors.path.point_number": "จุด %s",
+    "bbs.ui.forms.editors.path.points": "จุดทั้งหมด",
     "bbs.ui.forms.editors.path.remove": "ลบจุดนี้",
     "bbs.ui.forms.editors.path.repeat": "ทำซ้ำพื้นผิว",
     "bbs.ui.forms.editors.path.repeat-tooltip": "จำนวนครั้งที่วนรอบ และจำนวนครั้งที่ปรากฏในแต่ละบล็อกตามเส้นทาง",

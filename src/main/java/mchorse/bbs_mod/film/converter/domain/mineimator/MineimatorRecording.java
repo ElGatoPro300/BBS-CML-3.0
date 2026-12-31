@@ -69,17 +69,10 @@ public final class MineimatorRecording
         return new MineimatorRecording(node, new MineimatorFitter.Shape(new double[] {0.06D, 0.06D, 0.06D, turn, turn, turn, 0.02D, 0.02D, 0.02D}, 3, 9));
     }
 
-    /** The points of a path, five numbers for each one: its place, its angle and its scale. */
-    public static MineimatorRecording ofPoints(MineimatorNode node, int count)
+    /** A point of a path: its place, its angle and its scale. */
+    public static MineimatorRecording ofPoint(MineimatorNode node)
     {
-        double[] tolerance = new double[count * 5];
-
-        for (int i = 0; i < tolerance.length; i++)
-        {
-            tolerance[i] = i % 5 < 3 ? PLACE : i % 5 == 3 ? 0.5D : SCALE;
-        }
-
-        return new MineimatorRecording(node, new MineimatorFitter.Shape(tolerance, -1, tolerance.length));
+        return new MineimatorRecording(node, new MineimatorFitter.Shape(new double[] {PLACE, PLACE, PLACE, 0.5D, SCALE}, -1, 5));
     }
 
     /** Any amount that goes from one keyframe to the next. */

@@ -4501,6 +4501,8 @@
     "bbs.ui.forms.editors.path.offset": "Textur verschieben",
     "bbs.ui.forms.editors.path.offset-tooltip": "Wie weit sie herum und entlang des Pfads verschoben ist. Mit Keyframes bewegt sich ein Band",
     "bbs.ui.forms.editors.path.point": "Punkt",
+    "bbs.ui.forms.editors.path.point_number": "Punkt %s",
+    "bbs.ui.forms.editors.path.points": "Punkte",
     "bbs.ui.forms.editors.path.remove": "Diesen Punkt entfernen",
     "bbs.ui.forms.editors.path.repeat": "Textur wiederholen",
     "bbs.ui.forms.editors.path.repeat-tooltip": "Wie oft sie herumgeht und wie oft sie in jedem Block entlang des Pfads vorkommt",

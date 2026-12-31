@@ -1,19 +1,28 @@
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.ListType;
+import mchorse.bbs_mod.film.replays.FormProperties;
 import mchorse.bbs_mod.film.replays.runtime.ActorHold;
 import mchorse.bbs_mod.film.replays.runtime.ActorLinks;
 import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
 import mchorse.bbs_mod.film.replays.runtime.LinkResolver;
+import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.forms.utils.ActorLink;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.forms.path.PathCurve;
 import mchorse.bbs_mod.forms.path.PathMesh;
 import mchorse.bbs_mod.forms.path.PathPoint;
+import mchorse.bbs_mod.forms.path.PathPointTracks;
 import mchorse.bbs_mod.forms.path.PathPoints;
 import mchorse.bbs_mod.forms.path.PathTrail;
+import mchorse.bbs_mod.forms.path.ValuePathPoint;
+import mchorse.bbs_mod.forms.path.ValuePathPoints;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.utils.interps.Interpolations;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
@@ -195,25 +204,72 @@ public final class ActorHoldCheck
         }
     }
 
+    @SuppressWarnings("unchecked")
     private static void checkPoints()
     {
-        PathPoints from = PathPoints.createDefault();
-        PathPoints to = from.copy();
-        PathPoints blend = new PathPoints();
+        PathForm form = new PathForm();
+        ValuePathPoints points = form.points;
+        PathPoints start = points.get();
 
-        to.get(2).getPlace().y = 4F;
-        to.get(2).setTurn(40F);
-        blend.lerp(from, from, to, to, Interpolations.LINEAR, 0.5F);
-        expect(Math.abs(blend.get(2).getPlace().y - 2F) < 1E-5F && Math.abs(blend.get(2).getTurn() - 20F) < 1E-3F, "blends point by point");
-        expect(PathPoints.fromData(to.toData()).equals(to), "written and read");
+        expect(start.equals(PathPoints.createDefault()) && points.isDefault() && getIds(points).equals("p1 p2 p3 p4"), "the points of a new path");
+        expect(FormUtils.collectPropertyPaths(form).containsAll(List.of("points/p1/point", "points/p4/point")), "each point has a track");
 
-        to.insertAfter(1, false);
-        blend.lerp(from, from, to, to, Interpolations.LINEAR, 0.5F);
-        expect(blend.equals(from), "with another number of points it holds the first ones");
+        /* A track moves its point and nothing else */
+        FormProperties properties = new FormProperties("properties");
+        KeyframeChannel<Transform> channel = properties.getOrCreate(form, PathPointTracks.getTrack("", "p3"));
+        Transform moved = start.get(2).transform.copy();
 
-        while (to.remove(0)) {}
+        moved.translate.y = 4F;
+        moved.rotate.z = (float) Math.toRadians(40F);
+        channel.insert(0F, start.get(2).transform.copy(), false);
+        channel.insert(10F, moved, false);
 
-        expect(to.size() == PathPoints.MIN, "a path keeps two points");
+        PathCurve still = form.getCurve();
+
+        properties.applyProperties(form, 5F);
+        expect(Math.abs(form.getPoints().get(2).getPlace().y - 2F) < 1E-5F && Math.abs(form.getPoints().get(2).getTurn() - 20F) < 1E-3F, "its keyframes move a point");
+        expect(form.getPoints().get(1).equals(start.get(1)) && form.getCurve() != still && form.getCurve() == form.getCurve(), "the others stay, and the curve is made again once");
+        expect(points.getPoint("p3").point.getOriginalValue().equals(start.get(2).transform), "the form keeps its own");
+
+        /* Its id is what it is known by, wherever it is */
+        expect("p5".equals(points.insert(1, start.createAfter(0, false))) && getIds(points).equals("p1 p5 p2 p3 p4"), "a point in the middle");
+        expect(points.get().get(1).getPlace().equals(new Vector3f(0.75F, 0F, 1F), 1E-5F), "between the two next to it");
+        points.reverse();
+        properties.applyProperties(form, 10F);
+        expect(getIds(points).equals("p4 p3 p2 p5 p1") && form.getPoints().get(1).getPlace().y == 4F, "turned around, the track still moves its point");
+
+        PathForm read = new PathForm();
+
+        read.points.copy(points);
+
+        expect(getIds(read.points).equals(getIds(points)) && read.points.equals(points), "written and read in the same order");
+
+        /* An undo puts back the points, and the ones that were there are the same */
+        ValuePathPoint kept = points.getPoint("p2");
+        BaseType before = points.toData();
+
+        expect(points.remove("p5") && !points.remove("p5"), "removes a point");
+        points.fromData(before);
+        expect(getIds(points).equals("p4 p3 p2 p5 p1") && points.getPoint("p2") == kept, "undone");
+
+        while (points.remove(points.getList().get(0).getId())) {}
+
+        expect(points.getList().size() == PathPoints.MIN, "a path keeps two points");
+
+        /* The first paths were saved without ids */
+        ListType old = new ListType();
+
+        for (PathPoint point : start.getList())
+        {
+            old.add(point.toData());
+        }
+
+        points.fromData(old);
+        expect(points.get().equals(start) && getIds(points).equals("p1 p2 p3 p4"), "a path saved before");
+
+        expect("0/point_p3".equals(PathPointTracks.getTrackBone("0/points/p3/point")) && "point_p3".equals(PathPointTracks.getTrackBone("points/p3/point"))
+            && PathPointTracks.getTrackBone("points") == null && PathPointTracks.getTrackBone("0/transform") == null, "the bone of a track");
+        expect("p3".equals(PathPointTracks.getPoint("point_p3")) && PathPointTracks.getPoint("head") == null, "the point of a bone");
 
         List<Vector3d> places = new ArrayList<>();
 
@@ -226,6 +282,11 @@ public final class ActorHoldCheck
 
         expect(trail.size() > 20 && trail.size() < 200 && trail.get(0).getPlace().length() == 0F, "a recorded movement needs few points: " + trail.size());
         expect(PathTrail.create(List.of(new Vector3d(1D), new Vector3d(1D))) == null, "no path without movement");
+    }
+
+    private static String getIds(ValuePathPoints points)
+    {
+        return String.join(" ", points.getList().stream().map(ValuePathPoint::getId).toList());
     }
 
     private static void near(Matrix4f value, Matrix4f expected, String name)

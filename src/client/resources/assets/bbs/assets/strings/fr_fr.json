@@ -4501,6 +4501,8 @@
     "bbs.ui.forms.editors.path.offset": "Déplacer la texture",
     "bbs.ui.forms.editors.path.offset-tooltip": "De combien elle est déplacée autour et le long de la trajectoire. Avec des images clés, une bande avance",
     "bbs.ui.forms.editors.path.point": "Point",
+    "bbs.ui.forms.editors.path.point_number": "Point %s",
+    "bbs.ui.forms.editors.path.points": "Points",
     "bbs.ui.forms.editors.path.remove": "Supprimer ce point",
     "bbs.ui.forms.editors.path.repeat": "Répéter la texture",
     "bbs.ui.forms.editors.path.repeat-tooltip": "Combien de fois elle fait le tour, et combien de fois elle apparaît dans chaque bloc le long de la trajectoire",

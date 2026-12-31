@@ -179,13 +179,8 @@ final class MineimatorSolver
     {
         List<float[]> points = new ArrayList<>();
 
-        for (MineimatorNode node : path.children)
+        for (MineimatorNode node : path.getPathNodes())
         {
-            if (!node.timeline.is("pathpoint"))
-            {
-                continue;
-            }
-
             Vector3d position = node.vector(MineimatorValue.POS_X);
             MineimatorNode target = node.getOwnTarget(MineimatorValue.POS_TARGET);
 

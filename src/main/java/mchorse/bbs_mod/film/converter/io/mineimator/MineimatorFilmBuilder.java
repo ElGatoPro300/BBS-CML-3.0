@@ -244,7 +244,7 @@ public final class MineimatorFilmBuilder
             }
 
             this.hosts.put(node, host);
-            host.curve = host.tracks.stream().filter(MineimatorCurve.class::isInstance).map(MineimatorCurve.class::cast).findFirst().orElse(null);
+            host.curve = host.tracks.stream().filter(MineimatorPoint.class::isInstance).map((track) -> ((MineimatorPoint) track).getCurve()).findFirst().orElse(null);
 
             if (host.holder != null)
             {

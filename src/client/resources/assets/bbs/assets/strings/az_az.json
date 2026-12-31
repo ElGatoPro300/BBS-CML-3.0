@@ -4501,6 +4501,8 @@
     "bbs.ui.forms.editors.path.offset": "Teksturu sürüşdür",
     "bbs.ui.forms.editors.path.offset-tooltip": "Ətrafında və yol boyu nə qədər sürüşdüyü. Açar kadrlarla lent hərəkət edir",
     "bbs.ui.forms.editors.path.point": "Nöqtə",
+    "bbs.ui.forms.editors.path.point_number": "Nöqtə %s",
+    "bbs.ui.forms.editors.path.points": "Nöqtələr",
     "bbs.ui.forms.editors.path.remove": "Bu nöqtəni sil",
     "bbs.ui.forms.editors.path.repeat": "Teksturu təkrarla",
     "bbs.ui.forms.editors.path.repeat-tooltip": "Neçə dəfə ətrafına dolandığı və yol boyu hər blokda neçə dəfə olduğu",

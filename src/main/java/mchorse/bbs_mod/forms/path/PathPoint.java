@@ -2,7 +2,6 @@ package mchorse.bbs_mod.forms.path;
 
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
-import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Vector3f;
@@ -15,6 +14,11 @@ public final class PathPoint
 
     public PathPoint()
     {}
+
+    public PathPoint(Transform transform)
+    {
+        this.transform.copy(transform);
+    }
 
     public PathPoint(float x, float y, float z)
     {
@@ -52,11 +56,6 @@ public final class PathPoint
         Vector3f place = this.getPlace();
 
         return PathCurve.createPoint(place.x, place.y, place.z, this.getTurn(), this.getSize());
-    }
-
-    void lerp(PathPoint before, PathPoint from, PathPoint to, PathPoint after, IInterp interpolation, float x)
-    {
-        this.transform.lerp(before.transform, from.transform, to.transform, after.transform, interpolation, x);
     }
 
     public PathPoint copy()

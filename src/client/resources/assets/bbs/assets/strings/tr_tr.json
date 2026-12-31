@@ -4501,6 +4501,8 @@
     "bbs.ui.forms.editors.path.offset": "Dokuyu kaydır",
     "bbs.ui.forms.editors.path.offset-tooltip": "Çevresinde ve yol boyunca ne kadar kaydırıldığı. Anahtar karelerle şerit hareket eder",
     "bbs.ui.forms.editors.path.point": "Nokta",
+    "bbs.ui.forms.editors.path.point_number": "Nokta %s",
+    "bbs.ui.forms.editors.path.points": "Noktalar",
     "bbs.ui.forms.editors.path.remove": "Bu noktayı kaldır",
     "bbs.ui.forms.editors.path.repeat": "Dokuyu tekrarla",
     "bbs.ui.forms.editors.path.repeat-tooltip": "Çevresini kaç kez dolandığı ve yol boyunca her blokta kaç kez yer aldığı",

@@ -52,7 +52,6 @@ public class KeyframeFactories
     public static final IKReachKeyframeFactory IK_REACH = new IKReachKeyframeFactory();
     public static final PhysicsKeyframeFactory PHYSICS = new PhysicsKeyframeFactory();
     public static final WindKeyframeFactory WIND = new WindKeyframeFactory();
-    public static final PathPointsKeyframeFactory PATH_POINTS = new PathPointsKeyframeFactory();
     public static final FramebufferResolutionKeyframeFactory FRAMEBUFFER_RESOLUTION = new FramebufferResolutionKeyframeFactory();
     public static final FramebufferViewExtentKeyframeFactory FRAMEBUFFER_VIEW_EXTENT = new FramebufferViewExtentKeyframeFactory();
     public static final ShapeKeysKeyframeFactory SHAPE_KEYS = new ShapeKeysKeyframeFactory();
@@ -146,7 +145,6 @@ public class KeyframeFactories
         FACTORIES.put("bone_constraint", BONE_CONSTRAINT);
         FACTORIES.put("bone_constraints", BONE_CONSTRAINTS);
         FACTORIES.put("wind", WIND);
-        FACTORIES.put("path_points", PATH_POINTS);
         FACTORIES.put("framebuffer_resolution", FRAMEBUFFER_RESOLUTION);
         FACTORIES.put("framebuffer_view_extent", FRAMEBUFFER_VIEW_EXTENT);
         FACTORIES.put("boolean", BOOLEAN);

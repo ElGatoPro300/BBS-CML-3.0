@@ -1,9 +1,7 @@
 package mchorse.bbs_mod.ui.forms.editors.panels;
 
 import mchorse.bbs_mod.forms.forms.PathForm;
-import mchorse.bbs_mod.forms.path.PathPoints;
-import mchorse.bbs_mod.settings.values.IValueListener;
-import mchorse.bbs_mod.settings.values.base.BaseValue;
+import mchorse.bbs_mod.forms.path.PathPointTracks;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.path.UIPathPoints;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
@@ -17,9 +15,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import java.util.function.Consumer;
-
-public class UIPathFormPanel extends UIFormPanel<PathForm> implements UIPathPoints.Host
+public class UIPathFormPanel extends UIFormPanel<PathForm>
 {
     private final UIToggle closed;
     private final UIToggle smooth;
@@ -90,6 +86,9 @@ public class UIPathFormPanel extends UIFormPanel<PathForm> implements UIPathPoin
     @Override
     public void startEdit(PathForm form)
     {
+        /* An undo starts it again */
+        String point = this.points == null ? "" : this.points.getPoint();
+
         super.startEdit(form);
 
         this.closed.setValue(form.closed.get());
@@ -107,7 +106,8 @@ public class UIPathFormPanel extends UIFormPanel<PathForm> implements UIPathPoin
         this.offsetX.setValue(form.offsetX.get());
         this.offsetY.setValue(form.offsetY.get());
 
-        this.points = new UIPathPoints(this);
+        this.points = new UIPathPoints(form);
+        this.points.pickPoint(point);
         this.points.transform.enableHotkeys();
         this.points.transform.hotkeyDrag(() -> this.editor.editor == null ? null : this.editor.editor.buildHotkeyDrag(this.points.transform));
 
@@ -134,41 +134,11 @@ public class UIPathFormPanel extends UIFormPanel<PathForm> implements UIPathPoin
     @Override
     public void pickBone(String bone)
     {
-        int index = PathForm.getPointIndex(bone);
+        String point = PathPointTracks.getPoint(bone);
 
-        if (index >= 0)
+        if (point != null)
         {
-            this.points.pick(index);
+            this.points.pickPoint(point);
         }
-    }
-
-    @Override
-    public PathPoints getPoints()
-    {
-        return this.form.points.getOriginalValue();
-    }
-
-    @Override
-    public boolean isClosed()
-    {
-        return this.form.closed.get();
-    }
-
-    @Override
-    public void preNotify(int flag)
-    {
-        this.form.points.preNotify(flag);
-    }
-
-    @Override
-    public void postNotify()
-    {
-        this.form.points.postNotify();
-    }
-
-    @Override
-    public void editList(Consumer<PathPoints> edit)
-    {
-        BaseValue.edit(this.form.points, IValueListener.FLAG_UNMERGEABLE, (value) -> edit.accept(value.getOriginalValue()));
     }
 }

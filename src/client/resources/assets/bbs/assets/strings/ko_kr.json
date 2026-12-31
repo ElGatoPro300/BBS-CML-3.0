@@ -4501,6 +4501,8 @@
     "bbs.ui.forms.editors.path.offset": "텍스처 이동",
     "bbs.ui.forms.editors.path.offset-tooltip": "둘레와 경로를 따라 이동한 정도. 키프레임을 쓰면 띠가 움직입니다",
     "bbs.ui.forms.editors.path.point": "점",
+    "bbs.ui.forms.editors.path.point_number": "점 %s",
+    "bbs.ui.forms.editors.path.points": "점 목록",
     "bbs.ui.forms.editors.path.remove": "이 점 제거",
     "bbs.ui.forms.editors.path.repeat": "텍스처 반복",
     "bbs.ui.forms.editors.path.repeat-tooltip": "둘레를 도는 횟수와 경로를 따라 블록마다 들어가는 횟수",

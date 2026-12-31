@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.forms.editors.forms;
 
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.PathForm;
+import mchorse.bbs_mod.forms.path.PathPointTracks;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIPathFormPanel;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
@@ -36,7 +37,7 @@ public class UIPathForm extends UIForm<PathForm>
     {
         String path = FormUtils.getPath(this.form);
 
-        return this.path.points == null ? path : StringUtils.combinePaths(path, PathForm.POINT + this.path.points.getIndex());
+        return this.path.points == null ? path : StringUtils.combinePaths(path, PathPointTracks.getBone(this.path.points.getPoint()));
     }
 
     @Override

@@ -4501,6 +4501,8 @@
     "bbs.ui.forms.editors.path.offset": "Textúra eltolása",
     "bbs.ui.forms.editors.path.offset-tooltip": "Mennyivel van eltolva körben és az útvonal mentén. Kulcskockákkal a szalag mozog",
     "bbs.ui.forms.editors.path.point": "Pont",
+    "bbs.ui.forms.editors.path.point_number": "%s. pont",
+    "bbs.ui.forms.editors.path.points": "Pontok",
     "bbs.ui.forms.editors.path.remove": "Pont eltávolítása",
     "bbs.ui.forms.editors.path.repeat": "Textúra ismétlése",
     "bbs.ui.forms.editors.path.repeat-tooltip": "Hányszor megy körbe, és hányszor szerepel az útvonal minden blokkjában",

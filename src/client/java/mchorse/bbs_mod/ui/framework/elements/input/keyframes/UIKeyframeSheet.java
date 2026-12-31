@@ -37,7 +37,8 @@ public class UIKeyframeSheet extends UIKeyframeElement
     private static IKey title(KeyframeChannel channel, BaseValueBasic property)
     {
         IKey material = property == null ? null : ModelMaterialTracks.title(property);
-        return material != null ? material : IKey.constant(property != null ? FormUtils.getForm(property).getTrackName(channel.getId()) : channel.getId());
+        IKey point = PathPointSheets.title(property);
+        return material != null ? material : point != null ? point : IKey.constant(property != null ? FormUtils.getForm(property).getTrackName(channel.getId()) : channel.getId());
     }
 
     public UIKeyframeSheet(String id, IKey title, int color, boolean separator, KeyframeChannel channel, BaseValueBasic property)

@@ -4501,6 +4501,8 @@
     "bbs.ui.forms.editors.path.offset": "ٹیکسچر کھسکائیں",
     "bbs.ui.forms.editors.path.offset-tooltip": "یہ گرد اور راستے کے ساتھ کتنا کھسکا ہوا ہے۔ کی فریمز کے ساتھ پٹی چلتی ہے",
     "bbs.ui.forms.editors.path.point": "نقطہ",
+    "bbs.ui.forms.editors.path.point_number": "نقطہ %s",
+    "bbs.ui.forms.editors.path.points": "نقاط",
     "bbs.ui.forms.editors.path.remove": "یہ نقطہ ہٹائیں",
     "bbs.ui.forms.editors.path.repeat": "ٹیکسچر دہرائیں",
     "bbs.ui.forms.editors.path.repeat-tooltip": "یہ کتنی بار گرد گھومتا ہے، اور راستے کے ساتھ ہر بلاک میں کتنی بار آتا ہے",

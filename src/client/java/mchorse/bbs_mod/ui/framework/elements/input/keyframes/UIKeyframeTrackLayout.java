@@ -13,6 +13,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.clips.CurveClipTrackCatalog;
 import mchorse.bbs_mod.ui.utils.KeyframeTrackCatalog;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.shaders.ShaderCurveCatalog.Classification;
 import mchorse.bbs_mod.utils.shaders.ShaderCurveCatalog.Subcategory;
@@ -207,6 +208,11 @@ public final class UIKeyframeTrackLayout
                 BlockRepeatTracks.style(sheet, repeatAxis);
             }
 
+            if (custom == null && PathPointSheets.isPoint(sheet))
+            {
+                targetGroup = pointsGroup(groups, targetGroup, collapsed, sheet);
+            }
+
             sheet.separator = false;
             targetGroup.add(sheet);
         }
@@ -262,6 +268,23 @@ public final class UIKeyframeTrackLayout
         if (group == null)
         {
             group = new TrackGroup(id, UIKeys.FORMS_EDITORS_BLOCK_REPEAT_SECTION, BlockRepeatTracks.GROUP_COLOR, collapsed.getOrDefault(id, false));
+            groups.put(id, group);
+            parent.children.add(group);
+        }
+
+        return group;
+    }
+
+    private static TrackGroup pointsGroup(Map<String, TrackGroup> groups, TrackGroup parent, Map<String, Boolean> collapsed, UIKeyframeSheet sheet)
+    {
+        String id = parent.id + PathPointSheets.GROUP_SUFFIX;
+        TrackGroup group = groups.get(id);
+
+        if (group == null)
+        {
+            group = new TrackGroup(id, UIKeys.FORMS_PATH_POINTS, sheet.color, collapsed.getOrDefault(id, PathPointSheets.isMany(sheet.property)));
+            group.icon = Icons.CURVES;
+            group.child = true;
             groups.put(id, group);
             parent.children.add(group);
         }

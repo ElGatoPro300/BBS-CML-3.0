@@ -4501,6 +4501,8 @@
     "bbs.ui.forms.editors.path.offset": "Dịch chuyển họa tiết",
     "bbs.ui.forms.editors.path.offset-tooltip": "Mức dịch chuyển quanh hình và dọc đường đi. Với khung hình chính, dải sẽ chuyển động",
     "bbs.ui.forms.editors.path.point": "Điểm",
+    "bbs.ui.forms.editors.path.point_number": "Điểm %s",
+    "bbs.ui.forms.editors.path.points": "Các điểm",
     "bbs.ui.forms.editors.path.remove": "Xóa điểm này",
     "bbs.ui.forms.editors.path.repeat": "Lặp lại họa tiết",
     "bbs.ui.forms.editors.path.repeat-tooltip": "Số lần nó quấn quanh, và số lần nó xuất hiện trong mỗi khối dọc đường đi",

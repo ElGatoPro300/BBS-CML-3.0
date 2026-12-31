@@ -4501,6 +4501,8 @@
     "bbs.ui.forms.editors.path.offset": "Geser tekstur",
     "bbs.ui.forms.editors.path.offset-tooltip": "Seberapa jauh tekstur digeser mengelilingi dan sepanjang jalur. Dengan keyframe, pita bergerak",
     "bbs.ui.forms.editors.path.point": "Titik",
+    "bbs.ui.forms.editors.path.point_number": "Titik %s",
+    "bbs.ui.forms.editors.path.points": "Titik-titik",
     "bbs.ui.forms.editors.path.remove": "Hapus titik ini",
     "bbs.ui.forms.editors.path.repeat": "Ulangi tekstur",
     "bbs.ui.forms.editors.path.repeat-tooltip": "Berapa kali tekstur mengelilinginya, dan berapa kali muncul di setiap blok sepanjang jalur",
