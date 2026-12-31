@@ -2,6 +2,7 @@ package mchorse.bbs_mod.settings.ui;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.settings.values.core.ValueString;
+import mchorse.bbs_mod.settings.values.ui.TransparentFormat;
 import mchorse.bbs_mod.settings.values.ui.ValueVideoSettings;
 import mchorse.bbs_mod.settings.values.ui.VideoQuality;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -28,6 +29,9 @@ public class UIVideoSettingsEditor extends UIElement
     private UITrackpad width;
     private UITrackpad height;
     private UIToggle panorama;
+    private UIToggle transparent;
+    private UIDropdown transparentFormat;
+    private UIToggle transparentTerrain;
     private UITrackpad frameRate;
     private UITrackpad motionBlur;
     private UITrackpad heldFrames;
@@ -82,6 +86,27 @@ public class UIVideoSettingsEditor extends UIElement
             this.fill();
         });
         this.panorama.tooltip(UIKeys.VIDEO_SETTINGS_PANORAMA_TOOLTIP);
+        this.transparent = new UIToggle(UIKeys.VIDEO_SETTINGS_TRANSPARENT, (b) ->
+        {
+            this.value.transparent.set(b.getValue());
+            this.fill();
+        });
+        this.transparent.tooltip(UIKeys.VIDEO_SETTINGS_TRANSPARENT_TOOLTIP);
+        this.transparentFormat = new UIDropdown((b) -> this.value.transparentFormat.set(b.getValue()));
+
+        for (TransparentFormat format : TransparentFormat.values())
+        {
+            this.transparentFormat.addLabel(switch (format)
+            {
+                case MOV -> UIKeys.VIDEO_SETTINGS_TRANSPARENT_MOV;
+                case WEBM -> UIKeys.VIDEO_SETTINGS_TRANSPARENT_WEBM;
+                case PNG -> UIKeys.VIDEO_SETTINGS_TRANSPARENT_PNG;
+            });
+        }
+
+        this.transparentFormat.tooltip(UIKeys.VIDEO_SETTINGS_TRANSPARENT_FORMAT_TOOLTIP);
+        this.transparentTerrain = new UIToggle(UIKeys.VIDEO_SETTINGS_TRANSPARENT_TERRAIN, (b) -> this.value.transparentTerrain.set(b.getValue()));
+        this.transparentTerrain.tooltip(UIKeys.VIDEO_SETTINGS_TRANSPARENT_TERRAIN_TOOLTIP);
         this.frameRate = new UITrackpad((v) -> this.value.frameRate.set(v.intValue()));
         this.frameRate.limit(10, 1000, true);
         this.motionBlur = new UITrackpad((v) -> this.value.motionBlur.set(v.intValue()));
@@ -128,6 +153,9 @@ public class UIVideoSettingsEditor extends UIElement
             UI.labelRow(UI.label(UIKeys.VIDEO_SETTINGS_RESOLUTION), 20, presets).marginTop(6),
             UI.row(this.width, this.flip, this.height),
             this.panorama,
+            this.transparent,
+            this.transparentFormat,
+            this.transparentTerrain,
             UI.label(UIKeys.VIDEO_SETTINGS_FRAME_RATE).marginTop(6),
             this.frameRate,
             UI.label(UIKeys.VIDEO_SETTINGS_MOTION_BLUR).marginTop(6),
@@ -166,6 +194,8 @@ public class UIVideoSettingsEditor extends UIElement
 
     private void fill()
     {
+        boolean transparent = this.value.getTransparentFormat() != null;
+
         this.quality.setValue(this.value.quality.get());
         this.arguments.setText(this.value.arguments.get());
         this.argumentsAudio.setText(this.value.argumentsAudio.get());
@@ -177,6 +207,15 @@ public class UIVideoSettingsEditor extends UIElement
         this.height.setEnabled(!this.value.panorama.get());
         this.flip.setEnabled(!this.value.panorama.get());
         this.panorama.setValue(this.value.panorama.get());
+        this.transparent.setEnabled(!this.value.panorama.get());
+        this.transparent.setValue(this.value.transparent.get());
+        this.transparentFormat.setEnabled(transparent);
+        this.transparentFormat.setValue(this.value.transparentFormat.get());
+        this.transparentTerrain.setEnabled(transparent);
+        this.transparentTerrain.setValue(this.value.transparentTerrain.get());
+        /* A transparent video has arguments of its own */
+        this.arguments.setEnabled(!transparent);
+        this.argumentsAudio.setEnabled(!transparent);
         this.frameRate.setValue(this.value.frameRate.get());
         this.motionBlur.setValue(this.value.motionBlur.get());
         this.heldFrames.setValue(this.value.heldFrames.get());

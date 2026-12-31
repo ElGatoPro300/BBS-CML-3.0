@@ -208,15 +208,18 @@ public final class SecondarySceneRenderer implements AutoCloseable
     }
 
     /**
-     * Draws a square view at once, also while a video is recorded.
+     * Draws a view at once, also while a video is recorded.
      *
      * @param after what is done with it while it is still the one being drawn to
      */
-    void renderNow(SecondarySceneView view, Position pose, int size, Consumer<SceneContext> scene, Runnable after)
+    void renderNow(SecondarySceneView view, Position pose, int width, int height, Consumer<SceneContext> scene, Runnable after)
     {
         long start = System.nanoTime();
 
-        view.requestFrame(pose, size, size, 60, scene);
+        view.requestFrame(pose, width, height, 60, scene);
+        /* A video can be larger than what a view may ask for */
+        view.width = width;
+        view.height = height;
 
         if (view.getStatus() == SecondarySceneView.Status.CLOSED)
         {
@@ -269,7 +272,7 @@ public final class SecondarySceneRenderer implements AutoCloseable
             /* Iris must capture this view's depth attachment, not the primary target's version. */
             if (view.shaders == null)
             {
-                view.shaders = new SceneShaderPipeline();
+                view.shaders = new SceneShaderPipeline(view.plain);
             }
 
             this.shaderPipeline = view.shaders.prepare();
@@ -282,6 +285,12 @@ public final class SecondarySceneRenderer implements AutoCloseable
         Matrix4f projection = view.flat > 0F ? FlatView.getProjection(view.pose.angle.fov, aspect, view.flat, NEAR, far)
             : RenderBackend.perspective((float) Math.toRadians(view.pose.angle.fov), aspect, NEAR, far);
         Matrix4f modelView = SceneRenderBackend.cameraView(this.camera, view.pose.angle.roll);
+
+        if (view.lens != null)
+        {
+            projection = new Matrix4f(view.lens.projection());
+            modelView = new Matrix4f(view.lens.view());
+        }
 
         RenderBackend.disableScissor();
         RenderBackend.clear(view.framebuffer, 0.1F, 0.15F, 0.2F, 1F);

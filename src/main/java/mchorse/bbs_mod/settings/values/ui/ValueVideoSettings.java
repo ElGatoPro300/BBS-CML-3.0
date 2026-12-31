@@ -30,6 +30,11 @@ public class ValueVideoSettings extends ValueGroup
     public final ValueInt height = new ValueInt("height", 720, 2, 8096);
     /** The width is the one of the video, which is always twice as wide as it is high. */
     public final ValueBoolean panorama = new ValueBoolean("panorama", false);
+    /** No background. It is not used with a 360° video. */
+    public final ValueBoolean transparent = new ValueBoolean("transparent", false);
+    public final ValueInt transparentFormat = new ValueInt("transparent_format", TransparentFormat.MOV.ordinal(), 0, TransparentFormat.values().length - 1);
+    /** Only the sky is left out. */
+    public final ValueBoolean transparentTerrain = new ValueBoolean("transparent_terrain", false);
     public final ValueInt frameRate = new ValueInt("frameRate", 60, 10, 1000);
     public final ValueInt motionBlur = new ValueInt("motionBlur", 0, 0, 6);
     public final ValueInt heldFrames = new ValueInt("heldFrames", 1, 1, 1000);
@@ -50,6 +55,9 @@ public class ValueVideoSettings extends ValueGroup
         this.add(this.width);
         this.add(this.height);
         this.add(this.panorama);
+        this.add(this.transparent);
+        this.add(this.transparentFormat);
+        this.add(this.transparentTerrain);
         this.add(this.frameRate);
         this.add(this.motionBlur);
         this.add(this.heldFrames);
@@ -62,6 +70,12 @@ public class ValueVideoSettings extends ValueGroup
     public VideoQuality getQuality()
     {
         return VideoQuality.values()[this.quality.get()];
+    }
+
+    /** @return {@code null} for a video with its background */
+    public TransparentFormat getTransparentFormat()
+    {
+        return this.transparent.get() && !this.panorama.get() ? TransparentFormat.values()[this.transparentFormat.get()] : null;
     }
 
     @Override

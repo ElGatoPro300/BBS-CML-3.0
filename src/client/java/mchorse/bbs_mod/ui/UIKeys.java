@@ -3480,6 +3480,14 @@ public class UIKeys
     public static final IKey VIDEO_SETTINGS_QUALITY_HIGH = L10n.lang("bbs.ui.video_settings.quality.high");
     public static final IKey VIDEO_SETTINGS_PANORAMA = L10n.lang("bbs.ui.video_settings.panorama");
     public static final IKey VIDEO_SETTINGS_PANORAMA_TOOLTIP = L10n.lang("bbs.ui.video_settings.panorama-tooltip");
+    public static final IKey VIDEO_SETTINGS_TRANSPARENT = L10n.lang("bbs.ui.video_settings.transparent");
+    public static final IKey VIDEO_SETTINGS_TRANSPARENT_TOOLTIP = L10n.lang("bbs.ui.video_settings.transparent-tooltip");
+    public static final IKey VIDEO_SETTINGS_TRANSPARENT_FORMAT_TOOLTIP = L10n.lang("bbs.ui.video_settings.transparent-format-tooltip");
+    public static final IKey VIDEO_SETTINGS_TRANSPARENT_MOV = L10n.lang("bbs.ui.video_settings.transparent-mov");
+    public static final IKey VIDEO_SETTINGS_TRANSPARENT_WEBM = L10n.lang("bbs.ui.video_settings.transparent-webm");
+    public static final IKey VIDEO_SETTINGS_TRANSPARENT_PNG = L10n.lang("bbs.ui.video_settings.transparent-png");
+    public static final IKey VIDEO_SETTINGS_TRANSPARENT_TERRAIN = L10n.lang("bbs.ui.video_settings.transparent-terrain");
+    public static final IKey VIDEO_SETTINGS_TRANSPARENT_TERRAIN_TOOLTIP = L10n.lang("bbs.ui.video_settings.transparent-terrain-tooltip");
     public static final IKey VIDEO_SETTINGS_RESOLUTION = L10n.lang("bbs.ui.video_settings.resolution");
     public static final IKey VIDEO_SETTINGS_TITLE = L10n.lang("bbs.ui.video_settings.title");
     public static final IKey VALUE_RESET = L10n.lang("bbs.ui.value_reset");

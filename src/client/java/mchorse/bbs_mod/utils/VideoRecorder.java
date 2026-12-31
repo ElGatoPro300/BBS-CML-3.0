@@ -7,8 +7,10 @@ import mchorse.bbs_mod.audio.capture.GameAudioCapture;
 import mchorse.bbs_mod.audio.capture.GameAudioExport;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.values.ui.TransparentFormat;
 import mchorse.bbs_mod.settings.values.ui.VideoQuality;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.views.MatteCapture;
 import mchorse.bbs_mod.ui.film.views.PanoramaCapture;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.utils.UIUtils;
@@ -62,6 +64,8 @@ public class VideoRecorder implements AutoCloseable
     private int textureId = -1;
     private int textureWidth;
     private int textureHeight;
+    /** The channels that are read of each frame. */
+    private int pixelFormat = GL30.GL_BGR;
     private int counter;
 
     /** Tells that the content being exported is over; checked before every frame is captured. */
@@ -76,22 +80,41 @@ public class VideoRecorder implements AutoCloseable
         return this.panorama;
     }
 
-    /**
-     * With the 360° option, begins to draw the six views, so that they are ready when the video starts.
-     *
-     * @param width the one of the video; its height is always the half
-     */
-    public void preparePanorama(int width)
+    /** The pictures of a transparent video; it is only open while one is made. */
+    public MatteCapture getMatte()
     {
+        return this.matte;
+    }
+
+    /**
+     * With the 360° or the transparent option, begins to draw what they need, so that it is ready when the video starts.
+     *
+     * @param width the one of the video
+     */
+    public void prepareCapture(int width)
+    {
+        if (BBSSettings.videoSettings.getTransparentFormat() != null)
+        {
+            /* The frames that are mixed into one have to be multiplied by their alpha, or the edges get dark */
+            this.matte.open(BBSSettings.videoSettings.transparentTerrain.get(), BBSRendering.getMotionBlur() > 0);
+        }
+
         if (BBSSettings.videoSettings.panorama.get())
         {
             this.panorama.open(width);
         }
     }
 
-    public boolean isPanoramaReady()
+    public boolean isCaptureReady()
     {
-        return !this.panorama.isOpen() || this.panorama.isReady();
+        return (!this.panorama.isOpen() || this.panorama.isReady()) && (!this.matte.isOpen() || this.matte.isReady());
+    }
+
+    /** Gives up what {@link #prepareCapture(int)} began. */
+    public void closeCapture()
+    {
+        this.panorama.close();
+        this.matte.close();
     }
 
     public boolean isRecording()
@@ -139,6 +162,7 @@ public class VideoRecorder implements AutoCloseable
     }
 
     private final PanoramaCapture panorama = new PanoramaCapture();
+    private final MatteCapture matte = new MatteCapture();
     /** Where to tell that the video is a 360° one, or {@code null}. */
     private Path panoramaFile;
 
@@ -158,7 +182,9 @@ public class VideoRecorder implements AutoCloseable
             return;
         }
 
-        this.preparePanorama(width);
+        this.prepareCapture(width);
+
+        TransparentFormat transparent = this.matte.isOpen() ? BBSSettings.videoSettings.getTransparentFormat() : null;
 
         PanoramaLayout layout = this.panorama.getLayout();
 
@@ -168,7 +194,12 @@ public class VideoRecorder implements AutoCloseable
             width = layout.sheetWidth();
             height = layout.sheetHeight();
         }
+        else if (transparent != null && this.matte.isReady() && !this.matte.hasFailed())
+        {
+            textureId = this.matte.getTexture();
+        }
 
+        this.pixelFormat = transparent == null ? GL30.GL_BGR : GL30.GL_BGRA;
         this.panoramaFile = null;
         this.counter = 0;
         this.muteClipAudio = BBSSettings.editorMuteRenderAudioClips.get();
@@ -176,7 +207,7 @@ public class VideoRecorder implements AutoCloseable
         this.textureWidth = width;
         this.textureHeight = height;
 
-        int size = width * height * 3;
+        int size = width * height * (transparent == null ? 3 : 4);
 
         if (this.buffer == null)
         {
@@ -200,17 +231,37 @@ public class VideoRecorder implements AutoCloseable
                 this.gameExport = new GameAudioExport(movies, logs, audioFile, quality.audioBitrate);
             }
 
-            String params = audioFile == null || this.gameExport != null
-                ? BBSSettings.videoSettings.arguments.get()
-                : BBSSettings.videoSettings.argumentsAudio.get();
+            if (transparent != null && (this.matte.hasFailed() || !this.matte.isReady()))
+            {
+                throw new IOException("The transparent picture couldn't be drawn");
+            }
+
+            boolean filmAudio = audioFile != null && this.gameExport == null;
+            String params = filmAudio ? BBSSettings.videoSettings.argumentsAudio.get() : BBSSettings.videoSettings.arguments.get();
+
+            if (transparent != null)
+            {
+                params = transparent.getArguments(filmAudio, quality);
+            }
+
             StringBuilder filters = new StringBuilder("vflip");
             float frameRate = (float) BBSRendering.getVideoFrameRate();
 
             int motionBlur = BBSRendering.getMotionBlur();
 
+            if (transparent != null && motionBlur > 0)
+            {
+                filters.append(TransparentFormat.MIX_BEGIN);
+            }
+
             for (int i = 0; i < motionBlur; i++)
             {
                 filters.append(",tblend=all_mode=average,framestep=2");
+            }
+
+            if (transparent != null && motionBlur > 0)
+            {
+                filters.append(TransparentFormat.MIX_END);
             }
 
             if (layout != null)
@@ -249,6 +300,14 @@ public class VideoRecorder implements AutoCloseable
             if (this.gameExport != null)
             {
                 this.gameExport.prepareVideo(args);
+            }
+
+            /* The images of a sequence have a folder of their own, which the encoder doesn't make */
+            File parent = movies.getAbsoluteFile().toPath().resolve(args.get(args.size() - 1).replace('%', '_')).toFile().getParentFile();
+
+            if (parent != null)
+            {
+                parent.mkdirs();
             }
 
             System.out.println("Recording video with following arguments: " + args);
@@ -319,7 +378,7 @@ public class VideoRecorder implements AutoCloseable
             e.printStackTrace();
             this.recording = false;
             this.releaseResources();
-            this.panorama.close();
+            this.closeCapture();
 
             if (this.gameExport != null)
             {
@@ -404,7 +463,7 @@ public class VideoRecorder implements AutoCloseable
         finally
         {
             this.releaseResources();
-            this.panorama.close();
+            this.closeCapture();
             this.serverTicks = this.lastServerTicks = 0;
         }
 
@@ -606,7 +665,7 @@ public class VideoRecorder implements AutoCloseable
             GL30.glPixelStorei(GL30.GL_PACK_SKIP_PIXELS, 0);
             GL30.glPixelStorei(GL30.GL_PACK_SKIP_ROWS, 0);
             GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, this.pbos[pbo]);
-            GL30.glGetTexImage(GL30.GL_TEXTURE_2D, 0, GL30.GL_BGR, GL30.GL_UNSIGNED_BYTE, 0L);
+            GL30.glGetTexImage(GL30.GL_TEXTURE_2D, 0, this.pixelFormat, GL30.GL_UNSIGNED_BYTE, 0L);
         }
         finally
         {
@@ -643,6 +702,11 @@ public class VideoRecorder implements AutoCloseable
             if (this.panorama.hasFailed())
             {
                 throw new IOException("The 360° picture couldn't be drawn");
+            }
+
+            if (this.matte.hasFailed())
+            {
+                throw new IOException("The transparent picture couldn't be drawn");
             }
 
             int pbo = this.pboIndex;

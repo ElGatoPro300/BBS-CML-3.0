@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.client;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.events.ModelBlockEntityUpdateCallback;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
@@ -14,6 +15,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.film.effects.UIEffectsRenderer;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
+import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
 import mchorse.bbs_mod.utils.iris.ShaderCurves;
@@ -264,6 +266,17 @@ public class BBSRendering
     public static void renderColorEffects()
     {
         effectsRenderer.renderColors(BBSRenderingWorldPass.resolveActiveEffectsContext());
+    }
+
+    public static UIEffectsRenderer getEffectsRenderer()
+    {
+        return effectsRenderer;
+    }
+
+    /** The clips of the film that is being seen, or {@code null}. */
+    public static ClipContext getActiveEffectsContext()
+    {
+        return BBSRenderingWorldPass.resolveActiveEffectsContext();
     }
 
     public static void onRenderBeforeScreen()
@@ -611,7 +624,10 @@ public class BBSRendering
 
     public static boolean isRenderingOffscreen()
     {
-        return SecondarySceneRenderer.get().isRendering() || iris && IrisUtils.isRenderingOffscreen();
+        /* The pictures of a transparent video are the ones of the camera, with all that is put over the world at its end */
+        boolean secondary = SecondarySceneRenderer.get().isRendering() && BBSModClient.getVideoRecorder().getMatte().getBackdrop() == null;
+
+        return secondary || iris && IrisUtils.isRenderingOffscreen();
     }
 
     public static void setMainBound(boolean bound)
