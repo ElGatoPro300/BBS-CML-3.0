@@ -15,6 +15,7 @@ import mchorse.bbs_mod.models.editor.ModelSettings;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIFormRenderer;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIModelRenderer;
 import mchorse.bbs_mod.ui.utils.UIGizmoToolbar;
 
 import net.minecraft.client.MinecraftClient;
@@ -24,6 +25,7 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.math.RotationAxis;
 
 import org.joml.Matrix3f;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -45,6 +47,8 @@ public final class UIModelSettingsPreview extends UIFormRenderer
     private boolean walking;
     private String animationRole;
     private final Camera orbitCamera = new Camera();
+    /** How the scene is placed; the hands of the first person are not in it. */
+    private Matrix4f orbitTransform = new Matrix4f();
     private final Vector3f testAngle = new Vector3f();
     private String testBone = "";
 
@@ -115,6 +119,15 @@ public final class UIModelSettingsPreview extends UIFormRenderer
         return this.walking;
     }
 
+    /** Not for the first person, which has a view of its own. */
+    @Override
+    public void copyView(UIModelRenderer view)
+    {
+        super.copyView(view);
+
+        this.orbitTransform = this.getTransform();
+    }
+
     void setFirstPerson(boolean enabled, boolean offHand)
     {
         if (enabled != this.firstPerson)
@@ -122,12 +135,14 @@ public final class UIModelSettingsPreview extends UIFormRenderer
             if (enabled)
             {
                 this.orbitCamera.copy(this.camera);
+                this.setTransform(new Matrix4f());
                 this.camera.setFov(70F);
                 this.camera.near = 0.05F;
             }
             else
             {
                 this.camera.copy(this.orbitCamera);
+                this.setTransform(this.orbitTransform);
             }
         }
         this.firstPerson = enabled;

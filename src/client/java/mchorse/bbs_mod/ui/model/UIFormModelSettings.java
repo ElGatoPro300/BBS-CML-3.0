@@ -6,6 +6,7 @@ import mchorse.bbs_mod.models.editor.ModelSettings;
 import mchorse.bbs_mod.models.editor.ModelSettingsHistory;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
@@ -28,6 +29,7 @@ public final class UIFormModelSettings extends UIElement implements IModelSettin
     private static final int RIGHT_WIDTH = 260;
     private static final int TAB_HEIGHT = 20;
 
+    private final UIHomeBackground homeBackground = new UIHomeBackground();
     private final UIModelSettingsPreview preview = new UIModelSettingsPreview();
     private final UIScrollView general = UI.scrollView(5, 5);
     private final UIScrollView equipment = UI.scrollView(5, 5);
@@ -234,6 +236,8 @@ public final class UIFormModelSettings extends UIElement implements IModelSettin
     public void render(UIContext context)
     {
         this.animations.refresh(this.settings);
+        /* What is behind is the form editor, or the world when a model block is edited */
+        this.homeBackground.render(context, this.area);
 
         context.batcher.box(this.general.area.x, this.general.area.y, this.general.area.ex(), this.general.area.ey(), Colors.A50);
         context.batcher.box(this.rightPanel.area.x, this.rightPanel.area.y, this.rightPanel.area.ex(), this.rightPanel.area.ey(), Colors.A50);
