@@ -12,11 +12,14 @@ import mchorse.bbs_mod.forms.forms.utils.ActorLink;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.forms.path.PathCurve;
 import mchorse.bbs_mod.forms.path.PathCurveKind;
+import mchorse.bbs_mod.forms.path.PathDrawStep;
+import mchorse.bbs_mod.forms.path.PathHit;
 import mchorse.bbs_mod.forms.path.PathMesh;
 import mchorse.bbs_mod.forms.path.PathPoint;
 import mchorse.bbs_mod.forms.path.PathPointTracks;
 import mchorse.bbs_mod.forms.path.PathPoints;
 import mchorse.bbs_mod.forms.path.PathTrail;
+import mchorse.bbs_mod.forms.path.PathView;
 import mchorse.bbs_mod.forms.path.ValuePathPoint;
 import mchorse.bbs_mod.forms.path.ValuePathPoints;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
@@ -26,6 +29,7 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Matrix4f;
+import org.joml.Vector2f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
@@ -309,6 +313,7 @@ public final class ActorHoldCheck
         expect(getIds(points).equals("p4 p3 p2 p5 p1") && form.getPoints().get(1).getPlace().y == 4F, "turned around, the track still moves its point");
 
         checkEvenSize();
+        checkDrawing();
 
         PathForm read = new PathForm();
 
@@ -365,6 +370,127 @@ public final class ActorHoldCheck
 
         expect(trail.size() > 20 && trail.size() < 200 && trail.get(0).getPlace().length() == 0F, "a recorded movement needs few points: " + trail.size());
         expect(PathTrail.create(List.of(new Vector3d(1D), new Vector3d(1D))) == null, "no path without movement");
+    }
+
+    /** Draws a path as it is done in a view: what is under the pointer, what a click does there and where its point goes. */
+    private static void checkDrawing()
+    {
+        Matrix4f camera = new Matrix4f().perspective(1.2F, 1.5F, 0.05F, 500F).lookAt(1F, 9F, 14F, 1F, 0F, 0F, 0F, 1F, 0F);
+        PathView view = new PathView(camera.mul(new Matrix4f().translation(1F, 0.5F, -2F).rotateY(0.4F).scale(1.5F)), 100F, 50F, 600F, 400F);
+        PathForm form = new PathForm();
+        ValuePathPoints points = form.points;
+
+        /* From the screen and back, as far as another place */
+        Vector3f there = view.getPlace(250F, 170F, new Vector3f(1F, 2F, 3F));
+
+        expect(view.project(there).distance(250F, 170F) < 1E-2F && Math.abs(view.getDepth(there) - view.getDepth(new Vector3f(1F, 2F, 3F))) < 1E-3F, "a place under the pointer");
+        expect(view.project(new Vector3f(0F, 40F, 60F)) == null && view.getPlace(250F, 170F, new Vector3f(0F, 40F, 60F)) == null, "behind the camera");
+
+        /* A new form starts again, and its second click is the other end */
+        String picked = click(view, form, "p1", 200F, 300F, PathDrawStep.Kind.START);
+
+        expect(points.getList().size() == 2 && points.get().get(0).equals(points.get().get(1)), "a path that was started");
+        picked = click(view, form, picked, 300F, 200F, PathDrawStep.Kind.END);
+        picked = click(view, form, picked, 400F, 300F, PathDrawStep.Kind.ADD);
+        points.getPoint(picked).point.setDirect(size(points.getPoint(picked).get(), 3F));
+        picked = click(view, form, picked, 500F, 200F, PathDrawStep.Kind.ADD);
+        expect(getIds(points).equals("p1 p2 p3 p4") && picked.equals("p4") && points.get().get(3).getSize() == 3F, "points at the end, as big as the last one");
+        picked = click(view, form, "p1", 150F, 150F, PathDrawStep.Kind.ADD);
+        expect(getIds(points).equals("p5 p1 p2 p3 p4") && picked.equals("p5"), "a point at the start, when the first one is picked");
+
+        for (int i = 0; i < 5; i++)
+        {
+            PathHit hit = hit(view, form, view.project(points.get().get(i).getPlace()));
+
+            expect(hit != null && hit.point() == i, "a point under the pointer: " + i);
+        }
+
+        /* Each kind of curve knows between which points a place of it is */
+        for (PathCurveKind kind : PathCurveKind.values())
+        {
+            for (boolean closed : new boolean[] {false, true})
+            {
+                form.curveKind.set(kind.id);
+                form.closed.set(closed);
+
+                PathCurve curve = form.getCurve();
+
+                for (int i = 0; i < curve.getSize() - 1; i++)
+                {
+                    float mark = curve.getMark(i);
+
+                    expect(mark <= curve.getMark(i + 1) && mark >= -0.5F && mark <= (closed ? 5F : 4F), "the marks go on: " + kind + " " + mark);
+
+                    if (kind != PathCurveKind.ATTRACTED && mark >= 0F && (closed || mark < 4F))
+                    {
+                        int from = Math.min((int) mark, 4);
+                        Vector3f start = points.get().get(from).getPlace();
+                        Vector3f end = points.get().get((from + 1) % 5).getPlace();
+
+                        expect(kind == PathCurveKind.THROUGH || new Vector3f(start).lerp(end, mark - from).distance(curve.getPoint(i)) < 1E-2F, "the place of a mark on a straight curve");
+                    }
+                }
+
+                /* The middle of each piece, seen from the curve itself */
+                for (int piece = 0; piece < (closed ? 5 : 4); piece++)
+                {
+                    PathHit hit = new PathHit(-1, piece + 0.5F, new Vector3f(9F));
+                    PathDrawStep step = PathDrawStep.get(form.getPoints(), closed, false, 0, hit, true);
+
+                    expect(step.kind() == PathDrawStep.Kind.INSERT && step.index() == piece + 1, "where a point is inserted");
+                    expect(step.preview(form.getPoints(), hit.place()).get(piece + 1).getPlace().equals(hit.place()), "a preview of it");
+                }
+            }
+        }
+
+        form.curveKind.set(PathCurveKind.THROUGH.id);
+        expect(PathDrawStep.get(form.getPoints(), true, false, 4, null, false).kind() == PathDrawStep.Kind.NONE, "a closed path has no ends");
+        expect(PathDrawStep.get(form.getPoints(), true, false, 4, new PathHit(-1, -0.25F, new Vector3f()), true).index() == 5, "between the last one and the first one");
+        form.closed.set(false);
+
+        /* On the line, only with the key that changes it */
+        Vector3f middle = form.getCurve().getPoint(18);
+        PathHit hit = hit(view, form, view.project(middle));
+
+        expect(hit != null && !hit.isPoint() && hit.place().distance(middle) < 0.02F && Math.abs(hit.mark() - 1.5F) < 0.05F, "a place of the curve: " + hit);
+        expect(PathDrawStep.get(form.getPoints(), false, false, 4, hit, false).kind() == PathDrawStep.Kind.ADD, "a click over the line goes on with the path");
+        PathDrawStep.get(form.getPoints(), false, false, 4, hit, true).apply(points, hit.place());
+        expect(getIds(points).equals("p5 p1 p6 p2 p3 p4"), "inserted: " + getIds(points));
+
+        hit = new PathHit(0, 0F, new Vector3f());
+        expect(PathDrawStep.get(form.getPoints(), false, false, 5, hit, false).kind() == PathDrawStep.Kind.CLOSE, "from the last one to the first one");
+        expect(PathDrawStep.get(form.getPoints(), false, false, 3, hit, false).kind() == PathDrawStep.Kind.PICK, "picks a point");
+        expect("p1".equals(PathDrawStep.get(form.getPoints(), false, false, 5, hit, true).apply(points, null)) && getIds(points).equals("p1 p6 p2 p3 p4"), "removed");
+
+        while (points.remove(points.getList().get(0).getId())) {}
+
+        expect(PathDrawStep.get(form.getPoints(), false, false, 1, hit, true).kind() == PathDrawStep.Kind.NONE, "two points always stay");
+        expect(PathDrawStep.get(form.getPoints(), false, false, 1, hit, false).kind() == PathDrawStep.Kind.PICK, "two points do not close");
+    }
+
+    private static Transform size(PathPoint point, float size)
+    {
+        point.setSize(size);
+
+        return point.transform;
+    }
+
+    private static PathHit hit(PathView view, PathForm form, Vector2f pointer)
+    {
+        return PathHit.find(view, form.getPoints().getList(), form.getCurve(), pointer.x, pointer.y);
+    }
+
+    private static String click(PathView view, PathForm form, String picked, float x, float y, PathDrawStep.Kind kind)
+    {
+        PathDrawStep step = PathDrawStep.get(form.getPoints(), false, form.points.isDefault(), form.points.indexOf(picked), hit(view, form, new Vector2f(x, y)), false);
+
+        expect(step.kind() == kind && step.isNew(), "the click: " + step + " " + kind);
+
+        String id = step.apply(form.points, view.getPlace(x, y, form.getPoints().get(step.getFrom()).getPlace()));
+
+        expect(view.project(form.points.getPoint(id).get().getPlace()).distance(x, y) < 0.05F, "the point is where the click was");
+
+        return id;
     }
 
     /** One axis is dragged, from the size it had at the start or from the one it has now, bigger and smaller. */

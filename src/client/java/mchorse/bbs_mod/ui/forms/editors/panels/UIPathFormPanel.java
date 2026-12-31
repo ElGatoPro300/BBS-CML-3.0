@@ -4,8 +4,10 @@ import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.path.PathCurveKind;
 import mchorse.bbs_mod.forms.path.PathPointTracks;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.path.PathDrawTool;
 import mchorse.bbs_mod.ui.film.path.UIPathPoints;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
@@ -18,6 +20,7 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 public class UIPathFormPanel extends UIFormPanel<PathForm>
 {
+    private final UIToggle draw;
     private final UIToggle closed;
     private final UICirculate curve;
     private final UIToggle upright;
@@ -43,6 +46,14 @@ public class UIPathFormPanel extends UIFormPanel<PathForm>
     {
         super(editor);
 
+        this.draw = new UIToggle(UIKeys.FORMS_PATH_DRAW, (b) ->
+        {
+            if (this.getDrawTool() != null)
+            {
+                this.getDrawTool().toggle();
+            }
+        });
+        this.draw.tooltip(UIKeys.FORMS_PATH_DRAW_TOOLTIP);
         this.closed = new UIToggle(UIKeys.FORMS_PATH_CLOSED, (b) -> this.form.closed.set(b.getValue()));
         /* In the order of PathCurveKind */
         this.curve = new UICirculate((b) -> this.form.curveKind.set(PathCurveKind.values()[b.getValue()].id));
@@ -117,10 +128,29 @@ public class UIPathFormPanel extends UIFormPanel<PathForm>
         this.points.transform.hotkeyDrag(() -> this.editor.editor == null ? null : this.editor.editor.buildHotkeyDrag(this.points.transform));
 
         this.options.removeAll();
-        this.options.add(this.points, UI.label(UIKeys.FORMS_PATH_CURVE).marginTop(8), this.curve, this.closed, this.upright);
+        this.options.add(this.draw, this.points, UI.label(UIKeys.FORMS_PATH_CURVE).marginTop(8), this.curve, this.closed, this.upright);
         this.options.add(UI.label(UIKeys.FORMS_PATH_DETAIL).marginTop(6), this.detail);
         this.options.add(UI.label(UIKeys.FORMS_PATH_SHAPE).marginTop(8), this.shape);
         this.showLook();
+    }
+
+    /** Draws the path in the view, or null when there is no view. */
+    private PathDrawTool getDrawTool()
+    {
+        return this.editor.editor == null ? null : this.editor.editor.renderer.getPathTool();
+    }
+
+    @Override
+    public void render(UIContext context)
+    {
+        PathDrawTool tool = this.getDrawTool();
+
+        /* Both change from the view too */
+        this.draw.setEnabled(tool != null && tool.isAvailable());
+        this.draw.setValue(tool != null && tool.isActive());
+        this.closed.setValue(this.form.closed.get());
+
+        super.render(context);
     }
 
     private void showLook()

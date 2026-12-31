@@ -99,6 +99,19 @@ public final class ValuePathPoints extends ValueGroup implements IDynamicTrackCo
         return points;
     }
 
+    /** The points of the form, without what their tracks say. */
+    public PathPoints getOriginal()
+    {
+        PathPoints points = new PathPoints();
+
+        for (ValuePathPoint point : this.getList())
+        {
+            points.add(new PathPoint(point.point.getOriginalValue()));
+        }
+
+        return points;
+    }
+
     /** Whether the points are now as those. */
     public boolean matches(PathPoints points)
     {
@@ -171,6 +184,22 @@ public final class ValuePathPoints extends ValueGroup implements IDynamicTrackCo
         this.arrange(list);
 
         return added.getId();
+    }
+
+    /**
+     * Starts the path again from a point. Its two points are there until the other end is known. Who calls it tells the listeners.
+     *
+     * @return the id of the one that becomes the other end
+     */
+    public String start(PathPoint point)
+    {
+        PathPoints points = new PathPoints();
+
+        points.add(point.copy());
+        points.add(point.copy());
+        this.replace(points);
+
+        return this.getList().get(1).getId();
     }
 
     /** A path always keeps the two points that a curve needs. Who calls it tells the listeners. */

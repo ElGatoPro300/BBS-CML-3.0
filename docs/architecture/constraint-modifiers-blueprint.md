@@ -105,7 +105,7 @@ One phase, or one part of it, for each request. In-game checks are done by the a
 | Phase | What | |
 |---|---|---|
 | CN1a | The curve goes through its points | ✅ checked in game |
-| CN1b | "Draw path" in the form editor | |
+| CN1b | "Draw path" in the form editor | ✅ written 2026-12-31, not checked in game |
 | CN1c | "Draw path" in a film | |
 | CN2a | The category, the shared base and Follow Path on a replay | |
 | CN2b | Follow Path on body parts and bones | |
@@ -141,21 +141,25 @@ Today "Smooth" is a switch. On, the points only attract the curve, as in Mine-im
 
 ### 6.2 CN1b: the tool, in the form editor
 
-A button **Draw path** in the panel of the points, and in the gizmo toolbar while the edited form is a Path. It is on until the button, Escape or a right click.
+A switch **Draw path** over the points in the panel, and a button in the gizmo toolbar while the edited form is a Path. It is on until the button, Escape or a right click.
 
 | In the view | Does |
 |---|---|
 | Click | Adds a point after the last one, or before the first one when that is the picked one. Also over the line, so drawing near the curve never inserts by mistake |
 | Ctrl + click on the line | Inserts a point there, without changing where the others are |
-| Press on a point and drag | Moves it |
+| Press on a point and drag | Moves it, as far from the camera as it was |
+| Press on nothing and drag | Turns the camera, as always. That is why a click does its work when the button is released |
 | Click on a point | Picks it |
-| Click on the first point, with the last one picked | Closes the path |
+| Click on the first point with the last one picked, or on the last one with the first one picked | Closes the path. A closed path has no ends to go on from |
 | Ctrl + click on a point | Removes it (two always stay) |
 | Shift while adding | Snaps to half blocks |
 
 - **Depth of a point in the air:** the plane that faces the camera and goes through the point it continues from. To draw on the floor, look from above.
 - **Preview:** the next piece of the curve is drawn up to the pointer, and with Ctrl held the point that would be inserted, or the one that would be removed, is marked. A line of text says what each click does.
 - **A path that was not touched** still has the four points of a new form. The first click takes them away and starts from there, so nobody has to delete them.
+- A path has two points at least, so after the first click both are in the same place, and the second click moves the other one.
+- Turning it on picks the last point when the first one was picked, as the first one is picked when nobody chose one.
+- **There is no gizmo while it is on**: it would be over the place where the next point goes. The picked point has a frame.
 - Each click, or each drag, is one undo step.
 - Middle button, wheel and the keys of the camera work as always.
 
@@ -176,10 +180,12 @@ The same tool with the same clicks, over the main view of the film.
 |---|---|
 | `forms/path/PathSpline` (new, main) | Pure: the Catmull-Rom curve, from `CurveChainSolver` |
 | `forms/path/PathCurveKind` (new, main) | Through, attracted, straight |
+| `forms/path/PathView` (new, main) | Pure: from the path to the screen and back, from one matrix. The depth of a point in the air comes from it |
+| `forms/path/PathDrawStep` (new, main) | Pure: what a click means, its preview and the change it makes. The preview and the click use the same one, so they cannot disagree |
 | `forms/path/PathHit` (new, main) | Pure: which point or which piece of the curve is under the pointer, and at which part of the piece, from the points on the screen |
-| `ui/film/path/PathDrawTool` (new, client) | What a click means and what is previewed. It knows nothing of the form editor nor of the film |
-| `ui/film/path/PathDrawTool.Host` (new, client) | What each view gives: ray, matrix of the path, and add, insert, move, remove and close |
-| `ui/forms/editors/path/FormPathDrawHost`, `ui/film/path/FilmPathDrawHost` (new, client) | The two hosts |
+| `ui/film/path/PathDrawTool` (new, client) | The clicks, the drags and what is drawn over the view. It knows nothing of the form editor nor of the film |
+| `ui/film/path/PathDrawTool.Host` (new, client) | What each view gives: how the path is seen, the picked point, and how to change the points |
+| `ui/forms/editors/utils/FormPathDrawHost`, `ui/film/path/FilmPathDrawHost` (new, client) | The two hosts |
 | `PathPointPlacer` | Removed in CN1c |
 
 `UIFormEditor` (847 lines) and `UIFilmPanel` (1483) are over the limit: they only get the call that hands the click to the tool.
@@ -298,7 +304,7 @@ Bezier curves, for who wants more control than a curve that goes by itself throu
 ### 12.2 CN7a: in the form editor
 
 - The handles of the **picked point** are drawn, and picked and dragged as a point is. All of them at once would cover the curve.
-- In "Draw path", pressing to add a point and dragging before letting go pulls its handles, as in the Curve Pen. Double click on a point goes to its next kind of handles.
+- In "Draw path", pressing to add a point and dragging before letting go pulls its handles, as in the Curve Pen. In the form editor that drag turns the camera (CN1b), so it needs a key: to be decided at the start of the phase. Double click on a point goes to its next kind of handles.
 - In the panel of the points: the kind of handles, and the place of each one from its point.
 - Reversing the path swaps the two handles of every point.
 

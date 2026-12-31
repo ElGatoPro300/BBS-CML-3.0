@@ -12,7 +12,7 @@ import mchorse.bbs_mod.utils.StringUtils;
 
 public class UIPathForm extends UIForm<PathForm>
 {
-    private final UIPathFormPanel path;
+    public final UIPathFormPanel path;
 
     public UIPathForm()
     {

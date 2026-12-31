@@ -29,6 +29,8 @@ public class PathCurve
     protected final float length;
     /** How far along each sample is. The samples of a smooth curve are not at the same distance from each other. */
     private final float[] distances;
+    /** Where among the points of the path each sample is: 1.5 is halfway from the second one to the third one. */
+    private final float[] marks;
 
     private final float[][] control;
     private final boolean closed;
@@ -68,7 +70,16 @@ public class PathCurve
 
         if (kind == PathCurveKind.THROUGH)
         {
-            this.points = PathSpline.create(control, closed, Math.max(1, (int) detail));
+            int samples = Math.max(1, (int) detail);
+
+            this.points = PathSpline.create(control, closed, samples);
+            this.marks = new float[this.points.length];
+
+            for (int i = 0; i < this.marks.length; i++)
+            {
+                this.marks[i] = i / (float) samples;
+            }
+
             this.distances = measure(this.points);
             this.length = this.getLength();
             this.turn();
@@ -88,6 +99,7 @@ public class PathCurve
 
         this.length = length;
         this.points = new float[control.length + (int) ((control.length - 1 + (closed ? 1 : 0)) * detail)][];
+        this.marks = new float[this.points.length];
 
         for (int i = 0; i < this.points.length; i++)
         {
@@ -102,6 +114,7 @@ public class PathCurve
 
             piece = Math.min(piece, curve.length - 1);
             this.points[i] = this.sample(curve, piece + along / lengths[piece], curve.length);
+            this.marks[i] = this.toMark(piece + along / lengths[piece]);
         }
 
         this.distances = measure(this.points);
@@ -143,6 +156,17 @@ public class PathCurve
         }
 
         return result.toArray(new float[0][]);
+    }
+
+    /** From a place in the list of {@link #subdivide} to one among the points. What a closed curve has before the first point goes after the last one. */
+    private float toMark(float at)
+    {
+        if (this.closed)
+        {
+            return (at - 1F) / 2F;
+        }
+
+        return at < 1F ? at : Math.min(this.control.length - 1F, (at + 1F) / 2F);
     }
 
     private float measure(float[][] curve, int piece)
@@ -349,6 +373,12 @@ public class PathCurve
     float getDistance(int index)
     {
         return this.distances[index];
+    }
+
+    /** Where among the points a sample is: 1.5 is halfway from the second one to the third one, and on a closed curve -0.5 from the last one to the first one. */
+    public float getMark(int index)
+    {
+        return this.marks[index];
     }
 
     float getScale(int index)

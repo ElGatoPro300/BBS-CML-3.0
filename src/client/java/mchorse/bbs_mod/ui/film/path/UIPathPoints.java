@@ -15,6 +15,7 @@ import mchorse.bbs_mod.utils.Axis;
 import org.joml.Quaternionf;
 
 import java.util.List;
+import java.util.function.Function;
 
 /** Edits the points of a path where its form has them, one at a time. The gizmo moves the transform that this one has. */
 public class UIPathPoints extends UIElement implements UIPathPointBar.Host
@@ -86,18 +87,24 @@ public class UIPathPoints extends UIElement implements UIPathPointBar.Host
         this.fill();
     }
 
+    /** Changes the points in one undo step, and picks the one with the id that the change gives, if it gives any. */
+    public void edit(Function<ValuePathPoints, String> edit)
+    {
+        BaseValue.edit(this.form.points, IValueListener.FLAG_UNMERGEABLE, (points) ->
+        {
+            String picked = edit.apply(points);
+
+            this.point = picked == null ? this.point : picked;
+        });
+        this.fill();
+    }
+
     @Override
     public void addPoint()
     {
         int index = this.form.points.indexOf(this.getPoint());
 
-        BaseValue.edit(this.form.points, IValueListener.FLAG_UNMERGEABLE, (points) ->
-        {
-            String added = points.insert(index + 1, points.get().createAfter(index, this.form.closed.get()));
-
-            this.point = added == null ? this.point : added;
-        });
-        this.fill();
+        this.edit((points) -> points.insert(index + 1, points.get().createAfter(index, this.form.closed.get())));
     }
 
     @Override
@@ -107,14 +114,7 @@ public class UIPathPoints extends UIElement implements UIPathPointBar.Host
         String removed = this.getPoint();
         int index = this.form.points.indexOf(removed);
 
-        BaseValue.edit(this.form.points, IValueListener.FLAG_UNMERGEABLE, (points) ->
-        {
-            if (points.remove(removed))
-            {
-                this.point = list.get(index == 0 ? 1 : index - 1).getId();
-            }
-        });
-        this.fill();
+        this.edit((points) -> points.remove(removed) ? list.get(index == 0 ? 1 : index - 1).getId() : null);
     }
 
     @Override
