@@ -47,7 +47,7 @@ public final class UIModelSettingsPreview extends UIFormRenderer
     private boolean walking;
     private String animationRole;
     private final Camera orbitCamera = new Camera();
-    /** How the scene is placed; the hands of the first person are not in it. */
+    /** How the scene is placed around what is not in a space of its own, see {@link #placeScene}. */
     private Matrix4f orbitTransform = new Matrix4f();
     private final Vector3f testAngle = new Vector3f();
     private String testBone = "";
@@ -63,6 +63,7 @@ public final class UIModelSettingsPreview extends UIFormRenderer
     {
         this.geometry = geometry;
         this.geometryToolbar.setVisible(geometry != null);
+        this.placeScene();
         this.dirty();
     }
 
@@ -126,6 +127,13 @@ public final class UIModelSettingsPreview extends UIFormRenderer
         super.copyView(view);
 
         this.orbitTransform = this.getTransform();
+        this.placeScene();
+    }
+
+    /** The hands and the geometry are in a space of their own: what is clicked and dragged there is measured in it. */
+    private void placeScene()
+    {
+        this.setTransform(this.firstPerson || this.geometry != null ? new Matrix4f() : this.orbitTransform);
     }
 
     void setFirstPerson(boolean enabled, boolean offHand)
@@ -135,17 +143,16 @@ public final class UIModelSettingsPreview extends UIFormRenderer
             if (enabled)
             {
                 this.orbitCamera.copy(this.camera);
-                this.setTransform(new Matrix4f());
                 this.camera.setFov(70F);
                 this.camera.near = 0.05F;
             }
             else
             {
                 this.camera.copy(this.orbitCamera);
-                this.setTransform(this.orbitTransform);
             }
         }
         this.firstPerson = enabled;
+        this.placeScene();
         this.offHand = offHand;
         this.grid = !enabled;
     }

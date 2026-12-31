@@ -9,8 +9,6 @@ import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
-import mchorse.bbs_mod.ui.dashboard.panels.UIHomePropertiesPanel;
-import mchorse.bbs_mod.ui.dock.FilmDockLayout;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
@@ -18,25 +16,19 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.utils.SaveFlash;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
-import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIUndoKeys;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
-
 /**
- * The settings of a model (general, equipment and animations) edited from inside the form editor, with the same sections the
- * dashboard panel uses, docked as there. The geometry editor stays in the dashboard panel.
+ * The settings and the geometry of a model edited from inside the form editor, with the same pages the dashboard panel uses, docked as
+ * there. The settings save themselves when it closes; the geometry is only written when the user says so, as it is the one of every
+ * form with the model.
  */
 public final class UIFormModelSettings extends UIElement implements IModelSettingsHost
 {
     private static final int BAR_HEIGHT = 20;
-
-    final UIElement dockArea = new UIElement();
-    final Map<String, UIElement> panels = new LinkedHashMap<>();
 
     private final UIHomeBackground homeBackground = new UIHomeBackground();
     private final UIModelSettingsPreview preview = new UIModelSettingsPreview();
@@ -45,10 +37,9 @@ public final class UIFormModelSettings extends UIElement implements IModelSettin
     private final UIModelAnimations animations = new UIModelAnimations(this);
     private final UIModelSettingsGeneral generalFields = new UIModelSettingsGeneral(this, this.general);
     private final UIModelEquipment equipmentFields = new UIModelEquipment(this, this.equipment);
-    private final UIElement equipmentPanel = new UIHomePropertiesPanel(this.equipment);
-    private final FormModelDock host = new FormModelDock(this);
-    private final FilmDockLayout dock = new FilmDockLayout(this.host);
+    private final ModelDock dock;
     private final UIElement bar = new UIElement();
+    private final UIIcon tools;
     /** Runs after the panels move, for what stands over them. */
     private Runnable layoutCallback;
 
@@ -65,32 +56,28 @@ public final class UIFormModelSettings extends UIElement implements IModelSettin
 
     public UIFormModelSettings()
     {
+        this.dock = new ModelDock(this, "model.form.tabs.v2", "model.form.geometry.v1", this.general, this.equipment, this.animations.view);
+
         UILabel name = UI.label(() -> this.settings == null ? "" : this.settings.getId(), BAR_HEIGHT);
-        UIIcon layout = new UIIcon(Icons.LAYOUT, (b) -> this.getContext().replaceContextMenu((menu) -> this.host.fillLayoutMenu(menu, this.dock)));
+        UIIcon layout = new UIIcon(Icons.LAYOUT, (b) -> this.getContext().replaceContextMenu((menu) -> this.dock.fillLayoutMenu(menu)));
 
         this.saveIcon = new UIIcon(() -> this.hasUnsavedChanges() ? Icons.SAVE : Icons.SAVED, (b) -> this.saveManually());
         this.saveIcon.tooltip(UIKeys.GENERAL_SAVE_SHORTCUT, Direction.LEFT);
         layout.tooltip(UIKeys.FILM_WORKSPACE_LAYOUT, Direction.LEFT);
 
+        this.tools = new UIIcon(Icons.WRENCH, (b) -> this.getContext().replaceContextMenu((menu) -> this.dock.fillGeometryMenu(menu)));
+        this.tools.tooltip(UIKeys.MENU_TOOLS, Direction.LEFT);
+
         this.bar.relative(this).w(1F).h(BAR_HEIGHT);
-        name.labelAnchor(0F, 0.5F).relative(this.bar).x(6).w(1F, -BAR_HEIGHT * 2 - 12).h(1F);
+        name.labelAnchor(0F, 0.5F).relative(this.bar).x(6).w(1F, -BAR_HEIGHT * 3 - 12).h(1F);
+        this.tools.relative(this.bar).x(1F, -BAR_HEIGHT * 3).wh(BAR_HEIGHT, BAR_HEIGHT);
         layout.relative(this.bar).x(1F, -BAR_HEIGHT * 2).wh(BAR_HEIGHT, BAR_HEIGHT);
         this.saveIcon.relative(this.bar).x(1F, -BAR_HEIGHT).wh(BAR_HEIGHT, BAR_HEIGHT);
-        this.bar.add(name, layout, this.saveIcon);
+        this.bar.add(name, this.tools, layout, this.saveIcon);
 
-        this.panels.put("preview", this.preview);
-        this.panels.put("general", new UIHomePropertiesPanel(this.general));
-        this.panels.put("equipment", this.equipmentPanel);
-        this.panels.put("animations", new UIHomePropertiesPanel(this.animations.view));
+        this.dock.area.relative(this).y(BAR_HEIGHT).w(1F).h(1F, -BAR_HEIGHT);
 
-        this.dockArea.relative(this).y(BAR_HEIGHT).w(1F).h(1F, -BAR_HEIGHT);
-        this.panels.values().forEach(this.dockArea::add);
-        this.dockArea.add(new UIRenderable(this.dock::renderDropZoneHighlight));
-        this.dock.installDragHandles();
-        this.keys().register(Keys.DOCK_MAXIMIZE, this.dock::toggleMaximizeUnderCursor);
-        this.keys().register(Keys.DOCK_UNDO_LAYOUT, this.dock::undoLayout);
-
-        this.add(this.bar, this.dockArea);
+        this.add(this.bar, this.dock.area);
         this.add(new UIUndoKeys(() -> this.history(false), () -> this.history(true)).full(this));
 
         /* Over the rest and while something is typed, as the undo */
@@ -141,17 +128,37 @@ public final class UIFormModelSettings extends UIElement implements IModelSettin
 
         this.recheck = true;
         this.preview.setSettings(this.settings);
+        this.dock.rebind();
         this.refill();
-        this.dock.setup(true);
+        this.dock.setup();
     }
 
     public boolean hasUnsavedChanges()
     {
-        if (this.settings == null)
-        {
-            return false;
-        }
+        return this.settings != null && (this.hasUnsavedSettings() || this.hasUnsavedGeometry());
+    }
 
+    public boolean hasUnsavedGeometry()
+    {
+        return this.settings != null && this.dock.geometry.isEdited(this.settings.getId());
+    }
+
+    /** The file the geometry is in. */
+    public String getGeometryFile()
+    {
+        return this.dock.geometry.getFile(this.settings.getId());
+    }
+
+    /** Leaves the geometry as its file has it. */
+    public void discardGeometry()
+    {
+        this.dock.setGeometryMode(false);
+        this.dock.geometry.discard(this.settings);
+        this.recheck = true;
+    }
+
+    private boolean hasUnsavedSettings()
+    {
         if (this.recheck)
         {
             this.unsaved = !this.settings.toData().asMap().equals(this.saved);
@@ -161,17 +168,23 @@ public final class UIFormModelSettings extends UIElement implements IModelSettin
         return this.unsaved;
     }
 
-    /** Called when the editor is shown or hidden. */
+    /** Called when the editor is shown or hidden. It opens with the settings in front. */
     public void setActive(boolean active)
     {
         this.active = active;
-        this.updateEquipmentPreview();
+
+        if (!active)
+        {
+            this.dock.setGeometryMode(false);
+        }
+
+        this.dock.onDockLayoutApplied();
     }
 
-    /** The armor and the items are on the model only while their panel is seen. */
-    void updateEquipmentPreview()
+    @Override
+    public void showEquipmentPreview(boolean equipment)
     {
-        if (this.active && this.equipmentPanel.isVisible())
+        if (this.active && equipment)
         {
             this.equipmentFields.activatePreview();
         }
@@ -184,18 +197,36 @@ public final class UIFormModelSettings extends UIElement implements IModelSettin
     /** A save the user asked for (the shortcut or the icon): the same save, confirmed as the one of a film. */
     private void saveManually()
     {
-        if (this.settings != null && this.save())
+        if (this.settings != null && this.saveAll())
         {
             this.saveFlash.start();
         }
     }
 
-    /** @return whether what is on the disk is what is edited */
+    /** @return whether what is on the disk is what is edited, the geometry too */
+    public boolean saveAll()
+    {
+        try
+        {
+            this.dock.geometry.save(this.settings.getId());
+        }
+        catch (RuntimeException e)
+        {
+            e.printStackTrace();
+            this.getContext().notifyError(UIKeys.GENERAL_ERROR);
+
+            return false;
+        }
+
+        return this.save();
+    }
+
+    /** @return whether the settings on the disk are the ones that are edited */
     public boolean save()
     {
         this.recheck = true;
 
-        if (!this.hasUnsavedChanges())
+        if (this.settings == null || !this.hasUnsavedSettings())
         {
             return true;
         }
@@ -228,11 +259,34 @@ public final class UIFormModelSettings extends UIElement implements IModelSettin
 
     public void history(boolean redo)
     {
-        if (this.settings != null && (redo ? this.history.redo(this.settings) : this.history.undo(this.settings)))
+        if (this.dock.isGeometryMode())
+        {
+            this.dock.geometry.history(redo);
+        }
+        else if (this.settings != null && (redo ? this.history.redo(this.settings) : this.history.undo(this.settings)))
         {
             this.recheck = true;
             this.refill();
         }
+    }
+
+    @Override
+    public UIElement container()
+    {
+        return this;
+    }
+
+    @Override
+    public ModelSettings settings()
+    {
+        return this.settings;
+    }
+
+    /** The settings change with it when a bone gets another name. */
+    @Override
+    public void geometryEdited()
+    {
+        this.recheck = true;
     }
 
     @Override
@@ -304,6 +358,8 @@ public final class UIFormModelSettings extends UIElement implements IModelSettin
             this.refill();
         }
 
+        this.tools.setVisible(this.dock.isGeometryMode());
+
         /* What is behind is the form editor, or the world when a model block is edited */
         this.homeBackground.render(context, this.area);
 
@@ -317,7 +373,11 @@ public final class UIFormModelSettings extends UIElement implements IModelSettin
     public void resize()
     {
         super.resize();
-        this.dock.syncSplitterHandleBoundsIfReady();
+
+        if (this.dock != null)
+        {
+            this.dock.syncHandles();
+        }
 
         if (this.layoutCallback != null)
         {

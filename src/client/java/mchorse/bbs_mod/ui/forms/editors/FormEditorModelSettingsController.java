@@ -4,6 +4,7 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UISaveChangesOverlayPanel;
 import mchorse.bbs_mod.ui.model.UIFormModelSettings;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
@@ -100,7 +101,10 @@ public class FormEditorModelSettingsController
     {
         if (this.isOpen())
         {
-            this.close();
+            if (!this.askClose(() -> {}))
+            {
+                this.close();
+            }
 
             return;
         }
@@ -153,7 +157,37 @@ public class FormEditorModelSettingsController
         this.editor.setInspectorMode(this.inspectorMode);
     }
 
-    /** Saves what changed and gives the form editor back, as it was. */
+    /**
+     * Asks what to do with a geometry that is not saved, before the model editor or the form editor closes.
+     *
+     * @param next goes on with what was going to be done, once the model editor is closed
+     * @return whether it asks: nothing is to be closed yet
+     */
+    public boolean askClose(Runnable next)
+    {
+        if (!this.isOpen() || !this.settings.hasUnsavedGeometry())
+        {
+            return false;
+        }
+
+        UISaveChangesOverlayPanel.open(this.editor.getContext(), this.settings.getGeometryFile(), () ->
+        {
+            if (this.settings.saveAll())
+            {
+                this.close();
+                next.run();
+            }
+        }, () ->
+        {
+            this.settings.discardGeometry();
+            this.close();
+            next.run();
+        }, () -> {});
+
+        return true;
+    }
+
+    /** Saves the settings that changed and gives the form editor back, as it was. */
     public void close()
     {
         if (!this.isOpen())
