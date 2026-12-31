@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * The points of the path of a form, in the order the curve goes through them. Each one has a track of its own, which knows it by its id: to
@@ -22,6 +23,11 @@ public final class ValuePathPoints extends ValueGroup implements IDynamicTrackCo
 {
     private static final String ID = "id";
     private static final String PREFIX = "p";
+    /** With more points than this, the timeline lists only the tracks in use. */
+    private static final int MANY = 16;
+
+    /** The point whose track is listed without keyframes; of the interface, not saved. */
+    private String listed = "";
 
     public ValuePathPoints(String id)
     {
@@ -49,6 +55,19 @@ public final class ValuePathPoints extends ValueGroup implements IDynamicTrackCo
     public ValuePathPoint getPoint(String id)
     {
         return this.get(id) instanceof ValuePathPoint point ? point : null;
+    }
+
+    /** The point whose track the timeline lists although it has no keyframes, when it does not list all: the one that was asked for, or the first one. */
+    public ValuePathPoint getListed()
+    {
+        ValuePathPoint point = this.getPoint(this.listed);
+
+        return point == null ? this.getList().get(0) : point;
+    }
+
+    public void setListed(String id)
+    {
+        this.listed = id;
     }
 
     /** The place of a point in the curve, or -1. */
@@ -217,6 +236,27 @@ public final class ValuePathPoints extends ValueGroup implements IDynamicTrackCo
         for (ValuePathPoint point : this.getList())
         {
             paths.add(point.getId() + "/" + PathPointTracks.CHANNEL);
+        }
+
+        return paths;
+    }
+
+    @Override
+    public boolean isPaged()
+    {
+        return this.getAll().size() > MANY;
+    }
+
+    @Override
+    public List<String> getTrackPaths(Predicate<String> hasKeys)
+    {
+        List<String> paths = this.getTrackPaths();
+
+        if (this.isPaged())
+        {
+            String listed = this.getListed().getId() + "/" + PathPointTracks.CHANNEL;
+
+            paths.removeIf((path) -> !path.equals(listed) && !hasKeys.test(path));
         }
 
         return paths;

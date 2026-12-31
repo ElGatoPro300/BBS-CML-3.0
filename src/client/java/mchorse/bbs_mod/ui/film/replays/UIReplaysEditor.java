@@ -524,6 +524,7 @@ public class UIReplaysEditor extends UIElement {
             NbtTrackRow.add(this.trackElements, collapsed, this, this.filmPanel, this.replay, this.category);
             ParticleEmitterTrackRow.add(this.trackElements, collapsed, this, this.shownEmitterByReplay, this.replay, this.category);
             ParticleStreamTrackRow.add(this.trackElements, collapsed, this, this.replay, this.category);
+            PathPointTrackRow.add(this.trackElements, this);
             this.trackReplay = this.replay;
             this.trackPov = this.category.isPov();
             this.trackParentIds = new HashSet<>();

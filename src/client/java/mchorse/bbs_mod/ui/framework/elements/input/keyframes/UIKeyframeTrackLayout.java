@@ -218,6 +218,7 @@ public final class UIKeyframeTrackLayout
         }
 
         groups.values().forEach(group -> AddonTrackPresentation.order(group.children));
+        groups.values().forEach(group -> PathPointSheets.fold(group, collapsed));
 
         return elements;
     }
@@ -282,7 +283,7 @@ public final class UIKeyframeTrackLayout
 
         if (group == null)
         {
-            group = new TrackGroup(id, UIKeys.FORMS_PATH_POINTS, sheet.color, collapsed.getOrDefault(id, PathPointSheets.isMany(sheet.property)));
+            group = new TrackGroup(id, UIKeys.FORMS_PATH_POINTS, sheet.color, collapsed.getOrDefault(id, false));
             group.icon = Icons.CURVES;
             group.child = true;
             groups.put(id, group);

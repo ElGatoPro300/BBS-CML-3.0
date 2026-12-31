@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film.path;
 
+import mchorse.bbs_mod.film.replays.FormProperties;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -13,12 +14,13 @@ import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.film.ICursor;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.replays.PathPointPicker;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditorUtils;
 import mchorse.bbs_mod.ui.forms.editors.UIFormEditor;
 import mchorse.bbs_mod.ui.forms.editors.states.keyframes.UIAnimationStateKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
-import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Vector3f;
@@ -54,7 +56,8 @@ public final class PathTimeline
         this.path = path;
     }
 
-    private UIKeyframeEditor getEditor()
+    /** The one there is now: it is made again when the tracks are listed again. */
+    public UIKeyframeEditor getEditor()
     {
         return this.film == null ? this.states.statesKeyframes.keyframeEditor : this.film.replayEditor.keyframeEditor;
     }
@@ -77,20 +80,40 @@ public final class PathTimeline
     /** Where the points are at the cursor. The form of a replay has none of what its tracks say. */
     private PathPoints getPlaces(PathForm form)
     {
-        UIKeyframeEditor editor = this.getEditor();
+        FormProperties properties = this.film == null ? this.states.statesKeyframes.getState().properties : this.film.replayEditor.getReplay().properties;
         PathPoints points = new PathPoints();
         int cursor = this.getCursor().getCursor();
         int tick = this.film == null ? cursor : this.film.replayEditor.getReplay().getTick(cursor);
 
         for (ValuePathPoint value : form.points.getList())
         {
-            UIKeyframeSheet sheet = editor == null ? null : editor.view.getGraph().getSheet(PathPointTracks.getTrack(this.path, value.getId()));
-            Object place = sheet == null || sheet.channel.isEmpty() ? null : sheet.channel.interpolate(tick);
+            KeyframeChannel<?> channel = properties.properties.get(PathPointTracks.getTrack(this.path, value.getId()));
+            Object place = channel == null || channel.isEmpty() ? null : channel.interpolate(tick);
 
             points.add(new PathPoint(place instanceof Transform transform ? transform : value.point.getOriginalValue()));
         }
 
         return points;
+    }
+
+    /**
+     * Lists the track of a point that has no keyframes in a film.
+     *
+     * @return false when there is nothing to do: the point is not there, or its track is listed and hidden by the filter
+     */
+    public boolean list(String point)
+    {
+        PathForm form = this.getForm();
+
+        if (this.film == null || form == null || !form.points.isPaged() || form.points.getPoint(point) == null || form.points.getListed().getId().equals(point))
+        {
+            return false;
+        }
+
+        form.points.setListed(point);
+        this.film.replayEditor.updateChannelsList();
+
+        return true;
     }
 
     /** Goes to the track of a point, as a click on it in the view does. */
@@ -209,7 +232,7 @@ public final class PathTimeline
             this.film.getController().createEntities();
         }
 
-        UIReplaysEditorUtils.showPathPoint(this.getEditor(), this.getCursor(), this.path, shown);
+        PathPointPicker.show(this.getEditor(), this.getCursor(), this.path, shown);
 
         return result[0];
     }

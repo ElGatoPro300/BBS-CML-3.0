@@ -30,6 +30,7 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 public final class ActorHoldCheck
 {
@@ -251,6 +252,17 @@ public final class ActorHoldCheck
         expect(points.remove("p5") && !points.remove("p5"), "removes a point");
         points.fromData(before);
         expect(getIds(points).equals("p4 p3 p2 p5 p1") && points.getPoint("p2") == kept, "undone");
+
+        /* All the tracks are listed, unless they are many: then the ones with keyframes and the one that is asked for */
+        Predicate<String> used = (path) -> path.equals("points/p9/point");
+
+        expect(!points.isPaged() && FormUtils.collectPropertyPaths(form, used).stream().filter((path) -> path.startsWith("points/")).count() == 5, "all the tracks of a few points");
+
+        while (points.insert(points.getList().size(), new PathPoint()) != null) {}
+
+        points.setListed("p20");
+        expect(points.getList().size() == PathPoints.MAX && points.isPaged() && FormUtils.collectPropertyPaths(form, used).stream().filter((path) -> path.startsWith("points/")).sorted().toList().equals(List.of("points/p20/point", "points/p9/point")), "the tracks in use of many points");
+        expect(points.remove("p20") && points.getListed() == points.getList().get(0), "the first one when the one asked for is gone");
 
         while (points.remove(points.getList().get(0).getId())) {}
 

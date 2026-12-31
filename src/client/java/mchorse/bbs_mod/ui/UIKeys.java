@@ -3745,6 +3745,9 @@ public class UIKeys
     public static final IKey FORMS_PATH_POINT = L10n.lang("bbs.ui.forms.editors.path.point");
     public static final IKey FORMS_PATH_POINT_NUMBER = L10n.lang("bbs.ui.forms.editors.path.point_number");
     public static final IKey FORMS_PATH_POINTS = L10n.lang("bbs.ui.forms.editors.path.points");
+    public static final IKey FORMS_PATH_PAGER = L10n.lang("bbs.ui.forms.editors.path.pager");
+    public static final IKey FORMS_PATH_PAGER_TIP = L10n.lang("bbs.ui.forms.editors.path.pager_tip");
+    public static final IKey FORMS_PATH_JUMP = L10n.lang("bbs.ui.forms.editors.path.jump");
     public static final IKey FORMS_PATH_ADD = L10n.lang("bbs.ui.forms.editors.path.add");
     public static final IKey FORMS_PATH_REMOVE = L10n.lang("bbs.ui.forms.editors.path.remove");
     public static final IKey FORMS_PATH_REVERSE = L10n.lang("bbs.ui.forms.editors.path.reverse");
