@@ -43,6 +43,14 @@ public class FormEditorModelSettingsController
         this.settings = new UIFormModelSettings();
         this.settings.full(this.editor);
         this.settings.setVisible(false);
+        /* The icons of the editor stand over the view of the model */
+        this.settings.onLayout(() ->
+        {
+            if (this.isOpen())
+            {
+                this.editor.icons.resize();
+            }
+        });
 
         this.openIcon = new UIIcon(Icons.PLAYER, (b) -> this.toggle());
         this.openIcon.tooltip(UIKeys.SELECTION_MODEL_EDITOR, Direction.RIGHT);

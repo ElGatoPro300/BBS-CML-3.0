@@ -309,18 +309,7 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
     @Override
     public void fillLayoutMenu(ContextMenuManager menu)
     {
-        menu.action(this.host.isLayoutLocked() ? Icons.LOCKED : Icons.UNLOCKED,
-            this.host.isLayoutLocked() ? UIKeys.FILM_LAYOUT_UNLOCK : UIKeys.FILM_LAYOUT_LOCK, () ->
-        {
-            this.host.toggleLock();
-            this.dock.setup(true);
-        });
-        menu.action(Icons.REFRESH, UIKeys.FILM_LAYOUT_RESET, () ->
-        {
-            this.dock.pushLayoutUndoSnapshot();
-            this.host.reset();
-            this.dock.setup(true);
-        });
+        this.host.fillLayoutMenu(menu, this.dock);
     }
 
     @Override

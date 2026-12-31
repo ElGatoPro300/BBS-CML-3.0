@@ -150,3 +150,4 @@ Until 3.0 reimplements and documents these locally, use the 2.2 repository as sp
 
 - [blockbench-models-blueprint.md](blockbench-models-blueprint.md) — read and write `.bbmodel` without the addon (BB series)
 - [`how-to-blockbench-models.md`](how-to-blockbench-models.md): using, converting and exporting Blockbench projects, and what to check in the game
+- [model-editor-tabs-blueprint.md](model-editor-tabs-blueprint.md) — the model editor of the forms with the tabs of the one of the dashboard (MT1 to MT2)

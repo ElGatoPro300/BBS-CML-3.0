@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.model;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.models.editor.ModelSettings;
 import mchorse.bbs_mod.models.editor.ModelSettingsHistory;
@@ -8,30 +9,34 @@ import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
+import mchorse.bbs_mod.ui.dashboard.panels.UIHomePropertiesPanel;
+import mchorse.bbs_mod.ui.dock.FilmDockLayout;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.utils.SaveFlash;
-import mchorse.bbs_mod.ui.framework.elements.utils.UITabStrip;
+import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIUndoKeys;
-import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
-import mchorse.bbs_mod.utils.colors.Colors;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * The settings of a model (general, equipment and animations) edited from inside the form editor, with the same sections the
- * dashboard panel uses. The geometry editor stays in the dashboard panel.
+ * dashboard panel uses, docked as there. The geometry editor stays in the dashboard panel.
  */
 public final class UIFormModelSettings extends UIElement implements IModelSettingsHost
 {
-    private static final int LEFT_WIDTH = 240;
-    private static final int RIGHT_WIDTH = 260;
-    private static final int TAB_HEIGHT = 20;
+    private static final int BAR_HEIGHT = 20;
+
+    final UIElement dockArea = new UIElement();
+    final Map<String, UIElement> panels = new LinkedHashMap<>();
 
     private final UIHomeBackground homeBackground = new UIHomeBackground();
     private final UIModelSettingsPreview preview = new UIModelSettingsPreview();
@@ -40,13 +45,18 @@ public final class UIFormModelSettings extends UIElement implements IModelSettin
     private final UIModelAnimations animations = new UIModelAnimations(this);
     private final UIModelSettingsGeneral generalFields = new UIModelSettingsGeneral(this, this.general);
     private final UIModelEquipment equipmentFields = new UIModelEquipment(this, this.equipment);
-    private final UIElement rightPanel = new UIElement();
+    private final UIElement equipmentPanel = new UIHomePropertiesPanel(this.equipment);
+    private final FormModelDock host = new FormModelDock(this);
+    private final FilmDockLayout dock = new FilmDockLayout(this.host);
+    private final UIElement bar = new UIElement();
+    /** Runs after the panels move, for what stands over them. */
+    private Runnable layoutCallback;
 
     private ModelSettings settings;
     private ModelSettingsHistory history;
     private MapType saved;
     private MapType onDisk;
-    private boolean showEquipment = true;
+    private boolean active;
     /** Whether the settings have to be compared with what was saved again, and the answer of the last comparison. */
     private boolean recheck = true;
     private boolean unsaved;
@@ -55,31 +65,32 @@ public final class UIFormModelSettings extends UIElement implements IModelSettin
 
     public UIFormModelSettings()
     {
-        this.preview.relative(this).x(LEFT_WIDTH).w(1F, -(LEFT_WIDTH + RIGHT_WIDTH)).h(1F);
-
-        this.general.relative(this).w(LEFT_WIDTH).h(1F);
-        this.rightPanel.relative(this).x(1F, -RIGHT_WIDTH).w(RIGHT_WIDTH).h(1F);
-
-        UIButton equipmentTab = new UIButton(UIKeys.MODEL_BLOCKS_EQUIPMENT, (b) -> this.showTab(true));
-        UIButton animationsTab = new UIButton(UIKeys.FORMS_EDITORS_ACTIONS_ANIMATIONS, (b) -> this.showTab(false));
-        UITabStrip tabs = new UITabStrip(ScrollDirection.HORIZONTAL).active(() -> this.showEquipment ? 0 : 1).fixed();
+        UILabel name = UI.label(() -> this.settings == null ? "" : this.settings.getId(), BAR_HEIGHT);
+        UIIcon layout = new UIIcon(Icons.LAYOUT, (b) -> this.getContext().replaceContextMenu((menu) -> this.host.fillLayoutMenu(menu, this.dock)));
 
         this.saveIcon = new UIIcon(() -> this.hasUnsavedChanges() ? Icons.SAVE : Icons.SAVED, (b) -> this.saveManually());
-        this.saveIcon.tooltip(UIKeys.GENERAL_SAVE_SHORTCUT, Direction.BOTTOM);
+        this.saveIcon.tooltip(UIKeys.GENERAL_SAVE_SHORTCUT, Direction.LEFT);
+        layout.tooltip(UIKeys.FILM_WORKSPACE_LAYOUT, Direction.LEFT);
 
-        for (UIButton tab : new UIButton[] {equipmentTab, animationsTab})
-        {
-            tab.background(false).w((RIGHT_WIDTH - TAB_HEIGHT) / 2).h(TAB_HEIGHT);
-            tabs.addTab(tab);
-        }
+        this.bar.relative(this).w(1F).h(BAR_HEIGHT);
+        name.labelAnchor(0F, 0.5F).relative(this.bar).x(6).w(1F, -BAR_HEIGHT * 2 - 12).h(1F);
+        layout.relative(this.bar).x(1F, -BAR_HEIGHT * 2).wh(BAR_HEIGHT, BAR_HEIGHT);
+        this.saveIcon.relative(this.bar).x(1F, -BAR_HEIGHT).wh(BAR_HEIGHT, BAR_HEIGHT);
+        this.bar.add(name, layout, this.saveIcon);
 
-        tabs.relative(this.rightPanel).w(1F, -TAB_HEIGHT).h(TAB_HEIGHT);
-        this.saveIcon.relative(this.rightPanel).x(1F, -TAB_HEIGHT).wh(TAB_HEIGHT, TAB_HEIGHT);
-        this.equipment.relative(this.rightPanel).y(TAB_HEIGHT + 2).w(1F).h(1F, -(TAB_HEIGHT + 2));
-        this.animations.view.relative(this.rightPanel).y(TAB_HEIGHT + 2).w(1F).h(1F, -(TAB_HEIGHT + 2));
-        this.rightPanel.add(tabs, this.saveIcon, this.equipment, this.animations.view);
+        this.panels.put("preview", this.preview);
+        this.panels.put("general", new UIHomePropertiesPanel(this.general));
+        this.panels.put("equipment", this.equipmentPanel);
+        this.panels.put("animations", new UIHomePropertiesPanel(this.animations.view));
 
-        this.add(this.preview, this.general, this.rightPanel);
+        this.dockArea.relative(this).y(BAR_HEIGHT).w(1F).h(1F, -BAR_HEIGHT);
+        this.panels.values().forEach(this.dockArea::add);
+        this.dockArea.add(new UIRenderable(this.dock::renderDropZoneHighlight));
+        this.dock.installDragHandles();
+        this.keys().register(Keys.DOCK_MAXIMIZE, this.dock::toggleMaximizeUnderCursor);
+        this.keys().register(Keys.DOCK_UNDO_LAYOUT, this.dock::undoLayout);
+
+        this.add(this.bar, this.dockArea);
         this.add(new UIUndoKeys(() -> this.history(false), () -> this.history(true)).full(this));
 
         /* Over the rest and while something is typed, as the undo */
@@ -87,8 +98,12 @@ public final class UIFormModelSettings extends UIElement implements IModelSettin
 
         saveKeys.keys().ignoreFocus().register(Keys.SAVE, this::saveManually).active(() -> this.settings != null);
         this.add(saveKeys);
-        this.showTab(true);
         this.refill();
+    }
+
+    public void onLayout(Runnable callback)
+    {
+        this.layoutCallback = callback;
     }
 
     /** Opens the settings of a model, keeping the ones already open when the model is the same and nothing else wrote its file. */
@@ -127,6 +142,7 @@ public final class UIFormModelSettings extends UIElement implements IModelSettin
         this.recheck = true;
         this.preview.setSettings(this.settings);
         this.refill();
+        this.dock.setup(true);
     }
 
     public boolean hasUnsavedChanges()
@@ -145,10 +161,17 @@ public final class UIFormModelSettings extends UIElement implements IModelSettin
         return this.unsaved;
     }
 
-    /** Called when the editor is shown or hidden: the equipment preview only shows while its tab is in front. */
+    /** Called when the editor is shown or hidden. */
     public void setActive(boolean active)
     {
-        if (active && this.showEquipment)
+        this.active = active;
+        this.updateEquipmentPreview();
+    }
+
+    /** The armor and the items are on the model only while their panel is seen. */
+    void updateEquipmentPreview()
+    {
+        if (this.active && this.equipmentPanel.isVisible())
         {
             this.equipmentFields.activatePreview();
         }
@@ -209,19 +232,6 @@ public final class UIFormModelSettings extends UIElement implements IModelSettin
         {
             this.recheck = true;
             this.refill();
-        }
-    }
-
-    private void showTab(boolean equipment)
-    {
-        this.showEquipment = equipment;
-        this.equipment.setVisible(equipment);
-        this.animations.view.setVisible(!equipment);
-
-        if (this.isVisible())
-        {
-            this.setActive(true);
-            this.rightPanel.resize();
         }
     }
 
@@ -297,10 +307,21 @@ public final class UIFormModelSettings extends UIElement implements IModelSettin
         /* What is behind is the form editor, or the world when a model block is edited */
         this.homeBackground.render(context, this.area);
 
-        context.batcher.box(this.general.area.x, this.general.area.y, this.general.area.ex(), this.general.area.ey(), Colors.A50);
-        context.batcher.box(this.rightPanel.area.x, this.rightPanel.area.y, this.rightPanel.area.ex(), this.rightPanel.area.ey(), Colors.A50);
+        this.bar.area.render(context.batcher, BBSSettings.surfaceDark());
         this.saveFlash.render(context, this.saveIcon.area);
 
         super.render(context);
+    }
+
+    @Override
+    public void resize()
+    {
+        super.resize();
+        this.dock.syncSplitterHandleBoundsIfReady();
+
+        if (this.layoutCallback != null)
+        {
+            this.layoutCallback.run();
+        }
     }
 }
