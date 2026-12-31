@@ -74,7 +74,7 @@ The panel shows what each case needs: only the target until there is one, the an
 
 ## Controls of the body (2026-12-30)
 
-- **Turning them on** (`RigControls`): one toggle in the IK panel. It takes the first preset of the model that fits it (`ik_bends`, `ik`, `ik_no_bends`, `face_controls`), leaving out the chains whose bones are missing, or makes the chains from the names `*_end`, `controller_*` and `pole_*`. A preset does not fit when it folds a limb that cannot, or when two of its chains share a bone. What the form already has stays.
+- **Turning them on** (`RigControls`): one toggle in the IK panel. It takes the first preset of the model that fits it (`ik_bends`, `ik_bend_models`, `ik`, `ik_no_bends`, `face_controls`), leaving out the chains whose bones are missing, or makes the chains from the names `*_end`, `controller_*` and `pole_*`. A preset does not fit when it folds a limb that cannot, or when two of its chains share a bone. What the form already has stays.
 - **Hips:** no new bone. The mark is on the lowest bone that carries every chain and none of their targets, so the feet stay when it moves (`anchor_low` in the player models).
 - **Head:** `controller_head` in the eight player models, with a chain that looks at it in the three presets, off. It keeps where the head looks, not its tilt.
 - **Sides** (`ControlNames`): left, right and center by the name of the bone, blue, red and yellow; and, in an option of its own (`ValueIKDebug.limbShapes`), a ring for a foot and a square for a hand. Both are off by default since 2026-12-31, so the marks have the color and the shape that were chosen for them.
@@ -127,7 +127,7 @@ For every model form, cubic or not. They only change the marks of the editors: n
 - **With the colors by side** (`ValueIKDebug.sides`, see "Controls of the body"): the color a bone has of its own wins, then the one of its side, then the common one. A bone shown as a controller keeps the color of the controllers, and replaces the ring of the hips when they are the same bone.
 - The names are the ones of BBS FS, so its films bring them. FS always writes a color; the converter drops the ones it gives by default.
 - As with the other marks, they are drawn with the overlay of the IK on. In the list of bones a controller has a green dot.
-- The presets of `player/steve` and of the emoticons have the colors of FS (left blue, right red, arms lighter, torso yellow) and the hip as a controller: `anchor_low` and `body`. The preset `ik` of `player/steve` went from the old format to the current one, with `classic` written in each chain.
+- The presets of `player/steve` and of the emoticons have the colors of FS (left blue, right red, arms lighter, torso yellow) and the hip as a controller: `anchor_low` and `body`. The preset `ik` of `player/steve` went from the old format to the current one, with `classic` written in each chain. It is called `ik_bend_models` now: its limbs have three bones, and in a model without elbows and knees the third one is the torso or the hip, which both sides share, so a hand pulled the body and the other arm. A form does not keep the name of its preset.
 
 Checked without the game: the presets and the forms read back the same, a preset gives the same chains as before without its marks, and a preset with none clears them. The conversions of FS, BBS 2 and CML 2 pass.
 

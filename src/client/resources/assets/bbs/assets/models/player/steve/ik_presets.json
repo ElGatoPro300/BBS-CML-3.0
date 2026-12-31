@@ -1,5 +1,5 @@
 {
-    "ik": {
+    "ik_bend_models": {
         "chains": {
             "left_leg_end": {
                 "pole_target": "pole_left_leg",
