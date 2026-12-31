@@ -2,7 +2,6 @@ package mchorse.bbs_mod.utils.resources;
 
 import mchorse.bbs_mod.utils.IOUtils;
 import mchorse.bbs_mod.utils.colors.Color;
-import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
 import org.lwjgl.stb.STBImage;
@@ -103,18 +102,19 @@ public class Pixels
         return new Pixels(pixels, w, h, bitsPerPixel);
     }
 
+    /** Can be called from any thread. */
     public static Pixels fromIntArray(int width, int height, int[] data)
     {
         Pixels pixels = fromSize(width, height);
 
-        for (int x = 0; x < width; x++)
+        for (int i = 0; i < width * height; i++)
         {
-            for (int y = 0; y < height; y++)
-            {
-                int i = x + y * width;
+            int color = data[i];
 
-                pixels.setColor(x, y, Colors.COLOR.set(data[i]));
-            }
+            pixels.buffer.put(i * 4, (byte) (color >> 16));
+            pixels.buffer.put(i * 4 + 1, (byte) (color >> 8));
+            pixels.buffer.put(i * 4 + 2, (byte) color);
+            pixels.buffer.put(i * 4 + 3, (byte) (color >>> 24));
         }
 
         return pixels;

@@ -72,6 +72,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [how-to-modifier-smear-frames.md](how-to-modifier-smear-frames.md) | Operator guide for Smear Frames: modes, when it smears, ragged ends, order in the stack, examples and limits |
 | [how-to-modifier-spring.md](how-to-modifier-spring.md) | Spring: how it adds up the past without keeping a state, its window, the limbs on their joints and the body parts |
 | [how-to-panorama-video.md](how-to-panorama-video.md) | 360° video: the six views, the joins, the mark in the file |
+| [how-to-transparent-video.md](how-to-transparent-video.md) | Video with no background: formats, what is left out, limits, and where a new effect goes |
 | [how-to-rounded-edges.md](how-to-rounded-edges.md) | Bevel (rounded edges): how each form does it, the sides that stay sharp, the outline, older files |
 | [how-to-modifier-wind.md](how-to-modifier-wind.md) | Wind: how it sways from the tick and the place in the world, what stays still, the limbs and the body parts |
 | [how-to-modifier-motion-lines.md](how-to-modifier-motion-lines.md) | Operator guide for Motion Lines: lines, colors, when there are, effects on them by render layer, order in the stack, examples and limits |
@@ -130,6 +131,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [scene-tools-blueprint.md](scene-tools-blueprint.md) | Markers, paths that actors follow, links between actors and motion from sound (proposed): phases ST1 to ST6 and open questions |
 | [constraint-modifiers-blueprint.md](constraint-modifiers-blueprint.md) | Category "Constraints" of the modifiers: Follow Path, Spline IK, Look At, Copy Location, Copy Rotation, Copy Scale and Limit Rotation, with a tab and a timeline category of their own, in place of the path of the anchor, the links between actors and the curve and look modes of the IK chains; first, drawing paths in the view, and last, Bezier handles; phases CN1 to CN8; **CN1a and CN1b done** |
 | [rig-controls-blueprint.md](rig-controls-blueprint.md) | Controls to pose a model with: bones that look at a target, that copy another one, and chains over a curve; their order, the bones made for them, limits and what is left to see in the game |
+| [transparent-video-blueprint.md](transparent-video-blueprint.md) | Exporting a film with no background: each frame drawn over black and over white, and the formats that hold transparency (TV0 to TV5, done) |
 | [smooth-fade-to-zero-blueprint.md](smooth-fade-to-zero-blueprint.md) | Fading to 0 without a jump: the opacity of every form with and without a shader pack, the clip of effects, the Intensity of the modifiers and the small values of the fields (FZ1 to FZ5, done); why Photon does not show see-through forms |
 | [film-project-completeness-blueprint.md](film-project-completeness-blueprint.md) | Completing the `.bbsproject` (written, not played): structures, fonts, models in keyframes and texture companions, and what still does not travel |
 

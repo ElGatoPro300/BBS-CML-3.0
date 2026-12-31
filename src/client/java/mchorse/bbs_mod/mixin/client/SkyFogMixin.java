@@ -72,5 +72,12 @@ public class SkyFogMixin
             RenderSystem.setShaderFogStart((float) (end - Math.max(0D, size == null ? end * BBS$FOG_SIZE : size)));
             RenderSystem.setShaderFogEnd((float) end);
         }
+
+        /* The fog would let through what is behind the film */
+        if (BBSModClient.getVideoRecorder().getMatte().isPlain())
+        {
+            RenderSystem.setShaderFogStart(Float.MAX_VALUE);
+            RenderSystem.setShaderFogEnd(Float.MAX_VALUE);
+        }
     }
 }

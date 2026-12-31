@@ -17,6 +17,7 @@ import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 import mchorse.bbs_mod.items.GunZoom;
 import mchorse.bbs_mod.modifiers.runtime.ModifierFrameClock;
+import mchorse.bbs_mod.ui.film.views.MatteCapture;
 import mchorse.bbs_mod.ui.film.views.PanoramaCapture;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 
@@ -145,6 +146,17 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRe
         {
             /* Six views are drawn in place of this one */
             panorama.render(camera);
+            InverseView.setView(view);
+            RenderSystem.setProjectionMatrix(projection, VertexSorter.BY_DISTANCE);
+
+            return;
+        }
+
+        MatteCapture matte = BBSModClient.getVideoRecorder().getMatte();
+
+        if (matte.isOpen())
+        {
+            matte.render(camera, view, projection);
             InverseView.setView(view);
             RenderSystem.setProjectionMatrix(projection, VertexSorter.BY_DISTANCE);
 

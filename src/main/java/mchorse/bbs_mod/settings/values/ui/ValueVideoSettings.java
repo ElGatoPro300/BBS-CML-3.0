@@ -30,6 +30,16 @@ public class ValueVideoSettings extends ValueGroup
     public final ValueInt height = new ValueInt("height", 720, 2, 8096);
     /** The width is the one of the video, which is always twice as wide as it is high. */
     public final ValueBoolean panorama = new ValueBoolean("panorama", false);
+    /** No background. It is not used with a 360° video. */
+    public final ValueBoolean transparent = new ValueBoolean("transparent", false);
+    public final ValueInt transparentFormat = new ValueInt("transparent_format", TransparentFormat.MOV.ordinal(), 0, TransparentFormat.values().length - 1);
+    /** Only the sky is left out. */
+    public final ValueBoolean transparentTerrain = new ValueBoolean("transparent_terrain", false);
+    /** What else stays of the world in a transparent video. What is of the film always does. */
+    public final ValueBoolean transparentEntities = new ValueBoolean("transparent_entities", false);
+    public final ValueBoolean transparentPlayers = new ValueBoolean("transparent_players", false);
+    public final ValueBoolean transparentParticles = new ValueBoolean("transparent_particles", false);
+    public final ValueBoolean transparentModelBlocks = new ValueBoolean("transparent_model_blocks", false);
     public final ValueInt frameRate = new ValueInt("frameRate", 60, 10, 1000);
     public final ValueInt motionBlur = new ValueInt("motionBlur", 0, 0, 6);
     public final ValueInt heldFrames = new ValueInt("heldFrames", 1, 1, 1000);
@@ -50,6 +60,13 @@ public class ValueVideoSettings extends ValueGroup
         this.add(this.width);
         this.add(this.height);
         this.add(this.panorama);
+        this.add(this.transparent);
+        this.add(this.transparentFormat);
+        this.add(this.transparentTerrain);
+        this.add(this.transparentEntities);
+        this.add(this.transparentPlayers);
+        this.add(this.transparentParticles);
+        this.add(this.transparentModelBlocks);
         this.add(this.frameRate);
         this.add(this.motionBlur);
         this.add(this.heldFrames);
@@ -62,6 +79,12 @@ public class ValueVideoSettings extends ValueGroup
     public VideoQuality getQuality()
     {
         return VideoQuality.values()[this.quality.get()];
+    }
+
+    /** @return {@code null} for a video with its background */
+    public TransparentFormat getTransparentFormat()
+    {
+        return this.transparent.get() && !this.panorama.get() ? TransparentFormat.values()[this.transparentFormat.get()] : null;
     }
 
     @Override

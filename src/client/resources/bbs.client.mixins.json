@@ -136,6 +136,7 @@
         "PovHudEffectAccessor",
         "IsolatedParticleRandomMixin",
         "PovParticleManagerMixin",
+        "ClientWorldFilmParticlesMixin",
         "IsolatedParticleSoundMixin",
         "IsolatedParticleMathMixin",
         "LineBubbleMixin",

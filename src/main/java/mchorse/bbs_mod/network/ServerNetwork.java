@@ -70,6 +70,7 @@ public class ServerNetwork
     public static final Identifier CLIENT_ITEM_COLLECTED = Identifier.of(BBSMod.MOD_ID, "c20");
     public static final Identifier CLIENT_SKIN = Identifier.of(BBSMod.MOD_ID, "c21");
     public static final Identifier CLIENT_ENTITY_SPAWNED = Identifier.of(BBSMod.MOD_ID, "c22");
+    public static final Identifier CLIENT_FILM_ENTITY = Identifier.of(BBSMod.MOD_ID, "c23");
 
     public static final byte MOB_COMBAT_KIND_MELEE = 0;
     public static final byte MOB_COMBAT_KIND_PROJECTILE = 1;
@@ -192,6 +193,7 @@ public class ServerNetwork
         registerS2C(CLIENT_ITEM_COLLECTED);
         registerS2C(CLIENT_SKIN);
         registerS2C(CLIENT_ENTITY_SPAWNED);
+        registerS2C(CLIENT_FILM_ENTITY);
 
         CollabPermissionNetwork.registerServer();
         CollabLockNetwork.registerServer();
@@ -528,6 +530,19 @@ public class ServerNetwork
         buf.writeInt(entityId);
 
         ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_ENTITY_SPAWNED)));
+    }
+
+    /** A film made the entity: the clients can't tell it from the ones of the world. */
+    public static void sendFilmEntity(ServerWorld world, int entityId)
+    {
+        for (ServerPlayerEntity player : PlayerLookup.world(world))
+        {
+            PacketByteBuf buf = PacketByteBufs.create();
+
+            buf.writeInt(entityId);
+
+            ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_FILM_ENTITY)));
+        }
     }
 
     public static void sendModelBlockState(ServerPlayerEntity player, BlockPos pos, String trigger)
