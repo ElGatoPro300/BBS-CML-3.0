@@ -35,6 +35,11 @@ public class ValueVideoSettings extends ValueGroup
     public final ValueInt transparentFormat = new ValueInt("transparent_format", TransparentFormat.MOV.ordinal(), 0, TransparentFormat.values().length - 1);
     /** Only the sky is left out. */
     public final ValueBoolean transparentTerrain = new ValueBoolean("transparent_terrain", false);
+    /** What else stays of the world in a transparent video. What is of the film always does. */
+    public final ValueBoolean transparentEntities = new ValueBoolean("transparent_entities", false);
+    public final ValueBoolean transparentPlayers = new ValueBoolean("transparent_players", false);
+    public final ValueBoolean transparentParticles = new ValueBoolean("transparent_particles", false);
+    public final ValueBoolean transparentModelBlocks = new ValueBoolean("transparent_model_blocks", false);
     public final ValueInt frameRate = new ValueInt("frameRate", 60, 10, 1000);
     public final ValueInt motionBlur = new ValueInt("motionBlur", 0, 0, 6);
     public final ValueInt heldFrames = new ValueInt("heldFrames", 1, 1, 1000);
@@ -58,6 +63,10 @@ public class ValueVideoSettings extends ValueGroup
         this.add(this.transparent);
         this.add(this.transparentFormat);
         this.add(this.transparentTerrain);
+        this.add(this.transparentEntities);
+        this.add(this.transparentPlayers);
+        this.add(this.transparentParticles);
+        this.add(this.transparentModelBlocks);
         this.add(this.frameRate);
         this.add(this.motionBlur);
         this.add(this.heldFrames);

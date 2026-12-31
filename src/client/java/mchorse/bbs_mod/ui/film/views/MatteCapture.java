@@ -69,7 +69,7 @@ public final class MatteCapture implements AutoCloseable
     private UIFilmPanel panel;
     private PreparedFilmScene prepared;
     private boolean open;
-    private boolean terrain;
+    private MatteWorld world;
     private boolean premultiplied;
     private boolean pack;
     private boolean failed;
@@ -78,10 +78,10 @@ public final class MatteCapture implements AutoCloseable
     /**
      * Does nothing when it is already open.
      *
-     * @param terrain       whether the blocks of the world stay
+     * @param world         what stays of the world
      * @param premultiplied whether the color of the result is already multiplied by its alpha
      */
-    public void open(boolean terrain, boolean premultiplied)
+    public void open(MatteWorld world, boolean premultiplied)
     {
         if (this.open)
         {
@@ -89,7 +89,7 @@ public final class MatteCapture implements AutoCloseable
         }
 
         this.open = true;
-        this.terrain = terrain;
+        this.world = world;
         this.premultiplied = premultiplied;
         this.failed = false;
         this.frames = 0;
@@ -174,7 +174,7 @@ public final class MatteCapture implements AutoCloseable
         Framebuffer main = RenderBackend.mainFramebuffer();
         SecondarySceneView scene = this.views.get(picture);
 
-        this.backdrop = new MatteBackdrop(picture == Picture.WHITE ? Colors.WHITE : Colors.A100, this.terrain, picture.isPlain() ? 0F : PACK_BILLBOARD);
+        this.backdrop = new MatteBackdrop(picture == Picture.WHITE ? Colors.WHITE : Colors.A100, this.world, picture.isPlain() ? 0F : PACK_BILLBOARD);
         scene.lens = new SceneViewLens(view, projection);
         scene.pose.point.set(camera.getPos().x, camera.getPos().y, camera.getPos().z);
         /* BBS stores yaw with a 180-degree offset from Minecraft's camera. The roll and the field of view are in the lens */

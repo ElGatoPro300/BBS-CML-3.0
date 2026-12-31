@@ -7,6 +7,11 @@ public interface ManagedVanillaParticle
 
     void bbs$setEmitter(VanillaParticleEmitter emitter);
 
+    /** Whether a film made it, and not the world. */
+    boolean bbs$isOfFilm();
+
+    void bbs$setOfFilm();
+
     void bbs$saveColor();
 
     void bbs$restoreColor();

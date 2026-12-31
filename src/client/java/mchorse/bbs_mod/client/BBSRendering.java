@@ -13,6 +13,7 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.pbr.PbrValues;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.film.effects.UIEffectsRenderer;
+import mchorse.bbs_mod.ui.film.views.MatteWorld;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.clips.ClipContext;
@@ -555,6 +556,13 @@ public class BBSRendering
      */
     public static boolean shouldHideChromaBlockEntity(BlockEntity blockEntity)
     {
+        MatteWorld world = MatteWorld.current();
+
+        if (world != null)
+        {
+            return blockEntity instanceof ModelBlockEntity block ? world.hides(block) : !world.terrain();
+        }
+
         if (!isChromaSkyEnabled() || isChromaSkyTerrain())
         {
             return false;

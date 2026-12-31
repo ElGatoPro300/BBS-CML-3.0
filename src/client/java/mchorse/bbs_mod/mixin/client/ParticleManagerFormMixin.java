@@ -1,11 +1,13 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.forms.particles.FilmParticleScope;
 import mchorse.bbs_mod.forms.particles.IsolatedParticleHost;
 import mchorse.bbs_mod.forms.particles.ManagedVanillaParticle;
 import mchorse.bbs_mod.forms.particles.VanillaParticleEmitter;
 import mchorse.bbs_mod.forms.particles.VanillaParticleFactory;
 import mchorse.bbs_mod.forms.particles.VanillaParticleScope;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.ui.film.views.MatteWorld;
 
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleManager;
@@ -25,6 +27,8 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.gen.Invoker;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -40,6 +44,7 @@ public abstract class ParticleManagerFormMixin implements VanillaParticleFactory
 {
     @Shadow @Final @Mutable private Map<ParticleTextureSheet, Queue<Particle>> particles;
     @Unique private VanillaParticleScope bbs$particleScope;
+    @Unique private int bbs$filmDepth;
 
     @Shadow
     public abstract void renderParticles(LightmapTextureManager lightmap, Camera camera, float transition);
@@ -54,6 +59,18 @@ public abstract class ParticleManagerFormMixin implements VanillaParticleFactory
     public void bbs$setParticleScope(VanillaParticleScope scope)
     {
         this.bbs$particleScope = scope;
+    }
+
+    @Override
+    public boolean bbs$isInFilm()
+    {
+        return this.bbs$filmDepth > 0;
+    }
+
+    @Override
+    public void bbs$moveFilmDepth(int change)
+    {
+        this.bbs$filmDepth += change;
     }
 
     @Override
@@ -93,6 +110,15 @@ public abstract class ParticleManagerFormMixin implements VanillaParticleFactory
         return builder;
     }
 
+    @Inject(method = "addParticle(Lnet/minecraft/client/particle/Particle;)V", at = @At("HEAD"))
+    private void bbs$markOfFilm(Particle particle, CallbackInfo info)
+    {
+        if (this.bbs$isInFilm())
+        {
+            ((ManagedVanillaParticle) particle).bbs$setOfFilm();
+        }
+    }
+
     @Invoker("createParticle")
     public abstract Particle bbs$createParticle(ParticleEffect effect, double x, double y, double z, double vx, double vy, double vz);
 
@@ -108,7 +134,11 @@ public abstract class ParticleManagerFormMixin implements VanillaParticleFactory
                 ((ManagedVanillaParticle) particle).bbs$restoreColor();
             }
 
-            original.call(particle);
+            /* What it makes is also of the film */
+            try (FilmParticleScope scope = FilmParticleScope.of((ManagedVanillaParticle) particle))
+            {
+                original.call(particle);
+            }
 
             if (emitter != null)
             {
@@ -122,6 +152,13 @@ public abstract class ParticleManagerFormMixin implements VanillaParticleFactory
     private void bbs$renderOwned(Particle particle, VertexConsumer vertices, Camera camera, float transition, Operation<Void> original)
     {
         VanillaParticleEmitter emitter = ((ManagedVanillaParticle) particle).bbs$getEmitter();
+        /* The isolated ones are drawn by their form, which is already hidden when it has to be */
+        MatteWorld world = VanillaParticleScope.active() ? null : MatteWorld.current();
+
+        if (world != null && world.hides((ManagedVanillaParticle) particle))
+        {
+            return;
+        }
 
         if (emitter != null && VanillaParticleScope.active())
         {

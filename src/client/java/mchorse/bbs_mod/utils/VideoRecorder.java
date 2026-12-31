@@ -11,6 +11,7 @@ import mchorse.bbs_mod.settings.values.ui.TransparentFormat;
 import mchorse.bbs_mod.settings.values.ui.VideoQuality;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.views.MatteCapture;
+import mchorse.bbs_mod.ui.film.views.MatteWorld;
 import mchorse.bbs_mod.ui.film.views.PanoramaCapture;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.utils.UIUtils;
@@ -96,7 +97,7 @@ public class VideoRecorder implements AutoCloseable
         if (BBSSettings.videoSettings.getTransparentFormat() != null)
         {
             /* The frames that are mixed into one have to be multiplied by their alpha, or the edges get dark */
-            this.matte.open(BBSSettings.videoSettings.transparentTerrain.get(), BBSRendering.getMotionBlur() > 0);
+            this.matte.open(MatteWorld.of(BBSSettings.videoSettings), BBSRendering.getMotionBlur() > 0);
         }
 
         if (BBSSettings.videoSettings.panorama.get())

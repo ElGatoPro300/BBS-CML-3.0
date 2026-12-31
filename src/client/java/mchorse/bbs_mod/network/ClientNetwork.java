@@ -166,6 +166,7 @@ public class ClientNetwork
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_MOB_COMBAT_ACTION), (payload, context) -> handleMobCombatPacket(context.client(), payload.asPacketByteBuf()));
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_MOB_CONVERSION), (payload, context) -> handleMobConversionPacket(context.client(), payload.asPacketByteBuf()));
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_ENTITY_SPAWNED), (payload, context) -> handleEntitySpawnedPacket(context.client(), payload.asPacketByteBuf()));
+        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_FILM_ENTITY), (payload, context) -> handleFilmEntityPacket(context.client(), payload.asPacketByteBuf()));
         CollabPermissionClientNetwork.registerClient();
         CollabLockClientNetwork.registerClient();
         CollabBehaviorClientNetwork.registerClient();
@@ -506,6 +507,13 @@ public class ClientNetwork
         int entityId = buf.readInt();
 
         client.execute(() -> MobCaptureHooks.onEntitySpawned(entityId));
+    }
+
+    private static void handleFilmEntityPacket(MinecraftClient client, PacketByteBuf buf)
+    {
+        int entityId = buf.readInt();
+
+        client.execute(() -> BBSModClient.getFilms().getWorldEntities().add(entityId));
     }
 
     private static void handleAnimationStateModelBlockPacket(MinecraftClient client, PacketByteBuf buf)

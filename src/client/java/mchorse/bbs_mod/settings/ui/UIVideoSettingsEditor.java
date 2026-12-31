@@ -32,6 +32,10 @@ public class UIVideoSettingsEditor extends UIElement
     private UIToggle transparent;
     private UIDropdown transparentFormat;
     private UIToggle transparentTerrain;
+    private UIToggle transparentEntities;
+    private UIToggle transparentPlayers;
+    private UIToggle transparentParticles;
+    private UIToggle transparentModelBlocks;
     private UITrackpad frameRate;
     private UITrackpad motionBlur;
     private UITrackpad heldFrames;
@@ -107,6 +111,14 @@ public class UIVideoSettingsEditor extends UIElement
         this.transparentFormat.tooltip(UIKeys.VIDEO_SETTINGS_TRANSPARENT_FORMAT_TOOLTIP);
         this.transparentTerrain = new UIToggle(UIKeys.VIDEO_SETTINGS_TRANSPARENT_TERRAIN, (b) -> this.value.transparentTerrain.set(b.getValue()));
         this.transparentTerrain.tooltip(UIKeys.VIDEO_SETTINGS_TRANSPARENT_TERRAIN_TOOLTIP);
+        this.transparentEntities = new UIToggle(UIKeys.VIDEO_SETTINGS_TRANSPARENT_ENTITIES, (b) -> this.value.transparentEntities.set(b.getValue()));
+        this.transparentEntities.tooltip(UIKeys.VIDEO_SETTINGS_TRANSPARENT_ENTITIES_TOOLTIP);
+        this.transparentPlayers = new UIToggle(UIKeys.VIDEO_SETTINGS_TRANSPARENT_PLAYERS, (b) -> this.value.transparentPlayers.set(b.getValue()));
+        this.transparentPlayers.tooltip(UIKeys.VIDEO_SETTINGS_TRANSPARENT_PLAYERS_TOOLTIP);
+        this.transparentParticles = new UIToggle(UIKeys.VIDEO_SETTINGS_TRANSPARENT_PARTICLES, (b) -> this.value.transparentParticles.set(b.getValue()));
+        this.transparentParticles.tooltip(UIKeys.VIDEO_SETTINGS_TRANSPARENT_PARTICLES_TOOLTIP);
+        this.transparentModelBlocks = new UIToggle(UIKeys.VIDEO_SETTINGS_TRANSPARENT_MODEL_BLOCKS, (b) -> this.value.transparentModelBlocks.set(b.getValue()));
+        this.transparentModelBlocks.tooltip(UIKeys.VIDEO_SETTINGS_TRANSPARENT_MODEL_BLOCKS_TOOLTIP);
         this.frameRate = new UITrackpad((v) -> this.value.frameRate.set(v.intValue()));
         this.frameRate.limit(10, 1000, true);
         this.motionBlur = new UITrackpad((v) -> this.value.motionBlur.set(v.intValue()));
@@ -155,7 +167,12 @@ public class UIVideoSettingsEditor extends UIElement
             this.panorama,
             this.transparent,
             this.transparentFormat,
+            UI.label(UIKeys.VIDEO_SETTINGS_TRANSPARENT_WORLD).marginTop(6),
             this.transparentTerrain,
+            this.transparentEntities,
+            this.transparentPlayers,
+            this.transparentParticles,
+            this.transparentModelBlocks,
             UI.label(UIKeys.VIDEO_SETTINGS_FRAME_RATE).marginTop(6),
             this.frameRate,
             UI.label(UIKeys.VIDEO_SETTINGS_MOTION_BLUR).marginTop(6),
@@ -213,6 +230,14 @@ public class UIVideoSettingsEditor extends UIElement
         this.transparentFormat.setValue(this.value.transparentFormat.get());
         this.transparentTerrain.setEnabled(transparent);
         this.transparentTerrain.setValue(this.value.transparentTerrain.get());
+        this.transparentEntities.setEnabled(transparent);
+        this.transparentEntities.setValue(this.value.transparentEntities.get());
+        this.transparentPlayers.setEnabled(transparent);
+        this.transparentPlayers.setValue(this.value.transparentPlayers.get());
+        this.transparentParticles.setEnabled(transparent);
+        this.transparentParticles.setValue(this.value.transparentParticles.get());
+        this.transparentModelBlocks.setEnabled(transparent);
+        this.transparentModelBlocks.setValue(this.value.transparentModelBlocks.get());
         /* A transparent video has arguments of its own */
         this.arguments.setEnabled(!transparent);
         this.argumentsAudio.setEnabled(!transparent);

@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.views.MatteCapture;
+import mchorse.bbs_mod.ui.film.views.MatteWorld;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageFolderOverlayPanel;
@@ -59,7 +60,7 @@ final class FilmScreenshot
                 this.panel.togglePlayback();
             }
 
-            BBSModClient.getVideoRecorder().getMatte().open(BBSSettings.videoSettings.transparentTerrain.get(), false);
+            BBSModClient.getVideoRecorder().getMatte().open(MatteWorld.of(BBSSettings.videoSettings), false);
         }
 
         this.waitForFrame(output);

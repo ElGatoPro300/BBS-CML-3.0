@@ -3487,6 +3487,15 @@ public class UIKeys
     public static final IKey VIDEO_SETTINGS_TRANSPARENT_MOV = L10n.lang("bbs.ui.video_settings.transparent-mov");
     public static final IKey VIDEO_SETTINGS_TRANSPARENT_WEBM = L10n.lang("bbs.ui.video_settings.transparent-webm");
     public static final IKey VIDEO_SETTINGS_TRANSPARENT_PNG = L10n.lang("bbs.ui.video_settings.transparent-png");
+    public static final IKey VIDEO_SETTINGS_TRANSPARENT_WORLD = L10n.lang("bbs.ui.video_settings.transparent-world");
+    public static final IKey VIDEO_SETTINGS_TRANSPARENT_ENTITIES = L10n.lang("bbs.ui.video_settings.transparent-entities");
+    public static final IKey VIDEO_SETTINGS_TRANSPARENT_ENTITIES_TOOLTIP = L10n.lang("bbs.ui.video_settings.transparent-entities-tooltip");
+    public static final IKey VIDEO_SETTINGS_TRANSPARENT_PLAYERS = L10n.lang("bbs.ui.video_settings.transparent-players");
+    public static final IKey VIDEO_SETTINGS_TRANSPARENT_PLAYERS_TOOLTIP = L10n.lang("bbs.ui.video_settings.transparent-players-tooltip");
+    public static final IKey VIDEO_SETTINGS_TRANSPARENT_PARTICLES = L10n.lang("bbs.ui.video_settings.transparent-particles");
+    public static final IKey VIDEO_SETTINGS_TRANSPARENT_PARTICLES_TOOLTIP = L10n.lang("bbs.ui.video_settings.transparent-particles-tooltip");
+    public static final IKey VIDEO_SETTINGS_TRANSPARENT_MODEL_BLOCKS = L10n.lang("bbs.ui.video_settings.transparent-model-blocks");
+    public static final IKey VIDEO_SETTINGS_TRANSPARENT_MODEL_BLOCKS_TOOLTIP = L10n.lang("bbs.ui.video_settings.transparent-model-blocks-tooltip");
     public static final IKey VIDEO_SETTINGS_TRANSPARENT_TERRAIN = L10n.lang("bbs.ui.video_settings.transparent-terrain");
     public static final IKey VIDEO_SETTINGS_TRANSPARENT_TERRAIN_TOOLTIP = L10n.lang("bbs.ui.video_settings.transparent-terrain-tooltip");
     public static final IKey VIDEO_SETTINGS_RESOLUTION = L10n.lang("bbs.ui.video_settings.resolution");

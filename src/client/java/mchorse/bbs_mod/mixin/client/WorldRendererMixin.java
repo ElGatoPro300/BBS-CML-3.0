@@ -3,6 +3,7 @@ package mchorse.bbs_mod.mixin.client;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.lighting.BBSDynamicLights;
+import mchorse.bbs_mod.ui.film.views.MatteWorld;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -118,6 +119,17 @@ public class WorldRendererMixin
         else if (this.bbs$isFlatView())
         {
             /* The sky is a small dome around the camera, a parallel view would show a piece of it as a wall */
+            info.cancel();
+        }
+    }
+
+    @Inject(method = "renderWeather", at = @At("HEAD"), cancellable = true)
+    private void bbs$matteWeather(CallbackInfo info)
+    {
+        MatteWorld world = MatteWorld.current();
+
+        if (world != null && world.hidesWeather())
+        {
             info.cancel();
         }
     }

@@ -99,7 +99,7 @@ final class BBSRenderingCurves
 
         if (backdrop != null)
         {
-            return backdrop.terrain();
+            return backdrop.world().terrain();
         }
 
         Double value = getFiniteCurveValue(CurveClip.CHROMA_SKY_TERRAIN);

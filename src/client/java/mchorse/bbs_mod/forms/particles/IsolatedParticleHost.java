@@ -13,5 +13,9 @@ public interface IsolatedParticleHost
 
     void bbs$setParticleScope(VanillaParticleScope scope);
 
+    boolean bbs$isInFilm();
+
+    void bbs$moveFilmDepth(int change);
+
     void bbs$renderIsolated(List<Particle> particles, LightmapTextureManager lightmap, Camera camera, float transition, boolean translucent);
 }
