@@ -99,7 +99,7 @@ Treat `unknown` as an unidentified distribution and retain the addon's generic b
 | Client discovery | `bbs-client-addon`, initialization and API check |
 | Client resources/UI preparation | `RegisterL10nEvent`, `RegisterModelLoadersEvent`, `RegisterFormSectionsEvent`, `RegisterKeybindsEvent`, `RegisterClientSettingsEvent` |
 | Client clip implementations | `RegisterClientCameraClipsEvent`, after BBS replaces its common implementations |
-| Client editor registrations | `RegisterFormRenderersEvent`, `RegisterFormEditorsEvent`, `RegisterFormPanelsEvent`, `RegisterClipPanelsEvent`, `RegisterKeyframeEditorsEvent`, `RegisterClipRenderersEvent`, `RegisterValueWidgetsEvent`, `RegisterPreviewOverlaysEvent`, `RegisterImportersEvent` |
+| Client editor registrations | `RegisterFormRenderersEvent`, `RegisterFormEditorsEvent`, `RegisterFormPanelsEvent`, `RegisterClipPanelsEvent`, `RegisterKeyframeEditorsEvent`, `RegisterClipRenderersEvent`, `RegisterValueWidgetsEvent`, `RegisterPreviewOverlaysEvent`, `RegisterImportersEvent`, `RegisterMcpToolsEvent` (once the game has started) |
 | Client track presentation | `RegisterTrackPresentationEvent`; descriptors close after validation |
 | Client ready | `BBSClientReadyEvent` |
 
@@ -231,13 +231,16 @@ ImportedLights.register((light) ->
 
 ## Film editor automation
 
-`mchorse.bbs_mod.api.client.editor` lets a client addon (a script runner, an importer, an MCP server or any other bridge to an external program) drive the film editor. It is `@Experimental`. BBS itself opens no port and ships no bridge: the transport, its authentication and what a remote caller may do belong to the addon.
+`mchorse.bbs_mod.api.client.editor` lets a client addon (a script runner, an importer, an MCP server or any other bridge to an external program) drive the film editor. It is `@Experimental`. The MCP server of BBS uses it too; an addon with another bridge brings its own transport and decides who may call it.
 
 | Class | Use |
 |---|---|
 | `FilmEditorApi` | List, read, open, create and save films; edit the open one; undo and redo; tick, playback and picked replay |
 | `EditorCatalogApi` | Ids of forms, clips, keyframe types, interpolations, models and assets; bones, shape keys and animations of a model; animatable properties of a form |
 | `ViewportCaptureApi` | PNG of the film viewport without the interface |
+| `FilmExportApi` | Record the open film as a video, follow it and stop it |
+| `ModelBlockEditorApi` | List, read and change the model blocks around the player, with undo |
+| `DocumentEditorApi` | List, open, read, change and save particle effects and model settings, with undo |
 | `api.values.ValueTree` | Describe and read any value of a film by path |
 | `api.film.FilmEdits` | Set data by path, add clips, find channels, insert and remove keyframes |
 
@@ -264,6 +267,26 @@ Rules:
 - Loading data is lenient, as in the film files. `FilmEdits.set` returns the data that the value ended up with, so compare it when the input is not trusted.
 - `EditorCatalogApi.describeModel` returns null while the model loads: retry while `isModelPending` is true.
 - A capture shows the last drawn frame, so wait a couple of frames after an edit or a change of tick.
+
+### Tools for the MCP server
+
+An addon can add tools to the [MCP server](MCP.md) with `RegisterMcpToolsEvent`:
+
+```java
+@Subscribe
+public void onMcpTools(RegisterMcpToolsEvent event)
+{
+    event.register(new McpTool("my_addon_count", "Number of replays of the open film.", McpPermission.READ,
+        new JsonSchemaBuilder().build(), (arguments) ->
+            McpToolResult.text(String.valueOf(ClientThreadCall.run(() -> FilmEditorApi.copyOpenFilm().replays.getList().size())))));
+}
+```
+
+- The handler runs on a thread of the server. Go through `ClientThreadCall` for anything of the game.
+- The description is for the AI and stays in English. Say what the tool does and when it is refused.
+- Pick the permission that fits what the tool does, and use the constructor with a confirmation for what cannot be undone.
+- If the tool changes the open film, call `McpLimitsGuard.requireOpenFilm()` before it, in the same `ClientThreadCall`. `requireFilm`, `requireFile` and `requireCommand` are for the other limits of the user.
+- Throw `McpToolException` with what the AI has to know to try again.
 
 ## Film editor interface
 

@@ -29,7 +29,7 @@ public final class SettingsOrganization
         new SidebarGroup("rendering", UIKeys.CONFIG_GROUP_RENDERING, Icons.LIGHT,
             List.of("chroma_sky", "multiskin", "iris_improvements", "shader_curves", "dynamic_lights", "dc")),
         new SidebarGroup("network", UIKeys.CONFIG_GROUP_NETWORK, Icons.SERVER,
-            List.of("coop", "cdn", "server", "developer"))
+            List.of("coop", "cdn", "server", "mcp", "developer"))
     );
 
     private static final int[] SUBCATEGORY_ACCENTS = {

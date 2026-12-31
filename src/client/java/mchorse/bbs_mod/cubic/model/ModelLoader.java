@@ -105,7 +105,7 @@ public class ModelLoader
         }
     }
 
-    private boolean isRecordingVideo()
+    static boolean isRecordingVideo()
     {
         VideoRecorder recorder = BBSModClient.getVideoRecorder();
 
@@ -172,7 +172,7 @@ public class ModelLoader
 
             if (!this.backgroundQueue.isEmpty())
             {
-                if (this.isRecordingVideo())
+                if (isRecordingVideo())
                 {
                     try
                     {

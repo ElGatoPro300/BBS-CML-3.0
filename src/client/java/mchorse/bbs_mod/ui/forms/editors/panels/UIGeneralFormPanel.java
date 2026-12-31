@@ -314,7 +314,7 @@ public class UIGeneralFormPanel extends UIFormPanel
 
     private void syncBoneTracks(Form form)
     {
-        boolean model = form instanceof ModelForm;
+        boolean model = form instanceof ModelForm modelForm && modelForm.hasModelFiles();
         boolean present = this.boneTracks.getParent() != null;
 
         if (model)

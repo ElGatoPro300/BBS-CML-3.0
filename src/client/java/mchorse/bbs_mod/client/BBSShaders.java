@@ -7,6 +7,7 @@ import mchorse.bbs_mod.graphics.PipelineSnippets;
 import mchorse.bbs_mod.graphics.PipelineVariants;
 import mchorse.bbs_mod.graphics.RenderPipelineUtils;
 import mchorse.bbs_mod.modifiers.color.ColorLimits;
+import mchorse.bbs_mod.utils.iris.IrisFormPipelines;
 
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -98,6 +99,10 @@ public class BBSShaders
     public static RenderPipeline povHandDepthPipeline;
     public static RenderPipeline uiSharpBilinearPipeline;
     public static RenderPipeline uiTextSharpPipeline;
+    /** The text of the game, that also draws the faintest pixels of a soft edge. */
+    public static RenderPipeline textSoftPipeline;
+    public static RenderPipeline textSoftBlurPipeline;
+    public static RenderPipeline textSoftGuiPipeline;
 
     public static RenderPipeline pickerPreviewPipeline;
     public static RenderPipeline pickerBillboardPipeline;
@@ -152,6 +157,30 @@ public class BBSShaders
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withDepthStencilState(Optional.empty())
             .withCull(false)
+            .build());
+
+        textSoftPipeline = RenderPipelines.register(softText("text_soft").build());
+
+        textSoftBlurPipeline = RenderPipelines.register(softText("text_soft_blur")
+            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, false))
+            .build());
+
+        if (BBSRendering.isIrisLoaded())
+        {
+            /* A shader pack only knows the program of the game, which leaves the faintest part of a soft edge out */
+            IrisFormPipelines.register(textSoftPipeline, RenderPipelines.TEXT, true);
+            IrisFormPipelines.register(textSoftBlurPipeline, RenderPipelines.TEXT, false);
+        }
+
+        textSoftGuiPipeline = RenderPipelines.register(RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
+            .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/text_soft_gui"))
+            .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/text_soft"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/text_soft"))
+            .withShaderDefine("IS_GUI")
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR).withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(Optional.empty())
             .build());
 
         modelPipeline = registerColorPipeline(RenderPipeline.builder(PipelineSnippets.MATRICES_FOG_LIGHT_DIR)
@@ -461,6 +490,18 @@ public class BBSShaders
         {}
 
         return 0;
+    }
+
+    private static RenderPipeline.Builder softText(String name)
+    {
+        return RenderPipeline.builder(PipelineSnippets.MATRICES_FOG)
+            .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/" + name))
+            .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/text_soft"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/text_soft"))
+            .withBindGroupLayout(PipelineSnippets.SAMPLER0_SAMPLER2)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, true))
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR).withPrimitiveTopology(PrimitiveTopology.QUADS);
     }
 
     private static RenderPipeline registerColorPipeline(RenderPipeline.Builder builder, int fx, int masks)

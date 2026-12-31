@@ -147,7 +147,7 @@ public final class MobEffectDraw
         MobDrawSpec silhouette = new MobDrawSpec(
             SoftFlatDraw.copyOf(draw.stack()), draw.light(), draw.overlay(), draw.target(), null, draw.baked(), draw.delta(),
             null, false, draw.ui(), draw.values(), draw.pose().copy(), draw.poseOverlay().copy(), draw.texture(),
-            draw.only(), draw.dragon(), null, ColorPassPlan.EMPTY, draw.bounds(), null, -1, draw.limbs(), draw.motion(), draw.shape()
+            draw.only(), draw.dragon(), null, ColorPassPlan.EMPTY, draw.bounds(), null, -1, draw.limbs(), draw.motion(), draw.shape(), draw.bevel()
         );
 
         try (RenderStateGuard guard = new RenderStateGuard())
@@ -494,7 +494,9 @@ public final class MobEffectDraw
 
     private void withEntityState(MobDrawSpec draw, Runnable body)
     {
-        MobShape.during(draw.shape(), draw.stack().last().pose(), () -> this.withEntityState(draw, null, body));
+        Matrix4f root = draw.stack().last().pose();
+
+        MobShape.during(draw.shape(), root, () -> MobBevel.during(draw.bevel(), root, () -> this.withEntityState(draw, null, body)));
     }
 
     /** @param measure what takes the bones when the draw is only measured, or {@code null} */

@@ -70,7 +70,7 @@ public class UIBoneConstraintsKeyframeFactory extends UIChainKeyframeFactory<Bon
     @Override
     protected List<String> chainBones()
     {
-        ModelInstance model = this.form == null ? null : BBSModClient.getModels().getModel(this.form.model.get());
+        ModelInstance model = this.form == null ? null : BBSModClient.getModels().getModel(this.form);
 
         return model == null ? new ArrayList<>() : new ArrayList<>(model.model.getAllGroupKeys());
     }

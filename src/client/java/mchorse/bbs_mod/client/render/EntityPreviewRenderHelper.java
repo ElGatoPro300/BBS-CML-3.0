@@ -14,6 +14,14 @@ import java.util.function.Consumer;
 
 public class EntityPreviewRenderHelper
 {
+    /** Where what is being put in a queue is going to be written, or {@code null}. */
+    private static MultiBufferSource currentTarget;
+
+    public static MultiBufferSource getCurrentTarget()
+    {
+        return currentTarget;
+    }
+
     public static void renderEntity(Entity entity, PoseStack matrices, float tickDelta, int light)
     {
         if (entity == null)
@@ -58,6 +66,17 @@ public class EntityPreviewRenderHelper
     /** Runs now what is put in a queue of the game, and writes it to a target. */
     public static void renderTo(MultiBufferSource target, Consumer<SubmitNodeCollector> draw)
     {
-        FormRenderCommands.get().renderTo(target, draw::accept);
+        MultiBufferSource previous = currentTarget;
+
+        currentTarget = target;
+
+        try
+        {
+            FormRenderCommands.get().renderTo(target, draw::accept);
+        }
+        finally
+        {
+            currentTarget = previous;
+        }
     }
 }

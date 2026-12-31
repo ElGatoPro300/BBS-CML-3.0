@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.camera.clips.effects.FocusMigration;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.groups.ReplayCategoryMigration;
 import mchorse.bbs_mod.film.markers.FilmMarkers;
@@ -140,6 +141,7 @@ public class Film extends ValueGroup
         super.fromData(data);
 
         ReplayCategoryMigration.migrate(this);
+        FocusMigration.migrate(this.clipModifiers);
     }
 
     @Override

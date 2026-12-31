@@ -5,6 +5,7 @@ import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.ik.BoneIKIO;
+import mchorse.bbs_mod.cubic.ik.ControlSnap;
 import mchorse.bbs_mod.cubic.ik.IKBones;
 import mchorse.bbs_mod.cubic.ik.IKControl;
 import mchorse.bbs_mod.cubic.ik.IKMode;
@@ -12,10 +13,12 @@ import mchorse.bbs_mod.cubic.ik.JointDoF;
 import mchorse.bbs_mod.cubic.ik.LookSettings;
 import mchorse.bbs_mod.cubic.ik.ModelIKRuntime;
 import mchorse.bbs_mod.cubic.ik.RigBones;
+import mchorse.bbs_mod.cubic.ik.RigControls;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.FormBone;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.forms.editors.panels.widgets.ModelIKBoneMarkers;
@@ -25,6 +28,7 @@ import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIBoneLookEditor;
 import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIJointDoFEditor;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
@@ -68,6 +72,8 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
     public UICirculate mode;
     public UIToggle fit;
     public UILabel warning;
+    public UIToggle controls;
+    public UIButton snap;
 
     private final UIJointDoFEditor jointEditor;
     private final UIBoneLookEditor lookEditor;
@@ -79,6 +85,8 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
     private UIElement chainLengthRow;
     private UIElement weightRow;
     private UISection advancedSection;
+    /** All the controls this model can have, in the format of {@link BoneIKIO}. */
+    private MapType rig = new MapType();
 
     private final Map<String, UIBoneTreeList.Marker[]> boneMarkers = new HashMap<>();
 
@@ -96,6 +104,10 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         );
 
         this.debug = this.createDebugToggle(UIKeys.FORMS_EDITORS_MODEL_IK_DEBUG, BBSSettings.ikDebug);
+        this.controls = new UIToggle(UIKeys.FORMS_EDITORS_MODEL_IK_CONTROLS, (b) -> this.toggleControls(b.getValue()));
+        this.controls.tooltip(UIKeys.FORMS_EDITORS_MODEL_IK_CONTROLS_TOOLTIP);
+        this.snap = new UIButton(UIKeys.FORMS_EDITORS_MODEL_IK_SNAP, (b) -> this.snapControls());
+        this.snap.tooltip(UIKeys.FORMS_EDITORS_MODEL_IK_SNAP_TOOLTIP);
         this.initChainControls();
         this.initAdvancedControls();
         this.jointEditor = new UIJointDoFEditor(this::currentJoint, this::editJoint, this::updateFields);
@@ -291,6 +303,8 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         }
 
         this.options.add(
+            this.controls,
+            this.snap,
             this.bonesSearch,
             settings,
             this.advancedSection,
@@ -308,6 +322,47 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         }
 
         super.startEdit(form);
+
+        /* Known once the model of the form is */
+        this.rig = RigControls.find(this.modelInstance == null ? null : this.modelInstance.model, ModelIKManager.INSTANCE.getData(this.presetGroup));
+        this.updateFields();
+    }
+
+    private void toggleControls(boolean on)
+    {
+        if (this.form == null)
+        {
+            return;
+        }
+
+        if (on)
+        {
+            RigControls.turnOn(this.form, this.rig);
+
+            if (BBSSettings.ikDebug != null)
+            {
+                BBSSettings.ikDebug.enabled.set(true);
+                this.debug.setValue(true);
+            }
+        }
+        else
+        {
+            RigControls.turnOff(this.form, this.rig);
+        }
+
+        this.updateFields();
+    }
+
+    private void snapControls()
+    {
+        if (this.form == null || this.modelInstance == null || this.modelInstance.model == null)
+        {
+            return;
+        }
+
+        this.form.pose.preNotify(IValueListener.FLAG_UNMERGEABLE);
+        ControlSnap.apply(this.modelInstance.model, this.form, this.form.pose.get());
+        this.form.pose.postNotify(IValueListener.FLAG_UNMERGEABLE);
     }
 
     @Override
@@ -508,6 +563,9 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         this.bend.label = bend && ModelIKBoneMarkers.bendFallsBack(model, this.form, this.selectedBone, formBone)
             ? UIKeys.FORMS_EDITORS_MODEL_IK_BEND_FALLBACK
             : UIKeys.FORMS_EDITORS_MODEL_IK_BEND;
+        this.controls.setVisible(!this.rig.isEmpty());
+        this.controls.setValue(this.form != null && RigControls.isOn(this.form, this.rig));
+        this.snap.setVisible(this.form != null && !ModelIKRuntime.getChains(model, this.form).isEmpty());
         this.enabled.setEnabled(canEditJoint);
         this.enabled.setValue(active);
 

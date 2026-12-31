@@ -57,6 +57,11 @@ public class SmearModifierClientDescriptor implements IModifierClientDescriptor
             return shared;
         }
 
+        if (SmearModifier.PATTERN_PARAMS.contains(paramId))
+        {
+            return SmearLabels.own(paramId);
+        }
+
         return switch (paramId)
         {
             case "max_length", "lead", "squash", "entry_time", "noise", "noise_scale_x", "noise_scale_y", "noise_scale_z", "dissolve", "dissolve_start" -> SmearLabels.own(paramId);
@@ -76,7 +81,7 @@ public class SmearModifierClientDescriptor implements IModifierClientDescriptor
     {
         IKey shared = switch (groupId)
         {
-            case "ragged" -> SmearLabels.own(groupId);
+            case "ragged", "dissolve_pattern" -> SmearLabels.own(groupId);
             case "copies" -> UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_COPIES;
             default -> MotionLabels.group(groupId);
         };

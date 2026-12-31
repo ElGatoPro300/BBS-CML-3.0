@@ -18,6 +18,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
+import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIAnchorKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
@@ -48,6 +49,7 @@ public final class EffectsPropertyEditor
     private final Map<String, UIToggle> toggles = new LinkedHashMap<>();
     private final List<EffectSectionEntry> effectSections = new ArrayList<>();
     private final UIToggle animated;
+    private final UIToggle relativeSizes;
     private final UITrackpad intensity;
     private final UITrackpad seed;
     private final UITextbox search;
@@ -64,6 +66,8 @@ public final class EffectsPropertyEditor
             this.edit(target -> this.changeMode(target, button.getValue()));
             this.refresh.run();
         });
+        this.relativeSizes = new UIToggle(UIKeys.CAMERA_PANELS_EFFECTS_RELATIVE_SIZES, button -> this.editor.editMultiple(this.clip.relativeSizes, target -> target.set(button.getValue())));
+        this.relativeSizes.tooltip(UIKeys.CAMERA_PANELS_EFFECTS_RELATIVE_SIZES_TOOLTIP);
         this.intensity = new UITrackpad(value -> this.editor.editMultiple(this.clip.intensity, target -> target.set(value))).limit(0D, 1D);
         this.seed = new UITrackpad(value -> this.editor.editMultiple(this.clip.seed, target -> target.set(value.intValue()))).integer();
         this.search = new UITextbox(100, text -> this.applyFilter());
@@ -77,7 +81,7 @@ public final class EffectsPropertyEditor
         this.onlyActive = new UIToggle(UIKeys.EFFECTS_INSPECTOR_ONLY_ACTIVE, button -> this.applyFilter());
         this.sections.add(new UISection(UIKeys.C_CLIP.get("bbs:effects"), this.animated,
             UI.label(UIKeys.EFFECT_PROPERTIES.get("intensity")), this.intensity,
-            UI.label(UIKeys.EFFECT_PROPERTIES.get("seed")), this.seed,
+            UI.label(UIKeys.EFFECT_PROPERTIES.get("seed")), this.seed, this.relativeSizes,
             this.search, this.familyFilter, this.onlyActive));
         for (UIEffectsClip.EffectGroup group : UIEffectsClip.EFFECT_GROUPS)
         {
@@ -134,6 +138,12 @@ public final class EffectsPropertyEditor
             if (group.channels == EffectsClip.GROUP_FOCUS)
             {
                 this.addFocusTarget(section);
+            }
+            else if (group.channels == EffectsClip.GROUP_BLOOM)
+            {
+                section.addFields(new UIButton(UIKeys.CAMERA_PANELS_EFFECTS_BLOOM_DIRT_TEXTURE, button ->
+                    UITexturePicker.open(button.getContext(), this.clip.dirtTexture.get(),
+                        link -> this.editor.editMultiple(this.clip.dirtTexture, target -> target.set(link)))));
             }
             section.addFields(new UIButton(UIKeys.EFFECT_PROPERTIES.get("reset"), button ->
             {
@@ -316,6 +326,7 @@ public final class EffectsPropertyEditor
     public void fill()
     {
         this.animated.setValue(this.clip.animated.get());
+        this.relativeSizes.setValue(this.clip.relativeSizes.get());
         this.intensity.setValue(this.clip.intensity.get());
         this.seed.setValue(this.clip.seed.get());
         this.numbers.forEach((id, field) -> field.setValue(this.sample(id, EffectsParameters.neutral(id))));

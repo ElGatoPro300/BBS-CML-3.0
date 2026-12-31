@@ -20,6 +20,7 @@ import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
 import mchorse.bbs_mod.modifiers.runtime.ModifierFrameClock;
+import mchorse.bbs_mod.ui.film.views.PanoramaCapture;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.windows.DetachedWindow;
@@ -27,7 +28,11 @@ import mchorse.bbs_mod.ui.windows.DetachedWindow;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.TextureFilteringMethod;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.GlobalSettingsUniform;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.state.GameRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.level.GameType;
 
@@ -48,8 +53,11 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4fc;
+import org.joml.Vector4f;
 
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
@@ -78,6 +86,10 @@ public abstract class GameRendererMixin implements ModelGlowRenderer.Host, Model
 
     @Shadow @Final @Mutable private Camera mainCamera;
 
+    @Shadow @Final private GameRenderState gameRenderState;
+
+    @Shadow @Final private GlobalSettingsUniform globalSettingsUniform;
+
     @Shadow protected abstract void extractCamera(DeltaTracker ticks, float worldDelta, float cameraDelta);
 
     @Override
@@ -99,6 +111,7 @@ public abstract class GameRendererMixin implements ModelGlowRenderer.Host, Model
             }
 
             this.extractCamera(ticks, delta, secondary.getCameraEntityPartialTicks(ticks));
+            this.bbs$placeGlobals(client, ticks);
             client.levelExtractor.extract(ticks, secondary, delta);
             ((GameRenderer) (Object) this).renderLevel(ticks);
         }
@@ -112,6 +125,22 @@ public abstract class GameRendererMixin implements ModelGlowRenderer.Host, Model
                 this.bbs$cullTerrain(client, primary);
             }
         }
+    }
+
+    /** The terrain of the game is placed from the camera in here, and the main view writes its own later. */
+    @Unique
+    private void bbs$placeGlobals(Minecraft client, DeltaTracker ticks)
+    {
+        this.globalSettingsUniform.update(
+            this.gameRenderState.windowRenderState.width,
+            this.gameRenderState.windowRenderState.height,
+            this.gameRenderState.optionsRenderState.glintStrength,
+            client.level.getGameTime(),
+            ticks,
+            this.gameRenderState.optionsRenderState.menuBackgroundBlurriness,
+            this.gameRenderState.levelRenderState.cameraRenderState.pos,
+            this.gameRenderState.optionsRenderState.textureFiltering == TextureFilteringMethod.RGSS
+        );
     }
 
     @Unique
@@ -134,7 +163,17 @@ public abstract class GameRendererMixin implements ModelGlowRenderer.Host, Model
         target = "Lnet/minecraft/client/renderer/LightmapRenderStateExtractor;extract(Lnet/minecraft/client/renderer/state/LightmapRenderState;F)V"))
     private void bbs$renderSecondaryBeforePrimary(CallbackInfo info)
     {
-        this.bbs$secondaryViews.renderRequested();
+        PanoramaCapture panorama = BBSModClient.getVideoRecorder().getPanorama();
+
+        if (panorama.isOpen())
+        {
+            /* The state of the world is taken from its camera, so it cannot be taken for other views once the main one is being drawn */
+            panorama.render(this.mainCamera);
+        }
+        else
+        {
+            this.bbs$secondaryViews.renderRequested();
+        }
     }
 
     @Override
@@ -226,6 +265,25 @@ public abstract class GameRendererMixin implements ModelGlowRenderer.Host, Model
     private void bbs$renderWindows(CallbackInfo info)
     {
         BBSModClient.getWindows().renderAll();
+    }
+
+    /** The front of the six views, which are drawn already, takes the place of the world. */
+    @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;render(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/renderer/state/level/CameraRenderState;Lorg/joml/Matrix4fc;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Vector4f;Z)V"))
+    private void bbs$showPanorama(LevelRenderer world, GraphicsResourceAllocator allocator, DeltaTracker ticks, boolean outline, CameraRenderState camera,
+        Matrix4fc view, GpuBufferSlice fog, Vector4f fogColor, boolean sky, Operation<Void> original)
+    {
+        PanoramaCapture panorama = BBSModClient.getVideoRecorder().getPanorama();
+
+        if (panorama.isOpen() && !this.bbs$secondaryViews.isRendering())
+        {
+            panorama.show();
+            /* What was taken from the world is dropped once it has been drawn */
+            this.gameRenderState.levelRenderState.reset();
+
+            return;
+        }
+
+        original.call(world, allocator, ticks, outline, camera, view, fog, fogColor, sky);
     }
 
     @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/CommandEncoder;clearDepthTexture(Lcom/mojang/blaze3d/textures/GpuTexture;D)V"))

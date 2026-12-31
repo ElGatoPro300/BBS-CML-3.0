@@ -95,7 +95,7 @@ public final class MobMeasurer
         return this.draw.measure(new MobDrawSpec(
             new PoseStack(), LightTexture.FULL_BRIGHT, overlay, target, null, baked, delta, null, false, ui,
             MobAnimationValues.of(this.form), this.host.pose(), this.form.poseOverlay.get(), texture, this.host.laidOver(texture), isDragon(this.form),
-            null, ColorPassPlan.EMPTY, this.host.bounds(), null, -1, null, motion, null
+            null, ColorPassPlan.EMPTY, this.host.bounds(), null, -1, null, motion, null, null
         ));
     }
 }

@@ -273,7 +273,7 @@ final class TexturePoseSnapshots
      */
     private static Map<String, Matrix4f> moves(MatrixCache matrices, Form form, String path, Matrix4f space, MobGeometries mobs)
     {
-        ModelInstance instance = form instanceof ModelForm modelForm ? BBSModClient.getModels().getModel(modelForm.model.get()) : null;
+        ModelInstance instance = form instanceof ModelForm modelForm ? BBSModClient.getModels().getModel(modelForm) : null;
         List<String> names = new ArrayList<>();
         Map<String, Matrix4f> rest = Map.of();
 

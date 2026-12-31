@@ -72,6 +72,15 @@ As in Mine-imator, the controls are flat dots and thin lines with one size on th
 
 The panel shows what each case needs: only the target until there is one, the angle next to the pole, and no length for a limb that folds.
 
+## Controls of the body (2026-12-30)
+
+- **Turning them on** (`RigControls`): one toggle in the IK panel. It takes the first preset of the model that fits it (`ik_bends`, `ik`, `ik_no_bends`, `face_controls`), leaving out the chains whose bones are missing, or makes the chains from the names `*_end`, `controller_*` and `pole_*`. A preset does not fit when it folds a limb that cannot, or when two of its chains share a bone. What the form already has stays.
+- **Hips:** no new bone. The mark is on the lowest bone that carries every chain and none of their targets, so the feet stay when it moves (`anchor_low` in the player models).
+- **Head:** `controller_head` in the eight player models, with a chain that looks at it in the three presets, off. It keeps where the head looks, not its tilt.
+- **Sides** (`ControlNames`): left, right and center by the name of the bone, blue, red and yellow by default; a ring for a foot, a square for a hand. Turned off, the marks have the colors and shapes of before.
+- **Taking them to the pose** (`ControlSnap`): in the IK panel and in the menu of the pose editor. It undoes the softness of the solvers, but not all of it for a straight limb: its control would go 3 px below the foot, which would sink that much when the hips go down. So a straight leg moves 0.04 px and a bent one 0.001 px at most (24,000 random poses over the eight models).
+- **Each eye:** `controller_<eye>`, 4 pixels beyond it, next to the one for both. The drivers of the second one are `shared`: their limits are for the sum of the drivers of the same channel up to there, so an eye closed with both controls does not close twice.
+
 ## Checked in the game and against Mine-imator (2026-12-28)
 
 Emily, Neuro and Evil, drawn by the game and by the Rust build of Mine-imator with the same camera: at rest, in a pose with bends, and Emily with IK. The silhouettes share 98% to 99% in the 17 views; the rest is the edge of the lines. The rigs were seen in the world without shaders and with Complementary Reimagined.

@@ -21,6 +21,8 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineItemHulls;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.VanillaMeshPass;
+import mchorse.bbs_mod.modifiers.bevel.EdgeAmount;
+import mchorse.bbs_mod.modifiers.bevel.FormBevels;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
@@ -124,6 +126,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
         tint.a = formPlan.alphaOfForm(tint.a);
 
         ColorPassPlan colorPlan = VanillaFormColorPass.layerEffectsOf(formPlan, VanillaFormColorPass.ITEM);
+        EdgeAmount edges = FormBevels.whole(this.form, context.stack.last().pose());
         GlintTable glint = picking ? null : GlintModifierPlans.bodyTableOf(this.form);
         PoseStack rootStack = colorPlan.isEmpty() ? null : SoftFlatDraw.copyOf(context.stack);
 
@@ -143,7 +146,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
                     {
                         try (OutlineMobShells.Scope mask = OutlineMobShells.beginMask(this.form, context.stack, light, VanillaFormColorPass.ITEM))
                         {
-                            this.drawItem(user, stack, mode, leftHanded, world, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, tint.a);
+                            this.drawItem(user, stack, mode, leftHanded, world, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, tint.a, edges);
                         }
 
                         collected = true;
@@ -152,7 +155,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
 
                 if (!collected)
                 {
-                    this.drawItem(user, stack, mode, leftHanded, world, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, tint.a);
+                    this.drawItem(user, stack, mode, leftHanded, world, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, tint.a, edges);
                 }
 
                 return;
@@ -164,21 +167,21 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
             OutlineItemHulls.capture(this.form, stack, mode, world, drawStack);
 
             if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance,
-                () -> VanillaFormColorPass.forcingNativePrograms(() -> this.drawItem(user, stack, mode, leftHanded, world, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING, colorPlan, rootStack, glint, formOpacity))))
+                () -> VanillaFormColorPass.forcingNativePrograms(() -> this.drawItem(user, stack, mode, leftHanded, world, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING, colorPlan, rootStack, glint, formOpacity, edges))))
             {
-                this.foresee(user, stack, mode, leftHanded, world, drawStack, light, overlay);
+                this.foresee(user, stack, mode, leftHanded, world, drawStack, light, overlay, edges);
 
                 return;
             }
 
             if (!SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, distance,
-                () -> this.drawItem(user, stack, mode, leftHanded, world, drawStack, tint, light, overlay, null, SoftDrawMode.SOFT, colorPlan, rootStack, glint, formOpacity)))
+                () -> this.drawItem(user, stack, mode, leftHanded, world, drawStack, tint, light, overlay, null, SoftDrawMode.SOFT, colorPlan, rootStack, glint, formOpacity, edges)))
             {
-                this.drawItem(user, stack, mode, leftHanded, world, context.stack, tint, light, overlay, null, SoftDrawMode.LIVE, colorPlan, rootStack, glint, formOpacity);
+                this.drawItem(user, stack, mode, leftHanded, world, context.stack, tint, light, overlay, null, SoftDrawMode.LIVE, colorPlan, rootStack, glint, formOpacity, edges);
             }
             else
             {
-                this.foresee(user, stack, mode, leftHanded, world, drawStack, light, overlay);
+                this.foresee(user, stack, mode, leftHanded, world, drawStack, light, overlay, edges);
             }
         }
         finally
@@ -189,18 +192,18 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
     }
 
     /** The item waits in a queue: what is stuck to it can ask where its faces are. */
-    private void foresee(LivingEntity user, ItemStack stack, ItemDisplayContext mode, boolean leftHanded, Level world, PoseStack matrices, int light, int overlay)
+    private void foresee(LivingEntity user, ItemStack stack, ItemDisplayContext mode, boolean leftHanded, Level world, PoseStack matrices, int light, int overlay, EdgeAmount edges)
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
-        consumers.foresee(() -> CastRod.during(CastRod.of(this.form, stack, null), () ->
+        consumers.foresee(() -> consumers.rounding(edges, () -> CastRod.during(CastRod.of(this.form, stack, null), () ->
             EntityPreviewRenderHelper.renderTo(consumers, (queue) ->
             {
                 ItemStackRenderState state = new ItemStackRenderState();
 
                 Minecraft.getInstance().getItemModelResolver().updateForTopItem(state, stack, mode, world, user, 0);
                 state.submit(matrices, queue, light, overlay, 0);
-            })));
+            }))));
     }
 
     private int resolveLight(int contextLight)
@@ -230,13 +233,14 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
         ColorPassPlan plan,
         PoseStack root,
         GlintTable glint,
-        float formOpacity
+        float formOpacity,
+        EdgeAmount edges
     )
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         boolean cast = CastRod.of(this.form, stack, null);
-        VanillaMeshPass.MeshDraw mesh = (ms, provider, illumination, ov) -> CastRod.during(cast, () ->
-            ItemRenderHelper.renderItem(stack, mode, ms, illumination, ov, world, user, true));
+        VanillaMeshPass.MeshDraw mesh = (ms, provider, illumination, ov) -> provider.rounding(edges, () -> CastRod.during(cast, () ->
+            ItemRenderHelper.renderItem(stack, mode, ms, illumination, ov, world, user, true)));
         OutlineMobShells.Scope shells = null;
 
         try

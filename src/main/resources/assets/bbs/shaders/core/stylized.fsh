@@ -6,6 +6,8 @@ out vec4 fragColor;
 uniform sampler2D u_sampler;
 uniform sampler2D u_depthSampler;
 uniform float u_hasDepth;
+/* The two terms that turn the depth buffer into blocks (DepthConvention.distanceTerms) */
+uniform vec2 u_projection;
 uniform vec2 u_texelSize;
 uniform float u_aspect;
 uniform float u_time;
@@ -21,21 +23,22 @@ uniform vec3 u_glitch;
 uniform vec4 u_speedlines;
 uniform vec3 u_speedlinesColor;
 
-/* CRT Monitor: x = strength, y = curvature, z = scanlines */
-uniform vec3 u_crt;
+/* CRT Monitor: x = strength, y = curvature, z = scanlines, w = pixels that each line is times wider */
+uniform vec4 u_crt;
 
 /* Comic Halftone: x = strength, y = scale, z = angle (deg) */
 uniform vec3 u_halftone;
 /* Halftone Depth / Spider-Verse: x = depthMode, y = focusDist, z = focusRange, w = autofocus */
 uniform vec4 u_halftoneDepth;
-/* Halftone Comic extras: x = cmykShift, y = shadowHatching */
-uniform vec2 u_halftoneComic;
+/* Halftone Comic extras: x = cmykShift, y = shadowHatching, z = pixels of the picture in one of the effect */
+uniform vec3 u_halftoneComic;
 
 float hash12(vec2 p)
 {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
 }
 
+/* The depth from 0 to 1 as it is with a render distance of 12 chunks, whatever the one of the game is */
 float readLinearDepth(vec2 uv)
 {
     if (u_hasDepth < 0.5)
@@ -43,13 +46,17 @@ float readLinearDepth(vec2 uv)
         return 0.0;
     }
 
-    float z = texture(u_depthSampler, clamp(uv, vec2(0.001), vec2(0.999))).r;
-    float nearPlane = 0.05;
-    float farPlane = 160.0;
-    float ndc = z * 2.0 - 1.0;
-    float linear = (2.0 * nearPlane) / max(1.0e-4, farPlane + nearPlane - ndc * (farPlane - nearPlane));
+    float buffer = texture(u_depthSampler, clamp(uv, vec2(0.001), vec2(0.999))).r;
 
-    return clamp(linear, 0.0, 1.0);
+    /* The depth is reversed since 26.2: what is far is close to 0 */
+    if (buffer <= 0.0)
+    {
+        return 1.0;
+    }
+
+    float blocks = u_projection.y / max(buffer + u_projection.x, 1.0e-6);
+
+    return clamp(0.1 / (0.079172 + 15.996041 / blocks), 0.0, 1.0);
 }
 
 float valueNoise(vec2 p)
@@ -242,7 +249,7 @@ void main()
         vec3 comicRGB = rgb;
         if (cmykShift > 0.001 && depthMode > 0.001 && u_hasDepth > 0.5)
         {
-            float shiftPx = cmykShift * depthMode * coc * 7.5;
+            float shiftPx = cmykShift * depthMode * coc * 7.5 * u_halftoneComic.z;
             vec2 offC = vec2(-shiftPx,  shiftPx * 0.45) * u_texelSize;
             vec2 offM = vec2( shiftPx,  shiftPx * 0.35) * u_texelSize;
             vec2 offY = vec2( 0.0,     -shiftPx * 0.85) * u_texelSize;
@@ -286,10 +293,10 @@ void main()
 
             if (u_hasDepth > 0.5)
             {
-                float dL = readLinearDepth(clampedUV - vec2(u_texelSize.x * 1.5, 0.0));
-                float dR = readLinearDepth(clampedUV + vec2(u_texelSize.x * 1.5, 0.0));
-                float dD = readLinearDepth(clampedUV - vec2(0.0, u_texelSize.y * 1.5));
-                float dU = readLinearDepth(clampedUV + vec2(0.0, u_texelSize.y * 1.5));
+                float dL = readLinearDepth(clampedUV - vec2(u_texelSize.x * 1.5 * u_halftoneComic.z, 0.0));
+                float dR = readLinearDepth(clampedUV + vec2(u_texelSize.x * 1.5 * u_halftoneComic.z, 0.0));
+                float dD = readLinearDepth(clampedUV - vec2(0.0, u_texelSize.y * 1.5 * u_halftoneComic.z));
+                float dU = readLinearDepth(clampedUV + vec2(0.0, u_texelSize.y * 1.5 * u_halftoneComic.z));
                 float depthEdge = smoothstep(0.025, 0.08, abs(dR - dL) + abs(dU - dD));
                 halftoneRGB = mix(halftoneRGB, vec3(0.04, 0.03, 0.06), depthEdge * hatchStr * 0.75);
             }
@@ -326,11 +333,11 @@ void main()
         float scanAmt = clamp(u_crt.z, 0.0, 1.0);
         if (scanAmt > 0.001)
         {
-            float screenY = clampedUV.y / max(u_texelSize.y, 1.0e-5);
+            float screenY = clampedUV.y / max(u_texelSize.y * u_crt.w, 1.0e-5);
             float scanWave = 0.5 + 0.5 * sin(screenY * 3.14159265);
             float scanDarken = mix(1.0, 0.62 + 0.38 * scanWave, scanAmt * crtStr);
 
-            float screenX = clampedUV.x / max(u_texelSize.x, 1.0e-5);
+            float screenX = clampedUV.x / max(u_texelSize.x * u_crt.w, 1.0e-5);
             float subpixel = mod(floor(screenX), 3.0);
             vec3 grille = subpixel < 0.5 ? vec3(1.06, 0.96, 0.96)
                 : (subpixel < 1.5 ? vec3(0.96, 1.06, 0.96) : vec3(0.96, 0.96, 1.06));

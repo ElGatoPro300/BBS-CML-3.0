@@ -9,13 +9,8 @@ uniform vec2 u_texelSize;
 uniform float u_aspect;
 uniform float u_time;
 uniform float u_hasDepth;
-uniform float u_depthFar;
-
-/* Depth of Field (DoF) */
-uniform float u_dofStrength;
-uniform float u_dofFocusDistance;
-uniform float u_dofFocusRange;
-uniform float u_dofAutofocus;
+/* The two terms that turn the depth buffer into blocks (DepthConvention.distanceTerms) */
+uniform vec2 u_projection;
 
 /* Underwater */
 uniform float u_underwaterStrength;
@@ -26,7 +21,7 @@ uniform vec3 u_underwaterColor;
 
 const float GOLDEN_ANGLE = 2.39996323;
 const float TWO_PI = 6.28318531;
-const int DOF_SAMPLES = 32;
+const int BLUR_SAMPLES = 32;
 
 float interleavedGradientNoise(vec2 coord)
 {
@@ -49,6 +44,7 @@ vec3 toSRGB(vec3 color)
     return sign(color) * srgb;
 }
 
+/* The depth from 0 to 1 as it is with a render distance of 12 chunks, whatever the one of the game is */
 float readLinearDepth(vec2 uv)
 {
     if (u_hasDepth < 0.5)
@@ -56,14 +52,17 @@ float readLinearDepth(vec2 uv)
         return 0.0;
     }
 
-    float z = texture(u_depthSampler, clamp(uv, vec2(0.001), vec2(0.999))).r;
-    float nearPlane = 0.05;
-    float farPlane = 160.0;
-    z = abs(z - (1.0 - u_depthFar));
-    float ndc = z * 2.0 - 1.0;
-    float linear = (2.0 * nearPlane) / max(1.0e-4, farPlane + nearPlane - ndc * (farPlane - nearPlane));
+    float buffer = texture(u_depthSampler, clamp(uv, vec2(0.001), vec2(0.999))).r;
 
-    return clamp(linear, 0.0, 1.0);
+    /* The depth is reversed since 26.2: what is far is close to 0 */
+    if (buffer <= 0.0)
+    {
+        return 1.0;
+    }
+
+    float blocks = u_projection.y / max(buffer + u_projection.x, 1.0e-6);
+
+    return clamp(0.1 / (0.079172 + 15.996041 / blocks), 0.0, 1.0);
 }
 
 float causticLayer(vec2 uv, float t)
@@ -106,70 +105,29 @@ void main()
     vec4 baseSample = texture(u_sampler, uv);
     float pixelDepth = readLinearDepth(uv);
 
-    /* 2. Depth of Field (CoC) + Underwater Edge Blur */
-    float dofCoC = 0.0;
-    float focusDist = u_dofFocusDistance;
-    float halfRange = max(0.002, u_dofFocusRange * 0.5);
-    float outerRange = halfRange + max(0.015, u_dofFocusRange * 1.6 + 0.04);
-    float clampedDof = clamp(u_dofStrength, 0.0, 1.0);
-
-    if (u_hasDepth > 0.5 && clampedDof > 0.001)
-    {
-        if (u_dofAutofocus > 0.001)
-        {
-            float c0 = readLinearDepth(vec2(0.5, 0.5));
-            float c1 = readLinearDepth(vec2(0.49, 0.5));
-            float c2 = readLinearDepth(vec2(0.51, 0.5));
-            float c3 = readLinearDepth(vec2(0.5, 0.49));
-            float c4 = readLinearDepth(vec2(0.5, 0.51));
-            float centerDepth = (c0 * 2.0 + c1 + c2 + c3 + c4) / 6.0;
-            focusDist = mix(focusDist, centerDepth, clamp(u_dofAutofocus, 0.0, 1.0));
-        }
-
-        float depthDiff = abs(pixelDepth - focusDist);
-        dofCoC = smoothstep(halfRange, outerRange, depthDiff) * clampedDof;
-    }
-
+    /* 2. Blur at the edges */
     float uwEdgeBlur = uwStr * smoothstep(0.25, 0.95, length((v_uv - vec2(0.5)) * vec2(u_aspect, 1.0))) * 0.18;
-    float totalBlur = max(dofCoC, uwEdgeBlur);
 
     vec3 rgb = baseSample.rgb;
 
-    if (totalBlur > 0.001)
+    if (uwEdgeBlur > 0.001)
     {
-        float maxRadiusPx = 22.0 * totalBlur;
+        float maxRadiusPx = 22.0 * uwEdgeBlur;
         float angleOffset = interleavedGradientNoise(gl_FragCoord.xy) * TWO_PI;
         vec3 acc = max(toLinear(baseSample.rgb), vec3(0.0));
         float weightSum = 1.0;
 
-        for (int i = 1; i <= DOF_SAMPLES; i++)
+        for (int i = 1; i <= BLUR_SAMPLES; i++)
         {
             float fi = float(i);
-            float r = sqrt((fi - 0.5) / float(DOF_SAMPLES)) * maxRadiusPx;
+            float r = sqrt((fi - 0.5) / float(BLUR_SAMPLES)) * maxRadiusPx;
             float theta = fi * GOLDEN_ANGLE + angleOffset;
             vec2 offset = vec2(cos(theta), sin(theta)) * r * u_texelSize;
             vec2 tapUV = clamp(uv + offset, vec2(0.001), vec2(0.999));
 
             vec3 tapLinear = max(toLinear(texture(u_sampler, tapUV).rgb), vec3(0.0));
-            float tapWeight = 1.0;
-
-            if (dofCoC > 0.001 && u_hasDepth > 0.5)
-            {
-                float tapDepth = readLinearDepth(tapUV);
-                float tapDiff = abs(tapDepth - focusDist);
-                float tapCoC = smoothstep(halfRange, outerRange, tapDiff) * clampedDof;
-
-                /* Prevent sharp foreground objects from bleeding heavily into blurred background */
-                float fgFactor = smoothstep(0.005, 0.03, pixelDepth - tapDepth);
-                tapWeight = mix(1.0, max(0.08, tapCoC), fgFactor);
-
-                /* Subtle optical bokeh highlight weighting in linear space */
-                float luma = dot(tapLinear, vec3(0.2126, 0.7152, 0.0722));
-                tapWeight *= 1.0 + luma * 0.55 * dofCoC;
-            }
-
-            acc += tapLinear * tapWeight;
-            weightSum += tapWeight;
+            acc += tapLinear;
+            weightSum += 1.0;
         }
 
         rgb = toSRGB(acc / max(1.0e-4, weightSum));
@@ -184,7 +142,7 @@ void main()
         vec2 dispOffset = centerVec * edgeDist * 0.014 * uwStr * (0.35 + u_underwaterDistortion * 0.65);
         float rDisp = texture(u_sampler, clamp(uv + dispOffset, vec2(0.001), vec2(0.999))).r;
         float bDisp = texture(u_sampler, clamp(uv - dispOffset, vec2(0.001), vec2(0.999))).b;
-        rgb = mix(rgb, vec3(rDisp, rgb.g, bDisp), uwStr * 0.35 * (1.0 - totalBlur * 0.7));
+        rgb = mix(rgb, vec3(rDisp, rgb.g, bDisp), uwStr * 0.35 * (1.0 - uwEdgeBlur * 0.7));
 
         /* Animated shimmering light caustics over underwater geometry */
         if (u_underwaterCaustics > 0.001)

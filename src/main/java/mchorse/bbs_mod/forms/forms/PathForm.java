@@ -113,6 +113,7 @@ public class PathForm extends Form
     }
 
     /** Whether a value does something now: how the shape looks does not when there is none. */
+    @Override
     public boolean isUsed(BaseValue value)
     {
         return this.hasShape() || !this.look.contains(value);

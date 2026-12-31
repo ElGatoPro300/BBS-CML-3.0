@@ -122,6 +122,12 @@ public final class ModelFormDrawPipeline
         }
     }
 
+    /** What the hands hold, seen from the eyes, once the arms are drawn. */
+    public void renderFirstPersonItems(IEntity target, PoseStack stack, ModelInstance model, Color color, int light, float transition)
+    {
+        this.equipmentPass.renderFirstPerson(target, stack, model, color, light, transition);
+    }
+
     public ModelFormGeometry getGeometry()
     {
         return this.geometry;

@@ -115,6 +115,21 @@ public record PieceReach(float form, float self, Map<String, Float> limbs, boole
         limbs = Map.copyOf(limbs);
     }
 
+    /**
+     * The same with the body parts that are included going along with the form as one thing: each one moved by itself, they would come off it.
+     *
+     * @param bodyPart whether it is the reach on one of those body parts, and not on the form of the owner of the stack
+     */
+    public PieceReach together(Modifier modifier, boolean bodyPart)
+    {
+        if (this.form <= 0F || !modifier.targetFilter.includeBodyParts.get())
+        {
+            return this;
+        }
+
+        return new PieceReach(0F, bodyPart ? this.self : Math.max(this.self, this.form), this.limbs, false);
+    }
+
     public boolean isNone()
     {
         return this.form <= 0F && this.self <= 0F && this.limbs.isEmpty();

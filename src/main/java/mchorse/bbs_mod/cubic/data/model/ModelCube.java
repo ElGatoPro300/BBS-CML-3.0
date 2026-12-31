@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.cubic.data.model;
 
+import mchorse.bbs_mod.cubic.round.CubeRounding;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.IMapSerializable;
 import mchorse.bbs_mod.data.types.BaseType;
@@ -22,6 +23,10 @@ public class ModelCube implements IMapSerializable
     /** Stays with the half that does not move when the limb bends. */
     public boolean rigid;
     public float inflate;
+    /** How its edges are rounded, or {@code null}. */
+    private CubeRounding rounding;
+    /** The whole sides it had before it was rounded. */
+    private List<ModelQuad> sides;
 
     /* Texture mapping */
     public ModelUV front;
@@ -30,6 +35,25 @@ public class ModelCube implements IMapSerializable
     public ModelUV left;
     public ModelUV top;
     public ModelUV bottom;
+
+    /** @param quads what is drawn from now on in place of its sides */
+    public void round(CubeRounding rounding, List<ModelQuad> quads)
+    {
+        this.rounding = rounding;
+        this.sides = this.quads;
+        this.quads = quads;
+    }
+
+    public CubeRounding getRounding()
+    {
+        return this.rounding;
+    }
+
+    /** The sides of the box, one face each, also when what is drawn is rounded. */
+    public List<ModelQuad> getSides()
+    {
+        return this.rounding == null ? this.quads : this.sides;
+    }
 
     public void setupBoxUV(Vector2f boxUV, boolean mirror)
     {

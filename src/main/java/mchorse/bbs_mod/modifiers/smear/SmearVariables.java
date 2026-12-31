@@ -4,6 +4,7 @@ import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
 import mchorse.bbs_mod.modifiers.motion.MotionVariables;
+import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,6 +41,12 @@ public final class SmearVariables
         variables.add(variable("dissolve_start", ValueType.FLOAT, defaults.dissolveStart.get(), PREFIX + "dissolve_start"));
         variables.add(variable("block_size", ValueType.FLOAT, defaults.blockSize.get(), MODIFIERS + "transition_texture.block_size"));
         variables.add(variable("seed", ValueType.FLOAT, defaults.seed.get(), "bbs.ui.camera.panels.effects.seed"));
+
+        for (String param : SmearModifier.PATTERN_PARAMS)
+        {
+            variables.add(ExposedVariable.instance(param, ValueType.FLOAT, ((ValueFloat) defaults.get(param)).get(), PREFIX + param, TIP + param.substring(0, param.lastIndexOf('_'))));
+        }
+
         variables.add(ExposedVariable.instance("copies", ValueType.INT, defaults.copies.get(), MODIFIERS + "trail.copies", MODIFIERS + "trail.copies_tooltip"));
         variables.add(variable("copy_reach", ValueType.FLOAT, defaults.copyReach.get(), PREFIX + "copies_reach"));
         variables.add(variable("copy_max_separation", ValueType.FLOAT, defaults.copyMaxSeparation.get(), MODIFIERS + "trail.max_separation"));
