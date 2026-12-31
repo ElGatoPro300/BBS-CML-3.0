@@ -196,7 +196,7 @@ public class VideoRecorder implements AutoCloseable
         }
         else if (transparent != null && this.matte.isReady() && !this.matte.hasFailed())
         {
-            textureId = this.matte.getTexture();
+            textureId = this.matte.getTexture().id;
         }
 
         this.pixelFormat = transparent == null ? GL30.GL_BGR : GL30.GL_BGRA;

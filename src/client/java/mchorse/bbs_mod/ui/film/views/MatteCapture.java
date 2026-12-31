@@ -131,9 +131,10 @@ public final class MatteCapture implements AutoCloseable
         return this.backdrop != null && this.backdrop.billboard() <= 0F;
     }
 
-    public int getTexture()
+    /** The picture of the last frame. It is only there once {@link #isReady()}. */
+    public Texture getTexture()
     {
-        return this.result.id;
+        return this.result;
     }
 
     /** Draws the pictures of this frame, in place of the one of the camera. */

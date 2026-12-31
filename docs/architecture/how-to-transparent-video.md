@@ -16,6 +16,7 @@ In the video settings, turn on **Transparent background** and choose what it is 
 - It replaces the FFmpeg arguments, which are kept for normal videos. The quality still counts for WebM.
 - While it records, the preview shows a checkerboard where nothing is.
 - It is not used with a 360° video.
+- **Take a screenshot** (right click on the record button) has no background either while the option is on. With a shader pack it takes a few seconds; a film that is playing waits meanwhile.
 
 ## What is in the video
 
@@ -42,4 +43,5 @@ Left out:
 - `ui/film/views/MatteBackdrop`: what is behind while a picture is drawn. `BBSRenderingCurves` asks it before the chroma sky.
 - `ui/film/effects/MattePasses`, with `matte_extract.fsh` and `matte_compose.fsh`: the transparency, and putting it over a color.
 - `UIEffectsRenderer`: `renderMovingEffects`, `renderLightEffects`, `renderAllColors`, `renderCoveringEffects`. A new effect has to go in one of them, or it will not be in a transparent video.
+- `ui/film/FilmScreenshot`: the screenshot, which waits until the picture is ready.
 - `settings/values/ui/TransparentFormat`: the arguments of each format.
