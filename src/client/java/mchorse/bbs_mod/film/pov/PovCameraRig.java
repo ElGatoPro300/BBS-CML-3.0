@@ -37,13 +37,13 @@ public final class PovCameraRig
         finish(position, perspective, offsetX, offsetY, offsetZ);
     }
 
-    /** Puts the eyes where the anchor and the links of an actor take it. The view only turns with the links, as an anchor leaves it to the head. */
+    /** Puts the eyes where the anchor, the links and the constraints of an actor take it. The view does not turn with the anchor, which leaves it to the head. */
     private static void applyHold(Position position, IEntity entity, IntObjectMap<IEntity> entities, float transition)
     {
         Form form = entity == null ? null : entity.getForm();
         ActorHold hold = form == null ? null : form.getHold();
 
-        if (hold == null || entities == null || (!AnchorResolver.isActive(hold.anchor()) && hold.links() == null))
+        if (hold == null || entities == null || (!AnchorResolver.isActive(hold.anchor()) && !hold.turns()))
         {
             return;
         }
@@ -63,7 +63,7 @@ public final class PovCameraRig
 
         position.point.set(x + eyes.x, y + eyes.y, z + eyes.z);
 
-        if (hold.links() != null)
+        if (hold.turns())
         {
             Matrix4f anchored = BaseFilmController.getTotalMatrix(entities, hold.with(hold.anchor()), still, x, y, z, transition, 0).a;
 

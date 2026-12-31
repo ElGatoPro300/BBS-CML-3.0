@@ -14,6 +14,8 @@ import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintRequest;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintTable;
 import mchorse.bbs_mod.modifiers.effects.InstanceDrawState;
 import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -355,6 +357,15 @@ public final class CopyFilmRenderer
         entity.setAge(replay.keyframes.getAge(whole) + 1);
         replay.keyframes.applyAnimationClock(whole, entity);
 
+        /* Where an actor is held is read at the time of the copy, also by a constraint that goes after the Trail or a copy that keeps only its place */
+        List<ConstraintRequest> constraints = List.of();
+
+        if (ConstraintTable.has(form, replay.contextModifiers))
+        {
+            FilmModifierPlayback.apply(form, replay, time);
+            constraints = ConstraintTable.of(form);
+        }
+
         Map<Modifier, Float> ticks = CopyTiming.modifierTicks(source.ordered(), source.generators(), instance, now, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes);
 
         /* Plain time: the copies are generated at the stepped now, each at its own lag, and hold until the body steps */
@@ -402,8 +413,8 @@ public final class CopyFilmRenderer
         if (!relative)
         {
             /* Anchored forms (to a bone of another entity) keep their anchor for the copies too. */
-            Pair<Matrix4f, Float> anchored = BaseFilmController.getTotalMatrix(
-                context.entities, form.getHold(), target, cx, cy, cz, 0F, 0
+            Pair<Matrix4f, Float> anchored = FilmEntityRenderer.getTotalMatrix(
+                new FilmAnchorResolver(context.entities, cx, cy, cz, 0F).at(replay, time), form.getHold().with(constraints), target
             );
 
             if (anchored.a != null)

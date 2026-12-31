@@ -25,6 +25,7 @@ import mchorse.bbs_mod.modifiers.types.color.UIColorGradeModifierPanel;
 import mchorse.bbs_mod.modifiers.types.color.UIColorMaskModifierPanel;
 import mchorse.bbs_mod.modifiers.types.color.UIColorPaintModifierPanel;
 import mchorse.bbs_mod.modifiers.types.color.UIColorTintModifierPanel;
+import mchorse.bbs_mod.modifiers.types.constraint.FollowPathModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.formula.FormulaModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.glint.GlintModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.material.MaterialModifierClientDescriptor;
@@ -74,6 +75,7 @@ public final class ModifierClientDescriptors
         INSTANCE.register(new SpringModifierClientDescriptor());
         INSTANCE.register(new WindModifierClientDescriptor());
         INSTANCE.register(new BevelModifierClientDescriptor());
+        INSTANCE.register(new FollowPathModifierClientDescriptor());
         INSTANCE.register(new FormulaModifierClientDescriptor(MathModifierType.ID, Icons.GRAPH, 0x6820ad));
         INSTANCE.register(new FormulaModifierClientDescriptor(ReplaceModifierType.ID, Icons.REFRESH, 0xc13f9b));
         INSTANCE.register(new SoundModifierClientDescriptor());

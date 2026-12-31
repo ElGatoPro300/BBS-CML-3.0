@@ -5,7 +5,6 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.runtime.ActorLinks;
-import mchorse.bbs_mod.film.replays.runtime.PathFollowers;
 import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -221,7 +220,7 @@ final class ReplayListContextAndKeys
 
     private void addPathOptions(ContextMenuManager menu, boolean[] divide, Film film)
     {
-        List<Replay> followers = this.list.getSelectedReplays().stream().filter(PathFollowers::isFollower).toList();
+        List<Replay> followers = this.list.getSelectedReplays().stream().filter(ReplayPathActions::isFollower).toList();
         Replay first = this.list.getSelectedReplays().get(0);
 
         if (!followers.isEmpty())

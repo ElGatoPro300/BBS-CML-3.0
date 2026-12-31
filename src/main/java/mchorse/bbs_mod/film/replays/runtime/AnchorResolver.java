@@ -1,7 +1,10 @@
 package mchorse.bbs_mod.film.replays.runtime;
 
+import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.forms.utils.ActorLink;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintRequest;
+import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.joml.Matrices;
 
@@ -34,8 +37,8 @@ public final class AnchorResolver
         Node node(int replay);
         Matrix4f attachment(int replay, String path);
 
-        /** Where something that is so far along the path of a replay goes, from the attachment with that name, or null when it is not a path. */
-        default Matrix4f curve(int replay, String path, float progress)
+        /** The path of a replay that is at an attachment, with its points as they are now, or null when what is there is not a path. */
+        default PathForm path(int replay, String attachment)
         {
             return null;
         }
@@ -67,9 +70,33 @@ public final class AnchorResolver
         /** The links that are followed. They are told apart by themselves, as an actor does not know its own number. */
         private final Set<ActorLink> links = Collections.newSetFromMap(new IdentityHashMap<>());
 
+        /** The constraints that are followed, told apart by themselves as the links are. */
+        private final Set<Modifier> constraints = Collections.newSetFromMap(new IdentityHashMap<>());
+
         Trace(ActorLinks links)
         {
             this.enter(links);
+        }
+
+        Trace(ActorHold hold)
+        {
+            this.enter(hold.links());
+            this.enter(hold.constraints());
+        }
+
+        private void enter(List<ConstraintRequest> constraints)
+        {
+            constraints.forEach((constraint) -> this.constraints.add(constraint.source()));
+        }
+
+        private void exit(List<ConstraintRequest> constraints)
+        {
+            constraints.forEach((constraint) -> this.constraints.remove(constraint.source()));
+        }
+
+        private boolean follows(List<ConstraintRequest> constraints)
+        {
+            return constraints.stream().anyMatch((constraint) -> this.constraints.contains(constraint.source()));
         }
 
         private boolean enter(ActorLinks links)
@@ -113,7 +140,7 @@ public final class AnchorResolver
 
     public static Result resolve(Source source, ActorHold hold, Matrix4f fallback, int owner)
     {
-        Trace trace = new Trace(null);
+        Trace trace = new Trace((ActorLinks) null);
         if (owner != Anchor.NO_ATTACHMENT)
         {
             trace.anchors.add(owner);
@@ -134,9 +161,36 @@ public final class AnchorResolver
 
     /**
      * @param carried whether something is anchored to it. What an actor looks at, or takes something from, may look back at it: it is
-     *                then read without its own links. But what is anchored to it goes wherever they take it, so those links have no answer
+     *                then read without its own links. But what is anchored to it goes wherever they take it, so those links have no answer.
+     *                The same goes for the constraints
      */
     private static Result resolve(Source source, ActorHold hold, Matrix4f fallback, Trace trace, boolean carried)
+    {
+        Result held = linked(source, hold, fallback, trace, carried);
+
+        if (hold.constraints().isEmpty() || !held.valid())
+        {
+            return held;
+        }
+
+        if (trace.follows(hold.constraints()))
+        {
+            return carried ? failure(fallback, Status.CYCLE) : held;
+        }
+
+        trace.enter(hold.constraints());
+
+        try
+        {
+            return ConstraintResolver.apply(source, hold.constraints(), held, trace);
+        }
+        finally
+        {
+            trace.exit(hold.constraints());
+        }
+    }
+
+    private static Result linked(Source source, ActorHold hold, Matrix4f fallback, Trace trace, boolean carried)
     {
         Result held = anchor(source, hold, fallback, trace);
 
@@ -165,7 +219,13 @@ public final class AnchorResolver
     /** Where what a link takes is, or why it cannot be known. */
     static Result link(Source source, ActorLink link, Trace trace)
     {
-        return target(source, link.actor, link.attachment, new Matrix4f(), trace, false);
+        return place(source, link.actor, link.attachment, trace);
+    }
+
+    /** Where an actor, or a bone of it, is for something that looks at it without hanging from it. */
+    static Result place(Source source, int actor, String attachment, Trace trace)
+    {
+        return target(source, actor, attachment, new Matrix4f(), trace, false);
     }
 
     private static Result anchor(Source source, ActorHold hold, Matrix4f fallback, Trace path)
@@ -213,10 +273,10 @@ public final class AnchorResolver
                 return target;
             }
             Matrix4f matrix = target.matrix;
-            Matrix4f curve = source.curve(anchor.replay, anchor.attachment, progress);
+            PathForm curve = source.path(anchor.replay, anchor.attachment);
             if (curve != null)
             {
-                matrix.mul(curve);
+                matrix.mul(curve.getCurve().getMatrix(progress));
             }
             if (anchor.scale)
             {

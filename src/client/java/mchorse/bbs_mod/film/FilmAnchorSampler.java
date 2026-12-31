@@ -93,11 +93,11 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
     }
 
     @Override
-    public Matrix4f curve(int replay, String path, float progress)
+    public PathForm path(int replay, String attachment)
     {
         Sample sample = this.sample(replay);
 
-        return sample == null ? null : PathForm.getMatrix(sample.entity().getForm(), path, progress);
+        return sample == null ? null : PathForm.find(sample.entity().getForm(), attachment);
     }
 
     @Override

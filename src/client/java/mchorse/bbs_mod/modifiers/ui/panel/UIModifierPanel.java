@@ -217,7 +217,7 @@ public abstract class UIModifierPanel extends UIElement
     protected final void mountLayout()
     {
         this.limbSection.title(this.limbSectionTitle());
-        this.envelopeRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ENVELOPE, this.envelope);
+        this.envelopeRow = UI.labelRow(this.envelopeLabel(), this.envelope);
         this.scopeRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE, this.scopeButton);
 
         if (this.usesTargetChrome())
@@ -239,6 +239,12 @@ public abstract class UIModifierPanel extends UIElement
      */
     protected void addTypeControls()
     {}
+
+    /** What the type calls its strength. */
+    protected IKey envelopeLabel()
+    {
+        return UIKeys.FORMS_EDITORS_MODIFIERS_ENVELOPE;
+    }
 
     /**
      * Whether the envelope, scope, mask and limb rows apply to this type.

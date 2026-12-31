@@ -669,11 +669,11 @@ public final class PovAnchorPlayback
         }
 
         @Override
-        public Matrix4f curve(int replay, String path, float progress)
+        public PathForm path(int replay, String attachment)
         {
             IEntity entity = replay == this.povIndex ? null : this.entities.get(replay);
 
-            return entity == null ? null : PathForm.getMatrix(entity.getForm(), path, progress);
+            return entity == null ? null : PathForm.find(entity.getForm(), attachment);
         }
 
         /** The arms of the point of view are not moved by the groups of its replay. */

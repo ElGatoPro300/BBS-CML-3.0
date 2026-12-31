@@ -20,6 +20,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * Chooses one replay of the film, like the object picker of Blender: a row with the preview of its form and its name,
@@ -47,6 +48,7 @@ public class UIReplayPicker extends UIElement
 
     private Film film;
     private Replay excluded;
+    private Predicate<Replay> filter = (replay) -> true;
     private String uid = "";
     private boolean open;
 
@@ -71,6 +73,19 @@ public class UIReplayPicker extends UIElement
 
         this.add(this.pick, this.clear);
         this.h(ROW);
+    }
+
+    /** Only the replays that pass can be chosen, in the list and in the view. */
+    public UIReplayPicker filter(Predicate<Replay> filter)
+    {
+        this.filter = filter;
+
+        return this;
+    }
+
+    private boolean canChoose(Replay replay)
+    {
+        return replay != this.excluded && this.filter.test(replay);
     }
 
     /**
@@ -132,7 +147,7 @@ public class UIReplayPicker extends UIElement
         {
             for (Replay replay : this.film.replays.getList())
             {
-                if (replay != this.excluded)
+                if (this.canChoose(replay))
                 {
                     choices.add(replay);
                 }
@@ -186,7 +201,7 @@ public class UIReplayPicker extends UIElement
         this.setOpen(false);
         picking.requestPick((replay) ->
         {
-            if (replay != this.excluded)
+            if (this.canChoose(replay))
             {
                 this.chosen.accept(replay.ensureUid());
             }

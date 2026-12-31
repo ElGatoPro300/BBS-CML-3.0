@@ -16,8 +16,7 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import org.joml.Matrix4f;
-
+import java.util.ArrayList;
 import java.util.List;
 
 /** A curve in the world, which can show a tube or a band along it. What is anchored to it goes along it as far as its own {@link Form#pathProgress} says. */
@@ -60,8 +59,8 @@ public class PathForm extends Form
     private PathCurve meshCurve;
     private PathMesh.Style meshStyle;
 
-    /** The matrix, in the space of the form, of what is so far along a path that is somewhere in a form, or null when there is none at that place. */
-    public static Matrix4f getMatrix(Form root, String path, float progress)
+    /** The path that is somewhere in a form, or null when there is none at that place. */
+    public static PathForm find(Form root, String path)
     {
         if (root == null)
         {
@@ -70,7 +69,36 @@ public class PathForm extends Form
 
         Form form = path.isEmpty() ? root : FormUtils.getForm(root, path);
 
-        return form instanceof PathForm pathForm && FormUtils.getPath(form).equals(path) ? pathForm.getCurve().getMatrix(progress) : null;
+        return form instanceof PathForm pathForm && FormUtils.getPath(form).equals(path) ? pathForm : null;
+    }
+
+    /** Where the paths of a form are in it: the form itself, empty, and its body parts. */
+    public static List<String> findAll(Form root)
+    {
+        List<String> paths = new ArrayList<>();
+
+        if (root != null)
+        {
+            collect(root, paths);
+        }
+
+        return paths;
+    }
+
+    private static void collect(Form form, List<String> paths)
+    {
+        if (form instanceof PathForm)
+        {
+            paths.add(FormUtils.getPath(form));
+        }
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() != null)
+            {
+                collect(part.getForm(), paths);
+            }
+        }
     }
 
     public PathForm()

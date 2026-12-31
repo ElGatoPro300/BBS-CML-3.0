@@ -2,20 +2,26 @@ package mchorse.bbs_mod.ui.film.path;
 
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.FilmAnchorSampler;
+import mchorse.bbs_mod.film.FilmModifierPlayback;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.film.replays.runtime.ActorHold;
 import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
 import mchorse.bbs_mod.film.replays.runtime.PathFollowers;
+import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.forms.path.PathPoints;
 import mchorse.bbs_mod.forms.path.PathTrail;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintModifier;
+import mchorse.bbs_mod.modifiers.constraint.FollowPathModifier;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.MathUtils;
-import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
@@ -33,7 +39,7 @@ import java.util.TreeSet;
 public final class ReplayPathActions
 {
     /** How long going along a whole path takes at first, in ticks. */
-    private static final int DURATION = 60;
+    public static final int DURATION = 60;
 
     private ReplayPathActions()
     {}
@@ -94,6 +100,70 @@ public final class ReplayPathActions
         }
     }
 
+    /** The constraints that take a replay along a path at some moment, on its form and in the film. */
+    private static List<FollowPathModifier> getConstraints(Replay replay)
+    {
+        List<Modifier> all = new ArrayList<>(replay.contextModifiers.getAllTyped());
+        List<FollowPathModifier> found = new ArrayList<>();
+
+        if (replay.form.get() != null)
+        {
+            all.addAll(replay.form.get().modifiers.getAllTyped());
+        }
+
+        for (Modifier modifier : all)
+        {
+            if (modifier instanceof FollowPathModifier path && (!path.targetReplay.get().isEmpty() || getChannel(replay, path, ConstraintModifier.TARGET_REPLAY) != null))
+            {
+                found.add(path);
+            }
+        }
+
+        return found;
+    }
+
+    private static KeyframeChannel<?> getChannel(Replay replay, Modifier modifier, String param)
+    {
+        KeyframeChannel<?> channel = replay.modifierKeyframes.get(ModifierKeyframePaths.path(modifier.instanceId.get(), param));
+
+        return channel == null || channel.isEmpty() ? null : channel;
+    }
+
+    /** Whether something takes a replay along a path. */
+    public static boolean isFollower(Replay replay)
+    {
+        return PathFollowers.isFollower(replay) || !getConstraints(replay).isEmpty();
+    }
+
+    /** The tracks that say where a replay is while it goes along a path. */
+    private static List<KeyframeChannel<?>> getTracks(Replay replay, List<FollowPathModifier> constraints)
+    {
+        List<KeyframeChannel<?>> tracks = new ArrayList<>();
+
+        for (String track : List.of(PathFollowers.ANCHOR, PathFollowers.PROGRESS))
+        {
+            tracks.add(replay.properties.properties.get(track));
+        }
+
+        for (FollowPathModifier constraint : constraints)
+        {
+            for (String param : ModifierRegistry.INSTANCE.get(constraint.getType()).getAnimatableParams())
+            {
+                tracks.add(getChannel(replay, constraint, param));
+            }
+        }
+
+        /* With less than all of its influence, or without following the direction, a part of its own movement is seen */
+        if (!constraints.isEmpty())
+        {
+            tracks.addAll(List.of(replay.keyframes.x, replay.keyframes.y, replay.keyframes.z, replay.keyframes.bodyYaw));
+        }
+
+        tracks.removeIf((track) -> track == null || track.isEmpty());
+
+        return tracks;
+    }
+
     public static boolean hasProgress(Replay replay)
     {
         KeyframeChannel<?> channel = replay.properties.properties.get(PathFollowers.PROGRESS);
@@ -114,9 +184,18 @@ public final class ReplayPathActions
     {
         KeyframeChannel<?> anchors = replay.properties.properties.get(PathFollowers.ANCHOR);
         KeyframeChannel<?> progress = replay.properties.properties.get(PathFollowers.PROGRESS);
+        List<FollowPathModifier> constraints = getConstraints(replay);
         Form form = replay.form.get();
-        float from = Math.min(getStart(anchors), getStart(progress));
-        float to = Math.max(getEnd(anchors), getEnd(progress));
+        Form posed = FormUtils.copy(form);
+        float from = Float.MAX_VALUE;
+        float to = 0F;
+
+        for (KeyframeChannel<?> track : getTracks(replay, constraints))
+        {
+            from = Math.min(from, track.get(0).getTick());
+            to = Math.max(to, track.get(track.getKeyframes().size() - 1).getTick());
+        }
+
         int first = from == Float.MAX_VALUE ? 0 : (int) Math.floor(from);
         List<Matrix4f> matrices = new ArrayList<>();
         List<Vector3d> origins = new ArrayList<>();
@@ -126,10 +205,14 @@ public final class ReplayPathActions
         {
             FilmAnchorSampler source = new FilmAnchorSampler(film, tick, MinecraftClient.getInstance().world, owner);
             Matrix4f still = new Matrix4f().rotateY(MathUtils.toRad((float) -replay.keyframes.bodyYaw.interpolate(tick)));
-            Object anchor = anchors == null || anchors.isEmpty() ? form.anchor.getOriginalValue() : anchors.interpolate(tick);
-            Object along = progress == null || progress.isEmpty() ? form.pathProgress.getOriginalValue() : progress.interpolate(tick);
 
-            matrices.add(AnchorResolver.resolve(source, new ActorHold(((Anchor) anchor).copy(), (Float) along), still).matrix());
+            /* Its values and its modifiers at that tick, on a copy that nobody sees */
+            FilmModifierPlayback.applyProperties(replay, posed, tick);
+            FilmModifierPlayback.apply(posed, replay, tick);
+
+            ActorHold hold = posed.getHold();
+
+            matrices.add(AnchorResolver.resolve(source, new ActorHold(hold.anchor().copy(), hold.progress()).with(hold.constraints()), still).matrix());
             origins.add(source.origin());
         }
 
@@ -172,18 +255,13 @@ public final class ReplayPathActions
             }
 
             form.anchor.setDirect(new Anchor());
+
+            for (FollowPathModifier constraint : constraints)
+            {
+                target.modifierKeyframes.removeChannelsForInstance(constraint.instanceId.get());
+                target.contextModifiers.removeModifier(constraint);
+                form.modifiers.removeModifier(constraint);
+            }
         });
-    }
-
-    private static float getStart(KeyframeChannel<?> channel)
-    {
-        return channel == null || channel.isEmpty() ? Float.MAX_VALUE : channel.getKeyframes().get(0).getTick();
-    }
-
-    private static float getEnd(KeyframeChannel<?> channel)
-    {
-        List<? extends Keyframe<?>> keyframes = channel == null ? List.of() : channel.getKeyframes();
-
-        return keyframes.isEmpty() ? 0F : keyframes.get(keyframes.size() - 1).getTick();
     }
 }

@@ -141,7 +141,7 @@ One phase, or one part of it, for each request. In-game checks are done by the a
 | CN1b | "Draw path" in the form editor | ✅ checked in game |
 | CN1c | "Draw path" in a film | ✅ written 2026-12-31, not checked in game |
 | CN2a | The constraints apart: tab, timeline, menus and switch | ✅ written 2026-12-31, not checked in game |
-| CN2b | The shared base and Follow Path on a replay | |
+| CN2b | The shared base and Follow Path on a replay | ✅ written 2026-12-31, not checked in game |
 | CN2c | Follow Path on body parts and bones | |
 | CN3 | Spline IK, with "Create curve" | |
 | CN4 | Look At | |
@@ -274,6 +274,18 @@ The same tool with the same clicks, over the main view of the film.
 - **"Go along all of it"** makes the two keyframes of the progress, as the menu of the replays does today.
 - Changing of path in the middle of a film: a keyframe in Path, or two constraints that cross their influence.
 - The entries of the replay list ("Create a path from its keyframes", "Keyframes from its path") are adapted to the modifier.
+
+**As written:**
+
+- `modifiers/constraint`: `ConstraintModifier` (target and influence), `ConstraintGoal` (the maths), `ConstraintPose`, `ConstraintTable` and its `ConstraintRequest`. `ConstraintResolver` applies them after the links, and `Form.getHold` carries them, so everything that reads an actor sees them.
+- The table has a walk of its own and is not one of the capabilities of the modifiers, as it is needed before the form is drawn. The uid of the target becomes a place in the film there.
+- The influence is the envelope of the modifiers with another name.
+- Progress and distance are two tracks, and only the one in use is seen. The axes and the way to advance have no track.
+- `UIPathTarget` is the picker of this type (only paths). CN4 and CN5 pick any replay or bone: they will use `UIMemberSelector`, as the ropes.
+- A copy of a Trail reads the constraints at its own time, also when the constraint goes after the Trail or the copy keeps only its place. The points of the path are read at that time too, but the actor of the path is where it is now, as an anchor.
+- "Keyframes from its path" works out the constraints as they are in each tick, writes the movement and takes them away. "Create a path from its keyframes" still makes only the path.
+- The Mine-imator import still makes an anchor with a progress. It changes in CN7, when that goes away.
+- `ConstraintCheck` (`constraints`): place, distance, axes, size, offset, influence, two of them, tracks, loops and what is not there.
 
 ### CN2c: on body parts and bones
 

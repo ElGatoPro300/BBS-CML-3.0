@@ -196,7 +196,7 @@ final class FilmMotion
     /** The other actor is read where it is now, so what is worked out with it is not good for another moment. */
     private boolean isAnchored()
     {
-        return this.form.anchor.get().replay != Anchor.NO_ATTACHMENT || this.form.anchor.get().previous != null;
+        return this.form.anchor.get().replay != Anchor.NO_ATTACHMENT || this.form.anchor.get().previous != null || !this.form.getHold().constraints().isEmpty();
     }
 
     /** While the film goes on, the ticks between the last frame and this one are worked out and go with what was drawn: once in a tick. */
@@ -294,7 +294,7 @@ final class FilmMotion
         if (!this.relative)
         {
             Pair<Matrix4f, Float> anchored = FilmEntityRenderer.getTotalMatrix(
-                this.context.entities, this.form.getHold(), target, this.cx, this.cy, this.cz, this.context.transition, 0
+                new FilmAnchorResolver(this.context.entities, this.cx, this.cy, this.cz, this.context.transition).at(replay, time), this.form.getHold(), target
             );
 
             target = anchored.a == null ? target : anchored.a;

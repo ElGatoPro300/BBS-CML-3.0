@@ -55,9 +55,9 @@ public final class ActorHoldCheck
             return path.equals("hand") ? new Matrix4f(this.hand) : new Matrix4f();
         }
 
-        public Matrix4f curve(int replay, String path, float progress)
+        public PathForm path(int replay, String attachment)
         {
-            return PathForm.getMatrix(this.path, path, progress);
+            return PathForm.find(this.path, attachment);
         }
     }
 

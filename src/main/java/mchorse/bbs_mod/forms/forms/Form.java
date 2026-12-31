@@ -22,6 +22,7 @@ import mchorse.bbs_mod.modifiers.ColorMigration;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.OutlineMigration;
 import mchorse.bbs_mod.modifiers.bevel.BevelMigration;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintTable;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
@@ -202,7 +203,7 @@ public abstract class Form extends ValueGroup
     /** What holds this form somewhere else, with the values of the frame. */
     public ActorHold getHold()
     {
-        return new ActorHold(this.anchor.get(), this.pathProgress.get(), ActorLinks.of(this));
+        return new ActorHold(this.anchor.get(), this.pathProgress.get(), ActorLinks.of(this), ConstraintTable.of(this));
     }
 
     public Object getRenderer()

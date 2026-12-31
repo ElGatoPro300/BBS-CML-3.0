@@ -3,12 +3,14 @@ package mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.color.ColorMaskModifier;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintModifier;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.types.color.ReplayChoice;
+import mchorse.bbs_mod.modifiers.types.constraint.PathChoice;
 import mchorse.bbs_mod.modifiers.ui.limb.UIMemberSelector;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -59,7 +61,14 @@ public class UIStringKeyframeFactory extends UIKeyframeFactory<String>
     /** Shows the tree of the form of the replay an Array or a rope points to at this key (the key of the replay track, or the stored one). */
     private void showMember()
     {
-        UIFilmPanel panel = ReplayChoice.panelOf(this.selector.getContext());
+        this.memberForm = this.findForm(this.selector.getContext());
+        this.selector.set(this.memberForm, this.keyframe.getValue());
+    }
+
+    /** The form of the replay that the modifier of the track points to at this key, or {@code null}. */
+    private Form findForm(UIContext context)
+    {
+        UIFilmPanel panel = ReplayChoice.panelOf(context);
         Form form = null;
 
         if (panel != null && this.keyframe.getParent() instanceof KeyframeChannel<?> channel)
@@ -68,7 +77,7 @@ public class UIStringKeyframeFactory extends UIKeyframeFactory<String>
             String id = channel.getId();
             String[] segments = id.split("/");
             String stored = "";
-            String replayParam = id.endsWith("/destination_member") ? "destination_replay" : "object_replay";
+            String replayParam = id.substring(id.lastIndexOf('/') + 1).replace("_member", "_replay");
 
             if (carrier != null && carrier.form.get() != null && segments.length > 1)
             {
@@ -92,8 +101,12 @@ public class UIStringKeyframeFactory extends UIKeyframeFactory<String>
             form = target == null ? null : target.form.get();
         }
 
-        this.memberForm = form;
-        this.selector.set(form, this.keyframe.getValue());
+        return form;
+    }
+
+    private static boolean isTrack(Keyframe<String> keyframe, String param)
+    {
+        return keyframe.getParent() instanceof KeyframeChannel<?> channel && channel.getId().endsWith("/" + param);
     }
 
     public UIStringKeyframeFactory(Keyframe<String> keyframe, UIKeyframes editor)
@@ -117,7 +130,7 @@ public class UIStringKeyframeFactory extends UIKeyframeFactory<String>
 
         /* The track of the replay an Array takes as its offset object holds a uid too: the same picker as the panel, so a uid cannot be mistyped.
          * The editor is not in the tree yet while this is built, so the film is found the first time the picker is drawn. */
-        if (keyframe.getParent() instanceof KeyframeChannel<?> channel && (channel.getId().endsWith("/object_replay") || channel.getId().endsWith("/destination_replay")))
+        if (keyframe.getParent() instanceof KeyframeChannel<?> channel && (channel.getId().endsWith("/object_replay") || channel.getId().endsWith("/destination_replay") || isTrack(keyframe, ConstraintModifier.TARGET_REPLAY)))
         {
             this.picker = new UIReplayPicker(this::chooseReplay, this.scroll::resize)
             {
@@ -136,7 +149,30 @@ public class UIStringKeyframeFactory extends UIKeyframeFactory<String>
                 }
             };
 
+            if (isTrack(keyframe, ConstraintModifier.TARGET_REPLAY))
+            {
+                this.picker.filter(PathChoice::hasPath);
+            }
+
             this.scroll.add(this.picker);
+
+            return;
+        }
+
+        /* Which path of that replay, when it has several */
+        if (isTrack(keyframe, ConstraintModifier.TARGET_MEMBER))
+        {
+            this.scroll.add(new UIButton(UIKeys.FORMS_PATH_TITLE, (b) ->
+                PathChoice.open(b.getContext(), this.findForm(b.getContext()), this.keyframe.getValue(), this::setValue))
+            {
+                @Override
+                public void render(UIContext context)
+                {
+                    this.label = PathChoice.getLabel(UIStringKeyframeFactory.this.findForm(context), UIStringKeyframeFactory.this.keyframe.getValue());
+
+                    super.render(context);
+                }
+            });
 
             return;
         }

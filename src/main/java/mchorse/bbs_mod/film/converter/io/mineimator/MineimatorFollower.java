@@ -13,6 +13,7 @@ import mchorse.bbs_mod.film.replays.runtime.ActorLinks;
 import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.forms.utils.ActorLink;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.forms.values.ValueActorLink;
@@ -224,9 +225,9 @@ final class MineimatorFollower
             }
 
             @Override
-            public Matrix4f curve(int replay, String path, float progress)
+            public PathForm path(int replay, String attachment)
             {
-                return MineimatorFollower.this.curve.getForm().getCurve().getMatrix(progress);
+                return MineimatorFollower.this.curve.getForm();
             }
         }, new ActorHold(anchor, progress, this.links), start).matrix();
     }

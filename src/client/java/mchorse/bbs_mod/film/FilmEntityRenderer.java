@@ -302,7 +302,12 @@ final class FilmEntityRenderer
 
     static Pair<Matrix4f, Float> getTotalMatrix(IntObjectMap<IEntity> entities, ActorHold value, Matrix4f defaultMatrix, double cx, double cy, double cz, float transition, int i)
     {
-        AnchorResolver.Result result = AnchorResolver.resolve(new FilmAnchorResolver(entities, cx, cy, cz, transition), value, defaultMatrix);
+        return getTotalMatrix(new FilmAnchorResolver(entities, cx, cy, cz, transition), value, defaultMatrix);
+    }
+
+    static Pair<Matrix4f, Float> getTotalMatrix(FilmAnchorResolver source, ActorHold value, Matrix4f defaultMatrix)
+    {
+        AnchorResolver.Result result = AnchorResolver.resolve(source, value, defaultMatrix);
         Matrix4f matrix = result.shadow() == 1F && result.matrix().equals(defaultMatrix) ? null : result.matrix();
 
         return new Pair<>(matrix, result.shadow());

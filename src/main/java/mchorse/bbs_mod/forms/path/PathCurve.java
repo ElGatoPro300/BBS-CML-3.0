@@ -298,11 +298,23 @@ public class PathCurve
      */
     public Matrix4f getMatrix(float progress)
     {
+        return this.getMatrix(progress, true);
+    }
+
+    /** How big the points make what is so far along. */
+    public float getSize(float progress)
+    {
+        return this.at(progress)[SCALE];
+    }
+
+    /** @param sized whether it is as big as the points make it */
+    public Matrix4f getMatrix(float progress, boolean sized)
+    {
         float[] point = this.at(progress);
         Vector3f front = normalize(vector(point, TANGENT));
         Vector3f side = normalize(vector(point, NORMAL).cross(front));
         Vector3f up = front.cross(side, new Vector3f());
-        float scale = point[SCALE];
+        float scale = sized ? point[SCALE] : 1F;
 
         return new Matrix4f(
             side.x * scale, side.y * scale, side.z * scale, 0F,
