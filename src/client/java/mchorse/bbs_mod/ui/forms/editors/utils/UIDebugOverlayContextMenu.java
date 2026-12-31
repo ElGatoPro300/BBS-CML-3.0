@@ -10,6 +10,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.context.UIContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
@@ -81,6 +82,11 @@ public class UIDebugOverlayContextMenu extends UIContextMenu
             sides.tooltip(UIKeys.MODEL_DEBUG_SIDES_TOOLTIP);
             rows.add(this.title(UIKeys.MODEL_DEBUG_SIDES));
             rows.add(UI.row(sides, this.color(ik.left, UIKeys.MODEL_DEBUG_SIDES_LEFT), this.color(ik.center, UIKeys.MODEL_DEBUG_SIDES_CENTER), this.color(ik.right, UIKeys.MODEL_DEBUG_SIDES_RIGHT)));
+
+            UIToggle shapes = new UIToggle(UIKeys.MODEL_DEBUG_LIMB_SHAPES, ik.limbShapes.get(), (b) -> ik.limbShapes.set(b.getValue()));
+
+            shapes.tooltip(UIKeys.MODEL_DEBUG_LIMB_SHAPES_TOOLTIP);
+            rows.add(shapes);
         }
 
         rows.add(this.title(UIKeys.MODEL_DEBUG_OPACITY));

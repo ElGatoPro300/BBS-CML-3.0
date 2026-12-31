@@ -235,7 +235,7 @@ public final class ModelIKDebug
         {
             int shape = element.shape.get();
 
-            if (config.sides.get() && element == config.target)
+            if (config.limbShapes.get() && element == config.target)
             {
                 shape = ControlNames.isLeg(bone) ? ValueDebugElement.SHAPE_RING
                     : ControlNames.isArmOrLeg(bone) ? ValueDebugElement.SHAPE_CUBE

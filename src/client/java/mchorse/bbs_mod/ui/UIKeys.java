@@ -2705,6 +2705,8 @@ public class UIKeys
     public static final IKey MODEL_BLOCKS_TRANSFORM_THIRD_PERSON = L10n.lang("bbs.ui.model_blocks.transform.third_person");
     public static final IKey MODEL_DEBUG_CONFIGURE = L10n.lang("bbs.ui.model_debug.configure");
     public static final IKey MODEL_DEBUG_DASHED = L10n.lang("bbs.ui.model_debug.dashed");
+    public static final IKey MODEL_DEBUG_LIMB_SHAPES = L10n.lang("bbs.ui.model_debug.limb_shapes");
+    public static final IKey MODEL_DEBUG_LIMB_SHAPES_TOOLTIP = L10n.lang("bbs.ui.model_debug.limb_shapes.tooltip");
     public static final IKey MODEL_DEBUG_SIDES = L10n.lang("bbs.ui.model_debug.sides");
     public static final IKey MODEL_DEBUG_SIDES_TOOLTIP = L10n.lang("bbs.ui.model_debug.sides.tooltip");
     public static final IKey MODEL_DEBUG_SIDES_LEFT = L10n.lang("bbs.ui.model_debug.sides.left");

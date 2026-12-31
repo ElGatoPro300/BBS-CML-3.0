@@ -21,8 +21,10 @@ public class ValueIKDebug extends ValueModelDebug
     /** How much is left of the opacity in the chains that are not the one of the bone being edited. */
     public final ValueFloat unselected = new ValueFloat("unselected", 0.5F, 0F, 1F);
 
-    /** Whether the controls say with their color the side they are of, and with their shape what they move. */
-    public final ValueBoolean sides = new ValueBoolean("sides", true);
+    /** Whether the controls say with their shape if they are of a hand or of a foot. */
+    public final ValueBoolean limbShapes = new ValueBoolean("limb_shapes", false);
+    /** Whether the controls say with their color the side they are of. */
+    public final ValueBoolean sides = new ValueBoolean("sides", false);
     public final ValueInt left = new ValueInt("left", 0x4d8dff).color();
     public final ValueInt right = new ValueInt("right", 0xff5a4d).color();
     public final ValueInt center = new ValueInt("center", 0xffc821).color();
@@ -32,6 +34,7 @@ public class ValueIKDebug extends ValueModelDebug
         super(id, true, true, 0xe6ebf2, 1F, false, 0xe6ebf2, 2.5F);
 
         this.add(this.unselected);
+        this.add(this.limbShapes);
         this.add(this.sides);
         this.add(this.left);
         this.add(this.right);
@@ -49,6 +52,12 @@ public class ValueIKDebug extends ValueModelDebug
             grow(this.target, 4F);
             grow(this.pole, 3F);
             grow(this.controller, 5F);
+        }
+
+        /* Saved while the sides were on by default and gave the shapes too */
+        if (data.isMap() && !data.asMap().has(this.limbShapes.getId()))
+        {
+            this.sides.reset();
         }
     }
 
