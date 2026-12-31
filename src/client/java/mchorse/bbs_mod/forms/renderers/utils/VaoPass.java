@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.utils;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.soft.FadedPrograms;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
@@ -44,7 +45,7 @@ public record VaoPass(Supplier<ModelVAO> mesh, MatrixStack stack, int overlay, f
             return BBSShaders::getModel;
         }
 
-        return isShaded(shading) ? GameRenderer::getRenderTypeEntityTranslucentProgram : GameRenderer::getPositionTexColorProgram;
+        return isShaded(shading) ? GameRenderer::getRenderTypeEntityTranslucentProgram : FadedPrograms::image;
     }
 
     public static Supplier<ShaderProgram> getPicker(boolean shading)

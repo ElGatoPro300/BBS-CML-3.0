@@ -460,7 +460,8 @@ public record ColorPassPlan(List<Step> steps)
                 continue;
             }
 
-            result = step.mode() == TintMode.REPLACE ? step.a() : result * step.a();
+            /* The second value of an alpha that sets the opacity is how much stays of the one there was */
+            result = step.mode() == TintMode.REPLACE ? step.a() + (result - step.a()) * step.b() : result * step.a();
             applied = true;
         }
 

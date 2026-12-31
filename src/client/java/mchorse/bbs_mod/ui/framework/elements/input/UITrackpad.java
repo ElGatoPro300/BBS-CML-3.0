@@ -49,6 +49,11 @@ public class UITrackpad extends UIBaseTextbox
     });
 
     private static final DecimalFormat FORMAT;
+    /** For what the other one would show as 0, or with a single digit. */
+    private static final DecimalFormat SMALL;
+    private static final double SMALL_BELOW = 0.01D;
+    /** A drag of the bar of a slider while Alt is held goes over this part of its range in each pixel. */
+    private static final double FINE_SLIDER = 0.0005D;
 
     public Consumer<Double> callback;
 
@@ -91,10 +96,18 @@ public class UITrackpad extends UIBaseTextbox
 
     static
     {
-        FORMAT = new DecimalFormat("#.###");
-        FORMAT.setRoundingMode(RoundingMode.HALF_EVEN);
-        FORMAT.setGroupingUsed(false);
-        FORMAT.setDecimalFormatSymbols(new DecimalFormatSymbols(Locale.ENGLISH));
+        FORMAT = createFormat("#.###");
+        SMALL = createFormat("#.######");
+    }
+
+    private static DecimalFormat createFormat(String pattern)
+    {
+        DecimalFormat format = new DecimalFormat(pattern, new DecimalFormatSymbols(Locale.ENGLISH));
+
+        format.setRoundingMode(RoundingMode.HALF_EVEN);
+        format.setGroupingUsed(false);
+
+        return format;
     }
 
     public static void updateAmplifier(UIContext context)
@@ -105,7 +118,7 @@ public class UITrackpad extends UIBaseTextbox
 
     public static String format(double number)
     {
-        return FORMAT.format(number).replace(',', '.');
+        return (Math.abs(number) < SMALL_BELOW ? SMALL : FORMAT).format(number).replace(',', '.');
     }
 
     public UITrackpad()
@@ -531,6 +544,7 @@ public class UITrackpad extends UIBaseTextbox
 
                 if (this.isSlider() && !this.sliderRenderer.isOverSliderValue(context))
                 {
+                    this.sliderRenderer.startDrag();
                     this.sliderRenderer.applySliderValue(context);
                 }
 
@@ -816,6 +830,12 @@ public class UITrackpad extends UIBaseTextbox
         this.renderLockedArea(context);
 
         super.render(context);
+    }
+
+    /** How much a pixel of a drag of the bar of the slider is worth while Alt is held. */
+    double getFineSliderStep()
+    {
+        return Math.min(this.weak, (this.max - this.min) * FINE_SLIDER) * globalFactor.getValue();
     }
 
     public double getValueModifier()

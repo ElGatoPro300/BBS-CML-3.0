@@ -106,6 +106,7 @@
         "iris.CustomUniformsAccessor",
         "iris.JcppProcessorMixin",
         "iris.ColorMaskTransformMixin",
+        "iris.ExtendedShaderFadeMixin",
         "iris.CelestialRotationMixin",
         "iris.SolarTransformMixin",
         "iris.SolarUniformMixin",
