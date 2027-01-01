@@ -75,7 +75,13 @@ public class UIChoiceButton <T> extends UIButton
 
     public void open()
     {
-        this.menu.current(this.value).open(this.getContext(), this::pick);
+        this.open(this.getContext());
+    }
+
+    /** For a button that is in no layout. */
+    public void open(UIContext context)
+    {
+        this.menu.current(this.value).open(context, this::pick);
     }
 
     private void pick(T value)

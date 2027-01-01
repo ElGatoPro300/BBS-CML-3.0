@@ -53,6 +53,13 @@ public class UIEffectsRenderer
     private boolean hasSceneDepth;
     private boolean hasTerrainDepth;
 
+    private static Batcher2D createBatcher()
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        return new Batcher2D(new DrawContext(client, client.getBufferBuilders().getEntityVertexConsumers()));
+    }
+
     public void delete()
     {
         this.cinematicDepthShader.delete();
@@ -178,12 +185,99 @@ public class UIEffectsRenderer
             return;
         }
 
-        MinecraftClient client = MinecraftClient.getInstance();
-        Batcher2D batcher = new Batcher2D(new DrawContext(client, client.getBufferBuilders().getEntityVertexConsumers()));
-        Map<String, Integer> colorValues = EffectsClip.getColorValues(context);
         Map<String, Double> colors = new HashMap<>(values);
 
         colors.keySet().removeIf((key) -> !key.startsWith(GRADE_PREFIX));
+        this.renderColors(colors, values, EffectsClip.getColorValues(context));
+    }
+
+    /** The colors with the vignette, the grain and the rest of what goes with them. */
+    public void renderAllColors(ClipContext context)
+    {
+        Map<String, Double> values = context == null ? null : EffectsClip.getValues(context);
+
+        if (values != null && !values.isEmpty())
+        {
+            this.renderColors(values, values, EffectsClip.getColorValues(context));
+        }
+    }
+
+    /** What changes where things are seen, from the depth of what was just drawn: it is the same for the color and for the transparency of a picture. */
+    public void renderMovingEffects(ClipContext context)
+    {
+        Map<String, Double> values = context == null ? null : EffectsClip.getValues(context);
+
+        if (values == null || values.isEmpty())
+        {
+            return;
+        }
+
+        int depth = this.resolveSceneDepthTexId();
+
+        try (HudRenderScope scope = new HudRenderScope())
+        {
+            this.drawnLookShader.applyOutline(values, EffectsClip.getColorValues(context), depth, this::captureScreen);
+            this.cameraFocusShader.apply(values, depth, this::captureScreen);
+            this.screenBlurShader.apply(values, this::captureScreen);
+            this.opticalDistortionShader.apply(values, this::captureScreen);
+            this.swirlShader.apply(values, this::captureScreen);
+        }
+    }
+
+    /** What changes the light of the picture and covers nothing. */
+    public void renderLightEffects(ClipContext context)
+    {
+        Map<String, Double> values = context == null ? null : EffectsClip.getValues(context);
+
+        if (values == null || values.isEmpty())
+        {
+            return;
+        }
+
+        try (HudRenderScope scope = new HudRenderScope())
+        {
+            this.drawnLookShader.applyCartoon(values, this::captureScreen);
+            this.bloomShader.apply(values, EffectsClip.getColorValues(context), EffectsClip.getTextures(context), this::captureScreen);
+        }
+    }
+
+    /** What is drawn over the whole picture. */
+    public void renderCoveringEffects(ClipContext context)
+    {
+        Map<String, Double> values = context == null ? null : EffectsClip.getValues(context);
+
+        if (values == null || values.isEmpty())
+        {
+            return;
+        }
+
+        Batcher2D batcher = createBatcher();
+        Map<String, Integer> colors = EffectsClip.getColorValues(context);
+
+        try (HudRenderScope scope = new HudRenderScope())
+        {
+            this.stylizedShader.apply(values, colors, 0, this::captureScreen);
+
+            int width = UISubtitleRenderer.getCanvasWidth();
+            int height = UISubtitleRenderer.getCanvasHeight();
+
+            this.setupOverlay(width, height);
+            this.eyeMaskPass.render(batcher, width, height, values, colors);
+            this.letterboxPass.render(batcher, width, height, values, colors);
+            batcher.flush();
+        }
+    }
+
+    /** The depth that was kept is of a picture that is over. */
+    public void forgetSceneDepth()
+    {
+        this.hasSceneDepth = false;
+        this.hasTerrainDepth = false;
+    }
+
+    private void renderColors(Map<String, Double> colors, Map<String, Double> values, Map<String, Integer> colorValues)
+    {
+        Batcher2D batcher = createBatcher();
 
         try (HudRenderScope scope = new HudRenderScope())
         {

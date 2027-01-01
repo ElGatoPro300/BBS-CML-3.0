@@ -64,5 +64,13 @@ public class SkyFogMixin
 
             info.setReturnValue(new Fog(start, (float) end, fog.shape(), fog.red(), fog.green(), fog.blue(), fog.alpha()));
         }
+
+        /* The fog would let through what is behind the film */
+        if (BBSModClient.getVideoRecorder().getMatte().isPlain())
+        {
+            Fog fog = info.getReturnValue();
+
+            info.setReturnValue(new Fog(Float.MAX_VALUE, Float.MAX_VALUE, fog.shape(), fog.red(), fog.green(), fog.blue(), fog.alpha()));
+        }
     }
 }

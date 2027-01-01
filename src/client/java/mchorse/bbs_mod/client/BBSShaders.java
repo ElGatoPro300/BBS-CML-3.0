@@ -37,6 +37,8 @@ public class BBSShaders
     public static final ShaderProgramKey SUBTITLES_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/subtitles"), VertexFormats.POSITION_TEXTURE_COLOR, Defines.EMPTY);
     public static final ShaderProgramKey IMAGE_OVERLAY_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/image_overlay"), VertexFormats.POSITION_TEXTURE_COLOR, Defines.EMPTY);
     public static final ShaderProgramKey FLAT_IMAGE_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/flat_image"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
+    public static final ShaderProgramKey FADED_IMAGE_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/faded_image"), VertexFormats.POSITION_TEXTURE_COLOR, Defines.EMPTY);
+    public static final ShaderProgramKey FADED_PARTICLE_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/faded_particle"), VertexFormats.POSITION_TEXTURE_COLOR_LIGHT, Defines.EMPTY);
     public static final ShaderProgramKey OUTLINE_MASK_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/outline_mask"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
     public static final ShaderProgramKey OUTLINE_GEOMETRY_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/outline_geometry"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
     public static final ShaderProgramKey OUTLINE_GEOMETRY_CAPTURE_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/outline_geometry_capture"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
@@ -82,6 +84,8 @@ public class BBSShaders
     private static ShaderProgram subtitles;
     private static ShaderProgram imageOverlay;
     private static ShaderProgram flatImage;
+    private static ShaderProgram fadedImage;
+    private static ShaderProgram fadedParticle;
     private static ShaderProgram outlineMask;
     private static ShaderProgram outlineGeometry;
     private static ShaderProgram outlineGeometryCapture;
@@ -146,6 +150,8 @@ public class BBSShaders
         subtitles = loader.getOrCreateProgram(SUBTITLES_KEY);
         imageOverlay = loader.getOrCreateProgram(IMAGE_OVERLAY_KEY);
         flatImage = loader.getOrCreateProgram(FLAT_IMAGE_KEY);
+        fadedImage = loader.getOrCreateProgram(FADED_IMAGE_KEY);
+        fadedParticle = loader.getOrCreateProgram(FADED_PARTICLE_KEY);
         outlineMask = loader.getOrCreateProgram(OUTLINE_MASK_KEY);
         outlineGeometry = loadColorProgram(loader, OUTLINE_GEOMETRY_KEY, colorDefines);
         outlineGeometryCapture = loadColorProgram(loader, OUTLINE_GEOMETRY_CAPTURE_KEY, colorDefines);
@@ -331,6 +337,18 @@ public class BBSShaders
         return flatImage;
     }
 
+    /** {@code position_tex_color} of the game, that is seen until its opacity is 0. */
+    public static ShaderProgram getFadedImage()
+    {
+        return fadedImage;
+    }
+
+    /** {@code particle} of the game, that is seen until its opacity is 0. */
+    public static ShaderProgram getFadedParticle()
+    {
+        return fadedParticle;
+    }
+
     public static ShaderProgram getImageOverlayProgram()
     {
         return imageOverlay;
@@ -429,7 +447,12 @@ public class BBSShaders
             return VertexFormats.POSITION_TEXTURE;
         }
 
-        if (shader == program(ShaderProgramKeys.POSITION_TEX_COLOR))
+        if (shader != null && shader == getFadedParticle())
+        {
+            return VertexFormats.POSITION_TEXTURE_COLOR_LIGHT;
+        }
+
+        if (shader != null && shader == getFadedImage() || shader == program(ShaderProgramKeys.POSITION_TEX_COLOR))
         {
             return VertexFormats.POSITION_TEXTURE_COLOR;
         }

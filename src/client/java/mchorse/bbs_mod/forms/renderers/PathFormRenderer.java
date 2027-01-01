@@ -207,7 +207,7 @@ public class PathFormRenderer extends FormRenderer<PathForm>
     {
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
-        drawing.accept(new ScreenMarks(builder, stack, LIMIT, 1F));
+        drawing.accept(new ScreenMarks(builder, stack, LIMIT, 1F, BBSSettings.ikDebug != null && BBSSettings.ikDebug.outline.get()));
 
         BuiltBuffer built = builder.endNullable();
 

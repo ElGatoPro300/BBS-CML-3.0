@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.soft.FadedPrograms;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.utils.CurvedPlaneGeometry;
@@ -110,7 +111,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         VertexFormat format = shading ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL
             : context.isPicking() ? VertexFormats.POSITION_TEXTURE_LIGHT_COLOR : VertexFormats.POSITION_TEXTURE_COLOR;
         Supplier<ShaderProgram> shader = this.getShader(context,
-            shading ? BBSShaders.vanilla(ShaderProgramKeys.RENDERTYPE_ENTITY_TRANSLUCENT) : BBSShaders.vanilla(ShaderProgramKeys.POSITION_TEX_COLOR),
+            shading ? BBSShaders.vanilla(ShaderProgramKeys.RENDERTYPE_ENTITY_TRANSLUCENT) : FadedPrograms::image,
             shading ? BBSShaders::getPickerBillboardProgram : BBSShaders::getPickerBillboardNoShadingProgram
         );
 

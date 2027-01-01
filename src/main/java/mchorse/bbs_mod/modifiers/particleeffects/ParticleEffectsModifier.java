@@ -117,7 +117,7 @@ public class ParticleEffectsModifier extends Modifier implements IParticleEffect
             this.keyedFloat(env, "mode", this.mode.get()) >= 0.5F,
             Math.round(Math.max(0F, this.keyedFloat(env, "count", this.count.get()))),
             Math.max(1, Math.round(this.keyedFloat(env, "frequency", this.frequency.get()))),
-            Math.max(0F, Math.min(1F, this.keyedFloat(env, "chance", this.chance.get()))),
+            Math.max(0F, Math.min(1F, this.keyedFloat(env, "chance", this.chance.get()))) * this.strengthAt(env),
             this.keyedFloat(env, "area_mode", this.areaMode.get()) >= 0.5F,
             Math.round(this.keyedFloat(env, "shape", this.shape.get())),
             Math.max(0F, this.keyedFloat(env, "radius", this.radius.get())),

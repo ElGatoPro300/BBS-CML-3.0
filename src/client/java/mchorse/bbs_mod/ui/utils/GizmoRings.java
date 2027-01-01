@@ -33,18 +33,20 @@ public class GizmoRings
     /** Gray view ring outside the colored XYZ rings (2.2 used 1.12; slightly roomier). */
     public final static float VIEW_RING_SCALE = 1.18F;
 
+    /** Of the sphere that is kept in memory, before the scale. */
+    static final float SPHERE_RADIUS = 0.22F;
+
     private final static float RING_FACE_ON_BIAS = 0.18F;
     private final static float RING_TAPER_DEGREES = 22F;
 
     private static final MatrixStack IDENTITY = new MatrixStack();
 
-    private VertexBuffer ringVbo;
     private VertexBuffer sphereVbo;
+    private final Circle viewRing = new Circle();
+    private final Circle centre = new Circle();
 
     private float lastScale = -1F;
     private float lastSphereThickness = -1F;
-    private float lastViewRadius = -1F;
-    private float lastViewThickness = -1F;
 
     private final ArcSlot[] arcSlots = {new ArcSlot(), new ArcSlot(), new ArcSlot()};
     private final Vector2f arcScratch = new Vector2f();
@@ -56,6 +58,14 @@ public class GizmoRings
         float thickness;
         float start;
         float sweep;
+    }
+
+    /** A whole ring, made again only when its size changes. */
+    private static class Circle
+    {
+        VertexBuffer vbo;
+        float radius = -1F;
+        float thickness;
     }
 
     private void updateSphere()
@@ -72,7 +82,7 @@ public class GizmoRings
 
             this.sphereVbo = new VertexBuffer(GlUsage.STATIC_WRITE);
 
-            float radius = 0.22F * scale;
+            float radius = SPHERE_RADIUS * scale;
             BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
             Draw.sphere(builder, new MatrixStack(), radius, 24, 24, 1F, 1F, 1F, 1F);
@@ -85,31 +95,31 @@ public class GizmoRings
         }
     }
 
-    private void ensureViewRing(float radius, float thickness)
+    private void ensureCircle(Circle circle, float radius, float thickness)
     {
-        if (this.ringVbo != null
-            && Float.compare(radius, this.lastViewRadius) == 0
-            && Float.compare(thickness, this.lastViewThickness) == 0)
+        if (circle.vbo != null
+            && Float.compare(radius, circle.radius) == 0
+            && Float.compare(thickness, circle.thickness) == 0)
         {
             return;
         }
 
-        if (this.ringVbo != null)
+        if (circle.vbo != null)
         {
-            this.ringVbo.close();
+            circle.vbo.close();
         }
 
-        this.ringVbo = new VertexBuffer(GlUsage.DYNAMIC_WRITE);
+        circle.vbo = new VertexBuffer(GlUsage.DYNAMIC_WRITE);
 
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
         Draw.arc3D(builder, IDENTITY, Axis.Y, radius, thickness, 1F, 1F, 1F, 0F, 360F);
-        this.ringVbo.bind();
-        this.ringVbo.upload(builder.end());
+        circle.vbo.bind();
+        circle.vbo.upload(builder.end());
         VertexBuffer.unbind();
 
-        this.lastViewRadius = radius;
-        this.lastViewThickness = thickness;
+        circle.radius = radius;
+        circle.thickness = thickness;
     }
 
     public void drawSphere(Matrix4f modelView, Matrix4f projection)
@@ -209,7 +219,18 @@ public class GizmoRings
      */
     public void drawBillboard(MatrixStack stack, float radius, float thickness, float r, float g, float b, float a)
     {
-        this.ensureViewRing(radius, thickness);
+        this.drawCircle(this.viewRing, stack, radius, thickness, r, g, b, a);
+    }
+
+    /** The white circle of the centre, also facing the camera. */
+    public void drawCentre(MatrixStack stack, float radius, float thickness, float a)
+    {
+        this.drawCircle(this.centre, stack, radius, thickness, 1F, 1F, 1F, a);
+    }
+
+    private void drawCircle(Circle circle, MatrixStack stack, float radius, float thickness, float r, float g, float b, float a)
+    {
+        this.ensureCircle(circle, radius, thickness);
 
         stack.push();
 
@@ -229,9 +250,9 @@ public class GizmoRings
         }
 
         RenderSystem.setShaderColor(r, g, b, a);
-        this.ringVbo.bind();
+        circle.vbo.bind();
         ShaderProgram program = MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(ShaderProgramKeys.POSITION_COLOR);
-        this.ringVbo.draw(stack.peek().getPositionMatrix(), RenderSystem.getProjectionMatrix(), program);
+        circle.vbo.draw(stack.peek().getPositionMatrix(), RenderSystem.getProjectionMatrix(), program);
         VertexBuffer.unbind();
         RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
 

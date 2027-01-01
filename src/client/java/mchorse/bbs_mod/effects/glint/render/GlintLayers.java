@@ -7,6 +7,7 @@ import mchorse.bbs_mod.mixin.client.RenderLayerMultiPhaseAccessor;
 import mchorse.bbs_mod.mixin.client.RenderLayerParametersAccessor;
 import mchorse.bbs_mod.mixin.client.RenderPhaseTextureInvoker;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
+import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 
 import net.fabricmc.loader.api.FabricLoader;
 
@@ -18,6 +19,8 @@ import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.render.item.ItemRenderer;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.TriState;
+
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -76,6 +79,33 @@ public final class GlintLayers
         }
 
         return name.contains("shadow") || name.startsWith("text") || name.startsWith("lines") || name.startsWith("leash") || name.startsWith("debug");
+    }
+
+    /**
+     * Runs a draw with the glint of the game faded by the opacity of what it covers. The glint is added light and does not read the alpha of the
+     * vertices, so without this it stays whole over an item or a mob that fades, and goes out at once at the end.
+     */
+    public static void fadedBy(float opacity, Runnable draw)
+    {
+        if (opacity >= 1F)
+        {
+            draw.run();
+
+            return;
+        }
+
+        float strength = RenderSystem.getShaderGlintAlpha();
+
+        RenderSystem.setShaderGlintAlpha(strength * SoftArmorPolicy.glintFactor(Math.max(0F, opacity)));
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            RenderSystem.setShaderGlintAlpha(strength);
+        }
     }
 
     /**

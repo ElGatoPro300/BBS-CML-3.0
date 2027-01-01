@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.soft.FadedPrograms;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawEntry;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
@@ -142,7 +143,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
             if (form != null)
             {
-                MatrixCache childMatrices = new MatrixCache().framebufferContentRaw(matrices.isFramebufferContentRaw());
+                MatrixCache childMatrices = new MatrixCache().framebufferContentRaw(matrices.isFramebufferContentRaw()).unsolved(matrices.isUnsolved());
                 MatrixStack fboStack = new MatrixStack();
 
                 fboStack.push();
@@ -272,7 +273,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             this.fillFramebuffer(context, framebuffer, bakeWorldLighting, emissive);
 
             VertexFormat format = shading ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_COLOR;
-            Supplier<ShaderProgram> shader = shading ? BBSShaders.vanilla(ShaderProgramKeys.RENDERTYPE_ENTITY_TRANSLUCENT) : BBSShaders.vanilla(ShaderProgramKeys.POSITION_TEX_COLOR);
+            Supplier<ShaderProgram> shader = shading ? BBSShaders.vanilla(ShaderProgramKeys.RENDERTYPE_ENTITY_TRANSLUCENT) : FadedPrograms::image;
             /* The sign of the front normal is the one of the program that lights the quad: the entity program of the pack (shading under a pack) takes 1, and a program of BBS takes -1 for a body part. With
              * No shading under a pack the quad is drawn after the frame with the program of BBS, so it takes the sign of that one and not the one of the pack */
             boolean packLit = shading && irisPack;

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers.utils;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawMode;
+import mchorse.bbs_mod.effects.glint.render.GlintLayers;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -114,9 +115,12 @@ public final class VanillaMeshPass
 
         CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
         {
+            /* The glint of an enchanted item is light added over it: with the default blending, or the program of the model, it was an opaque stain */
+            boolean glint = effect == null && GlintLayers.isVanillaGlint(layer);
+
             RenderSystem.enableBlend();
 
-            if (mode.queued())
+            if (mode.queued() && !glint)
             {
                 /* The render layer sets its own state; a soft draw wants default blending, no leftover tint and depth on. */
                 RenderSystem.defaultBlendFunc();
@@ -124,7 +128,7 @@ public final class VanillaMeshPass
                 RenderSystem.depthMask(true);
             }
 
-            if (mode == SoftDrawMode.NOSHADING)
+            if (mode == SoftDrawMode.NOSHADING && !glint)
             {
                 RenderSystem.setShader(BBSShaders.getModel());
                 /* The last model that was drawn left its normal matrix in the program */
@@ -168,8 +172,11 @@ public final class VanillaMeshPass
             }
         });
         consumers.setSubstitute(BBSRendering.getColorConsumer(effectGain == 1F ? color : MobPackColorPass.unitOf(color, effectGain)));
-        draw.draw(stack, consumers, illumination, overlay);
-        consumers.draw();
+        GlintLayers.fadedBy(color.a, () ->
+        {
+            draw.draw(stack, consumers, illumination, overlay);
+            consumers.draw();
+        });
         consumers.setSubstitute(null);
 
         if (effectGain != 1F)

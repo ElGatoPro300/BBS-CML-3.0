@@ -92,7 +92,7 @@ public final class SettingsOrganization
                 "gizmo_show_translate", "gizmo_show_scale", "gizmo_show_rotate",
                 "gizmo_show_view_rotate", "gizmo_show_sphere", "gizmo_full_rotation_rings",
                 "gizmo_trackball_scale", "rotate_3d_sphere_mode", "trackball_sensitivity",
-                "gizmo_translate_speed", "snap_translate", "snap_rotate", "snap_scale"
+                "gizmo_direct_drag", "gizmo_translate_speed", "snap_translate", "snap_rotate", "snap_scale"
             )),
             new Subcategory("debug", UIKeys.CONFIG_SUB_GIZMO_DEBUG, List.of(
                 "ik_debug", "physics_debug"

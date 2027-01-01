@@ -7,6 +7,7 @@ import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.cubic.model.ArmorSlot;
 import mchorse.bbs_mod.cubic.model.ArmorType;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
+import mchorse.bbs_mod.effects.glint.render.GlintLayers;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -94,7 +95,7 @@ public final class HeadSlotRenderer
 
         this.placeOnHead(stack, head);
 
-        consumers.deforming(stream, () -> SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) ->
+        consumers.deforming(stream, () -> SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) -> GlintLayers.fadedBy(color.a, () ->
         {
             CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
 
@@ -118,7 +119,7 @@ public final class HeadSlotRenderer
                 consumers.setSubstitute(null);
                 CustomVertexConsumerProvider.clearRunnables();
             }
-        }));
+        })));
 
         stack.pop();
         RenderSystem.enableDepthTest();

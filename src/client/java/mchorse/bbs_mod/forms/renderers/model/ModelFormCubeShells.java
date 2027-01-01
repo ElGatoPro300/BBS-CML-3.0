@@ -200,7 +200,7 @@ record ModelFormCubeShells(
         }
 
         Runnable draw = () -> GlintModelPass.beforeBody(() -> GlintElementViews.of(this.glint, cubes).eachShellGroup((view, layers, membership) ->
-            GlintModelPass.render(view, FlatShellRoutes.shellGlint(this.elements.opacityOf(membership, this.lowestOpacity())), GlintFamily.ENTITY, this.model.model, this.stack, this.modelTexture, this.light, (selected, tint, illumination) ->
+            GlintModelPass.render(view, this.elements.opacityOf(membership, this.lowestOpacity()), GlintFamily.ENTITY, this.model.model, this.stack, this.modelTexture, this.light, (selected, tint, illumination) ->
                 OutlineGeometryRenderer.redraw(this.model, this.stack, cubes, selected, tint, illumination, this.texture, OutlineGeometryRenderer.Redraw.PLAIN, layers, mask))));
 
         if (this.model.model instanceof BOBJModel)

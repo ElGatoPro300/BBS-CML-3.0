@@ -336,16 +336,21 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
     @Override
     public void contributeOutlineGeometry(OutlineGeometryTarget target, ModifierEnv env)
     {
-        LimbReach reach = LimbReach.of(this, env, target.prefix());
+        List<LimbReach.Part> parts = LimbReach.parts(this, env, target.prefix());
 
-        if (reach.isNone())
+        if (parts.isEmpty())
         {
             return;
         }
 
-        OutlineGeometryStyle style = this.style(env.keyContext(), env.maps(), env.tick());
+        OutlineGeometryStyle own = this.style(env.keyContext(), env.maps(), env.tick()).withOpacity(this.strengthAt(env));
 
         /* A body part that the modifier of an ancestor reaches lays the gradient along the height of that owner, so it goes on from the base */
-        target.table().contribute(target.prefix().isEmpty() ? style : style.withInheritedGradient(), reach.limbs(), reach.whole(), this.renderLayers.included.get());
+        OutlineGeometryStyle style = target.prefix().isEmpty() ? own : own.withInheritedGradient();
+
+        for (LimbReach.Part part : parts)
+        {
+            target.table().contribute(style.withOpacity(part.weight()), part.reach().limbs(), part.reach().whole(), this.renderLayers.included.get());
+        }
     }
 }

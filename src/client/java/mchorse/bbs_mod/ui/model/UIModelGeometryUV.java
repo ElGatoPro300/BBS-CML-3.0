@@ -193,7 +193,7 @@ final class UIModelGeometryUV extends UIElement
         public void render(UIContext context)
         {
             this.area.render(context.batcher, this.area.isInside(context) ? 0x503C9FFF : 0x50151922);
-            Link link = UIModelGeometryUV.this.editor.panel.preview.texture();
+            Link link = UIModelGeometryUV.this.editor.panel.preview().texture();
             if (link != null)
             {
                 Texture texture = BBSModClient.getTextures().getTexture(link);
@@ -331,9 +331,9 @@ final class UIModelGeometryUV extends UIElement
         this.imageY = this.area.my() - height * this.pixel / 2F + this.panY;
         context.batcher.clip(this.area, context);
         context.batcher.iconArea(Icons.CHECKBOARD, 0xFF343840, (int) this.imageX, (int) this.imageY, (int) (width * this.pixel), (int) (height * this.pixel));
-        if (this.editor.panel.preview.texture() != null)
+        if (this.editor.panel.preview().texture() != null)
         {
-            Texture texture = BBSModClient.getTextures().getTexture(this.editor.panel.preview.texture());
+            Texture texture = BBSModClient.getTextures().getTexture(this.editor.panel.preview().texture());
             context.batcher.fullTexturedBox(texture, this.imageX, this.imageY, width * this.pixel, height * this.pixel);
         }
         if (this.editor.session.cube >= 0)

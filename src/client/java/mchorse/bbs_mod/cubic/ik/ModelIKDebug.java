@@ -11,6 +11,7 @@ import mchorse.bbs_mod.cubic.render.ScreenMarks;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.FormBone;
+import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.settings.values.ui.ValueDebugElement;
 import mchorse.bbs_mod.settings.values.ui.ValueIKDebug;
 import mchorse.bbs_mod.ui.framework.UIScreen;
@@ -48,7 +49,7 @@ public final class ModelIKDebug
     /** How far around a dot a click still takes it, in pixels. */
     private static final float PICK_MARGIN = 4F;
     /** The biggest radius of a dot and the length of a dash, in average bones of the model. */
-    private static final float LIMIT = 0.13F;
+    private static final float LIMIT = 0.2F;
     private static final float DASH = 0.1F;
     /** The ring of the hips is this much bigger than the other controls. */
     private static final float HIPS = 1.75F;
@@ -62,19 +63,19 @@ public final class ModelIKDebug
         ValueIKDebug config = BBSSettings.ikDebug;
 
         /* They are tools: not for the game, nor for a video */
-        if (UIScreen.getCurrentMenu() == null || BBSRendering.isIrisShadowPass() || BBSModClient.getVideoRecorder().isRecording())
+        if (form == null || UIScreen.getCurrentMenu() == null || BBSRendering.isIrisShadowPass() || BBSModClient.getVideoRecorder().isRecording())
         {
             return;
         }
 
-        draw(stack, model, form, config == null ? 0F : config.opacity.get(), (scene) ->
+        draw(stack, model, form, config == null ? 0F : config.opacity.get(), !form.editedBone.isEmpty(), (scene) ->
         {
             for (ModelIKCache.CompiledChain chain : scene.chains)
             {
-                drawChain(scene, model, chain, config);
+                drawChain(scene, model, chain, config, getColor(config, form.bones.getBone(chain.tip()).ikTargetColor, chain.target()));
             }
 
-            scene.controls.forEach((bone, control) -> scene.marks.mark(control.size(), control.shape(), control.color(), scene.position(bone)));
+            scene.controls.forEach((bone, control) -> (control.faded ? scene.getFaded() : scene.marks).mark(control.size, control.shape, control.color, scene.position(bone)));
         });
     }
 
@@ -85,14 +86,15 @@ public final class ModelIKDebug
             return;
         }
 
-        draw(stack, model, modelForm, 1F, (scene) -> scene.controls.forEach((bone, control) ->
+        draw(stack, model, modelForm, 1F, false, (scene) -> scene.controls.forEach((bone, control) ->
         {
-            scene.marks.pick(scene.position(bone), control.size() + PICK_MARGIN, stencilMap.objectIndex);
+            scene.marks.pick(scene.position(bone), control.size + PICK_MARGIN, stencilMap.objectIndex);
             stencilMap.addPicking(form, bone);
         }));
     }
 
-    private static void draw(MatrixStack stack, IModel model, ModelForm form, float alpha, Consumer<Scene> drawing)
+    /** @param faded whether some marks may be seen less than the rest; never for the picking, which reads the colors as they are */
+    private static void draw(MatrixStack stack, IModel model, ModelForm form, float alpha, boolean faded, Consumer<Scene> drawing)
     {
         ValueIKDebug config = BBSSettings.ikDebug;
 
@@ -118,7 +120,7 @@ public final class ModelIKDebug
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
         float unit = DebugOverlay.modelUnit(model);
 
-        drawing.accept(Scene.create(new ScreenMarks(builder, stack, unit * LIMIT, alpha), model, form, compiled, config, unit * DASH));
+        drawing.accept(Scene.create(new ScreenMarks(builder, stack, unit * LIMIT, alpha, config.outline.get()), model, form, compiled, config, unit * DASH));
         stack.pop();
 
         BuiltBuffer built = builder.endNullable();
@@ -135,7 +137,7 @@ public final class ModelIKDebug
 
         RenderSystem.disableCull();
 
-        if (alpha < 1F)
+        if (alpha < 1F || faded)
         {
             RenderSystem.enableBlend();
         }
@@ -146,7 +148,13 @@ public final class ModelIKDebug
         RenderSystem.enableDepthTest();
     }
 
-    private static void drawChain(Scene scene, IModel model, ModelIKCache.CompiledChain chain, ValueIKDebug config)
+    /** The color a bone gives its target, or the common one. */
+    private static int getColor(ValueIKDebug config, ValueInt own, String target)
+    {
+        return own.get() == FormBone.NO_COLOR ? config.getColor(config.target, target) : own.get();
+    }
+
+    private static void drawChain(Scene scene, IModel model, ModelIKCache.CompiledChain chain, ValueIKDebug config, int targetColor)
     {
         List<String> ids = chain.chainRootToEffector();
         List<Vector3f> joints = new ArrayList<>();
@@ -179,10 +187,11 @@ public final class ModelIKDebug
         Vector3f target = scene.position(chain.target());
         Vector3f pole = joints.size() < 2 ? null : scene.position(chain.poleTarget());
         float width = config.lines.size.get();
+        ScreenMarks marks = scene.getMarks(chain);
 
         if (config.lines.visible.get() && chain.mode() != IKMode.LOOK)
         {
-            scene.line(joints, width, config.lines.color.get(), config.dashed.get());
+            scene.line(marks, joints, width, config.lines.color.get(), config.dashed.get());
         }
 
         if (target != null && config.target.visible.get())
@@ -191,66 +200,71 @@ public final class ModelIKDebug
 
             if (curve != null && curve.hasCurve())
             {
-                scene.marks.lines(curve.getCurve(), width, getColor(config, config.target, chain.target()));
+                marks.lines(curve.getCurve(), width, targetColor);
             }
             else
             {
-                scene.line(List.of(tip, target), width, getColor(config, config.target, chain.target()), true);
+                scene.line(marks, List.of(tip, target), width, targetColor, true);
             }
         }
 
         if (pole != null && config.pole.visible.get())
         {
-            scene.line(List.of(joints.get(joints.size() / 2), pole), width, getColor(config, config.pole, chain.poleTarget()), true);
+            scene.line(marks, List.of(joints.get(joints.size() / 2), pole), width, config.getColor(config.pole, chain.poleTarget()), true);
         }
 
         if (config.joints.visible.get())
         {
-            joints.subList(0, joints.size() - 1).forEach((joint) -> scene.marks.mark(config.joints, joint));
+            joints.subList(0, joints.size() - 1).forEach((joint) -> marks.mark(config.joints, joint));
         }
 
         if (config.tip.visible.get())
         {
-            scene.marks.mark(config.tip, tip);
+            marks.mark(config.tip, tip);
         }
     }
 
-    private static int getColor(ValueIKDebug config, ValueDebugElement element, String bone)
+    /**
+     * How the control of a bone looks.
+     *
+     * @param element what it is of, or {@code null} for the hips, which any other control of the same bone replaces
+     */
+    private record Control(ValueDebugElement element, float size, int shape, int color, boolean faded)
     {
-        return config.sides.get() ? config.getColor(ControlNames.getSide(bone)).get() : element.color.get();
-    }
-
-    /** How the control of a bone looks. */
-    private record Control(float size, int shape, int color)
-    {
-        private static Control create(ValueIKDebug config, ValueDebugElement element, String bone)
+        private static Control create(ValueIKDebug config, ValueDebugElement element, String bone, int color, boolean faded)
         {
             int shape = element.shape.get();
 
-            if (config.sides.get() && element == config.target)
+            if (config.limbShapes.get() && element == config.target)
             {
                 shape = ControlNames.isLeg(bone) ? ValueDebugElement.SHAPE_RING
                     : ControlNames.isArmOrLeg(bone) ? ValueDebugElement.SHAPE_CUBE
                     : shape;
             }
 
-            return new Control(element.size.get(), shape, getColor(config, element, bone));
+            return new Control(element, element.size.get(), shape, color, faded);
         }
 
         private static Control createHips(ValueIKDebug config)
         {
             int color = config.sides.get() ? config.center.get() : config.target.color.get();
 
-            return new Control(config.target.size.get() * HIPS, ValueDebugElement.SHAPE_RING, color);
+            return new Control(null, config.target.size.get() * HIPS, ValueDebugElement.SHAPE_RING, color, false);
+        }
+
+        private Control faded(boolean faded)
+        {
+            return new Control(this.element, this.size, this.shape, this.color, faded);
         }
     }
 
     /**
      * What there is to draw of a model.
      *
+     * @param edited   the chains of the bone being edited, or all of them when it is in none
      * @param controls the bones to move by hand that can be seen, each once: many chains can go after the same one
      */
-    private record Scene(ScreenMarks marks, List<ModelIKCache.CompiledChain> chains, Map<String, PivotFrame> frames, Map<String, Control> controls, float dash)
+    private record Scene(ScreenMarks marks, List<ModelIKCache.CompiledChain> chains, Set<ModelIKCache.CompiledChain> edited, Map<String, PivotFrame> frames, Map<String, Control> controls, float dash)
     {
         private static Scene create(ScreenMarks marks, IModel model, ModelForm form, ModelIKCache.Compiled compiled, ValueIKDebug config, float dash)
         {
@@ -270,10 +284,17 @@ public final class ModelIKDebug
 
                 chains.add(chain);
                 wanted.addAll(chain.chainRootToEffector());
+            }
 
-                if (config.pole.visible.get() && chain.poleTarget() != null && !chain.poleTarget().isEmpty())
+            Set<ModelIKCache.CompiledChain> edited = getEdited(chains, form.editedBone);
+
+            for (ModelIKCache.CompiledChain chain : chains)
+            {
+                String pole = chain.poleTarget();
+
+                if (config.pole.visible.get() && pole != null && !pole.isEmpty())
                 {
-                    controls.put(chain.poleTarget(), Control.create(config, config.pole, chain.poleTarget()));
+                    put(controls, pole, Control.create(config, config.pole, pole, config.getColor(config.pole, pole), !edited.contains(chain)), false);
                 }
             }
 
@@ -288,11 +309,25 @@ public final class ModelIKDebug
 
                 for (ModelIKCache.CompiledChain chain : chains)
                 {
-                    chain.points().forEach((point) -> controls.put(point, Control.create(config, config.target, point)));
-                    controls.put(chain.target(), Control.create(config, config.target, chain.target()));
+                    ValueInt color = form.bones.getBone(chain.tip()).ikTargetColor;
+                    boolean own = color.get() != FormBone.NO_COLOR;
+                    boolean faded = !edited.contains(chain);
+
+                    chain.points().forEach((point) -> put(controls, point, Control.create(config, config.target, point, getColor(config, color, point), faded), own));
+                    put(controls, chain.target(), Control.create(config, config.target, chain.target(), getColor(config, color, chain.target()), faded), own);
                 }
 
-                compiled.controls().forEach((control) -> controls.put(control, Control.create(config, config.target, control)));
+                compiled.controls().forEach((control) -> put(controls, control, Control.create(config, config.target, control, config.getColor(config.target, control), false), false));
+            }
+
+            if (config.controller.visible.get())
+            {
+                for (FormBone bone : compiled.controllers())
+                {
+                    int color = bone.boneControllerColor.get() == FormBone.NO_COLOR ? config.controller.color.get() : bone.boneControllerColor.get();
+
+                    controls.put(bone.getId(), Control.create(config, config.controller, bone.getId(), color, false));
+                }
             }
 
             wanted.addAll(controls.keySet());
@@ -302,7 +337,42 @@ public final class ModelIKDebug
             ModelPivotFrames.collect(model, wanted, frames, null, true);
             controls.keySet().removeIf((bone) -> !frames.containsKey(bone));
 
-            return new Scene(marks, chains, frames, controls, dash);
+            return new Scene(marks, chains, edited, frames, controls, dash);
+        }
+
+        private static Set<ModelIKCache.CompiledChain> getEdited(List<ModelIKCache.CompiledChain> chains, String bone)
+        {
+            Set<ModelIKCache.CompiledChain> edited = new HashSet<>();
+
+            for (ModelIKCache.CompiledChain chain : chains)
+            {
+                if (chain.chainRootToEffector().contains(bone) || chain.points().contains(bone) || bone.equals(chain.target()) || bone.equals(chain.poleTarget()))
+                {
+                    edited.add(chain);
+                }
+            }
+
+            return edited.isEmpty() ? new HashSet<>(chains) : edited;
+        }
+
+        /** Many chains can go after one bone: a color of its own wins over the common one, and it is seen whole when one of them is. */
+        private static void put(Map<String, Control> controls, String bone, Control control, boolean own)
+        {
+            Control before = controls.get(bone);
+            boolean faded = control.faded && (before == null || before.faded);
+            Control shown = own || before == null || before.element != control.element ? control : before;
+
+            controls.put(bone, shown.faded(faded));
+        }
+
+        private ScreenMarks getFaded()
+        {
+            return this.marks.faded(BBSSettings.ikDebug.unselected.get());
+        }
+
+        private ScreenMarks getMarks(ModelIKCache.CompiledChain chain)
+        {
+            return this.edited.contains(chain) ? this.marks : this.getFaded();
         }
 
         private Vector3f position(String bone)
@@ -312,18 +382,18 @@ public final class ModelIKDebug
             return frame == null ? null : new Vector3f(frame.position());
         }
 
-        private void line(List<Vector3f> points, float width, int color, boolean dashed)
+        private void line(ScreenMarks marks, List<Vector3f> points, float width, int color, boolean dashed)
         {
             if (!dashed)
             {
-                this.marks.lines(points, width, color);
+                marks.lines(points, width, color);
 
                 return;
             }
 
             for (int i = 0; i < points.size() - 1; i++)
             {
-                this.marks.dashes(points.get(i), points.get(i + 1), width, this.dash, color);
+                marks.dashes(points.get(i), points.get(i + 1), width, this.dash, color);
             }
         }
     }

@@ -27,6 +27,10 @@ public record LimbReach(boolean whole, List<String> limbs)
     public static final LimbReach NONE = new LimbReach(false, List.of());
     public static final LimbReach WHOLE = new LimbReach(true, List.of());
 
+    /** Some of what a modifier reaches, all with the same weight, above 0 and up to 1. */
+    public record Part(LimbReach reach, float weight)
+    {}
+
     public LimbReach
     {
         limbs = List.copyOf(limbs);
@@ -107,6 +111,56 @@ public record LimbReach(boolean whole, List<String> limbs)
         }
 
         return new LimbReach(whole, limbs);
+    }
+
+    /** {@link #parts(Modifier, ModifierEnv, String, ModifierScope)} with the stored scope. */
+    public static List<Part> parts(Modifier modifier, ModifierEnv env, String prefix)
+    {
+        return parts(modifier, env, prefix, modifier.targetFilter.getScope());
+    }
+
+    /**
+     * What {@link #of} gives, in parts by weight, for a modifier that can be weaker on a limb than on another: a limb that is keyed in comes in
+     * little by little and not at half of its weight. A limb that is chosen beside the whole form only adds what it has over it, so nothing is
+     * applied twice at the end. Nothing reached is an empty list.
+     */
+    public static List<Part> parts(Modifier modifier, ModifierEnv env, String prefix, ModifierScope scope)
+    {
+        if (scope != ModifierScope.LIMB)
+        {
+            LimbReach reach = of(modifier, env, prefix, scope);
+
+            return reach.isNone() ? List.of() : List.of(new Part(reach, 1F));
+        }
+
+        Map<String, Float> weights = weights(modifier, env, prefix);
+        Float self = weights.remove(LimbTarget.SELF_SEGMENT);
+        float whole = self == null ? 0F : self;
+        Map<Float, List<String>> groups = new LinkedHashMap<>();
+
+        for (Map.Entry<String, Float> entry : weights.entrySet())
+        {
+            float weight = entry.getValue() - whole;
+
+            if (weight > 0F)
+            {
+                groups.computeIfAbsent(weight, (key) -> new ArrayList<>()).add(entry.getKey());
+            }
+        }
+
+        List<Part> parts = new ArrayList<>();
+
+        if (whole > 0F)
+        {
+            parts.add(new Part(WHOLE, whole));
+        }
+
+        for (Map.Entry<Float, List<String>> group : groups.entrySet())
+        {
+            parts.add(new Part(new LimbReach(false, group.getValue()), group.getKey()));
+        }
+
+        return parts;
     }
 
     /**

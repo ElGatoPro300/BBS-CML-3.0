@@ -342,25 +342,7 @@ public final class GlintModelPass
      */
     public static void fadedByLimb(float opacity, Runnable draw)
     {
-        if (!layerOfGame || opacity >= 1F)
-        {
-            draw.run();
-
-            return;
-        }
-
-        float strength = RenderSystem.getShaderGlintAlpha();
-
-        RenderSystem.setShaderGlintAlpha(strength * SoftArmorPolicy.glintFactor(Math.max(0F, opacity)));
-
-        try
-        {
-            draw.run();
-        }
-        finally
-        {
-            RenderSystem.setShaderGlintAlpha(strength);
-        }
+        GlintLayers.fadedBy(layerOfGame ? opacity : 1F, draw);
     }
 
     /**

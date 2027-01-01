@@ -2,6 +2,7 @@ package mchorse.bbs_mod.utils.keyframes.factories;
 
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.IntType;
+import mchorse.bbs_mod.data.types.LongType;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -9,6 +10,9 @@ import mchorse.bbs_mod.utils.interps.IInterp;
 
 public class ColorKeyframeFactory implements IKeyframeFactory<Color>
 {
+    /** How far an opacity can be from one of the 256 a color holds and still be that one, in those steps. */
+    private static final float SAME_STEP = 0.001F;
+
     private Color i = new Color();
 
     @Override
@@ -19,13 +23,37 @@ public class ColorKeyframeFactory implements IKeyframeFactory<Color>
             return new Color();
         }
 
-        return Color.rgba(data.asNumeric().intValue());
+        Color color = Color.rgba(data.asNumeric().intValue());
+
+        if (data instanceof LongType precise)
+        {
+            float alpha = Float.intBitsToFloat((int) (precise.value >>> 32));
+
+            if (alpha > 0F && alpha <= 1F)
+            {
+                color.a = alpha;
+            }
+        }
+
+        return color;
     }
 
+    /**
+     * An opacity between two of the 256 that a color holds is kept whole, in the high half of a long. The low half is the color as it always was, which is
+     * all that a version with no knowledge of this reads.
+     */
     @Override
     public BaseType toData(Color value)
     {
-        return new IntType(value.getARGBColor());
+        int argb = value.getARGBColor();
+        float alpha = MathUtils.clamp(value.a, 0F, 1F);
+
+        if (Math.abs(alpha * 255F - (argb >>> 24)) > SAME_STEP)
+        {
+            return new LongType((long) Float.floatToIntBits(alpha) << 32 | argb & 0xFFFFFFFFL);
+        }
+
+        return new IntType(argb);
     }
 
     @Override

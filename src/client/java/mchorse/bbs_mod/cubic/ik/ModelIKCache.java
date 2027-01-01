@@ -26,8 +26,11 @@ final class ModelIKCache
     {
     }
 
-    /** @param controls the bones that others copy ({@link BoneDriver}) */
-    public record Compiled(List<CompiledChain> chains, Map<String, JointDoF> bones, Set<String> controls)
+    /**
+     * @param controls    the bones that others copy ({@link BoneDriver})
+     * @param controllers the bones with a mark of their own
+     */
+    public record Compiled(List<CompiledChain> chains, Map<String, JointDoF> bones, Set<String> controls, List<FormBone> controllers)
     {
     }
 
@@ -46,6 +49,7 @@ final class ModelIKCache
         List<CompiledChain> chains = null;
         Map<String, JointDoF> joints = null;
         Set<String> controls = new LinkedHashSet<>();
+        List<FormBone> controllers = null;
 
         for (BaseValue value : form.bones.getAll())
         {
@@ -64,6 +68,16 @@ final class ModelIKCache
                 }
 
                 joints.put(bone.getId(), joint);
+            }
+
+            if (bone.boneController.get() && model.getAllGroupKeys().contains(bone.getId()))
+            {
+                if (controllers == null)
+                {
+                    controllers = new ArrayList<>();
+                }
+
+                controllers.add(bone);
             }
 
             for (BoneDriver driver : bone.drivers.get())
@@ -115,13 +129,14 @@ final class ModelIKCache
             chains.add(new CompiledChain(tip, target, poleTarget, bone.ikTipRotation.get(), bone.ikStretch.get(), bone.ikSquash.get(), bone.ikClassic.get(), bone.ikBend.get(), mode, bone.ikLook.get(), mode == IKMode.CURVE ? getPoints(model, chainIds, bone.ikPoints.get()) : List.of(), chainIds));
         }
 
-        if (chains == null && joints == null && controls.isEmpty())
+        if (chains == null && joints == null && controls.isEmpty() && controllers == null)
         {
             return null;
         }
 
         return new Compiled(chains == null ? Collections.emptyList() : chains,
-            joints == null ? Collections.emptyMap() : joints, controls);
+            joints == null ? Collections.emptyMap() : joints, controls,
+            controllers == null ? Collections.emptyList() : controllers);
     }
 
     private static List<String> getPoints(IModel model, List<String> chainIds, List<String> points)

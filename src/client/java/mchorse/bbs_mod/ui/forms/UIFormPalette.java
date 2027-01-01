@@ -197,6 +197,11 @@ public class UIFormPalette extends UIElement implements IUIFormList
     {
         boolean entering = !this.editor.isEditing();
 
+        if (!entering && this.editor.modelSettings.askClose(this::toggleEditor))
+        {
+            return;
+        }
+
         if (entering)
         {
             if (!BbsOpClientState.canUsePanels() || !BbsOpClientState.canEdit(BbsOpDomain.MODEL_EDITOR))

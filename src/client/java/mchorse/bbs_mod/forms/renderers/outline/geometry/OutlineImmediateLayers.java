@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -197,6 +198,11 @@ public final class OutlineImmediateLayers
 
     /** Same as {@link #runPainted(List, boolean, Painted)}, with the opacity of the draw so opaque passes can use the cutout shader under a pack. */
     public static void runPainted(List<OutlineGeometryLayer> layers, float opacity, boolean writeDepth, Painted painted)
+    {
+        BBSModClient.getSoftTransparency().getFade().during(opacity * OutlineGeometryPaint.lowestAlpha(layers), () -> paint(layers, opacity, writeDepth, painted));
+    }
+
+    private static void paint(List<OutlineGeometryLayer> layers, float opacity, boolean writeDepth, Painted painted)
     {
         if (layers.isEmpty())
         {

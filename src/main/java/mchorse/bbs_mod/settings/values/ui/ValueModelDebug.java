@@ -16,6 +16,8 @@ public class ValueModelDebug extends ValueGroup
     public final ValueBoolean xray = new ValueBoolean("xray", true);
     public final ValueBoolean dashed = new ValueBoolean("dashed", false);
     public final ValueFloat opacity;
+    /** The dark border of the marks, or {@code null} when they are solids. */
+    public final ValueBoolean outline;
 
     public final ValueDebugElement lines;
     public final ValueDebugElement joints;
@@ -31,10 +33,17 @@ public class ValueModelDebug extends ValueGroup
         this.pixels = pixels;
         this.opacity = pixels ? new ValueFloat("alpha", 0.9F, 0.05F, 1F) : new ValueFloat("opacity", 0.5F, 0.05F, 1F);
 
+        this.outline = pixels ? new ValueBoolean("outline", false) : null;
+
         this.add(this.enabled);
         this.add(this.xray);
         this.add(this.dashed);
         this.add(this.opacity);
+
+        if (this.outline != null)
+        {
+            this.add(this.outline);
+        }
 
         this.lines = this.line("lines", linesVisible, linesColor, linesSize, 0F, pixels ? 6F : 0.2F);
         this.joints = this.element("joints", jointsVisible, jointsColor, jointsSize, ValueDebugElement.SHAPE_SPHERE);

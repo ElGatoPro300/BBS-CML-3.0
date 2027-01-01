@@ -16,6 +16,7 @@ import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.particles.FilmParticleScope;
 import mchorse.bbs_mod.forms.renderers.rope.RopeRenderer;
 import mchorse.bbs_mod.mixin.client.ClientPlayerEntityAccessor;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
@@ -166,7 +167,10 @@ public abstract class BaseFilmController
 
     public void update()
     {
-        this.updateEntities(this.getTick());
+        try (FilmParticleScope scope = FilmParticleScope.open())
+        {
+            this.updateEntities(this.getTick());
+        }
     }
 
     /** The time of the film the entities are shown at. */
