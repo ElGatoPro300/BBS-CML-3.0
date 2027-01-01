@@ -24,6 +24,7 @@ public class LookAtModifier extends ConstraintModifier
     public final ValueFloat offsetX = new ValueFloat("offset_x", 0F);
     public final ValueFloat offsetY = new ValueFloat("offset_y", 0F);
     public final ValueFloat offsetZ = new ValueFloat("offset_z", 0F);
+    public final ValueFloat along = new ValueFloat(ALONG, 0F, 0F, 1F);
     public final ValueFloat travel = new ValueFloat("travel", 3F, 0F, 64F);
     public final ValueFloat minX = new ValueFloat("min_x", -1F, -64F, 64F);
     public final ValueFloat maxX = new ValueFloat("max_x", 1F, -64F, 64F);
@@ -46,6 +47,7 @@ public class LookAtModifier extends ConstraintModifier
         this.add(this.offsetX);
         this.add(this.offsetY);
         this.add(this.offsetZ);
+        this.add(this.along);
         this.add(this.travel);
         this.add(this.minX);
         this.add(this.maxX);
@@ -84,7 +86,8 @@ public class LookAtModifier extends ConstraintModifier
             ConstraintAxis.at(this.forward.get()), ConstraintAxis.at(this.up.get()), ConstraintAxis.at(this.axis.get()),
             this.keyed(env, this.limit),
             new Vector3f(this.keyed(env, this.offsetX), this.keyed(env, this.offsetY), this.keyed(env, this.offsetZ)),
-            new LookAtGoal.Slide(this.keyed(env, this.travel), this.keyed(env, this.minX), this.keyed(env, this.maxX), this.keyed(env, this.minY), this.keyed(env, this.maxY))
+            new LookAtGoal.Slide(this.keyed(env, this.travel), this.keyed(env, this.minX), this.keyed(env, this.maxX), this.keyed(env, this.minY), this.keyed(env, this.maxY)),
+            this.keyed(env, this.along)
         );
     }
 

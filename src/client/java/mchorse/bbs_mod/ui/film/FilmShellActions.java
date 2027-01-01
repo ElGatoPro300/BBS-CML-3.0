@@ -351,6 +351,26 @@ public class FilmShellActions
         }
     }
 
+    /** Gives a replay the modifiers and the constraints another one has in the film, with the values that their tracks have at a tick. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static void copyModifiers(Replay replay, Replay copy, int tick)
+    {
+        copy.contextModifiers.fromData(replay.contextModifiers.toData());
+        copy.contextFolders.fromData(replay.contextFolders.toData());
+        replay.modifierKeyframes.expressionPaths().forEach((path) -> copy.modifierKeyframes.setExpression(path, replay.modifierKeyframes.getExpression(path)));
+        replay.modifierKeyframes.forEachPath((path) ->
+        {
+            KeyframeChannel channel = replay.modifierKeyframes.get(path);
+            KeyframeSegment segment = channel == null || channel.isEmpty() ? null : channel.find(tick);
+            KeyframeChannel own = segment == null ? null : copy.modifierKeyframes.getOrCreate(path, channel.getFactory());
+
+            if (own != null)
+            {
+                own.insert(0, segment.createInterpolated());
+            }
+        });
+    }
+
     private Film createDuplicateFilm(String name, Film source)
     {
         Film data = new Film();
@@ -370,6 +390,9 @@ public class FilmShellActions
             Replay copy = new Replay(replay.getId());
 
             copy.form.set(FormUtils.copy(replay.form.get()));
+            /* What other replays follow or are tied to is known by it */
+            copy.uid.set(replay.uid.get());
+            copyModifiers(replay, copy, tick);
 
             for (KeyframeChannel<?> channel : replay.keyframes.getChannels())
             {

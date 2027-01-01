@@ -23,6 +23,7 @@ import net.minecraft.world.World;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
+import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -119,6 +120,14 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
         Sample sample = this.sample(replay);
 
         return sample == null ? null : this.getMatrices(replay, sample).get(path).attachment();
+    }
+
+    @Override
+    public Vector3f tail(int replay, String path)
+    {
+        Sample sample = this.sample(replay);
+
+        return sample == null ? null : ConstraintReadings.getTail(sample.entity().getForm(), path);
     }
 
     @Override

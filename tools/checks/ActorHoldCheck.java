@@ -584,12 +584,12 @@ public final class ActorHoldCheck
 
     private static ConstraintRequest look(int actor)
     {
-        return request(actor, "", 1F, new LookAtGoal(LookAtWay.UP, false, ConstraintAxis.Z, ConstraintAxis.Y, ConstraintAxis.Y, 180F, new Vector3f(), null));
+        return request(actor, "", 1F, new LookAtGoal(LookAtWay.UP, false, ConstraintAxis.Z, ConstraintAxis.Y, ConstraintAxis.Y, 180F, new Vector3f(), null, 0F));
     }
 
     private static CopyGoal copy(CopyKind kind, CopyAxes axes, Vector3f offset)
     {
-        return new CopyGoal(kind, CopyMix.REPLACE, false, false, axes, new CopyAxes(false, false, false), offset, false);
+        return new CopyGoal(kind, CopyMix.REPLACE, false, false, axes, new CopyAxes(false, false, false), offset, false, 0F);
     }
 
     private static ConstraintRequest place(int actor, float influence)

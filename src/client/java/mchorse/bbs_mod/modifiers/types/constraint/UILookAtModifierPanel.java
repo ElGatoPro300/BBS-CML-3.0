@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.types.constraint;
 
 import mchorse.bbs_mod.modifiers.constraint.ConstraintAxis;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintModifier;
 import mchorse.bbs_mod.modifiers.constraint.LookAtModifier;
 import mchorse.bbs_mod.modifiers.constraint.LookAtWay;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -30,6 +31,8 @@ public class UILookAtModifierPanel extends UIConstraintPanel<UIMemberTarget>
     private final UITrackpad offsetX;
     private final UITrackpad offsetY;
     private final UITrackpad offsetZ;
+    private final UITrackpad along;
+    private final UIElement alongRow;
     private final UITrackpad travel;
     private final UITrackpad minX;
     private final UITrackpad maxX;
@@ -81,6 +84,10 @@ public class UILookAtModifierPanel extends UIConstraintPanel<UIMemberTarget>
         this.offsetY = this.number("offset_y", "offset", (look) -> look.offsetY);
         this.offsetZ = this.number("offset_z", "offset", (look) -> look.offsetZ);
         ModifierAxisFields.tint(this.offsetX, this.offsetY, this.offsetZ);
+        this.along = this.number(ConstraintModifier.ALONG, "travel", (look) -> look.along);
+        this.along.limit(0D, 1D);
+        this.along.tooltip(ConstraintLabels.common("tip.along"));
+        this.alongRow = UI.labelRow(ConstraintLabels.common("along"), this.along);
         this.travel = this.number("travel", "travel", (look) -> look.travel);
         this.travel.limit(0D, 64D);
         this.minX = this.number("min_x", "sides", (look) -> look.minX);
@@ -99,7 +106,7 @@ public class UILookAtModifierPanel extends UIConstraintPanel<UIMemberTarget>
     @Override
     protected void addTypeControls()
     {
-        this.addTypeControl(UIModifierSections.section("look_at.target", ConstraintLabels.common("target"), true, this.target));
+        this.addTypeControl(UIModifierSections.section("look_at.target", ConstraintLabels.common("target"), true, this.target, this.alongRow));
         this.addTypeControl(UIModifierSections.section(
             "look_at.way", ConstraintLabels.look("way"), true,
             this.way,
@@ -150,6 +157,8 @@ public class UILookAtModifierPanel extends UIConstraintPanel<UIMemberTarget>
         this.offsetX.setValue(this.read("offset_x", this.look.offsetX));
         this.offsetY.setValue(this.read("offset_y", this.look.offsetY));
         this.offsetZ.setValue(this.read("offset_z", this.look.offsetZ));
+        this.along.setValue(this.read(ConstraintModifier.ALONG, this.look.along));
+        this.showAlong(this.alongRow, this.target);
         this.travel.setValue(this.read("travel", this.look.travel));
         this.minX.setValue(this.read("min_x", this.look.minX));
         this.maxX.setValue(this.read("max_x", this.look.maxX));
@@ -181,6 +190,7 @@ public class UILookAtModifierPanel extends UIConstraintPanel<UIMemberTarget>
     {
         if (this.look != null)
         {
+            this.showAlong(this.alongRow, this.target);
             this.fillWay();
         }
     }

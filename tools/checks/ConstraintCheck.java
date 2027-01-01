@@ -1,5 +1,11 @@
 import mchorse.bbs_mod.BBSSettings;
 
+import mchorse.bbs_mod.modifiers.constraint.KeptTargets;
+import mchorse.bbs_mod.modifiers.constraint.SplineThickness;
+import mchorse.bbs_mod.modifiers.constraint.LimitRotationGoal;
+import mchorse.bbs_mod.cubic.ik.BoneTail;
+import mchorse.bbs_mod.film.replays.ReplayCopies;
+import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.modifiers.constraint.FollowPathGoal;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.forms.path.HandleKind;
@@ -427,7 +433,7 @@ public final class ConstraintCheck
 
     private static LookAtGoal look(LookAtWay way, ConstraintAxis forward, ConstraintAxis up, float limit)
     {
-        return new LookAtGoal(way, false, forward, up, ConstraintAxis.Y, limit, new Vector3f(), new LookAtGoal.Slide(3F, -1F, 2F, -1F, 1F));
+        return new LookAtGoal(way, false, forward, up, ConstraintAxis.Y, limit, new Vector3f(), new LookAtGoal.Slide(3F, -1F, 2F, -1F, 1F), 0F);
     }
 
     private static void near(float value, float expected, String name)
@@ -479,7 +485,7 @@ public final class ConstraintCheck
 
         expect(look(LookAtWay.UP, ConstraintAxis.Z, ConstraintAxis.Y, 180F).solve(own, new Matrix4f().translation(own.place()), null) == null, "it is the target: there is no way to go");
 
-        LookAtGoal raised = new LookAtGoal(LookAtWay.UP, false, ConstraintAxis.Z, ConstraintAxis.Y, ConstraintAxis.Y, 180F, new Vector3f(1F, 0F, 0F), null);
+        LookAtGoal raised = new LookAtGoal(LookAtWay.UP, false, ConstraintAxis.Z, ConstraintAxis.Y, ConstraintAxis.Y, 180F, new Vector3f(1F, 0F, 0F), null, 0F);
         Matrix4f turned = new Matrix4f().translation(1F, 2F, 9F).rotateY((float) Math.PI / 2F).scale(3F);
 
         near(raised.solve(own, turned, null).turn().transform(new Vector3f(0F, 0F, 1F)), new Vector3f(1F, 2F, 8F).sub(own.place()).normalize(), "the offset is in the axes of the target and in blocks");
@@ -851,7 +857,7 @@ public final class ConstraintCheck
 
             copies[i] = copy;
             constraints.add(new LimbConstraint(copy, to, "", from, 1F, new CopyGoal(
-                copy.getKind(), CopyMix.REPLACE, true, true, new CopyAxes(true, true, true), new CopyAxes(false, false, false), new Vector3f(), false
+                copy.getKind(), CopyMix.REPLACE, true, true, new CopyAxes(true, true, true), new CopyAxes(false, false, false), new Vector3f(), false, 0F
             )));
             own.put(new ConstraintTargets.Key(copy.instanceId.get(), ConstraintMember.moved("", to)), ConstraintTarget.found(capture(model, placed, from), null, read(model, from)));
         }
@@ -897,7 +903,7 @@ public final class ConstraintCheck
 
         /* In the scene: turned as the other, whatever axes each one has at rest */
         LimbConstraint seen = new LimbConstraint(copies[1], to, "", from, 1F, new CopyGoal(
-            CopyKind.ROTATION, CopyMix.REPLACE, false, false, new CopyAxes(true, true, true), new CopyAxes(false, false, false), new Vector3f(), false
+            CopyKind.ROTATION, CopyMix.REPLACE, false, false, new CopyAxes(true, true, true), new CopyAxes(false, false, false), new Vector3f(), false, 0F
         ));
 
         BoneConstraintApplier.apply(model, List.of(seen), placed, "", targets);
@@ -1308,7 +1314,7 @@ public final class ConstraintCheck
 
         for (LookAtWay way : LookAtWay.values())
         {
-            LookAtGoal goal = new LookAtGoal(way, false, ConstraintAxis.Z, ConstraintAxis.Y, ConstraintAxis.Y, 180F, new Vector3f(0.5F, 0.3F, -0.4F), new LookAtGoal.Slide(3F, -2F, 2F, -2F, 2F));
+            LookAtGoal goal = new LookAtGoal(way, false, ConstraintAxis.Z, ConstraintAxis.Y, ConstraintAxis.Y, 180F, new Vector3f(0.5F, 0.3F, -0.4F), new LookAtGoal.Slide(3F, -2F, 2F, -2F, 2F), 0F);
             LookAtModifier source = new LookAtModifier();
             Model[] models = {createFace(20F), createFace(20F)};
 
@@ -1423,7 +1429,7 @@ public final class ConstraintCheck
     private static void checkSplines()
     {
         PathForm path = createPath(false);
-        SplineIkGoal plain = new SplineIkGoal(4, false, false, false, 0F);
+        SplineIkGoal plain = new SplineIkGoal(4, false, false, false, 0F, false, SplineThickness.SAME);
 
         for (boolean bent : new boolean[] {false, true})
         {
@@ -1452,13 +1458,13 @@ public final class ConstraintCheck
 
             /* The same with its place kept */
             model = createTail(bent);
-            SplineIkApplier.apply(model, chain(new SplineIkGoal(4, true, false, false, 0F), 1F, path, TAIL));
+            SplineIkApplier.apply(model, chain(new SplineIkGoal(4, true, false, false, 0F, false, SplineThickness.SAME), 1F, path, TAIL));
             near(getPlaces(model).get(0), before.get(0), "the path comes to it");
             near(new Vector3f(getPlaces(model).get(4)).sub(before.get(0)), new Vector3f(places.get(4)).sub(places.get(0)), "with the same shape");
 
             /* Stretched, and as thick as the points say: the joints are where they have to be all the same */
             model = createTail(bent);
-            chain = chain(new SplineIkGoal(4, false, true, true, 0F), 1F, path, TAIL);
+            chain = chain(new SplineIkGoal(4, false, true, true, 0F, false, SplineThickness.SAME), 1F, path, TAIL);
             SplineIkApplier.apply(model, chain);
             places = getPlaces(model);
             near(places.get(4), chain.target().transformPosition(path.getCurve().getPoint(path.getCurve().getSize() - 1)), "it ends where the path does");
@@ -1490,7 +1496,7 @@ public final class ConstraintCheck
     {
         Model model = createTail(true);
 
-        SplineIkApplier.apply(model, chain(new SplineIkGoal(4, false, false, true, 0F), 1F, path, TAIL));
+        SplineIkApplier.apply(model, chain(new SplineIkGoal(4, false, false, true, 0F, false, SplineThickness.SAME), 1F, path, TAIL));
 
         for (String bone : TAIL)
         {
@@ -1510,7 +1516,7 @@ public final class ConstraintCheck
     private static void checkSingle(PathForm path)
     {
         Model model = createTail(false);
-        SplineIkApplier.Chain chain = chain(new SplineIkGoal(1, false, false, false, 0F), 1F, path, List.of("tail3"));
+        SplineIkApplier.Chain chain = chain(new SplineIkGoal(1, false, false, false, 0F, false, SplineThickness.SAME), 1F, path, List.of("tail3"));
 
         SplineIkApplier.apply(model, chain);
 
@@ -1526,8 +1532,8 @@ public final class ConstraintCheck
         Model plain = createTail(false);
         Model turned = createTail(false);
 
-        SplineIkApplier.apply(plain, chain(new SplineIkGoal(4, false, false, false, 0F), 1F, path, TAIL));
-        SplineIkApplier.apply(turned, chain(new SplineIkGoal(4, false, false, false, 90F), 1F, path, TAIL));
+        SplineIkApplier.apply(plain, chain(new SplineIkGoal(4, false, false, false, 0F, false, SplineThickness.SAME), 1F, path, TAIL));
+        SplineIkApplier.apply(turned, chain(new SplineIkGoal(4, false, false, false, 90F, false, SplineThickness.SAME), 1F, path, TAIL));
 
         for (int i = 0; i < 4; i++)
         {
@@ -1577,7 +1583,7 @@ public final class ConstraintCheck
             PathForm path = new PathForm();
 
             path.points.set(CurveFit.create(SplineIkApplier.getJoints(model, TAIL), path.detail.get()));
-            SplineIkApplier.apply(model, new SplineIkApplier.Chain(new SplineIkGoal(4, false, false, false, 0F), 1F, new Matrix4f(), path.getCurve(), TAIL));
+            SplineIkApplier.apply(model, new SplineIkApplier.Chain(new SplineIkGoal(4, false, false, false, 0F, false, SplineThickness.SAME), 1F, new Matrix4f(), path.getCurve(), TAIL));
 
             for (int i = 0; i < before.size(); i++)
             {
@@ -1614,7 +1620,7 @@ public final class ConstraintCheck
         for (boolean shaped : new boolean[] {false, true})
         {
             List<Vector3f> before = SplineIkApplier.getJoints(model, bones);
-            SplineIkApplier.Chain chain = chain(new SplineIkGoal(3, false, shaped, shaped, 0F), 1F, path, bones);
+            SplineIkApplier.Chain chain = chain(new SplineIkGoal(3, false, shaped, shaped, 0F, false, SplineThickness.SAME), 1F, path, bones);
 
             SplineIkApplier.apply(model, chain);
             armature.setupMatrices();
@@ -1733,6 +1739,206 @@ public final class ConstraintCheck
 
         return worst;
     }
+    /** What is out of the limits goes to the closest one around the circle, or as a number, as it did in 3.0. */
+    private static void checkClosestLimit()
+    {
+        float[][] cases = {{340F, 0F, 90F, 0F, 90F}, {-100F, 0F, 90F, 0F, 0F}, {200F, 0F, 90F, 90F, 90F}, {370F, -45F, 45F, 10F, 45F}, {30F, 0F, 90F, 30F, 30F}, {-170F, 90F, 180F, -180F, 90F}, {50F, 90F, 0F, 50F, 50F}};
+
+        for (float[] numbers : cases)
+        {
+            for (boolean closest : new boolean[] {true, false})
+            {
+                Vector3f angles = new Vector3f(numbers[0]);
+                float expected = numbers[closest ? 3 : 4];
+
+                new LimitRotationGoal(new CopyAxes(true, false, true), new Vector3f(numbers[1]), new Vector3f(numbers[2]), closest).clamp(angles, 1F);
+                expect(Math.abs(Math.IEEEremainder(angles.x - expected, 360D)) < 1E-3D && angles.y == numbers[0] && angles.z == angles.x, "limited " + numbers[0] + " " + closest + ": " + angles.x);
+            }
+        }
+    }
+
+    /** A place along a bone: where the only bone after it starts is where it ends. */
+    private static void checkAlong()
+    {
+        Matrix4f placed = new Matrix4f().translation(2F, 1F, 5F).rotateY(0.6F).scale(0.5F);
+        Model model = new Model(new MolangParser());
+        ModelGroup arm = createBone("arm", 4F, 20F, 0F);
+
+        arm.initial.rotate.set(10F, 30F, 0F);
+        arm.children.add(createBone("hand", 6F, 8F, 1F));
+        model.topGroups.add(arm);
+        model.topGroups.add(createBone("eye", 0F, 24F, 6F));
+        model.initialize();
+        model.resetPose();
+        arm.current.rotate.add(40F, 20F, -15F);
+        arm.current.scale.set(1.5F, 2F, 1F);
+
+        BOBJArmature armature = new BOBJArmature("armature");
+
+        armature.addBone(new BOBJBone(0, "arm", "", new Matrix4f().translation(0.3F, 1.2F, 0F).rotateZ(1.2F)));
+        armature.addBone(new BOBJBone(1, "hand", "arm", new Matrix4f().translation(0.8F, 0.9F, 0.1F).rotateXYZ(0.4F, 0.3F, 1.5F)));
+        armature.addBone(new BOBJBone(2, "eye", "", new Matrix4f().translation(0F, 1.5F, 0.4F)));
+        armature.initArmature();
+        armature.bones.get("arm").transform.rotate.set(0.5F, 0.2F, -0.7F);
+        armature.bones.get("arm").transform.scale.set(1.5F, 2F, 1F);
+
+        for (IModel each : List.of(model, new BOBJModel(armature, null, false)))
+        {
+            String name = each.getClass().getSimpleName();
+            Vector3f tail = BoneTail.getAttached(each, each.getBone("arm"));
+            LookAtGoal goal = new LookAtGoal(LookAtWay.LEAST, false, ConstraintAxis.Z, ConstraintAxis.Y, ConstraintAxis.Y, 180F, new Vector3f(), null, 1F);
+            Vector3f hand = capture(each, placed, "hand").getTranslation(new Vector3f());
+
+            near(goal.reach(capture(each, placed, "arm"), () -> tail).getTranslation(new Vector3f()), hand, name + " a bone ends where the next one starts");
+            near(goal.reach(new Matrix4f(), () -> null), new Matrix4f(), name + " what is no bone has no end");
+
+            /* A bone of the same model looks at the end of the other one */
+            BoneConstraintApplier.apply(each, List.of(new LimbConstraint(new LookAtModifier(), "eye", "", "arm", 1F, goal)), placed, "", new ConstraintTargets());
+
+            Matrix4f eye = capture(each, placed, "eye");
+            Vector3f ahead = eye.getUnnormalizedRotation(new Quaternionf()).mul(read(each, "eye").front()).transform(new Vector3f(0F, 0F, 1F));
+
+            near(ahead, hand.sub(eye.getTranslation(new Vector3f())).normalize(), name + " a bone looks at the end of another one");
+        }
+
+        /* From rest nothing turns, also towards the end of the bone */
+        model.resetPose();
+
+        Matrix4f still = capture(model, placed, "eye");
+
+        BoneConstraintApplier.apply(model, List.of(new LimbConstraint(
+            new LookAtModifier(), "eye", "", "arm", 1F, new LookAtGoal(LookAtWay.LEAST, true, ConstraintAxis.Z, ConstraintAxis.Y, ConstraintAxis.Y, 180F, new Vector3f(), null, 1F)
+        )), placed, "", new ConstraintTargets());
+        near(capture(model, placed, "eye"), still, "a model at rest stays at rest");
+    }
+
+    /** The two ways a stretched chain is shared out, and how thick its bones are then. */
+    private static void checkStretched()
+    {
+        PathForm path = createPath(false);
+
+        for (SplineThickness thickness : SplineThickness.values())
+        {
+            for (boolean even : new boolean[] {true, false})
+            {
+                Model model = createTail(false);
+                List<Vector3f> before = getPlaces(model);
+
+                SplineIkApplier.apply(model, chain(new SplineIkGoal(4, false, true, false, 0F, even, thickness), 1F, path, TAIL));
+
+                List<Vector3f> places = getPlaces(model);
+                Matrix4f target = chain(null, 1F, path, TAIL).target();
+
+                for (int i = 0; i < 4; i++)
+                {
+                    float stretch = places.get(i + 1).distance(places.get(i)) / before.get(i + 1).distance(before.get(i));
+                    /* The body is 1.25 times as big */
+                    float across = pose(model.getGroup(TAIL.get(i))).getColumn(0, new Vector3f()).length() / 1.25F;
+
+                    near(across, thickness.get(stretch), "as thick as it is told: " + thickness + " " + even);
+                    expect(!even || places.get(i + 1).distance(target.transformPosition(path.getCurve().getMatrix((i + 1) / 4F).getTranslation(new Vector3f()))) < 5E-3F, "each bone covers as much of the path: " + i);
+                }
+            }
+        }
+
+        near(SplineThickness.VOLUME.get(4F), 0.5F, "four times longer is half as thick");
+        near(SplineThickness.INVERSE.get(4F), 0.25F, "or a quarter");
+        expect(SplineThickness.VOLUME.get(0F) == 1F && SplineThickness.of("?") == SplineThickness.SAME, "what has no length, and what is not known");
+    }
+
+    /** What is hidden by having no size is still somewhere, for what looks at it or copies its place. */
+    private static void checkHidden()
+    {
+        ConstraintPose own = ConstraintPose.of(new Matrix4f().translation(1F, 2F, 3F));
+        Matrix4f hidden = new Matrix4f().translation(4F, 2F, 3F).scale(0F);
+        ConstraintPose looking = look(LookAtWay.UP, ConstraintAxis.Z, ConstraintAxis.Y, 180F).solve(own, hidden, null);
+        CopyGoal copy = new CopyGoal(CopyKind.LOCATION, CopyMix.REPLACE, false, false, new CopyAxes(true, true, true), new CopyAxes(false, false, false), new Vector3f(), false, 0F);
+
+        expect(looking != null, "it is looked at");
+        near(looking.turn().transform(new Vector3f(0F, 0F, 1F)), new Vector3f(1F, 0F, 0F), "where it is");
+        near(copy.solve(own, hidden, null).place(), new Vector3f(4F, 2F, 3F), "and its place is copied");
+        expect(new CopyGoal(CopyKind.ROTATION, CopyMix.REPLACE, false, false, new CopyAxes(true, true, true), new CopyAxes(false, false, false), new Vector3f(), false, 0F).solve(own, hidden, null) == null, "it has no turn to copy");
+
+        FollowPathModifier whole = new FollowPathModifier();
+
+        expect(whole.isOnForm(), "a constraint is on its form");
+        whole.targetFilter.scope.set(ModifierScope.LIMB.id);
+        whole.targetFilter.targets.set(Set.of(LimbTarget.boneId("head")));
+        expect(!whole.isOnForm(), "or only on a bone of it");
+        whole.targetFilter.targets.set(Set.of(LimbTarget.boneId("head"), LimbTarget.SELF_SEGMENT));
+        expect(whole.isOnForm(), "or on both");
+    }
+
+    /** A constraint goes on with its target when the body parts of its form change places. */
+    private static void checkKeptTargets()
+    {
+        Form root = new LabelForm();
+        Form cart = new LabelForm();
+        List<BodyPart> parts = new ArrayList<>();
+        PathForm path = new PathForm();
+
+        for (Form form : List.of(new LabelForm(), cart, path, new LabelForm()))
+        {
+            BodyPart part = new BodyPart("");
+
+            part.setForm(form);
+            root.parts.addBodyPart(part);
+            parts.add(part);
+        }
+
+        FollowPathModifier own = new FollowPathModifier();
+        LookAtModifier bone = new LookAtModifier();
+        LookAtModifier other = new LookAtModifier();
+        FollowPathModifier top = new FollowPathModifier();
+
+        own.targetMember.set("../2");
+        bone.targetMember.set("../0/head");
+        other.targetReplay.set("someone");
+        other.targetMember.set("0");
+        top.targetMember.set("2");
+        cart.modifiers.addModifier(own);
+        cart.modifiers.addModifier(bone);
+        cart.modifiers.addModifier(other);
+        root.modifiers.addModifier(top);
+
+        KeptTargets.keep(root, () -> root.parts.moveBodyPart(parts.get(2), 0));
+        expect(own.targetMember.get().equals("../0") && top.targetMember.get().equals("0") && bone.targetMember.get().equals("../1/head"), "moved: " + own.targetMember.get() + " " + top.targetMember.get() + " " + bone.targetMember.get());
+        KeptTargets.keep(root, () -> root.parts.removeBodyPart(parts.get(0)));
+        expect(own.targetMember.get().equals("../0") && bone.targetMember.get().isEmpty(), "the target of one of them is gone");
+        KeptTargets.keep(root, () -> root.parts.moveBodyPart(parts.get(2), 2));
+        expect(PathForm.find(root, top.targetMember.get()) == path && ConstraintMember.toRoot(FormUtils.getPath(cart), own.targetMember.get()).equals(top.targetMember.get()), "and it is still the same path");
+        expect(other.targetMember.get().equals("0"), "the ones of another replay are not of this form");
+    }
+
+    /** What a copied replay had in another one that was copied too is in the copy of that one. */
+    private static void checkCopiesTogether()
+    {
+        MapType follower = new MapType();
+        MapType path = new MapType();
+        MapType constraint = new MapType();
+        ListType keys = new ListType();
+
+        path.putString("uid", "path");
+        keys.addString("path");
+        keys.addString("other");
+        constraint.putString("target_replay", "path");
+        constraint.put("keys", keys);
+        follower.putString("uid", "");
+        follower.put("constraint", constraint);
+
+        for (boolean there : new boolean[] {true, false})
+        {
+            List<MapType> copies = ReplayCopies.relink(List.of(follower, path), there ? Set.of("path") : Set.of(), new HashMap<>());
+            String uid = copies.get(1).getString("uid");
+
+            expect(there != uid.equals("path") && !uid.isEmpty(), "a copy has an id of its own, and what was cut keeps the one it had: " + there);
+            expect(copies.get(0).getMap("constraint").getString("target_replay").equals(uid) && copies.get(0).getMap("constraint").getList("keys").getString(0).equals(uid), "it follows the copy");
+            expect(copies.get(0).getMap("constraint").getList("keys").getString(1).equals("other") && copies.get(0).getString("uid").isEmpty(), "what was not copied stays");
+        }
+
+        expect(constraint.getString("target_replay").equals("path"), "the ones that are copied do not change");
+    }
+
     /**
      * A scene that is seen in a mirror (a form with a negative size) ends as the same scene does, seen in the mirror. The turn of something that is mirrored
      * is none that a quaternion can have, so it has to be told apart from it.
@@ -1750,13 +1956,13 @@ public final class ConstraintCheck
         {
             for (ConstraintAxis side : List.of(ConstraintAxis.Z, ConstraintAxis.X, ConstraintAxis.NEGATIVE_X))
             {
-                goals.put(way + " " + side, new LookAtGoal(way, false, side, ConstraintAxis.Y, ConstraintAxis.Y, 180F, new Vector3f(1F, 0.5F, 0F), new LookAtGoal.Slide(3F, -1F, 2F, -1F, 1F)));
+                goals.put(way + " " + side, new LookAtGoal(way, false, side, ConstraintAxis.Y, ConstraintAxis.Y, 180F, new Vector3f(1F, 0.5F, 0F), new LookAtGoal.Slide(3F, -1F, 2F, -1F, 1F), 0F));
             }
         }
 
         for (CopyKind kind : CopyKind.values())
         {
-            goals.put("copy " + kind, new CopyGoal(kind, CopyMix.REPLACE, true, true, new CopyAxes(true, true, false), new CopyAxes(true, false, false), new Vector3f(0.5F, 0F, 1F), false));
+            goals.put("copy " + kind, new CopyGoal(kind, CopyMix.REPLACE, true, true, new CopyAxes(true, true, false), new CopyAxes(true, false, false), new Vector3f(0.5F, 0F, 1F), false, 0F));
         }
 
         goals.put("follow", new FollowPathGoal(0.4F, false, true, ConstraintAxis.getTurn(ConstraintAxis.X, ConstraintAxis.Y), true, new Vector3f(1F, 0F, 0F)));
@@ -1978,6 +2184,12 @@ public final class ConstraintCheck
         checkCopiedBones();
         checkHandleKeyframes();
         checkMirrored();
+        checkClosestLimit();
+        checkAlong();
+        checkStretched();
+        checkCopiesTogether();
+        checkKeptTargets();
+        checkHidden();
         System.out.println("The constraints take the actors where they have to.");
     }
 }

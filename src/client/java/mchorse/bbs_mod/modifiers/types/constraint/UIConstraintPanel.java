@@ -6,6 +6,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
 
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
@@ -79,6 +80,16 @@ public abstract class UIConstraintPanel <T extends UIConstraintTarget> extends U
         });
         this.fillTarget();
         this.onTargetChosen();
+    }
+
+    /** The place along the bone of the target is there only when that is a bone. */
+    protected final void showAlong(UIElement row, UIMemberTarget target)
+    {
+        if (row.isVisible() != target.isBone())
+        {
+            row.setVisible(target.isBone());
+            this.relayoutInspector();
+        }
     }
 
     protected final float read(String param, ValueFloat stored)

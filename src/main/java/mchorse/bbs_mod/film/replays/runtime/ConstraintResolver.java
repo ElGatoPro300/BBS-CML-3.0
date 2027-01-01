@@ -62,7 +62,7 @@ public final class ConstraintResolver
 
         for (ConstraintRequest constraint : hold.constraints())
         {
-            Result target = getTarget(source, constraint, trace);
+            Result target = reach(source, constraint, getTarget(source, constraint, trace));
             ConstraintPose own = ConstraintPose.of(matrix);
             ConstraintPose goal = null;
 
@@ -125,6 +125,14 @@ public final class ConstraintResolver
         Quaternionf turn = view == null ? new Quaternionf() : view.getUnnormalizedRotation(new Quaternionf());
 
         return new ConstraintFrame(turn.transform(source.origin().negate(new Vector3d())), turn, new Vector3f(1F));
+    }
+
+    /** The place of a target that goes along its bone. */
+    private static Result reach(Source source, ConstraintRequest constraint, Result target)
+    {
+        return target.valid()
+            ? new Result(constraint.goal().reach(target.matrix(), () -> source.tail(constraint.actor(), constraint.member())), target.shadow(), target.status())
+            : target;
     }
 
     private static Result getTarget(Source source, ConstraintRequest constraint, Trace trace)

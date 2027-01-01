@@ -150,9 +150,7 @@ public final class SplineIkApplier
             return new Vector3f(next.position()).sub(frame.position());
         }
 
-        RigBone bone = model.getBone(id);
-
-        return frame.worldRotation().transform(BoneTail.get(model, bone).mul(frame.scale()).mul(bone.getBoneTransform().scale));
+        return BoneTail.getPosed(model, model.getBone(id), frame);
     }
 
     public static void apply(IModel model, Chain chain)
@@ -187,7 +185,8 @@ public final class SplineIkApplier
 
         for (int i = 0; i < count; i++)
         {
-            lengths[i] = posed.get(i).distance(posed.get(i + 1));
+            /* Only what each one is of all of them counts when they are stretched */
+            lengths[i] = chain.goal().stretch() && chain.goal().even() ? 1F : posed.get(i).distance(posed.get(i + 1));
         }
 
         CurveChainSolver.Joints joints = chain.goal().stretch() ? solver.stretchJoints(lengths) : solver.solveJoints(lengths);
@@ -218,7 +217,14 @@ public final class SplineIkApplier
             Vector3f from = back.transform(new Vector3f(posed.get(i + 1)).sub(posed.get(i)));
             Vector3f way = new Vector3f(joints.places().get(i + 1)).sub(joints.places().get(i));
             float along = joints.getMiddle(i);
-            Vector3f growth = getGrowth(from, way.length(), chain.goal().sized() ? Math.max(MIN_SCALE, chain.curve().getSize(along)) : 1F);
+            float thickness = chain.goal().sized() ? Math.max(MIN_SCALE, chain.curve().getSize(along)) : 1F;
+
+            if (chain.goal().stretch() && from.lengthSquared() > EPS * EPS)
+            {
+                thickness = Math.max(MIN_SCALE, thickness * chain.goal().thickness().get(way.length() / from.length()));
+            }
+
+            Vector3f growth = getGrowth(from, way.length(), thickness);
             /* From how the model has it, turned as little as possible */
             Quaternionf laid = new Quaternionf(plain).mul(RestFrames.getRotation(bone));
             Quaternionf world = new Quaternionf();

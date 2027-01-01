@@ -16,11 +16,18 @@ import org.joml.Vector3f;
  * @param axes        the ones it takes
  * @param inverted    the ones it takes the other way
  * @param offset      added to the target: blocks, degrees or times
+ * @param along    see {@link #getAlong}
  * @param even        whether a size is the same one on the three axes, with the same volume
  */
-public record CopyGoal(CopyKind kind, CopyMix mix, boolean targetLocal, boolean ownLocal, CopyAxes axes, CopyAxes inverted, Vector3f offset, boolean even) implements ConstraintGoal
+public record CopyGoal(CopyKind kind, CopyMix mix, boolean targetLocal, boolean ownLocal, CopyAxes axes, CopyAxes inverted, Vector3f offset, boolean even, float along) implements ConstraintGoal
 {
     private static final float EPSILON = 1E-6F;
+
+    @Override
+    public float getAlong()
+    {
+        return this.along;
+    }
 
     @Override
     public boolean readsSpace()

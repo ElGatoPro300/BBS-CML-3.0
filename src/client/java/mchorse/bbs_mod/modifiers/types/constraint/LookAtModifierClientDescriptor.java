@@ -50,7 +50,7 @@ public class LookAtModifierClientDescriptor implements IModifierClientDescriptor
     {
         return switch (paramId)
         {
-            case ConstraintModifier.TARGET_REPLAY, ConstraintModifier.TARGET_MEMBER -> ConstraintLabels.common(paramId);
+            case ConstraintModifier.TARGET_REPLAY, ConstraintModifier.TARGET_MEMBER, ConstraintModifier.ALONG -> ConstraintLabels.common(paramId);
             case "limit", "offset_x", "offset_y", "offset_z", "travel", "min_x", "max_x", "min_y", "max_y" -> ConstraintLabels.look(paramId);
             case "envelope" -> ConstraintLabels.common("influence");
             default -> IModifierClientDescriptor.super.getAnimatableParamLabel(paramId);

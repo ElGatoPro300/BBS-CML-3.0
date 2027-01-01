@@ -51,7 +51,7 @@ public class SplineIkModifierClientDescriptor implements IModifierClientDescript
         return switch (paramId)
         {
             case ConstraintModifier.TARGET_REPLAY, ConstraintModifier.TARGET_MEMBER -> ConstraintLabels.path(paramId);
-            case "keep_place", "stretch", "point_size", "twist" -> ConstraintLabels.spline(paramId);
+            case "keep_place", "stretch", "even", "point_size", "twist" -> ConstraintLabels.spline(paramId);
             case "envelope" -> ConstraintLabels.common("influence");
             default -> IModifierClientDescriptor.super.getAnimatableParamLabel(paramId);
         };

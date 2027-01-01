@@ -14,10 +14,10 @@ public class LookAtModifierType extends ConstraintModifierType
     private static final String PREFIX = "bbs.ui.forms.editors.constraints.look_at.";
     private static final List<String> SLIDE = List.of("travel", "min_x", "max_x", "min_y", "max_y");
     private static final List<String> DOPE_PARAMS = List.of(
-        ConstraintModifier.TARGET_REPLAY, ConstraintModifier.TARGET_MEMBER, "limit", "offset_x", "offset_y", "offset_z", "travel", "min_x", "max_x", "min_y", "max_y", "envelope"
+        ConstraintModifier.TARGET_REPLAY, ConstraintModifier.TARGET_MEMBER, ConstraintModifier.ALONG, "limit", "offset_x", "offset_y", "offset_z", "travel", "min_x", "max_x", "min_y", "max_y", "envelope"
     );
     private static final List<DopeParamGroup> GROUPS = List.of(
-        new DopeParamGroup("target", List.of(ConstraintModifier.TARGET_REPLAY, ConstraintModifier.TARGET_MEMBER)),
+        new DopeParamGroup("target", List.of(ConstraintModifier.TARGET_REPLAY, ConstraintModifier.TARGET_MEMBER, ConstraintModifier.ALONG)),
         new DopeParamGroup("offset", List.of("offset_x", "offset_y", "offset_z")),
         new DopeParamGroup("slide", SLIDE)
     );
@@ -26,6 +26,7 @@ public class LookAtModifierType extends ConstraintModifierType
         variable("offset_x", 0D, "offset"),
         variable("offset_y", 0D, "offset"),
         variable("offset_z", 0D, "offset"),
+        along(),
         variable("travel", 3D, "travel"),
         variable("min_x", -1D, "sides"),
         variable("max_x", 1D, "sides"),

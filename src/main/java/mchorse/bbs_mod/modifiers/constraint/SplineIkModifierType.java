@@ -14,7 +14,7 @@ public class SplineIkModifierType extends ConstraintModifierType
 {
     private static final String PREFIX = "bbs.ui.forms.editors.constraints.spline_ik.";
     private static final List<String> DOPE_PARAMS = List.of(
-        ConstraintModifier.TARGET_REPLAY, ConstraintModifier.TARGET_MEMBER, "keep_place", "stretch", "point_size", "twist", "envelope"
+        ConstraintModifier.TARGET_REPLAY, ConstraintModifier.TARGET_MEMBER, "keep_place", "stretch", "even", "point_size", "twist", "envelope"
     );
     private static final List<DopeParamGroup> GROUPS = List.of(
         new DopeParamGroup("target", List.of(ConstraintModifier.TARGET_REPLAY, ConstraintModifier.TARGET_MEMBER))
@@ -22,6 +22,7 @@ public class SplineIkModifierType extends ConstraintModifierType
     private static final List<ExposedVariable> VARIABLES = List.of(
         variable("keep_place", ValueType.BOOL),
         variable("stretch", ValueType.BOOL),
+        variable("even", ValueType.BOOL),
         variable("point_size", ValueType.BOOL),
         variable("twist", ValueType.FLOAT),
         ExposedVariable.instance("enabled", ValueType.BOOL, 1D, "bbs.ui.forms.editors.modifiers.var.outline.enabled", "bbs.ui.forms.editors.constraints.tip.enabled"),

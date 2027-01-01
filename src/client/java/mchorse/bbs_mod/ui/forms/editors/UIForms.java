@@ -5,6 +5,7 @@ import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.BodyPartManager;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.modifiers.constraint.KeptTargets;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIList;
 import mchorse.bbs_mod.utils.StringUtils;
@@ -129,7 +130,7 @@ public class UIForms extends UIList<UIForms.FormEntry>
 
         BodyPart moved = fromEntry.part;
 
-        manager.moveBodyPart(moved, indexTo);
+        KeptTargets.keep(this.rootForm, () -> manager.moveBodyPart(moved, indexTo));
 
         if (this.rootForm != null)
         {
@@ -196,12 +197,15 @@ public class UIForms extends UIList<UIForms.FormEntry>
             }
         }
 
-        for (BodyPart part : moving)
-        {
-            manager.moveBodyPart(part, targetIndex);
+        int first = targetIndex;
 
-            targetIndex += 1;
-        }
+        KeptTargets.keep(this.rootForm, () ->
+        {
+            for (int i = 0; i < moving.size(); i++)
+            {
+                manager.moveBodyPart(moving.get(i), first + i);
+            }
+        });
 
         if (this.rootForm != null)
         {

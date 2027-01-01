@@ -102,7 +102,7 @@ public final class ReplayPathActions
 
         for (Modifier modifier : all)
         {
-            if (modifier instanceof FollowPathModifier path && (!path.targetReplay.get().isEmpty() || getChannel(replay, path, ConstraintModifier.TARGET_REPLAY) != null))
+            if (modifier instanceof FollowPathModifier path && path.isOnForm() && (!path.targetReplay.get().isEmpty() || getChannel(replay, path, ConstraintModifier.TARGET_REPLAY) != null))
             {
                 found.add(path);
             }

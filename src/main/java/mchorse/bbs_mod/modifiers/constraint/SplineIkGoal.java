@@ -13,8 +13,10 @@ import org.joml.Matrix4f;
  * @param stretch whether the bones change their length to end where the path does
  * @param sized   whether they are as thick as the size of the points
  * @param twist   how much the chain is turned around itself, in degrees
+ * @param even    whether all of the bones that are stretched cover as much of the path, and not each one as its length
+ * @param thickness how thick the stretched ones are
  */
-public record SplineIkGoal(int chain, boolean keep, boolean stretch, boolean sized, float twist) implements ConstraintGoal
+public record SplineIkGoal(int chain, boolean keep, boolean stretch, boolean sized, float twist, boolean even, SplineThickness thickness) implements ConstraintGoal
 {
     @Override
     public ConstraintPose solve(ConstraintPose own, Matrix4f target, PathForm path)

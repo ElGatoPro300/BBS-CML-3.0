@@ -5,6 +5,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.settings.values.core.ValueString;
@@ -16,6 +17,8 @@ public abstract class ConstraintModifier extends Modifier implements IConstraint
 {
     public static final String TARGET_REPLAY = "target_replay";
     public static final String TARGET_MEMBER = "target_member";
+    /** How far along the bone of the target, for the ones that go by its place. */
+    public static final String ALONG = "along";
 
     /** The uid of the replay of the target, empty for one in the same form. */
     public final ValueString targetReplay = new ValueString(TARGET_REPLAY, "");
@@ -39,6 +42,17 @@ public abstract class ConstraintModifier extends Modifier implements IConstraint
             this.places(),
             this.goal(env)
         );
+    }
+
+    /** Whether it is on the form whose stack it is in, and not only on some of its limbs. */
+    public boolean isOnForm()
+    {
+        return switch (this.targetFilter.getScope())
+        {
+            case FORM -> true;
+            case LIMB -> this.targetFilter.targets.get().stream().map(LimbTarget::parse).anyMatch((limb) -> limb != null && limb.getChain().isEmpty() && limb.isSelf());
+            default -> false;
+        };
     }
 
     /** Whether its target has to be a path. */

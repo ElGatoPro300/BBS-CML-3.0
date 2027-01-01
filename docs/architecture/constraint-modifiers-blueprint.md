@@ -584,7 +584,7 @@ Bezier curves, for who wants more control than a curve that goes by itself throu
 - Moving the basic IK to a modifier.
 - Bendy Bones, and bending a mesh along a curve (the Curve modifier of Blender).
 - Hooks: a point of a path held by a bone or an actor. With CN2c and CN5 a Copy Location on a point may be enough: seen after CN5.
-- Of Blender: the power of Copy Scale, even divisions and the ways to thicken of Spline IK, a space taken from another object, a target between the head and the tail of a bone, and dragging a piece of the curve to bend it.
+- Of Blender: the power of Copy Scale, a space taken from another object, and dragging a piece of the curve to bend it. Even divisions, the ways to thicken of Spline IK and a target along its bone were here too, and were added after the review (section 18).
 - The operation "Look at" of the panel to process replays: it writes keyframes once and stays.
 
 ## 15. Risks
@@ -625,17 +625,16 @@ The maths, the stages, the panels, the migration, the Mine-imator import and the
 
 Read from its manual, option by option. What there has no match here; most of it was left out on purpose in section 14:
 
-| Constraint | Missing here | Worth it |
+| Constraint | In Blender | Here |
 |---|---|---|
-| Limit Rotation | It goes to the limit that is **closest around the circle**: with 0 to 90, 340 ends at 0. Here it is clamped as a number, as in 3.0, so 340 ends at 90. It is only seen past 180 degrees | As a choice: films of 3.0 need the one there is |
-| Follow Path, Look At, Copy | A point **along the bone** of the target, from its head to its tail | Yes, `BoneTail` knows the tail already |
-| Spline IK | **Even divisions**: every bone covers the same distance | Yes, it is small |
-| Spline IK | The thickness **from the stretch** (inverse, or keeping the volume) | Yes, with stretch a tail looks like rubber |
-| Copy Scale | **Power** of the target | Small |
-| Look At (Track To) | The up of the **target** in place of the one of the world | Small, for ships and cameras that roll |
+| Limit Rotation | The limit that is closest around the circle | ✅ added, as a choice (section 18) |
+| Look At, Copy Location | A point along the bone of the target | ✅ added |
+| Spline IK | Even divisions, and the thickness from the stretch | ✅ added |
+| Duplicating | The copy follows the copy of its target | ✅ added |
+| Copy Scale | The power of the target | No |
+| Look At (Track To) | The up of the target in place of the one of the world | No |
 | All | Custom and pose spaces | No: world and local do nearly all of it |
 | Copy Rotation, Limit Rotation | The order of the angles | No: one order for the whole mod |
-| Duplicating | The copy of a constraint points to the copy of its target when both are duplicated together | Yes, ropes need it too |
 
 What is here and not there: distance in blocks, the limit of the angle and the slide of Look At, "Keep it where it is", "Create curve", and limits over an IK chain.
 
@@ -644,3 +643,25 @@ Known and left as they are:
 - The distance in blocks is measured in the ones of the path: one that is twice as big makes them twice as long.
 - The transform of a group goes on top of the constraints of its replays, as it does with the anchor.
 - A replay that is turned off is not in the film for its followers, as for what is anchored to it.
+
+## 18. What was added after the review (2027-01-01)
+
+Asked by the user, from the list of section 17.1:
+
+- **To the closest limit** (`LimitRotationModifier.closest`, off by default): what is past the limits goes to the one that is closest around the circle. Off it is limited as a number, which the films of 3.0 need. It is not
+  written by "Save as compatible", as 3.0 has nothing like it.
+- **Along the bone** (`along`, 0 to 1, with a track) in Look At and Copy Location, seen only when the target is a bone of a model. `BoneTail` says where a bone ends, and `ConstraintGoal#reach` moves the target there, in the
+  three stages. Look At from rest goes by the same point at rest. The bones of a mob have no end that is known.
+- **Spread evenly** and **Thickness when stretched** in Spline IK (same, keep the volume, inverse). Both only do something in a chain that is stretched.
+- **Replays that are duplicated or pasted together** (`ReplayCopies`): what one has in another one is, in the copies, in the copy of that one. It works on the data, so it is the same for constraints, ropes, Array and anything
+  that knows a replay by its id. Anchors, the reaches of the IK and the mounts know it by its place, and are linked too (`ReplayReferences`). A replay that is cut and pasted keeps its id, so the ones that stayed go on with it.
+
+And a second review, of what the first one did not look at:
+
+- **Body parts that change places:** a target in the same form is known by the place of its body part, so moving or removing one left the constraints with another target. `KeptTargets` keeps them, in the form and in its
+  animation states; a target that is removed leaves its constraint without one. The targets in **other** replays go by that place too, as the anchors do, and are not followed.
+- **A target with no size** (a guide that is hidden with a scale of 0) was not looked at, as it has no turn. Now it is, without the turn of its offset.
+- **"Keyframes from its path"** was offered for a replay whose path is only followed by some of its limbs, and took that constraint away.
+- **A new film from the current moment** lost the ids of the replays, so nothing found its target, and the modifiers and constraints of the timeline.
+
+Seen and left: the copies of a Trail are drawn without the transform of the group of their actor. It is older than this series, and the constraints of a copy are measured from where it is drawn.

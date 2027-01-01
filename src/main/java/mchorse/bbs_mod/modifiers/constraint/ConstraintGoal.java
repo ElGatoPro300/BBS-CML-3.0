@@ -5,6 +5,8 @@ import mchorse.bbs_mod.forms.forms.PathForm;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import java.util.function.Supplier;
+
 /** The maths of a constraint, the same for a whole replay, a body part and a bone. */
 @FunctionalInterface
 public interface ConstraintGoal
@@ -39,6 +41,24 @@ public interface ConstraintGoal
     default Vector3f getKept(ConstraintPose own, ConstraintSpace space)
     {
         return null;
+    }
+
+    /** How far along the bone of its target it goes, from 0 where the bone starts to 1 where it ends. */
+    default float getAlong()
+    {
+        return 0F;
+    }
+
+    /**
+     * Takes the place of a target along its bone.
+     *
+     * @param tail from where the bone starts to where it ends, in the axes of the target, asked for only when it is needed; {@code null} when it is no bone
+     */
+    default Matrix4f reach(Matrix4f target, Supplier<Vector3f> tail)
+    {
+        Vector3f end = this.getAlong() == 0F ? null : tail.get();
+
+        return end == null ? target : new Matrix4f(target).translate(new Vector3f(end).mul(this.getAlong()));
     }
 
     /** How many bones it moves, from the one it is on up; 0 for all of them, up to the first one of the model. */

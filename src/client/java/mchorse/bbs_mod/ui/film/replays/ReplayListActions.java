@@ -12,6 +12,7 @@ import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.ReplayCopies;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.AnchorForm;
 import mchorse.bbs_mod.forms.forms.BodyPart;
@@ -152,10 +153,12 @@ public class ReplayListActions
     {
         MapType replays = new MapType();
         ListType replayList = new ListType();
+        List<Replay> selected = this.host.getSelectedReplays();
 
         replays.put("replays", replayList);
+        replays.put(ReplayCopies.PLACES, ReplayCopies.writePlaces(selected, this.host.getFilm().replays.getList()));
 
-        for (Replay replay : this.host.getSelectedReplays())
+        for (Replay replay : selected)
         {
             replayList.add(replay.toData());
         }
@@ -166,20 +169,11 @@ public class ReplayListActions
     public void pasteReplay(MapType data)
     {
         Film film = this.host.getFilm();
-        ListType replays = data.getList("replays");
-        Replay last = null;
+        List<BaseType> replays = new ArrayList<>();
 
-        for (BaseType replayType : replays)
-        {
-            Replay replay = film.replays.addReplay();
+        data.getList("replays").forEach(replays::add);
 
-            BaseValue.edit(replay, (r) -> r.fromData(replayType));
-            replay.category.set("");
-            replay.stableId.set("");
-            replay.uid.set("");
-
-            last = replay;
-        }
+        Replay last = this.addCopies(new ReplayCopies(replays, ReplayCopies.readPlaces(data), film.replays.getList()), true);
 
         if (last != null)
         {
@@ -190,6 +184,30 @@ public class ReplayListActions
             this.host.updateFilmEditor();
             this.host.syncStructureSnapshot();
         }
+    }
+
+    /** @return the last one, or {@code null} when there are none */
+    private Replay addCopies(ReplayCopies copies, boolean uncategorized)
+    {
+        Replay last = null;
+
+        for (int i = 0; i < copies.size(); i++)
+        {
+            int index = i;
+
+            last = this.host.getFilm().replays.addReplay();
+            BaseValue.edit(last, (replay) ->
+            {
+                copies.read(index, replay);
+
+                if (uncategorized)
+                {
+                    replay.category.set("");
+                }
+            });
+        }
+
+        return last;
     }
 
     public void pasteToReplays(MapType data)
@@ -554,19 +572,17 @@ public class ReplayListActions
             return;
         }
 
-        Replay last = null;
+        Film film = this.host.getFilm();
+        List<BaseType> replays = new ArrayList<>();
+        List<Integer> places = new ArrayList<>();
 
         for (Replay replay : this.host.getSelectedReplays())
         {
-            Film film = this.host.getFilm();
-            Replay newReplay = film.replays.addReplay();
-
-            newReplay.copy(replay);
-            newReplay.stableId.set("");
-            newReplay.uid.set("");
-
-            last = newReplay;
+            replays.add(replay.toData());
+            places.add(film.replays.getList().indexOf(replay));
         }
+
+        Replay last = this.addCopies(new ReplayCopies(replays, places, film.replays.getList()), false);
 
         if (last != null)
         {

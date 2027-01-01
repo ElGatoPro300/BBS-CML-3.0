@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.types.constraint;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintMember;
 import mchorse.bbs_mod.modifiers.ui.limb.UIMemberSelector;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -28,12 +29,19 @@ public class UIMemberTarget extends UIConstraintTarget
         return this.member;
     }
 
-    /** Whether the target is a bone of the same form, and not one of its body parts. */
-    public boolean isOwnBone()
+    /** Whether the target is a bone of a model, which starts somewhere and ends somewhere else. */
+    public boolean isBone()
     {
         TargetChoice target = this.getTarget();
+        Form form = target.form() == null || target.member().isEmpty() ? null : ConstraintMember.findForm(target.form(), target.member());
 
-        return target.own() && target.form() != null && !FormUtils.getPath(ConstraintMember.findForm(target.form(), target.member())).equals(target.member());
+        return form instanceof ModelForm && !FormUtils.getPath(form).equals(target.member());
+    }
+
+    /** Whether the target is a bone of the same form. */
+    public boolean isOwnBone()
+    {
+        return this.getTarget().own() && this.isBone();
     }
 
     @Override

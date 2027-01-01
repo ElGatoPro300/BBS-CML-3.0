@@ -12,7 +12,6 @@ import mchorse.bbs_mod.modifiers.constraint.ConstraintMember;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintModifier;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintRequest;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintTarget;
-import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 
 import io.netty.util.collection.IntObjectMap;
@@ -56,7 +55,7 @@ final class ConstraintProblem
     /** One of the root that is on all of it has nothing in the same form that it does not carry. */
     private static boolean isOnWholeForm(Form root, ConstraintModifier constraint)
     {
-        return root != null && constraint.targetFilter.getScope() == ModifierScope.FORM && !ConstraintMember.isBodyPart(TargetChoice.findOwner(root, constraint.instanceId.get()));
+        return root != null && constraint.isOnForm() && !ConstraintMember.isBodyPart(TargetChoice.findOwner(root, constraint.instanceId.get()));
     }
 
     /**

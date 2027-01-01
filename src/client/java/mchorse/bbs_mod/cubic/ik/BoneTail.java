@@ -3,15 +3,17 @@ package mchorse.bbs_mod.cubic.ik;
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.RigBone;
+import mchorse.bbs_mod.cubic.constraints.BoneConstraintApplier;
 import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.data.model.ModelMesh;
+import mchorse.bbs_mod.cubic.render.CubicRenderer.PivotFrame;
 
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /** Where a bone ends. Only where each one starts is in a model, so the last one of a chain has to be measured. */
-final class BoneTail
+public final class BoneTail
 {
     private static final float PIXELS = 16F;
     /** What is closer to the pivot than this is in the middle of the bone, and does not tell where it goes. */
@@ -23,7 +25,7 @@ final class BoneTail
     {}
 
     /** @return from where the bone starts to where it ends, in its own axes and in blocks, without the scale of the pose */
-    static Vector3f get(IModel model, RigBone bone)
+    public static Vector3f get(IModel model, RigBone bone)
     {
         Vector3f child = getChild(model, bone);
 
@@ -43,6 +45,22 @@ final class BoneTail
         float length = bone.getParentBone() == null ? 0F : ((BOBJBone) bone).relBoneMat.getTranslation(new Vector3f()).length();
 
         return new Vector3f(0F, length < CENTERED ? DEFAULT : length, 0F);
+    }
+
+    /** The same in the axes of what is attached to the bone, which is turned around with it in the models that look back. */
+    public static Vector3f getAttached(IModel model, RigBone bone)
+    {
+        return BoneConstraintApplier.getFacing(model).conjugate().transform(get(model, bone));
+    }
+
+    /**
+     * The same as it is posed: with the scale of the bone and of the ones above, in the axes the model is posed in.
+     *
+     * @param frame where the bone is
+     */
+    public static Vector3f getPosed(IModel model, RigBone bone, PivotFrame frame)
+    {
+        return frame.worldRotation().transform(get(model, bone).mul(frame.scale()).mul(bone.getBoneTransform().scale));
     }
 
     /** With only one bone after it, it ends where that one starts. */

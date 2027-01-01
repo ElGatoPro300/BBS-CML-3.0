@@ -99,7 +99,7 @@ public final class FilmConstraintTargets
                 PathForm path = source.path(target, constraint.member());
 
                 yield path == null && node.needsPath() ? ConstraintTarget.failure(Status.NO_PATH) : ConstraintTarget.found(
-                    new Matrix4f(inverse).mul(place.matrix()), path, node.read(() -> ConstraintResolver.read(source, target, constraint.member()))
+                    new Matrix4f(inverse).mul(constraint.goal().reach(place.matrix(), () -> source.tail(target, constraint.member()))), path, node.read(() -> ConstraintResolver.read(source, target, constraint.member()))
                 );
             }
             case MISSING_ACTOR -> ConstraintTarget.failure(Status.MISSING);

@@ -51,6 +51,12 @@ public final class AnchorResolver
             return ConstraintReading.plain();
         }
 
+        /** From where a bone of a replay starts to where it ends, in the axes of what is attached to it, or null when it is not one. */
+        default Vector3f tail(int replay, String attachment)
+        {
+            return null;
+        }
+
         /** What the groups of a replay put on it after its own anchor, or null for nothing. */
         default Matrix4f groupTransform(int replay)
         {

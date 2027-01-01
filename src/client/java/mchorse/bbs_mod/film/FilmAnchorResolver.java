@@ -15,6 +15,7 @@ import mchorse.bbs_mod.modifiers.constraint.ConstraintReading;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
+import org.joml.Vector3f;
 
 import io.netty.util.collection.IntObjectMap;
 
@@ -126,6 +127,14 @@ public final class FilmAnchorResolver implements AnchorResolver.Source
     private MatrixCache getMatrices(int replay)
     {
         return this.attachments.computeIfAbsent(replay, key -> FilmEntities.matrices(this.entities, replay, this.transition));
+    }
+
+    @Override
+    public Vector3f tail(int replay, String path)
+    {
+        IEntity entity = this.entities.get(replay);
+
+        return entity == null ? null : ConstraintReadings.getTail(entity.getForm(), path);
     }
 
     @Override

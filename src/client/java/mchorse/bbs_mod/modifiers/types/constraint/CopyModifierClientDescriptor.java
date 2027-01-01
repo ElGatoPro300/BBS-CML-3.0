@@ -61,7 +61,7 @@ public class CopyModifierClientDescriptor implements IModifierClientDescriptor
     {
         return switch (paramId)
         {
-            case ConstraintModifier.TARGET_REPLAY, ConstraintModifier.TARGET_MEMBER -> ConstraintLabels.common(paramId);
+            case ConstraintModifier.TARGET_REPLAY, ConstraintModifier.TARGET_MEMBER, ConstraintModifier.ALONG -> ConstraintLabels.common(paramId);
             case "offset_x", "offset_y", "offset_z" -> ConstraintLabels.copy(paramId);
             case "envelope" -> ConstraintLabels.common("influence");
             default -> IModifierClientDescriptor.super.getAnimatableParamLabel(paramId);

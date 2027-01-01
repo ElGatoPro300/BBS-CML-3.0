@@ -73,11 +73,18 @@ public abstract class CopyModifier extends ConstraintModifier
             new CopyAxes(this.x.get(), this.y.get(), this.z.get()),
             new CopyAxes(this.invertX.get(), this.invertY.get(), this.invertZ.get()),
             new Vector3f(this.keyed(env, this.offsetX), this.keyed(env, this.offsetY), this.keyed(env, this.offsetZ)),
-            this.isEven()
+            this.isEven(),
+            this.getAlong(env)
         );
     }
 
-    private float keyed(ModifierEnv env, ValueFloat value)
+    /** How far along the bone of the target the place is that it copies. */
+    protected float getAlong(ModifierEnv env)
+    {
+        return 0F;
+    }
+
+    protected final float keyed(ModifierEnv env, ValueFloat value)
     {
         return this.keyedFloat(env, value.getId(), value.get());
     }

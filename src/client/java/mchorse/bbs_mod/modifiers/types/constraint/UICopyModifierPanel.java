@@ -1,7 +1,9 @@
 package mchorse.bbs_mod.modifiers.types.constraint;
 
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintModifier;
 import mchorse.bbs_mod.modifiers.constraint.CopyKind;
+import mchorse.bbs_mod.modifiers.constraint.CopyLocationModifier;
 import mchorse.bbs_mod.modifiers.constraint.CopyModifier;
 import mchorse.bbs_mod.modifiers.constraint.CopyScaleModifier;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -42,6 +44,8 @@ public class UICopyModifierPanel extends UIConstraintPanel<UIMemberTarget>
     private final UITrackpad offsetY;
     private final UITrackpad offsetZ;
     private final UIButton keep;
+    private final UITrackpad along;
+    private final UIElement alongRow;
 
     private CopyModifier copy;
 
@@ -78,6 +82,11 @@ public class UICopyModifierPanel extends UIConstraintPanel<UIMemberTarget>
         this.offsetZ = this.number("offset_z", (copy) -> copy.offsetZ);
         ModifierAxisFields.tint(this.offsetX, this.offsetY, this.offsetZ);
 
+        this.along = this.keyedFloat(CopyLocationModifier.class, ConstraintModifier.ALONG, (copy, v) -> copy.along.set(v));
+        this.along.limit(0D, 1D);
+        this.along.tooltip(ConstraintLabels.common("tip.along"));
+        this.alongRow = UI.labelRow(ConstraintLabels.common("along"), this.along);
+        this.alongRow.setVisible(kind == CopyKind.LOCATION);
         this.keep = new UIButton(ConstraintLabels.copy("keep"), (b) -> this.keepPlace());
         this.keep.tooltip(ConstraintLabels.copyTip("keep"));
 
@@ -101,6 +110,7 @@ public class UICopyModifierPanel extends UIConstraintPanel<UIMemberTarget>
         this.addTypeControl(UIModifierSections.section(
             "copy.target", ConstraintLabels.common("target"), true,
             this.target,
+            this.alongRow,
             UI.labelRow(ConstraintLabels.copy("target_space"), this.targetSpace)
         ));
         this.addTypeControl(UIModifierSections.section(
@@ -180,6 +190,21 @@ public class UICopyModifierPanel extends UIConstraintPanel<UIMemberTarget>
         this.fillTypeFields();
     }
 
+    /** Only a place is somewhere along a bone: its turn and its size are the same in all of it. */
+    private void showBone()
+    {
+        if (this.kind == CopyKind.LOCATION)
+        {
+            this.showAlong(this.alongRow, this.target);
+        }
+    }
+
+    @Override
+    protected void onTargetChosen()
+    {
+        this.showBone();
+    }
+
     @Override
     public void fill(Modifier modifier)
     {
@@ -197,6 +222,12 @@ public class UICopyModifierPanel extends UIConstraintPanel<UIMemberTarget>
             return;
         }
 
+        if (this.copy instanceof CopyLocationModifier location)
+        {
+            this.along.setValue(this.read(ConstraintModifier.ALONG, location.along));
+        }
+
+        this.showBone();
         this.targetSpace.setValue(this.copy.targetLocal.get() ? 1 : 0);
         this.ownSpace.setValue(this.copy.ownLocal.get() ? 1 : 0);
         this.mix.setValue(this.kind.mixes.indexOf(this.copy.getMix()));

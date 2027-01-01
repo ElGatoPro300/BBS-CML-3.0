@@ -42,6 +42,7 @@ import net.minecraft.util.math.RotationAxis;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
+import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -729,6 +730,14 @@ public final class PovAnchorPlayback
         private MatrixCache getMatrices(int replay, IEntity entity)
         {
             return this.attachments.computeIfAbsent(replay, key -> FormUtilsClient.collectMatrices(entity.getForm(), entity, this.transition));
+        }
+
+        @Override
+        public Vector3f tail(int replay, String path)
+        {
+            IEntity entity = replay == this.povIndex ? null : this.entities.get(replay);
+
+            return entity == null ? null : ConstraintReadings.getTail(entity.getForm(), path);
         }
 
         @Override

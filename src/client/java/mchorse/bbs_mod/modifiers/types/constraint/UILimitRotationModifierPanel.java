@@ -36,6 +36,7 @@ public class UILimitRotationModifierPanel extends UIModifierPanel
     private static final int[] COLORS = {Colors.RED, Colors.GREEN, Colors.BLUE};
 
     private final List<Axis> axes = new ArrayList<>();
+    private final UIToggle closest;
     private final UIButton presets;
     /** The bones of a mob are posed by the game, which has no angles to limit. */
     private final UIText problem = new UIText();
@@ -63,6 +64,14 @@ public class UILimitRotationModifierPanel extends UIModifierPanel
             this.axes.add(new Axis(limit, min, max, UI.row(min, max)));
         }
 
+        this.closest = new UIToggle(ConstraintLabels.limit("closest"), (b) ->
+        {
+            if (this.limits != null)
+            {
+                this.limits.closest.set(b.getValue());
+            }
+        });
+        this.closest.tooltip(ConstraintLabels.limitTip("closest"));
         this.presets = new UIButton(ConstraintLabels.limit("presets"), (b) -> this.openPresets());
         this.presets.tooltip(ConstraintLabels.limitTip("presets"));
         this.problem.text(ConstraintLabels.limit("only_models"));
@@ -94,7 +103,7 @@ public class UILimitRotationModifierPanel extends UIModifierPanel
             rows.add(axis.limit(), axis.angles());
         }
 
-        rows.add(this.presets, this.problem);
+        rows.add(this.closest, this.presets, this.problem);
         this.addTypeControl(UIModifierSections.section("limit_rotation.limits", UIKeys.FORMS_EDITORS_MODEL_CONSTRAINTS_LIMITS, true, rows));
     }
 
@@ -131,6 +140,7 @@ public class UILimitRotationModifierPanel extends UIModifierPanel
             axis.max().setValue(this.animatableSink == null ? max : this.animatableSink.readFloat("max_" + AXES.get(i), max));
         }
 
+        this.closest.setValue(this.limits.closest.get());
         this.findModel();
     }
 

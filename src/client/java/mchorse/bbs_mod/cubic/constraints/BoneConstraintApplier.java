@@ -3,6 +3,7 @@ package mchorse.bbs_mod.cubic.constraints;
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.RigBone;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.cubic.ik.BoneTail;
 import mchorse.bbs_mod.cubic.ik.RestFrames;
 import mchorse.bbs_mod.cubic.render.CubicRenderer.PivotFrame;
 import mchorse.bbs_mod.cubic.render.ModelPivotFrames;
@@ -205,6 +206,12 @@ public final class BoneConstraintApplier
 
         ConstraintPose own = getPose(bone, frame, space, facing);
         ConstraintPose other = getPose(target, seen, space, facing);
+
+        if (goal.along() > 0F)
+        {
+            other.place().add(space.transformDirection(BoneTail.getPosed(model, target, seen).mul(goal.along())));
+        }
+
         /* In the axes of what is attached to it, as the targets that are somewhere else */
         Vector3f sides = ConstraintPose.getSides(ConstraintPose.of(space).size());
         Matrix4f place = new Matrix4f().translation(other.place())
@@ -213,7 +220,7 @@ public final class BoneConstraintApplier
 
         if (goal.rest())
         {
-            Vector3f way = RestFrames.get(target).getTranslation(new Vector3f()).sub(RestFrames.get(bone).getTranslation(new Vector3f()));
+            Vector3f way = getRestPlace(model, target, goal.along()).sub(RestFrames.get(bone).getTranslation(new Vector3f()));
 
             if (way.lengthSquared() > SINGULAR)
             {
@@ -222,6 +229,16 @@ public final class BoneConstraintApplier
         }
 
         reach(bone, frame, own, goal.look(own, place, ahead), constraint.influence(), space, facing);
+    }
+
+    /** Where a place along a bone is when the model is at rest. */
+    private static Vector3f getRestPlace(IModel model, RigBone bone, float along)
+    {
+        Matrix4f rest = RestFrames.get(bone);
+
+        return along > 0F
+            ? rest.rotate(RestFrames.getRotation(bone), new Matrix4f()).transformPosition(BoneTail.get(model, bone).mul(along))
+            : rest.getTranslation(new Vector3f());
     }
 
     /**

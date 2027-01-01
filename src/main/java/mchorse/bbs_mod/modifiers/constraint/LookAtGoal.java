@@ -18,8 +18,9 @@ import org.joml.Vector3f;
  * @param limit   how far it can turn from how it is, in degrees
  * @param offset  of the point that it looks at, from the target, in its axes and in blocks
  * @param slide   how it slides, for {@link LookAtWay#SLIDE}
+ * @param along   see {@link #getAlong}
  */
-public record LookAtGoal(LookAtWay way, boolean rest, ConstraintAxis forward, ConstraintAxis up, ConstraintAxis axis, float limit, Vector3f offset, Slide slide) implements ConstraintGoal
+public record LookAtGoal(LookAtWay way, boolean rest, ConstraintAxis forward, ConstraintAxis up, ConstraintAxis axis, float limit, Vector3f offset, Slide slide, float along) implements ConstraintGoal
 {
     private static final float EPSILON = 1E-6F;
     /** How near to straight up it can look before what is up says nothing. */
@@ -35,6 +36,12 @@ public record LookAtGoal(LookAtWay way, boolean rest, ConstraintAxis forward, Co
     {}
 
     @Override
+    public float getAlong()
+    {
+        return this.along;
+    }
+
+    @Override
     public ConstraintPose solve(ConstraintPose own, Matrix4f target, PathForm path)
     {
         return this.look(own, target, this.forward.get());
@@ -44,7 +51,13 @@ public record LookAtGoal(LookAtWay way, boolean rest, ConstraintAxis forward, Co
     public ConstraintPose look(ConstraintPose own, Matrix4f target, Vector3f ahead)
     {
         ConstraintPose seen = ConstraintPose.of(target);
-        Vector3f way = seen.turn().transform(new Vector3f(this.offset).mul(ConstraintPose.getSides(seen.size()))).add(seen.place()).sub(own.place());
+        Vector3f way = new Vector3f(seen.place()).sub(own.place());
+
+        /* What has no size has no turn either, and it still is somewhere: a guide can be hidden so */
+        if (seen.turn().isFinite())
+        {
+            way.add(seen.turn().transform(new Vector3f(this.offset).mul(ConstraintPose.getSides(seen.size()))));
+        }
 
         if (way.lengthSquared() < EPSILON)
         {

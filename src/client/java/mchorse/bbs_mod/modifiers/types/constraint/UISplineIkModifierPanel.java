@@ -8,11 +8,13 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.constraint.SplineIkModifier;
+import mchorse.bbs_mod.modifiers.constraint.SplineThickness;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
@@ -29,6 +31,8 @@ public class UISplineIkModifierPanel extends UIConstraintPanel<UIPathTarget>
     private final UIText bonesText = new UIText();
     private final UIToggle keepPlace;
     private final UIToggle stretch;
+    private final UIToggle even;
+    private final UICirculate thickness;
     private final UIToggle pointSize;
     private final UITrackpad twist;
 
@@ -57,6 +61,22 @@ public class UISplineIkModifierPanel extends UIConstraintPanel<UIPathTarget>
         this.keepPlace.tooltip(ConstraintLabels.splineTip("keep_place"));
         this.stretch = this.keyedToggle(SplineIkModifier.class, ConstraintLabels.spline("stretch"), "stretch", (spline, v) -> spline.stretch.set(v));
         this.stretch.tooltip(ConstraintLabels.splineTip("stretch"));
+        this.even = this.keyedToggle(SplineIkModifier.class, ConstraintLabels.spline("even"), "even", (spline, v) -> spline.even.set(v));
+        this.even.tooltip(ConstraintLabels.splineTip("even"));
+        this.thickness = new UICirculate((b) ->
+        {
+            if (this.spline != null)
+            {
+                this.spline.thickness.set(SplineThickness.values()[b.getValue()].id);
+            }
+        });
+
+        for (SplineThickness thickness : SplineThickness.values())
+        {
+            this.thickness.addLabel(ConstraintLabels.spline("thickness." + thickness.id));
+        }
+
+        this.thickness.tooltip(ConstraintLabels.splineTip("thickness"));
         this.pointSize = this.keyedToggle(SplineIkModifier.class, ConstraintLabels.spline("point_size"), "point_size", (spline, v) -> spline.pointSize.set(v));
         this.pointSize.tooltip(ConstraintLabels.splineTip("point_size"));
         this.twist = this.keyedFloat(SplineIkModifier.class, "twist", (spline, v) -> spline.twist.set(v));
@@ -75,6 +95,8 @@ public class UISplineIkModifierPanel extends UIConstraintPanel<UIPathTarget>
             this.bonesText,
             this.keepPlace,
             this.stretch,
+            this.even,
+            UI.labelRow(ConstraintLabels.spline("thickness"), this.thickness),
             this.pointSize,
             UI.labelRow(ConstraintLabels.spline("twist"), this.twist)
         ));
@@ -100,6 +122,8 @@ public class UISplineIkModifierPanel extends UIConstraintPanel<UIPathTarget>
         this.length.setValue(this.spline.chainLength.get());
         this.keepPlace.setValue(this.read("keep_place", this.spline.keepPlace.get()));
         this.stretch.setValue(this.read("stretch", this.spline.stretch.get()));
+        this.even.setValue(this.read("even", this.spline.even.get()));
+        this.thickness.setValue(SplineThickness.of(this.spline.thickness.get()).ordinal());
         this.pointSize.setValue(this.read("point_size", this.spline.pointSize.get()));
         this.twist.setValue(this.read("twist", this.spline.twist));
         this.fillBones();

@@ -114,7 +114,7 @@ public final class OwnConstraintTargets
                 Matrix4f place = matrices.get(member).attachment();
 
                 own.put(node.key(), place == null ? ConstraintTarget.failure(node.needsPath() ? Status.NO_PATH : Status.NO_MEMBER) : ConstraintTarget.found(
-                    place, PathForm.find(root, member), node.read(() -> ConstraintReadings.read(root, matrices, member))
+                    node.constraint().goal().reach(place, () -> ConstraintReadings.getTail(root, member)), PathForm.find(root, member), node.read(() -> ConstraintReadings.read(root, matrices, member))
                 ));
             }
 

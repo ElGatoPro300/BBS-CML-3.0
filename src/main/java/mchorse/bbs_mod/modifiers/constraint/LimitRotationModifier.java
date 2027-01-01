@@ -31,6 +31,9 @@ public class LimitRotationModifier extends Modifier implements IConstraintModifi
     public final List<ValueFloat> mins = List.of(this.minX, this.minY, this.minZ);
     public final List<ValueFloat> maxs = List.of(this.maxX, this.maxY, this.maxZ);
 
+    /** Whether what is out of the limits goes to the one that is closest around the circle. The films of 3.0 need the other way, which is the one there was. */
+    public final ValueBoolean closest = new ValueBoolean("closest", false);
+
     private static ValueFloat angle(String id, float value)
     {
         return new ValueFloat(id, value, -180F, 180F);
@@ -44,6 +47,7 @@ public class LimitRotationModifier extends Modifier implements IConstraintModifi
         this.limits.forEach(this::add);
         this.mins.forEach(this::add);
         this.maxs.forEach(this::add);
+        this.add(this.closest);
     }
 
     @Override
@@ -59,7 +63,7 @@ public class LimitRotationModifier extends Modifier implements IConstraintModifi
 
         if (limited.hasAny())
         {
-            sink.contribute(this, "", "", this.strengthAt(env), false, new LimitRotationGoal(limited, this.getAngles(env, this.mins), this.getAngles(env, this.maxs)));
+            sink.contribute(this, "", "", this.strengthAt(env), false, new LimitRotationGoal(limited, this.getAngles(env, this.mins), this.getAngles(env, this.maxs), this.closest.get()));
         }
     }
 
