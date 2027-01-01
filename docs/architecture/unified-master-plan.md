@@ -1,6 +1,6 @@
 # One branch for every Minecraft version — unification plan
 
-> **Status:** in progress on the branch `master-for-smart` since 2027-01-01, with the approval of the project owner. **U1 is done**, with the five Yarn versions tested in the game. **U2 is done** for 1.21.1. **U3 is done** (1.20.1 and 1.20.4). **U4 is built and checked** (1.21.4); it still needs the test in the game. **U5 is in progress** with its [blueprint](unified-1.21.11-blueprint.md): U5.1 to U5.4 are done. The next step is U5.5, the client of 1.21.11.
+> **Status:** in progress on the branch `master-for-smart` since 2027-01-01, with the approval of the project owner. **U1 is done**, with the five Yarn versions tested in the game. **U2 is done** for 1.21.1. **U3 is done** (1.20.1 and 1.20.4). **U4 is built and checked** (1.21.4); it still needs the test in the game. **U5 is in progress** with its [blueprint](unified-1.21.11-blueprint.md): U5.1 to U5.5 are done, so 1.21.11 builds and passes its checks; it still needs the test in the game. The next step is U5.6, the comparison with its branch.
 >
 > **Goal:** one branch holds the code of all nine Minecraft versions, and one command builds the nine jars. The version branches stop being used.
 

@@ -1,6 +1,6 @@
 # U5: 1.21.11 in the unified branch — blueprint
 
-> **Status:** approved by the project owner. **U5.1 to U5.4 are done**, built and checked in the four versions, and the server side compiles for 1.21.11. Nothing of 1.21.11 has run in the game yet.
+> **Status:** approved by the project owner. **U5.1 to U5.5 are done**: the five versions build and pass their checks. Nothing of 1.21.11 built from this branch has run in the game yet. U5.6 is left.
 > Part of [unified-master-plan.md](unified-master-plan.md), phase U5. Measured on 2027-01-01 with `master-for-smart` at `729c426bf0` and the branch `1.21.11` at `788cc7f8c8`.
 
 ## 1. Goal
@@ -97,7 +97,7 @@ The interface of 1.21.11 is recorded first and drawn at the end, and its matrice
 - `EntityData` saves and loads whole entities, `EntityLinks` has what ties them to others, `Players` and `Operators` have the profiles and the permissions, and `EditingRule` the game rule, which in 1.21.11 is `bbs:bbs_editing`.
 - The client reads NBT with the methods of the game in many places. They move to `Tags` in U5.5, as its side compiles.
 - Entities, items and block entities are sent to a queue and drawn later. `PlatformEntityRenderer`, `PlatformItemRenderer` and `EntityDraws` exist since U4, and get a third implementation with `FormRenderCommands`.
-- The events of the world of Fabric changed of package and of arguments: `WorldContexts` already hides them.
+- The events of the world of Fabric changed of package and of arguments. `WorldEvents` registers them, and gives the shared code a `SceneContext`. Only `FilmEvents`, which addons use, keeps the context of Fabric, in a file per folder.
 
 ### D7 — Iris
 
@@ -119,10 +119,13 @@ IRL CAL uses by name `BBSShaders`, `Draw`, `Framebuffer`, `ImmediateDraw`, `Shad
 | `mc12111` | 1.21.11 | New |
 | `from1214` | 1.21.4, 1.21.11 | New. What was in `mc1214` and did not change |
 | `mc1211to1214` | 1.21.1, 1.21.4 | New. What was in `mc121` and changed in 1.21.11 |
+| `mc1204to1214` | 1.20.4, 1.21.1, 1.21.4 | New. What 1.20.4 changed, and 1.21.11 changed again |
 | `from1204`, `mc121` | also 1.21.11, where they fit | A file that does not fit moves to `mc1211`, `mc1214` or `to1214` |
 | The others | as in U4 | |
 
-1.21.11 is in `gradle/minecraft-targets.json` as `unfinished` until U5.5: `buildAll` leaves it out, and its server side is compiled with `./gradlew compileJava -Pmc=1.21.11`.
+1.21.11 is not `unfinished` any more: `buildAll` builds it with the others.
+
+The sources of the programs are in `to1214`, `mc1211to1214` and `mc12111`: nearly all of them read blocks of uniforms in 1.21.11, so the include per folder of D4 was not worth it.
 
 `mc12111` is not split for 26.x yet. That is done in U6, when it can be seen which files are equal.
 
@@ -140,6 +143,17 @@ Each step is a local commit, and after each one the versions that build must sti
 | **U5.6** | Comparison with the branch, documents | Section 6 |
 
 **A test in the game is wanted after U5.3**, with 1.21.1 or 1.21.4: those steps touch almost every draw of the older versions, and no check sees the screen.
+
+### What U5.5 left for U5.6
+
+- The recording of the spear and of the kinds of swing of 1.21.11, with its five texts (`action_spear_charge`, `action_swing_none`, `action_swing_stab`, `action_swing_whack`, `player_swing_duration`) in every language.
+- The smaller things that only the branch has: the two invokers of `LivingEntityAccessor`, the rotation override of `IEntity` and the faster capture of `EntitySelectorNbt`.
+- The comparison hunk by hunk of section 6. In U5.5 the sources were compared without the changes of names, and the jar by its mixins, accesses and resources.
+- `mc12111` has 340 Java files, over the 250 of section 7. Most are mixins and drawing. U6 tells which ones 26.x shares, and what can still be extracted is looked at there.
+
+### A trap of 1.21.11
+
+Code can compile and draw another thing. `Programs.use` only remembers a program: a layer that starts to draw takes the one of its own pipeline. So `hijackVertexFormat((layer) -> Programs.use(...))` does nothing there, and `Programs.ofLayer(layer)` has to be asked instead of `Programs.current()`.
 
 ## 6. Done when
 
