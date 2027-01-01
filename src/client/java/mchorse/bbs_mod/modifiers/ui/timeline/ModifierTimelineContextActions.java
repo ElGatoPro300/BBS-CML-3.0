@@ -9,7 +9,6 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ModifierBodyPartDemotion;
 import mchorse.bbs_mod.modifiers.ModifierBodyPartPromotion;
 import mchorse.bbs_mod.modifiers.ModifierOwnershipTransfer;
-import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolderEditor;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
@@ -18,7 +17,6 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.FormCapabilities;
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.model.ModifierFamily;
 import mchorse.bbs_mod.modifiers.model.ModifierNames;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
@@ -375,6 +373,7 @@ final class ModifierTimelineContextActions
         }
 
         this.trackModel.ensureUniqueInstanceId(modifier);
+        modifier.configureForHost(this.host.getFamily(), this.trackModel.getAllModifiers());
         ModifierBodyPartPromotion.aimAtBodyPart(modifier, prefix);
         contextStack.addModifier(modifier);
         this.view.afterStackChange();
@@ -716,11 +715,9 @@ final class ModifierTimelineContextActions
         });
 
         /* A preset goes to its own family, whatever is open */
-        ModifierFamily family = result[0].added().isEmpty() ? this.host.getFamily() : ModifierFamily.of(result[0].added().get(0));
-
-        if (family != this.host.getFamily() && ModifiersFeatures.isEnabled(family))
+        if (!result[0].added().isEmpty())
         {
-            this.host.showFamily(family);
+            this.host.showFamilyOf(result[0].added().get(0));
         }
 
         this.view.afterStackChange();
@@ -805,6 +802,7 @@ final class ModifierTimelineContextActions
         }
 
         this.trackModel.ensureUniqueInstanceId(modifier);
+        modifier.configureForHost(this.host.getFamily(), this.trackModel.getAllModifiers());
 
         if (clipWorkspace)
         {

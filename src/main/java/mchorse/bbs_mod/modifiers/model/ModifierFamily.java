@@ -6,12 +6,11 @@ import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.Predicate;
 
 /**
  * The two families that share a stack: the modifiers, which change a form, and the constraints, which tie it to something else. They are
  * saved together and seen apart (a tab and a category of the timeline each), so whatever shows, moves or runs one of them asks here which
- * ones are its own. A type that is not registered counts as a modifier.
+ * ones are its own. A type that is not registered counts as a modifier, and a modifier of a type that is of use to both says its own.
  */
 public enum ModifierFamily
 {
@@ -38,7 +37,9 @@ public enum ModifierFamily
 
     public static ModifierFamily of(Modifier modifier)
     {
-        return of(ModifierRegistry.INSTANCE.getData(modifier));
+        ModifierFamily chosen = modifier == null ? null : modifier.getChosenFamily();
+
+        return chosen == null ? of(ModifierRegistry.INSTANCE.getData(modifier)) : chosen;
     }
 
     public boolean has(Modifier modifier)
@@ -65,11 +66,5 @@ public enum ModifierFamily
         }
 
         return own;
-    }
-
-    /** The types of the family among the ones a host offers. */
-    public Predicate<IModifierType> types(Predicate<IModifierType> offered)
-    {
-        return (type) -> of(type) == this && (offered == null || offered.test(type));
     }
 }

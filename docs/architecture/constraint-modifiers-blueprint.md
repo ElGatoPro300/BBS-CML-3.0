@@ -116,7 +116,7 @@ The constraints of a body part or a bone act after the pose modifiers, wherever 
 - The context menu has **Add modifier** in one and **Add constraint** in the other, each one with its own types only.
 - In Constraints, the panel of the timeline takes the icon and the title of the constraints. That is what makes a second timeline unnecessary.
 - The timeline of an animation state has the first two.
-- The variables stay in Modifiers. A rule can drive a constraint as it drives a modifier.
+- The variables were only in Modifiers at first. They are in both since section 20. A rule can drive a constraint as it drives a modifier.
 
 **For both:**
 
@@ -690,3 +690,19 @@ hands the form over:
 - **In the form itself**, `KeptTargets` also keeps the tracks of the animation states with their parts, and the targets of the constraints that a state has of its own. The keyframes it changes are in the undo step, which they were not.
 
 Left: the names and colors that were given to the tracks of the first person hand go by the place of the part.
+
+## 20. Variables among the constraints (2027-01-01)
+
+The rules of a Variables modifier could drive a constraint from the start, but it was only added and seen in Modifiers. Now it can be added in Constraints too, and it is **the same type**, with the same panel, tracks and rules.
+
+- **Each one keeps the family it was added to** (`VariablesModifier.family`, asked through `ModifierFamily.of`). It is where it is seen, and nothing else. It is only saved for the constraints, so the files there were do not change.
+  3.0 does not know the value: there, all of them are in Modifiers.
+- **In the menu** the type tells the category it has in each family (`IModifierType#getUiCategory(ModifierFamily)`). Any other type can be of both in the same way.
+- **The folders, the order and the presets** already asked `ModifierFamily.of` for each modifier, so they needed nothing. A preset that goes into a clip puts it in the modifiers, because a clip has no constraints.
+- **The name** of a new one is free in the two families, as the one that has it can be in the other tab.
+- **The targets of a rule** list first the modifiers of the family that the Variables is in, and then the others, with the numbers they have in the whole list.
+- What opens a Variables from another modifier (the values by limb of Smear Frames and Motion Lines) goes to the tab it is in.
+- **The switches do not stop the rules of one family.** The rules of an actor are worked out together, so a Variables of the constraints still works with "Enable constraints" off. They stop with both off.
+
+As in Modifiers: the rules are the ones of the root form, the film and the animation state, and not the ones in the list of a body part; the form editor shows no effect of them without a state; and a rule does not change the target,
+which is a text.

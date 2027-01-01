@@ -834,7 +834,8 @@ A way of giving particles off that the game does at an event (the hearts of a fe
 ## Constraints: what is different from a modifier (design: constraint-modifiers-blueprint.md)
 
 A constraint is a modifier of another family (`ModifierFamily.CONSTRAINT`). It is saved in the same stack, with the same tracks, folders, presets and
-variables, and it has a tab and a category of the timeline of its own. A modifier changes the form; a constraint **ties what it is on to something else**.
+variables, and it has a tab and a category of the timeline of its own. The Variables modifier is of both: each one is of the family it was added to
+(`IModifierType#getUiCategory(ModifierFamily)`, `Modifier#setFamily`). A modifier changes the form; a constraint **ties what it is on to something else**.
 Almost all of this guide applies to both. This is what does not:
 
 | | Modifier | Constraint |

@@ -1,4 +1,7 @@
 import mchorse.bbs_mod.BBSSettings;
+
+import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
+import mchorse.bbs_mod.modifiers.types.variables.VariablesModifierType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -447,6 +450,59 @@ public class ModifierFoldersCheck
         check(constraints.folders().stream().noneMatch((folder) -> folder.name().equals("Rig 2")), "and its folder is of its own family");
     }
 
+    private static VariablesModifier variables(ModifierFamily family, ModifierStack stack)
+    {
+        VariablesModifier variables = new VariablesModifier();
+
+        variables.configureForHost(family, stack.getAllTyped());
+        variables.instanceId.set(family.id);
+        stack.addModifier(variables);
+
+        return variables;
+    }
+
+    /** The Variables modifier is of use to both families, so each one is of the one it was added to. */
+    private static void checkBothFamilies()
+    {
+        ModifierStack form = new ModifierStack("modifiers", ModifierStackKind.FORM);
+        ModifierFolders folders = new ModifierFolders("modifier_folders");
+        IModifierType type = ModifierRegistry.INSTANCE.get(VariablesModifierType.ID);
+
+        check(type.getUiCategory(ModifierFamily.MODIFIER) == ModifierUiCategory.TIMING && type.getUiCategory(ModifierFamily.CONSTRAINT) == ModifierUiCategory.CONSTRAINT, "it is in the menu of both");
+
+        for (IModifierType other : ModifierRegistry.INSTANCE.all())
+        {
+            check(other == type || ModifierFamily.of(other.getUiCategory(ModifierFamily.MODIFIER)) == ModifierFamily.of(other.getUiCategory(ModifierFamily.CONSTRAINT)), "and no other one is: " + other.getId());
+        }
+
+        form.addModifier(modifier("m"));
+        form.addModifier(constraint("k"));
+
+        VariablesModifier first = variables(ModifierFamily.MODIFIER, form);
+        VariablesModifier second = variables(ModifierFamily.CONSTRAINT, form);
+        ModifierFolderEditor modifiers = new ModifierFolderEditor(form, null, folders, null, null, ModifierFamily.MODIFIER);
+        ModifierFolderEditor constraints = new ModifierFolderEditor(form, null, folders, null, null, ModifierFamily.CONSTRAINT);
+
+        check(show(modifiers).equals("m modifier") && show(constraints).equals("k constraint"), "each one is seen where it was added: " + show(modifiers) + " / " + show(constraints));
+        check(!first.name.get().equals(second.name.get()), "with a name of its own, as they are not seen together: " + second.name.get());
+        check(!ModifierRegistry.INSTANCE.toData(first).asMap().has("family"), "the one of the modifiers is saved as it was before");
+
+        ModifierStack loaded = new ModifierStack("modifiers", ModifierStackKind.FORM);
+
+        loaded.fromData(form.toData());
+        check(show(new ModifierFolderEditor(loaded, null, folders, null, null, ModifierFamily.CONSTRAINT)).equals("k constraint"), "it is still there after saving and loading it");
+        check(constraints.createFolderWith("Rig", second) && show(constraints).equals("k [Rig constraint]") && show(modifiers).equals("m modifier"), "a folder with only it is of the constraints: " + show(constraints));
+
+        /* Copied to another form, and to a clip, which has no constraints */
+        MapType preset = ModifierPreset.capture(ModifierStackKind.FORM, List.of(second), folders, null, null);
+        ModifierStack clip = new ModifierStack("modifiers", ModifierStackKind.CLIP);
+        ModifierFolders clipFolders = new ModifierFolders("modifier_folders");
+
+        check(ModifierFamily.of(ModifierPreset.apply(preset, loaded, -1, new ModifierFolders("folders"), null, null).added().get(0)) == ModifierFamily.CONSTRAINT, "a copy of it goes to the constraints");
+        check(ModifierFamily.of(ModifierPreset.apply(preset, clip, -1, clipFolders, null, null).added().get(0)) == ModifierFamily.MODIFIER, "in a clip it is where it can be seen");
+        check(clipFolders.find("Rig").family() == ModifierFamily.MODIFIER, "and its folder too");
+    }
+
     private static List<String> walked(Form form)
     {
         List<String> seen = new ArrayList<>();
@@ -523,6 +579,7 @@ public class ModifierFoldersCheck
         checkEmptyAnchors();
         checkData();
         checkFamilies();
+        checkBothFamilies();
         checkSwitches();
 
         System.out.println(failures == 0 ? "ModifierFoldersCheck ok" : "ModifierFoldersCheck FAILED (" + failures + ")");

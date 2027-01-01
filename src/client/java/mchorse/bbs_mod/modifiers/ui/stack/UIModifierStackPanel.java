@@ -52,6 +52,7 @@ public class UIModifierStackPanel extends UIElement
 
     private Form form;
     private ModifierView view = ModifierView.MODIFIERS;
+    private final Consumer<ModifierView> select;
     /** The section where something was picked last. */
     private UIModifierSection active;
     /** Optional: mark form undo unmergeable around structural binding writes. */
@@ -67,7 +68,13 @@ public class UIModifierStackPanel extends UIElement
         @Override
         public void show(Modifier modifier)
         {
-            UIModifierSection section = UIModifierStackPanel.this.section(ModifierFamily.of(modifier));
+            ModifierFamily family = ModifierFamily.of(modifier);
+            UIModifierSection section = UIModifierStackPanel.this.section(family);
+
+            if (!section.isVisible() && ModifiersFeatures.isEnabled(family))
+            {
+                UIModifierStackPanel.this.select.accept(ModifierView.of(family));
+            }
 
             UIModifierStackPanel.this.clearInspector(section);
             UIModifierStackPanel.this.refresh(section);
@@ -80,7 +87,8 @@ public class UIModifierStackPanel extends UIElement
     {
         this.setUndoId("modifier_stack");
 
-        this.header = this.createHeader(select);
+        this.select = select;
+        this.header = this.createHeader();
         this.modifiers = this.createSection(ModifierFamily.MODIFIER);
         this.constraints = this.createSection(ModifierFamily.CONSTRAINT);
         this.sections = List.of(this.modifiers, this.constraints);
@@ -92,7 +100,7 @@ public class UIModifierStackPanel extends UIElement
         this.showView(this.view);
     }
 
-    private UITabStrip createHeader(Consumer<ModifierView> select)
+    private UITabStrip createHeader()
     {
         UITabStrip header = new UITabStrip(ScrollDirection.HORIZONTAL);
 
@@ -102,7 +110,7 @@ public class UIModifierStackPanel extends UIElement
 
         for (ModifierView view : ModifierView.values())
         {
-            UICategoryTab tab = new UICategoryTab(view.icon, view.label, view.label, () -> this.view == view, () -> select.accept(view));
+            UICategoryTab tab = new UICategoryTab(view.icon, view.label, view.label, () -> this.view == view, () -> this.select.accept(view));
 
             tab.wh(0, TimelineChrome.HEADER_HEIGHT);
             header.addTab(tab);
@@ -365,6 +373,7 @@ public class UIModifierStackPanel extends UIElement
         Modifier created = ModifierRegistry.INSTANCE.create(type);
 
         created.configureForForm(this.form);
+        created.configureForHost(section.family, this.form.modifiers.getAllTyped());
 
         this.form.modifiers.addModifier(created);
         this.refresh(section);

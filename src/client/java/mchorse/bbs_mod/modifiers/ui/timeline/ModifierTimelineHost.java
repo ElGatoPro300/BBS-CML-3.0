@@ -1,9 +1,11 @@
 package mchorse.bbs_mod.modifiers.ui.timeline;
 
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierFamily;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
@@ -64,6 +66,17 @@ public interface ModifierTimelineHost
     /** Goes to the timeline of a family, for what was added to the one that is not open. */
     default void showFamily(ModifierFamily family)
     {
+    }
+
+    /** Goes to where a modifier is seen, if it is not what is open. */
+    default void showFamilyOf(Modifier modifier)
+    {
+        ModifierFamily family = ModifierFamily.of(modifier);
+
+        if (family != this.getFamily() && ModifiersFeatures.isEnabled(family))
+        {
+            this.showFamily(family);
+        }
     }
 
     /**

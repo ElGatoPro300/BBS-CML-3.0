@@ -33,9 +33,18 @@ public record RuleVariables(List<Modifier> host, ModifierKeyframeMaps maps)
     public VariablesModifier make()
     {
         VariablesModifier made = new VariablesModifier();
+
+        made.name.set(freeName(this.host));
+
+        return made;
+    }
+
+    /** @return the default name, with a number when another one of the host has it */
+    static String freeName(List<Modifier> host)
+    {
         Set<String> names = new HashSet<>();
 
-        for (Modifier modifier : this.host)
+        for (Modifier modifier : host)
         {
             if (modifier instanceof VariablesModifier variables)
             {
@@ -50,9 +59,7 @@ public record RuleVariables(List<Modifier> host, ModifierKeyframeMaps maps)
             name = VariablesModifier.DEFAULT_NAME + "_" + i;
         }
 
-        made.name.set(name);
-
-        return made;
+        return name;
     }
 
     /**

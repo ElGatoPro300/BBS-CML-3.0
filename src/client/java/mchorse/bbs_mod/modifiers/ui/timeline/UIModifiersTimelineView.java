@@ -81,6 +81,7 @@ public class UIModifiersTimelineView extends UIElement
                 BBSSettings.editorLayoutSettings.setModifierTrackFolded(ModifiersConstants.modifierTrackFoldKey(modifier.instanceId.get()), false);
             }
 
+            UIModifiersTimelineView.this.host.showFamilyOf(modifier);
             UIModifiersTimelineView.this.afterStackChange();
         }
     };

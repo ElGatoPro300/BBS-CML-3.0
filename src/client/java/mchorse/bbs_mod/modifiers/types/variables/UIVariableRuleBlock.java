@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
 import mchorse.bbs_mod.modifiers.instances.LimbVariableId;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierFamily;
 import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -328,7 +329,7 @@ public class UIVariableRuleBlock extends UIElement
     private void pickTarget(UIButton button)
     {
         UIContext context = this.getContext();
-        List<RuleTargetNode> roots = RuleTargetTree.build(this.host.get(), this.bones.get(), this.slots.get(), new RuleTargetTree.Picks()
+        List<RuleTargetNode> roots = RuleTargetTree.build(this.host.get(), ModifierFamily.of(this.owner), this.bones.get(), this.slots.get(), new RuleTargetTree.Picks()
         {
             @Override
             public void target(ModifierRuleTargets.Target target)

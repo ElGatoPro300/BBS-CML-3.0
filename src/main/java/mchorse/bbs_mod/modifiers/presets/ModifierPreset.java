@@ -11,6 +11,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierFamily;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
+import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
 import mchorse.bbs_mod.modifiers.model.UnknownModifier;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -219,6 +220,12 @@ public final class ModifierPreset
                 skipped.add(new Skipped(modifier.getType().toString(), modifier.names.get(), Reason.UNSUPPORTED_TYPE));
 
                 continue;
+            }
+
+            /* A clip has no constraints, nor a place to see them */
+            if (!ModifierUiCategory.CONSTRAINT.availableIn(stack.getKind()))
+            {
+                modifier.setFamily(ModifierFamily.MODIFIER);
             }
 
             String oldId = modifier.instanceId.get();

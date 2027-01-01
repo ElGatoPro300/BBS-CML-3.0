@@ -24,6 +24,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -130,8 +131,11 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
                 continue;
             }
 
-            buckets.computeIfAbsent(type.getUiCategory(), (c) -> new ArrayList<>()).add(type);
+            buckets.computeIfAbsent(type.getUiCategory(family), (c) -> new ArrayList<>()).add(type);
         }
+
+        /* The ones that are also of the other family go last */
+        buckets.forEach((category, types) -> types.sort(Comparator.comparing((type) -> type.getUiCategory() != category)));
 
         /* Not part of the tab row: its button is placed outside the panel */
         this.allTab = new Tab(UIKeys.MODIFIER_CATEGORY_ALL, Icons.LIST);
