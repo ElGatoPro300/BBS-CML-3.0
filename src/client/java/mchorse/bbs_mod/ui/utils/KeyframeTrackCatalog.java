@@ -53,7 +53,7 @@ public final class KeyframeTrackCatalog
         Map.entry("block", Family.APPEARANCE), Map.entry("progressvisible", Family.APPEARANCE),
         Map.entry("headingcolor", Family.APPEARANCE),
         Map.entry("billboard", Family.TRANSFORMS), Map.entry("scale", Family.TRANSFORMS),
-        Map.entry("anchor", Family.TRANSFORMS), Map.entry("pathprogress", Family.TRANSFORMS),
+        Map.entry("anchor", Family.TRANSFORMS),
         Map.entry("point", Family.TRANSFORMS), Map.entry("closed", Family.TRANSFORMS),
         Map.entry("smooth", Family.TRANSFORMS), Map.entry("target", Family.TRANSFORMS),
         Map.entry("attachment", Family.TRANSFORMS),
