@@ -2,7 +2,7 @@ package mchorse.bbs_mod.cubic.ik;
 
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.RigBone;
-import mchorse.bbs_mod.cubic.constraints.BoneConstraintApplier;
+import mchorse.bbs_mod.cubic.constraints.BoneSpace;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsRuntime;
 import mchorse.bbs_mod.cubic.render.CubicRenderer.PivotFrame;
 import mchorse.bbs_mod.cubic.render.ModelPivotFrames;
@@ -59,7 +59,7 @@ public final class SplineIkApplier
             return List.of();
         }
 
-        Matrix4f space = new Matrix4f(placed).rotate(BoneConstraintApplier.getFacing(model));
+        Matrix4f space = new Matrix4f(placed).rotate(BoneSpace.getFacing(model));
         ConstraintTargets targets = ConstraintMember.getRoot(form).modifierPlayback.getConstraintTargets();
         String path = FormUtils.getPath(form);
         List<Chain> chains = new ArrayList<>();
@@ -206,7 +206,7 @@ public final class SplineIkApplier
         float side = chain.target().determinant3x3() < 0F ? -1F : 1F;
         boolean shaped = chain.goal().stretch() || chain.goal().sized();
 
-        BoneConstraintApplier.move(model.getBone(ids.get(0)), first, new Vector3f(joints.places().get(0)).sub(posed.get(0)).mul(amount));
+        BoneSpace.move(model.getBone(ids.get(0)), first, new Vector3f(joints.places().get(0)).sub(posed.get(0)).mul(amount));
 
         for (int i = 0; i < ids.size(); i++)
         {

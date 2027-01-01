@@ -12,6 +12,8 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -125,13 +127,30 @@ public class CubicRenderer
             stack.peek().getPositionMatrix().set(rigid);
         }
 
-        for (ModelGroup group : model.topGroups)
+        /* Only what the wanted ones hang from places them */
+        Set<ModelGroup> way = Collections.newSetFromMap(new IdentityHashMap<>());
+
+        for (String id : wanted)
         {
-            collectPivotFramesRec(stack, group, wanted, out, applyStretch);
+            for (ModelGroup group = model.getGroup(id); group != null && way.add(group); group = group.parent)
+            {}
+        }
+
+        collectPivotFramesRec(stack, model.topGroups, way, wanted, out, applyStretch);
+    }
+
+    private static void collectPivotFramesRec(MatrixStack stack, List<ModelGroup> groups, Set<ModelGroup> way, Set<String> wanted, Map<String, PivotFrame> out, boolean applyStretch)
+    {
+        for (ModelGroup group : groups)
+        {
+            if (way.contains(group))
+            {
+                collectPivotFramesRec(stack, group, way, wanted, out, applyStretch);
+            }
         }
     }
 
-    private static void collectPivotFramesRec(MatrixStack stack, ModelGroup group, Set<String> wanted, Map<String, PivotFrame> out, boolean applyStretch)
+    private static void collectPivotFramesRec(MatrixStack stack, ModelGroup group, Set<ModelGroup> way, Set<String> wanted, Map<String, PivotFrame> out, boolean applyStretch)
     {
         stack.push();
         ICubicRenderer.bendWithParent(stack, group);
@@ -175,11 +194,7 @@ public class CubicRenderer
         ICubicRenderer.scaleGroup(stack, group);
         ICubicRenderer.moveBackFromGroupPivot(stack, group);
 
-        for (ModelGroup child : group.children)
-        {
-            collectPivotFramesRec(stack, child, wanted, out, applyStretch);
-        }
-
+        collectPivotFramesRec(stack, group.children, way, wanted, out, applyStretch);
         stack.pop();
     }
 

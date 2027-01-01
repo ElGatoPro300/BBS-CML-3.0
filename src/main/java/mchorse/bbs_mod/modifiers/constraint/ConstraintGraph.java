@@ -25,6 +25,8 @@ public final class ConstraintGraph
      */
     public ConstraintGraph(Form root, List<ConstraintNode> nodes, ConstraintMember.BoneParents parents)
     {
+        List<String> tops = nodes.stream().map((node) -> node.top(parents)).toList();
+
         for (ConstraintNode node : nodes)
         {
             List<ConstraintNode> before = new ArrayList<>();
@@ -33,7 +35,13 @@ public final class ConstraintGraph
             {
                 Set<String> above = new HashSet<>(ConstraintMember.getCarriers(root, node.constraint().member(), parents));
 
-                nodes.stream().filter((other) -> other.problem() == null && above.contains(other.top(parents))).forEach(before::add);
+                for (int i = 0; i < nodes.size(); i++)
+                {
+                    if (nodes.get(i).problem() == null && above.contains(tops.get(i)))
+                    {
+                        before.add(nodes.get(i));
+                    }
+                }
             }
 
             this.before.put(node, before);
@@ -62,14 +70,23 @@ public final class ConstraintGraph
         return false;
     }
 
-    private int getDepth(ConstraintNode node, Predicate<ConstraintNode> posed)
+    /** @param known the ones that were worked out: many can hang from the same one, and without this each of them would work out all that is before it */
+    private int getDepth(ConstraintNode node, Predicate<ConstraintNode> posed, Map<ConstraintNode, Integer> known)
     {
         if (!node.constraint().isOwn() || this.cycles.contains(node))
         {
             return 0;
         }
 
-        return (posed.test(node) ? 1 : 0) + this.before.get(node).stream().mapToInt((other) -> this.getDepth(other, posed)).max().orElse(0);
+        Integer depth = known.get(node);
+
+        if (depth == null)
+        {
+            depth = (posed.test(node) ? 1 : 0) + this.before.get(node).stream().mapToInt((other) -> this.getDepth(other, posed, known)).max().orElse(0);
+            known.put(node, depth);
+        }
+
+        return depth;
     }
 
     public boolean isCycle(ConstraintNode node)
@@ -84,6 +101,8 @@ public final class ConstraintGraph
      */
     public int getDepth(Predicate<ConstraintNode> posed)
     {
-        return this.before.keySet().stream().mapToInt((node) -> this.getDepth(node, posed)).max().orElse(0);
+        Map<ConstraintNode, Integer> known = new HashMap<>();
+
+        return this.before.keySet().stream().mapToInt((node) -> this.getDepth(node, posed, known)).max().orElse(0);
     }
 }

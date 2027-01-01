@@ -2,7 +2,7 @@ package mchorse.bbs_mod.forms.renderers.constraint;
 
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.RigBone;
-import mchorse.bbs_mod.cubic.constraints.BoneConstraintApplier;
+import mchorse.bbs_mod.cubic.constraints.BoneSpace;
 import mchorse.bbs_mod.cubic.ik.BoneTail;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -50,7 +50,7 @@ public final class ConstraintReadings
         RigBone rig = model == null ? null : model.getBone(getBone(path, member));
 
         /* The bones of a mob are measured from the ones they hang from */
-        return rig == null ? new ConstraintReading(new Quaternionf(), measure(entry.origin(), entry.matrix())) : BoneConstraintApplier.read(model, rig, entry);
+        return rig == null ? new ConstraintReading(new Quaternionf(), measure(entry.origin(), entry.matrix())) : BoneSpace.read(model, rig, entry);
     }
 
     /** From where a bone of a tree starts to where it ends, in the axes of what is attached to it, or {@code null} when it is not a bone of a model. */

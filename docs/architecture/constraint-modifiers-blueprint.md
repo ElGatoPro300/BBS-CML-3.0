@@ -385,7 +385,7 @@ One constraint in place of the two there are.
 - **Local of a replay**: what it does on its anchor, without its groups. Without an anchor it is the same as World.
 - **Local of a body part**: what its transform (and the one of its form) does on the bone it is on.
 - **Local of a bone**: its pose, in the axes of the form at rest. Two bones whose rigs have other axes copy each other well. `ConstraintReading` carries it, with the turn at rest to take back;
-  `BoneConstraintApplier` has both sides and `ConstraintCheck` compares them. What a bone is moved and scaled by is captured with its matrix (`MatrixCacheEntry#move`).
+  `BoneSpace` has both sides and `ConstraintCheck` compares them. What a bone is moved and scaled by is captured with its matrix (`MatrixCacheEntry#move`).
 - **Local of a bone of a mob** is measured from the bone it hangs from, as vanilla does not tell its rest apart: a part that the game turns at rest (the body of a cow) has that turn in it.
 - **The numbers of the world** on a body part or a bone are the ones of the world in a film, and the ones of the form outside one.
 - **Turns by axis** go by yaw, pitch and roll (YXZ), as the links did. With the three axes and nothing inverted the turn is copied whole.
@@ -714,3 +714,15 @@ As in Modifiers, the form editor shows no effect of the rules without a state, a
 - A Trail, an Array or a Smear Frames in the list of a part also reads its switch, its strength and its number of copies with the rules of the part (`CopySource#prepare`), which only its copies did.
 - The panel of a Variables lists only what its rules reach, and a part knows the published variables of what it hangs from.
 - The names that a formula sees can be others in each part, so what was made for each set of names is kept (`ModifierFormulaRuntime`): nothing is made again in every frame.
+
+## 21. Review of the speed and the order of the code (2027-01-01)
+
+Measured outside of the game. An actor without constraints costs next to nothing, and the ones of a whole replay about 1 µs each time they are asked for, so they are not kept. What was changed:
+
+- **Chains of parts** (`ConstraintGraph#getDepth`): what many hang from was worked out again for each of them, which doubled with every link when each part has two constraints on the one before (172 ms in each frame for 20 parts).
+  Each constraint is worked out once. The tree is still posed once for each link.
+- **Bones** (`ModelPivotFrames#get`, `CubicRenderer#collectPivotFrames`): to place one bone only the ones it hangs from are walked, and not the whole model for each constraint. In an armature the other bones stay as they were, so
+  whoever reads them sets it up first, as all of them did.
+- **The pose of a replay that many follow** (`FilmEntities#share`) is collected once for all the actors while the targets are looked for (`FilmReaches`), as it was already while the film is drawn. The one of an actor is forgotten as
+  soon as its own targets are found, because they change it.
+- **`BoneSpace`** has what goes from the axes of a bone to the ones of the scene and back, which the curves and the targets use too. `BoneConstraintApplier` only has in which order the constraints go and what each one does.

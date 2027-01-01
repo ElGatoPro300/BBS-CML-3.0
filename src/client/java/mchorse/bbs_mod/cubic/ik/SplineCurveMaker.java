@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.cubic.ik;
 
 import mchorse.bbs_mod.cubic.IModel;
-import mchorse.bbs_mod.cubic.constraints.BoneConstraintApplier;
+import mchorse.bbs_mod.cubic.constraints.BoneSpace;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.path.PathPoints;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
@@ -57,7 +57,7 @@ public final class SplineCurveMaker
 
         /* From the axes the bones are posed in to the ones of what hangs from the bone */
         Matrix4f back = (hold == null ? new Matrix4f().rotateY(MathUtils.PI) : new Matrix4f(hold)).invert()
-            .rotateY(MathUtils.PI).rotate(BoneConstraintApplier.getFacing(model).conjugate());
+            .rotateY(MathUtils.PI).rotate(BoneSpace.getFacing(model).conjugate());
 
         joints.forEach(back::transformPosition);
 

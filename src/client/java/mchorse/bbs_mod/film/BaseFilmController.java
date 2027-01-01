@@ -676,7 +676,7 @@ public abstract class BaseFilmController
         RenderSystem.enableDepthTest();
         Gizmo.INSTANCE.forgetPlacement();
 
-        this.entities.drawPass(() -> this.renderEntities(context));
+        this.entities.share(() -> this.renderEntities(context));
 
         FilmEvents.RENDER_AFTER.invoker().onFilmRender(this, context);
     }

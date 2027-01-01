@@ -1,5 +1,11 @@
 import mchorse.bbs_mod.BBSSettings;
 
+import mchorse.bbs_mod.film.FilmEntities;
+import mchorse.bbs_mod.forms.entities.IEntity;
+import java.lang.reflect.Proxy;
+import mchorse.bbs_mod.cubic.render.CubicRenderer;
+import mchorse.bbs_mod.cubic.render.ModelPivotFrames;
+import java.util.Random;
 import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
 import mchorse.bbs_mod.modifiers.types.variables.DeclaredVariable;
 import mchorse.bbs_mod.modifiers.types.variables.RuleLink;
@@ -91,6 +97,7 @@ import mchorse.bbs_mod.modifiers.constraint.ConstraintTargets;
 import mchorse.bbs_mod.modifiers.constraint.LimbConstraint;
 import mchorse.bbs_mod.modifiers.constraint.LimbConstraints;
 import mchorse.bbs_mod.cubic.constraints.BoneConstraintApplier;
+import mchorse.bbs_mod.cubic.constraints.BoneSpace;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.ik.RestFrames;
@@ -844,7 +851,7 @@ public final class ConstraintCheck
 
         new ModelInstance("check", model, null, null).captureMatrices(matrices);
 
-        return BoneConstraintApplier.read(model, model.getBone(bone), matrices.get(bone));
+        return BoneSpace.read(model, model.getBone(bone), matrices.get(bone));
     }
 
     /** As it is captured and drawn by the walk of a form. */
@@ -1106,6 +1113,113 @@ public final class ConstraintCheck
         nested.follow(nested.cart.modifiers, ConstraintMember.fromRoot("0", "2"));
         nested.solve();
         near(nested.place(nested.cart), placed, "a constraint of the body part itself");
+    }
+
+    /** Many parts that follow the one before with several constraints each: every one of them is worked out once. */
+    private static void checkChain()
+    {
+        LabelForm root = new LabelForm();
+        int links = 40;
+
+        for (int i = 0; i <= links; i++)
+        {
+            BodyPart part = new BodyPart(String.valueOf(i));
+
+            part.setForm(new LabelForm());
+            root.parts.addBodyPart(part);
+
+            for (CopyModifier copy : i == 0 ? List.<CopyModifier>of() : List.of(new CopyLocationModifier(), new CopyRotationModifier(), new CopyScaleModifier()))
+            {
+                copy.targetMember.set("../" + (i - 1));
+                part.getForm().modifiers.addModifier(copy);
+            }
+        }
+
+        ConstraintGraph graph = new ConstraintGraph(root, ConstraintNode.of(root, 0F), (form, bone) -> null);
+
+        expect(graph.getDepth((node) -> true) == links, "the chain is posed once for each link: " + graph.getDepth((node) -> true));
+        expect(graph.getDepth((node) -> node.constraint().source() instanceof CopyScaleModifier) == links, "only the ones that are asked for count");
+    }
+
+    /** The bones that are placed alone are where they are when the whole model is. */
+    private static void checkPlacedAlone()
+    {
+        Random random = new Random(7L);
+
+        for (int i = 0; i < 50; i++)
+        {
+            int count = 2 + random.nextInt(20);
+            Model model = new Model(new MolangParser());
+            BOBJArmature armature = new BOBJArmature("armature");
+            List<ModelGroup> groups = new ArrayList<>();
+            Set<String> all = new HashSet<>();
+
+            for (int j = 0; j < count; j++)
+            {
+                int above = j == 0 ? -1 : random.nextInt(j + 1) - 1;
+                ModelGroup group = createBone("bone" + j, random.nextFloat() * 8F, random.nextFloat() * 20F, random.nextFloat() * 8F);
+
+                group.inheritsScale = random.nextBoolean();
+                group.initial.rotate.set(random.nextFloat() * 90F, 0F, random.nextFloat() * 90F);
+                (above < 0 ? model.topGroups : groups.get(above).children).add(group);
+                groups.add(group);
+                all.add(group.id);
+                armature.addBone(new BOBJBone(j, group.id, above < 0 ? "" : "bone" + above, new Matrix4f().translation(random.nextFloat(), random.nextFloat(), 0F).rotateXYZ(random.nextFloat(), 0F, random.nextFloat())));
+            }
+
+            model.initialize();
+            model.resetPose();
+            armature.initArmature();
+
+            BOBJModel skinned = new BOBJModel(armature, null, false);
+
+            for (IModel each : new IModel[] {model, skinned})
+            {
+                /* What was there before is of another pose */
+                ModelPivotFrames.collect(each, all, new HashMap<>(), null, true);
+
+                for (int j = 0; j < count; j++)
+                {
+                    Transform pose = each.getBone("bone" + j).getBoneTransform();
+
+                    pose.rotate.add(random.nextFloat() * 2F, random.nextFloat() * 2F, 0F);
+                    pose.translate.add(random.nextFloat(), 0F, random.nextFloat());
+                    pose.scale.set(0.5F + random.nextFloat());
+                }
+
+                Set<String> wanted = Set.of("bone" + random.nextInt(count), "missing");
+                Map<String, CubicRenderer.PivotFrame> alone = ModelPivotFrames.get(each, wanted);
+                Map<String, CubicRenderer.PivotFrame> whole = new HashMap<>();
+
+                ModelPivotFrames.collect(each, all, whole, null, true);
+                whole.keySet().retainAll(wanted);
+                expect(alone.size() == 1 && alone.equals(whole), "a bone placed alone: " + alone + " and with all of them: " + whole);
+            }
+        }
+    }
+
+    /** The pose of a replay that many follow is collected once while it is shared, and again when it changes. */
+    private static void checkSharedPoses()
+    {
+        FilmEntities entities = new FilmEntities();
+        LabelForm form = new LabelForm();
+
+        /* Only its form is asked for: the stub of the mod needs classes of the game */
+        entities.put(3, (IEntity) Proxy.newProxyInstance(IEntity.class.getClassLoader(), new Class<?>[] {IEntity.class}, (proxy, method, arguments) -> method.getName().equals("getForm") ? form : null));
+
+        MatrixCache before = FilmEntities.matrices(entities, 3, 0F);
+
+        expect(FilmEntities.matrices(entities, 3, 0F) != before, "nothing is kept when they are not shared");
+        entities.share(() ->
+        {
+            MatrixCache shared = FilmEntities.matrices(entities, 3, 0F);
+
+            expect(FilmEntities.matrices(entities, 3, 0F) == shared && FilmEntities.matrices(entities, 3, 0.5F) != shared, "once for each moment");
+            entities.forget(2);
+            expect(FilmEntities.matrices(entities, 3, 0F) == shared, "another one changes nothing");
+            entities.forget(3);
+            expect(FilmEntities.matrices(entities, 3, 0F) != shared, "once it changes it is collected again");
+        });
     }
 
     private static void checkCycles()
@@ -2397,7 +2511,7 @@ public final class ConstraintCheck
 
                 targets.setOwn(Map.of(
                     new ConstraintTargets.Key(source.instanceId.get(), ConstraintMember.moved("", "left")),
-                    ConstraintTarget.found(there, path, goal.readsSpace() ? BoneConstraintApplier.read(model, model.getBone("right"), captured) : null)
+                    ConstraintTarget.found(there, path, goal.readsSpace() ? BoneSpace.read(model, model.getBone("right"), captured) : null)
                 ));
                 BoneConstraintApplier.apply(model, List.of(new LimbConstraint(source, "left", "", "0", 0.7F, goal)), new Matrix4f(seen).mul(placed), "", targets);
                 bones[i] = capture(model, new Matrix4f(seen).mul(placed), "left");
@@ -2563,6 +2677,9 @@ public final class ConstraintCheck
         checkMembers();
         checkBodyParts();
         checkCycles();
+        checkChain();
+        checkPlacedAlone();
+        checkSharedPoses();
         checkCollected();
         checkRules();
         checkBones();

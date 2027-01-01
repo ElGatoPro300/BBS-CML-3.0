@@ -65,9 +65,14 @@ public final class FilmReaches
         {
             FilmReaches reaches = new FilmReaches(entities, transitions);
 
-            for (int index : entities.keySet())
+            /* Many can follow the same one, which is posed only once for all of them */
+            if (entities instanceof FilmEntities film)
             {
-                reaches.visit(index);
+                film.share(reaches::visit);
+            }
+            else
+            {
+                reaches.visit();
             }
         }
     }
@@ -76,6 +81,14 @@ public final class FilmReaches
     {
         this.entities = entities;
         this.transitions = transitions;
+    }
+
+    private void visit()
+    {
+        for (int index : this.entities.keySet())
+        {
+            this.visit(index);
+        }
     }
 
     private void visit(int index)
@@ -109,11 +122,22 @@ public final class FilmReaches
         if (constrained)
         {
             FilmConstraintTargets.set(form, scene.source, scene.getActor(index));
+            this.forget(index);
         }
 
         if (reaching)
         {
             this.reach(index, (ModelForm) form, reaches, scene);
+            this.forget(index);
+        }
+    }
+
+    /** What was found changes its pose, which one that it needs itself can have seen before. */
+    private void forget(int index)
+    {
+        if (this.entities instanceof FilmEntities film)
+        {
+            film.forget(index);
         }
     }
 

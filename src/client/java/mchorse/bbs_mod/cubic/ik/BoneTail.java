@@ -3,7 +3,7 @@ package mchorse.bbs_mod.cubic.ik;
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.RigBone;
-import mchorse.bbs_mod.cubic.constraints.BoneConstraintApplier;
+import mchorse.bbs_mod.cubic.constraints.BoneSpace;
 import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.data.model.ModelMesh;
@@ -50,7 +50,7 @@ public final class BoneTail
     /** The same in the axes of what is attached to the bone, which is turned around with it in the models that look back. */
     public static Vector3f getAttached(IModel model, RigBone bone)
     {
-        return BoneConstraintApplier.getFacing(model).conjugate().transform(get(model, bone));
+        return BoneSpace.getFacing(model).conjugate().transform(get(model, bone));
     }
 
     /**
