@@ -9,8 +9,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * What an edit of a form did with its body parts, for the paths that go to them by their place: {@code 1/0/transform}, {@code 1/head}. What another form does
- * when it takes the place of one is not a move: the paths stay.
+ * What an edit of a form did with its body parts, for the paths that go to them by their place: {@code 1/0/transform}, {@code 1/head}.
  */
 public record PartMoves(PartPlaces before, PartPlaces after)
 {
@@ -24,12 +23,6 @@ public record PartMoves(PartPlaces before, PartPlaces after)
 
     /** @return the path to the same thing, which is the same path when it goes to no body part */
     public String follow(String path)
-    {
-        return this.follow(path, !path.contains(GONE));
-    }
-
-    /** @param another whether a form that took the place of another gets what that one had */
-    private String follow(String path, boolean another)
     {
         List<String> segments = new ArrayList<>(List.of(path.split(FormUtils.PATH_SEPARATOR, -1)));
         List<PartPlaces> parts = this.before.getChain(segments);
@@ -56,13 +49,10 @@ public record PartMoves(PartPlaces before, PartPlaces after)
             }
         }
 
-        if (found < parts.size() && (!another || (found == 0 ? this.before : parts.get(found - 1)).goesOnIn(this.after.get(way), this.before)))
+        /* What is inside of one that is gone can change places too before it comes back */
+        for (int i = found; i < ids.size(); i++)
         {
-            /* What is inside of it can change places too before it comes back */
-            for (int i = found; i < ids.size(); i++)
-            {
-                segments.set(i, GONE + ids.get(i));
-            }
+            segments.set(i, GONE + ids.get(i));
         }
 
         List<String> moved = new ArrayList<>(way.stream().map(String::valueOf).toList());
@@ -93,8 +83,6 @@ public record PartMoves(PartPlaces before, PartPlaces after)
                 }
 
                 String next = this.follow(id);
-
-                next = taken.contains(next) ? this.follow(id, false) : next;
 
                 while (taken.contains(next))
                 {
@@ -129,9 +117,9 @@ public record PartMoves(PartPlaces before, PartPlaces after)
             return Standing.GONE;
         }
 
-        boolean lost = !parts.isEmpty() && this.after.getChain(List.of(this.follow(id).split(FormUtils.PATH_SEPARATOR, -1))).stream().noneMatch((part) -> part.uid().equals(parts.get(parts.size() - 1).uid()));
+        /* The place of a part that there is not */
         boolean further = parts.size() < segments.size() && !segments.get(parts.size()).isEmpty() && segments.get(parts.size()).chars().allMatch(Character::isDigit);
 
-        return lost || further ? Standing.NOWHERE : Standing.THERE;
+        return further ? Standing.NOWHERE : Standing.THERE;
     }
 }

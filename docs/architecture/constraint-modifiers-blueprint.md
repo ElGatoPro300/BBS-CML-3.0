@@ -684,6 +684,7 @@ hands the form over:
   their keyframes, in every replay (`ModifierParts`); the anchors, the reaches of the IK, the Tracker clip and the focus of the camera (`ReplayReferences#follow`).
 - **A part that is removed** takes what it had away: the path gets the id of the part after a `~`, and the ids of the ones inside of it. Nothing is played or shown of it, and it is not lost: if the part comes back (pasted after
   a cut) it has it again, also when it is put in another part. The forms that were made before the ids have their places as ids, so there it is only looked for where it was.
+- **A new part starts with nothing**, also when it is the only one and the one that was there was removed. The variants of a form have the same ids, so what was in one is in the other.
 - **Two tracks never take the same place**: the ones of the parts that are there go first, then the ones of the parts that come back, and what goes to nothing is set aside.
 - **A form does not know which film it is in**, so what changes in the form of another replay is told by that replay (`BaseValue.edit` on `Replay.form`), or an undo would leave it behind.
 - **In the form itself**, `KeptTargets` also keeps the tracks of the animation states with their parts, and the targets of the constraints that a state has of its own. The keyframes it changes are in the undo step, which they were not.

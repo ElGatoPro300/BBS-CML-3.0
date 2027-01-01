@@ -1994,13 +1994,14 @@ public final class ConstraintCheck
         hat.getForm().parts.removeBodyPart(body);
         root.parts.addBodyPart(body);
 
-        /* Another form in the place of this one has its own parts */
+        /* A new part does not take what the only one there was had */
         Form other = new LabelForm();
+        BodyPart old = addPart(other, new LabelForm());
+        PartPlaces alone = PartPlaces.of(other);
 
         addPart(other, new LabelForm());
-        expect(new PartMoves(PartPlaces.of(root), PartPlaces.of(other)).follow("1/color").equals("1/color"), "another form takes the tracks as they are");
-        hat.setForm(other);
-        expect(new PartMoves(without, PartPlaces.of(root)).follow("0/0/color").equals("0/0/color"), "in a part of it too");
+        other.parts.removeBodyPart(old);
+        expect(new PartMoves(alone, PartPlaces.of(other)).follow("0/color").equals("~" + old.getUid() + "/color"), "it has its own");
     }
 
     /** The tracks go with their parts, and none of them is lost. */

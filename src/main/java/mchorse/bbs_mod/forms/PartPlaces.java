@@ -122,19 +122,4 @@ public record PartPlaces(String uid, List<PartPlaces> parts)
             this.parts.get(i).search(uid, next, found);
         }
     }
-
-    /**
-     * Whether what is there now came from an edit of this one. When all of its parts are new, another form took its place.
-     *
-     * @param before all that there was
-     */
-    boolean goesOnIn(PartPlaces other, PartPlaces before)
-    {
-        if (other.parts.isEmpty() || other.parts.stream().anyMatch((part) -> before.locate(null, part.uid()) != null))
-        {
-            return true;
-        }
-
-        return this.parts.stream().anyMatch((part) -> other.parts.stream().anyMatch((there) -> there.uid().equals(part.uid())));
-    }
 }
