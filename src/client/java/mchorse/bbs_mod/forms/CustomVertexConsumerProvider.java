@@ -538,10 +538,10 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
         }
     }
 
-    /** The glint of the game is added light: what fades is its color, and not its alpha. */
+    /** The glint of the game is added light: what fades is its color, and not its alpha. Some layers have it along with what it covers, and {@link FadedPrograms} fades those. */
     private void drawFaded(RenderType layer, MeshData buffer, RenderPipeline pipeline)
     {
-        float fade = GlintLayers.getFade(layer);
+        float fade = FadedPrograms.hasGlint(RenderPipelineUtils.pipeline(layer)) ? 1F : GlintLayers.getFade(layer);
         float[] color = ShaderDrawScope.getColorArray();
 
         if (fade < 1F)

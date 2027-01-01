@@ -3,6 +3,7 @@ package mchorse.bbs_mod.client.rendering.soft;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.effects.glint.render.GlintLayers;
 import mchorse.bbs_mod.graphics.BbsRenderPipelines;
 import mchorse.bbs_mod.graphics.PipelineVariants;
 import mchorse.bbs_mod.utils.iris.IrisFormPipelines;
@@ -10,6 +11,7 @@ import mchorse.bbs_mod.utils.iris.IrisFormPipelines;
 import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.ShaderType;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -21,6 +23,10 @@ import java.util.Map;
 public final class FadedPrograms
 {
     private static final Identifier TEXT = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/text_soft");
+    private static final Identifier ITEM = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/faded_item");
+    private static final Identifier ENTITY = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/faded_entity");
+    private static final Identifier GAME_ITEM = Identifier.withDefaultNamespace("core/item");
+    private static final Identifier GAME_ENTITY = Identifier.withDefaultNamespace("core/entity");
     private static final Map<RenderPipeline, RenderPipeline> FADED = new IdentityHashMap<>();
 
     private FadedPrograms()
@@ -31,7 +37,7 @@ public final class FadedPrograms
     {
         Identifier fragment = fragmentOf(source);
 
-        if (fragment == null || !BBSModClient.getSoftTransparency().getFade().isFading() || BBSRendering.isIrisWorldShadersEnabled())
+        if (fragment == null || !isFading(source) || BBSRendering.isIrisWorldShadersEnabled())
         {
             return source;
         }
@@ -39,10 +45,33 @@ public final class FadedPrograms
         return FADED.computeIfAbsent(source, (key) -> build(key, fragment));
     }
 
-    /** Only the fragment program changes: it reads the same that the vertex program of the game gives to its own. The one of the items tests the texture alone already. */
+    /** @return whether a pipeline of the game draws the glint along with what it covers, and not as light that is added in a draw of its own */
+    public static boolean hasGlint(RenderPipeline source)
+    {
+        return source.getShaderDefines().flags().contains("GLINT");
+    }
+
+    private static boolean isFading(RenderPipeline source)
+    {
+        return BBSModClient.getSoftTransparency().getFade().isFading() || hasGlint(source) && GlintLayers.isFading();
+    }
+
+    /** Only the fragment program changes: it reads the same that the vertex program of the game gives to its own. The one of the items tests the texture alone already, but with the glint in it never gets fainter than the glint. */
     private static Identifier fragmentOf(RenderPipeline source)
     {
-        return source == BbsRenderPipelines.TEXT || source == BbsRenderPipelines.TEXT_POLYGON_OFFSET ? TEXT : null;
+        if (source == BbsRenderPipelines.TEXT || source == BbsRenderPipelines.TEXT_POLYGON_OFFSET)
+        {
+            return TEXT;
+        }
+
+        if (hasGlint(source))
+        {
+            Identifier fragment = source.getShaders().get(ShaderType.FRAGMENT);
+
+            return GAME_ITEM.equals(fragment) ? ITEM : GAME_ENTITY.equals(fragment) ? ENTITY : null;
+        }
+
+        return null;
     }
 
     private static RenderPipeline build(RenderPipeline source, Identifier fragment)
