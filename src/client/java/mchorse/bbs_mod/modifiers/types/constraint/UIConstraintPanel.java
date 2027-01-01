@@ -82,12 +82,18 @@ public abstract class UIConstraintPanel <T extends UIConstraintTarget> extends U
         this.onTargetChosen();
     }
 
-    /** The place along the bone of the target is there only when that is a bone. */
-    protected final void showAlong(UIElement row, UIMemberTarget target)
+    /**
+     * The place along the bone of the target is there only when that is a bone.
+     *
+     * @param seen whether the target is taken where it is seen: what it is by itself has no place along it
+     */
+    protected final void showAlong(UIElement row, UIMemberTarget target, boolean seen)
     {
-        if (row.isVisible() != target.isBone())
+        boolean shown = seen && target.isBone();
+
+        if (row.isVisible() != shown)
         {
-            row.setVisible(target.isBone());
+            row.setVisible(shown);
             this.relayoutInspector();
         }
     }

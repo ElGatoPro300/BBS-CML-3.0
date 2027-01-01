@@ -664,4 +664,11 @@ And a second review, of what the first one did not look at:
 - **"Keyframes from its path"** was offered for a replay whose path is only followed by some of its limbs, and took that constraint away.
 - **A new film from the current moment** lost the ids of the replays, so nothing found its target, and the modifiers and constraints of the timeline.
 
+And a last one, over these changes:
+
+- **The same new film** (`ReplayMoment`) took the expressions without the variables they read, which left those values at 0. An expression is now the value it gave at that moment, and the variables of the film and of its replays
+  are there with theirs. The replays keep their groups and whether they are on, and one that loops is read where it is in its loop.
+- **Along the bone** is not offered in Copy Location when the target is read in its local space: what it is by itself has no place along it.
+- **The constraints that a preset of limits adds** go to the closest limit when the one it is loaded in does.
+
 Seen, and fixed right after: the copies of a Trail were drawn without the transform of the group of their actor (section 9 of `replay-groups-blueprint.md`). The constraints of a copy are measured from where it is drawn, with its groups.

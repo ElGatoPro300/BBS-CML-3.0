@@ -221,6 +221,7 @@ public class UILimitRotationModifierPanel extends UIModifierPanel
                 for (int i = 1; i < loaded.size(); i++)
                 {
                     loaded.get(i).group.set(limits.group.get());
+                    loaded.get(i).closest.set(limits.closest.get());
                     stack.addModifier(index + i, loaded.get(i));
                 }
             }

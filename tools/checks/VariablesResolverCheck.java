@@ -1,4 +1,6 @@
 import mchorse.bbs_mod.film.variables.FilmVariablesLookup;
+
+import mchorse.bbs_mod.film.replays.ReplayMoment;
 import mchorse.bbs_mod.film.variables.FilmVariablesResolver;
 import mchorse.bbs_mod.film.variables.VariableKind;
 import mchorse.bbs_mod.film.variables.VariableTrack;
@@ -208,6 +210,25 @@ public class VariablesResolverCheck
         check(near(resolver.at(4D).value("bbs.global.late"), 9D), "the next lookup does");
     }
 
+    /** A film made from a moment has the variables with the value they had then, and the first one does not change. */
+    private static void checkMoment()
+    {
+        VariableTracks tracks = new VariableTracks("tracks");
+        VariableTracks copies = new VariableTracks("copies");
+
+        tracks.addTrack("wave", 0).keyframes.insert(10F, 4D);
+        tracks.find("wave").keyframes.insert(30F, 8D);
+        tracks.addTrack("steps", VariableKind.INT).intKeyframes.insert(0F, 2);
+        tracks.find("steps").intKeyframes.insert(20F, 9);
+        tracks.addTrack("empty", 0);
+        ReplayMoment.copyVariables(tracks, copies, 20);
+
+        check(copies.size() == 3 && copies.find("empty").keyframes.isEmpty(), "every track is there");
+        check(copies.find("wave").keyframes.getKeyframes().size() == 1 && Math.abs(copies.find("wave").keyframes.interpolate(0F) - 6D) < 1E-6D && Math.abs(copies.find("wave").keyframes.interpolate(90F) - 6D) < 1E-6D, "with the value of the moment");
+        check(copies.find("steps").intKeyframes.interpolate(0F) == 9, "a whole number too");
+        check(tracks.find("wave").keyframes.getKeyframes().size() == 2, "the ones it was made from are as they were");
+    }
+
     public static void main(String[] args)
     {
         KeyframeFactories.setup();
@@ -216,6 +237,7 @@ public class VariablesResolverCheck
         checkHosts();
         checkMissing();
         checkCache();
+        checkMoment();
 
         System.out.println(failures == 0 ? "VariablesResolverCheck ok" : "VariablesResolverCheck FAILED (" + failures + ")");
 

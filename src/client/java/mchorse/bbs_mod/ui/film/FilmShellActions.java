@@ -13,7 +13,7 @@ import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
 import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
-import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.film.replays.ReplayMoment;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -28,11 +28,9 @@ import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
-import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 
 import net.minecraft.client.MinecraftClient;
 
-import java.util.Map;
 import java.util.Set;
 
 /**
@@ -351,26 +349,6 @@ public class FilmShellActions
         }
     }
 
-    /** Gives a replay the modifiers and the constraints another one has in the film, with the values that their tracks have at a tick. */
-    @SuppressWarnings({"rawtypes", "unchecked"})
-    private static void copyModifiers(Replay replay, Replay copy, int tick)
-    {
-        copy.contextModifiers.fromData(replay.contextModifiers.toData());
-        copy.contextFolders.fromData(replay.contextFolders.toData());
-        replay.modifierKeyframes.expressionPaths().forEach((path) -> copy.modifierKeyframes.setExpression(path, replay.modifierKeyframes.getExpression(path)));
-        replay.modifierKeyframes.forEachPath((path) ->
-        {
-            KeyframeChannel channel = replay.modifierKeyframes.get(path);
-            KeyframeSegment segment = channel == null || channel.isEmpty() ? null : channel.find(tick);
-            KeyframeChannel own = segment == null ? null : copy.modifierKeyframes.getOrCreate(path, channel.getFactory());
-
-            if (own != null)
-            {
-                own.insert(0, segment.createInterpolated());
-            }
-        });
-    }
-
     private Film createDuplicateFilm(String name, Film source)
     {
         Film data = new Film();
@@ -385,50 +363,11 @@ public class FilmShellActions
         data.setId(name);
         data.stampCreationTimeNow();
 
+        ReplayMoment.copyVariables(source.globalVariables, data.globalVariables, tick);
+
         for (Replay replay : source.replays.getList())
         {
-            Replay copy = new Replay(replay.getId());
-
-            copy.form.set(FormUtils.copy(replay.form.get()));
-            /* What other replays follow or are tied to is known by it */
-            copy.uid.set(replay.uid.get());
-            copyModifiers(replay, copy, tick);
-
-            for (KeyframeChannel<?> channel : replay.keyframes.getChannels())
-            {
-                if (!channel.isEmpty())
-                {
-                    KeyframeChannel newChannel = (KeyframeChannel) copy.keyframes.get(channel.getId());
-
-                    newChannel.insert(0, channel.interpolate(tick));
-                }
-            }
-
-            for (Map.Entry<String, KeyframeChannel> entry : replay.properties.properties.entrySet())
-            {
-                KeyframeChannel channel = entry.getValue();
-
-                if (channel.isEmpty())
-                {
-                    continue;
-                }
-
-                KeyframeChannel newChannel = new KeyframeChannel(channel.getId(), channel.getFactory());
-                KeyframeSegment segment = channel.find(tick);
-
-                if (segment != null)
-                {
-                    newChannel.insert(0, segment.createInterpolated());
-                }
-
-                if (!newChannel.isEmpty())
-                {
-                    copy.properties.properties.put(newChannel.getId(), newChannel);
-                    copy.properties.add(newChannel);
-                }
-            }
-
-            data.replays.add(copy);
+            data.replays.add(ReplayMoment.copy(replay, tick));
         }
 
         return data;

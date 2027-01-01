@@ -158,7 +158,7 @@ public class UILookAtModifierPanel extends UIConstraintPanel<UIMemberTarget>
         this.offsetY.setValue(this.read("offset_y", this.look.offsetY));
         this.offsetZ.setValue(this.read("offset_z", this.look.offsetZ));
         this.along.setValue(this.read(ConstraintModifier.ALONG, this.look.along));
-        this.showAlong(this.alongRow, this.target);
+        this.showAlong(this.alongRow, this.target, true);
         this.travel.setValue(this.read("travel", this.look.travel));
         this.minX.setValue(this.read("min_x", this.look.minX));
         this.maxX.setValue(this.read("max_x", this.look.maxX));
@@ -190,7 +190,7 @@ public class UILookAtModifierPanel extends UIConstraintPanel<UIMemberTarget>
     {
         if (this.look != null)
         {
-            this.showAlong(this.alongRow, this.target);
+            this.showAlong(this.alongRow, this.target, true);
             this.fillWay();
         }
     }

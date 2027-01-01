@@ -135,7 +135,11 @@ public class UICopyModifierPanel extends UIConstraintPanel<UIMemberTarget>
 
     private UICirculate space(String id, Function<CopyModifier, ValueBoolean> local)
     {
-        UICirculate space = new UICirculate((b) -> this.edit((copy) -> local.apply(copy).set(b.getValue() == 1)));
+        UICirculate space = new UICirculate((b) ->
+        {
+            this.edit((copy) -> local.apply(copy).set(b.getValue() == 1));
+            this.showBone();
+        });
 
         space.addLabel(ConstraintLabels.copy("space.world"));
         space.addLabel(ConstraintLabels.copy("space.local"));
@@ -193,9 +197,9 @@ public class UICopyModifierPanel extends UIConstraintPanel<UIMemberTarget>
     /** Only a place is somewhere along a bone: its turn and its size are the same in all of it. */
     private void showBone()
     {
-        if (this.kind == CopyKind.LOCATION)
+        if (this.kind == CopyKind.LOCATION && this.copy != null)
         {
-            this.showAlong(this.alongRow, this.target);
+            this.showAlong(this.alongRow, this.target, !this.copy.targetLocal.get());
         }
     }
 
