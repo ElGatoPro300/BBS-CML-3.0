@@ -1,14 +1,20 @@
 package mchorse.bbs_mod.utils.repos;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.events.FilmLoadEvent;
 import mchorse.bbs_mod.collab.film.CollabFilmCache;
 import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.modifiers.CompatibleLimits;
 import mchorse.bbs_mod.network.ClientNetwork;
 
 import net.minecraft.client.MinecraftClient;
+
+import com.mojang.logging.LogUtils;
+
+import org.slf4j.Logger;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -18,6 +24,8 @@ import java.util.function.Consumer;
 
 public class FilmRepository implements IRepository<Film>
 {
+    private static final Logger LOGGER = LogUtils.getLogger();
+
     @Override
     public Film create(String id, MapType data)
     {
@@ -78,6 +86,30 @@ public class FilmRepository implements IRepository<Film>
         });
     }
 
+    /** The data that goes to the file: with the setting for it, also with what 3.0 can read. A film is saved even when that fails. */
+    private MapType createSaved(String id, MapType data)
+    {
+        if (!BBSSettings.saveAsCompatible.get() || !CompatibleLimits.isNeeded(data))
+        {
+            return data;
+        }
+
+        try
+        {
+            Film film = this.create(id, data.copy().asMap());
+
+            CompatibleLimits.write(film);
+
+            return film.toData().asMap();
+        }
+        catch (RuntimeException e)
+        {
+            LOGGER.error("The limits of the film {} could not be written for older versions", id, e);
+
+            return data;
+        }
+    }
+
     @Override
     public void save(String id, MapType data)
     {
@@ -86,7 +118,7 @@ public class FilmRepository implements IRepository<Film>
         MapType mapType = new MapType();
 
         mapType.putString("id", id);
-        mapType.put("data", data);
+        mapType.put("data", this.createSaved(id, data));
 
         ClientNetwork.sendManagerData(-1, RepositoryOperation.SAVE, mapType);
     }
@@ -99,7 +131,7 @@ public class FilmRepository implements IRepository<Film>
         MapType mapType = new MapType();
 
         mapType.putString("id", id);
-        mapType.put("data", data);
+        mapType.put("data", this.createSaved(id, data));
 
         ClientNetwork.sendManagerData(RepositoryOperation.SAVE, mapType, (response) ->
         {

@@ -51,6 +51,7 @@ import java.util.function.Function;
  *     limits in every keyframe share one.</li>
  *     <li>A bone that a keyframe said nothing of went back to its own limits. Here the constraint with those is turned off while the track speaks, from the
  *     keyframe on: before, on the way to a keyframe that did say something, they were there for a moment and then gone.</li>
+ *     <li>What {@link CompatibleLimits} wrote for 3.0 says the same as the constraints that are already there: it is dropped.</li>
  *     <li>The ids are made from what is in the constraint, so the same data gives always the same ones.</li>
  * </ul>
  */
@@ -77,6 +78,7 @@ public final class LimitRotationMigration
     {
         if (form instanceof ModelForm model)
         {
+            CompatibleLimits.forget(model);
             add(model, create(takeLimits(model.bones)));
         }
 
@@ -228,7 +230,13 @@ public final class LimitRotationMigration
 
         for (Map.Entry<String, KeyframeChannel> entry : legacy.entrySet())
         {
-            if (OutlineMigration.resolve(root, OutlineMigration.prefixOf(entry.getKey())) instanceof ModelForm model)
+            boolean known = CompatibleLimits.forget(properties, entry.getKey());
+
+            if (known)
+            {
+                LOGGER.debug("Track {} of rotation limits was written for 3.0", entry.getKey());
+            }
+            else if (OutlineMigration.resolve(root, OutlineMigration.prefixOf(entry.getKey())) instanceof ModelForm model)
             {
                 migrateTrack(root, model, entry.getValue(), maps);
             }

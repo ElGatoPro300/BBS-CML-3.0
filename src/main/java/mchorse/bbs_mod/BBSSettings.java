@@ -315,6 +315,8 @@ public class BBSSettings {
 	public static ValueBoolean editorRewind;
 	public static ValueBoolean editorMinutesBackup;
 	public static ValueInt editorMaxBackups;
+	/** Whether a film is saved also with what 3.0 can read of it. */
+	public static ValueBoolean saveAsCompatible;
 	public static ValueBoolean editorMergeReplayProperties;
 	public static ValueBoolean editorTrackLines;
     public static ValueBoolean editorBodyPartsCollapsed;
@@ -1009,6 +1011,9 @@ public class BBSSettings {
 		videoEncoderLog = builder.getBoolean("log", true);
 		worldExportResizeWindow = builder.getBoolean("world_export_resize_window", false);
 		builder.register(videoSettings = new ValueVideoSettings("settings"));
+
+		builder.category("compatibility");
+		saveAsCompatible = builder.getBoolean("save_as_compatible", false);
 
 		/* Camera editor */
 		builder.category("editor");

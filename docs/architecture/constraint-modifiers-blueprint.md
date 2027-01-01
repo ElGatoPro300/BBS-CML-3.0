@@ -148,6 +148,7 @@ One phase, or one part of it, for each request. In-game checks are done by the a
 | CN5 | Copy Location, Copy Rotation, Copy Scale | ✅ written, not checked in game |
 | CN6 | Limit Rotation, with the migration of the rotation limits | ✅ written, not checked in game |
 | CN7a | Remove what was replaced between actors: the links and the way along a path of the anchor. The Mine-imator import makes constraints | ✅ written, not checked in game |
+| CN7a+ | **Save as compatible**: a film can be saved with its limits also as 3.0 reads them (section 11) | ✅ written, not checked in game |
 | CN7b | Remove what was replaced in the bones: the look and curve modes of the IK, and the faces of the models with Look At | |
 | CN8a | Bezier curves: handles of the points, in the form editor | |
 | CN8b | The handles in the keyframes of each point | |
@@ -433,6 +434,13 @@ The rotation limits of the bones (`FormBone.constraints` and the track `constrai
   the bones too. New ones are saved as presets of constraints, as any other.
 - **Removed:** `UIModelConstraintsFormPanel`, `UIBoneConstraintsKeyframeFactory`, `ValueBoneConstraints`, the value `constraints` of `ModelForm`. `FormBone.constraints` stays for what loads or
   converts old data, and is empty after that.
+- **Save as compatible** (2027-01-01, asked by the user; settings, Compatibility, off by default, with the name and the place it had in 2.2): `CompatibleLimits` is the migration the other way around.
+  When the editor saves a film (`FilmRepository`), the limits go also to `FormBone.constraints` and to the track `constraints`, in a copy of the film, with as few keyframes as give the same at every tick.
+  - It is done in the client and in its main thread: the easings share one object, and the server saves in another thread. It also makes the setting the one of who saves.
+  - 3.0 keeps the constraints, as modifiers it does not know, and the marks next to the limits (an id with a namespace in a form, a type it does not know in a track). With a mark the migration drops the
+    limits, as the constraints say the same. A bone that had none and was given limits in 3.0 is converted; a change to the others is lost.
+  - Not there in 3.0: partial influence (a limit is there from the half of it on), variables (they are baked), the order against other constraints, and the other constraints.
+  - What the server saves by itself (the end of a recording, a film of a shared session) does not have them until the film is saved again from the editor.
 - `LimitMigrationCheck` (`limit_migration`): the maths of 3.0 against the new ones, with every easing but NURBS, equal body parts with states, what the BBS 2 and BBS FS converters write, the preset of `steve`.
 
 ## 12. CN7 — Remove

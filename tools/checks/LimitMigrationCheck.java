@@ -1,5 +1,10 @@
 import mchorse.bbs_mod.cubic.IModel;
 
+import mchorse.bbs_mod.modifiers.CompatibleLimits;
+import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 import mchorse.bbs_mod.cubic.RigBone;
 import mchorse.bbs_mod.cubic.constraints.BoneConstraint;
@@ -476,6 +481,167 @@ public final class LimitMigrationCheck
         expect(!hinges.get(0).instanceId.get().startsWith(LimitRotationMigration.LEGACY_ID), "one that is added by hand has an id of its own");
     }
 
+    /** The limits that 3.0 finds in what was written for it, at a tick. */
+    private static Map<String, BoneConstraint> playOld(ModelForm form, FormProperties properties, float tick)
+    {
+        Map<String, BoneConstraint> limits = new LinkedHashMap<>();
+
+        for (BaseValue value : form.bones.getAll())
+        {
+            BoneConstraint own = ((FormBone) value).constraints.getOriginalValue();
+
+            if (own.isActive())
+            {
+                limits.put(value.getId(), own.copy());
+            }
+        }
+
+        if (properties.properties.get(LimitRotationMigration.TRACK) instanceof KeyframeChannel<?> track)
+        {
+            /* What is saved has nothing of the bones that say nothing */
+            KeyframeChannel<BoneConstraints> saved = new KeyframeChannel<>("track", KeyframeFactories.BONE_CONSTRAINTS);
+
+            saved.fromData(track.toData());
+            saved.interpolate(tick).controls.forEach((bone, limit) ->
+            {
+                if (!limit.isDefault())
+                {
+                    limits.put(bone, limit.copy());
+                }
+            });
+        }
+
+        return limits;
+    }
+
+    /** What is written for 3.0 does there the same at every tick, and is nothing when it comes back. */
+    private static int checkWritten(ModelForm form, ModifierKeyframeMaps maps, ModifierStack context, String name)
+    {
+        FormProperties properties = new FormProperties("properties");
+        BaseType before = form.modifiers.toData();
+        String keys = maps.toData().toString();
+
+        CompatibleLimits.writeForm(form);
+        CompatibleLimits.writeTracks(form, null, properties, maps, context, 100);
+
+        KeyframeChannel<?> track = properties.properties.get(LimitRotationMigration.TRACK);
+        int count = track == null ? 0 : track.getKeyframes().size();
+
+        for (int tick = 0; tick <= 100; tick++)
+        {
+            Map<String, BoneConstraint> old = playOld(form, properties, tick);
+
+            for (int seed = 0; seed < 3; seed++)
+            {
+                Model expected = createModel();
+                Model model = createModel();
+
+                pose(expected, seed);
+                pose(model, seed);
+                applyOld(model, old);
+                form.modifierPlayback.set(ModifierKeyframeContext.FILM_REPLAY, maps, tick, context);
+                BoneConstraintApplier.apply(expected, LimbConstraints.of(form, 0F).bones(), null, "", new ConstraintTargets());
+
+                for (String bone : BONES)
+                {
+                    expect(Math.abs(expected.getGroup(bone).evaluatedRotation().dot(model.getGroup(bone).evaluatedRotation())) > 0.99999F, name + " in 3.0: " + bone + " at " + tick);
+                }
+            }
+        }
+
+        FormProperties loaded = new FormProperties("properties");
+
+        loaded.fromData(properties.toData());
+        /* Limits that were given in 3.0 to a bone that had none */
+        form.bones.getOrCreate("new").constraints.set(limit(new Random(2), true, false, false));
+        form.modifierPlayback.clear();
+        LimitRotationMigration.migrateForm(form);
+        LimitRotationMigration.migrateTracks(form, loaded, maps);
+
+        Modifier added = form.modifiers.getAllTyped().get(form.modifiers.size() - 1);
+
+        expect(added.targetFilter.targets.get().equals(Set.of(LimbTarget.boneId("new"))), name + ": what was added in 3.0 comes back");
+        form.modifiers.removeModifier(added);
+        expect(form.modifiers.toData().equals(before) && maps.toData().toString().equals(keys), name + ": nothing is there twice");
+        expect(loaded.getAll().isEmpty() && form.get(CompatibleLimits.MARK) == null, name + ": no marks are left");
+        expect(form.bones.getAll().stream().allMatch((bone) -> ((FormBone) bone).constraints.getOriginalValue().isDefault()), name + ": no old limits are left");
+
+        return count;
+    }
+
+    private static LimitRotationModifier createLimit(String bone, float min, float max)
+    {
+        LimitRotationModifier limits = new LimitRotationModifier();
+
+        limits.limitX.set(true);
+        limits.minX.set(min);
+        limits.maxX.set(max);
+        limits.targetFilter.targets.set(Set.of(LimbTarget.boneId(bone)));
+
+        return limits;
+    }
+
+    private static void checkCompatible()
+    {
+        ModifierStack none = new ModifierStack("context_modifiers", ModifierStackKind.REPLAY);
+        int cases = 0;
+
+        for (IInterp interp : Interpolations.MAP.values())
+        {
+            Random random = new Random(cases);
+            Map<String, BoneConstraint> own = cases % 2 == 0 ? Map.of() : Map.of("tail", limit(random, true, true, false), "body", limit(random, false, true, true));
+            ModelForm form = createForm(own);
+            ModifierKeyframeMaps maps = new ModifierKeyframeMaps("maps");
+
+            LimitRotationMigration.migrateForm(form);
+            LimitRotationMigration.migrateTracks(form, properties(LimitRotationMigration.TRACK, createTrack(random, interp, 7F)), maps);
+
+            int count = checkWritten(form, maps, none, interp.getKey());
+
+            expect(count > 1 && (interp != Interpolations.LINEAR || count < 20), "the keyframes that are needed: " + count);
+            cases += 1;
+        }
+
+        /* Two on the same bone, one of them in the film, and one that comes and goes with its influence */
+        ModelForm form = new ModelForm();
+        ModifierStack context = new ModifierStack("context_modifiers", ModifierStackKind.REPLAY);
+        ModifierKeyframeMaps maps = new ModifierKeyframeMaps("maps");
+        LimitRotationModifier first = createLimit("left", -40F, 30F);
+        LimitRotationModifier off = createLimit("right", -5F, 5F);
+
+        form.modifiers.addModifier(first);
+        form.modifiers.addModifier(off);
+        context.addModifier(createLimit("left", 50F, 20F));
+        expect(checkWritten(form, maps, context, "two limits") == 1, "what the film does without keyframes needs one");
+        expect(checkWritten(form, maps, none, "only its own") == 0, "a replay that changes nothing has no track");
+
+        @SuppressWarnings("unchecked")
+        KeyframeChannel<Boolean> enabled = (KeyframeChannel<Boolean>) maps.getOrCreate(ModifierKeyframePaths.path(off.instanceId.get(), "enabled"), KeyframeFactories.BOOLEAN);
+
+        enabled.insert(10F, true);
+        enabled.insert(20F, false);
+        enabled.insert(35F, true);
+        expect(checkWritten(form, maps, context, "on and off") <= 6, "a switch needs few keyframes");
+
+        /* The states of a form have tracks of their own */
+        ModelForm played = createForm(Map.of("tail", limit(new Random(4), true, true, false)));
+        AnimationState state = played.states.addState();
+
+        state.properties.registerChannel(LimitRotationMigration.TRACK, KeyframeFactories.BONE_CONSTRAINTS).fromData(createTrack(new Random(4), Interpolations.LINEAR, 0F).toData());
+        LimitRotationMigration.migrateForm(played);
+
+        BaseType before = played.modifiers.toData();
+
+        CompatibleLimits.writeForm(played);
+        expect(state.properties.properties.containsKey(LimitRotationMigration.TRACK), "the track of a state");
+        LimitRotationMigration.migrateForm(played);
+        expect(state.properties.getAll().isEmpty() && played.modifiers.toData().equals(before), "the track of a state comes back as it was");
+
+        MapType film = DataToString.mapFromString("{replays:[{form:{parts:[{form:{modifiers:[{type:\"bbs:limit_rotation\"}]}}]}}]}");
+
+        expect(CompatibleLimits.isNeeded(film) && !CompatibleLimits.isNeeded(DataToString.mapFromString("{replays:[{form:{modifiers:[{type:\"bbs:look_at\"}]}}]}")), "the films with limits");
+    }
+
     /** Half of a limit is half of the way to it. */
     private static void checkInfluence()
     {
@@ -522,6 +688,7 @@ public final class LimitMigrationCheck
         checkTwins();
         checkSources();
         checkInfluence();
+        checkCompatible();
         System.out.println("The rotation limits turn the bones as they did.");
     }
 }

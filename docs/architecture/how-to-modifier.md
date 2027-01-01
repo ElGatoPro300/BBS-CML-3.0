@@ -880,6 +880,7 @@ Lines and whatever is anchored to the actor see the constraint, at any tick. Do 
   without its constraints. What hangs from the constrained actor cannot be its target.
 - **A target steps** from one keyframe to the next. To go from one to another little by little, two constraints cross their influence.
 - **A form without constraints pays nothing**: `ConstraintTable.of` only looks at its lists.
+- **Older versions:** only Limit Rotation has something like it in 3.0. With the setting *Save as compatible* a film is saved also with that (`CompatibleLimits`).
 
 **Example, a cart on rails (Follow Path):** draw a path, add **Follow Path** to the cart in Constraints, pick the path and press **Go along the path**. With
 *Advance by: Distance* its speed does not change when the path gets longer. *Offset* lifts it over the rail, and a wagon is the same with less distance. To
