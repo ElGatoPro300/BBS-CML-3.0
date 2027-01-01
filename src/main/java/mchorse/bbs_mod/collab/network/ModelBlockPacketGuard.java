@@ -2,10 +2,10 @@ package mchorse.bbs_mod.collab.network;
 
 import mchorse.bbs_mod.platform.BlockEntities;
 
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.level.block.entity.BlockEntity;
+
+import io.netty.buffer.Unpooled;
 
 /**
  * Guards vanilla block entity update packets against exceeding Minecraft's 8 MiB play-packet
@@ -33,7 +33,7 @@ public final class ModelBlockPacketGuard
             return 0;
         }
 
-        FriendlyByteBuf buffer = PacketByteBufs.create();
+        FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
 
         try
         {

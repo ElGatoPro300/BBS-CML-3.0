@@ -16,7 +16,7 @@ import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.FFMpegUtils;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -60,7 +60,7 @@ public class UIScreen extends PlatformScreen implements IFileDropListener
         this.minecraft = mc;
 
         this.menu = menu;
-        this.context = new UIRenderingContext(new GuiGraphics(mc, mc.renderBuffers().bufferSource()));
+        this.context = new UIRenderingContext(new GuiGraphicsExtractor(mc, mc.renderBuffers().bufferSource()));
 
         this.menu.context.setup(this.context);
     }
@@ -201,7 +201,7 @@ public class UIScreen extends PlatformScreen implements IFileDropListener
     }
 
     @Override
-    public void render(GuiGraphics context, int mouseX, int mouseY, float delta)
+    public void render(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta)
     {
         if (BBSModClient.getWindows().inputHandle() != 0L)
         {

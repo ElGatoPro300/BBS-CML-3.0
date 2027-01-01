@@ -22,7 +22,7 @@ public final class BlockLooks
     /** How much light it takes away. */
     public static int darkness(BlockState state, BlockGetter world, BlockPos pos)
     {
-        return state.getLightBlock();
+        return state.getLightDampening();
     }
 
     /** How much light is lost from a block to the one next to it. */

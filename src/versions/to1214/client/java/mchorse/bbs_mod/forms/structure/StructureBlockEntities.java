@@ -161,7 +161,7 @@ public class StructureBlockEntities
             {
                 CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
                 {
-                    if (layer.format() == DefaultVertexFormat.NEW_ENTITY)
+                    if (layer.format() == DefaultVertexFormat.ENTITY)
                     {
                         GlState.enableBlend();
                         Programs.use(effect);
@@ -236,7 +236,7 @@ public class StructureBlockEntities
             return;
         }
 
-        renderer.render(blockEntity, tickDelta, matrices, consumers, LevelRenderer.getLightColor(world, blockEntity.getBlockPos()), OverlayTexture.NO_OVERLAY);
+        renderer.render(blockEntity, tickDelta, matrices, consumers, LevelRenderer.getLightCoords(world, blockEntity.getBlockPos()), OverlayTexture.NO_OVERLAY);
     }
 
     private int drawBlockEntities(

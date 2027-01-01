@@ -76,44 +76,44 @@ public class BBSPrograms
 
         try
         {
-            model = loader.loadColor("model", DefaultVertexFormat.NEW_ENTITY);
+            model = loader.loadColor("model", DefaultVertexFormat.ENTITY);
             textModel = loader.loadColor("text_model", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP);
             textEmission = loader.loadColor("text_emission", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP);
             textGlowCapture = loader.loadColor("text_glow_capture", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP);
             colorEffects = loader.load("color_effects", DefaultVertexFormat.POSITION_TEX);
-            glowCapture = loader.loadColor("glow_capture", DefaultVertexFormat.NEW_ENTITY);
+            glowCapture = loader.loadColor("glow_capture", DefaultVertexFormat.ENTITY);
             glowVisibility = loader.load("glow_visibility", DefaultVertexFormat.POSITION_TEX);
             glowBlur = loader.load("glow_blur", DefaultVertexFormat.POSITION_TEX);
             glowComposite = loader.load("glow_composite", DefaultVertexFormat.POSITION_TEX);
-            surfaceEmission = loader.loadColor("surface_emission", DefaultVertexFormat.NEW_ENTITY);
-            surfaceDarkening = loader.loadColor("surface_darkening", DefaultVertexFormat.NEW_ENTITY);
+            surfaceEmission = loader.loadColor("surface_emission", DefaultVertexFormat.ENTITY);
+            surfaceDarkening = loader.loadColor("surface_darkening", DefaultVertexFormat.ENTITY);
             multiLink = loader.load("multilink", DefaultVertexFormat.POSITION_TEX_COLOR);
             subtitles = loader.load("subtitles", DefaultVertexFormat.POSITION_TEX_COLOR);
             imageOverlay = loader.load("image_overlay", DefaultVertexFormat.POSITION_TEX_COLOR);
-            flatImage = loader.load("flat_image", DefaultVertexFormat.NEW_ENTITY);
+            flatImage = loader.load("flat_image", DefaultVertexFormat.ENTITY);
             fadedImage = loader.load("faded_image", DefaultVertexFormat.POSITION_TEX_COLOR);
             fadedParticle = loader.load("faded_particle", DefaultVertexFormat.PARTICLE);
-            outlineMask = loader.load("outline_mask", DefaultVertexFormat.NEW_ENTITY);
-            outlineGeometry = loader.loadColor("outline_geometry", DefaultVertexFormat.NEW_ENTITY);
-            outlineGeometryCapture = loader.loadColor("outline_geometry_capture", DefaultVertexFormat.NEW_ENTITY);
+            outlineMask = loader.load("outline_mask", DefaultVertexFormat.ENTITY);
+            outlineGeometry = loader.loadColor("outline_geometry", DefaultVertexFormat.ENTITY);
+            outlineGeometryCapture = loader.loadColor("outline_geometry_capture", DefaultVertexFormat.ENTITY);
             outlineTiles = loader.load("outline_tiles", DefaultVertexFormat.POSITION_TEX);
             outlineSeed = loader.load("outline_seed", DefaultVertexFormat.POSITION_TEX);
             outlineFlood = loader.load("outline_flood", DefaultVertexFormat.POSITION_TEX);
             outlineRange = loader.load("outline_range", DefaultVertexFormat.POSITION_TEX);
             outlineHorizontal = loader.load("outline_horizontal", DefaultVertexFormat.POSITION_TEX);
             outlineComposite = loader.load("outline_composite", DefaultVertexFormat.POSITION_TEX);
-            softArmorGlint = loader.load("soft_armor_glint", DefaultVertexFormat.NEW_ENTITY);
-            enchantGlint = loader.load("enchant_glint", DefaultVertexFormat.NEW_ENTITY);
+            softArmorGlint = loader.load("soft_armor_glint", DefaultVertexFormat.ENTITY);
+            enchantGlint = loader.load("enchant_glint", DefaultVertexFormat.ENTITY);
             povHandDepth = loader.load("pov_hand_depth", DefaultVertexFormat.POSITION_TEX);
             uiSharpBilinear = loader.load("ui_sharp_bilinear", DefaultVertexFormat.POSITION_TEX_COLOR);
             uiTextSharp = loader.load("ui_text_sharp", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP);
             textSoft = loader.load("text_soft", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP);
 
             pickerPreview = loader.load("picker_preview", DefaultVertexFormat.POSITION_TEX_COLOR);
-            pickerBillboard = loader.load("picker_billboard", DefaultVertexFormat.NEW_ENTITY);
+            pickerBillboard = loader.load("picker_billboard", DefaultVertexFormat.ENTITY);
             pickerBillboardNoShading = loader.load("picker_billboard_no_shading", DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR);
             pickerParticles = loader.load("picker_particles", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP);
-            pickerModels = loader.load("picker_models", DefaultVertexFormat.NEW_ENTITY);
+            pickerModels = loader.load("picker_models", DefaultVertexFormat.ENTITY);
             particleMask = loader.loadColor("particle_mask", DefaultVertexFormat.PARTICLE);
 
             /* They are put in while a program loads (ShaderProgramHolesMixin, ShaderLoaderHolesMixin). Without them all is drawn, only slower */

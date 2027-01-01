@@ -27,7 +27,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -344,7 +344,7 @@ public class UIAudioRecorder extends UIElement
 
         String timer = formatElapsed(this.recorder.getTime());
         float timerScale = 1.5F;
-        GuiGraphics graphics = context.batcher.getContext();
+        GuiGraphicsExtractor graphics = context.batcher.getContext();
 
         GuiMatrices.push(graphics);
         GuiMatrices.translate(graphics, ex - CARD_PAD, y + 13F);

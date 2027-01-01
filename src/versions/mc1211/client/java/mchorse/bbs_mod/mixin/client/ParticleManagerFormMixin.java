@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.forms.particles.FilmParticleScope;
-import mchorse.bbs_mod.forms.particles.IsolatedParticleHost;
+import mchorse.bbs_mod.forms.particles.IsolatedParticleRenderer;
 import mchorse.bbs_mod.forms.particles.ManagedVanillaParticle;
 import mchorse.bbs_mod.forms.particles.VanillaParticleEmitter;
 import mchorse.bbs_mod.forms.particles.VanillaParticleFactory;
@@ -41,7 +41,7 @@ import java.util.Map;
 import java.util.Queue;
 
 @Mixin(ParticleEngine.class)
-public abstract class ParticleManagerFormMixin implements VanillaParticleFactory, IsolatedParticleHost
+public abstract class ParticleManagerFormMixin implements VanillaParticleFactory, IsolatedParticleRenderer
 {
     @Shadow @Final @Mutable private Map<ParticleRenderType, Queue<Particle>> particles;
     @Unique private VanillaParticleScope bbs$particleScope;

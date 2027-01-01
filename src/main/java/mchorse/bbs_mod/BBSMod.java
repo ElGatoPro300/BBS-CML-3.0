@@ -129,6 +129,7 @@ import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.CreativeTabs;
 import mchorse.bbs_mod.platform.EditingRule;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.PlatformBlock;
@@ -162,7 +163,6 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
@@ -329,7 +329,7 @@ public class BBSMod implements ModInitializer
         FabricBlockEntityTypeBuilder.create(ModelBlockEntity::new, MODEL_BLOCK).build()
     );
 
-    public static final CreativeModeTab ITEM_GROUP = FabricItemGroup.builder()
+    public static final CreativeModeTab ITEM_GROUP = CreativeTabs.builder()
         .icon(() -> createModelBlockStack(Link.assets("textures/icon.png")))
         .title(Component.translatable("itemGroup.bbs.main"))
         .displayItems((context, entries) ->
@@ -382,7 +382,7 @@ public class BBSMod implements ModInitializer
         properties.getTransformFirstPerson().translate.set(0F, 0F, -0.25F);
 
         CompoundTag compound = new CompoundTag();
-        compound.putString("id", BlockEntityType.getKey(MODEL_BLOCK_ENTITY).toString());
+        compound.putString("id", BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(MODEL_BLOCK_ENTITY).toString());
         DataStorageUtils.writeToNbtCompound(compound, "Properties", properties.toData());
 
         Stacks.setBlockEntity(stack, compound);

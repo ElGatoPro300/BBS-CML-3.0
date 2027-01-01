@@ -7,10 +7,10 @@ import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.render.GuiRenderer;
-import net.minecraft.client.gui.render.state.GuiRenderState;
 import net.minecraft.client.renderer.fog.FogRenderer;
+import net.minecraft.client.renderer.state.gui.GuiRenderState;
 
 import com.mojang.blaze3d.textures.GpuTextureView;
 
@@ -27,7 +27,7 @@ public final class HudGuiRenderer implements AutoCloseable
 
     private final GuiRenderState state = new GuiRenderState();
     private final GuiRenderer renderer;
-    private GuiGraphics context;
+    private GuiGraphicsExtractor context;
     private Batcher2D batcher;
 
     public HudGuiRenderer()
@@ -45,7 +45,7 @@ public final class HudGuiRenderer implements AutoCloseable
     public void render(GpuTextureView target, float width, float height, Consumer<Batcher2D> painter)
     {
         Minecraft client = Minecraft.getInstance();
-        this.context = new GuiGraphics(client, this.state, (int) Math.ceil(width), (int) Math.ceil(height));
+        this.context = new GuiGraphicsExtractor(client, this.state, (int) Math.ceil(width), (int) Math.ceil(height));
         this.batcher = new Batcher2D(this.context);
         this.batcher.setFlushAction(this::flush);
         ((Target) this.renderer).bbs$setHudTarget(target, width, height);

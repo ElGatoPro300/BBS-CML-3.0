@@ -1,7 +1,4 @@
 accessWidener v2 named
 
 accessible class net/minecraft/client/gui/screens/debug/GameModeSwitcherScreen$GameModeIcon
-accessible method net/minecraft/client/gui/screens/debug/GameModeSwitcherScreen$GameModeIcon drawIcon (Lnet/minecraft/client/gui/GuiGraphics;II)V
-
-accessible field net/minecraft/client/Minecraft mainRenderTarget Lcom/mojang/blaze3d/pipeline/RenderTarget;
-mutable field net/minecraft/client/Minecraft mainRenderTarget Lcom/mojang/blaze3d/pipeline/RenderTarget;
+accessible method net/minecraft/client/gui/screens/debug/GameModeSwitcherScreen$GameModeIcon extractIcon (Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V

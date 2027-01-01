@@ -10,6 +10,7 @@ import mchorse.bbs_mod.collab.network.CollabCoopClientNetwork;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Recorder;
+import mchorse.bbs_mod.platform.Notices;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
@@ -494,7 +495,7 @@ public final class CoopSessionClient
 
         if (mc.player != null)
         {
-            mc.player.displayClientMessage(Component.translatable(langKey), false);
+            Notices.chat(mc.player, Component.translatable(langKey));
         }
     }
 }

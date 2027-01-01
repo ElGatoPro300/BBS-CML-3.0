@@ -170,7 +170,7 @@ public final class UITrimOverlayPanel extends UIOverlayPanel
 
             if (!element.icon().isEmpty())
             {
-                context.batcher.getContext().renderItem(element.icon(), cursorX, y + 4);
+                context.batcher.getContext().item(element.icon(), cursorX, y + 4);
                 cursorX += 20;
             }
 

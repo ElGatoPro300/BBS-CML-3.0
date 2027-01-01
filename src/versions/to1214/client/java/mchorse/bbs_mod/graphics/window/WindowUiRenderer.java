@@ -8,7 +8,7 @@ import mchorse.bbs_mod.ui.windows.DetachedPanelMenu;
 import mchorse.bbs_mod.utils.window.WindowViewport;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -24,7 +24,7 @@ public final class WindowUiRenderer
     public static void render(DetachedPanelMenu menu, WindowViewport viewport, RenderTarget target)
     {
         Minecraft client = Minecraft.getInstance();
-        GuiGraphics graphics = new GuiGraphics(client, client.renderBuffers().bufferSource());
+        GuiGraphicsExtractor graphics = new GuiGraphicsExtractor(client, client.renderBuffers().bufferSource());
         UIRenderingContext context = new UIRenderingContext(graphics);
 
         menu.context.setup(context);
@@ -72,6 +72,6 @@ public final class WindowUiRenderer
     {
         Minecraft client = Minecraft.getInstance();
 
-        menu.context.setup(new UIRenderingContext(new GuiGraphics(client, client.renderBuffers().bufferSource())));
+        menu.context.setup(new UIRenderingContext(new GuiGraphicsExtractor(client, client.renderBuffers().bufferSource())));
     }
 }

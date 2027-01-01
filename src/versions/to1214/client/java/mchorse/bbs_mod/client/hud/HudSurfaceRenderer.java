@@ -13,7 +13,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.film.UIImageRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import org.joml.Matrix4f;
 
@@ -43,17 +43,17 @@ public final class HudSurfaceRenderer
         });
     }
 
-    public static void render(PoseStack stack, Batcher2D batcher, Link link, HudLayout layout, Consumer<GuiGraphics> painter)
+    public static void render(PoseStack stack, Batcher2D batcher, Link link, HudLayout layout, Consumer<GuiGraphicsExtractor> painter)
     {
         render(stack, batcher, link, layout, layout.nativeWidth, layout.nativeHeight, painter);
     }
 
-    public static void render(PoseStack stack, Batcher2D batcher, Link link, HudLayout layout, int width, int height, Consumer<GuiGraphics> painter)
+    public static void render(PoseStack stack, Batcher2D batcher, Link link, HudLayout layout, int width, int height, Consumer<GuiGraphicsExtractor> painter)
     {
         BBSRendering.renderOffscreen(() -> renderSurface(stack, batcher, link, layout, width, height, painter));
     }
 
-    private static void renderSurface(PoseStack stack, Batcher2D batcher, Link link, HudLayout layout, int width, int height, Consumer<GuiGraphics> painter)
+    private static void renderSurface(PoseStack stack, Batcher2D batcher, Link link, HudLayout layout, int width, int height, Consumer<GuiGraphicsExtractor> painter)
     {
         batcher.flush();
         try (HudRenderScope scope = new HudRenderScope(stack))
@@ -73,7 +73,7 @@ public final class HudSurfaceRenderer
             GlState.enableBlend();
             GlState.defaultBlendFunc();
             GlState.depthFunc(GL11.GL_LEQUAL);
-            GuiGraphics context = new HudDrawContext(width, height);
+            GuiGraphicsExtractor context = new HudDrawContext(width, height);
             scope.bindSurface(framebuffer);
             painter.accept(context);
             context.flush();

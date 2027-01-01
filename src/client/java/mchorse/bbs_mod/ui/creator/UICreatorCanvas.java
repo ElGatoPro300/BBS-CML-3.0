@@ -10,7 +10,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.MathUtils;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -659,7 +659,7 @@ public class UICreatorCanvas extends UIElement
 
         context.batcher.clip(this.area, context);
 
-        GuiGraphics graphics = context.batcher.getContext();
+        GuiGraphicsExtractor graphics = context.batcher.getContext();
         float cx = this.area.mx();
         float cy = this.area.my();
 

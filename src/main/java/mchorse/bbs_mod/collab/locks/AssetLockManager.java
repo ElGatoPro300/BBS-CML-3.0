@@ -8,6 +8,7 @@ import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
 import mchorse.bbs_mod.collab.permissions.BbsOpManager;
 import mchorse.bbs_mod.collab.permissions.BbsOpStore;
 import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.Notices;
 import mchorse.bbs_mod.platform.Players;
 
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
@@ -286,7 +287,7 @@ public final class AssetLockManager
             case MODEL_BLOCK -> "bbs.collab.locks.notify.model_block_locked";
         };
 
-        server.execute(() -> player.displayClientMessage(Component.translatable(translationKey), false));
+        server.execute(() -> Notices.chat(player, Component.translatable(translationKey)));
     }
 
     private static boolean onBlockBreak(Level world, Player player, BlockPos pos, BlockState state, BlockEntity blockEntity)

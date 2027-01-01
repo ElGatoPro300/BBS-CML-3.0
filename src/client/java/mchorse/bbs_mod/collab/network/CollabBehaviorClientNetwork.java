@@ -6,10 +6,10 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.platform.ClientPackets;
 
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
+
+import io.netty.buffer.Unpooled;
 
 import java.util.UUID;
 
@@ -33,7 +33,7 @@ public final class CollabBehaviorClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeLong(afterId);
         buf.writeLong(version);
@@ -48,7 +48,7 @@ public final class CollabBehaviorClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeUUID(targetId);
         buf.writeBoolean(op);
@@ -63,7 +63,7 @@ public final class CollabBehaviorClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeUUID(targetId);
 

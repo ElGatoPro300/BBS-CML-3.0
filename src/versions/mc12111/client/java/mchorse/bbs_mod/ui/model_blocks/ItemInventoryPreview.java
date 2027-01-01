@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.ui.model_blocks;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
@@ -19,12 +19,12 @@ public final class ItemInventoryPreview
     private ItemInventoryPreview()
     {}
 
-    public static void background(GuiGraphics draw)
+    public static void background(GuiGraphicsExtractor draw)
     {
         draw.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, 0, 0, 0F, 0F, WIDTH, HEIGHT, 256, 256);
     }
 
-    public static void items(GuiGraphics draw, ItemStack edited, float originX, float originY, float scale)
+    public static void items(GuiGraphicsExtractor draw, ItemStack edited, float originX, float originY, float scale)
     {
         Minecraft client = Minecraft.getInstance();
 
@@ -41,7 +41,7 @@ public final class ItemInventoryPreview
         int entitySize = Math.max(1, Math.round(30F * scale));
 
         /* InventoryScreen.drawEntity submits screen-space GUI coordinates and ignores DrawContext matrices. */
-        InventoryScreen.renderEntityInInventoryFollowsMouse(draw, entityX1, entityY1, entityX2, entityY2, entitySize, 0.0625F, originX + 51F * scale, originY + 40F * scale, client.player);
+        InventoryScreen.extractEntityInInventoryFollowsMouse(draw, entityX1, entityY1, entityX2, entityY2, entitySize, 0.0625F, originX + 51F * scale, originY + 40F * scale, client.player);
 
         for (int slot = 0; slot < 36; slot++)
         {
@@ -49,17 +49,17 @@ public final class ItemInventoryPreview
             int y = slot < 9 ? 142 : 84 + (slot / 9 - 1) * 18;
             ItemStack stack = slot == inventory.selected ? edited : inventory.getItem(slot);
 
-            draw.renderItem(stack, 8 + column * 18, y);
+            draw.item(stack, 8 + column * 18, y);
         }
 
         EquipmentSlot[] armor = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
         for (int i = 0; i < armor.length; i++)
         {
-            draw.renderItem(client.player.getItemBySlot(armor[i]), 8, 8 + i * 18);
+            draw.item(client.player.getItemBySlot(armor[i]), 8, 8 + i * 18);
         }
 
-        draw.renderItem(client.player.getOffhandItem(), 77, 62);
+        draw.item(client.player.getOffhandItem(), 77, 62);
         int x = 7 + inventory.selected * 18;
         draw.fill(x, 141, x + 18, 142, 0xFF55AAFF);
         draw.fill(x, 141 + 17, x + 18, 141 + 18, 0xFF55AAFF);

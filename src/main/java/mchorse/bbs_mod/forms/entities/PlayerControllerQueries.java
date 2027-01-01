@@ -11,6 +11,7 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.platform.EntityActions;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.Stacks;
+import mchorse.bbs_mod.platform.WorldTimes;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.minecraft.core.BlockPos;
@@ -254,7 +255,7 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
             case "entity_biome_has_any_identifier" -> bool(entity.getWorld() != null && entity.getWorld().getBiome(BlockPos.containing(entity.getX(), entity.getY(), entity.getZ())).unwrapKey().map(key -> arguments.contains(Ids.of(key).toString())).orElse(false));
             case "entity_biome_has_any_tags" -> 0D;
             case "bone_origin", "bone_orientation_trs" -> this.bone(text(arguments, 0), name.endsWith("trs"));
-            case "time_of_day" -> entity.getWorld() == null ? 0D : (entity.getWorld().getDayTime() % 24000L) / 24000D;
+            case "time_of_day" -> entity.getWorld() == null ? 0D : (WorldTimes.ofDay(entity.getWorld()) % 24000L) / 24000D;
             case "distance_from_camera", "rotation_to_camera" -> 0D;
             case "cooldown_time" -> this.itemCooldown(arguments);
             case "cooldown_time_remaining" -> this.itemCooldownRemaining(arguments);

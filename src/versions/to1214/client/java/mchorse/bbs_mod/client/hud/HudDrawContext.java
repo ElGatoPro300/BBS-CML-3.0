@@ -3,14 +3,14 @@ package mchorse.bbs_mod.client.hud;
 import mchorse.bbs_mod.graphics.GlState;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
 
 /** Widget scissors and tooltip bounds belong to the painted surface, independently of the real window. */
-public final class HudDrawContext extends GuiGraphics
+public final class HudDrawContext extends GuiGraphicsExtractor
 {
     public static final int SCALE = 2;
 

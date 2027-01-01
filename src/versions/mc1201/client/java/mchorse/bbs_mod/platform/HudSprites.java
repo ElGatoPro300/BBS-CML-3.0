@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.platform;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 
 /** Draws the pictures of the HUD of the game, which are in its atlases in this version. */
@@ -16,30 +16,30 @@ public final class HudSprites
     private HudSprites()
     {}
 
-    public static void hud(GuiGraphics context, String name, int x, int y, int width, int height)
+    public static void hud(GuiGraphicsExtractor context, String name, int x, int y, int width, int height)
     {
         hud(context, name, 0, 0, x, y, width, height);
     }
 
-    private static void hud(GuiGraphics context, String name, int offsetX, int offsetY, int x, int y, int width, int height)
+    private static void hud(GuiGraphicsExtractor context, String name, int offsetX, int offsetY, int x, int y, int width, int height)
     {
         Region region = region(name);
         draw(context, region, offsetX, offsetY, x, y, width, height);
     }
 
     /** A part of one of 18x18. */
-    public static void attackIndicator(GuiGraphics context, int progress, int x, int y)
+    public static void attackIndicator(GuiGraphicsExtractor context, int progress, int x, int y)
     {
         hud(context, "hotbar_attack_indicator_progress", 0, 18 - progress, x, y, 18, progress);
     }
 
     /** The left part of a bar that goes over the hotbar. */
-    public static void bar(GuiGraphics context, String name, int x, int y, int width)
+    public static void bar(GuiGraphicsExtractor context, String name, int x, int y, int width)
     {
         hud(context, name, x, y, width, 5);
     }
 
-    public static void bossBar(GuiGraphics context, String name, int y, int width)
+    public static void bossBar(GuiGraphicsExtractor context, String name, int y, int width)
     {
         String base = name.replace("_background", "").replace("_progress", "");
         int row = switch (base)
@@ -60,17 +60,17 @@ public final class HudSprites
         draw(context, new Region(BARS, 0, row + (name.endsWith("_progress") ? 5 : 0), 182, 5), 0, 0, 0, y, width, 5);
     }
 
-    public static void crosshair(GuiGraphics context)
+    public static void crosshair(GuiGraphicsExtractor context)
     {
         context.blit(ICONS, 0, 0, 0, 0, 15, 15);
     }
 
-    public static void effectBackground(GuiGraphics context, boolean ambient, int x, int y)
+    public static void effectBackground(GuiGraphicsExtractor context, boolean ambient, int x, int y)
     {
         context.blit(new Identifier("textures/gui/container/inventory.png"), x, y, ambient ? 165 : 141, 166, 24, 24);
     }
 
-    public static void toast(GuiGraphics context, String type, int width, int height)
+    public static void toast(GuiGraphicsExtractor context, String type, int width, int height)
     {
         int v = "advancement".equals(type) ? 0 : "recipe".equals(type) ? 32 : "system".equals(type) ? 64 : 96;
 
@@ -78,7 +78,7 @@ public final class HudSprites
     }
 
     /** A slot of the menu that changes the game mode, or the frame of the chosen one. */
-    public static void gameMode(GuiGraphics context, boolean selection, int x, int y)
+    public static void gameMode(GuiGraphicsExtractor context, boolean selection, int x, int y)
     {
         context.blit(new Identifier("textures/gui/container/gamemode_switcher.png"), x, y, selection ? 26 : 0, 75, 26, 26, 128, 128);
     }
@@ -149,7 +149,7 @@ public final class HudSprites
         return new Region(ICONS, u, v, 9, 9);
     }
 
-    private static void draw(GuiGraphics context, Region region, int offsetX, int offsetY, int x, int y, int width, int height)
+    private static void draw(GuiGraphicsExtractor context, Region region, int offsetX, int offsetY, int x, int y, int width, int height)
     {
         int croppedWidth = Math.min(width, region.width() - offsetX);
         int croppedHeight = Math.min(height, region.height() - offsetY);

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.utils;
 
 import mchorse.bbs_mod.client.BBSPrograms;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.mixin.client.RenderLayerMultiPhaseAccessor;
 import mchorse.bbs_mod.mixin.client.RenderLayerParametersAccessor;
@@ -11,8 +12,7 @@ import mchorse.bbs_mod.platform.LayerStates;
 import mchorse.bbs_mod.ui.framework.UIScreenScale;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -38,7 +38,7 @@ final class UISharpText
     private UISharpText()
     {}
 
-    static boolean draw(GuiGraphics context, Font renderer, String label, float x, float y, int color, boolean shadow)
+    static boolean draw(GuiGraphicsExtractor context, Font renderer, String label, float x, float y, int color, boolean shadow)
     {
         if (renderer == null || BBSPrograms.getUiTextSharp() == null || !UIScreenScale.isFractional())
         {

@@ -15,7 +15,7 @@ import mchorse.bbs_mod.ui.utils.animation.UIAnimations;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -276,7 +276,7 @@ public class UIWelcomeOverlayPanel extends UIElement
                 float cardAlpha = reveal;
                 float dy = (1.0F - reveal) * 16.0F;
 
-                GuiGraphics graphics = context.batcher.getContext();
+                GuiGraphicsExtractor graphics = context.batcher.getContext();
                 GuiMatrices.push(graphics);
                 GuiMatrices.translate(graphics, 0F, dy);
 
@@ -319,7 +319,7 @@ public class UIWelcomeOverlayPanel extends UIElement
                 float cx = this.slideContainer.area.mx();
                 float cy = this.slideContainer.area.my();
 
-                GuiGraphics graphics = context.batcher.getContext();
+                GuiGraphicsExtractor graphics = context.batcher.getContext();
                 GuiMatrices.push(graphics);
                 GuiMatrices.translate(graphics, cx, cy);
                 GuiMatrices.scale(graphics, scale, scale);

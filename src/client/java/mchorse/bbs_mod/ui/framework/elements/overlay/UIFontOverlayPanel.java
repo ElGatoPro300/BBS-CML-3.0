@@ -24,7 +24,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -461,7 +461,7 @@ public class UIFontOverlayPanel extends UIOverlayPanel
 
             int availW = Math.max(20, Math.round((this.area.w - 20) / scale));
             List<String> lines = font.wrap(text, availW);
-            GuiGraphics graphics = context.batcher.getContext();
+            GuiGraphicsExtractor graphics = context.batcher.getContext();
             int lineHeight = font.getHeight() + 2;
             int maxLines = scale >= 1.8F ? 2 : 3;
 

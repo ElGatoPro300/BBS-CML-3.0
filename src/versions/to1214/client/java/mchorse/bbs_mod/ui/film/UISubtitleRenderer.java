@@ -25,7 +25,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -227,7 +227,7 @@ public final class UISubtitleRenderer
             /* Vanilla text rendering substitutes opaque alpha for values below four. */
             if (!line.isEmpty() && Colors.getA(subtitle.color) > 3F / 255F)
             {
-                GuiGraphics graphics = batcher.getContext();
+                GuiGraphicsExtractor graphics = batcher.getContext();
                 GuiMatrices.push(graphics);
                 try
                 {

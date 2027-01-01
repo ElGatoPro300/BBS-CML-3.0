@@ -10,7 +10,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.fog.FogRenderer;
 
 import org.joml.Matrix4f;
@@ -55,7 +55,7 @@ public final class FormStage
 
     private static void drawDeep(UIContext context, int x1, int y1, int x2, int y2, Runnable form)
     {
-        GuiGraphics graphics = context.batcher.getContext();
+        GuiGraphicsExtractor graphics = context.batcher.getContext();
 
         GuiDraws.separate(context.batcher);
 

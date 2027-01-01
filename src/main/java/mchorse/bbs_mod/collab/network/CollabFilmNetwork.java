@@ -7,13 +7,13 @@ import mchorse.bbs_mod.collab.presence.CollabPresenceServer;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.ServerPackets;
 
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+
+import io.netty.buffer.Unpooled;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -158,7 +158,7 @@ public final class CollabFilmNetwork
                     return;
                 }
 
-                FriendlyByteBuf inner = PacketByteBufs.create();
+                FriendlyByteBuf inner = new FriendlyByteBuf(Unpooled.buffer());
 
                 inner.writeBytes(bytes);
                 CollabUndoServer.handleUndoSync(server, player, inner);

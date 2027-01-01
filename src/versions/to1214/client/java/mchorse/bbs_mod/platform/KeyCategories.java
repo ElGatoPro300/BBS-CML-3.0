@@ -2,6 +2,8 @@ package mchorse.bbs_mod.platform;
 
 import mchorse.bbs_mod.BBSMod;
 
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+
 import net.minecraft.client.KeyMapping;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -12,8 +14,8 @@ public final class KeyCategories
     private KeyCategories()
     {}
 
-    public static KeyMapping binding(String id, InputConstants.Type type, int code)
+    public static KeyMapping register(String id, InputConstants.Type type, int code)
     {
-        return new KeyMapping("key." + BBSMod.MOD_ID + "." + id, type, code, "category." + BBSMod.MOD_ID + ".main");
+        return KeyBindingHelper.registerKeyBinding(new KeyMapping("key." + BBSMod.MOD_ID + "." + id, type, code, "category." + BBSMod.MOD_ID + ".main"));
     }
 }

@@ -11,10 +11,14 @@ if (gradle.startParameter.taskNames.any { it.tokenize(':').last() == 'buildAll' 
 	return
 }
 
-apply plugin: 'fabric-loom'
 apply from: 'gradle/minecraft-targets.gradle'
 
 def target = minecraftTarget
+
+/* Since 26.1 the game comes with its own names, so there is nothing to remap: Loom has another plugin for it */
+def remapped = !target.unobfuscated
+
+apply plugin: remapped ? 'fabric-loom' : 'net.fabricmc.fabric-loom'
 
 version = project.mod_version + "-" + project.minecraft_version
 group = project.maven_group
@@ -81,28 +85,34 @@ dependencies {
 	// To change the versions see gradle/minecraft-targets.json
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	/* The older versions take the names that some classes have in 1.21.11, so the shared code has one name for each */
-	mappings loom.layered {
-		officialMojangMappings()
+	if (remapped)
+	{
+		mappings loom.layered {
+			officialMojangMappings()
 
-		if (newerNames.isFile())
-		{
-			mappings(newerNames) { mergeNamespace 'official' }
+			if (newerNames.isFile())
+			{
+				mappings(newerNames) { mergeNamespace 'official' }
+			}
 		}
 	}
-	modImplementation "net.fabricmc:fabric-loader:${target.loader}"
+
+	def mod = remapped ? 'modImplementation' : 'implementation'
+
+	add mod, "net.fabricmc:fabric-loader:${target.loader}"
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
-	modImplementation "net.fabricmc.fabric-api:fabric-api:${target.fabric}"
+	add mod, "net.fabricmc.fabric-api:fabric-api:${target.fabric}"
 	
 	// Uncomment the following line to enable the deprecated Fabric API modules. 
 	// These are included in the Fabric API production distribution and allow you to update your mod to the latest modules at a later more convenient time.
 
 	// modImplementation "net.fabricmc.fabric-api:fabric-api-deprecated:${target.fabric}"
-	modImplementation "maven.modrinth:sodium:${target.sodium}"
-	modImplementation "maven.modrinth:iris:${target.iris}"
+	add mod, "maven.modrinth:sodium:${target.sodium}"
+	add mod, "maven.modrinth:iris:${target.iris}"
 
-	modImplementation "org.anarres:jcpp:1.4.14"
-	modImplementation "io.github.douira:glsl-transformer:${target.glslTransformer}"
+	add mod, "org.anarres:jcpp:1.4.14"
+	add mod, "io.github.douira:glsl-transformer:${target.glslTransformer}"
 }
 
 processResources {
@@ -153,7 +163,7 @@ jar {
 }
 
 /* The jars of all the versions are left together, as their names have the version */
-remapJar {
+tasks.named(remapped ? 'remapJar' : 'jar') {
 	destinationDirectory = file('build/libs')
 }
 
@@ -178,7 +188,7 @@ def neoForgeMods = neoForgeProfile.map { new File(System.getenv('APPDATA'), 'Mod
 tasks.register('deployNeoForge') {
 	group = 'application'
 	description = 'Builds the mod and copies it into the NeoForge profile of the Modrinth App (-Pneoforge_profile=NAME to change it)'
-	dependsOn 'remapJar'
+	dependsOn remapped ? 'remapJar' : 'jar'
 
 	doLast {
 		def mods = neoForgeMods.get()
@@ -191,7 +201,7 @@ tasks.register('deployNeoForge') {
 		mods.listFiles({ File f -> f.name ==~ (java.util.regex.Pattern.quote(project.base.archivesName.get()) + '-[0-9].*[.]jar') } as FileFilter).each { it.delete() }
 
 		copy {
-			from tasks.named('remapJar').get().archiveFile
+			from tasks.named(remapped ? 'remapJar' : 'jar').get().archiveFile
 			into mods
 		}
 	}

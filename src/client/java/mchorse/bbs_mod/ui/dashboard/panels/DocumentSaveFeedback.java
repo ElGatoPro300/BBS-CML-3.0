@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.dashboard.panels;
 
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.Notices;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
@@ -29,7 +30,7 @@ final class DocumentSaveFeedback
         }
         else if (client.player != null)
         {
-            client.player.displayClientMessage(Component.literal(message.get()), false);
+            Notices.chat(client.player, Component.literal(message.get()));
         }
     }
 

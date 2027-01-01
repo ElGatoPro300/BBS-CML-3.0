@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawEntry;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
@@ -49,7 +50,6 @@ import mchorse.bbs_mod.utils.joml.Vectors;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
@@ -86,7 +86,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             .withShaderDefine("BBS_PICK_TEXTURE")
             .withSampler("Sampler0")
             .withCull(false)
-            .withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.TRIANGLES)
+            .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.TRIANGLES)
             .build());
 
     private static final RenderPipeline COMPOSITE = RenderPipelines.register(
@@ -98,7 +98,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             .withSampler("Sampler0")
             .withBlend(BlendFunction.TRANSLUCENT)
             .withCull(false)
-            .withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.TRIANGLES)
+            .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.TRIANGLES)
             .build());
     /* The quad already emits opposite normals for its two sides. Vanilla's PER_FACE_LIGHTING would invert the back side a second time. */
     private static final RenderPipeline LIT_COMPOSITE = RenderPipelines.register(
@@ -108,7 +108,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             .withSampler("Sampler1")
             .withBlend(BlendFunction.TRANSLUCENT)
             .withCull(false)
-            .withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.TRIANGLES)
+            .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.TRIANGLES)
             .build());
 
     private static final RenderPipeline UNLIT_COMPOSITE = RenderPipelines.register(
@@ -319,7 +319,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             this.fillFramebuffer(context, framebuffer, bakeWorldLighting, emissive);
 
             VertexFormat format = shading || context.isPicking()
-                ? DefaultVertexFormat.NEW_ENTITY : DefaultVertexFormat.POSITION_TEX_COLOR;
+                ? DefaultVertexFormat.ENTITY : DefaultVertexFormat.POSITION_TEX_COLOR;
             Supplier<GpuProgram> shader = context.isPicking()
                 ? Programs.lazy(PICK_COMPOSITE)
                 : shading ? Programs.lazy(irisPack ? COMPOSITE : LIT_COMPOSITE)

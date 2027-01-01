@@ -4,7 +4,7 @@ import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import org.joml.Matrix4f;
 
@@ -24,18 +24,18 @@ public final class GuiFill
     private final int texture;
 
     /** A shape where each corner has its color. */
-    public static GuiFill begin(GuiGraphics context, VertexFormat.Mode mode)
+    public static GuiFill begin(GuiGraphicsExtractor context, VertexFormat.Mode mode)
     {
         return new GuiFill(context, mode, DefaultVertexFormat.POSITION_COLOR, NONE);
     }
 
     /** A shape with a texture, where each corner has its place in it and its color. */
-    public static GuiFill textured(GuiGraphics context, VertexFormat.Mode mode, int texture)
+    public static GuiFill textured(GuiGraphicsExtractor context, VertexFormat.Mode mode, int texture)
     {
         return new GuiFill(context, mode, DefaultVertexFormat.POSITION_TEX_COLOR, texture);
     }
 
-    private GuiFill(GuiGraphics context, VertexFormat.Mode mode, VertexFormat format, int texture)
+    private GuiFill(GuiGraphicsExtractor context, VertexFormat.Mode mode, VertexFormat format, int texture)
     {
         this.builder = Meshes.begin(mode, format);
         this.matrix = GuiMatrices.matrix(context);

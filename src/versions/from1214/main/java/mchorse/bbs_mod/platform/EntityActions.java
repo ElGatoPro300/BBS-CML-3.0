@@ -71,6 +71,6 @@ public final class EntityActions
     /** Writes a line in the chat of the player. */
     public static void say(Player player, Component message)
     {
-        player.displayClientMessage(message, false);
+        Notices.chat(player, message);
     }
 }

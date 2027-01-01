@@ -3,6 +3,7 @@ package mchorse.bbs_mod.client.world;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.platform.ClientCalls;
 import mchorse.bbs_mod.platform.WorldRule;
+import mchorse.bbs_mod.platform.WorldTimes;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -61,7 +62,7 @@ public class WorldControlHelper
 
         Minecraft mc = Minecraft.getInstance();
 
-        return mc.level != null ? mc.level.getDayTime() % 24000L : 0L;
+        return mc.level != null ? WorldTimes.ofDay(mc.level) % 24000L : 0L;
     }
 
     public static void setTimeOfDay(long time)
@@ -79,7 +80,7 @@ public class WorldControlHelper
 
                 if (world != null)
                 {
-                    world.setDayTime(time);
+                    WorldTimes.setOfDay(world, time);
                 }
             });
 

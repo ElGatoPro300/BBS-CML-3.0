@@ -7,11 +7,11 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.ServerPackets;
 
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+
+import io.netty.buffer.Unpooled;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -140,7 +140,7 @@ public final class CollabCoopNetwork
 
     public static void sendRequest(ServerPlayer player, CoopSession session, String hostName, long remainingMs)
     {
-        FriendlyByteBuf out = PacketByteBufs.create();
+        FriendlyByteBuf out = new FriendlyByteBuf(Unpooled.buffer());
 
         out.writeLong(session.id);
         out.writeUUID(session.host);
@@ -153,7 +153,7 @@ public final class CollabCoopNetwork
 
     public static void sendRoom(ServerPlayer player, CoopSession session, List<String> labels)
     {
-        FriendlyByteBuf out = PacketByteBufs.create();
+        FriendlyByteBuf out = new FriendlyByteBuf(Unpooled.buffer());
 
         out.writeLong(session.id);
         out.writeByte(session.wirePhase());
@@ -180,7 +180,7 @@ public final class CollabCoopNetwork
 
     public static void sendBegin(ServerPlayer player, long sessionId, String filmId, int replayIndex)
     {
-        FriendlyByteBuf out = PacketByteBufs.create();
+        FriendlyByteBuf out = new FriendlyByteBuf(Unpooled.buffer());
 
         out.writeLong(sessionId);
         out.writeUtf(filmId, 256);
@@ -190,7 +190,7 @@ public final class CollabCoopNetwork
 
     public static void sendEnd(ServerPlayer player, long sessionId, int reason)
     {
-        FriendlyByteBuf out = PacketByteBufs.create();
+        FriendlyByteBuf out = new FriendlyByteBuf(Unpooled.buffer());
 
         out.writeLong(sessionId);
         out.writeByte((byte) reason);
@@ -199,7 +199,7 @@ public final class CollabCoopNetwork
 
     public static void sendMouse(ServerPlayer player, long sessionId, UUID senderId, float nx, float ny)
     {
-        FriendlyByteBuf out = PacketByteBufs.create();
+        FriendlyByteBuf out = new FriendlyByteBuf(Unpooled.buffer());
 
         out.writeLong(sessionId);
         out.writeUUID(senderId);

@@ -26,7 +26,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.fabricmc.loader.api.FabricLoader;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Modernized About window displaying online community banners with offline fallback. */
 public final class UIAboutOverlayPanel extends UIWindowOverlayPanel
@@ -204,7 +204,7 @@ public final class UIAboutOverlayPanel extends UIWindowOverlayPanel
                 context.batcher.box(x, y, ex, y + 2, BBSSettings.primaryColor(Colors.A100));
                 context.batcher.outline(x, y, ex, ey, BBSSettings.outlineFor(BBSSettings.neutralDarkest()));
 
-                GuiGraphics graphics = context.batcher.getContext();
+                GuiGraphicsExtractor graphics = context.batcher.getContext();
                 String brand = "BBS CML";
                 float brandScale = 2.2F;
 

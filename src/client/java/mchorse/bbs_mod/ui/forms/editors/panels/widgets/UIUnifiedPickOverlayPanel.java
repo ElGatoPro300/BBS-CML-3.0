@@ -35,7 +35,7 @@ import mchorse.bbs_mod.utils.RegistryNamespaceCatalog;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -332,14 +332,14 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
 
                 if (!preview.isEmpty())
                 {
-                    GuiGraphics graphics = context.batcher.getContext();
+                    GuiGraphicsExtractor graphics = context.batcher.getContext();
                     CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
                     GuiMatrices.push(graphics);
                     GuiMatrices.translate(graphics, slotX + 1, slotY + 1);
                     GuiMatrices.scale(graphics, 2F, 2F);
                     consumers.setUI(true);
-                    context.batcher.getContext().renderItem(preview, 0, 0);
+                    context.batcher.getContext().item(preview, 0, 0);
                     consumers.setUI(false);
                     GuiMatrices.pop(graphics);
                 }

@@ -13,11 +13,11 @@ import mchorse.bbs_mod.platform.ClientPackets;
 import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.FriendlyByteBuf;
+
+import io.netty.buffer.Unpooled;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -147,7 +147,7 @@ public final class CollabCommitClientNetwork
             return;
         }
 
-        CollabFilmClientNetwork.send(CollabCommitNetwork.SERVER_COMMIT_INDEX, PacketByteBufs.create());
+        CollabFilmClientNetwork.send(CollabCommitNetwork.SERVER_COMMIT_INDEX, new FriendlyByteBuf(Unpooled.buffer()));
     }
 
     public static void sendCommitsQuery(String filmId)
@@ -157,7 +157,7 @@ public final class CollabCommitClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeUtf(filmId);
         CollabFilmClientNetwork.send(CollabCommitNetwork.SERVER_COMMITS_QUERY, buf);
@@ -170,7 +170,7 @@ public final class CollabCommitClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeUtf(filmId);
         buf.writeUtf(commitId);
@@ -184,7 +184,7 @@ public final class CollabCommitClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeUtf(filmId);
         CollabFilmClientNetwork.send(CollabCommitNetwork.SERVER_COMMIT_HEAD, buf);
@@ -197,7 +197,7 @@ public final class CollabCommitClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeUtf(filmId);
         buf.writeUtf(commitId == null ? "" : commitId);
@@ -211,7 +211,7 @@ public final class CollabCommitClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeUtf(filmId);
         buf.writeUtf(commitId);
@@ -254,7 +254,7 @@ public final class CollabCommitClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeUtf(filmId);
         buf.writeUtf(commitId);
@@ -269,7 +269,7 @@ public final class CollabCommitClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeUtf(filmId);
         buf.writeUtf(commitId);
@@ -284,7 +284,7 @@ public final class CollabCommitClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeUtf(filmId);
         buf.writeUtf(commitId);
@@ -318,7 +318,7 @@ public final class CollabCommitClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeUtf(filmId);
         buf.writeUtf(name);
@@ -335,7 +335,7 @@ public final class CollabCommitClientNetwork
 
         CollabFilmCache.markPendingCheckout(filmId, branch);
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeUtf(filmId);
         buf.writeUtf(branch);

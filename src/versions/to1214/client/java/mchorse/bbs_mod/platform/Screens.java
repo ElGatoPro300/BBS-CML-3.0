@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.platform;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.debug.GameModeSwitcherScreen;
 import net.minecraft.client.gui.screens.inventory.BookEditScreen;
@@ -23,7 +23,7 @@ public final class Screens
         screen.resize(Minecraft.getInstance(), width, height);
     }
 
-    public static void draw(Screen screen, GuiGraphics context, int mouseX, int mouseY, float transition)
+    public static void draw(Screen screen, GuiGraphicsExtractor context, int mouseX, int mouseY, float transition)
     {
         screen.renderWithTooltip(context, mouseX, mouseY, transition);
     }

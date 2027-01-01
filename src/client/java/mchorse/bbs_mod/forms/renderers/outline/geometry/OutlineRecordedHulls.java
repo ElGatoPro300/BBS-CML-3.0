@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.client.rendering.holes.HoleTextures;
 import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
@@ -36,7 +37,6 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 import mchorse.bbs_mod.platform.TextureBinds;
 
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 
 import org.joml.Matrix3f;

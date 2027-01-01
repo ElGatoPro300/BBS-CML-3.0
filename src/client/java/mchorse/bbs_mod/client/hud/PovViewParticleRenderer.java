@@ -73,7 +73,7 @@ public final class PovViewParticleRenderer
             return;
         }
         Minecraft client = Minecraft.getInstance();
-        int light = LevelRenderer.getLightColor(client.level, BlockPos.containing(Cameras.position(client.gameRenderer.getMainCamera())));
+        int light = LevelRenderer.getLightCoords(client.level, BlockPos.containing(Cameras.position(client.gameRenderer.getMainCamera())));
         float fov = (float) Math.max(1D, Math.min(179D, BBSModClient.getCameraController().getFOV()));
         ModelViews.pushIdentity();
         ModelViews.apply();

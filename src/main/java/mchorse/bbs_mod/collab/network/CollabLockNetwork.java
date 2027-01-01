@@ -9,12 +9,12 @@ import mchorse.bbs_mod.collab.locks.AssetLockType;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.ServerPackets;
 
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+
+import io.netty.buffer.Unpooled;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -49,7 +49,7 @@ public final class CollabLockNetwork
 
         List<AssetLock> locks = AssetLockManager.snapshot();
         Map<UUID, String> knownPlayers = AssetLockManager.snapshotKnownPlayers();
-        FriendlyByteBuf out = PacketByteBufs.create();
+        FriendlyByteBuf out = new FriendlyByteBuf(Unpooled.buffer());
 
         out.writeInt(locks.size());
 

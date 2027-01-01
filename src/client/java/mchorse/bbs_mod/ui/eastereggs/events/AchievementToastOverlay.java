@@ -108,7 +108,7 @@ public class AchievementToastOverlay
         int y = 26;
 
         this.drawPixelFrame(batcher, x, y, toastW, toastH);
-        this.drawIcon(context, batcher, x + 7, y + 7, 24);
+        this.extractIcon(context, batcher, x + 7, y + 7, 24);
 
         batcher.textShadow(header, x + 38, y + 8, GOLD_BRIGHT);
         batcher.textShadow(title, x + 38, y + 20, Colors.WHITE);
@@ -175,7 +175,7 @@ public class AchievementToastOverlay
         batcher.gradientVBox(x + p * 2 + 1, y + p * 2 + 1, ex - p * 2 - 1, ey - p * 2 - 1, PANEL_TOP, PANEL_BOTTOM);
     }
 
-    private void drawIcon(UIRenderingContext context, Batcher2D batcher, int ix, int iy, int size)
+    private void extractIcon(UIRenderingContext context, Batcher2D batcher, int ix, int iy, int size)
     {
         batcher.box(ix, iy, ix + size, iy + size, 0xCC120B04);
         batcher.outline(ix, iy, ix + size, iy + size, GOLD_DEEP);

@@ -1,10 +1,46 @@
 tiny	2	0	official	named
+c	epz	com/mojang/blaze3d/vertex/DefaultVertexFormat
+	f	Leqg;	k	ENTITY
 c	z	net/minecraft/IdentifierException
+c	ewu	net/minecraft/client/gui/GuiGraphicsExtractor
+	m	(Lews;Ljava/lang/String;III)V	a	centeredText
+	m	(Lews;Lvf;III)V	a	centeredText
+	m	(Lews;Laua;III)V	a	centeredText
+	m	(Lews;Ljava/lang/String;III)I	b	text
+	m	(Lews;Ljava/lang/String;IIIZ)I	a	text
+	m	(Lews;Laua;III)I	b	text
+	m	(Lews;Laua;IIIZ)I	a	text
+	m	(Lews;Lvf;III)I	b	text
+	m	(Lews;Lvf;IIIZ)I	a	text
+	m	(IIIII)V	b	outline
+	m	(Lcmy;II)V	a	item
+	m	(Lcmy;III)V	a	item
+	m	(Lcmy;IIII)V	a	item
+	m	(Lcmy;II)V	b	fakeItem
+	m	(Lcmy;III)V	b	fakeItem
+	m	(Lbml;Lcmy;III)V	a	item
+	m	(Lbml;Lctp;Lcmy;III)V	a	item
+	m	(Lbml;Lctp;Lcmy;IIII)V	a	item
+	m	(Lews;Lcmy;II)V	a	itemDecorations
+	m	(Lews;Lcmy;IILjava/lang/String;)V	a	itemDecorations
+c	ewu$a	net/minecraft/client/gui/GuiGraphicsExtractor$ScissorStack
+c	fdx$a	net/minecraft/client/gui/screens/debug/GameModeSwitcherScreen$GameModeIcon
+	m	(Lewu;II)V	a	extractIcon
+c	ffa	net/minecraft/client/gui/screens/inventory/InventoryScreen
+	m	(Lewu;IIIIIFFFLbml;)V	a	extractEntityInInventoryFollowsMouse
 c	fjm	net/minecraft/client/model/animal/chicken/ChickenModel
 c	fji	net/minecraft/client/model/animal/feline/CatModel
 c	fju	net/minecraft/client/model/object/equipment/ElytraModel
 c	flu	net/minecraft/client/model/object/skull/SkullModelBase
 c	flc	net/minecraft/client/model/player/PlayerModel
+c	evc	net/minecraft/client/multiplayer/chat/GuiMessage
+c	evc$a	net/minecraft/client/multiplayer/chat/GuiMessage$Line
+c	fqv	net/minecraft/client/particle/Particle
+	m	(F)I	a	getLightCoords
+c	ftf	net/minecraft/client/renderer/LevelRenderer
+	m	(Lcss;Lhx;)I	a	getLightCoords
+	m	(Lcss;Ldjh;Lhx;)I	a	getLightCoords
+c	css	net/minecraft/client/renderer/block/BlockAndTintGetter
 c	fsz	net/minecraft/client/renderer/fog/FogRenderer
 c	fsz$a	net/minecraft/client/renderer/fog/FogRenderer$BlindnessFogFunction
 c	fsz$b	net/minecraft/client/renderer/fog/FogRenderer$DarknessFogFunction
@@ -16,6 +52,8 @@ c	ftp$a	net/minecraft/client/renderer/rendertype/RenderType$CompositeRenderType
 c	ftp$b	net/minecraft/client/renderer/rendertype/RenderType$CompositeState
 c	ftp$b$a	net/minecraft/client/renderer/rendertype/RenderType$CompositeState$CompositeStateBuilder
 c	ftp$c	net/minecraft/client/renderer/rendertype/RenderType$OutlineProperty
+c	fup	net/minecraft/client/resources/model/cuboid/ItemTransform
+c	fup$a	net/minecraft/client/resources/model/cuboid/ItemTransform$Deserializer
 c	ahg	net/minecraft/resources/Identifier
 c	ahg$a	net/minecraft/resources/Identifier$Dummy
 c	ahg$b	net/minecraft/resources/Identifier$Serializer
@@ -94,6 +132,8 @@ c	chc$b	net/minecraft/world/entity/vehicle/boat/Boat$Type
 c	cha	net/minecraft/world/entity/vehicle/minecart/AbstractMinecart
 c	cha$1	net/minecraft/world/entity/vehicle/minecart/AbstractMinecart$1
 c	cha$a	net/minecraft/world/entity/vehicle/minecart/AbstractMinecart$Type
+c	djg$a	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase
+	m	(Lcsv;Lhx;)I	b	getLightDampening
 c	ctl	net/minecraft/world/level/gamerules/GameRules
 c	ctl$a	net/minecraft/world/level/gamerules/GameRules$BooleanValue
 c	ctl$b	net/minecraft/world/level/gamerules/GameRules$Category

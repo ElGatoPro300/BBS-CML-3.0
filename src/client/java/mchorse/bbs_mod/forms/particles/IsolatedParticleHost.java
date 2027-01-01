@@ -1,11 +1,5 @@
 package mchorse.bbs_mod.forms.particles;
 
-import net.minecraft.client.Camera;
-import net.minecraft.client.particle.Particle;
-import net.minecraft.client.renderer.LightTexture;
-
-import java.util.List;
-
 /** Renderer-instance scope, never a static active-particle flag. */
 public interface IsolatedParticleHost
 {
@@ -16,6 +10,4 @@ public interface IsolatedParticleHost
     boolean bbs$isInFilm();
 
     void bbs$moveFilmDepth(int change);
-
-    void bbs$renderIsolated(List<Particle> particles, LightTexture lightmap, Camera camera, float transition, boolean translucent);
 }

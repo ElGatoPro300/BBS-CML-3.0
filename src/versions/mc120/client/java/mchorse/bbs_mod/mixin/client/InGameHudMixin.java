@@ -9,7 +9,7 @@ import mchorse.bbs_mod.ui.model_blocks.UIModelBlockEditorMenu;
 import mchorse.bbs_mod.ui.structurepicker.UIStructurePickerMenu;
 
 import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class InGameHudMixin
 {
     @Inject(method = "render", at = @At(value = "HEAD"), cancellable = true)
-    public void render(GuiGraphics drawContext, float tickDelta, CallbackInfo info)
+    public void render(GuiGraphicsExtractor drawContext, float tickDelta, CallbackInfo info)
     {
         ICameraController current = BBSModClient.getCameraController().getCurrent();
 

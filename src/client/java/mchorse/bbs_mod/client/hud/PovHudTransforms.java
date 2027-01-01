@@ -6,12 +6,12 @@ import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Applies authored component transforms inside the existing offscreen HUD pass. */
 public final class PovHudTransforms
 {
-    public static void component(GuiGraphics context, PovHudTracks hud, String component, float tick, Runnable draw)
+    public static void component(GuiGraphicsExtractor context, PovHudTracks hud, String component, float tick, Runnable draw)
     {
         KeyframeChannel<Transform> channel = switch (component)
         {
@@ -24,7 +24,7 @@ public final class PovHudTransforms
         draw(context, channel.interpolate(tick), draw);
     }
 
-    public static void draw(GuiGraphics context, Transform transform, Runnable draw)
+    public static void draw(GuiGraphicsExtractor context, Transform transform, Runnable draw)
     {
         GuiMatrices.push(context);
         try

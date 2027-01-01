@@ -1,0 +1,63 @@
+tiny	2	0	official	named
+c	fzk	com/mojang/blaze3d/vertex/DefaultVertexFormat
+	f	Lcom/mojang/blaze3d/vertex/VertexFormat;	c	ENTITY
+c	gir	net/minecraft/client/gui/GuiGraphicsExtractor
+	m	(Lgio;Ljava/lang/String;III)V	a	centeredText
+	m	(Lgio;Lyh;III)V	a	centeredText
+	m	(Lgio;Lbfr;III)V	a	centeredText
+	m	(Lgio;Ljava/lang/String;III)V	b	text
+	m	(Lgio;Ljava/lang/String;IIIZ)V	a	text
+	m	(Lgio;Lbfr;III)V	b	text
+	m	(Lgio;Lbfr;IIIZ)V	a	text
+	m	(Lgio;Lyh;III)V	b	text
+	m	(Lgio;Lyh;IIIZ)V	a	text
+	m	(IIIII)V	b	outline
+	m	(Ldlt;II)V	a	item
+	m	(Ldlt;III)V	a	item
+	m	(Ldlt;II)V	b	fakeItem
+	m	(Ldlt;III)V	b	fakeItem
+	m	(Lchl;Ldlt;III)V	a	item
+	m	(Lchl;Ldwo;Ldlt;III)V	a	item
+	m	(Lgio;Ldlt;II)V	a	itemDecorations
+	m	(Lgio;Ldlt;IILjava/lang/String;)V	a	itemDecorations
+c	gir$a	net/minecraft/client/gui/GuiGraphicsExtractor$HoveredTextEffects
+c	gir$b	net/minecraft/client/gui/GuiGraphicsExtractor$RenderingTextCollector
+c	gir$c	net/minecraft/client/gui/GuiGraphicsExtractor$ScissorStack
+c	gso$a	net/minecraft/client/gui/screens/debug/GameModeSwitcherScreen$GameModeIcon
+	m	(Lgir;II)V	a	extractIcon
+c	gul	net/minecraft/client/gui/screens/inventory/InventoryScreen
+	m	(Lgir;IIIIIFFFLchl;)V	a	extractEntityInInventoryFollowsMouse
+c	gfc	net/minecraft/client/multiplayer/chat/GuiMessage
+c	gfc$a	net/minecraft/client/multiplayer/chat/GuiMessage$Line
+c	hlq	net/minecraft/client/particle/Particle
+	m	(F)I	a	getLightCoords
+c	hoh	net/minecraft/client/renderer/LevelRenderer
+	m	(Ldvq;Lis;)I	a	getLightCoords
+	m	(Lhoh$a;Ldvq;Leoh;Lis;)I	a	getLightCoords
+c	dvq	net/minecraft/client/renderer/block/BlockAndTintGetter
+c	gqb	net/minecraft/client/renderer/state/gui/BlitRenderState
+c	gqc	net/minecraft/client/renderer/state/gui/ColoredRectangleRenderState
+c	gqd	net/minecraft/client/renderer/state/gui/GlyphRenderState
+c	gqe	net/minecraft/client/renderer/state/gui/GuiElementRenderState
+c	gqf	net/minecraft/client/renderer/state/gui/GuiItemRenderState
+c	gqg	net/minecraft/client/renderer/state/gui/GuiRenderState
+	m	(Lgqe;)V	a	addGuiElement
+c	gqg$a	net/minecraft/client/renderer/state/gui/GuiRenderState$Node
+c	gqg$b	net/minecraft/client/renderer/state/gui/GuiRenderState$TraverseRange
+c	gqh	net/minecraft/client/renderer/state/gui/GuiTextRenderState
+c	gqi	net/minecraft/client/renderer/state/gui/ScreenArea
+c	gqj	net/minecraft/client/renderer/state/gui/TiledBlitRenderState
+c	gqk	net/minecraft/client/renderer/state/gui/package-info
+c	gql	net/minecraft/client/renderer/state/gui/pip/GuiBannerResultRenderState
+c	gqm	net/minecraft/client/renderer/state/gui/pip/GuiBookModelRenderState
+c	gqn	net/minecraft/client/renderer/state/gui/pip/GuiEntityRenderState
+c	gqo	net/minecraft/client/renderer/state/gui/pip/GuiProfilerChartRenderState
+c	gqp	net/minecraft/client/renderer/state/gui/pip/GuiSignRenderState
+c	gqq	net/minecraft/client/renderer/state/gui/pip/GuiSkinRenderState
+c	gqr	net/minecraft/client/renderer/state/gui/pip/OversizedItemRenderState
+c	gqs	net/minecraft/client/renderer/state/gui/pip/PictureInPictureRenderState
+c	gqt	net/minecraft/client/renderer/state/gui/pip/package-info
+c	hqk	net/minecraft/client/resources/model/cuboid/ItemTransform
+c	hqk$a	net/minecraft/client/resources/model/cuboid/ItemTransform$Deserializer
+c	eog$a	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase
+	m	()I	g	getLightDampening

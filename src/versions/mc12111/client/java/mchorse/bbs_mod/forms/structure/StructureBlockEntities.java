@@ -163,7 +163,7 @@ public class StructureBlockEntities
             {
                 CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
                 {
-                    if (layer.format() == DefaultVertexFormat.NEW_ENTITY)
+                    if (layer.format() == DefaultVertexFormat.ENTITY)
                     {
                         GlStateManager._enableBlend();
                     }

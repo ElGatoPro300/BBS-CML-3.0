@@ -10,7 +10,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -28,7 +28,7 @@ public final class BossBarRenderer
             context -> draw(context, frame.state()));
     }
 
-    public static void draw(GuiGraphics context, BossBarContent.State state)
+    public static void draw(GuiGraphicsExtractor context, BossBarContent.State state)
     {
         Minecraft client = Minecraft.getInstance();
         int textWidth = client.font.width(state.text());
@@ -76,7 +76,7 @@ public final class BossBarRenderer
                 GuiMatrices.translate(context, (BossBarClip.WIDTH - textWidth * scale) / 2F, 0F);
                 GuiMatrices.scale(context, scale, scale);
                 GuiDraws.color(context, 1F, 1F, 1F, (state.textColor() >>> 24) / 255F);
-                context.drawString(client.font, state.text(), 0, 0, state.textColor() | 0xFF000000, state.shadow());
+                context.text(client.font, state.text(), 0, 0, state.textColor() | 0xFF000000, state.shadow());
                 context.flush();
             }
             finally
@@ -87,7 +87,7 @@ public final class BossBarRenderer
         }
     }
 
-    private static void sprite(GuiGraphics context, String name, int y, int width)
+    private static void sprite(GuiGraphicsExtractor context, String name, int y, int width)
     {
         if (width > 0)
         {

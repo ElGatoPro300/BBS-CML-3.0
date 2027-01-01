@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.client.hud;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.Identifier;
@@ -16,7 +16,7 @@ public final class HudSpriteRenderer
     private HudSpriteRenderer()
     {}
 
-    public static void cropped(GuiGraphics context, Identifier id, int x, int y, int width, int height, int fullWidth, int color)
+    public static void cropped(GuiGraphicsExtractor context, Identifier id, int x, int y, int width, int height, int fullWidth, int color)
     {
         if (width <= 0 || height <= 0 || fullWidth <= 0)
         {

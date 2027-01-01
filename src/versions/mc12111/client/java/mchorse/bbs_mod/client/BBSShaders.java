@@ -59,7 +59,7 @@ public class BBSShaders
         .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
         .withDepthWrite(false)
         .withCull(false)
-        .withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS)
+        .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.QUADS)
         .build());
 
     private static final Map<GlProgram, RenderPipeline> PIPELINES = new IdentityHashMap<>();
@@ -184,7 +184,7 @@ public class BBSShaders
             .withSampler("Sampler1")
             .withSampler("Sampler2")
             .withSampler("Sampler3")
-            .withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS), fx, masks);
+            .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.QUADS), fx, masks);
 
         modelCapturePipeline = registerColorPipeline(RenderPipeline.builder(RenderPipelines.MATRICES_FOG_LIGHT_DIR_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/model_capture"))
@@ -196,7 +196,7 @@ public class BBSShaders
             .withSampler("Sampler1")
             .withSampler("Sampler2")
             .withSampler("Sampler3")
-            .withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS), fx, masks);
+            .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.QUADS), fx, masks);
 
         textModelPipeline = registerColorPipeline(RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/text_model"))
@@ -236,7 +236,7 @@ public class BBSShaders
             .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
             .withDepthWrite(false)
             .withCull(false)
-            .withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS)
+            .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.QUADS)
             .build());
 
         povHandDepthPipeline = RenderPipelines.register(RenderPipeline.builder()
@@ -265,7 +265,7 @@ public class BBSShaders
             .withSampler("Sampler1")
             .withSampler("Sampler2")
             .withSampler("Sampler3")
-            .withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS), fx, masks);
+            .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.QUADS), fx, masks);
 
         glowVisibilityPipeline = RenderPipelines.register(RenderPipeline.builder()
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/glow_visibility"))
@@ -301,7 +301,7 @@ public class BBSShaders
             .withSampler("Sampler1")
             .withSampler("Sampler2")
             .withSampler("Sampler3")
-            .withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS), fx, masks);
+            .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.QUADS), fx, masks);
 
         surfaceDarkeningPipeline = registerColorPipeline(RenderPipeline.builder(RenderPipelines.MATRICES_FOG_LIGHT_DIR_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/surface_darkening"))
@@ -312,7 +312,7 @@ public class BBSShaders
             .withSampler("Sampler2")
             .withSampler("Sampler3")
             .withShaderDefine("BBS_SURFACE_DARKENING")
-            .withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS), fx, masks);
+            .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.QUADS), fx, masks);
 
         multiLinkPipeline = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/multilink"))
@@ -350,7 +350,7 @@ public class BBSShaders
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_mask"))
             .withSampler("Sampler0")
             .withSampler("Sampler3")
-            .withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS)
+            .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.QUADS)
             .build());
 
         outlineGeometryPipeline = registerColorPipeline(RenderPipeline.builder(RenderPipelines.MATRICES_FOG_LIGHT_DIR_SNIPPET)
@@ -361,7 +361,7 @@ public class BBSShaders
             .withSampler("Sampler0")
             .withSampler("Sampler2")
             .withSampler("Sampler3")
-            .withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS), fx, masks);
+            .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.QUADS), fx, masks);
 
         outlineGeometryCapturePipeline = registerColorPipeline(RenderPipeline.builder(RenderPipelines.MATRICES_FOG_LIGHT_DIR_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/outline_geometry_capture"))
@@ -370,7 +370,7 @@ public class BBSShaders
             .withSampler("Sampler0")
             .withSampler("Sampler2")
             .withSampler("Sampler3")
-            .withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS), fx, masks);
+            .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.QUADS), fx, masks);
 
         outlineTilesPipeline = RenderPipelines.register(RenderPipeline.builder()
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/outline_tiles"))
@@ -459,7 +459,7 @@ public class BBSShaders
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/picker_billboard"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/picker_billboard"))
             .withSampler("Sampler0")
-            .withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS)
+            .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.QUADS)
             .build());
 
         pickerBillboardNoShadingPipeline = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
@@ -475,7 +475,7 @@ public class BBSShaders
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/flat_image"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/flat_image"))
             .withSampler("Sampler0")
-            .withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS)
+            .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.QUADS)
             .withBlend(BlendFunction.TRANSLUCENT)
             .build());
 
@@ -485,7 +485,7 @@ public class BBSShaders
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/flat_image"))
             .withSampler("Sampler0")
             .withShaderDefine("BBS_FAINT")
-            .withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS)
+            .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.QUADS)
             .withBlend(BlendFunction.TRANSLUCENT)
             .build());
 
@@ -502,7 +502,7 @@ public class BBSShaders
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/picker_models"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/picker_models"))
             .withSampler("Sampler0")
-            .withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS)
+            .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.QUADS)
             .build());
 
         for (Runnable runnable : LOADERS)
@@ -610,7 +610,7 @@ public class BBSShaders
     {
         RenderPipeline pipeline = program == null ? null : PIPELINES.get(program);
 
-        return pipeline != null ? pipeline.getVertexFormat() : DefaultVertexFormat.NEW_ENTITY;
+        return pipeline != null ? pipeline.getVertexFormat() : DefaultVertexFormat.ENTITY;
     }
 
     public static boolean isPositionTextureProgram(GlProgram program)

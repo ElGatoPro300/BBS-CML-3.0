@@ -7,12 +7,12 @@ import mchorse.bbs_mod.network.ServerNetwork;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.ServerPackets;
 
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+
+import io.netty.buffer.Unpooled;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -102,7 +102,7 @@ public final class CollabAssetNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeInt(assetMaxMb);
         ServerPackets.send(player, CLIENT_SERVER_LIMITS, buf);
@@ -149,7 +149,7 @@ public final class CollabAssetNetwork
             return;
         }
 
-        ServerPackets.send(player, CLIENT_ASSETS_CHANGED, PacketByteBufs.create());
+        ServerPackets.send(player, CLIENT_ASSETS_CHANGED, new FriendlyByteBuf(Unpooled.buffer()));
     }
 
     public static void sendModelDeleted(ServerPlayer player, String modelId)
@@ -159,7 +159,7 @@ public final class CollabAssetNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeUtf(modelId);
         ServerPackets.send(player, CLIENT_MODEL_DELETED, buf);

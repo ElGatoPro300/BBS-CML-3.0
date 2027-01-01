@@ -56,7 +56,7 @@ public final class OutlineTextContour
 
     private static BuiltMesh buffer(List<Quad> quads, Matrix4f matrix)
     {
-        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.ENTITY);
         OutlineTextMesh mesh = OutlineTextMesh.of(quads, matrix);
 
         for (int i = 0; i < mesh.count; i++)

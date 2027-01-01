@@ -14,7 +14,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -57,7 +57,7 @@ public final class PovScreenEffectRenderer
         }
     }
 
-    public static void draw(GuiGraphics context, PovScreenEffectClip clip, float local)
+    public static void draw(GuiGraphicsExtractor context, PovScreenEffectClip clip, float local)
     {
         context.flush();
         float intensity = Math.max(0F, Math.min(1F, clip.intensity.interpolate(local, clip.defaultIntensity())));
@@ -92,7 +92,7 @@ public final class PovScreenEffectRenderer
         }
     }
 
-    private static void texture(GuiGraphics context, PovScreenEffectClip clip, float local, float phase, String path, float x, float y,
+    private static void texture(GuiGraphicsExtractor context, PovScreenEffectClip clip, float local, float phase, String path, float x, float y,
         float width, float height, float u, float v, float uw, float vh, Color color)
     {
         Link link = clip.texture.interpolate(local, null);
@@ -100,7 +100,7 @@ public final class PovScreenEffectRenderer
         PovEffectTextures.quad(GuiMatrices.matrix(context), texture, x, y, width, height, 0F, u, v, uw, vh, color);
     }
 
-    private static void spyglass(GuiGraphics context, PovScreenEffectClip clip, float local, float phase, Color color)
+    private static void spyglass(GuiGraphicsExtractor context, PovScreenEffectClip clip, float local, float phase, Color color)
     {
         int width = clip.canvasWidth.get();
         int height = clip.canvasHeight.get();
@@ -127,7 +127,7 @@ public final class PovScreenEffectRenderer
         }
     }
 
-    private static void fire(GuiGraphics context, PovScreenEffectClip clip, float local, float phase, Color color)
+    private static void fire(GuiGraphicsExtractor context, PovScreenEffectClip clip, float local, float phase, Color color)
     {
         Matrix4f previous = new Matrix4f(DrawLook.getProjection());
         try
@@ -149,7 +149,7 @@ public final class PovScreenEffectRenderer
         }
     }
 
-    private static void suffocation(GuiGraphics context, PovScreenEffectClip clip, float local, Color color)
+    private static void suffocation(GuiGraphicsExtractor context, PovScreenEffectClip clip, float local, Color color)
     {
         if (clip.texture.interpolate(local, null) != null)
         {
@@ -166,7 +166,7 @@ public final class PovScreenEffectRenderer
         GuiDraws.color(context, 1F, 1F, 1F, 1F);
     }
 
-    private static void totem(GuiGraphics context, PovScreenEffectClip clip, float local, float phase)
+    private static void totem(GuiGraphicsExtractor context, PovScreenEffectClip clip, float local, float phase)
     {
         float progress = Math.max(0F, Math.min(1F, phase / 40F));
         if (progress <= 0F || progress >= 1F)

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.rope;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.forms.renderers.strip.RenderStrip;
 import mchorse.bbs_mod.forms.renderers.strip.StripDraw;
@@ -15,7 +16,6 @@ import mchorse.bbs_mod.modifiers.rope.RopeStyle;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;

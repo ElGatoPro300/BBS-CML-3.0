@@ -196,7 +196,7 @@ public final class PovHandPlayback
             Mth.lerp(transition, frame.entity().getPrevY(), frame.entity().getY()) + frame.entity().getEyeHeight(),
             Mth.lerp(transition, frame.entity().getPrevZ(), frame.entity().getZ()));
 
-        return LevelRenderer.getLightColor(frame.entity().getWorld(), position);
+        return LevelRenderer.getLightCoords(frame.entity().getWorld(), position);
     }
 
     private PovHandPlayback()

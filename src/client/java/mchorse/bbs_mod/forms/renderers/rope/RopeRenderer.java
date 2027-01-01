@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.rope;
 
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.effects.color.render.ColorReplayView;
 import mchorse.bbs_mod.film.BaseFilmController;
@@ -32,7 +33,6 @@ import mchorse.bbs_mod.utils.interps.Lerps;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LightLayer;
@@ -200,7 +200,7 @@ public final class RopeRenderer
     {
         int fov = Minecraft.getInstance().options.fov().get();
         float swing = (float) Math.sin(Math.sqrt(entity.getHandSwingProgress(context.transition)) * Math.PI);
-        Vec3 tip = camera.getNearPlane().getPointOnPlane((float) side * FIRST_PERSON_ROD_X, FIRST_PERSON_ROD_Y)
+        Vec3 tip = Cameras.nearPlane(camera, fov).getPointOnPlane((float) side * FIRST_PERSON_ROD_X, FIRST_PERSON_ROD_Y)
             .scale(FIRST_PERSON_ROD_REACH / fov)
             .yRot(swing * 0.5F)
             .xRot(-swing * 0.7F);

@@ -735,7 +735,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         /* In the world of a shader pack it is the pack that draws a color */
         boolean packed = BBSRendering.isIrisShadersEnabled() && !context.ui;
         HoleBatch batch = stream != null && Holes.areSupportedBy(packed ? Programs.positionColor() : BBSPrograms.getFlatImage()) ? new HoleBatch() : null;
-        VertexFormat holed = packed ? PlacedFormats.of(DefaultVertexFormat.POSITION_COLOR) : DefaultVertexFormat.NEW_ENTITY;
+        VertexFormat holed = packed ? PlacedFormats.of(DefaultVertexFormat.POSITION_COLOR) : DefaultVertexFormat.ENTITY;
         BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, batch == null ? DefaultVertexFormat.POSITION_COLOR : holed);
         VertexConsumer consumer = stream == null ? builder : stream.wrap(builder, null, batch == null ? null : new HoleTarget(null, batch));
 

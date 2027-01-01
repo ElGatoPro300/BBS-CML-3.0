@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.platform;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -29,6 +29,6 @@ public abstract class PlatformScreen extends Screen
     }
 
     @Override
-    public void renderBackground(GuiGraphics context)
+    public void renderBackground(GuiGraphicsExtractor context)
     {}
 }

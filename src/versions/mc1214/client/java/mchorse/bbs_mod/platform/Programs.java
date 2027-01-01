@@ -78,7 +78,7 @@ public final class Programs
             return DefaultVertexFormat.POSITION_TEX_COLOR;
         }
 
-        return DefaultVertexFormat.NEW_ENTITY;
+        return DefaultVertexFormat.ENTITY;
     }
 
     /** Whether it takes vertices with a position and a texture, and no more (the glint of the game). */

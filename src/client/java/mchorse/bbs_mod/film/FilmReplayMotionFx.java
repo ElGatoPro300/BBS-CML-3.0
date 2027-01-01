@@ -10,6 +10,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.platform.ClientCalls;
+import mchorse.bbs_mod.platform.ShownItems;
 import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.utils.MathUtils;
 
@@ -104,20 +105,20 @@ final class FilmReplayMotionFx
 
         if (action.equals("DRINK"))
         {
-            world.playLocalSound(entity.getX(), soundY, entity.getZ(), sound, SoundSource.NEUTRAL, 0.5F, world.random.nextFloat() * 0.1F + 0.9F, false);
+            world.playLocalSound(entity.getX(), soundY, entity.getZ(), sound, SoundSource.NEUTRAL, 0.5F, world.getRandom().nextFloat() * 0.1F + 0.9F, false);
         }
         else
         {
-            world.playLocalSound(entity.getX(), soundY, entity.getZ(), sound, SoundSource.NEUTRAL, 0.5F + 0.5F * world.random.nextInt(2), (world.random.nextFloat() - world.random.nextFloat()) * 0.2F + 1F, false);
+            world.playLocalSound(entity.getX(), soundY, entity.getZ(), sound, SoundSource.NEUTRAL, 0.5F + 0.5F * world.getRandom().nextInt(2), (world.getRandom().nextFloat() - world.getRandom().nextFloat()) * 0.2F + 1F, false);
         }
 
-        ItemParticleOption effect = new ItemParticleOption(ParticleTypes.ITEM, stack.copy());
+        ItemParticleOption effect = ShownItems.crumbs(stack);
 
         for (int i = 0; i < 5; i++)
         {
-            Vec3 velocity = new Vec3(((double) world.random.nextFloat() - 0.5D) * 0.1D, world.random.nextDouble() * 0.1D + 0.1D, 0D)
+            Vec3 velocity = new Vec3(((double) world.getRandom().nextFloat() - 0.5D) * 0.1D, world.getRandom().nextDouble() * 0.1D + 0.1D, 0D)
                 .xRot(-MathUtils.toRad(entity.getPitch())).yRot(-MathUtils.toRad(entity.getYaw()));
-            Vec3 position = new Vec3(((double) world.random.nextFloat() - 0.5D) * 0.3D, (double) (-world.random.nextFloat()) * 0.6D - 0.3D, 0.6D)
+            Vec3 position = new Vec3(((double) world.getRandom().nextFloat() - 0.5D) * 0.3D, (double) (-world.getRandom().nextFloat()) * 0.6D - 0.3D, 0.6D)
                 .xRot(-MathUtils.toRad(entity.getPitch())).yRot(-MathUtils.toRad(entity.getYaw()))
                 .add(entity.getX(), entity.getY() + entity.getEyeHeight(), entity.getZ());
 
@@ -190,8 +191,8 @@ final class FilmReplayMotionFx
         {
             Form form = replay.form.get();
             double width = form != null ? form.hitboxWidth.get() : 0.6D;
-            double x = xPos + (world.random.nextDouble() - 0.5D) * width;
-            double z = zPos + (world.random.nextDouble() - 0.5D) * width;
+            double x = xPos + (world.getRandom().nextDouble() - 0.5D) * width;
+            double z = zPos + (world.getRandom().nextDouble() - 0.5D) * width;
 
             world.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, world.getBlockState(pos)), x, yPos + 0.1D, z, 0D, 0.1D, 0D);
         }

@@ -722,7 +722,7 @@ public class ModelVAO implements IModelVAO
         /* A program that takes no normal (the glint, an image with no light) has its own layout, with or without a shader pack */
         boolean colored = format == DefaultVertexFormat.POSITION_TEX_COLOR;
         boolean flat = colored || format == DefaultVertexFormat.POSITION_TEX || format == DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR;
-        int vao = !flat && (hasShaders || format == DefaultVertexFormat.NEW_ENTITY) ? this.vao : this.vao2;
+        int vao = !flat && (hasShaders || format == DefaultVertexFormat.ENTITY) ? this.vao : this.vao2;
 
         GL30.glBindVertexArray(vao);
 

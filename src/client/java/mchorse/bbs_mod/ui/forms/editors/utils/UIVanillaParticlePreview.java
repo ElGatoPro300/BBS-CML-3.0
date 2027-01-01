@@ -4,6 +4,7 @@ import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
 import mchorse.bbs_mod.forms.particles.VanillaParticleEffects;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.platform.GuiMatrices;
+import mchorse.bbs_mod.platform.ShownItems;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -14,7 +15,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
@@ -75,7 +76,7 @@ public final class UIVanillaParticlePreview extends UIElement
         this.frames = VanillaParticleEffects.textures(id);
         this.primaryColor = VanillaParticleEffects.previewColor(settings);
         this.secondaryColor = VanillaParticleEffects.previewSecondaryColor(settings);
-        this.previewStack = effect instanceof ItemParticleOption item ? item.getItem()
+        this.previewStack = effect instanceof ItemParticleOption item ? ShownItems.of(item)
             : effect instanceof BlockParticleOption block ? new ItemStack(block.getState().getBlock())
             : ItemStack.EMPTY;
 
@@ -187,12 +188,12 @@ public final class UIVanillaParticlePreview extends UIElement
 
     private void renderScaledStack(UIContext context, int centerX, int centerY)
     {
-        GuiGraphics graphics = context.batcher.getContext();
+        GuiGraphicsExtractor graphics = context.batcher.getContext();
 
         GuiMatrices.push(graphics);
         GuiMatrices.translate(graphics, centerX, centerY);
         GuiMatrices.scale(graphics, 3F, 3F);
-        context.batcher.getContext().renderItem(this.previewStack, -8, -8);
+        context.batcher.getContext().item(this.previewStack, -8, -8);
         GuiMatrices.pop(graphics);
     }
 

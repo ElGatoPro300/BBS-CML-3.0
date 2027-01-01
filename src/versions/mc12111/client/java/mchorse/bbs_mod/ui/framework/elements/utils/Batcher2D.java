@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.GuiQuadMesh;
 import mchorse.bbs_mod.graphics.GuiShadowMesh;
@@ -32,16 +33,15 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.gui.render.state.BlitRenderState;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.fog.FogRenderer;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.state.gui.BlitRenderState;
 import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix3x2f;
@@ -96,7 +96,7 @@ public class Batcher2D
     private static FontRenderer vanillaFontRenderer = new FontRenderer();
 
     private Runnable flushAction;
-    private GuiGraphics context;
+    private GuiGraphicsExtractor context;
     private FontRenderer font;
     private float opacity = 1F;
 
@@ -172,7 +172,7 @@ public class Batcher2D
         return vanillaFontRenderer;
     }
 
-    public Batcher2D(GuiGraphics context)
+    public Batcher2D(GuiGraphicsExtractor context)
     {
         this.context = context;
         this.font = Batcher2D.getDefaultTextRenderer();
@@ -183,12 +183,12 @@ public class Batcher2D
         this.flushAction = flushAction;
     }
 
-    public GuiGraphics getContext()
+    public GuiGraphicsExtractor getContext()
     {
         return this.context;
     }
 
-    public void setContext(GuiGraphics context)
+    public void setContext(GuiGraphicsExtractor context)
     {
         this.context = context;
     }
@@ -217,7 +217,7 @@ public class Batcher2D
                 colors[i] = this.applyOpacity(colors[i]);
             }
         }
-        this.context.guiRenderState.submitGuiElement(new GuiQuadMesh.State(
+        this.context.guiRenderState.addGuiElement(new GuiQuadMesh.State(
             RenderPipelines.GUI, TextureSetup.noTexture(),
             mesh.xs(), mesh.ys(), colors, mesh.count(),
             scissor, bounds));
@@ -256,7 +256,7 @@ public class Batcher2D
             }
         }
 
-        this.context.guiRenderState.submitGuiElement(new GuiTriangleMesh.State(
+        this.context.guiRenderState.addGuiElement(new GuiTriangleMesh.State(
             RenderPipelines.GUI, TextureSetup.noTexture(),
             MatrixStackUtils.guiDrawMatrix(matrix),
             mesh.xs(), mesh.ys(), colors, mesh.count(), mesh.isStrip(),
@@ -702,7 +702,7 @@ public class Batcher2D
 
         if (state.bounds() != null)
         {
-            this.context.guiRenderState.submitGuiElement(state);
+            this.context.guiRenderState.addGuiElement(state);
         }
     }
 
@@ -850,7 +850,7 @@ public class Batcher2D
 
             if (state != null)
             {
-                this.context.guiRenderState.submitGuiElement(state);
+                this.context.guiRenderState.addGuiElement(state);
             }
         });
     }
@@ -961,7 +961,7 @@ public class Batcher2D
                 }
             }
 
-            this.context.drawString(target.getRenderer(), label, (int) x, (int) y, effectiveColor, shadow);
+            this.context.text(target.getRenderer(), label, (int) x, (int) y, effectiveColor, shadow);
         }
     }
 
@@ -1037,7 +1037,7 @@ public class Batcher2D
 
         if (state.bounds() != null)
         {
-            this.context.guiRenderState.submitGuiElement(state);
+            this.context.guiRenderState.addGuiElement(state);
         }
     }
 

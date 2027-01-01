@@ -199,7 +199,7 @@ public final class GlintLayers
             .setTexturingState(new RenderStateShard.TexturingStateShard(name + "_texturing", () -> GlintContext.begin(GlintFamily.ITEM), GlintContext::end))
             .createCompositeState(false);
 
-        return RenderType.create(name, DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, parameters);
+        return RenderType.create(name, DefaultVertexFormat.ENTITY, VertexFormat.Mode.QUADS, 1536, parameters);
     }
 
     private static RenderType build(GlintFamily family, boolean soft)

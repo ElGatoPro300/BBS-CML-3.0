@@ -3,11 +3,11 @@ package mchorse.bbs_mod.ui.framework.elements.utils;
 import mchorse.bbs_mod.client.BBSShaders;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.gui.render.state.GlyphRenderState;
-import net.minecraft.client.gui.render.state.GuiElementRenderState;
+import net.minecraft.client.renderer.state.gui.GlyphRenderState;
+import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -17,7 +17,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /**
  * Sharp-bilinear text hook for fractional UI scales on 1.21.11.
- * {@link #draw} delegates to vanilla {@link GuiGraphics#drawString}, and {@code GuiRendererMixin}
+ * {@link #draw} delegates to vanilla {@link GuiGraphicsExtractor#drawString}, and {@code GuiRendererMixin}
  * wraps the resulting {@link GlyphRenderState} via {@link #wrap} so bitmap glyphs
  * use linear sampling with {@link BBSShaders#uiTextSharpPipeline}.
  */
@@ -26,7 +26,7 @@ public final class UISharpText
     private UISharpText()
     {}
 
-    static boolean draw(GuiGraphics context, Font renderer, String label, float x, float y, int color, boolean shadow)
+    static boolean draw(GuiGraphicsExtractor context, Font renderer, String label, float x, float y, int color, boolean shadow)
     {
         return false;
     }

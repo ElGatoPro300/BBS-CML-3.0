@@ -3,7 +3,7 @@ package mchorse.bbs_mod.mixin.client;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.pov.PovParticleCaptureHooks;
-import mchorse.bbs_mod.forms.particles.IsolatedParticleHost;
+import mchorse.bbs_mod.forms.particles.IsolatedParticleRenderer;
 import mchorse.bbs_mod.forms.particles.VanillaParticleScope;
 
 import net.minecraft.client.Camera;
@@ -26,7 +26,7 @@ public class PovParticleManagerMixin
     {
         if (!VanillaParticleScope.active() && !BBSRendering.isIrisShadowPass() && BBSModClient.getFilms() != null)
         {
-            BBSModClient.getFilms().renderPovParticles((particles, delta, pov) -> ((IsolatedParticleHost) this).bbs$renderIsolated(particles, lightmap, camera, delta, pov), transition);
+            BBSModClient.getFilms().renderPovParticles((particles, delta, pov) -> ((IsolatedParticleRenderer) this).bbs$renderIsolated(particles, lightmap, camera, delta, pov), transition);
         }
     }
 

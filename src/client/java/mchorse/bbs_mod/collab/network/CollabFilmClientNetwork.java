@@ -20,12 +20,12 @@ import mchorse.bbs_mod.platform.ClientPackets;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.DataPath;
 
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
+
+import io.netty.buffer.Unpooled;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -223,7 +223,7 @@ public final class CollabFilmClientNetwork
 
         List<Integer> list = selectedIndices == null ? List.of() : selectedIndices;
         int selCount = Math.min(list.size(), 512);
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeUtf(filmId == null ? "" : filmId);
         buf.writeInt(editorType);
@@ -249,7 +249,7 @@ public final class CollabFilmClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeUtf(filmId == null ? "" : filmId);
         send(CollabFilmNetwork.SERVER_FILM_SELECTION, buf);
@@ -264,7 +264,7 @@ public final class CollabFilmClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeUtf(filmId == null ? "" : filmId);
         buf.writeInt(replayIndex);
@@ -278,7 +278,7 @@ public final class CollabFilmClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeUtf(filmId == null ? "" : filmId);
         buf.writeInt(replayIndex);
@@ -292,7 +292,7 @@ public final class CollabFilmClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeUtf(filmId == null ? "" : filmId);
         buf.writeInt(from);
@@ -307,7 +307,7 @@ public final class CollabFilmClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeUtf(filmId == null ? "" : filmId);
         send(CollabFilmNetwork.SERVER_FILM_SCREEN, buf);
@@ -320,7 +320,7 @@ public final class CollabFilmClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeUtf(filmId);
         send(CollabFilmNetwork.SERVER_FILM_INVENTORY, buf);
@@ -403,7 +403,7 @@ public final class CollabFilmClientNetwork
             return;
         }
 
-        FriendlyByteBuf body = PacketByteBufs.create();
+        FriendlyByteBuf body = new FriendlyByteBuf(Unpooled.buffer());
 
         body.writeUtf(filmId);
         body.writeUtf(CollabFilmCache.getFilmBranch(filmId));
@@ -440,7 +440,7 @@ public final class CollabFilmClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeUtf(filmId == null ? "" : filmId);
         send(CollabFilmNetwork.SERVER_FILM_JOIN_REQUEST, buf);

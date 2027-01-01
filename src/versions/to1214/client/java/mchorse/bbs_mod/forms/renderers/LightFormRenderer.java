@@ -9,7 +9,7 @@ import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.ui.framework.UIContext;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 
@@ -38,7 +38,7 @@ public class LightFormRenderer extends FormRenderer<LightForm>
         Stacks.setBlockProperty(stack, "level", Integer.toString(Math.max(0, Math.min(15, this.form.level.get()))));
 
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-        GuiGraphics graphics = context.batcher.getContext();
+        GuiGraphicsExtractor graphics = context.batcher.getContext();
         float cellW = x2 - x1;
         float cellH = y2 - y1;
         float scale = Math.min(cellW, cellH) / 16F * 0.8F * this.form.uiScale.get();
@@ -48,8 +48,8 @@ public class LightFormRenderer extends FormRenderer<LightForm>
         GuiMatrices.scale(graphics, scale, scale);
 
         consumers.setUI(true);
-        context.batcher.getContext().renderItem(stack, -8, -8);
-        context.batcher.getContext().renderItemDecorations(context.batcher.getFont().getRenderer(), stack, -8, -8);
+        context.batcher.getContext().item(stack, -8, -8);
+        context.batcher.getContext().itemDecorations(context.batcher.getFont().getRenderer(), stack, -8, -8);
         consumers.setUI(false);
         GuiMatrices.pop(graphics);
     }

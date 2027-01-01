@@ -12,7 +12,7 @@ import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.iris.IrisDepthBridge;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import org.joml.Matrix4f;
 
@@ -56,7 +56,7 @@ public class UIEffectsRenderer
     {
         Minecraft client = Minecraft.getInstance();
 
-        return new Batcher2D(new GuiGraphics(client, client.renderBuffers().bufferSource()));
+        return new Batcher2D(new GuiGraphicsExtractor(client, client.renderBuffers().bufferSource()));
     }
 
     public void delete()

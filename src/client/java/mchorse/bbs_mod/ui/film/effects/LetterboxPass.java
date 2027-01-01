@@ -6,7 +6,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import java.util.Map;
 
@@ -42,7 +42,7 @@ public class LetterboxPass
         }
 
         boolean transformed = rotation != 0F || zoom != 1F || offsetX != 0F || offsetY != 0F;
-        GuiGraphics graphics = batcher.getContext();
+        GuiGraphicsExtractor graphics = batcher.getContext();
 
         if (transformed)
         {

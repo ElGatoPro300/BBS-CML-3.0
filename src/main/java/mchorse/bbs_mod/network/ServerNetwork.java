@@ -23,7 +23,6 @@ import mchorse.bbs_mod.platform.ServerPackets;
 import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.repos.RepositoryOperation;
 
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.PacketSender;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 
@@ -36,6 +35,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+
+import io.netty.buffer.Unpooled;
 
 import java.util.Map;
 import java.util.function.Consumer;
@@ -227,7 +228,7 @@ public class ServerNetwork
 
     public static void sendClickedModelBlock(ServerPlayer player, BlockPos pos)
     {
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeBlockPos(pos);
 
@@ -284,7 +285,7 @@ public class ServerNetwork
 
     public static void sendStopFilm(ServerPlayer player, String filmId)
     {
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeUtf(filmId);
 
@@ -322,7 +323,7 @@ public class ServerNetwork
 
     private static FriendlyByteBuf createHandshakeBuf(MinecraftServer server)
     {
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         String id = "";
 
         if (server.isSingleplayer())
@@ -337,7 +338,7 @@ public class ServerNetwork
 
     public static void sendCheatsPermission(ServerPlayer player, boolean cheats)
     {
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeBoolean(cheats);
 
@@ -347,7 +348,7 @@ public class ServerNetwork
     /** An item picked up by someone the client does not know, and where it flies to. */
     public static void sendItemCollected(ServerPlayer player, int itemId, Vec3 into)
     {
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeInt(itemId);
         buf.writeDouble(into.x);
@@ -362,7 +363,7 @@ public class ServerNetwork
     {
         for (ServerPlayer player : PlayerLookup.all(server))
         {
-            FriendlyByteBuf buf = PacketByteBufs.create();
+            FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
             buf.writeUtf(playerName);
             buf.writeByteArray(bytes);
@@ -387,7 +388,7 @@ public class ServerNetwork
 
     public static void sendActors(ServerPlayer player, String filmId, Map<String, LivingEntity> actors)
     {
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeUtf(filmId);
         buf.writeInt(actors.size());
@@ -403,7 +404,7 @@ public class ServerNetwork
 
     public static void sendGunProperties(ServerPlayer player, GunProjectileEntity projectile)
     {
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         GunProperties properties = projectile.getProperties();
 
         buf.writeInt(projectile.getEntityId());
@@ -414,7 +415,7 @@ public class ServerNetwork
 
     public static void sendPauseFilm(ServerPlayer player, String filmId)
     {
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeUtf(filmId);
 
@@ -425,7 +426,7 @@ public class ServerNetwork
     {
         Players.selectSlot(player, slot);
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeInt(slot);
 
@@ -434,7 +435,7 @@ public class ServerNetwork
 
     public static void sendMobCombatAction(ServerPlayer player, int victimEntityId, int sourceEntityId, int projectileEntityId, float amount, byte kind)
     {
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeInt(victimEntityId);
         buf.writeInt(sourceEntityId);
@@ -447,7 +448,7 @@ public class ServerNetwork
 
     public static void sendMobConversion(ServerPlayer player, int oldEntityId, int newEntityId)
     {
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeInt(oldEntityId);
         buf.writeInt(newEntityId);
@@ -458,7 +459,7 @@ public class ServerNetwork
     /** An entity was born near a player that captures the ones that appear. */
     public static void sendEntitySpawned(ServerPlayer player, int entityId)
     {
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeInt(entityId);
 
@@ -468,9 +469,9 @@ public class ServerNetwork
     /** A film made the entity: the clients can't tell it from the ones of the world. */
     public static void sendFilmEntity(ServerLevel world, int entityId)
     {
-        for (ServerPlayer player : PlayerLookup.world(world))
+        for (ServerPlayer player : world.players())
         {
-            FriendlyByteBuf buf = PacketByteBufs.create();
+            FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
             buf.writeInt(entityId);
 
@@ -480,7 +481,7 @@ public class ServerNetwork
 
     public static void sendModelBlockState(ServerPlayer player, BlockPos pos, String trigger)
     {
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeBlockPos(pos);
         buf.writeUtf(trigger);
@@ -490,7 +491,7 @@ public class ServerNetwork
 
     public static void sendReloadModelBlocks(ServerPlayer player, int tickRandom)
     {
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeInt(tickRandom);
 

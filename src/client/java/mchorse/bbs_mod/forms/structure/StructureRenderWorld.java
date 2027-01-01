@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.structure;
 import mchorse.bbs_mod.platform.GameRegistries;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.PlatformHeights;
+import mchorse.bbs_mod.platform.ShadedBlockView;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -10,7 +11,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.LightLayer;
@@ -28,10 +28,10 @@ import org.jetbrains.annotations.Nullable;
 /**
  * StructureRenderWorld
  *
- * Virtual BlockRenderView used by the block and fluid renderers for ambient occlusion (AO),
+ * Virtual block view used by the block and fluid renderers for ambient occlusion (AO),
  * interior sky-light occlusion, and biome-dependent color resolution.
  */
-public class StructureRenderWorld implements BlockAndTintGetter, PlatformHeights
+public class StructureRenderWorld implements ShadedBlockView, PlatformHeights
 {
     private final StructureRenderData data;
     private final Biome biome;

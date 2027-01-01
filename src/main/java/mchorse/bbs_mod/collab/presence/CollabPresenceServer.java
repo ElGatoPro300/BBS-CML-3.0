@@ -10,12 +10,12 @@ import mchorse.bbs_mod.collab.network.CollabFilmNetwork;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.platform.Ids;
 
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+
+import io.netty.buffer.Unpooled;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -352,7 +352,7 @@ public final class CollabPresenceServer
                     continue;
                 }
 
-                FriendlyByteBuf out = PacketByteBufs.create();
+                FriendlyByteBuf out = new FriendlyByteBuf(Unpooled.buffer());
 
                 out.writeUtf(filmId);
                 out.writeInt(from);
@@ -503,7 +503,7 @@ public final class CollabPresenceServer
                 }
             }
 
-            FriendlyByteBuf out = PacketByteBufs.create();
+            FriendlyByteBuf out = new FriendlyByteBuf(Unpooled.buffer());
 
             out.writeBoolean(true);
             out.writeInt(visible.size());
@@ -556,7 +556,7 @@ public final class CollabPresenceServer
 
     private static void sendColorTo(ServerPlayer recipient, UUID playerId, int color)
     {
-        FriendlyByteBuf out = PacketByteBufs.create();
+        FriendlyByteBuf out = new FriendlyByteBuf(Unpooled.buffer());
 
         out.writeUUID(playerId);
         out.writeInt(color);
@@ -565,7 +565,7 @@ public final class CollabPresenceServer
 
     private static void sendAllFilmSelectionsTo(ServerPlayer recipient)
     {
-        FriendlyByteBuf out = PacketByteBufs.create();
+        FriendlyByteBuf out = new FriendlyByteBuf(Unpooled.buffer());
 
         out.writeInt(PLAYER_EDITING_FILM.size());
 
@@ -580,7 +580,7 @@ public final class CollabPresenceServer
 
     private static void sendAllReplaySelectionsTo(ServerPlayer recipient)
     {
-        FriendlyByteBuf out = PacketByteBufs.create();
+        FriendlyByteBuf out = new FriendlyByteBuf(Unpooled.buffer());
 
         out.writeInt(PLAYER_REPLAY_SELECTIONS.size());
 
@@ -659,7 +659,7 @@ public final class CollabPresenceServer
 
     private static void sendAllReplayFormLocksTo(ServerPlayer recipient)
     {
-        FriendlyByteBuf out = PacketByteBufs.create();
+        FriendlyByteBuf out = new FriendlyByteBuf(Unpooled.buffer());
 
         out.writeInt(PLAYER_REPLAY_FORM_LOCKS.size());
 

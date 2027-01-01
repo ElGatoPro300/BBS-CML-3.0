@@ -206,7 +206,7 @@ final class OrbCapture
             clip.category.set("PLAYERS");
             clip.position.set(new Point(place.x, place.y, place.z));
             clip.volume.set(PICKUP_VOLUME);
-            clip.pitch.set(PICKUP_PITCH + (world.random.nextFloat() - world.random.nextFloat()) * PICKUP_PITCH_SPREAD);
+            clip.pitch.set(PICKUP_PITCH + (world.getRandom().nextFloat() - world.getRandom().nextFloat()) * PICKUP_PITCH_SPREAD);
             actions.addClip(clip);
         });
     }

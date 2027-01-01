@@ -184,7 +184,7 @@ public final class FluidMeshRenderer
 
             BufferBuilder builder = Meshes.begin(
                 VertexFormat.Mode.TRIANGLES,
-                DefaultVertexFormat.NEW_ENTITY
+                DefaultVertexFormat.ENTITY
             );
             Paint paint = new Paint(stack.last(), red, green, blue, alpha, sphere || picking, overlay, light);
             GeometryStream stream = FormUtilsClient.getProvider().getStream();

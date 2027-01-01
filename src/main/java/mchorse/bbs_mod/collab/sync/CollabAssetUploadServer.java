@@ -11,6 +11,7 @@ import mchorse.bbs_mod.collab.permissions.BbsOpManager;
 import mchorse.bbs_mod.collab.utils.AssetPaths;
 import mchorse.bbs_mod.collab.utils.ModelPathUtils;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.platform.Notices;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -81,7 +82,7 @@ final class CollabAssetUploadServer
         {
             if (seq == 0)
             {
-                server.execute(() -> player.displayClientMessage(Component.translatable("bbs.collab.assets.upload_rejected", relPath), false));
+                server.execute(() -> Notices.chat(player, Component.translatable("bbs.collab.assets.upload_rejected", relPath)));
             }
 
             return;

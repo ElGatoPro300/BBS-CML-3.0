@@ -6,6 +6,7 @@ import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.client.hud.HotbarRenderer;
 import mchorse.bbs_mod.client.hud.ScreenOverlayRenderer;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.collab.coop.CoopSessionClient;
 import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
 import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
@@ -44,9 +45,8 @@ import mchorse.bbs_mod.utils.pose.Transform;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 
@@ -130,7 +130,7 @@ final class BBSRenderingWorldPass
 
         if (BBSModClient.getCameraController().getCurrent() instanceof PlayCameraController controller)
         {
-            GuiGraphics drawContext = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
+            GuiGraphicsExtractor drawContext = new GuiGraphicsExtractor(mc, mc.renderBuffers().bufferSource());
             Batcher2D batcher = new Batcher2D(drawContext);
 
             effectsRenderer.renderEffects(GuiMatrices.space(batcher.getContext()), batcher, controller.getContext());
@@ -160,7 +160,7 @@ final class BBSRenderingWorldPass
     /** The subtitles, the pictures and the HUD of the film that is being seen. */
     private static void renderScreenOverlays(Minecraft mc)
     {
-        Batcher2D batcher = new Batcher2D(new GuiGraphics(mc, mc.renderBuffers().bufferSource()));
+        Batcher2D batcher = new Batcher2D(new GuiGraphicsExtractor(mc, mc.renderBuffers().bufferSource()));
         PoseStack matrices = GuiMatrices.space(batcher.getContext());
 
         if (BBSModClient.getCameraController().getCurrent() instanceof PlayCameraController controller)
@@ -207,7 +207,7 @@ final class BBSRenderingWorldPass
         }
     }
 
-    static void renderHud(GuiGraphics drawContext, float tickDelta)
+    static void renderHud(GuiGraphicsExtractor drawContext, float tickDelta)
     {
         Batcher2D batcher2D = new Batcher2D(drawContext);
         VideoRecorder videoRecorder = BBSModClient.getVideoRecorder();
@@ -386,7 +386,7 @@ final class BBSRenderingWorldPass
 
         BlockPos pos = BlockPos.containing(entity.getX(), entity.getY(), entity.getZ());
 
-        return LevelRenderer.getLightColor(entity.getWorld(), pos);
+        return LevelRenderer.getLightCoords(entity.getWorld(), pos);
     }
 
     static int resolveModelBlockLight(ModelBlockEntity entity)
@@ -399,13 +399,13 @@ final class BBSRenderingWorldPass
         /* Without local lighting the light is the one of the block, however far the form is moved */
         if (!entity.getProperties().isLocalLighting())
         {
-            return LevelRenderer.getLightColor(entity.getLevel(), entity.getBlockPos());
+            return LevelRenderer.getLightCoords(entity.getLevel(), entity.getBlockPos());
         }
 
         Transform transform = entity.getProperties().getTransform();
         BlockPos pos = entity.getBlockPos().offset((int) transform.translate.x, (int) transform.translate.y, (int) transform.translate.z);
 
-        return LevelRenderer.getLightColor(entity.getLevel(), pos);
+        return LevelRenderer.getLightCoords(entity.getLevel(), pos);
     }
 
     private static void renderCoolStuffBody(WorldRenderContext worldRenderContext, UIEffectsRenderer effectsRenderer)

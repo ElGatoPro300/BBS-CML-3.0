@@ -11,7 +11,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.Identifier;
 
@@ -38,7 +38,7 @@ public final class PovOverlayRenderer
         }
     }
 
-    private static void effects(GuiGraphics context, PovOverlayTracks tracks, float tick)
+    private static void effects(GuiGraphicsExtractor context, PovOverlayTracks tracks, float tick)
     {
         Minecraft client = Minecraft.getInstance();
         int count = 0;
@@ -70,7 +70,7 @@ public final class PovOverlayRenderer
         }
     }
 
-    private static void bosses(GuiGraphics context, PovOverlayTracks tracks, float tick)
+    private static void bosses(GuiGraphicsExtractor context, PovOverlayTracks tracks, float tick)
     {
         int count = 0;
         for (PovOverlayTracks.Boss boss : tracks.bosses.getList())

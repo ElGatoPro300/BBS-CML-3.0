@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.label;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextQuads;
 import mchorse.bbs_mod.platform.VertexSink;
@@ -9,7 +10,6 @@ import mchorse.bbs_mod.text.depth.GlyphSides;
 import mchorse.bbs_mod.text.render.GlyphSidesCache;
 import mchorse.bbs_mod.text.render.ITextArt;
 
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 

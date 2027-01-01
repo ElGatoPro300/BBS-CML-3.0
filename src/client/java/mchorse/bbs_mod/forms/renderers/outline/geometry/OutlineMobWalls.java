@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.graphics.GlState;
@@ -11,8 +12,6 @@ import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.Vertices;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
@@ -418,7 +417,7 @@ final class OutlineMobWalls
             return;
         }
 
-        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.ENTITY);
         Vector3f normal = new Vector3f();
         Paint paint = new Paint(sheet, matrix, normals == null ? matrix : normals, color, faces ? sideColors : null, faces, luminous ? LightTexture.FULL_BRIGHT : light, OutlineGeometryPaint.upNormals(luminous), uv);
         boolean mirrored = matrix.determinant() < 0F;
@@ -461,8 +460,6 @@ final class OutlineMobWalls
         {
             GlState.disableCull();
         }
-
-        LightTexture manager = Minecraft.getInstance().gameRenderer.lightTexture();
 
         if (!luminous)
         {
@@ -654,7 +651,7 @@ final class OutlineMobWalls
             return;
         }
 
-        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.ENTITY);
         Paint paint = new Paint(sheet, matrix, normals == null ? matrix : normals, color, faces ? sideColors : null, faces, luminous ? LightTexture.FULL_BRIGHT : light, OutlineGeometryPaint.upNormals(luminous), uv);
         boolean mirrored = matrix.determinant() < 0F;
 
@@ -682,8 +679,6 @@ final class OutlineMobWalls
 
         Programs.use(program);
         GlState.enableCull();
-
-        LightTexture manager = Minecraft.getInstance().gameRenderer.lightTexture();
 
         if (!luminous)
         {

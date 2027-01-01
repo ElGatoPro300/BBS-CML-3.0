@@ -8,8 +8,8 @@ import mchorse.bbs_mod.ui.windows.DetachedPanelMenu;
 import mchorse.bbs_mod.utils.window.WindowViewport;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.render.state.GuiRenderState;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.state.gui.GuiRenderState;
 
 import org.joml.Matrix3x2fStack;
 
@@ -28,7 +28,7 @@ public final class WindowUiRenderer
     {
         Minecraft client = Minecraft.getInstance();
         GuiRenderState guiState = client.gameRenderer.guiRenderState;
-        GuiGraphics graphics = new GuiGraphics(client, guiState, viewport.width(), viewport.height());
+        GuiGraphicsExtractor graphics = new GuiGraphicsExtractor(client, guiState, viewport.width(), viewport.height());
         UIRenderingContext context = new UIRenderingContext(graphics);
 
         guiState.reset();
@@ -84,7 +84,7 @@ public final class WindowUiRenderer
     {
         Minecraft client = Minecraft.getInstance();
 
-        menu.context.setup(new UIRenderingContext(new GuiGraphics(client, new GuiRenderState(),
+        menu.context.setup(new UIRenderingContext(new GuiGraphicsExtractor(client, new GuiRenderState(),
             client.getWindow().getGuiScaledWidth(), client.getWindow().getGuiScaledHeight())));
     }
 }

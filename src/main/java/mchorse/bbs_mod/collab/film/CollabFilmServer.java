@@ -14,13 +14,13 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
 
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+
+import io.netty.buffer.Unpooled;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -105,7 +105,7 @@ public final class CollabFilmServer
                 continue;
             }
 
-            CollabFilmNetwork.send(other, CollabFilmNetwork.CLIENT_FILM_LIST_CHANGED, PacketByteBufs.create());
+            CollabFilmNetwork.send(other, CollabFilmNetwork.CLIENT_FILM_LIST_CHANGED, new FriendlyByteBuf(Unpooled.buffer()));
         }
     }
 
@@ -310,7 +310,7 @@ public final class CollabFilmServer
 
             if (source != null)
             {
-                FriendlyByteBuf req = PacketByteBufs.create();
+                FriendlyByteBuf req = new FriendlyByteBuf(Unpooled.buffer());
 
                 req.writeUUID(player.getUUID());
                 req.writeUtf(filmId);
@@ -728,7 +728,7 @@ public final class CollabFilmServer
                 continue;
             }
 
-            FriendlyByteBuf out = PacketByteBufs.create();
+            FriendlyByteBuf out = new FriendlyByteBuf(Unpooled.buffer());
 
             out.writeUtf(filmId);
             CollabFilmNetwork.send(other, CollabFilmNetwork.CLIENT_FILM_DELETED, out);
@@ -744,7 +744,7 @@ public final class CollabFilmServer
                 continue;
             }
 
-            FriendlyByteBuf out = PacketByteBufs.create();
+            FriendlyByteBuf out = new FriendlyByteBuf(Unpooled.buffer());
 
             out.writeUtf(from);
             out.writeUtf(to);

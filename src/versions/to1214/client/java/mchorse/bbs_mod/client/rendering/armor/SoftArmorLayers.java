@@ -87,7 +87,7 @@ public final class SoftArmorLayers
                 .setTexturingState(RenderStateShard.ENTITY_GLINT_TEXTURING)
                 .createCompositeState(false);
 
-            return RenderType.create("bbs_soft_armor_glint", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, parameters);
+            return RenderType.create("bbs_soft_armor_glint", DefaultVertexFormat.ENTITY, VertexFormat.Mode.QUADS, 1536, parameters);
         });
     }
 
@@ -129,6 +129,6 @@ public final class SoftArmorLayers
             .setWriteMaskState(RenderStateShard.COLOR_WRITE)
             .createCompositeState(true);
 
-        return RenderType.create(name, DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, true, true, parameters);
+        return RenderType.create(name, DefaultVertexFormat.ENTITY, VertexFormat.Mode.QUADS, 1536, true, true, parameters);
     }
 }

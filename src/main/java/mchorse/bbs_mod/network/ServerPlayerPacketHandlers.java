@@ -23,7 +23,6 @@ import mchorse.bbs_mod.platform.ServerPackets;
 import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.utils.PermissionUtils;
 
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 
 import net.minecraft.core.BlockPos;
@@ -36,6 +35,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+
+import io.netty.buffer.Unpooled;
 
 import java.util.UUID;
 
@@ -192,7 +193,7 @@ final class ServerPlayerPacketHandlers
     {
         String string = buf.readUtf();
         int type = buf.readInt();
-        FriendlyByteBuf newBuf = PacketByteBufs.create();
+        FriendlyByteBuf newBuf = new FriendlyByteBuf(Unpooled.buffer());
 
         newBuf.writeInt(player.getId());
         newBuf.writeUtf(string);

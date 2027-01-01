@@ -19,7 +19,7 @@ import mchorse.bbs_mod.platform.GuiDraws;
 import mchorse.bbs_mod.platform.Screens;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -54,17 +54,17 @@ public final class PovGuiRenderer
         return this.player;
     }
 
-    public void draw(GuiGraphics context, PovGuiClip clip, float tick)
+    public void draw(GuiGraphicsExtractor context, PovGuiClip clip, float tick)
     {
         this.draw(context, clip, tick, null, tick);
     }
 
-    public void draw(GuiGraphics context, PovGuiClip clip, float tick, Form form, float actorTick)
+    public void draw(GuiGraphicsExtractor context, PovGuiClip clip, float tick, Form form, float actorTick)
     {
         this.draw(context, clip, tick, form, actorTick, null, actorTick);
     }
 
-    public void draw(GuiGraphics context, PovGuiClip clip, float tick, Form form, float actorTick, PovHudTracks style, float styleTick)
+    public void draw(GuiGraphicsExtractor context, PovGuiClip clip, float tick, Form form, float actorTick, PovHudTracks style, float styleTick)
     {
         Minecraft client = Minecraft.getInstance();
         if (client.player == null || client.level == null)

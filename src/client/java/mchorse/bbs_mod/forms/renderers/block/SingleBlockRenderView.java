@@ -1,13 +1,13 @@
 package mchorse.bbs_mod.forms.renderers.block;
 
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.forms.structure.StructureLighting;
 import mchorse.bbs_mod.forms.structure.StructureRenderWorld;
 import mchorse.bbs_mod.platform.PlatformHeights;
+import mchorse.bbs_mod.platform.ShadedBlockView;
 
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.LightLayer;
@@ -29,7 +29,7 @@ import java.util.Objects;
  * Virtual single-block {@link BlockAndTintGetter} supplying biome tinting, face brightness,
  * and unpacked block/sky light levels for {@link mchorse.bbs_mod.forms.forms.BlockForm}.
  */
-public class SingleBlockRenderView implements BlockAndTintGetter, PlatformHeights
+public class SingleBlockRenderView implements ShadedBlockView, PlatformHeights
 {
     private final LevelLightEngine lighting;
 

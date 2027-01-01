@@ -4,6 +4,7 @@ import mchorse.bbs_mod.mcp.server.ChatCollector;
 import mchorse.bbs_mod.mcp.server.ClientThreadCall;
 import mchorse.bbs_mod.mcp.server.McpLimitsGuard;
 import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.WorldTimes;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -64,7 +65,7 @@ public final class WorldTools
         info.addProperty("pitch", player.getXRot());
         info.addProperty("block_below", BuiltInRegistries.BLOCK.getKey(world.getBlockState(player.blockPosition().below()).getBlock()).toString());
         info.addProperty("biome", world.getBiome(player.blockPosition()).unwrapKey().map((key) -> Ids.of(key).toString()).orElse(""));
-        info.addProperty("time_of_day", world.getDayTime() % 24000L);
+        info.addProperty("time_of_day", WorldTimes.ofDay(world) % 24000L);
         info.addProperty("raining", world.isRaining());
         info.addProperty("thundering", world.isThundering());
         info.addProperty("creative", player.getAbilities().instabuild);

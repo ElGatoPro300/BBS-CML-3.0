@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film.pov;
 
 import mchorse.bbs_mod.film.replays.pov.actions.PovParticleClip;
+import mchorse.bbs_mod.platform.ShownItems;
 import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -52,7 +53,7 @@ public final class PovParticleCapture
             Vector3f position = new Vector3f((float) (x - client.player.getX()), (float) (y - client.player.getY()), (float) (z - client.player.getZ())).rotateY(yaw);
             Vector3f velocity = new Vector3f((float) vx, (float) vy, (float) vz).rotateY(yaw);
             boolean itemUse = client.player.isUsingItem() && effect instanceof ItemParticleOption item
-                && Stacks.same(item.getItem(), client.player.getUseItem());
+                && Stacks.same(ShownItems.of(item), client.player.getUseItem());
             this.pending.computeIfAbsent(new Emission(settings, itemUse), key -> new Burst()).add(position, velocity, particle.getLifetime());
             this.queued++;
         }

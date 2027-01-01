@@ -91,7 +91,7 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
         try (MaterialUniformScope scope = new MaterialUniformScope(this.shader.get(), material.normal(), material.specular()))
         {
             if (this.vao) return this.renderer.renderGroup(null, stack, group, model);
-            BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
+            BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.ENTITY);
             boolean result = this.renderer.renderGroup(builder, stack, group, model);
             BuiltMesh buffer = Meshes.build(builder);
             /* With the hooks of a framebuffer form being filled: the texture of the material of the group is bound, so its _s and _n are found */

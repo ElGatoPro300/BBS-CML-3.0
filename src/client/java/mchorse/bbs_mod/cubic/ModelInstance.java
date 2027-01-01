@@ -729,7 +729,7 @@ public class ModelInstance implements IModelInstance
             return Holes.areSupportedBy(shader) ? PlacedFormats.of(DefaultVertexFormat.POSITION_TEX) : DefaultVertexFormat.POSITION_TEX;
         }
 
-        return DefaultVertexFormat.NEW_ENTITY;
+        return DefaultVertexFormat.ENTITY;
     }
 
     public void render(PoseStack stack, Supplier<GpuProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys)

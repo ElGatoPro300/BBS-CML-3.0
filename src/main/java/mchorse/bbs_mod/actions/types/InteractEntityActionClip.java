@@ -7,6 +7,7 @@ import mchorse.bbs_mod.actions.values.EntityActionTarget;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.platform.EntityLinks;
+import mchorse.bbs_mod.platform.EntityUses;
 import mchorse.bbs_mod.platform.Leashes;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
@@ -73,11 +74,11 @@ public final class InteractEntityActionClip extends ItemActionClip
 
         if (this.precise.get())
         {
-            entity.interactAt(user, new Vec3(this.hitX.get(), this.hitY.get(), this.hitZ.get()), hand);
+            EntityUses.useAt(user, entity, hand, new Vec3(this.hitX.get(), this.hitY.get(), this.hitZ.get()));
         }
         else
         {
-            user.interactOn(entity, hand);
+            EntityUses.use(user, entity, hand);
         }
 
         if (actor != null && user == player)

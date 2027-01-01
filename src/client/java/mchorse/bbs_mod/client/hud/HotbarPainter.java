@@ -6,7 +6,7 @@ import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.platform.HudSprites;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.function.BiConsumer;
@@ -14,7 +14,7 @@ import java.util.function.BiConsumer;
 /** Draws a native-sized vanilla HUD into a transparent surface. No player inventory is modified. */
 public final class HotbarPainter
 {
-    private final GuiGraphics context;
+    private final GuiGraphicsExtractor context;
     private final MapType state;
     private final float tick;
     private final HotbarMotion motion;
@@ -22,22 +22,22 @@ public final class HotbarPainter
     private final Boolean heartFlash;
     private final Boolean absorptionFlash;
 
-    public HotbarPainter(GuiGraphics context, MapType state, float tick)
+    public HotbarPainter(GuiGraphicsExtractor context, MapType state, float tick)
     {
         this(context, state, tick, new HotbarMotion(false, tick, state.getDouble("health"), 20, 0));
     }
 
-    public HotbarPainter(GuiGraphics context, MapType state, float tick, HotbarMotion motion)
+    public HotbarPainter(GuiGraphicsExtractor context, MapType state, float tick, HotbarMotion motion)
     {
         this(context, state, tick, motion, (name, draw) -> draw.run());
     }
 
-    public HotbarPainter(GuiGraphics context, MapType state, float tick, HotbarMotion motion, BiConsumer<String, Runnable> component)
+    public HotbarPainter(GuiGraphicsExtractor context, MapType state, float tick, HotbarMotion motion, BiConsumer<String, Runnable> component)
     {
         this(context, state, tick, motion, component, null, null);
     }
 
-    public HotbarPainter(GuiGraphics context, MapType state, float tick, HotbarMotion motion,
+    public HotbarPainter(GuiGraphicsExtractor context, MapType state, float tick, HotbarMotion motion,
         BiConsumer<String, Runnable> component, Boolean heartFlash, Boolean absorptionFlash)
     {
         this.motion = motion;
@@ -127,12 +127,12 @@ public final class HotbarPainter
                 GuiMatrices.scale(this.context, 1F / scale, (scale + 1F) / 2F);
                 GuiMatrices.translate(this.context, -x - 8F, -y - 12F);
             }
-            this.context.renderItem(stack, x, y);
+            this.context.item(stack, x, y);
             if (pulse > 0F)
             {
                 GuiMatrices.pop(this.context);
             }
-            this.context.renderItemDecorations(Minecraft.getInstance().font, stack, x, y);
+            this.context.itemDecorations(Minecraft.getInstance().font, stack, x, y);
         }
     }
 
@@ -239,7 +239,7 @@ public final class HotbarPainter
         {
             String text = Integer.toString(level);
             int x = 122 - Minecraft.getInstance().font.width(text) / 2;
-            this.context.drawString(Minecraft.getInstance().font, text, x, 85, 0xFF80FF20);
+            this.context.text(Minecraft.getInstance().font, text, x, 85, 0xFF80FF20);
         }
     }
 

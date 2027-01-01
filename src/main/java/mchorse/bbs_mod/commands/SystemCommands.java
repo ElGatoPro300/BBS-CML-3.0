@@ -7,6 +7,7 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.mixin.LevelPropertiesAccessor;
 import mchorse.bbs_mod.network.ServerNetwork;
 import mchorse.bbs_mod.platform.Operators;
+import mchorse.bbs_mod.platform.WorldSettings;
 import mchorse.bbs_mod.settings.Settings;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
@@ -15,7 +16,6 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.storage.WorldData;
 
 import com.mojang.brigadier.arguments.BoolArgumentType;
@@ -124,17 +124,7 @@ public final class SystemCommands
 
         if (saveProperties instanceof LevelPropertiesAccessor accessor)
         {
-            LevelSettings levelInfo = saveProperties.getLevelSettings();
-
-            accessor.bbs$setLevelInfo(new LevelSettings(
-                levelInfo.levelName(),
-                levelInfo.gameType(),
-                levelInfo.hardcore(),
-                levelInfo.difficulty(),
-                enabled,
-                levelInfo.gameRules(),
-                levelInfo.getDataConfiguration()
-            ));
+            accessor.bbs$setLevelInfo(WorldSettings.withCommands(saveProperties.getLevelSettings(), enabled));
 
             for (ServerPlayer serverPlayerEntity : server.getPlayerList().getPlayers())
             {

@@ -414,7 +414,7 @@ public class UIFormCategory extends UIElement
 
                     /* Overlay +N in 4th slot if overflow. Form UI (especially mobs) fills
                      * the depth buffer; clear it so badge box/text are not depth-rejected.
-                     * Do not toggle depth test on/off — GuiGraphics text re-enables it. */
+                     * Do not toggle depth test on/off — GuiGraphicsExtractor text re-enables it. */
                     if (i == 3 && totalCount > 4)
                     {
                         int overflow = totalCount - 3;

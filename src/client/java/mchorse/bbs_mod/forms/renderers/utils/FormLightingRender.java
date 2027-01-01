@@ -1,9 +1,8 @@
 package mchorse.bbs_mod.forms.renderers.utils;
 
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
-
-import net.minecraft.client.renderer.LightTexture;
 
 /** Packing of the fixed light level of a form into Minecraft light map coordinates. */
 public final class FormLightingRender

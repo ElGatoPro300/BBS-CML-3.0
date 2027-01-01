@@ -139,7 +139,7 @@ public abstract class ParticleOwnershipMixin implements ManagedVanillaParticle
         this.alpha = alpha;
     }
 
-    @Inject(method = "getLightColor", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "getLightCoords", at = @At("HEAD"), cancellable = true)
     private void bbs$viewLight(float transition, CallbackInfoReturnable<Integer> info)
     {
         Integer light = VanillaParticleScope.light();

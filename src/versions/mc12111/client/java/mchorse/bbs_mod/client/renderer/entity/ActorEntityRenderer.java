@@ -122,7 +122,7 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
             if (state.form != null)
             {
                 FormRenderingContext formContext = new FormRenderingContext()
-                    .set(FormRenderType.ENTITY, state.entity, matrices, cameraRenderState.blockPos != null ? LevelRenderer.getLightColor(Minecraft.getInstance().level, cameraRenderState.blockPos) : 0xF000F0, state.overlay, state.tickDelta)
+                    .set(FormRenderType.ENTITY, state.entity, matrices, cameraRenderState.blockPos != null ? LevelRenderer.getLightCoords(Minecraft.getInstance().level, cameraRenderState.blockPos) : 0xF000F0, state.overlay, state.tickDelta)
                     .camera(Minecraft.getInstance().gameRenderer.getMainCamera());
                 FilmReplayPlaces places = FilmReplayPlaces.ofActor(state.actor == null ? -1 : state.actor.getId(), state.tickDelta);
 

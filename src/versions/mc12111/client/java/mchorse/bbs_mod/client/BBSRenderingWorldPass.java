@@ -6,6 +6,7 @@ import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.client.hud.HotbarRenderer;
 import mchorse.bbs_mod.client.hud.ScreenOverlayRenderer;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.collab.coop.CoopSessionClient;
 import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
 import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
@@ -44,9 +45,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.impl.client.rendering.world.WorldRenderContextImpl;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.dimension.DimensionType;
@@ -224,7 +224,7 @@ final class BBSRenderingWorldPass
         }
     }
 
-    static void renderHud(GuiGraphics drawContext, float tickDelta)
+    static void renderHud(GuiGraphicsExtractor drawContext, float tickDelta)
     {
         Batcher2D batcher2D = new Batcher2D(drawContext);
         VideoRecorder videoRecorder = BBSModClient.getVideoRecorder();
@@ -377,7 +377,7 @@ final class BBSRenderingWorldPass
 
         BlockPos pos = BlockPos.containing(entity.getX(), entity.getY(), entity.getZ());
 
-        return LevelRenderer.getLightColor(entity.getWorld(), pos);
+        return LevelRenderer.getLightCoords(entity.getWorld(), pos);
     }
 
     static int resolveModelBlockLight(ModelBlockEntity entity)
@@ -390,13 +390,13 @@ final class BBSRenderingWorldPass
         /* Without local lighting the light is the one of the block, however far the form is moved */
         if (!entity.getProperties().isLocalLighting())
         {
-            return LevelRenderer.getLightColor(entity.getLevel(), entity.getBlockPos());
+            return LevelRenderer.getLightCoords(entity.getLevel(), entity.getBlockPos());
         }
 
         Transform transform = entity.getProperties().getTransform();
         BlockPos pos = entity.getBlockPos().offset((int) transform.translate.x, (int) transform.translate.y, (int) transform.translate.z);
 
-        return LevelRenderer.getLightColor(entity.getLevel(), pos);
+        return LevelRenderer.getLightCoords(entity.getLevel(), pos);
     }
 
     private static void renderCoolStuffBody(WorldRenderContext worldRenderContext, UIEffectsRenderer effectsRenderer)

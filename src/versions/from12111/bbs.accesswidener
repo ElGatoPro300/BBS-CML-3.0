@@ -1,0 +1,15 @@
+accessible field net/minecraft/client/gui/screens/debug/GameModeSwitcherScreen$GameModeIcon name Lnet/minecraft/network/chat/Component;
+accessible method net/minecraft/world/entity/LivingEntity setLivingEntityFlag (IZ)V
+accessible method net/minecraft/world/entity/Entity setSharedFlag (IZ)V
+accessible method net/minecraft/client/particle/SingleQuadParticle setAlpha (F)V
+accessible field net/minecraft/client/particle/SingleQuadParticle alpha F
+mutable field net/minecraft/client/particle/SingleQuadParticle alpha F
+accessible field com/mojang/blaze3d/vertex/PoseStack poses Ljava/util/List;
+accessible field net/minecraft/client/player/ClientInput moveVector Lnet/minecraft/world/phys/Vec2;
+mutable field net/minecraft/client/player/ClientInput moveVector Lnet/minecraft/world/phys/Vec2;
+accessible field net/minecraft/client/renderer/GameRenderer guiRenderer Lnet/minecraft/client/gui/render/GuiRenderer;
+accessible field net/minecraft/client/renderer/GameRenderer fogRenderer Lnet/minecraft/client/renderer/fog/FogRenderer;
+accessible field net/minecraft/world/entity/player/Inventory selected I
+mutable field net/minecraft/world/entity/player/Inventory selected I
+# Replay actor pickup uses the projectile state directly.
+accessible method net/minecraft/world/entity/projectile/arrow/AbstractArrow isInGround ()Z

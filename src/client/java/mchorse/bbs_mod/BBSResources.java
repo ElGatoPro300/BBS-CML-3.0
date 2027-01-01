@@ -1,5 +1,6 @@
 package mchorse.bbs_mod;
 
+import mchorse.bbs_mod.platform.ClientEvents;
 import mchorse.bbs_mod.utils.watchdog.WatchDog;
 
 import net.minecraft.client.Minecraft;
@@ -14,7 +15,7 @@ public class BBSResources
     {
         setupWatchdog();
 
-        BBSModClient.getFormCategories().setup();
+        ClientEvents.itemsReady(() -> BBSModClient.getFormCategories().setup());
     }
 
     public static void setupWatchdog()

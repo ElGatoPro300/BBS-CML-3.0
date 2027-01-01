@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.film.controller;
 
 import mchorse.bbs_mod.platform.ClientCalls;
+import mchorse.bbs_mod.platform.EntityClicks;
 import mchorse.bbs_mod.platform.Reach;
 
 import net.minecraft.client.Minecraft;
@@ -170,15 +171,7 @@ public class FilmControlInteraction
         {
             if (hit.getType() == HitResult.Type.ENTITY)
             {
-                EntityHitResult entityHit = (EntityHitResult) hit;
-                InteractionResult atLocation = interactions.interactAt(player, entityHit.getEntity(), entityHit, hand);
-
-                if (this.finishUse(player, hand, atLocation))
-                {
-                    return;
-                }
-
-                if (this.finishUse(player, hand, interactions.interact(player, entityHit.getEntity(), hand)))
+                if (EntityClicks.use(interactions, player, (EntityHitResult) hit, hand, (result) -> this.finishUse(player, hand, result)))
                 {
                     return;
                 }

@@ -16,7 +16,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
@@ -111,13 +111,13 @@ public class UIItemStack extends UIElement
 
         if (this.stack != null && !this.stack.isEmpty())
         {
-            GuiGraphics graphics = context.batcher.getContext();
+            GuiGraphicsExtractor graphics = context.batcher.getContext();
             CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
             GuiMatrices.push(graphics);
             consumers.setUI(true);
-            context.batcher.getContext().renderItem(this.stack, this.area.mx() - 8, this.area.my() - 8);
-            context.batcher.getContext().renderItemDecorations(context.batcher.getFont().getRenderer(), this.stack, this.area.mx() - 8, this.area.my() - 8);
+            context.batcher.getContext().item(this.stack, this.area.mx() - 8, this.area.my() - 8);
+            context.batcher.getContext().itemDecorations(context.batcher.getFont().getRenderer(), this.stack, this.area.mx() - 8, this.area.my() - 8);
             consumers.setUI(false);
             GuiMatrices.pop(graphics);
         }

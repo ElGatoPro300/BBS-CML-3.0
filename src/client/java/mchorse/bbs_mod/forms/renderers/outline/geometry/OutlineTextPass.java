@@ -1,10 +1,9 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
-
-import net.minecraft.client.renderer.LightTexture;
 
 import java.util.ArrayList;
 import java.util.List;

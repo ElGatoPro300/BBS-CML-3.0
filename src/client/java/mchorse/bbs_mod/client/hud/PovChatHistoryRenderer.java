@@ -5,7 +5,7 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovChatClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovChatHistory;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.FormattedCharSequence;
 
 import java.util.ArrayList;
@@ -17,7 +17,7 @@ public final class PovChatHistoryRenderer
     private record Row(FormattedCharSequence text, float alpha, int indicator)
     {}
 
-    public static void draw(GuiGraphics context, PovChatClip clip, float tick, boolean focused)
+    public static void draw(GuiGraphicsExtractor context, PovChatClip clip, float tick, boolean focused)
     {
         Minecraft client = Minecraft.getInstance();
         int width = Math.max(1, Math.min(clip.layout.nativeWidth - 6, (int) Math.ceil(client.options.chatWidth().get() * 280D + 40D)));
@@ -35,7 +35,7 @@ public final class PovChatHistoryRenderer
             int y = bottom - i * 9;
             context.fill(0, y - 1, width + 4, y + 8, (int) (row.alpha * background * 255F) << 24);
             if (row.indicator != -1) context.fill(0, y - 1, 2, y + 8, (int) (row.alpha * 255F) << 24 | row.indicator & 0xFFFFFF);
-            context.drawString(client.font, row.text, row.indicator == -1 ? 2 : 4, y,
+            context.text(client.font, row.text, row.indicator == -1 ? 2 : 4, y,
                 (int) (row.alpha * textOpacity * 255F) << 24 | 0xFFFFFF, true);
         }
         if (focused && rows.size() > count && count > 0)

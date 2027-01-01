@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.client.rendering.holes.PlacedFormats;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
@@ -41,7 +42,6 @@ import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix3f;
@@ -128,7 +128,7 @@ public final class TexturedQuadPass
 
                 VanillaFormColorPass.forcingNativePrograms(() -> drawEffects(
                     formPlan.forLimb(null).visibleIn(bounds), bounds,
-                    DefaultVertexFormat.NEW_ENTITY, BBSPrograms::getModel, drawStack, color, spec, surface
+                    DefaultVertexFormat.ENTITY, BBSPrograms::getModel, drawStack, color, spec, surface
                 ));
             }))
         {
@@ -171,7 +171,7 @@ public final class TexturedQuadPass
                 try
                 {
                     OutlineFlatPass.drawDepth(form, drawStack, surface, texture, still, light, color.a, ui || picking);
-                    drawEffects(ColorPassPlan.EMPTY, bounds, DefaultVertexFormat.NEW_ENTITY, BBSPrograms::getModel, drawStack, color, spec, surface);
+                    drawEffects(ColorPassPlan.EMPTY, bounds, DefaultVertexFormat.ENTITY, BBSPrograms::getModel, drawStack, color, spec, surface);
                 }
                 finally
                 {
@@ -223,7 +223,7 @@ public final class TexturedQuadPass
             }
             else
             {
-                drawQuad(DefaultVertexFormat.NEW_ENTITY, () -> effect, drawStack, shade, illumination, spec, surface);
+                drawQuad(DefaultVertexFormat.ENTITY, () -> effect, drawStack, shade, illumination, spec, surface);
             }
         };
 
@@ -344,7 +344,7 @@ public final class TexturedQuadPass
             GlStateManager._enablePolygonOffset();
             GlStateManager._polygonOffset(-1F, -1F);
 
-            draw(buildQuad(DefaultVertexFormat.NEW_ENTITY, matrices, new Color().set(1F, 1F, 1F, opacity), shown, OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, frontNz), program, true, shown, OverlayTexture.NO_OVERLAY);
+            draw(buildQuad(DefaultVertexFormat.ENTITY, matrices, new Color().set(1F, 1F, 1F, opacity), shown, OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, frontNz), program, true, shown, OverlayTexture.NO_OVERLAY);
         }
         finally
         {
@@ -384,7 +384,7 @@ public final class TexturedQuadPass
         {
             boolean darkening = ModelSurfaceColorPass.redrawingIntensity() < 0F;
 
-            format = DefaultVertexFormat.NEW_ENTITY;
+            format = DefaultVertexFormat.ENTITY;
             shader = () -> BBSPrograms.getSurfaceEmission(darkening);
         }
 
@@ -393,7 +393,7 @@ public final class TexturedQuadPass
             /* The one of the game for an image with no light has no room for them */
             if (format == DefaultVertexFormat.POSITION_TEX_COLOR)
             {
-                format = DefaultVertexFormat.NEW_ENTITY;
+                format = DefaultVertexFormat.ENTITY;
                 shader = BBSPrograms::getFlatImage;
             }
 

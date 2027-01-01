@@ -5,10 +5,11 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovText;
 import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
 import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.platform.HudSprites;
+import mchorse.bbs_mod.platform.Widgets;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.toasts.TutorialToast;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
@@ -34,12 +35,12 @@ public final class PovToastRenderer
         return new Card(width, height, heading, message);
     }
 
-    public static void draw(GuiGraphics context, PovToastClip clip, float tick)
+    public static void draw(GuiGraphicsExtractor context, PovToastClip clip, float tick)
     {
         draw(context, clip, tick, measure(clip, tick));
     }
 
-    public static void draw(GuiGraphics context, PovToastClip clip, float tick, Card card)
+    public static void draw(GuiGraphicsExtractor context, PovToastClip clip, float tick, Card card)
     {
         Minecraft client = Minecraft.getInstance();
         String type = switch (clip.type.get())
@@ -60,19 +61,19 @@ public final class PovToastRenderer
             int y = 7;
             for (FormattedCharSequence line : card.heading())
             {
-                context.drawString(client.font, line, 30, y, color, false);
+                context.text(client.font, line, 30, y, color, false);
                 y += 9;
             }
             y += 2;
             for (FormattedCharSequence line : card.message())
             {
-                context.drawString(client.font, line, 30, y, dark ? 0xFF000000 : 0xFFFFFFFF, false);
+                context.text(client.font, line, 30, y, dark ? 0xFF000000 : 0xFFFFFFFF, false);
                 y += 9;
             }
             ItemStack item = HotbarClientItems.decode(clip.item.interpolate(tick, ""));
             if (!item.isEmpty())
             {
-                context.renderFakeItem(item, 8, 8);
+                context.fakeItem(item, 8, 8);
             }
             else if (type.equals("tutorial"))
             {
@@ -85,7 +86,7 @@ public final class PovToastRenderer
                 {
                     icon = TutorialToast.Icons.MOVEMENT_KEYS;
                 }
-                icon.render(context, 6, 6);
+                Widgets.draw(icon, context, 6, 6);
             }
             if (clip.progressVisible.interpolate(tick, false))
             {

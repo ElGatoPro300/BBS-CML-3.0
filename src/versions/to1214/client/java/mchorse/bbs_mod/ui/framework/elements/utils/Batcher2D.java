@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.framework.elements.utils;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSPrograms;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
@@ -26,8 +27,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import org.joml.Matrix4f;
 
@@ -42,7 +42,7 @@ public class Batcher2D
 {
     private static FontRenderer fontRenderer = new FontRenderer();
 
-    private GuiGraphics context;
+    private GuiGraphicsExtractor context;
     private FontRenderer font;
     private float opacity = 1F;
 
@@ -62,13 +62,13 @@ public class Batcher2D
         return fontRenderer;
     }
 
-    public Batcher2D(GuiGraphics context)
+    public Batcher2D(GuiGraphicsExtractor context)
     {
         this.context = context;
         this.font = getDefaultTextRenderer();
     }
 
-    public GuiGraphics getContext()
+    public GuiGraphicsExtractor getContext()
     {
         return this.context;
     }
@@ -574,7 +574,7 @@ public class Batcher2D
             return;
         }
 
-        this.context.drawString(target.getRenderer(), label, (int) x, (int) y, color, shadow);
+        this.context.text(target.getRenderer(), label, (int) x, (int) y, color, shadow);
         this.context.flush();
 
         GlState.depthFunc(GL11.GL_ALWAYS);

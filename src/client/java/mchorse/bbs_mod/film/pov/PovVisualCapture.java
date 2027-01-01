@@ -18,10 +18,10 @@ import mchorse.bbs_mod.mixin.client.PovTextFieldAccessor;
 import mchorse.bbs_mod.platform.Texts;
 import mchorse.bbs_mod.utils.clips.Clips;
 
-import net.minecraft.client.GuiMessage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.core.particles.ParticleOptions;
 

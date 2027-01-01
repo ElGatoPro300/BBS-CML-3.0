@@ -54,7 +54,7 @@ public final class OutlineFlatContour
     private static BuiltMesh quad(PoseStack drawStack, FlatMesh whole, Color color)
     {
         FlatMesh surface = whole.outlined();
-        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.ENTITY);
         PoseStack.Pose entry = drawStack.last();
 
         for (int side = 0; side < 2; side++)

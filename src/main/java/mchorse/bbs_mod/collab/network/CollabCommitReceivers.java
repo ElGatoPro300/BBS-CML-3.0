@@ -16,6 +16,7 @@ import mchorse.bbs_mod.collab.presence.CollabPresenceServer;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.platform.Notices;
 import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.platform.ServerPackets;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -320,7 +321,7 @@ final class CollabCommitReceivers
 
             if (squashed == null)
             {
-                player.displayClientMessage(Component.translatable("bbs.collab.commits.squash_rejected").withStyle(ChatFormatting.YELLOW), false);
+                Notices.chat(player, Component.translatable("bbs.collab.commits.squash_rejected").withStyle(ChatFormatting.YELLOW));
 
                 return;
             }
@@ -483,15 +484,15 @@ final class CollabCommitReceivers
 
             if (!branch.equals(actual))
             {
-                player.displayClientMessage(Component.translatable("bbs.collab.commits.checkout_failed", branch,
-                    Component.translatable("bbs.collab.commits.checkout_reason.mismatch", actual)).withStyle(ChatFormatting.YELLOW), false);
+                Notices.chat(player, Component.translatable("bbs.collab.commits.checkout_failed", branch,
+                    Component.translatable("bbs.collab.commits.checkout_reason.mismatch", actual)).withStyle(ChatFormatting.YELLOW));
 
                 return;
             }
 
             CollabPresenceServer.onPlayerBranchCheckout(server, player, filmId, branch);
             BehaviorLogManager.record(player, BehaviorType.EDIT.id, BehaviorType.SUB_EDIT_FILM, filmId, new ArrayList<>(), Map.of("branch", branch));
-            player.displayClientMessage(Component.translatable("bbs.collab.commits.checkout_ok", branch).withStyle(ChatFormatting.GREEN), true);
+            Notices.overlay(player, Component.translatable("bbs.collab.commits.checkout_ok", branch).withStyle(ChatFormatting.GREEN));
             CollabCommitNetwork.sendFilmBranchState(server, player, filmId);
             CollabCommitNetwork.broadcastPlayerCommitPositions(server, filmId);
         });
@@ -499,7 +500,7 @@ final class CollabCommitReceivers
 
     private static void sendCheckoutFailure(ServerPlayer player, String branch, String reasonKey)
     {
-        player.displayClientMessage(Component.translatable("bbs.collab.commits.checkout_failed", branch, Component.translatable(reasonKey)).withStyle(ChatFormatting.YELLOW), false);
+        Notices.chat(player, Component.translatable("bbs.collab.commits.checkout_failed", branch, Component.translatable(reasonKey)).withStyle(ChatFormatting.YELLOW));
     }
 
     private static boolean denyLockedFilm(MinecraftServer server, ServerPlayer player, String filmId)

@@ -52,6 +52,7 @@ import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.mcp.server.McpServerManager;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.particles.ParticleManager;
+import mchorse.bbs_mod.platform.ClientEvents;
 import mchorse.bbs_mod.platform.FrameTime;
 import mchorse.bbs_mod.platform.GameKeys;
 import mchorse.bbs_mod.platform.KeyCategories;
@@ -89,10 +90,8 @@ import mchorse.bbs_mod.video.VideoManager;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -642,7 +641,7 @@ public class BBSModClient implements ClientModInitializer
     {
         ClientTickEvents.START_CLIENT_TICK.register((client) -> BBSRendering.startTick());
 
-        ClientTickEvents.END_WORLD_TICK.register((client) ->
+        ClientEvents.worldTicked(() ->
         {
             Minecraft mc = Minecraft.getInstance();
 
@@ -743,9 +742,9 @@ public class BBSModClient implements ClientModInitializer
             }
         });
 
-        HudRenderCallback.EVENT.register((drawContext, tickDelta) ->
+        ClientEvents.hud((drawContext, partial) ->
         {
-            BBSRendering.renderHud(drawContext, FrameTime.partial(tickDelta));
+            BBSRendering.renderHud(drawContext, partial);
 
             if (gunZoom != null)
             {
@@ -811,11 +810,11 @@ public class BBSModClient implements ClientModInitializer
 
     private KeyMapping createKey(String id, int key)
     {
-        return KeyBindingHelper.registerKeyBinding(KeyCategories.binding(id, InputConstants.Type.KEYSYM, key));
+        return KeyCategories.register(id, InputConstants.Type.KEYSYM, key);
     }
 
     private KeyMapping createKeyMouse(String id, int button)
     {
-        return KeyBindingHelper.registerKeyBinding(KeyCategories.binding(id, InputConstants.Type.MOUSE, button));
+        return KeyCategories.register(id, InputConstants.Type.MOUSE, button);
     }
 }

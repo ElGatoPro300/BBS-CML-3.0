@@ -8,12 +8,12 @@ import mchorse.bbs_mod.collab.permissions.BbsOpStore;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.ServerPackets;
 
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+
+import io.netty.buffer.Unpooled;
 
 import java.util.Set;
 import java.util.UUID;
@@ -51,7 +51,7 @@ public final class CollabPermissionNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeInt(level);
         buf.writeBoolean(whitelist != null);

@@ -13,6 +13,7 @@ import mchorse.bbs_mod.collab.permissions.BbsOpManager;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.platform.Notices;
 import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.utils.clips.Clips;
 
@@ -229,7 +230,7 @@ public final class CoopSessionManager
 
         if (hostPlayer != null)
         {
-            hostPlayer.displayClientMessage(Component.translatable("bbs.collab.coop.notify.player_branch_switch_failed", Players.name(player.getGameProfile())).withStyle(ChatFormatting.YELLOW), false);
+            Notices.chat(hostPlayer, Component.translatable("bbs.collab.coop.notify.player_branch_switch_failed", Players.name(player.getGameProfile())).withStyle(ChatFormatting.YELLOW));
         }
 
         if (session.invited.isEmpty() && session.members.size() <= 1)
@@ -600,7 +601,7 @@ public final class CoopSessionManager
 
     private static void sendChat(ServerPlayer player, String langKey)
     {
-        player.displayClientMessage(Component.translatable(langKey), false);
+        Notices.chat(player, Component.translatable(langKey));
     }
 
     public static void reset()

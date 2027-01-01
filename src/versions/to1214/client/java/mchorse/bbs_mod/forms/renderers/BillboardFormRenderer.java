@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.client.rendering.soft.FadedPrograms;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
@@ -26,7 +27,6 @@ import mchorse.bbs_mod.utils.Quad;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
@@ -64,7 +64,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         stack.scale(1.5F, 1.5F, 1.5F);
         stack.scale(this.form.uiScale.get(), this.form.uiScale.get(), this.form.uiScale.get());
 
-        VertexFormat format = DefaultVertexFormat.NEW_ENTITY;
+        VertexFormat format = DefaultVertexFormat.ENTITY;
 
         this.renderModel(format, Programs::entityTranslucent,
             stack,
@@ -110,7 +110,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
             shading = true;
         }
 
-        VertexFormat format = shading ? DefaultVertexFormat.NEW_ENTITY
+        VertexFormat format = shading ? DefaultVertexFormat.ENTITY
             : context.isPicking() ? DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR : DefaultVertexFormat.POSITION_TEX_COLOR;
         Supplier<GpuProgram> shader = this.getShader(context,
             shading ? Programs::entityTranslucent : FadedPrograms::image,
@@ -121,7 +121,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
          * and the diffuse a second time) and writing the attachments of its PBR when it has any (see FramebufferEmission) */
         if (context.stencilMap == null && !context.ui && FramebufferEmission.inFill() && BBSRendering.isFramebufferContentUnlit())
         {
-            format = DefaultVertexFormat.NEW_ENTITY;
+            format = DefaultVertexFormat.ENTITY;
             shader = BBSPrograms::getModel;
         }
 

@@ -32,7 +32,7 @@ public record PovVanillaArmMesh(Part arm, ModelPart sleeve, Identifier skin, boo
     {
         if (Minecraft.getInstance().getTextureManager().getTexture(this.skin).getTexture() instanceof GlTexture texture)
         {
-            BufferBuilder buffer = RenderBackend.begin(MeshMode.QUADS, DefaultVertexFormat.NEW_ENTITY);
+            BufferBuilder buffer = RenderBackend.begin(MeshMode.QUADS, DefaultVertexFormat.ENTITY);
             this.drawArm(stack, buffer, light, -1, this.sleeveVisible);
 
             /* Draw into the framebuffer already bound by the viewport. */

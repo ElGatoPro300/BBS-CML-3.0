@@ -6,15 +6,15 @@ import mchorse.bbs_mod.collab.permissions.BbsOpManager;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.platform.Notices;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
-
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
+import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;
 
 import java.util.ArrayList;
@@ -162,7 +162,7 @@ public final class CollabUndoServer
             }
         }
 
-        FriendlyByteBuf out = PacketByteBufs.create();
+        FriendlyByteBuf out = new FriendlyByteBuf(Unpooled.buffer());
 
         out.writeUtf(film.getId());
         out.writeInt(count);
@@ -193,7 +193,7 @@ public final class CollabUndoServer
 
         out.readBytes(fullPayload);
         CollabFilmNetwork.sendCompressed(player, CollabFilmNetwork.CLIENT_UNDO_REJECTED, fullPayload, null);
-        player.displayClientMessage(Component.translatable("bbs.collab.undo.rejected"), false);
+        Notices.chat(player, Component.translatable("bbs.collab.undo.rejected"));
     }
 
     private static byte[] readByteArray(FriendlyByteBuf buf)

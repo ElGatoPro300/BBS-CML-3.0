@@ -275,7 +275,7 @@ final class OutlineMobGlint
         boolean positionOnly = Programs.isPositionTexture(program);
         ShellHoles holes = Holes.areSupportedBy(program) ? mesh.holes() : null;
         VertexFormat position = holes == null ? DefaultVertexFormat.POSITION_TEX : PlacedFormats.of(DefaultVertexFormat.POSITION_TEX);
-        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, positionOnly ? position : DefaultVertexFormat.NEW_ENTITY);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, positionOnly ? position : DefaultVertexFormat.ENTITY);
 
         for (int i = 0; i < mesh.at(); i++)
         {

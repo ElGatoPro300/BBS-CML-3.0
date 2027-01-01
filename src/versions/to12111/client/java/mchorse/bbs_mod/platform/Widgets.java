@@ -1,0 +1,22 @@
+package mchorse.bbs_mod.platform;
+
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.components.toasts.TutorialToast;
+
+/** Draws pieces of the interface of the game out of their screen. */
+public final class Widgets
+{
+    private Widgets()
+    {}
+
+    public static void draw(Renderable widget, GuiGraphicsExtractor context, int mouseX, int mouseY)
+    {
+        widget.render(context, mouseX, mouseY, 0F);
+    }
+
+    public static void draw(TutorialToast.Icons icon, GuiGraphicsExtractor context, int x, int y)
+    {
+        icon.render(context, x, y);
+    }
+}

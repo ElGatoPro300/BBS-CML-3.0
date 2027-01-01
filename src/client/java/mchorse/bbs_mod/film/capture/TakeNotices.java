@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film.capture;
 
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.Notices;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 
@@ -20,7 +21,7 @@ final class TakeNotices
 
         if (player != null)
         {
-            player.displayClientMessage(Component.literal(message.get()), true);
+            Notices.overlay(player, Component.literal(message.get()));
         }
     }
 

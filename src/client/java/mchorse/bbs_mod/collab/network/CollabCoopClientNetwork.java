@@ -10,12 +10,13 @@ import mchorse.bbs_mod.platform.ClientPackets;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
+
+import io.netty.buffer.Unpooled;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -113,7 +114,7 @@ public final class CollabCoopClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeUtf(filmId, 256);
         buf.writeInt(targets.size());
@@ -158,7 +159,7 @@ public final class CollabCoopClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeLong(sessionId);
         buf.writeInt(index);
@@ -172,7 +173,7 @@ public final class CollabCoopClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeLong(sessionId);
         send(CollabCoopNetwork.SERVER_COOP_LEAVE, buf);
@@ -185,7 +186,7 @@ public final class CollabCoopClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeLong(sessionId);
         send(CollabCoopNetwork.SERVER_COOP_START, buf);
@@ -198,7 +199,7 @@ public final class CollabCoopClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeLong(sessionId);
         send(CollabCoopNetwork.SERVER_COOP_CANCEL, buf);
@@ -215,7 +216,7 @@ public final class CollabCoopClientNetwork
 
         lastMouseSentMs = now;
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeLong(sessionId);
         buf.writeFloat(nx);

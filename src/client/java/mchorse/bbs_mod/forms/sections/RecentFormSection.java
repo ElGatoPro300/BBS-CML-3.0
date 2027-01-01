@@ -27,7 +27,10 @@ public class RecentFormSection extends FormSection
     @Override
     public void initiate()
     {
-        this.recent = new RecentFormCategory(this.parent.visibility.get("recent"));
+        if (this.recent == null)
+        {
+            this.recent = new RecentFormCategory(this.parent.visibility.get("recent"));
+        }
     }
 
     @Override

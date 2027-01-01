@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.forms.editors.utils;
 import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
 import mchorse.bbs_mod.forms.particles.VanillaParticleEffects;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.platform.ShownItems;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -23,7 +24,7 @@ public final class VanillaParticleIcon
         this.texture = VanillaParticleEffects.texture(settings.particle);
         ParticleOptions effect = VanillaParticleEffects.resolve(settings);
 
-        this.stack = effect instanceof ItemParticleOption item ? item.getItem()
+        this.stack = effect instanceof ItemParticleOption item ? ShownItems.of(item)
             : effect instanceof BlockParticleOption block ? new ItemStack(block.getState().getBlock()) : ItemStack.EMPTY;
     }
 
@@ -31,7 +32,7 @@ public final class VanillaParticleIcon
     {
         if (!this.stack.isEmpty())
         {
-            context.batcher.getContext().renderItem(this.stack, x + (width - 16) / 2, y + (height - 16) / 2);
+            context.batcher.getContext().item(this.stack, x + (width - 16) / 2, y + (height - 16) / 2);
 
             return;
         }

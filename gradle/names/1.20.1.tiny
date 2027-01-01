@@ -1,10 +1,45 @@
 tiny	2	0	official	named
+c	eih	com/mojang/blaze3d/vertex/DefaultVertexFormat
+	f	Leio;	k	ENTITY
 c	z	net/minecraft/IdentifierException
+c	eox	net/minecraft/client/gui/GuiGraphicsExtractor
+	m	(Leov;Ljava/lang/String;III)V	a	centeredText
+	m	(Leov;Lsw;III)V	a	centeredText
+	m	(Leov;Laom;III)V	a	centeredText
+	m	(Leov;Ljava/lang/String;III)I	b	text
+	m	(Leov;Ljava/lang/String;IIIZ)I	a	text
+	m	(Leov;Laom;III)I	b	text
+	m	(Leov;Laom;IIIZ)I	a	text
+	m	(Leov;Lsw;III)I	b	text
+	m	(Leov;Lsw;IIIZ)I	a	text
+	m	(IIIII)V	b	outline
+	m	(Lcfz;II)V	a	item
+	m	(Lcfz;III)V	a	item
+	m	(Lcfz;IIII)V	a	item
+	m	(Lcfz;II)V	b	fakeItem
+	m	(Lbfz;Lcfz;III)V	a	item
+	m	(Lbfz;Lcmm;Lcfz;III)V	a	item
+	m	(Lbfz;Lcmm;Lcfz;IIII)V	a	item
+	m	(Leov;Lcfz;II)V	a	itemDecorations
+	m	(Leov;Lcfz;IILjava/lang/String;)V	a	itemDecorations
+c	eox$a	net/minecraft/client/gui/GuiGraphicsExtractor$ScissorStack
+c	evm$a	net/minecraft/client/gui/screens/debug/GameModeSwitcherScreen$GameModeIcon
+	m	(Leox;II)V	a	extractIcon
+c	ewo	net/minecraft/client/gui/screens/inventory/InventoryScreen
+	m	(Leox;IIIFFLbfz;)V	a	extractEntityInInventoryFollowsMouse
 c	fau	net/minecraft/client/model/animal/chicken/ChickenModel
 c	faq	net/minecraft/client/model/animal/feline/CatModel
 c	fbc	net/minecraft/client/model/object/equipment/ElytraModel
 c	fdc	net/minecraft/client/model/object/skull/SkullModelBase
 c	fck	net/minecraft/client/model/player/PlayerModel
+c	enh	net/minecraft/client/multiplayer/chat/GuiMessage
+c	enh$a	net/minecraft/client/multiplayer/chat/GuiMessage$Line
+c	fhm	net/minecraft/client/particle/Particle
+	m	(F)I	a	getLightCoords
+c	fjv	net/minecraft/client/renderer/LevelRenderer
+	m	(Lclp;Lgu;)I	a	getLightCoords
+	m	(Lclp;Ldcb;Lgu;)I	a	getLightCoords
+c	clp	net/minecraft/client/renderer/block/BlockAndTintGetter
 c	fjp	net/minecraft/client/renderer/fog/FogRenderer
 c	fjp$a	net/minecraft/client/renderer/fog/FogRenderer$BlindnessFogFunction
 c	fjp$b	net/minecraft/client/renderer/fog/FogRenderer$DarknessFogFunction
@@ -16,6 +51,8 @@ c	fkf$a	net/minecraft/client/renderer/rendertype/RenderType$CompositeRenderType
 c	fkf$b	net/minecraft/client/renderer/rendertype/RenderType$CompositeState
 c	fkf$b$a	net/minecraft/client/renderer/rendertype/RenderType$CompositeState$CompositeStateBuilder
 c	fkf$c	net/minecraft/client/renderer/rendertype/RenderType$OutlineProperty
+c	flc	net/minecraft/client/resources/model/cuboid/ItemTransform
+c	flc$a	net/minecraft/client/resources/model/cuboid/ItemTransform$Deserializer
 c	acq	net/minecraft/resources/Identifier
 c	acq$a	net/minecraft/resources/Identifier$Dummy
 c	acq$b	net/minecraft/resources/Identifier$Serializer
@@ -94,6 +131,8 @@ c	cah$b	net/minecraft/world/entity/vehicle/boat/Boat$Type
 c	caf	net/minecraft/world/entity/vehicle/minecart/AbstractMinecart
 c	caf$1	net/minecraft/world/entity/vehicle/minecart/AbstractMinecart$1
 c	caf$a	net/minecraft/world/entity/vehicle/minecart/AbstractMinecart$Type
+c	dca$a	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase
+	m	(Lcls;Lgu;)I	b	getLightDampening
 c	cmi	net/minecraft/world/level/gamerules/GameRules
 c	cmi$a	net/minecraft/world/level/gamerules/GameRules$BooleanValue
 c	cmi$b	net/minecraft/world/level/gamerules/GameRules$Category

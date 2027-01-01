@@ -16,7 +16,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
  * Compact HUD card for the replay currently selected in the film editor while in-game.
@@ -63,7 +63,7 @@ public final class ReplayHudRenderer
     private ReplayHudRenderer()
     {}
 
-    public static void render(GuiGraphics drawContext, Batcher2D batcher2D, int yOffset)
+    public static void render(GuiGraphicsExtractor drawContext, Batcher2D batcher2D, int yOffset)
     {
         UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
         UIFilmPanel film = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
@@ -229,7 +229,7 @@ public final class ReplayHudRenderer
         return t < 0.5F ? 4F * t * t * t : 1F - (float) Math.pow(-2F * t + 2F, 3) / 2F;
     }
 
-    private static void drawScaledText(GuiGraphics drawContext, Batcher2D batcher2D, String text, int x, int y, float scale, int color)
+    private static void drawScaledText(GuiGraphicsExtractor drawContext, Batcher2D batcher2D, String text, int x, int y, float scale, int color)
     {
         GuiMatrices.push(drawContext);
         GuiMatrices.scale(drawContext, scale, scale);
@@ -237,7 +237,7 @@ public final class ReplayHudRenderer
         GuiMatrices.pop(drawContext);
     }
 
-    private static void renderForm(GuiGraphics drawContext, Form form, int x, int y, int size)
+    private static void renderForm(GuiGraphicsExtractor drawContext, Form form, int x, int y, int size)
     {
         Minecraft mc = Minecraft.getInstance();
 

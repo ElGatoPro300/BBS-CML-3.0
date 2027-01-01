@@ -13,7 +13,7 @@ import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -95,13 +95,13 @@ public class UIBlockStateEditor extends UIElement
 
         if (!stack.isEmpty())
         {
-            GuiGraphics graphics = context.batcher.getContext();
+            GuiGraphicsExtractor graphics = context.batcher.getContext();
             CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
             GuiMatrices.push(graphics);
             consumers.setUI(true);
-            context.batcher.getContext().renderItem(stack, this.area.mx() - 8, this.area.my() - 8);
-            context.batcher.getContext().renderItemDecorations(context.batcher.getFont().getRenderer(), stack, this.area.mx() - 8, this.area.my() - 8);
+            context.batcher.getContext().item(stack, this.area.mx() - 8, this.area.my() - 8);
+            context.batcher.getContext().itemDecorations(context.batcher.getFont().getRenderer(), stack, this.area.mx() - 8, this.area.my() - 8);
             consumers.setUI(false);
             GuiMatrices.pop(graphics);
         }

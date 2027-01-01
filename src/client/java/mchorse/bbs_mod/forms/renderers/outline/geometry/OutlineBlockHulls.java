@@ -2,12 +2,9 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.platform.BlockDraws;
 import mchorse.bbs_mod.platform.BlockLooks;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.level.block.state.BlockState;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -70,11 +67,10 @@ public final class OutlineBlockHulls
     {
         OutlineRecordedMesh mesh = new OutlineRecordedMesh();
         OutlineTriangleRecorder recorder = new OutlineTriangleRecorder(mesh, true);
-        MultiBufferSource provider = (layer) -> recorder;
 
         try
         {
-            Minecraft.getInstance().getBlockRenderer().renderSingleBlock(state, new PoseStack(), provider, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+            BlockDraws.record(state, recorder);
         }
         catch (RuntimeException e)
         {

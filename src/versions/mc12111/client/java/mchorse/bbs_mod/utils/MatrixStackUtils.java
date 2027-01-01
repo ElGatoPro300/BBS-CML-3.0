@@ -196,7 +196,7 @@ public class MatrixStackUtils
 
     /**
      * {@link com.mojang.blaze3d.vertex.VertexConsumer#addVertex(Matrix4f, float, float, float)} for the
-     * current {@link net.minecraft.client.gui.GuiGraphics} stack.
+     * current {@link net.minecraft.client.gui.GuiGraphicsExtractor} stack.
      */
     public static Matrix4f guiDrawMatrix(Matrix3x2fc matrix)
     {

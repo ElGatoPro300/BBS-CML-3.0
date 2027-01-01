@@ -7,6 +7,7 @@ import mchorse.bbs_mod.mixin.client.PovSystemToastAccessor;
 import mchorse.bbs_mod.mixin.client.PovToastEntryAccessor;
 import mchorse.bbs_mod.mixin.client.PovToastManagerAccessor;
 import mchorse.bbs_mod.mixin.client.PovTutorialToastAccessor;
+import mchorse.bbs_mod.platform.ShownItems;
 import mchorse.bbs_mod.platform.Toasts;
 import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -88,7 +89,7 @@ public final class PovToastCapture
             if (display != null)
             {
                 clip.type.set("advancement");
-                write(clip, tick, Toasts.heading(display), display.getTitle(), display.getIcon());
+                write(clip, tick, Toasts.heading(display), display.getTitle(), ShownItems.of(display));
                 PovRecording.write(clip.headingColor, tick, Color.rgba(Toasts.isChallenge(display) ? 0xFFFF88FF : 0xFFFFFF00));
             }
         }

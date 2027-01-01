@@ -15,10 +15,9 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.Notices;
 import mchorse.bbs_mod.platform.Players;
 import mchorse.bbs_mod.platform.ServerPackets;
-
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.FriendlyByteBuf;
@@ -26,6 +25,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+
+import io.netty.buffer.Unpooled;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -378,7 +379,7 @@ public final class CollabCommitNetwork
         CollabPresenceServer.onPlayerBranchCheckout(server, player, filmId, targetBranch);
         sendFilmBranchState(server, player, filmId);
         broadcastPlayerCommitPositions(server, filmId);
-        player.displayClientMessage(Component.translatable("bbs.collab.coop.notify.branch_switched", current, targetBranch).withStyle(ChatFormatting.GREEN), false);
+        Notices.chat(player, Component.translatable("bbs.collab.coop.notify.branch_switched", current, targetBranch).withStyle(ChatFormatting.GREEN));
 
         return true;
     }
@@ -447,7 +448,7 @@ public final class CollabCommitNetwork
 
     private static void sendFilmBranchLabel(ServerPlayer player, String filmId, String branch)
     {
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeUtf(filmId);
         buf.writeUtf(branch == null ? "" : branch);
@@ -497,7 +498,7 @@ public final class CollabCommitNetwork
     {
         for (ServerPlayer recipient : server.getPlayerList().getPlayers())
         {
-            FriendlyByteBuf out = PacketByteBufs.create();
+            FriendlyByteBuf out = new FriendlyByteBuf(Unpooled.buffer());
 
             out.writeUtf(filmId);
             out.writeUtf(commitId);
@@ -510,7 +511,7 @@ public final class CollabCommitNetwork
     {
         for (ServerPlayer recipient : server.getPlayerList().getPlayers())
         {
-            FriendlyByteBuf out = PacketByteBufs.create();
+            FriendlyByteBuf out = new FriendlyByteBuf(Unpooled.buffer());
 
             out.writeUtf(filmId);
             out.writeUtf(commitId);
@@ -544,7 +545,7 @@ public final class CollabCommitNetwork
             }
         }
 
-        FriendlyByteBuf out = PacketByteBufs.create();
+        FriendlyByteBuf out = new FriendlyByteBuf(Unpooled.buffer());
 
         out.writeUtf(filmId);
         out.writeInt(entries.size());
@@ -595,7 +596,7 @@ public final class CollabCommitNetwork
             }
         }
 
-        FriendlyByteBuf out = PacketByteBufs.create();
+        FriendlyByteBuf out = new FriendlyByteBuf(Unpooled.buffer());
 
         out.writeUtf(filmId);
         out.writeInt(positions.size());
@@ -619,7 +620,7 @@ public final class CollabCommitNetwork
 
     static void rejectCommit(ServerPlayer player, int reason)
     {
-        FriendlyByteBuf out = PacketByteBufs.create();
+        FriendlyByteBuf out = new FriendlyByteBuf(Unpooled.buffer());
 
         out.writeByte(reason);
         CollabFilmNetwork.send(player, CLIENT_COMMIT_REJECTED, out);

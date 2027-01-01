@@ -3,7 +3,7 @@ package mchorse.bbs_mod.platform;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -22,13 +22,13 @@ public final class GuiDraws
     {}
 
     /** Draws into the buffers of the context, and sends what was written. */
-    public static void special(GuiGraphics context, Consumer<MultiBufferSource> draw)
+    public static void special(GuiGraphicsExtractor context, Consumer<MultiBufferSource> draw)
     {
         context.drawSpecial(draw::accept);
     }
 
     /** Draws what the interface still holds, so what comes next goes over it. */
-    public static void flush(GuiGraphics context)
+    public static void flush(GuiGraphicsExtractor context)
     {
         context.flush();
     }
@@ -74,19 +74,19 @@ public final class GuiDraws
     }
 
     /** What is drawn next is multiplied by this color. */
-    public static void color(GuiGraphics context, float r, float g, float b, float a)
+    public static void color(GuiGraphicsExtractor context, float r, float g, float b, float a)
     {
         context.flush();
         RenderSystem.setShaderColor(r, g, b, a);
     }
 
     /** Draws a part of a texture. */
-    public static void picture(GuiGraphics context, Identifier texture, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight)
+    public static void picture(GuiGraphicsExtractor context, Identifier texture, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight)
     {
         context.blit(RenderType::guiTextured, texture, x, y, u, v, width, height, textureWidth, textureHeight);
     }
 
-    public static void sprite(GuiGraphics context, TextureAtlasSprite sprite, int x, int y, int width, int height)
+    public static void sprite(GuiGraphicsExtractor context, TextureAtlasSprite sprite, int x, int y, int width, int height)
     {
         context.blitSprite(RenderType::guiTextured, sprite, x, y, width, height);
     }

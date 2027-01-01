@@ -33,7 +33,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.loader.api.FabricLoader;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
@@ -314,7 +314,7 @@ public class BBSRendering
         BBSRenderingWorldPass.onRenderChunkLayer(positionMatrix, effectsRenderer);
     }
 
-    public static void renderHud(GuiGraphics drawContext, float tickDelta)
+    public static void renderHud(GuiGraphicsExtractor drawContext, float tickDelta)
     {
         BBSRenderingWorldPass.renderHud(drawContext, tickDelta);
     }

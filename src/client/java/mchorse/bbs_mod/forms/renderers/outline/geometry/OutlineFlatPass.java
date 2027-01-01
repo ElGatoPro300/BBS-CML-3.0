@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.effects.color.render.FlatQuadGlow;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
@@ -31,9 +32,6 @@ import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.platform.WorldLights;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.colors.Color;
-
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -431,7 +429,6 @@ public final class OutlineFlatPass
     {
         OutlineFlatField.Result silhouette = silhouetteOf(texture, surface, grow, still, textured, hollow);
 
-
         if (silhouette != null)
         {
             /* The box with the UV going on past the image, taken to the buffer of the silhouette, which is the image with a margin of the width */
@@ -583,7 +580,7 @@ public final class OutlineFlatPass
         /* A mirrored matrix turns the winding the other way: the shell turns with it */
         boolean mirrored = matrix.determinant() < 0F;
         boolean upNormals = OutlineGeometryPaint.upNormals(luminous);
-        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.ENTITY);
         Vector3f position = new Vector3f();
 
         for (int triangle = 0; triangle < mesh.count() / 3; triangle++)
@@ -608,8 +605,6 @@ public final class OutlineFlatPass
 
         /* A layer that is lit reads the lightmap in its program (the texture of the second slot, which the game sets up when its manager is turned on): without
          * it that texture is nothing and the outline is black */
-        LightTexture manager = Minecraft.getInstance().gameRenderer.lightTexture();
-
         if (!luminous)
         {
             LightMaps.beginLight();

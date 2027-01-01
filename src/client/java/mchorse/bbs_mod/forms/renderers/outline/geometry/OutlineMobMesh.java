@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.client.rendering.holes.HoleBatch;
 import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.client.rendering.holes.Spots;
@@ -20,8 +21,6 @@ import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.Vertices;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
@@ -294,7 +293,7 @@ final class OutlineMobMesh
 
     static BuiltMesh maskBuffer(OutlineMobShells.Scope.Mesh mesh)
     {
-        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.ENTITY);
 
         for (int i = 0; i < mesh.at(); i++)
         {
@@ -369,7 +368,7 @@ final class OutlineMobMesh
 
     static void submit(GpuProgram program, boolean pack, float[] drawn, float[] uvs, int[] faceOf, int at, byte[] colors, float[] color, float[] normals, int light, ShellHoles holes)
     {
-        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.ENTITY);
 
         for (int i = 0; i < at; i++)
         {
@@ -382,7 +381,6 @@ final class OutlineMobMesh
         {
             Programs.use(program);
 
-            LightTexture manager = Minecraft.getInstance().gameRenderer.lightTexture();
             boolean lit = light != LightTexture.FULL_BRIGHT;
 
             if (lit)

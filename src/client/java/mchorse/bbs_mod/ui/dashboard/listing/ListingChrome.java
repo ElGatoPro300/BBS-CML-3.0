@@ -47,10 +47,10 @@ public final class ListingChrome
 
     /**
      * Search field chrome. {@code iconGutter} is how far left of the textbox the frame
-     * starts (room for a search icon). When {@code drawIcon} is true the magnifier is
+     * starts (room for a search icon). When {@code extractIcon} is true the magnifier is
      * painted inside that gutter (home); open-asset keeps a separate {@code UIIcon}.
      */
-    public static void renderSearch(UIContext context, UITextbox search, int iconGutter, boolean drawIcon,
+    public static void renderSearch(UIContext context, UITextbox search, int iconGutter, boolean extractIcon,
         ListingSurfaceStyle style)
     {
         Area a = search.area;
@@ -84,7 +84,7 @@ public final class ListingChrome
                 : BBSSettings.outlineFor(BBSSettings.neutralDarkest()));
         }
 
-        if (drawIcon)
+        if (extractIcon)
         {
             context.batcher.icon(Icons.SEARCH, Colors.setA(Colors.WHITE, 0.5F), x + 4, a.my(), 0F, 0.5F);
         }

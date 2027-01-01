@@ -5,13 +5,13 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovChatClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovText;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 /** Stateless chat presentation; rich component click/hover events are never dispatched. */
 public final class PovChatRenderer
 {
-    public static void draw(GuiGraphics context, PovChatClip clip, float tick)
+    public static void draw(GuiGraphicsExtractor context, PovChatClip clip, float tick)
     {
         boolean focused = clip.focused.interpolate(tick, false);
         PovChatHistoryRenderer.draw(context, clip, tick, focused);
@@ -21,7 +21,7 @@ public final class PovChatRenderer
         }
     }
 
-    private static void input(GuiGraphics context, PovChatClip clip, float tick)
+    private static void input(GuiGraphicsExtractor context, PovChatClip clip, float tick)
     {
         Minecraft client = Minecraft.getInstance();
         String text = clip.input.interpolate(tick, "");
@@ -45,7 +45,7 @@ public final class PovChatRenderer
         }
         PovText formatted = clip.formattedInput.interpolate(tick, PovText.empty());
         Component content = formatted.plain().equals(text) ? PovClientText.resolve(formatted) : Component.literal(text);
-        context.drawString(client.font, PovClientText.slice(content, start, start + visible.length()), 2, y, 0xFFFFFFFF, true);
+        context.text(client.font, PovClientText.slice(content, start, start + visible.length()), 2, y, 0xFFFFFFFF, true);
         if ((int) Math.floor(tick / 6F) % 2 == 0)
         {
             int x = 2 + client.font.width(text.substring(start, cursor));

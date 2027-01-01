@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.client.BBSPrograms;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
@@ -13,8 +14,6 @@ import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.ShaderUniforms;
 import mchorse.bbs_mod.platform.VertexBuffers;
 import mchorse.bbs_mod.platform.Vertices;
-
-import net.minecraft.client.renderer.LightTexture;
 
 import org.joml.Matrix4f;
 
@@ -226,7 +225,7 @@ final class OutlineMobMask
     /** @return the triangles of a part as a buffer, or {@code null} when it has none */
     private static BuiltMesh build(Part part)
     {
-        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.ENTITY);
 
         for (int i = 0; i < part.count(); i++)
         {

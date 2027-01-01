@@ -2,6 +2,7 @@ package mchorse.bbs_mod.effects.color.render;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.client.rendering.soft.SoftFade;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
@@ -12,8 +13,6 @@ import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.platform.ShaderFog;
 import mchorse.bbs_mod.utils.colors.Color;
-
-import net.minecraft.client.renderer.LightTexture;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 

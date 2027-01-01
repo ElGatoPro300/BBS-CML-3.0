@@ -209,6 +209,12 @@ The new render pipeline. It defines the adapters between the old and the new ren
 
 ### U6 — 26.1, 26.2 and 26.3
 
+> **State (2027-01-01):** the sources of 26.1.2 compile from this branch, server and client, and every target of its mixins exists in the game. It is still marked `unfinished`: its jar has not been built, the checks have not run on it (nor on the older versions after this change) and nobody has opened it in the game. 26.2 and 26.3 have not been started.
+>
+> - 26.x is not obfuscated: `unobfuscated` in the targets picks the other plugin of Loom, no mappings and the `official` access widener.
+> - The shared code uses the names of 26.1 (`GuiGraphicsExtractor`, `item`, `text`, `getLightCoords`, `ENTITY`). `gradle/names` gives them to the older versions, methods and fields included, and 1.21.11 has a table as well.
+> - 26.3 moves the classes of `com.mojang.blaze3d` to `com.mojang.renderpearl`, and a game that is not obfuscated cannot be given other names. The proposal is a table of names applied to the sources of 26.2 and 26.3 when they are built, and not a copy of each file that only changes its imports.
+
 26.1 brings the other Loom plugin, Java 25 and an access widener in the official namespace. 26.2 and 26.3 go after it, one by one.
 
 ### U7 — 26.4

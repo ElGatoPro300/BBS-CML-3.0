@@ -156,7 +156,7 @@ public final class StripPaint
 
                 DrawLook.setTexture(0, texture);
                 Programs.use(() -> effect != null ? effect : plain.get());
-                StripDraw.emit(strip, DefaultVertexFormat.NEW_ENTITY, matrix, shade, illumination == light ? -1 : illumination, smooth);
+                StripDraw.emit(strip, DefaultVertexFormat.ENTITY, matrix, shade, illumination == light ? -1 : illumination, smooth);
             });
 
             if (this.glint != null)

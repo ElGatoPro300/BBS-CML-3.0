@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.mixin.client.SpriteAtlasTextureAccessor;
 import mchorse.bbs_mod.mixin.client.SpriteContentsAccessor;
 import mchorse.bbs_mod.platform.NativeImages;
+import mchorse.bbs_mod.platform.SpriteFrames;
 import mchorse.bbs_mod.platform.TextureBinds;
 
 import net.minecraft.client.Minecraft;
@@ -67,7 +68,7 @@ final class OutlineAnimatedSprites
         }
 
         SpriteContents contents = sprite.contents();
-        int[] frames = contents.getUniqueFrames().toArray();
+        int[] frames = SpriteFrames.unique(contents);
 
         if (frames.length < (any ? 1 : 2))
         {

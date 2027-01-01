@@ -83,8 +83,8 @@ final class WorldEffectCommands
     static String formatState(BlockState state)
     {
         String id = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
-        String properties = state.getValues().entrySet().stream()
-            .map((entry) -> entry.getKey().getName() + "=" + entry.getValue())
+        String properties = state.getProperties().stream()
+            .map((property) -> property.getName() + "=" + state.getValue(property))
             .collect(Collectors.joining(","));
 
         return properties.isEmpty() ? id : id + "[" + properties + "]";

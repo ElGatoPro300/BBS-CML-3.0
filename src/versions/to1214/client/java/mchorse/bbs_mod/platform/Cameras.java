@@ -38,4 +38,10 @@ public final class Cameras
     {
         return new Quaternionf(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
     }
+
+    /** @param fov the field of view of the options, in degrees */
+    public static Camera.NearPlane nearPlane(Camera camera, int fov)
+    {
+        return camera.getNearPlane();
+    }
 }

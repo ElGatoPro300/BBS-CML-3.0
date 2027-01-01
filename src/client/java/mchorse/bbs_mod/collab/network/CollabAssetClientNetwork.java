@@ -7,11 +7,11 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.platform.ClientPackets;
 
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
+
+import io.netty.buffer.Unpooled;
 
 import java.util.List;
 
@@ -63,7 +63,7 @@ public final class CollabAssetClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeLong(version);
         ClientPackets.send(CollabAssetNetwork.SERVER_ASSET_RESYNC, buf);
@@ -76,7 +76,7 @@ public final class CollabAssetClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeBoolean(receive);
         ClientPackets.send(CollabAssetNetwork.SERVER_SYNC_PREF, buf);
@@ -89,7 +89,7 @@ public final class CollabAssetClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeInt(paths.size());
 
@@ -139,7 +139,7 @@ public final class CollabAssetClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeUtf(modelId == null ? "" : modelId);
         ClientPackets.send(CollabAssetNetwork.SERVER_MODEL_DELETE_REQUEST, buf);
@@ -152,7 +152,7 @@ public final class CollabAssetClientNetwork
             return;
         }
 
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 
         buf.writeLong(entryId);
         buf.writeBoolean(approve);

@@ -21,6 +21,12 @@ def widener = [file('src/main/resources/bbs.accesswidener')]
 widener.addAll(target.folders.collect { file("src/versions/${it}/bbs.accesswidener") }.findAll { it.isFile() })
 def widenerText = widener.collect { it.getText('UTF-8').replace('\r\n', '\n').trim() }.join('\n\n') + '\n'
 
+/* The names of a game that is not obfuscated are its official ones */
+if (target.unobfuscated)
+{
+	widenerText = widenerText.replaceFirst('accessWidener v2 named', 'accessWidener v2 official')
+}
+
 ext.versionAccessWidener = file("build/targets/${selected}/bbs.accesswidener")
 
 if (!versionAccessWidener.isFile() || versionAccessWidener.getText('UTF-8') != widenerText)

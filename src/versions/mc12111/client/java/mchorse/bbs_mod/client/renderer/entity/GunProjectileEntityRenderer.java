@@ -102,7 +102,7 @@ public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEnt
             try
             {
                 FormUtilsClient.render(state.form, new FormRenderingContext()
-                    .set(FormRenderType.ENTITY, state.entity, matrices, cameraRenderState.blockPos != null ? LevelRenderer.getLightColor(Minecraft.getInstance().level, cameraRenderState.blockPos) : 0xF000F0, OverlayTexture.NO_OVERLAY, state.tickDelta)
+                    .set(FormRenderType.ENTITY, state.entity, matrices, cameraRenderState.blockPos != null ? LevelRenderer.getLightCoords(Minecraft.getInstance().level, cameraRenderState.blockPos) : 0xF000F0, OverlayTexture.NO_OVERLAY, state.tickDelta)
                     .camera(Minecraft.getInstance().gameRenderer.getMainCamera()));
             }
             finally

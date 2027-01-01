@@ -9,7 +9,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
 
 public class ItemStackContextAction extends ContextAction
@@ -30,13 +30,13 @@ public class ItemStackContextAction extends ContextAction
 
         if (this.stack != null && !this.stack.isEmpty())
         {
-            GuiGraphics graphics = context.batcher.getContext();
+            GuiGraphicsExtractor graphics = context.batcher.getContext();
             CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
             GuiMatrices.push(graphics);
             consumers.setUI(true);
-            context.batcher.getContext().renderItem(this.stack, x + 2, y + 2);
-            context.batcher.getContext().renderItemDecorations(context.batcher.getFont().getRenderer(), this.stack, x + 2, y + 2);
+            context.batcher.getContext().item(this.stack, x + 2, y + 2);
+            context.batcher.getContext().itemDecorations(context.batcher.getFont().getRenderer(), this.stack, x + 2, y + 2);
             consumers.setUI(false);
             GuiMatrices.pop(graphics);
         }
