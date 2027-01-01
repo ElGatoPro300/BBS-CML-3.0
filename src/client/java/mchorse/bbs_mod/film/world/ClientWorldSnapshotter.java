@@ -1,11 +1,11 @@
 package mchorse.bbs_mod.film.world;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.command.argument.BlockArgumentParser;
-import net.minecraft.world.chunk.Chunk;
-import net.minecraft.world.chunk.ChunkSection;
-import net.minecraft.world.chunk.ChunkStatus;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -25,7 +25,7 @@ public final class ClientWorldSnapshotter
     public record Capture(BlockSnapshot snapshot, boolean capped)
     {}
 
-    public static Capture capture(ClientWorld world, List<CameraSample> samples, List<ReplayAnchors.Anchor> anchors, WorldExportSettings settings)
+    public static Capture capture(ClientLevel world, List<CameraSample> samples, List<ReplayAnchors.Anchor> anchors, WorldExportSettings settings)
     {
         BlockSnapshot snapshot = new BlockSnapshot();
         int maxDistance = settings.maxDistance.get() + (settings.includeLightSources.get() ? settings.lightRadius.get() : 0);
@@ -68,7 +68,7 @@ public final class ClientWorldSnapshotter
 
             for (Map.Entry<Long, Integer> column : highest.entrySet())
             {
-                for (int sy = column.getValue() + 1; sy <= world.getTopSectionCoord(); sy++)
+                for (int sy = column.getValue() + 1; sy <= world.getMaxSectionY(); sy++)
                 {
                     wanted.add(PackedBlockSet.pack(PackedBlockSet.unpackX(column.getKey()), sy, PackedBlockSet.unpackZ(column.getKey())));
                 }
@@ -84,16 +84,16 @@ public final class ClientWorldSnapshotter
             int sx = PackedBlockSet.unpackX(key);
             int sy = PackedBlockSet.unpackY(key);
             int sz = PackedBlockSet.unpackZ(key);
-            Chunk chunk = world.getChunk(sx, sz, ChunkStatus.FULL, false);
+            ChunkAccess chunk = world.getChunk(sx, sz, ChunkStatus.FULL, false);
 
             if (chunk == null)
             {
                 continue;
             }
 
-            ChunkSection section = chunk.getSection(world.sectionCoordToIndex(sy));
+            LevelChunkSection section = chunk.getSection(world.getSectionIndexFromSectionY(sy));
 
-            if (section.isEmpty())
+            if (section.hasOnlyAir())
             {
                 snapshot.putSection(sx, sy, sz, null);
 
@@ -114,10 +114,10 @@ public final class ClientWorldSnapshotter
         return new Capture(snapshot, capped);
     }
 
-    private static void request(Set<Long> wanted, double x, double y, double z, int radius, ClientWorld world)
+    private static void request(Set<Long> wanted, double x, double y, double z, int radius, ClientLevel world)
     {
-        int minSection = world.getBottomSectionCoord();
-        int maxSection = world.getTopSectionCoord();
+        int minSection = world.getMinSectionY();
+        int maxSection = world.getMaxSectionY();
         int fromY = Math.max(minSection, ((int) Math.floor(y) - radius) >> 4);
         int toY = Math.min(maxSection, ((int) Math.floor(y) + radius) >> 4);
 
@@ -133,7 +133,7 @@ public final class ClientWorldSnapshotter
         }
     }
 
-    private static short[] copy(ChunkSection section, BlockSnapshot snapshot, Map<BlockState, Integer> states)
+    private static short[] copy(LevelChunkSection section, BlockSnapshot snapshot, Map<BlockState, Integer> states)
     {
         short[] data = new short[4096];
 
@@ -154,9 +154,9 @@ public final class ClientWorldSnapshotter
 
                     if (index == null)
                     {
-                        boolean opaque = state.isOpaqueFullCube();
+                        boolean opaque = state.isSolidRender();
 
-                        index = snapshot.addState(BlockArgumentParser.stringifyBlockState(state), opaque, state.getLuminance());
+                        index = snapshot.addState(BlockStateParser.serialize(state), opaque, state.getLightEmission());
                         states.put(state, index);
                     }
 

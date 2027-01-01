@@ -13,20 +13,20 @@ import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.DeathScreen;
-import net.minecraft.client.gui.screen.GameMenuScreen;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.SleepingChatScreen;
-import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.client.gui.screen.ingame.InventoryScreen;
-import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.DeathScreen;
+import net.minecraft.client.gui.screens.InBedChatScreen;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.item.ItemStack;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.util.Arm;
-import net.minecraft.util.Hand;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ItemStack;
 
 /** One take buffer. Constructing it never changes the destination replay. */
 public final class PovCapture
@@ -55,8 +55,8 @@ public final class PovCapture
 
     public void capture(int tick)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
-        ClientPlayerEntity player = client.player;
+        Minecraft client = Minecraft.getInstance();
+        LocalPlayer player = client.player;
 
         if (player == null || !this.isEnabled() || tick < 0)
         {
@@ -68,10 +68,10 @@ public final class PovCapture
         this.overlays.capture(client, tick);
         this.visuals.capture(client, tick);
         PovHandTracks hand = this.data.hand;
-        PovHeldItemAccessor held = (PovHeldItemAccessor) client.gameRenderer.firstPersonRenderer;
-        boolean left = player.getMainArm() == Arm.LEFT;
-        boolean swingLeft = (player.preferredHand == Hand.OFF_HAND) != left;
-        float swing = player.handSwingProgress;
+        PovHeldItemAccessor held = (PovHeldItemAccessor) client.gameRenderer.itemInHandRenderer;
+        boolean left = player.getMainArm() == HumanoidArm.LEFT;
+        boolean swingLeft = (player.swingingArm == InteractionHand.OFF_HAND) != left;
+        float swing = player.attackAnim;
 
         this.write(hand.rightSwingProgress, tick, swingLeft ? 0F : swing);
         this.write(hand.leftSwingProgress, tick, swingLeft ? swing : 0F);
@@ -79,48 +79,48 @@ public final class PovCapture
         this.write(hand.offEquipProgress, tick, 1F - held.bbs$getPovOffEquip());
         this.write(hand.mainItem, tick, HotbarClientItems.encode(held.bbs$getPovMainItem()));
         this.write(hand.offItem, tick, HotbarClientItems.encode(held.bbs$getPovOffItem()));
-        this.write(hand.activeHand, tick, player.isUsingItem() ? player.getActiveHand() == Hand.OFF_HAND ? 2 : 1 : 0);
-        this.write(hand.activeItem, tick, HotbarClientItems.encode(player.getActiveItem()));
+        this.write(hand.activeHand, tick, player.isUsingItem() ? player.getUsedItemHand() == InteractionHand.OFF_HAND ? 2 : 1 : 0);
+        this.write(hand.activeItem, tick, HotbarClientItems.encode(player.getUseItem()));
         this.write(hand.showUseParticles, tick, player.isUsingItem());
-        this.write(hand.useTime, tick, player.getItemUseTime());
+        this.write(hand.useTime, tick, player.getTicksUsingItem());
         this.write(hand.leftMainArm, tick, left);
-        this.write(hand.renderYaw, tick, player.renderYaw);
-        this.write(hand.renderPitch, tick, player.renderPitch);
-        this.write(hand.bobPhase, tick, player.distanceTraveled);
-        this.write(hand.bobStrength, tick, player.speed);
+        this.write(hand.renderYaw, tick, player.yBob);
+        this.write(hand.renderPitch, tick, player.xBob);
+        this.write(hand.bobPhase, tick, player.moveDist);
+        this.write(hand.bobStrength, tick, player.flyDist);
 
         this.writeCamera(this.data.camera.hurtTime, tick, player.hurtTime);
-        this.writeCamera(this.data.camera.maxHurtTime, tick, player.maxHurtTime);
-        this.writeCamera(this.data.camera.damageYaw, tick, player.getDamageTiltYaw());
-        this.writeCamera(this.data.camera.deathTime, tick, player.isDead() ? player.deathTime : 0);
+        this.writeCamera(this.data.camera.maxHurtTime, tick, player.hurtDuration);
+        this.writeCamera(this.data.camera.damageYaw, tick, player.getHurtDir());
+        this.writeCamera(this.data.camera.deathTime, tick, player.isDeadOrDying() ? player.deathTime : 0);
 
         PovRecording.write(this.hud, tick, DataToString.toString(HotbarReplayCapture.capture(player), false));
 
-        boolean cursor = client.currentScreen != null && !(client.currentScreen instanceof UIScreen);
-        this.writeHud(this.data.hud.inventoryVisible, tick, client.currentScreen instanceof InventoryScreen
-            || client.currentScreen instanceof CreativeInventoryScreen);
+        boolean cursor = client.screen != null && !(client.screen instanceof UIScreen);
+        this.writeHud(this.data.hud.inventoryVisible, tick, client.screen instanceof InventoryScreen
+            || client.screen instanceof CreativeModeInventoryScreen);
         this.writeHud(this.data.hud.cursorVisible, tick, cursor);
-        this.writeHud(this.data.hud.cursorX, tick, client.mouse.getX() / Math.max(1, client.getWindow().getWidth()));
-        this.writeHud(this.data.hud.cursorY, tick, client.mouse.getY() / Math.max(1, client.getWindow().getHeight()));
-        this.writeHud(this.data.hud.cursorItem, tick, HotbarClientItems.encode(client.currentScreen instanceof HandledScreen<?>
-            ? player.currentScreenHandler.getCursorStack() : ItemStack.EMPTY));
+        this.writeHud(this.data.hud.cursorX, tick, client.mouseHandler.xpos() / Math.max(1, client.getWindow().getScreenWidth()));
+        this.writeHud(this.data.hud.cursorY, tick, client.mouseHandler.ypos() / Math.max(1, client.getWindow().getScreenHeight()));
+        this.writeHud(this.data.hud.cursorItem, tick, HotbarClientItems.encode(client.screen instanceof AbstractContainerScreen<?>
+            ? player.containerMenu.getCarried() : ItemStack.EMPTY));
 
         for (int i = 0; i < this.data.hud.inventory.size(); i++)
         {
             KeyframeChannel<String> channel = this.data.hud.inventory.get(i);
 
-            this.writeHud(channel, tick, HotbarClientItems.encode(player.getInventory().getStack(i + 9)));
+            this.writeHud(channel, tick, HotbarClientItems.encode(player.getInventory().getItem(i + 9)));
         }
     }
 
     public boolean capturesPausedScreen(Screen screen)
     {
         return this.isEnabled()
-            && (PovGuiCapture.type(screen) != null || screen instanceof GameMenuScreen
-                || screen instanceof DeathScreen || screen instanceof SleepingChatScreen);
+            && (PovGuiCapture.type(screen) != null || screen instanceof PauseScreen
+                || screen instanceof DeathScreen || screen instanceof InBedChatScreen);
     }
 
-    public void queueParticle(ParticleEffect effect, Particle particle, double x, double y, double z, double vx, double vy, double vz)
+    public void queueParticle(ParticleOptions effect, Particle particle, double x, double y, double z, double vx, double vy, double vz)
     {
         if (this.isEnabled() && this.target.pov.recordParticles.get())
         {

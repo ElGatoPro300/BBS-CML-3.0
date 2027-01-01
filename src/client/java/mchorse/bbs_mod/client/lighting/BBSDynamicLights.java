@@ -14,17 +14,17 @@ import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.fabricmc.loader.api.FabricLoader;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.Blocks;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.WorldRenderer;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 
 import org.joml.Matrix4f;
 
@@ -113,11 +113,11 @@ public final class BBSDynamicLights
         ));
     }
 
-    public static void endFrame(MinecraftClient client, float tickDelta)
+    public static void endFrame(Minecraft client, float tickDelta)
     {
         collecting = false;
 
-        if (client == null || client.world == null || client.worldRenderer == null)
+        if (client == null || client.level == null || client.levelRenderer == null)
         {
             clear();
 
@@ -132,7 +132,7 @@ public final class BBSDynamicLights
         {
             if (!activeField.isEmpty() || !lastCommittedChunkField.isEmpty())
             {
-                clearWithRenderer(client.worldRenderer);
+                clearWithRenderer(client.levelRenderer);
             }
 
             frameSources.clear();
@@ -158,7 +158,7 @@ public final class BBSDynamicLights
 
             if (!dirty.isEmpty())
             {
-                scheduleSectionRebuilds(client.worldRenderer, dirty);
+                scheduleSectionRebuilds(client.levelRenderer, dirty);
                 lastCommittedChunkField = nextField;
                 lastChunkUpdateMs = now;
             }
@@ -245,13 +245,13 @@ public final class BBSDynamicLights
 
     public static void onSettingsChanged()
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
         if (!isEnabled())
         {
-            if (client != null && client.worldRenderer != null)
+            if (client != null && client.levelRenderer != null)
             {
-                clearWithRenderer(client.worldRenderer);
+                clearWithRenderer(client.levelRenderer);
             }
             else
             {
@@ -266,11 +266,11 @@ public final class BBSDynamicLights
 
     public static void clear()
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        if (client != null && client.worldRenderer != null && !lastCommittedChunkField.isEmpty())
+        if (client != null && client.levelRenderer != null && !lastCommittedChunkField.isEmpty())
         {
-            clearWithRenderer(client.worldRenderer);
+            clearWithRenderer(client.levelRenderer);
 
             return;
         }
@@ -283,7 +283,7 @@ public final class BBSDynamicLights
         forceNextChunkUpdate = false;
     }
 
-    private static void clearWithRenderer(WorldRenderer worldRenderer)
+    private static void clearWithRenderer(LevelRenderer worldRenderer)
     {
         Set<Long> previousSections = lastCommittedChunkField.getAffectedSections();
 
@@ -300,13 +300,13 @@ public final class BBSDynamicLights
         }
     }
 
-    private static void scheduleSectionRebuilds(WorldRenderer worldRenderer, Set<Long> sections)
+    private static void scheduleSectionRebuilds(LevelRenderer worldRenderer, Set<Long> sections)
     {
         for (Long packed : sections)
         {
             long key = packed.longValue();
 
-            worldRenderer.scheduleChunkRender(
+            worldRenderer.setSectionDirty(
                 DynamicLightField.unpackSectionX(key),
                 DynamicLightField.unpackSectionY(key),
                 DynamicLightField.unpackSectionZ(key)
@@ -314,22 +314,22 @@ public final class BBSDynamicLights
         }
     }
 
-    private static void collectWorldEntityLights(MinecraftClient client, float tickDelta)
+    private static void collectWorldEntityLights(Minecraft client, float tickDelta)
     {
         /* LambDynLights already lights held items and vanilla entities, so only the forms stay here */
         boolean includeHeldItems = !LAMB_DYN_LIGHTS_LOADED
             && (BBSSettings.dynamicLightsHeldItems == null || BBSSettings.dynamicLightsHeldItems.get());
 
-        for (Entity entity : client.world.getEntities())
+        for (Entity entity : client.level.entitiesForRendering())
         {
             if (entity == null || entity.isRemoved())
             {
                 continue;
             }
 
-            double x = Lerps.lerp(entity.lastX, entity.getX(), tickDelta);
-            double y = Lerps.lerp(entity.lastY, entity.getY(), tickDelta) + entity.getStandingEyeHeight() * 0.65D;
-            double z = Lerps.lerp(entity.lastZ, entity.getZ(), tickDelta);
+            double x = Lerps.lerp(entity.xo, entity.getX(), tickDelta);
+            double y = Lerps.lerp(entity.yo, entity.getY(), tickDelta) + entity.getEyeHeight() * 0.65D;
+            double z = Lerps.lerp(entity.zo, entity.getZ(), tickDelta);
 
             /* Fallback for entities outside the camera frustum whose forms were not rendered this frame. */
             if (!renderedEntityIds.contains(entity.getId()))
@@ -401,19 +401,19 @@ public final class BBSDynamicLights
             return 15;
         }
 
-        boolean submerged = entity.isSubmergedInWater();
+        boolean submerged = entity.isUnderWater();
 
         if (entity instanceof LivingEntity living)
         {
-            int main = getItemStackLuminance(living.getMainHandStack(), submerged);
-            int off = getItemStackLuminance(living.getOffHandStack(), submerged);
+            int main = getItemStackLuminance(living.getMainHandItem(), submerged);
+            int off = getItemStackLuminance(living.getOffhandItem(), submerged);
 
             return Math.max(main, off);
         }
 
         if (entity instanceof ItemEntity itemEntity)
         {
-            return getItemStackLuminance(itemEntity.getStack(), submerged);
+            return getItemStackLuminance(itemEntity.getItem(), submerged);
         }
 
         return 0;
@@ -437,7 +437,7 @@ public final class BBSDynamicLights
                 return 0;
             }
 
-            return block.getDefaultState().getLuminance();
+            return block.defaultBlockState().getLightEmission();
         }
 
         if (item == Items.LAVA_BUCKET || item == Items.NETHER_STAR || item == Items.END_CRYSTAL)

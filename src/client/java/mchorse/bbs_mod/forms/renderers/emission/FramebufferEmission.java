@@ -17,10 +17,9 @@ import mchorse.bbs_mod.utils.iris.IrisUtils;
 import mchorse.bbs_mod.utils.iris.PackPbrFormat;
 import mchorse.bbs_mod.utils.resources.PbrLinks;
 
-import net.minecraft.client.gl.ShaderProgram;
-
 import org.joml.Matrix3f;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
 
 import org.lwjgl.opengl.ARBDrawBuffersBlend;
@@ -212,7 +211,7 @@ public final class FramebufferEmission
      * The program of the model drawing a mesh that the game made (a block, an item): the vertices carry the normals turned already and the light, so it is lit by the normal as the layers of vanilla
      * are (not flat as when the form is filled with the models).
      */
-    public static void prepareMeshProgram(ShaderProgram model)
+    public static void prepareMeshProgram(GlProgram model)
     {
 
         boolean unlit = BBSShaders.hasUniform(model, "Unlit");
@@ -231,7 +230,7 @@ public final class FramebufferEmission
     }
 
     /** Tells the program of the model that the vertices of what it draws carry the shade of their faces already (the blocks of a structure): the lightmap stays, the diffuse is not applied again. */
-    public static void setNoDiffuse(ShaderProgram model, boolean on)
+    public static void setNoDiffuse(GlProgram model, boolean on)
     {
 
         boolean uniform = BBSShaders.hasUniform(model, "NoDiffuse");
@@ -356,7 +355,7 @@ public final class FramebufferEmission
     }
 
     /** Called before a program draws while the fill runs: only the program of the model may write the second attachment. */
-    public static void onProgram(ShaderProgram shader)
+    public static void onProgram(GlProgram shader)
     {
         /* A color effect (a glow, a luminous paint, the darkening of a negative glow) changes the color of the form, never its coverage: the alpha of the buffer is the transparency of the quad and a
          * blend of the effect (the factors it sets on the way to its program) must not lower it. Whether or not the second attachment is used */
@@ -587,7 +586,7 @@ public final class FramebufferEmission
     /** The signs of the normal in the space of the quad: the orientation that was verified in game (none flipped). */
     private static void setNormalFlip()
     {
-        ShaderProgram model = BBSShaders.getModel();
+        GlProgram model = BBSShaders.getModel();
 
         boolean uniform = BBSShaders.hasUniform(model, "NormalFlip");
 
@@ -642,13 +641,13 @@ public final class FramebufferEmission
     /** The format the pack reads its specular textures in: with SEUS the emission is the blue of the {@code _s} (see PackPbrFormat), with LabPBR its alpha. */
     private static void setSpecularFormat(boolean seus)
     {
-        ShaderProgram model = BBSShaders.getModel();
+        GlProgram model = BBSShaders.getModel();
         BBSShaders.uniformInt(model, "SpecularSeus", seus ? 1 : 0);
     }
 
     private static void setStrength(float value)
     {
-        ShaderProgram model = BBSShaders.getModel();
+        GlProgram model = BBSShaders.getModel();
 
         boolean uniform = BBSShaders.hasUniform(model, "EmissionStrength");
 

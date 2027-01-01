@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.client.gl.MappableRingBuffer;
+import net.minecraft.client.renderer.MappableRingBuffer;
 
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -56,7 +56,7 @@ public class MappableRingBufferMixin
         }
     }
 
-    @Inject(method = "getBlocking", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "currentBuffer", at = @At("HEAD"), cancellable = true)
     private void bbs$getBlocking(CallbackInfoReturnable<GpuBuffer> info)
     {
         GpuFence fence = this.bbs$fences.get(this.bbs$current);

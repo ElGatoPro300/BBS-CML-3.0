@@ -1,16 +1,16 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.entity.passive.SheepEntity;
+import net.minecraft.world.entity.animal.sheep.Sheep;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(SheepEntity.class)
+@Mixin(Sheep.class)
 public interface SheepAnimationAccessor
 {
-    @Accessor("eatGrassTimer")
+    @Accessor("eatAnimationTick")
     int bbs$getEatingTimer();
 
-    @Accessor("eatGrassTimer")
+    @Accessor("eatAnimationTick")
     void bbs$setEatingTimer(int timer);
 }

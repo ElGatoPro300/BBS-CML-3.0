@@ -5,8 +5,8 @@ import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 
 /** Shows a panel over the world, as the game keeps running behind it, and gives the screen that was open back when it closes. */
 public final class UIInGameOverlay
@@ -16,8 +16,8 @@ public final class UIInGameOverlay
 
     public static void open(UIOverlayPanel panel, int width, int height)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
-        Screen returnScreen = client.currentScreen;
+        Minecraft client = Minecraft.getInstance();
+        Screen returnScreen = client.screen;
 
         panel.onClose((event) -> client.setScreen(returnScreen));
 

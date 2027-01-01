@@ -12,16 +12,16 @@ import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.utils.NaturalOrderComparator;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.equipment.trim.ArmorTrimMaterial;
-import net.minecraft.item.equipment.trim.ArmorTrimPattern;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.text.Text;
-import net.minecraft.text.TextColor;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.equipment.trim.TrimMaterial;
+import net.minecraft.world.item.equipment.trim.TrimPattern;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,25 +43,25 @@ public final class UITrimOverlayPanel extends UIOverlayPanel
 
     public static void openPattern(
         UIContext context,
-        Registry<ArmorTrimPattern> registry,
+        Registry<TrimPattern> registry,
         String currentId,
         Consumer<String> callback
     )
     {
         List<TrimEntry> entries = new ArrayList<>();
 
-        for (Identifier id : registry.getIds())
+        for (Identifier id : registry.keySet())
         {
-            ArmorTrimPattern pattern = registry.get(id);
+            TrimPattern pattern = registry.getValue(id);
 
             if (pattern == null)
             {
                 continue;
             }
 
-            Text desc = pattern.description();
+            Component desc = pattern.description();
             String name = desc != null ? desc.getString() : id.toString();
-            Item templateItem = Registries.ITEM.get(Identifier.of(id.getNamespace(), id.getPath() + "_armor_trim_smithing_template"));
+            Item templateItem = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(id.getNamespace(), id.getPath() + "_armor_trim_smithing_template"));
             ItemStack stack = templateItem != Items.AIR
                 ? new ItemStack(templateItem)
                 : ItemStack.EMPTY;
@@ -78,27 +78,27 @@ public final class UITrimOverlayPanel extends UIOverlayPanel
 
     public static void openMaterial(
         UIContext context,
-        Registry<ArmorTrimMaterial> registry,
+        Registry<TrimMaterial> registry,
         String currentId,
         Consumer<String> callback
     )
     {
         List<TrimEntry> entries = new ArrayList<>();
 
-        for (Identifier id : registry.getIds())
+        for (Identifier id : registry.keySet())
         {
-            ArmorTrimMaterial material = registry.get(id);
+            TrimMaterial material = registry.getValue(id);
 
             if (material == null)
             {
                 continue;
             }
 
-            Text desc = material.description();
+            Component desc = material.description();
             String name = desc != null ? desc.getString() : id.toString();
             ItemStack stack = resolveMaterialIcon(id);
             TextColor textColor = desc != null ? desc.getStyle().getColor() : null;
-            int swatch = textColor != null ? (Colors.A100 | (textColor.getRgb() & 0xFFFFFF)) : 0;
+            int swatch = textColor != null ? (Colors.A100 | (textColor.getValue() & 0xFFFFFF)) : 0;
 
             entries.add(new TrimEntry(id.toString(), name, stack, swatch));
         }
@@ -121,7 +121,7 @@ public final class UITrimOverlayPanel extends UIOverlayPanel
             case "resin" -> "resin_brick";
             default -> path;
         };
-        Item item = Registries.ITEM.get(Identifier.of(id.getNamespace(), itemPath));
+        Item item = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(id.getNamespace(), itemPath));
 
         return item != Items.AIR ? new ItemStack(item) : ItemStack.EMPTY;
     }
@@ -211,7 +211,7 @@ public final class UITrimOverlayPanel extends UIOverlayPanel
 
             if (!element.icon().isEmpty())
             {
-                context.batcher.getContext().drawItem(element.icon(), cursorX, y + 4);
+                context.batcher.getContext().renderItem(element.icon(), cursorX, y + 4);
                 cursorX += 20;
             }
 

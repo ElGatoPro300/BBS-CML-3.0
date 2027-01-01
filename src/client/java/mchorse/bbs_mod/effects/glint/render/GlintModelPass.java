@@ -24,16 +24,16 @@ import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.item.ItemRenderer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
@@ -96,7 +96,7 @@ public final class GlintModelPass
     private static int bodyMask;
     /* The texture whose alpha cuts what is being drawn (see withCut), and the program of the glint that is being drawn ({@code null} for none), which may be the own one */
     private static int cut;
-    private static Supplier<ShaderProgram> drawing;
+    private static Supplier<GlProgram> drawing;
     private static boolean drawingOwn;
 
     private GlintModelPass()
@@ -366,7 +366,7 @@ public final class GlintModelPass
      * @param program the one a geometry is drawn with. Other things may be drawn while a glint is: the silhouette of a group of forms is made when a draw first reads it
      * @return whether it is the one of the glint that is being drawn: the first texture is its pattern and must stay
      */
-    public static boolean isDrawing(Supplier<ShaderProgram> program)
+    public static boolean isDrawing(Supplier<GlProgram> program)
     {
         return drawing != null && drawing.get() == program.get();
     }
@@ -416,10 +416,10 @@ public final class GlintModelPass
     }
 
     /** Draws the geometry of a glint, cut by the texture of the model until a part of it says otherwise. */
-    private static void drawGeometry(Supplier<ShaderProgram> program, boolean own, int modelTexture, Runnable draw)
+    private static void drawGeometry(Supplier<GlProgram> program, boolean own, int modelTexture, Runnable draw)
     {
         int previousCut = cut;
-        Supplier<ShaderProgram> previous = drawing;
+        Supplier<GlProgram> previous = drawing;
         boolean previousOwn = drawingOwn;
 
         cut = modelTexture;
@@ -453,7 +453,7 @@ public final class GlintModelPass
      * @param opacity      the opacity the form is drawn with, which fades the glint like the armor of a soft form
      * @param draw         draws the geometry with the program it is given (the textures of the form must not be bound by it)
      */
-    public static void render(GlintTable table, float opacity, GlintFamily family, Object model, MatrixStack root, int modelTexture, int light, ModelSurfaceColorPass.Draw draw)
+    public static void render(GlintTable table, float opacity, GlintFamily family, Object model, PoseStack root, int modelTexture, int light, ModelSurfaceColorPass.Draw draw)
     {
         if (table == null || BBSRendering.isIrisShadowPass())
         {
@@ -465,7 +465,7 @@ public final class GlintModelPass
         modelRoute = hasFlatBones(model);
         cubicModel = model instanceof Model;
         flatForm = model == null && modelTexture > 0;
-        flatRoot = flatForm ? new Matrix4f(root.peek().getPositionMatrix()) : null;
+        flatRoot = flatForm ? new Matrix4f(root.last().pose()) : null;
         bobjModel = model instanceof BOBJModel;
 
         try
@@ -564,17 +564,17 @@ public final class GlintModelPass
             return BBSModClient.getTextures().getTexture(style.texture()).id;
         }
 
-        Identifier id = family == GlintFamily.ITEM ? ItemRenderer.ITEM_ENCHANTMENT_GLINT : ItemRenderer.ENTITY_ENCHANTMENT_GLINT;
+        Identifier id = family == GlintFamily.ITEM ? ItemRenderer.ENCHANTED_GLINT_ITEM : ItemRenderer.ENCHANTED_GLINT_ARMOR;
 
         return ShaderDrawScope.getTextureGlId(id);
     }
 
-    static void layer(GlintStyle style, GlintFamily family, float opacity, MatrixStack root, int modelTexture, int light, ModelSurfaceColorPass.Draw draw)
+    static void layer(GlintStyle style, GlintFamily family, float opacity, PoseStack root, int modelTexture, int light, ModelSurfaceColorPass.Draw draw)
     {
         /* A shader pack draws the glint with the program of its own, which reads the UV of the model and has no mask,
          * glow in the dark or blend: it gets the program of the game. Without a pack the program of the glint is ours. */
         boolean pack = BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld() && !ownForced;
-        ShaderProgram own = BBSShaders.getEnchantGlint();
+        GlProgram own = BBSShaders.getEnchantGlint();
 
         if (pack || own == null)
         {
@@ -594,7 +594,7 @@ public final class GlintModelPass
         /* The Form mapping is given by the UV the form writes; the size of the UV mapping is estimated from the texture */
         GlintStyle sized = form || explicitUv ? style : GlintUvScale.scaled(style, modelTexture);
 
-        Supplier<ShaderProgram> program = BBSShaders.vanilla(RenderPipelines.GLINT);
+        Supplier<GlProgram> program = BBSShaders.vanilla(RenderPipelines.GLINT);
 
         /* The glint of a model with flat bones tests less or equal, which would leave it over the texels the model leaves transparent: the program of the pack, when the patch of
          * {@link GlintAlphaMask} reached it, discards them by the texture of the model (its UV0 is the texel). Where it did not, the glint is as it was */
@@ -613,7 +613,7 @@ public final class GlintModelPass
 
         /* The silhouette of the body (the glint over the shells of a body that is translucent or hidden): the program of the pack, when the patch of ColorMaskShaderTransformer / GlintAlphaMask reached
          * it, leaves out what the silhouette covers, so the glint stays in the pass of the pack and the shells keep its bloom. The hull of a recorded mesh sets it by itself */
-        ShaderProgram glintProgram = program.get();
+        GlProgram glintProgram = program.get();
         PackBodyMask hiddenBy = bodyMask != 0 && !recordedHull && PackBodyMask.supports(glintProgram) ? new PackBodyMask(glintProgram, bodyMask, 1) : null;
 
         /* A translucent flat form writes no depth to be equal to, so its glint tests less or equal: without the mask by the alpha of its image the glint covered the whole quad, its
@@ -691,7 +691,7 @@ public final class GlintModelPass
     }
 
     /** The own program: limited to the opaque texels of the skin by its alpha, so the depth test only has to hide what is behind. */
-    private static void own(GlintStyle style, GlintFamily family, MatrixStack root, int modelTexture, int light, ShaderProgram program, ModelSurfaceColorPass.Draw draw)
+    private static void own(GlintStyle style, GlintFamily family, PoseStack root, int modelTexture, int light, GlProgram program, ModelSurfaceColorPass.Draw draw)
     {
         try (UniformScope scope = new UniformScope(style))
         {
@@ -702,11 +702,11 @@ public final class GlintModelPass
             GlStateManager._depthFunc(GL11.GL_LEQUAL);
             ShaderDrawScope.setTextureMatrix(GlintUniforms.matrix(style, family));
 
-            Matrix4f viewToForm = viewToFormOverride != null ? viewToFormOverride : new Matrix4f(BBSRendering.getModelViewMatrix()).mul(root.peek().getPositionMatrix()).invert();
+            Matrix4f viewToForm = viewToFormOverride != null ? viewToFormOverride : new Matrix4f(BBSRendering.getModelViewMatrix()).mul(root.last().pose()).invert();
 
             /* The normal matrix of the stack can be stale (a camera that is put in the position matrix alone, as the preview of the editor does, leaves it as it was): the one of the position
              * matrix is always right, and the normals of the meshes of the forms are made with it */
-            Matrix3f rootNormal = viewToFormOverride != null ? new Matrix3f() : new Matrix3f(root.peek().getPositionMatrix()).invert().transpose();
+            Matrix3f rootNormal = viewToFormOverride != null ? new Matrix3f() : new Matrix3f(root.last().pose()).invert().transpose();
 
             /* The normals the program receives are in the space of the stack of the form (no view rotation) */
             rootNormal = Math.abs(rootNormal.determinant()) < 1.0E-8F ? new Matrix3f() : rootNormal.invert();
@@ -819,27 +819,27 @@ public final class GlintModelPass
             return;
         }
 
-        Identifier id = family == GlintFamily.ITEM ? ItemRenderer.ITEM_ENCHANTMENT_GLINT : ItemRenderer.ENTITY_ENCHANTMENT_GLINT;
+        Identifier id = family == GlintFamily.ITEM ? ItemRenderer.ENCHANTED_GLINT_ITEM : ItemRenderer.ENCHANTED_GLINT_ARMOR;
 
         ShaderDrawScope.setShaderTexture(0, ShaderDrawScope.getTextureGlId(id));
     }
 
-    private static void set(ShaderProgram program, String name, Matrix3f value)
+    private static void set(GlProgram program, String name, Matrix3f value)
     {
         BBSShaders.uniformMatrix3(program, name, value);
     }
 
-    private static void set(ShaderProgram program, String name, Matrix4f value)
+    private static void set(GlProgram program, String name, Matrix4f value)
     {
         BBSShaders.uniformMatrix4(program, name, value);
     }
 
-    private static void set(ShaderProgram program, String name, int value)
+    private static void set(GlProgram program, String name, int value)
     {
         BBSShaders.uniformInt(program, name, value);
     }
 
-    private static void set(ShaderProgram program, String name, float value)
+    private static void set(GlProgram program, String name, float value)
     {
         BBSShaders.uniform(program, name, value);
     }

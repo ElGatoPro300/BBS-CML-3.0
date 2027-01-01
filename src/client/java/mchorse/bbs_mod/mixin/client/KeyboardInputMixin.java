@@ -10,12 +10,12 @@ import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.input.GamepadMotion;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.input.Input;
-import net.minecraft.client.input.KeyboardInput;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.util.PlayerInput;
-import net.minecraft.util.math.Vec2f;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.ClientInput;
+import net.minecraft.client.player.KeyboardInput;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.phys.Vec2;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -25,7 +25,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.lwjgl.glfw.GLFW;
 
 @Mixin(KeyboardInput.class)
-public class KeyboardInputMixin extends Input
+public class KeyboardInputMixin extends ClientInput
 {
     private static float getMovementMultiplier(boolean positive, boolean negative)
     {
@@ -35,20 +35,20 @@ public class KeyboardInputMixin extends Input
     /** The stick goes as is, so the actor can walk slower than with the keys. */
     private void applyGamepad(GamepadMotion motion)
     {
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
 
-        this.movementVector = new Vec2f(motion.getLeft(), motion.getForward());
-        this.playerInput = new PlayerInput(
+        this.moveVector = new Vec2(motion.getLeft(), motion.getForward());
+        this.keyPresses = new Input(
             motion.getForward() > 0F,
             motion.getForward() < 0F,
             motion.getLeft() > 0F,
             motion.getLeft() < 0F,
-            this.playerInput.jump(),
-            this.playerInput.sneak(),
-            this.playerInput.sprint()
+            this.keyPresses.jump(),
+            this.keyPresses.shift(),
+            this.keyPresses.sprint()
         );
 
-        if (player != null && motion.isSprinting() && motion.getForward() >= 0.8F && !this.playerInput.sneak())
+        if (player != null && motion.isSprinting() && motion.getForward() >= 0.8F && !this.keyPresses.shift())
         {
             player.setSprinting(true);
         }
@@ -60,8 +60,8 @@ public class KeyboardInputMixin extends Input
         KeyboardInput input = (KeyboardInput) (Object) this;
         if (PovPlaybackInput.isLocked())
         {
-            this.movementVector = Vec2f.ZERO;
-            this.playerInput = PlayerInput.DEFAULT;
+            this.moveVector = Vec2.ZERO;
+            this.keyPresses = Input.EMPTY;
             return;
         }
         UIBaseMenu menu = UIScreen.getCurrentMenu();
@@ -81,9 +81,9 @@ public class KeyboardInputMixin extends Input
             boolean sneak = Window.isKeyPressed(GLFW.GLFW_KEY_LEFT_SHIFT);
             boolean sprint = false;
 
-            this.playerInput = new PlayerInput(forward, backward, left, right, jump, sneak, sprint);
+            this.keyPresses = new Input(forward, backward, left, right, jump, sneak, sprint);
             /* Minecraft derives locomotion separately from the button snapshot. */
-            this.movementVector = new Vec2f(getMovementMultiplier(left, right), getMovementMultiplier(forward, backward)).normalize();
+            this.moveVector = new Vec2(getMovementMultiplier(left, right), getMovementMultiplier(forward, backward)).normalized();
 
             GamepadMotion motion = BBSModClient.getGamepad().getMotion();
 

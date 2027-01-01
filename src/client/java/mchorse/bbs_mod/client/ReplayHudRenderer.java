@@ -17,13 +17,13 @@ import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.fog.FogRenderer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.fog.FogRenderer;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 /**
@@ -71,7 +71,7 @@ public final class ReplayHudRenderer
     private ReplayHudRenderer()
     {}
 
-    public static void render(DrawContext drawContext, Batcher2D batcher2D, int yOffset)
+    public static void render(GuiGraphics drawContext, Batcher2D batcher2D, int yOffset)
     {
         UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
         UIFilmPanel film = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
@@ -237,25 +237,25 @@ public final class ReplayHudRenderer
         return t < 0.5F ? 4F * t * t * t : 1F - (float) Math.pow(-2F * t + 2F, 3) / 2F;
     }
 
-    private static void drawScaledText(DrawContext drawContext, Batcher2D batcher2D, String text, int x, int y, float scale, int color)
+    private static void drawScaledText(GuiGraphics drawContext, Batcher2D batcher2D, String text, int x, int y, float scale, int color)
     {
-        drawContext.getMatrices().pushMatrix();
-        drawContext.getMatrices().scale(scale, scale);
+        drawContext.pose().pushMatrix();
+        drawContext.pose().scale(scale, scale);
         batcher2D.textShadow(text, x / scale, y / scale, color);
-        drawContext.getMatrices().popMatrix();
+        drawContext.pose().popMatrix();
     }
 
-    private static void renderForm(DrawContext drawContext, Form form, int x, int y, int size)
+    private static void renderForm(GuiGraphics drawContext, Form form, int x, int y, int size)
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        int width = mc.getWindow().getScaledWidth();
-        int height = mc.getWindow().getScaledHeight();
+        Minecraft mc = Minecraft.getInstance();
+        int width = mc.getWindow().getGuiScaledWidth();
+        int height = mc.getWindow().getGuiScaledHeight();
 
         BBSModClient.getTextures().getModelPreviews().beginFrame();
 
         CONTEXT_MENU.resize(width, height);
         CONTEXT_MENU.context.setup(new UIRenderingContext(drawContext));
-        CONTEXT_MENU.context.setTransition(mc.getRenderTickCounter().getTickProgress(false));
+        CONTEXT_MENU.context.setTransition(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
 
         try (RenderPassState state = new RenderPassState())
         {
@@ -263,9 +263,9 @@ public final class ReplayHudRenderer
 
             try
             {
-                Framebuffer.bindMinecraft(mc.getFramebuffer());
+                Framebuffer.bindMinecraft(mc.getMainRenderTarget());
                 BBSRendering.setProjectionMatrix(new Matrix4f().setOrtho(0F, width, height, 0F, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
-                RenderSystem.setShaderFog(((GameRendererAccessor) mc.gameRenderer).bbs$getFogRenderer().getFogBuffer(FogRenderer.FogType.NONE));
+                RenderSystem.setShaderFog(((GameRendererAccessor) mc.gameRenderer).bbs$getFogRenderer().getBuffer(FogRenderer.FogMode.NONE));
                 FormUtilsClient.renderUIPlain(form, CONTEXT_MENU.context, x, y, x + size, y + size);
                 CONTEXT_MENU.context.render.executeRunnables();
             }
@@ -297,14 +297,14 @@ public final class ReplayHudRenderer
 
     private static int getX(int position, int totalW)
     {
-        int screenW = MinecraftClient.getInstance().getWindow().getScaledWidth();
+        int screenW = Minecraft.getInstance().getWindow().getGuiScaledWidth();
 
         return position == TOP_RIGHT || position == BOTTOM_RIGHT ? screenW - MARGIN - totalW : MARGIN;
     }
 
     private static int getY(int position, int yOffset, int boxH)
     {
-        int screenH = MinecraftClient.getInstance().getWindow().getScaledHeight();
+        int screenH = Minecraft.getInstance().getWindow().getGuiScaledHeight();
 
         if (position == BOTTOM_LEFT || position == BOTTOM_RIGHT)
         {

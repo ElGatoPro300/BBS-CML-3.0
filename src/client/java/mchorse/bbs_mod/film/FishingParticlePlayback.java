@@ -17,12 +17,12 @@ import mchorse.bbs_mod.particles.emission.ParticleSeeds;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.random.Random;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.phys.AABB;
 
 import org.joml.Vector3d;
 
@@ -64,7 +64,7 @@ final class FishingParticlePlayback
 
         private void clear()
         {
-            this.particles.forEach(Particle::markDead);
+            this.particles.forEach(Particle::remove);
             this.particles.clear();
             this.seeds.clear();
             this.bubbles.clear();
@@ -90,7 +90,7 @@ final class FishingParticlePlayback
     /** Adds the particles of the lines to the ones the controller collects to draw, as the ones of the pov clips are. */
     void collect(BaseFilmController controller, List<Particle> particles, float delta)
     {
-        ClientWorld world = MinecraftClient.getInstance().world;
+        ClientLevel world = Minecraft.getInstance().level;
 
         if (controller.film == null || world == null)
         {
@@ -164,7 +164,7 @@ final class FishingParticlePlayback
     }
 
     /** Brings a line to the tick of its modifier: one step on, or all over from the ticks before. */
-    private void advance(Line line, BaseFilmController controller, ClientWorld world, List<Replay> replays, Replay replay,
+    private void advance(Line line, BaseFilmController controller, ClientLevel world, List<Replay> replays, Replay replay,
         FilmReplayPlaces places, Form form, IEntity holder, RopeTable.Entry entry)
     {
         int target = (int) Math.floor(entry.tick());
@@ -190,7 +190,7 @@ final class FishingParticlePlayback
         line.tick = target;
     }
 
-    private void step(Line line, BaseFilmController controller, ClientWorld world, List<Replay> replays, Replay replay,
+    private void step(Line line, BaseFilmController controller, ClientLevel world, List<Replay> replays, Replay replay,
         FilmReplayPlaces places, Form form, IEntity holder, RopeTable.Entry entry, int tick)
     {
         RopeSettings settings = entry.at().apply((float) tick);
@@ -204,11 +204,11 @@ final class FishingParticlePlayback
             return;
         }
 
-        Random random = Random.create(ParticleSeeds.scramble(Objects.hash(particles.seed(), entry.instanceId()) * MIX ^ tick));
+        RandomSource random = RandomSource.create(ParticleSeeds.scramble(Objects.hash(particles.seed(), entry.instanceId()) * MIX ^ tick));
 
         for (Vector3d place : popped)
         {
-            ParticleEffect pop = FishingEmission.resolve(particles.pop());
+            ParticleOptions pop = FishingEmission.resolve(particles.pop());
 
             if (pop != null)
             {
@@ -244,7 +244,7 @@ final class FishingParticlePlayback
      *
      * @return the places where a bubble left where it can live and died of it
      */
-    private List<Vector3d> move(Line line, ClientWorld world, FishingParticles particles, int tick)
+    private List<Vector3d> move(Line line, ClientLevel world, FishingParticles particles, int tick)
     {
         List<Vector3d> popped = new ArrayList<>();
 
@@ -257,12 +257,12 @@ final class FishingParticlePlayback
 
             if (particles != null && particle.isAlive() && line.bubbles.contains(particle))
             {
-                Box box = particle.getBoundingBox();
+                AABB box = particle.getBoundingBox();
                 Vector3d place = new Vector3d((box.minX + box.maxX) / 2D, box.minY, (box.minZ + box.maxZ) / 2D);
 
                 if (!FishingEmission.lets(world, particles.habitat(), place.x, place.y, place.z))
                 {
-                    particle.markDead();
+                    particle.remove();
                     popped.add(place);
                 }
             }
@@ -285,7 +285,7 @@ final class FishingParticlePlayback
     }
 
     /** A particle of the line, made from the next seed of the random of its tick. */
-    private void create(Line line, Random random, boolean bubble, ParticleEffect effect,
+    private void create(Line line, RandomSource random, boolean bubble, ParticleOptions effect,
         double x, double y, double z, double vx, double vy, double vz)
     {
         if (line.particles.size() >= MAX_PARTICLES)
@@ -293,7 +293,7 @@ final class FishingParticlePlayback
             return;
         }
 
-        VanillaParticleFactory factory = (VanillaParticleFactory) MinecraftClient.getInstance().particleManager;
+        VanillaParticleFactory factory = (VanillaParticleFactory) Minecraft.getInstance().particleEngine;
         long seed = random.nextLong();
         Particle particle;
 

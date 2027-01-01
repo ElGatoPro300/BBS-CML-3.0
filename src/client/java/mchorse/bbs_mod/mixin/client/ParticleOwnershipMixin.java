@@ -19,7 +19,7 @@ public abstract class ParticleOwnershipMixin implements ManagedVanillaParticle
     @Unique private VanillaParticleEmitter bbs$emitter;
     @Unique private boolean bbs$freeOfWater;
     @Unique private boolean bbs$ofFilm;
-    @Shadow protected boolean collidesWithWorld;
+    @Shadow protected boolean hasPhysics;
     @Shadow protected int age;
 
     @Override
@@ -70,7 +70,7 @@ public abstract class ParticleOwnershipMixin implements ManagedVanillaParticle
     @Override
     public void bbs$setCollision(boolean collision)
     {
-        this.collidesWithWorld = collision;
+        this.hasPhysics = collision;
     }
 
     @Override
@@ -111,7 +111,7 @@ public abstract class ParticleOwnershipMixin implements ManagedVanillaParticle
     public void bbs$setColor(float red, float green, float blue, float alpha)
     {}
 
-    @Inject(method = "getBrightness", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "getLightColor", at = @At("HEAD"), cancellable = true)
     private void bbs$viewLight(float transition, CallbackInfoReturnable<Integer> info)
     {
         Integer light = VanillaParticleScope.light();

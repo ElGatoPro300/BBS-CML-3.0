@@ -11,8 +11,7 @@ import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.geometry.CutQuads;
 
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -24,11 +23,12 @@ import org.joml.Vector4f;
 import org.joml.Vector4fc;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.MeshData;
 
 /**
- * Invokes BBS per-draw RenderLayer hooks (ThreadLocal; see {@link CustomVertexConsumerProvider}).
+ * Invokes BBS per-draw RenderType hooks (ThreadLocal; see {@link CustomVertexConsumerProvider}).
  */
-@Mixin(RenderLayer.class)
+@Mixin(RenderType.class)
 public class RenderLayerMixin
 {
     @ModifyArg(method = "draw", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderPass;setPipeline(Lcom/mojang/blaze3d/pipeline/RenderPipeline;)V"), index = 0)
@@ -37,60 +37,60 @@ public class RenderLayerMixin
         return FormUtilsClient.getProvider().resolvePipeline(pipeline);
     }
 
-    @ModifyArg(method = "draw", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gl/DynamicUniforms;write(Lorg/joml/Matrix4fc;Lorg/joml/Vector4fc;Lorg/joml/Vector3fc;Lorg/joml/Matrix4fc;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;"), index = 1)
+    @ModifyArg(method = "draw", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/DynamicUniforms;writeTransform(Lorg/joml/Matrix4fc;Lorg/joml/Vector4fc;Lorg/joml/Vector3fc;Lorg/joml/Matrix4fc;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;"), index = 1)
     private Vector4fc bbs$modulateScopedColor(Vector4fc color)
     {
-        float fade = GlintLayers.getFade((RenderLayer) (Object) this);
+        float fade = GlintLayers.getFade((RenderType) (Object) this);
 
         return new Vector4f(color).mul(ShaderDrawScope.getColor()).mul(fade, fade, fade, 1F);
     }
 
     @Inject(method = "draw", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderPass;drawIndexed(IIII)V"))
-    private void bbs$restoreFormTarget(BuiltBuffer buffer, CallbackInfo info)
+    private void bbs$restoreFormTarget(MeshData buffer, CallbackInfo info)
     {
         FormUtilsClient.getProvider().restoreDrawTarget();
         if (FramebufferEmission.inFill())
         {
-            RenderLayer layer = (RenderLayer) (Object) this;
-            RenderPipeline pipeline = FormUtilsClient.getProvider().resolvePipeline(layer.getRenderPipeline());
+            RenderType layer = (RenderType) (Object) this;
+            RenderPipeline pipeline = FormUtilsClient.getProvider().resolvePipeline(layer.pipeline());
             FramebufferEmission.onProgram(BBSShaders.program(pipeline));
         }
     }
     @Inject(method = "draw", at = @At("HEAD"))
-    public void onDraw(BuiltBuffer buffer, CallbackInfo info)
+    public void onDraw(MeshData buffer, CallbackInfo info)
     {
-        RenderLayer self = (RenderLayer) (Object) this;
+        RenderType self = (RenderType) (Object) this;
 
         GlintLayers.beginDraw(self);
         CustomVertexConsumerProvider.drawLayer(self);
 
-        CutQuads cuts = CutQuads.take((RenderLayer) (Object) this);
+        CutQuads cuts = CutQuads.take((RenderType) (Object) this);
 
         /* The glint redraws are not part of the silhouette: their layers hold the glint of the form, not its geometry */
         if (!GlintContext.isActive())
         {
-            ModelOutlineRenderer.get().captureLayer(buffer, cuts, HoleBatch.holesOf((RenderLayer) (Object) this));
+            ModelOutlineRenderer.get().captureLayer(buffer, cuts, HoleBatch.holesOf((RenderType) (Object) this));
         }
 
         if (HoleBatch.isWaiting(self))
         {
-            RenderPipeline source = self.getRenderPipeline();
+            RenderPipeline source = self.pipeline();
             RenderPipeline pipeline = FormUtilsClient.getProvider().resolvePipeline(source);
 
             HoleBatch.begin(self, HoleBatch.programOf(pipeline), pipeline != source);
         }
     }
 
-    @Inject(method = "draw(Lnet/minecraft/client/render/BuiltBuffer;)V", at = @At("RETURN"))
-    private void bbs$afterDraw(BuiltBuffer buffer, CallbackInfo info)
+    @Inject(method = "draw(Lcom/mojang/blaze3d/vertex/MeshData;)V", at = @At("RETURN"))
+    private void bbs$afterDraw(MeshData buffer, CallbackInfo info)
     {
         HoleBatch.end();
     }
 
     @Inject(method = "draw", at = @At("RETURN"))
-    public void onDrawEnd(BuiltBuffer buffer, CallbackInfo info)
+    public void onDrawEnd(MeshData buffer, CallbackInfo info)
     {
         FramebufferEmission.afterDraw();
-        GlintLayers.endDraw((RenderLayer) (Object) this);
+        GlintLayers.endDraw((RenderType) (Object) this);
     }
 }

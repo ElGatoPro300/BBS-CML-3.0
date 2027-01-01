@@ -5,10 +5,10 @@ import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.effects.color.render.ModelColorBounds;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 
-import net.minecraft.client.util.math.MatrixStack;
-
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 /**
  * Where the box of the model of a form is on the screen: its bottom and top center as (u, v) in 0 to 1, for a gradient of the Outline (Visual) to lie on the
@@ -26,10 +26,10 @@ final class OutlineGradientFrame
      *         gradient then takes the whole screen). The center line is used, not the corners: the corners spread with the perspective and would make
      *         the form look taller (or shifted) than it is; the gradient of Geometry runs along the height of the form, which is this line.
      */
-    static float[] of(ModelInstance model, MatrixStack stack)
+    static float[] of(ModelInstance model, PoseStack stack)
     {
         ColorBounds box = ModelColorBounds.of(model.model);
-        Matrix4f matrix = new Matrix4f(BBSRendering.getProjectionMatrix()).mul(BBSRendering.getModelViewMatrix()).mul(stack.peek().getPositionMatrix());
+        Matrix4f matrix = new Matrix4f(BBSRendering.getProjectionMatrix()).mul(BBSRendering.getModelViewMatrix()).mul(stack.last().pose());
         float[] ends = new float[4];
         Vector4f point = new Vector4f();
         float x = (float) ((box.minX() + box.maxX()) * 0.5D);

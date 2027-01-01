@@ -2,12 +2,12 @@ package mchorse.bbs_mod.forms.renderers.mob;
 
 import mchorse.bbs_mod.mixin.client.HorseSaddleInvoker;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.passive.AbstractHorseEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /**
  * The saddle of horses, donkeys, mules and camels. The client only knows it by a flag of the data tracker: it does not
@@ -23,16 +23,16 @@ public final class MobSaddle
     {}
 
     /** Makes the NBT written by a mob of the world say whether it is saddled. */
-    public static void write(Entity entity, NbtCompound compound)
+    public static void write(Entity entity, CompoundTag compound)
     {
-        if (!(entity instanceof AbstractHorseEntity horse))
+        if (!(entity instanceof AbstractHorse horse))
         {
             return;
         }
 
-        if (!horse.getEquippedStack(EquipmentSlot.SADDLE).isEmpty())
+        if (!horse.getItemBySlot(EquipmentSlot.SADDLE).isEmpty())
         {
-            NbtCompound saddle = new NbtCompound();
+            CompoundTag saddle = new CompoundTag();
 
             saddle.putString("id", "minecraft:saddle");
             saddle.putInt("count", 1);
@@ -45,13 +45,13 @@ public final class MobSaddle
     }
 
     /** Puts the saddle on a mob of a form, or takes it off, as the NBT it was given says. */
-    public static void apply(Entity entity, NbtCompound compound)
+    public static void apply(Entity entity, CompoundTag compound)
     {
-        if (entity instanceof AbstractHorseEntity horse)
+        if (entity instanceof AbstractHorse horse)
         {
             boolean saddled = compound.contains(KEY);
 
-            horse.equipStack(EquipmentSlot.SADDLE, saddled ? new ItemStack(Items.SADDLE) : ItemStack.EMPTY);
+            horse.setItemSlot(EquipmentSlot.SADDLE, saddled ? new ItemStack(Items.SADDLE) : ItemStack.EMPTY);
             ((HorseSaddleInvoker) horse).bbs$setHorseFlag(SADDLED_FLAG, saddled);
         }
     }

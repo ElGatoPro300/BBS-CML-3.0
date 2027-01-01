@@ -5,15 +5,15 @@ import mchorse.bbs_mod.actions.types.chat.CommandActionClip;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.projectile.ProjectileEntity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtDouble;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.DoubleTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Locale;
@@ -33,41 +33,41 @@ final class WorldEffectCommands
     /** A {@code summon} of the entity, with its position and speed, at the tick. */
     static void addSummon(Replay replay, int tick, Entity entity)
     {
-        NbtCompound nbt = ActionEntityData.capture(entity);
+        CompoundTag nbt = ActionEntityData.capture(entity);
 
         for (String key : SUMMON_STRIPPED_KEYS)
         {
             nbt.remove(key);
         }
 
-        Vec3d position = entity.getEntityPos();
-        Vec3d velocity = entity.getVelocity();
+        Vec3 position = entity.position();
+        Vec3 velocity = entity.getDeltaMovement();
 
         /*
          * A projectile is first seen after its first move: it was shot from where it stood the tick before, with the step it
          * just made. Summoning it there puts it at the hand that threw it, not a step ahead, and the first move of the copy
          * is checked against the blocks like the first move of the original.
          */
-        if (entity instanceof ProjectileEntity && entity.age == 1)
+        if (entity instanceof Projectile && entity.tickCount == 1)
         {
-            Vec3d before = new Vec3d(entity.lastX, entity.lastY, entity.lastZ);
-            Vec3d step = position.subtract(before);
+            Vec3 before = new Vec3(entity.xo, entity.yo, entity.zo);
+            Vec3 step = position.subtract(before);
 
-            if (step.lengthSquared() > 1.0E-8D)
+            if (step.lengthSqr() > 1.0E-8D)
             {
                 position = before;
                 velocity = step;
             }
         }
 
-        NbtList motion = new NbtList();
+        ListTag motion = new ListTag();
 
-        motion.add(NbtDouble.of(velocity.x));
-        motion.add(NbtDouble.of(velocity.y));
-        motion.add(NbtDouble.of(velocity.z));
+        motion.add(DoubleTag.valueOf(velocity.x));
+        motion.add(DoubleTag.valueOf(velocity.y));
+        motion.add(DoubleTag.valueOf(velocity.z));
         nbt.put("Motion", motion);
 
-        String command = "summon " + Registries.ENTITY_TYPE.getId(entity.getType())
+        String command = "summon " + BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())
             + String.format(Locale.US, " %.5f %.5f %.5f", position.x, position.y, position.z)
             + (nbt.isEmpty() ? "" : " " + nbt);
 
@@ -82,8 +82,8 @@ final class WorldEffectCommands
 
     static String formatState(BlockState state)
     {
-        String id = Registries.BLOCK.getId(state.getBlock()).toString();
-        String properties = state.getEntries().entrySet().stream()
+        String id = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+        String properties = state.getValues().entrySet().stream()
             .map((entry) -> entry.getKey().getName() + "=" + entry.getValue())
             .collect(Collectors.joining(","));
 

@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.particles.emitter;
 
-import net.minecraft.client.gl.ShaderProgram;
+import com.mojang.blaze3d.opengl.GlProgram;
 
 import java.util.function.Supplier;
 
@@ -37,5 +37,5 @@ public interface ParticleColorAdjust
      * @param program the program of the draw
      * @return the program the selected redraw is drawn with: the one of the draw, unless the redraw needs another
      */
-    public Supplier<ShaderProgram> redrawProgram(Supplier<ShaderProgram> program);
+    public Supplier<GlProgram> redrawProgram(Supplier<GlProgram> program);
 }

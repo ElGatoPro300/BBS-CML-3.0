@@ -7,16 +7,17 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.model.BakedQuad;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.ItemDisplayContext;
-import net.minecraft.item.ItemStack;
-import net.minecraft.world.World;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.List;
 import java.util.Map;
@@ -33,7 +34,7 @@ public final class DrawnParts
 
     private static final AABB EMPTY = new AABB(0D, 0D, 0D, 0D, 0D, 0D);
 
-    private static final Map<ModelPart.Cuboid, AABB> CUBOIDS = new WeakHashMap<>();
+    private static final Map<ModelPart.Cube, AABB> CUBOIDS = new WeakHashMap<>();
 
     private DrawnParts()
     {}
@@ -64,16 +65,16 @@ public final class DrawnParts
      *
      * @param color the one of a cube, packed RGB, or -1 when it cannot be told
      */
-    public static void cuboids(List<GeometryPiece.Part> out, String bone, ModelPart part, MatrixStack stack, ToIntFunction<ModelPart.Cuboid> color)
+    public static void cuboids(List<GeometryPiece.Part> out, String bone, ModelPart part, PoseStack stack, ToIntFunction<ModelPart.Cube> color)
     {
-        part.forEachCuboid(stack, (entry, path, index, cuboid) -> add(out, bone, AABB.fromTwoPoints(
+        part.visit(stack, (entry, path, index, cuboid) -> add(out, bone, AABB.fromTwoPoints(
             (cuboid.minX - DILATION) / 16F, (cuboid.minY - DILATION) / 16F, (cuboid.minZ - DILATION) / 16F,
             (cuboid.maxX + DILATION) / 16F, (cuboid.maxY + DILATION) / 16F, (cuboid.maxZ + DILATION) / 16F
-        ), entry.getPositionMatrix(), new PaintedMatter(() -> color.applyAsInt(cuboid))));
+        ), entry.pose(), new PaintedMatter(() -> color.applyAsInt(cuboid))));
     }
 
     /** A cube of a model of the game with the size it is drawn with, dilation and all. */
-    public static void cuboid(List<GeometryPiece.Part> out, String bone, ModelPart.Cuboid cuboid, Matrix4f matrix, PieceMatter matter)
+    public static void cuboid(List<GeometryPiece.Part> out, String bone, ModelPart.Cube cuboid, Matrix4f matrix, PieceMatter matter)
     {
         AABB box = CUBOIDS.computeIfAbsent(cuboid, DrawnParts::boxOf);
 
@@ -84,13 +85,13 @@ public final class DrawnParts
     }
 
     /** @param stack placed where the item is given to the game to draw it */
-    public static void item(List<GeometryPiece.Part> out, String bone, ItemStack item, World world, LivingEntity holder, ItemDisplayContext mode, boolean left, MatrixStack stack)
+    public static void item(List<GeometryPiece.Part> out, String bone, ItemStack item, Level world, LivingEntity holder, ItemDisplayContext mode, boolean left, PoseStack stack)
     {
         item(out, bone, item, world, holder, mode, left, stack, new PaintedMatter(() -> AverageColors.item(item, Color.white())));
     }
 
     /** @param matter {@code null} for an item that is the form */
-    public static void item(List<GeometryPiece.Part> out, String bone, ItemStack item, World world, LivingEntity holder, ItemDisplayContext mode, boolean left, MatrixStack stack, PieceMatter matter)
+    public static void item(List<GeometryPiece.Part> out, String bone, ItemStack item, Level world, LivingEntity holder, ItemDisplayContext mode, boolean left, PoseStack stack, PieceMatter matter)
     {
         if (item.isEmpty())
         {
@@ -101,32 +102,32 @@ public final class DrawnParts
     }
 
     /** Each layer of an item has a model of its own. */
-    public static void item(List<GeometryPiece.Part> out, String bone, List<ItemLayers.Layer> layers, ItemDisplayContext mode, boolean left, MatrixStack stack, PieceMatter matter)
+    public static void item(List<GeometryPiece.Part> out, String bone, List<ItemLayers.Layer> layers, ItemDisplayContext mode, boolean left, PoseStack stack, PieceMatter matter)
     {
         for (ItemLayers.Layer layer : layers)
         {
-            stack.push();
+            stack.pushPose();
 
             try
             {
                 /* It takes the model to its middle too */
-                layer.place().apply(left, stack.peek());
-                add(out, bone, layer.special() ? WHOLE : boxOf(layer.quads()), stack.peek().getPositionMatrix(), matter);
+                layer.place().apply(left, stack.last());
+                add(out, bone, layer.special() ? WHOLE : boxOf(layer.quads()), stack.last().pose(), matter);
             }
             finally
             {
-                stack.pop();
+                stack.popPose();
             }
         }
     }
 
-    private static AABB boxOf(ModelPart.Cuboid cuboid)
+    private static AABB boxOf(ModelPart.Cube cuboid)
     {
         Vector3f min = new Vector3f(Float.MAX_VALUE);
         Vector3f max = new Vector3f(-Float.MAX_VALUE);
         Vector3f corner = new Vector3f();
 
-        for (ModelPart.Quad quad : ((ModelPartCuboidAccessor) cuboid).bbs$sides())
+        for (ModelPart.Polygon quad : ((ModelPartCuboidAccessor) cuboid).bbs$sides())
         {
             for (ModelPart.Vertex vertex : quad.vertices())
             {
@@ -147,8 +148,8 @@ public final class DrawnParts
         {
             for (int i = 0; i < 4; i++)
             {
-                min.min(quad.getPosition(i));
-                max.max(quad.getPosition(i));
+                min.min(quad.position(i));
+                max.max(quad.position(i));
             }
         }
 

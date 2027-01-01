@@ -4,8 +4,8 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.FilmResolution;
 
 import net.minecraft.SharedConstants;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.world.ClientWorld;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 
 import java.io.IOException;
 import java.util.List;
@@ -57,7 +57,7 @@ public final class FilmWorldCapture
     /** @return the plan, or null when there is no world to read (not in a world) */
     public static Plan capture(Film film)
     {
-        ClientWorld world = MinecraftClient.getInstance().world;
+        ClientLevel world = Minecraft.getInstance().level;
 
         if (world == null)
         {
@@ -75,8 +75,8 @@ public final class FilmWorldCapture
         ClientWorldSnapshotter.Capture capture = ClientWorldSnapshotter.capture(world, samples, anchors, settings);
         FilmResolution size = film.resolution;
         double aspect = size.isConfigured() ? size.width.get() / (double) size.height.get() : 16D / 9D;
-        WorldBaker.Source source = new WorldBaker.Source(world.getRegistryKey().getValue().toString(),
-            SharedConstants.getGameVersion().dataVersion().id(), film.getId(), System.currentTimeMillis());
+        WorldBaker.Source source = new WorldBaker.Source(world.dimension().identifier().toString(),
+            SharedConstants.getCurrentVersion().dataVersion().version(), film.getId(), System.currentTimeMillis());
 
         return new Plan(capture.snapshot(), samples, anchors, settings, aspect, source, capture.capped());
     }

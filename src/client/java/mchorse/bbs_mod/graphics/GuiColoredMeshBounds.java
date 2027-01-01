@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.graphics;
 
-import net.minecraft.client.gui.ScreenRect;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 
 import org.joml.Matrix3x2fc;
 
@@ -13,7 +13,7 @@ final class GuiColoredMeshBounds
     }
 
     @Nullable
-    static ScreenRect compute(Matrix3x2fc matrix, float[] xs, float[] ys, int count, @Nullable ScreenRect scissorArea)
+    static ScreenRectangle compute(Matrix3x2fc matrix, float[] xs, float[] ys, int count, @Nullable ScreenRectangle scissorArea)
     {
         if (count == 0)
         {
@@ -55,7 +55,7 @@ final class GuiColoredMeshBounds
         int y = (int) Math.floor(minY);
         int w = (int) Math.ceil(maxX) - x;
         int h = (int) Math.ceil(maxY) - y;
-        ScreenRect bounds = new ScreenRect(x, y, Math.max(0, w), Math.max(0, h));
+        ScreenRectangle bounds = new ScreenRectangle(x, y, Math.max(0, w), Math.max(0, h));
 
         return scissorArea != null ? scissorArea.intersection(bounds) : bounds;
     }

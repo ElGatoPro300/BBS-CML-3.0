@@ -11,11 +11,11 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
@@ -40,7 +40,7 @@ public final class OutlineImmediateLayers
          * @param color the color of the layer as the program takes it, with the opacity applied
          * @param layer the layer, for what the geometry needs of its style (whether it is luminous)
          */
-        void draw(ShaderProgram program, float grow, float[] color, OutlineGeometryLayer layer);
+        void draw(GlProgram program, float grow, float[] color, OutlineGeometryLayer layer);
     }
 
     /**
@@ -63,7 +63,7 @@ public final class OutlineImmediateLayers
         /**
          * @param pack whether the program is the vanilla one of a shader pack, which only reads the color of the vertices
          */
-        void draw(ShaderProgram program, boolean pack, OutlineGeometryLayer layer);
+        void draw(GlProgram program, boolean pack, OutlineGeometryLayer layer);
     }
 
     private static boolean depthOnlyPass;
@@ -119,7 +119,7 @@ public final class OutlineImmediateLayers
         /* Under a shader pack: the vanilla program of the pack, with a white texture (see OutlineGeometryRenderer) */
         boolean pack = OutlineAfterComposite.usesPackProgram();
         boolean opaque = depthOnlyPass || OutlineGeometryPaint.isOpaque(layers, opacity);
-        ShaderProgram program = pack ? OutlineGeometryPaint.packProgram(opaque) : BBSShaders.getOutlineGeometry();
+        GlProgram program = pack ? OutlineGeometryPaint.packProgram(opaque) : BBSShaders.getOutlineGeometry();
 
         if (program == null)
         {
@@ -199,7 +199,7 @@ public final class OutlineImmediateLayers
 
         boolean pack = OutlineAfterComposite.usesPackProgram();
         boolean opaque = depthOnlyPass || OutlineGeometryPaint.isOpaque(layers, opacity);
-        ShaderProgram program = pack ? OutlineGeometryPaint.packProgram(opaque) : BBSShaders.getOutlineGeometry();
+        GlProgram program = pack ? OutlineGeometryPaint.packProgram(opaque) : BBSShaders.getOutlineGeometry();
 
         if (program == null)
         {
@@ -266,5 +266,5 @@ public final class OutlineImmediateLayers
     }
 
     /** The overlay and light every vertex of these shells carries: the program lights nothing. */
-    public static final int OVERLAY = OverlayTexture.DEFAULT_UV;
+    public static final int OVERLAY = OverlayTexture.NO_OVERLAY;
 }

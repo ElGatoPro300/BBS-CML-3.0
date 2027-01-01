@@ -13,11 +13,10 @@ import mchorse.bbs_mod.particles.emitter.ParticleColorAdjust;
 import mchorse.bbs_mod.particles.emitter.ParticleEmitter;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
-import net.minecraft.client.gl.ShaderProgram;
-
 import org.joml.Matrix3f;
 import org.joml.Vector3d;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
@@ -69,8 +68,8 @@ public final class ParticleColorPass implements ParticleColorAdjust
     private boolean post;
     private int selected = -1;
     private RenderPassState.Depth depth;
-    private ShaderProgram maskedProgram;
-    private Supplier<ShaderProgram> plainProgram;
+    private GlProgram maskedProgram;
+    private Supplier<GlProgram> plainProgram;
     private Function<ColorPassPlan, ColorLayerUniformScope> scopes;
     private ColorLayerUniformScope redrawScope;
 
@@ -197,7 +196,7 @@ public final class ParticleColorPass implements ParticleColorAdjust
      * @param plain  the program of the redraws that need no mask inside the particle
      * @param scopes opens the uniforms of a plan on {@code masked}
      */
-    public void useShader(ShaderProgram masked, Supplier<ShaderProgram> plain, Function<ColorPassPlan, ColorLayerUniformScope> scopes)
+    public void useShader(GlProgram masked, Supplier<GlProgram> plain, Function<ColorPassPlan, ColorLayerUniformScope> scopes)
     {
         this.shader = true;
         this.maskedProgram = masked;
@@ -366,11 +365,11 @@ public final class ParticleColorPass implements ParticleColorAdjust
     }
 
     @Override
-    public Supplier<ShaderProgram> redrawProgram(Supplier<ShaderProgram> program)
+    public Supplier<GlProgram> redrawProgram(Supplier<GlProgram> program)
     {
         if (this.shader && this.selected >= 0 && hasVertexMask(this.redraws.get(this.selected)))
         {
-            ShaderProgram masked = this.maskedProgram;
+            GlProgram masked = this.maskedProgram;
 
             return () -> masked;
         }
@@ -429,7 +428,7 @@ public final class ParticleColorPass implements ParticleColorAdjust
 
     private void setUniform(String name, int value)
     {
-        int program = this.maskedProgram.getGlRef();
+        int program = this.maskedProgram.getProgramId();
         int location = GL20.glGetUniformLocation(program, name);
 
         if (location < 0)

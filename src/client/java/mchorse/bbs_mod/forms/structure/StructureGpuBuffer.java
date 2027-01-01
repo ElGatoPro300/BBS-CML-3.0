@@ -12,22 +12,22 @@ import mchorse.bbs_mod.modifiers.runtime.ModifierFrameClock;
 import mchorse.bbs_mod.rendering.soft.SoftRange;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
 
 import org.lwjgl.opengl.GL11;
 
@@ -173,7 +173,7 @@ public class StructureGpuBuffer
         /** Of any thread. */
         private void release()
         {
-            MinecraftClient.getInstance().execute(this::close);
+            Minecraft.getInstance().execute(this::close);
         }
     }
 
@@ -184,8 +184,8 @@ public class StructureGpuBuffer
             return null;
         }
 
-        RenderLayer target = BakedStructure.getEntityLayer(false);
-        BufferBuilder builder = Tessellator.getInstance().begin(target.getDrawMode(), target.getVertexFormat());
+        RenderType target = BakedStructure.getEntityLayer(false);
+        BufferBuilder builder = Tesselator.getInstance().begin(target.mode(), target.format());
 
         for (int i = 0; i < baked.layers().size(); i++)
         {
@@ -197,7 +197,7 @@ public class StructureGpuBuffer
             }
         }
 
-        BuiltBuffer built = builder.endNullable();
+        MeshData built = builder.build();
 
         if (built == null)
         {
@@ -220,12 +220,12 @@ public class StructureGpuBuffer
             int lightU = Math.max(bakedLight & 0xFFFF, contextBlock);
             int lightV = skyOccluded ? Math.min(bakedLight >>> 16 & 0xFFFF, contextSky) : contextSky;
 
-            builder.vertex(buf.getFloat(base), buf.getFloat(base + 4), buf.getFloat(base + 8))
-                .color(buf.get(base + 12) & 0xFF, buf.get(base + 13) & 0xFF, buf.get(base + 14) & 0xFF, buf.get(base + 15) & 0xFF)
-                .texture(buf.getFloat(base + 16), buf.getFloat(base + 20))
-                .overlay(spots == null ? OverlayTexture.DEFAULT_UV : spots[i])
-                .light(lightU, lightV)
-                .normal(buf.get(base + 28) / 127F, buf.get(base + 29) / 127F, buf.get(base + 30) / 127F);
+            builder.addVertex(buf.getFloat(base), buf.getFloat(base + 4), buf.getFloat(base + 8))
+                .setColor(buf.get(base + 12) & 0xFF, buf.get(base + 13) & 0xFF, buf.get(base + 14) & 0xFF, buf.get(base + 15) & 0xFF)
+                .setUv(buf.getFloat(base + 16), buf.getFloat(base + 20))
+                .setOverlay(spots == null ? OverlayTexture.NO_OVERLAY : spots[i])
+                .setUv2(lightU, lightV)
+                .setNormal(buf.get(base + 28) / 127F, buf.get(base + 29) / 127F, buf.get(base + 30) / 127F);
         }
     }
 
@@ -281,13 +281,13 @@ public class StructureGpuBuffer
     }
 
     /** Draws the structure as the game draws its blocks. */
-    public boolean draw(BakedStructure baked, MatrixStack stack, int contextLight, Color shade)
+    public boolean draw(BakedStructure baked, PoseStack stack, int contextLight, Color shade)
     {
         return this.draw(baked, stack, contextLight, shade, null);
     }
 
     /** @param holes what is left out of it, or {@code null} */
-    boolean draw(BakedStructure baked, MatrixStack stack, int contextLight, Color shade, Holes holes)
+    boolean draw(BakedStructure baked, PoseStack stack, int contextLight, Color shade, Holes holes)
     {
         Sheet sheet = this.sheetOf(baked, contextLight);
 
@@ -301,15 +301,15 @@ public class StructureGpuBuffer
         /* The buffer keeps the normals of the structure, so the lights go into its space, as the normal matrix does with the normals of the CPU path */
         GpuBufferSlice lights = RenderSystem.getShaderLights();
 
-        if (!FormLighting.get().turned(new Matrix3f(stack.peek().getNormalMatrix()).transpose()))
+        if (!FormLighting.get().turned(new Matrix3f(stack.last().normal()).transpose()))
         {
             return false;
         }
 
         try
         {
-            this.draw(sheet.solid, BakedStructure.getEntityLayer(false), stack.peek(), shade, holes);
-            this.draw(sheet.translucent, BakedStructure.getEntityLayer(true), stack.peek(), shade, holes);
+            this.draw(sheet.solid, BakedStructure.getEntityLayer(false), stack.last(), shade, holes);
+            this.draw(sheet.translucent, BakedStructure.getEntityLayer(true), stack.last(), shade, holes);
 
             return true;
         }
@@ -325,16 +325,16 @@ public class StructureGpuBuffer
         }
     }
 
-    private void draw(ImmediateDraw.Mesh mesh, RenderLayer layer, MatrixStack.Entry entry, Color shade, Holes holes)
+    private void draw(ImmediateDraw.Mesh mesh, RenderType layer, PoseStack.Pose entry, Color shade, Holes holes)
     {
-        RenderPipeline pipeline = layer.getRenderPipeline();
-        ShaderProgram program = BBSRendering.getImmediateProgram(pipeline);
+        RenderPipeline pipeline = layer.pipeline();
+        GlProgram program = BBSRendering.getImmediateProgram(pipeline);
 
         this.draw(mesh, layer, pipeline, program, entry, shade, null, () ->
         {
             if (holes != null)
             {
-                holes.begin(program, OverlayTexture.DEFAULT_UV);
+                holes.begin(program, OverlayTexture.NO_OVERLAY);
             }
 
             GlStateManager._depthMask(pipeline.isWriteDepth());
@@ -357,20 +357,20 @@ public class StructureGpuBuffer
      * @param range   what is drawn of it, when it is not its depth
      * @param prepare sets the state of the draw, for the program it is made with
      */
-    void drawSoft(Sheet sheet, MatrixStack.Entry entry, Color shade, boolean stamp, SoftRange range, Consumer<ShaderProgram> prepare)
+    void drawSoft(Sheet sheet, PoseStack.Pose entry, Color shade, boolean stamp, SoftRange range, Consumer<GlProgram> prepare)
     {
-        ShaderProgram model = BBSShaders.getModel();
+        GlProgram model = BBSShaders.getModel();
 
         SodiumSpriteHook.markActive(this.baked.sprites());
 
         this.draw(
             stamp ? sheet.solid : sheet.whole(this.baked, this.holed), BakedStructure.getEntityLayer(false), BBSShaders.modelPipeline, model, entry, shade,
-            stamp ? null : this.baked.backToFront(new Matrix4f(BBSRendering.getModelViewMatrix()).mul(entry.getPositionMatrix()), range),
+            stamp ? null : this.baked.backToFront(new Matrix4f(BBSRendering.getModelViewMatrix()).mul(entry.pose()), range),
             () ->
             {
                 prepare.accept(model);
                 /* The program of the mod turns the normals by itself */
-                BBSShaders.uniformMatrix3(model, "NormalMat", new Matrix3f(entry.getNormalMatrix()));
+                BBSShaders.uniformMatrix3(model, "NormalMat", new Matrix3f(entry.normal()));
             }
         );
 
@@ -378,9 +378,9 @@ public class StructureGpuBuffer
     }
 
     /** @param runs the order of the faces, or {@code null} to leave them in the one they have */
-    private void draw(ImmediateDraw.Mesh mesh, RenderLayer layer, RenderPipeline pipeline, ShaderProgram program, MatrixStack.Entry entry, Color shade, int[] runs, Runnable prepare)
+    private void draw(ImmediateDraw.Mesh mesh, RenderType layer, RenderPipeline pipeline, GlProgram program, PoseStack.Pose entry, Color shade, int[] runs, Runnable prepare)
     {
-        if (mesh == null || (runs != null && runs.length == 0) || program == null || program == ShaderProgram.INVALID)
+        if (mesh == null || (runs != null && runs.length == 0) || program == null || program == GlProgram.INVALID_PROGRAM)
         {
             return;
         }
@@ -390,7 +390,7 @@ public class StructureGpuBuffer
             GlStateManager._enableDepthTest();
             GlStateManager._depthFunc(GL11.GL_LEQUAL);
 
-            if (layer.getRenderPipeline().isCull())
+            if (layer.pipeline().isCull())
             {
                 GlStateManager._enableCull();
             }
@@ -401,7 +401,7 @@ public class StructureGpuBuffer
 
             prepare.run();
             ShaderDrawScope.setColor(shade.r, shade.g, shade.b, shade.a);
-            ImmediateDraw.draw(mesh, pipeline, program, new Matrix4f(BBSRendering.getModelViewMatrix()).mul(entry.getPositionMatrix()), layer, runs);
+            ImmediateDraw.draw(mesh, pipeline, program, new Matrix4f(BBSRendering.getModelViewMatrix()).mul(entry.pose()), layer, runs);
         }
         finally
         {

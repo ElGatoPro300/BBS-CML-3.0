@@ -11,9 +11,10 @@ import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.pose.Pose;
 
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.List;
 
@@ -84,7 +85,7 @@ public final class MobMeasurer
     /** At the moment the entity and the form are at now, with nothing of a draw. */
     public MobMeasure measure(IEntity target, float transition)
     {
-        return this.measure(target, OverlayTexture.DEFAULT_UV, false, null, transition, null);
+        return this.measure(target, OverlayTexture.NO_OVERLAY, false, null, transition, null);
     }
 
     private MobMeasure measure(IEntity target, int overlay, boolean ui, MobAnimationState baked, float delta, MobMotion motion)
@@ -92,7 +93,7 @@ public final class MobMeasurer
         Link texture = this.form.texture.get();
 
         return this.draw.measure(new MobDrawSpec(
-            new MatrixStack(), LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay, target, null, baked, delta, null, false, ui,
+            new PoseStack(), LightTexture.FULL_BRIGHT, overlay, target, null, baked, delta, null, false, ui,
             MobAnimationValues.of(this.form), this.host.pose(), this.form.poseOverlay.get(), texture, this.host.laidOver(texture), isDragon(this.form),
             null, ColorPassPlan.EMPTY, this.host.bounds(), null, -1, null, motion, null, null
         ));

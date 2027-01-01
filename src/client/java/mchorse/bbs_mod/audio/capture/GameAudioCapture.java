@@ -5,7 +5,7 @@ import mchorse.bbs_mod.audio.AudioSampleClock;
 import mchorse.bbs_mod.audio.wav.StreamingWaveWriter;
 import mchorse.bbs_mod.mixin.client.SoundManagerAccessor;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import org.lwjgl.system.MemoryUtil;
 
@@ -27,7 +27,7 @@ public final class GameAudioCapture implements AutoCloseable
     public GameAudioCapture(File file, double frameRate) throws IOException
     {
         this.clock = new AudioSampleClock(SAMPLE_RATE, frameRate);
-        this.system = (GameAudioSystem) ((SoundManagerAccessor) MinecraftClient.getInstance().getSoundManager()).bbs$getSoundSystem();
+        this.system = (GameAudioSystem) ((SoundManagerAccessor) Minecraft.getInstance().getSoundManager()).bbs$getSoundSystem();
 
         if (this.system.bbs$isCapturing())
         {

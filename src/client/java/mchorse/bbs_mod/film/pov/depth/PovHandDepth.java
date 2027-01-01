@@ -4,7 +4,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.graphics.RenderPassState;
 
-import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.renderer.GameRenderer;
 
 /** Per-view captures; a complete hand pass owns its preparation and guaranteed restoration. */
 public final class PovHandDepth implements AutoCloseable

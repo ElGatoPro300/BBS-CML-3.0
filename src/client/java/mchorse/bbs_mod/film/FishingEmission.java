@@ -9,17 +9,17 @@ import mchorse.bbs_mod.modifiers.rope.FishingMotion;
 import mchorse.bbs_mod.modifiers.rope.FishingParticles;
 import mchorse.bbs_mod.utils.MathUtils;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.fluid.FlowableFluid;
-import net.minecraft.fluid.Fluid;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.tag.FluidTags;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.random.Random;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FlowingFluid;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidState;
 
 import org.joml.Vector3d;
 
@@ -36,7 +36,7 @@ final class FishingEmission
     interface Spawner
     {
         /** @param bubble whether it only lives where the line lets its bubbles */
-        void spawn(boolean bubble, ParticleEffect effect, double x, double y, double z, double vx, double vy, double vz);
+        void spawn(boolean bubble, ParticleOptions effect, double x, double y, double z, double vx, double vy, double vz);
     }
 
     /** The splashes of the game while it waits. */
@@ -63,7 +63,7 @@ final class FishingEmission
      * @param bobber where the bobber is at that tick
      * @param way    the seed of the way the fish of this approach comes, the same all along it
      */
-    static void emit(Spawner out, ClientWorld world, Vector3d bobber, FishingParticles particles, int way, Random random)
+    static void emit(Spawner out, ClientLevel world, Vector3d bobber, FishingParticles particles, int way, RandomSource random)
     {
         FishState state = particles.phase().state();
 
@@ -84,12 +84,12 @@ final class FishingEmission
     }
 
     /** Whether a bobber at the place is in the water, as the game tells it: its bottom under the surface. */
-    static boolean wet(ClientWorld world, Vector3d place)
+    static boolean wet(ClientLevel world, Vector3d place)
     {
-        BlockPos pos = BlockPos.ofFloored(place.x, place.y, place.z);
+        BlockPos pos = BlockPos.containing(place.x, place.y, place.z);
         FluidState fluid = world.getFluidState(pos);
 
-        return fluid.isIn(FluidTags.WATER) && place.y + 0.001D < pos.getY() + fluid.getHeight(world, pos);
+        return fluid.is(FluidTags.WATER) && place.y + 0.001D < pos.getY() + fluid.getHeight(world, pos);
     }
 
     /**
@@ -97,19 +97,19 @@ final class FishingEmission
      *
      * @param before the place of the tick before, {@code null} when the line was not there
      */
-    static boolean entered(ClientWorld world, Vector3d before, Vector3d now)
+    static boolean entered(ClientLevel world, Vector3d before, Vector3d now)
     {
         return before != null && before.distanceSquared(now) > ENTRY_SPEED * ENTRY_SPEED && !wet(world, before) && wet(world, now);
     }
 
     /** @param velocity how far the bobber went in the tick that took it into the water */
-    static void enter(Spawner out, Vector3d bobber, Vector3d velocity, FishingParticles particles, Random random)
+    static void enter(Spawner out, Vector3d bobber, Vector3d velocity, FishingParticles particles, RandomSource random)
     {
         splashIn(out, bobber, velocity, resolve(particles.entry().secondary()), true, ENTRY_DRIFT, random);
         splashIn(out, bobber, velocity, resolve(particles.entry().main()), false, 0D, random);
     }
 
-    private static void splashIn(Spawner out, Vector3d bobber, Vector3d velocity, ParticleEffect effect, boolean bubble, double drift, Random random)
+    private static void splashIn(Spawner out, Vector3d bobber, Vector3d velocity, ParticleOptions effect, boolean bubble, double drift, RandomSource random)
     {
         if (effect == null)
         {
@@ -128,22 +128,22 @@ final class FishingEmission
     }
 
     /** Whether the line lets its bubbles live at a place of the world. */
-    static boolean lets(ClientWorld world, FishingHabitat habitat, double x, double y, double z)
+    static boolean lets(ClientLevel world, FishingHabitat habitat, double x, double y, double z)
     {
-        BlockState state = world.getBlockState(BlockPos.ofFloored(x, y, z));
-        Fluid fluid = state.getFluidState().getFluid();
-        String block = state.isAir() ? "minecraft:air" : Registries.BLOCK.getId(state.getBlock()).toString();
+        BlockState state = world.getBlockState(BlockPos.containing(x, y, z));
+        Fluid fluid = state.getFluidState().getType();
+        String block = state.isAir() ? "minecraft:air" : BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
 
-        if (fluid instanceof FlowableFluid flowing)
+        if (fluid instanceof FlowingFluid flowing)
         {
-            fluid = flowing.getStill();
+            fluid = flowing.getSource();
         }
 
-        return habitat.lets(block, state.getFluidState().isEmpty() ? "" : Registries.FLUID.getId(fluid).toString());
+        return habitat.lets(block, state.getFluidState().isEmpty() ? "" : BuiltInRegistries.FLUID.getKey(fluid).toString());
     }
 
     /** The particle of the game for the stored one, {@code null} when it does not name one. */
-    static ParticleEffect resolve(FishingParticles.Particle particle)
+    static ParticleOptions resolve(FishingParticles.Particle particle)
     {
         ParticleSettings settings = new ParticleSettings();
 
@@ -154,16 +154,16 @@ final class FishingEmission
     }
 
     /** Where the particles of the game show: over the water the bobber is in, else just over the bobber. */
-    private static double surface(ClientWorld world, Vector3d bobber)
+    private static double surface(ClientLevel world, Vector3d bobber)
     {
-        BlockPos.Mutable pos = BlockPos.ofFloored(bobber.x, bobber.y, bobber.z).mutableCopy();
+        BlockPos.MutableBlockPos pos = BlockPos.containing(bobber.x, bobber.y, bobber.z).mutable();
 
         if (world.getFluidState(pos).isEmpty())
         {
             return bobber.y + 0.1D;
         }
 
-        for (int i = 0; i < SURFACE_SEARCH && !world.getFluidState(pos.up()).isEmpty(); i++)
+        for (int i = 0; i < SURFACE_SEARCH && !world.getFluidState(pos.above()).isEmpty(); i++)
         {
             pos.move(0, 1, 0);
         }
@@ -172,7 +172,7 @@ final class FishingEmission
     }
 
     /** A particle that is not pushed, when there is one. */
-    private static void still(Spawner out, boolean bubble, ParticleEffect effect, double x, double y, double z)
+    private static void still(Spawner out, boolean bubble, ParticleOptions effect, double x, double y, double z)
     {
         if (effect != null)
         {
@@ -181,7 +181,7 @@ final class FishingEmission
     }
 
     /** Now and then a splash somewhere around, more often as the fish is about to come. */
-    private static void splash(Spawner out, ClientWorld world, Vector3d bobber, FishingParticles particles, Random random)
+    private static void splash(Spawner out, ClientLevel world, Vector3d bobber, FishingParticles particles, RandomSource random)
     {
         FishingParticles.Splashes splashes = particles.splashes();
 
@@ -190,8 +190,8 @@ final class FishingEmission
             return;
         }
 
-        ParticleEffect main = resolve(particles.waiting().main());
-        ParticleEffect secondary = resolve(particles.waiting().secondary());
+        ParticleOptions main = resolve(particles.waiting().main());
+        ParticleOptions secondary = resolve(particles.waiting().secondary());
         float angle = random.nextFloat() * MathUtils.PI * 2F;
         float away = splashes.near() + random.nextFloat() * Math.max(0F, splashes.far() - splashes.near());
         double x = bobber.x + Math.sin(angle) * away;
@@ -215,10 +215,10 @@ final class FishingEmission
         }
     }
 
-    private static void approach(Spawner out, ClientWorld world, Vector3d bobber, FishingParticles particles, int way, Random random)
+    private static void approach(Spawner out, ClientLevel world, Vector3d bobber, FishingParticles particles, int way, RandomSource random)
     {
-        ParticleEffect main = resolve(particles.approaching().main());
-        ParticleEffect secondary = resolve(particles.approaching().secondary());
+        ParticleOptions main = resolve(particles.approaching().main());
+        ParticleOptions secondary = resolve(particles.approaching().secondary());
         FishingParticles.Wake wake = particles.wake();
         FishPhase phase = particles.phase();
         float angle = MathUtils.toRad(FishingMotion.angle(way, wake.randomDirection(), wake.direction(), wake.wiggle(), phase.elapsed()));
@@ -249,7 +249,7 @@ final class FishingEmission
         }
     }
 
-    private static void burst(Spawner out, Vector3d bobber, ParticleEffect effect, boolean bubble, Random random)
+    private static void burst(Spawner out, Vector3d bobber, ParticleOptions effect, boolean bubble, RandomSource random)
     {
         if (effect == null)
         {

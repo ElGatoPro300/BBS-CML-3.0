@@ -16,8 +16,8 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.StringNbtReader;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.TagParser;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -85,7 +85,7 @@ public final class MobNbtConversion
 
         for (float tick : ticks)
         {
-            NbtCompound compound = MobNbtSnapshot.of(replay, tick, (id) -> !id.equals(SINGLE) && !(NbtTrackId.isTrack(id) && !NbtKeyRules.isExcluded(NbtTrackId.flatKey(id), excluded)));
+            CompoundTag compound = MobNbtSnapshot.of(replay, tick, (id) -> !id.equals(SINGLE) && !(NbtTrackId.isTrack(id) && !NbtKeyRules.isExcluded(NbtTrackId.flatKey(id), excluded)));
             String listing = compound.toString();
 
             if (!listing.equals(previous))
@@ -201,7 +201,7 @@ public final class MobNbtConversion
     {
         try
         {
-            NbtCompound compound = StringNbtReader.readCompound(nbt.isEmpty() ? "{}" : nbt);
+            CompoundTag compound = TagParser.parseCompoundFully(nbt.isEmpty() ? "{}" : nbt);
 
             return DataStorageUtils.fromNbt(compound) instanceof MapType map ? FlatNbt.flatten(map) : null;
         }

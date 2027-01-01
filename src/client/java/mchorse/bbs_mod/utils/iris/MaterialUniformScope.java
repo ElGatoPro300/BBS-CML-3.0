@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.utils.iris;
 
-import net.minecraft.client.gl.ShaderProgram;
+import com.mojang.blaze3d.opengl.GlProgram;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
@@ -14,9 +14,9 @@ public final class MaterialUniformScope implements AutoCloseable
     private final int previousActive;
     private final float[] previousIntensity = new float[2];
 
-    public MaterialUniformScope(ShaderProgram shader, float normal, float specular)
+    public MaterialUniformScope(GlProgram shader, float normal, float specular)
     {
-        this(shader.getGlRef(), normal, specular);
+        this(shader.getProgramId(), normal, specular);
     }
 
     public MaterialUniformScope(int program, float normal, float specular)

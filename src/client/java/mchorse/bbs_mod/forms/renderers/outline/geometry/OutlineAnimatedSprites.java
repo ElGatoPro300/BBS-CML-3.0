@@ -4,13 +4,14 @@ import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.mixin.client.SpriteAtlasTextureAccessor;
 import mchorse.bbs_mod.mixin.client.SpriteContentsAccessor;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.texture.AbstractTexture;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.Sprite;
-import net.minecraft.client.texture.SpriteAtlasTexture;
-import net.minecraft.client.texture.SpriteContents;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.SpriteContents;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.resources.Identifier;
+
+import com.mojang.blaze3d.platform.NativeImage;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.system.MemoryUtil;
@@ -57,28 +58,28 @@ final class OutlineAnimatedSprites
 
     private static Union of(float[] uvXY, boolean any)
     {
-        Sprite sprite = spriteAt(uvXY);
+        TextureAtlasSprite sprite = spriteAt(uvXY);
 
         if (sprite == null)
         {
             return null;
         }
 
-        SpriteContents contents = sprite.getContents();
-        int[] frames = contents.getDistinctFrameCount().toArray();
+        SpriteContents contents = sprite.contents();
+        int[] frames = contents.getUniqueFrames().toArray();
 
         if (frames.length < (any ? 1 : 2))
         {
             return null;
         }
 
-        Integer id = CACHE.get(contents.getId());
+        Integer id = CACHE.get(contents.name());
 
         if (id == null)
         {
             /* A sprite that is not animated is cut out of the texture of the atlas on the GPU: the image of its contents is not kept once it is uploaded */
             id = frames.length < 2 ? makeFromAtlas(sprite, contents) : make(contents, frames);
-            CACHE.put(contents.getId(), id);
+            CACHE.put(contents.name(), id);
         }
 
         if (id == 0)
@@ -86,25 +87,25 @@ final class OutlineAnimatedSprites
             return null;
         }
 
-        float du = sprite.getMaxU() - sprite.getMinU();
-        float dv = sprite.getMaxV() - sprite.getMinV();
+        float du = sprite.getU1() - sprite.getU0();
+        float dv = sprite.getV1() - sprite.getV0();
         float[] local = new float[8];
 
         for (int i = 0; i < 4; i++)
         {
-            local[i * 2] = (uvXY[i * 2] - sprite.getMinU()) / du;
-            local[i * 2 + 1] = (uvXY[i * 2 + 1] - sprite.getMinV()) / dv;
+            local[i * 2] = (uvXY[i * 2] - sprite.getU0()) / du;
+            local[i * 2 + 1] = (uvXY[i * 2 + 1] - sprite.getV0()) / dv;
         }
 
-        return new Union(new OutlineFlatImage(id, contents.getWidth(), contents.getHeight()), local);
+        return new Union(new OutlineFlatImage(id, contents.width(), contents.height()), local);
     }
 
     /** @return the sprite of the atlas of the blocks that holds the middle of the rectangle, or {@code null} */
-    private static Sprite spriteAt(float[] uvXY)
+    private static TextureAtlasSprite spriteAt(float[] uvXY)
     {
-        AbstractTexture texture = MinecraftClient.getInstance().getTextureManager().getTexture(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE);
+        AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS);
 
-        if (!(texture instanceof SpriteAtlasTexture))
+        if (!(texture instanceof TextureAtlas))
         {
             return null;
         }
@@ -112,9 +113,9 @@ final class OutlineAnimatedSprites
         float u = (uvXY[0] + uvXY[2] + uvXY[4] + uvXY[6]) / 4F;
         float v = (uvXY[1] + uvXY[3] + uvXY[5] + uvXY[7]) / 4F;
 
-        for (Sprite sprite : ((SpriteAtlasTextureAccessor) (Object) texture).bbs$sprites().values())
+        for (TextureAtlasSprite sprite : ((SpriteAtlasTextureAccessor) (Object) texture).bbs$sprites().values())
         {
-            if (u >= sprite.getMinU() && u <= sprite.getMaxU() && v >= sprite.getMinV() && v <= sprite.getMaxV())
+            if (u >= sprite.getU0() && u <= sprite.getU1() && v >= sprite.getV0() && v <= sprite.getV1())
             {
                 return sprite;
             }
@@ -127,8 +128,8 @@ final class OutlineAnimatedSprites
     private static int make(SpriteContents contents, int[] frames)
     {
         NativeImage image = ((SpriteContentsAccessor) (Object) contents).bbs$image();
-        int width = contents.getWidth();
-        int height = contents.getHeight();
+        int width = contents.width();
+        int height = contents.height();
 
         if (image == null || width <= 0 || height <= 0)
         {
@@ -158,7 +159,7 @@ final class OutlineAnimatedSprites
                             continue;
                         }
 
-                        int color = image.getColorArgb(px, py);
+                        int color = image.getPixel(px, py);
 
                         if ((color >>> 24) > alpha)
                         {
@@ -187,11 +188,11 @@ final class OutlineAnimatedSprites
     }
 
     /** @return the texture of a sprite of its own, cut out of the atlas of the blocks, or 0 when it cannot be made */
-    private static int makeFromAtlas(Sprite sprite, SpriteContents contents)
+    private static int makeFromAtlas(TextureAtlasSprite sprite, SpriteContents contents)
     {
-        int width = contents.getWidth();
-        int height = contents.getHeight();
-        int atlas = ShaderDrawScope.getTextureGlId(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE);
+        int width = contents.width();
+        int height = contents.height();
+        int atlas = ShaderDrawScope.getTextureGlId(TextureAtlas.LOCATION_BLOCKS);
 
         if (atlas <= 0 || width <= 0 || height <= 0)
         {
@@ -219,8 +220,8 @@ final class OutlineAnimatedSprites
 
             GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, whole);
 
-            int x0 = Math.round(sprite.getMinU() * atlasWidth);
-            int y0 = Math.round(sprite.getMinV() * atlasHeight);
+            int x0 = Math.round(sprite.getU0() * atlasWidth);
+            int y0 = Math.round(sprite.getV0() * atlasHeight);
 
             for (int y = 0; y < height; y++)
             {

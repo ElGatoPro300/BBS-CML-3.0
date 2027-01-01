@@ -5,9 +5,9 @@ import mchorse.bbs_mod.utils.skin.MojangApiClient;
 import mchorse.bbs_mod.utils.skin.SkinDownloader;
 import mchorse.bbs_mod.utils.skin.SkinManager;
 
-import net.minecraft.server.command.CommandManager;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.text.Text;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -37,23 +37,23 @@ public final class SkinCommands
     private SkinCommands()
     {}
 
-    public static LiteralArgumentBuilder<ServerCommandSource> buildNode(Predicate<ServerCommandSource> hasPermissions)
+    public static LiteralArgumentBuilder<CommandSourceStack> buildNode(Predicate<CommandSourceStack> hasPermissions)
     {
-        LiteralArgumentBuilder<ServerCommandSource> getSkin = CommandManager.literal("getskin").requires(hasPermissions);
-        RequiredArgumentBuilder<ServerCommandSource, String> player = CommandManager.argument("player", StringArgumentType.word());
-        RequiredArgumentBuilder<ServerCommandSource, String> link = CommandManager.argument("link", StringArgumentType.string());
-        RequiredArgumentBuilder<ServerCommandSource, String> saveName = CommandManager.argument("name", StringArgumentType.word());
+        LiteralArgumentBuilder<CommandSourceStack> getSkin = Commands.literal("getskin").requires(hasPermissions);
+        RequiredArgumentBuilder<CommandSourceStack, String> player = Commands.argument("player", StringArgumentType.word());
+        RequiredArgumentBuilder<CommandSourceStack, String> link = Commands.argument("link", StringArgumentType.string());
+        RequiredArgumentBuilder<CommandSourceStack, String> saveName = Commands.argument("name", StringArgumentType.word());
 
         player.executes(SkinCommands::executeByName);
         saveName.executes(SkinCommands::executeByUrl);
 
-        getSkin.then(CommandManager.literal("name").then(player));
-        getSkin.then(CommandManager.literal("url").then(link.then(saveName)));
+        getSkin.then(Commands.literal("name").then(player));
+        getSkin.then(Commands.literal("url").then(link.then(saveName)));
 
         return getSkin;
     }
 
-    private static int executeByName(CommandContext<ServerCommandSource> context)
+    private static int executeByName(CommandContext<CommandSourceStack> context)
     {
         String playerName = StringArgumentType.getString(context, "player");
 
@@ -62,7 +62,7 @@ public final class SkinCommands
         return 1;
     }
 
-    private static int executeByUrl(CommandContext<ServerCommandSource> context)
+    private static int executeByUrl(CommandContext<CommandSourceStack> context)
     {
         String link = StringArgumentType.getString(context, "link");
 
@@ -71,9 +71,9 @@ public final class SkinCommands
         return 1;
     }
 
-    private static void run(ServerCommandSource source, UrlSupplier urlSupplier, String saveName)
+    private static void run(CommandSourceStack source, UrlSupplier urlSupplier, String saveName)
     {
-        source.sendFeedback(() -> Text.translatable("bbs.command.getskin.downloading"), false);
+        source.sendSuccess(() -> Component.translatable("bbs.command.getskin.downloading"), false);
 
         CompletableFuture
             .supplyAsync(() -> download(urlSupplier), EXECUTOR)
@@ -93,25 +93,25 @@ public final class SkinCommands
         }
     }
 
-    private static void save(ServerCommandSource source, byte[] bytes, String saveName)
+    private static void save(CommandSourceStack source, byte[] bytes, String saveName)
     {
         try
         {
             SkinManager.saveSkin(saveName, bytes);
             ServerNetwork.sendSkinToAll(source.getServer(), bytes, saveName);
-            source.sendFeedback(() -> Text.translatable("bbs.command.getskin.success"), true);
+            source.sendSuccess(() -> Component.translatable("bbs.command.getskin.success"), true);
         }
         catch (Exception e)
         {
-            source.sendError(Text.translatable("bbs.command.getskin.error", e.getMessage()));
+            source.sendFailure(Component.translatable("bbs.command.getskin.error", e.getMessage()));
         }
     }
 
-    private static Void fail(ServerCommandSource source, Throwable throwable)
+    private static Void fail(CommandSourceStack source, Throwable throwable)
     {
         Throwable cause = throwable.getCause() == null ? throwable : throwable.getCause();
 
-        source.sendError(Text.translatable("bbs.command.getskin.error", cause.getMessage()));
+        source.sendFailure(Component.translatable("bbs.command.getskin.error", cause.getMessage()));
 
         return null;
     }

@@ -24,13 +24,13 @@ import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.NaturalOrderComparator;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.attribute.EnvironmentAttributes;
-import net.minecraft.world.biome.Biome;
+import net.minecraft.world.level.biome.Biome;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -82,14 +82,14 @@ public final class UIBiomePickerOverlay extends UIOverlayPanel
 
     public static void open(UIContext context, String currentBiome, Consumer<String> callback)
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
-        if (mc.world == null || context == null)
+        if (mc.level == null || context == null)
         {
             return;
         }
 
-        Registry<Biome> registry = mc.world.getRegistryManager().getOrThrow(RegistryKeys.BIOME);
+        Registry<Biome> registry = mc.level.registryAccess().lookupOrThrow(Registries.BIOME);
         List<BiomeEntry> entries = collectBiomes(registry);
         UIBiomePickerOverlay overlay = new UIBiomePickerOverlay(entries, callback);
 
@@ -101,9 +101,9 @@ public final class UIBiomePickerOverlay extends UIOverlayPanel
     {
         List<BiomeEntry> entries = new ArrayList<>();
 
-        for (Identifier id : registry.getIds())
+        for (Identifier id : registry.keySet())
         {
-            Biome biome = registry.get(id);
+            Biome biome = registry.getValue(id);
 
             if (biome == null)
             {
@@ -111,12 +111,12 @@ public final class UIBiomePickerOverlay extends UIOverlayPanel
             }
 
             String translationKey = "biome." + id.getNamespace() + "." + id.getPath().replace('/', '.');
-            String translated = Text.translatable(translationKey).getString();
+            String translated = Component.translatable(translationKey).getString();
             String display = translationKey.equals(translated) ? id.toString() : translated;
-            int grass = Colors.A100 | (biome.getGrassColorAt(0D, 0D) & 0xFFFFFF);
+            int grass = Colors.A100 | (biome.getGrassColor(0D, 0D) & 0xFFFFFF);
             int foliage = Colors.A100 | (biome.getFoliageColor() & 0xFFFFFF);
             int water = Colors.A100 | (biome.getWaterColor() & 0xFFFFFF);
-            int sky = Colors.A100 | (biome.getEnvironmentAttributes().apply(EnvironmentAttributes.SKY_COLOR_VISUAL, 0x78A7FF) & 0xFFFFFF);
+            int sky = Colors.A100 | (biome.getAttributes().applyModifier(EnvironmentAttributes.SKY_COLOR, 0x78A7FF) & 0xFFFFFF);
 
             entries.add(new BiomeEntry(id.toString(), id.getNamespace(), display, grass, foliage, water, sky));
         }

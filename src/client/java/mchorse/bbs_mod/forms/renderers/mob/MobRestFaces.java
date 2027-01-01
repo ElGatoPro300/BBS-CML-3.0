@@ -7,16 +7,16 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.pose.Pose;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.entity.LivingEntityRenderer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.HashMap;
@@ -51,7 +51,7 @@ public final class MobRestFaces
         MobFaceRecorder recorder = new MobFaceRecorder();
         Map<String, Matrix4f> frames = new HashMap<>();
 
-        if (MinecraftClient.getInstance().world == null)
+        if (Minecraft.getInstance().level == null)
         {
             return new Rest(recorder.quads(), recorder.bones(), frames);
         }
@@ -71,7 +71,7 @@ public final class MobRestFaces
             Link[] main = {MobDefaultTextureResolver.primary(entity)};
 
             /* The bones are told where each part stands, and each quad the part it belongs to: an empty pose leaves the mob as it is */
-            if (MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(entity) instanceof LivingEntityRenderer<?, ?, ?> living)
+            if (Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity) instanceof LivingEntityRenderer<?, ?, ?> living)
             {
                 MobPoseRenderContext.enter(new MobSkeleton(living.getModel()), new Pose(), new Pose(), matrices, "");
                 posed = true;
@@ -79,11 +79,11 @@ public final class MobRestFaces
 
             MobFaceRecorder.tagging(true);
 
-            EntityPreviewRenderHelper.renderEntityTo(entity, new MatrixStack(), 0F, LightmapTextureManager.MAX_LIGHT_COORDINATE, (RenderLayer layer) ->
+            EntityPreviewRenderHelper.renderEntityTo(entity, new PoseStack(), 0F, LightTexture.FULL_BRIGHT, (RenderType layer) ->
             {
                 Identifier texture = MobDefaultTextureResolver.entitySkinTexture(layer);
 
-                if (texture == null || layer.getDrawMode() != VertexFormat.DrawMode.QUADS || !MobDefaultTextureResolver.isEntitySkinLayer(layer))
+                if (texture == null || layer.mode() != VertexFormat.Mode.QUADS || !MobDefaultTextureResolver.isEntitySkinLayer(layer))
                 {
                     return DiscardingVertexConsumer.create();
                 }

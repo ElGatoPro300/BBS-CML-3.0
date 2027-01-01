@@ -18,7 +18,7 @@ import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.panorama.PanoramaLayout;
 import mchorse.bbs_mod.utils.panorama.PanoramaTag;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
 
@@ -475,7 +475,7 @@ public class VideoRecorder implements AutoCloseable
         boolean complete = captured;
 
         this.finalization = CompletableFuture.runAsync(() -> this.finalizeVideo(encoder, export, audio, panoramaFile, complete, empty));
-        this.finalization.whenComplete((result, error) -> MinecraftClient.getInstance().execute(() ->
+        this.finalization.whenComplete((result, error) -> Minecraft.getInstance().execute(() ->
         {
             if (error != null)
             {
@@ -537,7 +537,7 @@ public class VideoRecorder implements AutoCloseable
     /** Runs the given code on the client thread once the last video is written, or right away if there is none pending. */
     public void whenFinalized(Runnable runnable)
     {
-        this.finalization.whenComplete((result, error) -> MinecraftClient.getInstance().execute(runnable));
+        this.finalization.whenComplete((result, error) -> Minecraft.getInstance().execute(runnable));
     }
 
     private void releaseResources()
@@ -613,7 +613,7 @@ public class VideoRecorder implements AutoCloseable
         if (BBSSettings.videoSettings.openFolderAfterExport.get())
         {
             File folder = BBSRendering.getVideoFolder();
-            MinecraftClient.getInstance().execute(() -> UIUtils.openFolder(folder));
+            Minecraft.getInstance().execute(() -> UIUtils.openFolder(folder));
         }
     }
 

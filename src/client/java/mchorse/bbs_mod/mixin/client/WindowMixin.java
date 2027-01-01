@@ -7,8 +7,7 @@ import mchorse.bbs_mod.ui.framework.UIScreenScale;
 import mchorse.bbs_mod.ui.framework.WindowCloseGuard;
 import mchorse.bbs_mod.ui.windows.DetachedWindow;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.Window;
+import net.minecraft.client.Minecraft;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -17,6 +16,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import com.mojang.blaze3d.platform.Window;
 
 @Mixin(Window.class)
 public class WindowMixin
@@ -34,15 +35,15 @@ public class WindowMixin
     private int framebufferHeight;
 
     @Shadow
-    private int scaledWidth;
+    private int guiScaledWidth;
 
     @Shadow
-    private int scaledHeight;
+    private int guiScaledHeight;
 
     @Shadow
-    private int scaleFactor;
+    private int guiScale;
 
-    @Inject(method = "getWidth", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "getScreenWidth", at = @At("HEAD"), cancellable = true)
     public void onGetWidth(CallbackInfoReturnable<Integer> info)
     {
         DetachedWindow window = BBSModClient.getWindows().getActive();
@@ -60,7 +61,7 @@ public class WindowMixin
         }
     }
 
-    @Inject(method = "getHeight", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "getScreenHeight", at = @At("HEAD"), cancellable = true)
     public void onGetHeight(CallbackInfoReturnable<Integer> info)
     {
         DetachedWindow window = BBSModClient.getWindows().getActive();
@@ -78,7 +79,7 @@ public class WindowMixin
         }
     }
 
-    @Inject(method = "getFramebufferWidth", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "getWidth", at = @At("HEAD"), cancellable = true)
     public void onGetFramebufferWidth(CallbackInfoReturnable<Integer> info)
     {
         DetachedWindow window = BBSModClient.getWindows().getActive();
@@ -96,7 +97,7 @@ public class WindowMixin
         }
     }
 
-    @Inject(method = "getFramebufferHeight", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "getHeight", at = @At("HEAD"), cancellable = true)
     public void onGetFramebufferHeight(CallbackInfoReturnable<Integer> info)
     {
         DetachedWindow window = BBSModClient.getWindows().getActive();
@@ -114,7 +115,7 @@ public class WindowMixin
         }
     }
 
-    @Inject(method = "getScaledWidth", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "getGuiScaledWidth", at = @At("HEAD"), cancellable = true)
     public void onGetScaledWidth(CallbackInfoReturnable<Integer> info)
     {
         DetachedWindow window = BBSModClient.getWindows().getActive();
@@ -128,11 +129,11 @@ public class WindowMixin
 
         if (BBSRendering.canReplaceFramebuffer())
         {
-            info.setReturnValue((int) (BBSRendering.getVideoWidth() / this.scaleFactor * BBSModClient.getOriginalFramebufferScale()));
+            info.setReturnValue((int) (BBSRendering.getVideoWidth() / this.guiScale * BBSModClient.getOriginalFramebufferScale()));
         }
     }
 
-    @Inject(method = "getScaledHeight", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "getGuiScaledHeight", at = @At("HEAD"), cancellable = true)
     public void onGetScaledHeight(CallbackInfoReturnable<Integer> info)
     {
         DetachedWindow window = BBSModClient.getWindows().getActive();
@@ -146,16 +147,16 @@ public class WindowMixin
 
         if (BBSRendering.canReplaceFramebuffer())
         {
-            info.setReturnValue((int) (BBSRendering.getVideoHeight() / this.scaleFactor * BBSModClient.getOriginalFramebufferScale()));
+            info.setReturnValue((int) (BBSRendering.getVideoHeight() / this.guiScale * BBSModClient.getOriginalFramebufferScale()));
         }
     }
 
-    @ModifyVariable(method = "setScaleFactor", at = @At("HEAD"), argsOnly = true)
+    @ModifyVariable(method = "setGuiScale", at = @At("HEAD"), argsOnly = true)
     private int bbs$applyUIScreenScale(int scaleFactor)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        if (client != null && client.getWindow() == (Object) this && client.currentScreen instanceof UIScreen uiScreen)
+        if (client != null && client.getWindow() == (Object) this && client.screen instanceof UIScreen uiScreen)
         {
             double override = uiScreen.getScaleOverride();
 
@@ -168,24 +169,24 @@ public class WindowMixin
         return scaleFactor;
     }
 
-    @Inject(method = "setScaleFactor", at = @At("TAIL"))
+    @Inject(method = "setGuiScale", at = @At("TAIL"))
     private void bbs$applyFractionalScaledDimensions(int scaleFactor, CallbackInfo ci)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        if (client != null && client.getWindow() == (Object) this && client.currentScreen instanceof UIScreen uiScreen)
+        if (client != null && client.getWindow() == (Object) this && client.screen instanceof UIScreen uiScreen)
         {
             double override = uiScreen.getScaleOverride();
 
             if (override > 0D)
             {
-                this.scaledWidth = UIScreenScale.scaledDimension(this.framebufferWidth, override);
-                this.scaledHeight = UIScreenScale.scaledDimension(this.framebufferHeight, override);
+                this.guiScaledWidth = UIScreenScale.scaledDimension(this.framebufferWidth, override);
+                this.guiScaledHeight = UIScreenScale.scaledDimension(this.framebufferHeight, override);
             }
         }
     }
 
-    @Inject(method = "getScaleFactor", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "getGuiScale", at = @At("HEAD"), cancellable = true)
     public void onGetScaleFactor(CallbackInfoReturnable<Integer> info)
     {
         DetachedWindow window = BBSModClient.getWindows().getActive();
@@ -200,9 +201,9 @@ public class WindowMixin
     public void onShouldClose(CallbackInfoReturnable<Boolean> info)
     {
         Window window = (Window) (Object) this;
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        if (client != null && client.getWindow() == window && WindowCloseGuard.interceptClose(window.getHandle()))
+        if (client != null && client.getWindow() == window && WindowCloseGuard.interceptClose(window.handle()))
         {
             info.setReturnValue(false);
         }

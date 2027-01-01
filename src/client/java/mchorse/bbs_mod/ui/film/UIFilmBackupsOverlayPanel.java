@@ -20,7 +20,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.manager.BackupPolicy;
 import mchorse.bbs_mod.utils.repos.FilmRepository;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -84,7 +84,7 @@ public class UIFilmBackupsOverlayPanel extends UIOverlayPanel
         String filmId = film.getId();
         List<FilmRepository.BackupItem> localEntries = new ArrayList<>();
 
-        if (MinecraftClient.getInstance().getServer() == null)
+        if (Minecraft.getInstance().getSingleplayerServer() == null)
         {
             for (BackupPolicy.BackupEntry entry : CollabFilmCache.listLocalClientBackups(filmId))
             {

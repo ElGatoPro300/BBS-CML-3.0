@@ -1,16 +1,17 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.client.font.Font;
-import net.minecraft.client.font.FontStorage;
+import net.minecraft.client.gui.font.FontSet;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
+import com.mojang.blaze3d.font.GlyphProvider;
+
 import java.util.List;
 
-@Mixin(FontStorage.class)
+@Mixin(FontSet.class)
 public interface FontStorageAccessor
 {
-    @Accessor("availableFonts")
-    List<Font> bbs$getAvailableFonts();
+    @Accessor("activeProviders")
+    List<GlyphProvider> bbs$getAvailableFonts();
 }

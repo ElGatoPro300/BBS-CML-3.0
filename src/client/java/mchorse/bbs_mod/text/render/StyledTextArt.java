@@ -11,15 +11,15 @@ import mchorse.bbs_mod.text.style.TextMotion;
 import mchorse.bbs_mod.text.style.TextStyle;
 import mchorse.bbs_mod.text.style.TextStyleFields;
 
-import net.minecraft.client.font.BakedGlyph;
-import net.minecraft.client.font.EffectGlyph;
-import net.minecraft.client.font.FontStorage;
-import net.minecraft.client.font.TextDrawable;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.text.Style;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.random.Random;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.font.FontSet;
+import net.minecraft.client.gui.font.TextRenderable;
+import net.minecraft.client.gui.font.glyphs.BakedGlyph;
+import net.minecraft.client.gui.font.glyphs.EffectGlyph;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.network.chat.Style;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 
 import org.joml.Matrix4f;
 
@@ -29,7 +29,7 @@ import java.util.List;
 /** Letters placed one by one by {@link TextLayout}. Each one is still a quad of the atlas of its font, so the layers and the packs treat it as text. */
 public final class StyledTextArt implements ITextArt
 {
-    private static final Random OBFUSCATION = Random.create();
+    private static final RandomSource OBFUSCATION = RandomSource.create();
     private static final TextMotion.State STILL = new TextMotion.State(null, 1F, TextCharStyle.NO_COLOR);
 
     private final TextLayout layout;
@@ -61,13 +61,13 @@ public final class StyledTextArt implements ITextArt
     }
 
     @Override
-    public void draw(float dx, float dy, int argb, Matrix4f matrix, VertexConsumerProvider provider, int light)
+    public void draw(float dx, float dy, int argb, Matrix4f matrix, MultiBufferSource provider, int light)
     {
         this.draw(dx, dy, argb, 1F, matrix, provider, light);
     }
 
     /** @param brightness of every letter, also of the ones with their own color, as the shadow of the game does */
-    public void draw(float dx, float dy, int argb, float brightness, Matrix4f matrix, VertexConsumerProvider provider, int light)
+    public void draw(float dx, float dy, int argb, float brightness, Matrix4f matrix, MultiBufferSource provider, int light)
     {
         if ((argb >>> 24) < 4)
         {
@@ -109,12 +109,12 @@ public final class StyledTextArt implements ITextArt
     }
 
     @Override
-    public void drawFill(int argb, int gradient, Matrix4f matrix, VertexConsumerProvider provider, int light)
+    public void drawFill(int argb, int gradient, Matrix4f matrix, MultiBufferSource provider, int light)
     {
         this.drawFill(0F, 0F, argb, gradient, matrix, provider, light);
     }
 
-    public void drawFill(float dx, float dy, int argb, int gradient, Matrix4f matrix, VertexConsumerProvider provider, int light)
+    public void drawFill(float dx, float dy, int argb, int gradient, Matrix4f matrix, MultiBufferSource provider, int light)
     {
         int type = this.style.get(TextStyleFields.GRADIENT);
 
@@ -131,7 +131,7 @@ public final class StyledTextArt implements ITextArt
         {
             TextMotion.State state = this.stateOf(glyph);
             boolean own = glyph.letter().style().color() != TextCharStyle.NO_COLOR || state.color() != TextCharStyle.NO_COLOR;
-            VertexConsumerProvider colored = own ? provider
+            MultiBufferSource colored = own ? provider
                 : (layer) -> new GradientConsumer(provider.getBuffer(layer), ramp, glyph, faded(argb, state), faded(gradient, state));
             int color = colorOf(glyph.letter().style(), state, argb, 1F);
 
@@ -141,7 +141,7 @@ public final class StyledTextArt implements ITextArt
     }
 
     /** Draws a stroke or a shadow of the letters. */
-    public void drawLayer(float dx, float dy, TextLayer layer, int argb, Matrix4f matrix, VertexConsumerProvider provider, int light)
+    public void drawLayer(float dx, float dy, TextLayer layer, int argb, Matrix4f matrix, MultiBufferSource provider, int light)
     {
         if ((argb >>> 24) < 1)
         {
@@ -151,7 +151,7 @@ public final class StyledTextArt implements ITextArt
         for (TextGlyph glyph : this.layout.getGlyphs())
         {
             TextCharStyle style = glyph.letter().style();
-            FontStorage storage = BBSModClient.getFonts().getFontStorage(style.font());
+            FontSet storage = BBSModClient.getFonts().getFontStorage(style.font());
 
             TextMotion.State state = this.stateOf(glyph);
             int color = faded(argb, state);
@@ -166,7 +166,7 @@ public final class StyledTextArt implements ITextArt
             if (!glyph.letter().isSpace())
             {
                 int codePoint = glyph.letter().codePoint();
-                BakedGlyph shape = storage.getGlyphs(false).get(codePoint);
+                BakedGlyph shape = storage.source(false).getGlyph(codePoint);
                 BakedGlyph renderer = layer.grow() <= 0F && layer.blur() <= 0F ? shape : BBSModClient.getFonts().getEffects().get(storage, codePoint, layer.grow() / glyph.scale(), layer.blur() / glyph.scale());
 
                 drawShape(renderer, shape, style, color, placed, provider, light);
@@ -198,7 +198,7 @@ public final class StyledTextArt implements ITextArt
         return placed.translate(glyph.x(), glyph.y(), 0F).scale(glyph.scale(), glyph.scale(), 1F);
     }
 
-    private void drawGlyph(TextGlyph glyph, TextMotion.State state, float dx, float dy, int color, Matrix4f matrix, VertexConsumerProvider provider, int light)
+    private void drawGlyph(TextGlyph glyph, TextMotion.State state, float dx, float dy, int color, Matrix4f matrix, MultiBufferSource provider, int light)
     {
         if (glyph.letter().isSpace() || (color >>> 24) == 0)
         {
@@ -206,39 +206,39 @@ public final class StyledTextArt implements ITextArt
         }
 
         TextCharStyle style = glyph.letter().style();
-        FontStorage storage = BBSModClient.getFonts().getFontStorage(style.font());
+        FontSet storage = BBSModClient.getFonts().getFontStorage(style.font());
 
         if (storage == null)
         {
             return;
         }
 
-        BakedGlyph shape = storage.getGlyphs(false).get(glyph.letter().codePoint());
-        BakedGlyph renderer = style.obfuscated() ? storage.getGlyphs(false).getObfuscated(OBFUSCATION, MathHelper.ceil(shape.getMetrics().getAdvance(false))) : shape;
+        BakedGlyph shape = storage.source(false).getGlyph(glyph.letter().codePoint());
+        BakedGlyph renderer = style.obfuscated() ? storage.source(false).getRandomGlyph(OBFUSCATION, Mth.ceil(shape.info().getAdvance(false))) : shape;
 
         drawShape(renderer, shape, style, color, this.place(glyph, state, dx, dy, matrix), provider, light);
     }
 
-    private static void drawShape(BakedGlyph renderer, BakedGlyph shape, TextCharStyle style, int color, Matrix4f placed, VertexConsumerProvider provider, int light)
+    private static void drawShape(BakedGlyph renderer, BakedGlyph shape, TextCharStyle style, int color, Matrix4f placed, MultiBufferSource provider, int light)
     {
         if (renderer == null)
         {
             return;
         }
 
-        TextDrawable drawable = renderer.create(0F, 0F, color, 0, Style.EMPTY.withItalic(style.italic()).withBold(style.bold()), shape.getMetrics().getBoldOffset(), 0F);
+        TextRenderable drawable = renderer.createGlyph(0F, 0F, color, 0, Style.EMPTY.withItalic(style.italic()).withBold(style.bold()), shape.info().getBoldOffset(), 0F);
 
         /* A letter without a picture has nothing to draw */
         if (drawable != null)
         {
-            drawable.render(placed, provider.getBuffer(drawable.getRenderLayer(TextRenderer.TextLayerType.NORMAL)), light, false);
+            drawable.render(placed, provider.getBuffer(drawable.renderType(Font.DisplayMode.NORMAL)), light, false);
         }
     }
 
-    private void drawBars(TextGlyph glyph, TextMotion.State state, float dx, float dy, int color, Matrix4f matrix, VertexConsumerProvider provider, int light)
+    private void drawBars(TextGlyph glyph, TextMotion.State state, float dx, float dy, int color, Matrix4f matrix, MultiBufferSource provider, int light)
     {
         TextCharStyle style = glyph.letter().style();
-        FontStorage storage = BBSModClient.getFonts().getFontStorage(style.font());
+        FontSet storage = BBSModClient.getFonts().getFontStorage(style.font());
 
         if (storage != null && (color >>> 24) != 0)
         {
@@ -246,14 +246,14 @@ public final class StyledTextArt implements ITextArt
         }
     }
 
-    private static void drawBars(FontStorage storage, TextGlyph glyph, TextCharStyle style, float grow, int color, Matrix4f placed, VertexConsumerProvider provider, int light)
+    private static void drawBars(FontSet storage, TextGlyph glyph, TextCharStyle style, float grow, int color, Matrix4f placed, MultiBufferSource provider, int light)
     {
         if (!style.underline() && !style.strikethrough())
         {
             return;
         }
 
-        EffectGlyph renderer = storage.getRectangleBakedGlyph();
+        EffectGlyph renderer = storage.whiteGlyph();
         float width = glyph.advance() / glyph.scale() + style.tracking();
 
         if (style.strikethrough())
@@ -267,11 +267,11 @@ public final class StyledTextArt implements ITextArt
         }
     }
 
-    private static void bar(EffectGlyph renderer, Matrix4f matrix, VertexConsumerProvider provider, float width, float y, float grow, int color, int light)
+    private static void bar(EffectGlyph renderer, Matrix4f matrix, MultiBufferSource provider, float width, float y, float grow, int color, int light)
     {
-        TextDrawable drawable = renderer.create(-grow, y - grow, width + grow, y + 1F + grow, grow > 0F ? 0F : 0.01F, color, 0, 0F);
+        TextRenderable drawable = renderer.createEffect(-grow, y - grow, width + grow, y + 1F + grow, grow > 0F ? 0F : 0.01F, color, 0, 0F);
 
-        drawable.render(matrix, provider.getBuffer(drawable.getRenderLayer(TextRenderer.TextLayerType.NORMAL)), light, false);
+        drawable.render(matrix, provider.getBuffer(drawable.renderType(Font.DisplayMode.NORMAL)), light, false);
     }
 
     private static int colorOf(TextCharStyle style, TextMotion.State state, int argb, float brightness)

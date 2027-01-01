@@ -17,14 +17,14 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -43,18 +43,18 @@ public final class VanillaMeshPass
         int y2,
         Form form,
         Color tint,
-        Consumer<MatrixStack> beforeNormalFix,
-        BiConsumer<MatrixStack, CustomVertexConsumerProvider> draw
+        Consumer<PoseStack> beforeNormalFix,
+        BiConsumer<PoseStack, CustomVertexConsumerProvider> draw
     )
     {
         context.batcher.flush();
 
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-        MatrixStack matrices = new MatrixStack();
+        PoseStack matrices = new PoseStack();
         Matrix4f uiMatrix = ModelFormRenderer.getUIMatrix(context, x1, y1, x2, y2);
         float scale = form.uiScale.get();
 
-        matrices.push();
+        matrices.pushPose();
 
         try
         {
@@ -66,26 +66,26 @@ public final class VanillaMeshPass
                 beforeNormalFix.accept(matrices);
             }
 
-            matrices.peek().getNormalMatrix().getScale(Vectors.EMPTY_3F);
-            matrices.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
+            matrices.last().normal().getScale(Vectors.EMPTY_3F);
+            matrices.last().normal().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
 
             try (CustomVertexConsumerProvider.LayerScope layers = SoftOpacityPolicy.isSoft(tint.a) ? consumers.withLayerState(null, null, null, true) : null)
             {
                 consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
                 consumers.setUI(true);
                 draw.accept(matrices, consumers);
-                consumers.draw();
+                consumers.endBatch();
             }
         }
         finally
         {
             consumers.setUI(false);
             consumers.setSubstitute(null);
-            matrices.pop();
+            matrices.popPose();
         }
     }
 
-    public static void drawPicking(MatrixStack stack, Color tint, int light, int overlay, Runnable setupPicker, MeshDraw draw)
+    public static void drawPicking(PoseStack stack, Color tint, int light, int overlay, Runnable setupPicker, MeshDraw draw)
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
@@ -94,7 +94,7 @@ public final class VanillaMeshPass
             CustomVertexConsumerProvider.hijackVertexFormat((layer) -> setupPicker.run());
             consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
             draw.draw(stack, consumers, light, overlay);
-            consumers.draw();
+            consumers.endBatch();
             consumers.setSubstitute(null);
         }
         finally
@@ -105,13 +105,13 @@ public final class VanillaMeshPass
 
     /** Draws vanilla layers once with the program an effect chose ({@code null}: vanilla's own). */
     public static void drawLayers(
-        MatrixStack stack,
+        PoseStack stack,
         Color color,
         int illumination,
         int overlay,
-        ShaderProgram effect,
+        GlProgram effect,
         SoftDrawMode mode,
-        Consumer<RenderLayer> pack,
+        Consumer<RenderType> pack,
         MeshDraw draw
     )
     {
@@ -147,7 +147,7 @@ public final class VanillaMeshPass
             GlintLayers.fadedBy(color.a, () ->
             {
                 draw.draw(stack, consumers, illumination, overlay);
-                consumers.draw();
+                consumers.endBatch();
             });
             consumers.setSubstitute(null);
         }
@@ -167,6 +167,6 @@ public final class VanillaMeshPass
     @FunctionalInterface
     public interface MeshDraw
     {
-        void draw(MatrixStack stack, CustomVertexConsumerProvider consumers, int light, int overlay);
+        void draw(PoseStack stack, CustomVertexConsumerProvider consumers, int light, int overlay);
     }
 }

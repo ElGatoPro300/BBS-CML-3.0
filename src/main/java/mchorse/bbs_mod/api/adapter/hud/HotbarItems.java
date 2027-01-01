@@ -1,10 +1,10 @@
 package mchorse.bbs_mod.api.adapter.hud;
 
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtElement;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.StringNbtReader;
-import net.minecraft.registry.RegistryWrapper;
+import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.world.item.ItemStack;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.DynamicOps;
@@ -20,12 +20,12 @@ public final class HotbarItems
         return encode(stack, NbtOps.INSTANCE);
     }
 
-    public static String encode(ItemStack stack, RegistryWrapper.WrapperLookup registries)
+    public static String encode(ItemStack stack, HolderLookup.Provider registries)
     {
-        return encode(stack, registries.getOps(NbtOps.INSTANCE));
+        return encode(stack, registries.createSerializationContext(NbtOps.INSTANCE));
     }
 
-    private static String encode(ItemStack stack, DynamicOps<NbtElement> operations)
+    private static String encode(ItemStack stack, DynamicOps<Tag> operations)
     {
         if (stack == null || stack.isEmpty())
         {
@@ -39,12 +39,12 @@ public final class HotbarItems
         return decode(data, NbtOps.INSTANCE);
     }
 
-    public static ItemStack decode(String data, RegistryWrapper.WrapperLookup registries)
+    public static ItemStack decode(String data, HolderLookup.Provider registries)
     {
-        return decode(data, registries.getOps(NbtOps.INSTANCE));
+        return decode(data, registries.createSerializationContext(NbtOps.INSTANCE));
     }
 
-    private static ItemStack decode(String data, DynamicOps<NbtElement> operations)
+    private static ItemStack decode(String data, DynamicOps<Tag> operations)
     {
         if (data == null || data.isBlank())
         {
@@ -52,7 +52,7 @@ public final class HotbarItems
         }
         try
         {
-            return ItemStack.CODEC.parse(operations, StringNbtReader.readCompound(data)).result().orElse(ItemStack.EMPTY);
+            return ItemStack.CODEC.parse(operations, TagParser.parseCompoundFully(data)).result().orElse(ItemStack.EMPTY);
         }
         catch (CommandSyntaxException | RuntimeException exception)
         {

@@ -44,10 +44,10 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.option.Perspective;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
 
 import org.joml.Matrix4f;
 
@@ -209,11 +209,11 @@ public class UIStructurePickerMenu extends UIBaseMenu
 
         UIIcon addRegion = new UIIcon(Icons.ADD, (b) ->
         {
-            ClientPlayerEntity player = MinecraftClient.getInstance().player;
+            LocalPlayer player = Minecraft.getInstance().player;
 
             if (player != null)
             {
-                this.session.addNewBox(player.getBlockPos());
+                this.session.addNewBox(player.blockPosition());
                 this.focusCamera();
                 this.syncFromSession();
             }
@@ -376,7 +376,7 @@ public class UIStructurePickerMenu extends UIBaseMenu
     private void focusCamera()
     {
         int index = this.session.getScalableIndex();
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
 
         if (index >= 0)
         {
@@ -399,7 +399,7 @@ public class UIStructurePickerMenu extends UIBaseMenu
         else if (player != null)
         {
             this.orbitCameraController.camera.position.set(player.getX(), player.getY() + 1.5D, player.getZ());
-            this.orbitCameraController.camera.rotation.set(MathUtils.toRad(20F), MathUtils.toRad(player.getYaw()), 0F);
+            this.orbitCameraController.camera.rotation.set(MathUtils.toRad(20F), MathUtils.toRad(player.getYRot()), 0F);
         }
     }
 
@@ -553,7 +553,7 @@ public class UIStructurePickerMenu extends UIBaseMenu
         }
 
         this.previewSession.update(visible, this.context, this.preview.getViewport(),
-            this.orbitCameraController, Perspective.THIRD_PERSON_FRONT);
+            this.orbitCameraController, CameraType.THIRD_PERSON_FRONT);
     }
 
     @Override
@@ -565,11 +565,11 @@ public class UIStructurePickerMenu extends UIBaseMenu
 
             if (context.matrices() != null)
             {
-                view.mul(context.matrices().peek().getPositionMatrix());
+                view.mul(context.matrices().last().pose());
             }
 
             this.preview.getGizmo().captureWorld(
-                MinecraftClient.getInstance().gameRenderer.getCamera().getCameraPos(),
+                Minecraft.getInstance().gameRenderer.getMainCamera().position(),
                 BBSRendering.getProjectionMatrix(),
                 view
             );

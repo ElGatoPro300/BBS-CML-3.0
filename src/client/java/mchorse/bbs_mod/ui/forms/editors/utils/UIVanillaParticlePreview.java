@@ -13,11 +13,11 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.item.ItemStack;
-import net.minecraft.particle.BlockStateParticleEffect;
-import net.minecraft.particle.ItemStackParticleEffect;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
 
 import org.joml.Matrix3x2fStack;
 
@@ -69,14 +69,14 @@ public final class UIVanillaParticlePreview extends UIElement
         settings.particle = id;
         settings.arguments = arguments == null ? "" : arguments;
 
-        ParticleEffect effect = VanillaParticleEffects.resolve(settings);
+        ParticleOptions effect = VanillaParticleEffects.resolve(settings);
 
         this.validEffect = id == null || effect != null;
         this.frames = VanillaParticleEffects.textures(id);
         this.primaryColor = VanillaParticleEffects.previewColor(settings);
         this.secondaryColor = VanillaParticleEffects.previewSecondaryColor(settings);
-        this.previewStack = effect instanceof ItemStackParticleEffect item ? item.getItemStack()
-            : effect instanceof BlockStateParticleEffect block ? new ItemStack(block.getBlockState().getBlock())
+        this.previewStack = effect instanceof ItemParticleOption item ? item.getItem()
+            : effect instanceof BlockParticleOption block ? new ItemStack(block.getState().getBlock())
             : ItemStack.EMPTY;
 
         this.frameCursor = 0F;
@@ -187,12 +187,12 @@ public final class UIVanillaParticlePreview extends UIElement
 
     private void renderScaledStack(UIContext context, int centerX, int centerY)
     {
-        Matrix3x2fStack matrices = context.batcher.getContext().getMatrices();
+        Matrix3x2fStack matrices = context.batcher.getContext().pose();
 
         matrices.pushMatrix();
         matrices.translate(centerX, centerY);
         matrices.scale(3F, 3F);
-        context.batcher.getContext().drawItem(this.previewStack, -8, -8);
+        context.batcher.getContext().renderItem(this.previewStack, -8, -8);
         matrices.popMatrix();
     }
 

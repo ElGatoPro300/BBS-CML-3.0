@@ -1,13 +1,13 @@
 package mchorse.bbs_mod.effects.color.render.iris;
 
-import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 import java.lang.reflect.Field;
 
 /**
  * Iris wraps entity render layers in {@code OuterWrappedRenderType}, which uses a dummy
- * {@link net.minecraft.client.render.RenderSetup} so the texture of the layer cannot be read
- * directly from the wrapper. This unwraps back to the underlying game {@link RenderLayer}.
+ * {@link net.minecraft.client.renderer.rendertype.RenderSetup} so the texture of the layer cannot be read
+ * directly from the wrapper. This unwraps back to the underlying game {@link RenderType}.
  */
 public final class IrisLayerUnwrapper
 {
@@ -19,7 +19,7 @@ public final class IrisLayerUnwrapper
     {}
 
     /** @return the layer the game made, however many wrappers of Iris are around it */
-    public static RenderLayer unwrap(RenderLayer layer)
+    public static RenderType unwrap(RenderType layer)
     {
         ensureResolved();
 
@@ -28,7 +28,7 @@ public final class IrisLayerUnwrapper
             return layer;
         }
 
-        RenderLayer current = layer;
+        RenderType current = layer;
 
         for (int depth = 0; depth < 8 && wrappedClass.isInstance(current); depth++)
         {
@@ -36,7 +36,7 @@ public final class IrisLayerUnwrapper
             {
                 Object inner = wrappedField.get(current);
 
-                if (!(inner instanceof RenderLayer innerLayer) || innerLayer == current)
+                if (!(inner instanceof RenderType innerLayer) || innerLayer == current)
                 {
                     break;
                 }

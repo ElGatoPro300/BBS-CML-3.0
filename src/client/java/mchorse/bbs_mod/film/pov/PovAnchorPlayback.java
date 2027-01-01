@@ -30,18 +30,18 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 import org.lwjgl.opengl.GL11;
 
@@ -176,11 +176,11 @@ public final class PovAnchorPlayback
         Matrix4f rightFallback = needRight ? posedArmBase(frame, capture.arm(true), true) : null;
         Matrix4f leftFallback = needLeft ? posedArmBase(frame, capture.arm(false), false) : null;
 
-        Camera camera = MinecraftClient.getInstance().gameRenderer.getCamera();
-        double camX = camera.getCameraPos().x;
-        double camY = camera.getCameraPos().y;
-        double camZ = camera.getCameraPos().z;
-        Matrix4f viewRotation = new Matrix4f().rotation(camera.getRotation()).invert();
+        Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        double camX = camera.position().x;
+        double camY = camera.position().y;
+        double camZ = camera.position().z;
+        Matrix4f viewRotation = new Matrix4f().rotation(camera.rotation()).invert();
         float tickDelta = frame.tick() - (float) Math.floor(frame.tick());
         FilmReplayPlaces places = new FilmReplayPlaces(replays, entities, tickDelta);
 
@@ -231,11 +231,11 @@ public final class PovAnchorPlayback
                     continue;
                 }
 
-                MatrixStack stack = new MatrixStack();
+                PoseStack stack = new PoseStack();
                 MatrixStackUtils.multiply(stack, result.matrix());
                 GroupApplication.applyTransforms(stack, replay, groupTick);
 
-                int overlay = OverlayTexture.packUv(OverlayTexture.getU(0F), OverlayTexture.getV(entity.getHurtTimer() > 0));
+                int overlay = OverlayTexture.pack(OverlayTexture.u(0F), OverlayTexture.v(entity.getHurtTimer() > 0));
                 FormRenderingContext formContext = new FormRenderingContext()
                     .set(FormRenderType.ITEM_FP, entity, stack, light, overlay, transition)
                     .camera(camera)
@@ -438,7 +438,7 @@ public final class PovAnchorPlayback
             return null;
         }
 
-        MatrixStack stack = new MatrixStack();
+        PoseStack stack = new PoseStack();
         MatrixStackUtils.multiply(stack, base);
         PovArmRenderer.applyArmPose(frame, stack, right);
 
@@ -455,11 +455,11 @@ public final class PovAnchorPlayback
             return null;
         }
 
-        MatrixStack stack = new MatrixStack();
+        PoseStack stack = new PoseStack();
         MatrixStackUtils.multiply(stack, base);
         PovArmRenderer.applyArmPose(frame, stack, right);
 
-        return new Matrix4f(stack.peek().getPositionMatrix());
+        return new Matrix4f(stack.last().pose());
     }
 
     private static BaseFilmController findController(Film film)
@@ -482,33 +482,33 @@ public final class PovAnchorPlayback
         return null;
     }
 
-    /** Computes the vanilla HeldItemRenderer arm matrix when an item draw skips PlayerEntityRenderer. */
+    /** Computes the vanilla ItemInHandRenderer arm matrix when an item draw skips PlayerRenderer. */
     private static Matrix4f computeFallbackArmBase(Matrix4f parent, float equip, float swing, boolean right)
     {
-        MatrixStack stack = new MatrixStack();
+        PoseStack stack = new PoseStack();
         MatrixStackUtils.multiply(stack, parent);
 
         float side = right ? 1F : -1F;
-        float sqrtSwing = MathHelper.sqrt(swing);
-        float offsetX = -0.3F * MathHelper.sin(sqrtSwing * (float) Math.PI);
-        float offsetY = 0.4F * MathHelper.sin(sqrtSwing * (float) (Math.PI * 2D));
-        float offsetZ = -0.4F * MathHelper.sin(swing * (float) Math.PI);
+        float sqrtSwing = Mth.sqrt(swing);
+        float offsetX = -0.3F * Mth.sin(sqrtSwing * (float) Math.PI);
+        float offsetY = 0.4F * Mth.sin(sqrtSwing * (float) (Math.PI * 2D));
+        float offsetZ = -0.4F * Mth.sin(swing * (float) Math.PI);
 
         stack.translate(side * (offsetX + 0.64000005F), offsetY - 0.6F + equip * -0.6F, offsetZ - 0.71999997F);
-        stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(side * 45F));
+        stack.mulPose(Axis.YP.rotationDegrees(side * 45F));
 
-        float swingSq = MathHelper.sin(swing * swing * (float) Math.PI);
-        float swingSqrt = MathHelper.sin(sqrtSwing * (float) Math.PI);
+        float swingSq = Mth.sin(swing * swing * (float) Math.PI);
+        float swingSqrt = Mth.sin(sqrtSwing * (float) Math.PI);
 
-        stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(side * swingSqrt * 70F));
-        stack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(side * swingSq * -20F));
+        stack.mulPose(Axis.YP.rotationDegrees(side * swingSqrt * 70F));
+        stack.mulPose(Axis.ZP.rotationDegrees(side * swingSq * -20F));
         stack.translate(side * -1F, 3.6F, 3.5F);
-        stack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(side * 120F));
-        stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(200F));
-        stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(side * -135F));
+        stack.mulPose(Axis.ZP.rotationDegrees(side * 120F));
+        stack.mulPose(Axis.XP.rotationDegrees(200F));
+        stack.mulPose(Axis.YP.rotationDegrees(side * -135F));
         stack.translate(side * 5.6F, 0F, 0F);
 
-        return new Matrix4f(stack.peek().getPositionMatrix());
+        return new Matrix4f(stack.last().pose());
     }
 
     private PovAnchorPlayback()

@@ -1,11 +1,11 @@
 package mchorse.bbs_mod.utils.iris;
 
-import net.minecraft.client.gl.ShaderProgram;
-
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
 import net.irisshaders.iris.pipeline.programs.ShaderKey;
+
+import com.mojang.blaze3d.opengl.GlProgram;
 
 /**
  * The program the active shader pack draws the text layers with. The program the game reports for text is its own one (the pack swaps it at the moment
@@ -17,7 +17,7 @@ public final class IrisTextProgram
     {}
 
     /** @return the program of the pack for the text layers, or {@code null} when there is no pack or the Iris internals changed */
-    public static ShaderProgram get()
+    public static GlProgram get()
     {
         try
         {

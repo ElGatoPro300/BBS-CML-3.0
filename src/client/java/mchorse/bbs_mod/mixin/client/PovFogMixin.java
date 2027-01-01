@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.client.render.fog.FogRenderer;
+import net.minecraft.client.renderer.fog.FogRenderer;
 
 import org.spongepowered.asm.mixin.Mixin;
 

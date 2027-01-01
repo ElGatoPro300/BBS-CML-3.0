@@ -3,9 +3,9 @@ package mchorse.bbs_mod.collab.network;
 import mchorse.bbs_mod.network.IBufferReceiver;
 import mchorse.bbs_mod.network.ServerPacketCrusher;
 
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.util.Identifier;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Player;
 
 import java.util.Collection;
 import java.util.function.Consumer;
@@ -18,13 +18,13 @@ import java.util.function.Consumer;
 public class CompressedServerPacketCrusher extends ServerPacketCrusher
 {
     @Override
-    public void send(Collection<PlayerEntity> entities, Identifier identifier, byte[] bytes, Consumer<PacketByteBuf> consumer)
+    public void send(Collection<Player> entities, Identifier identifier, byte[] bytes, Consumer<FriendlyByteBuf> consumer)
     {
         super.send(entities, identifier, PacketCompression.encode(bytes), consumer);
     }
 
     @Override
-    public void receive(PacketByteBuf buf, IBufferReceiver receiver)
+    public void receive(FriendlyByteBuf buf, IBufferReceiver receiver)
     {
         super.receive(buf, (bytes, packetByteBuf) -> receiver.receiveBuffer(PacketCompression.decode(bytes), packetByteBuf));
     }

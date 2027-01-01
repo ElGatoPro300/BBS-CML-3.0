@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
-import net.minecraft.client.render.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /**
  * A vertex consumer that writes nothing to the screen: it keeps the position, the normal and the UV of every vertex it is given, in a {@link OutlineRecordedMesh}. Drawing a block, an item
@@ -18,7 +18,7 @@ public final class OutlineTriangleRecorder implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer vertex(float x, float y, float z)
+    public VertexConsumer addVertex(float x, float y, float z)
     {
         this.corners.vertex(x, y, z);
 
@@ -26,19 +26,19 @@ public final class OutlineTriangleRecorder implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer color(int red, int green, int blue, int alpha)
+    public VertexConsumer setColor(int red, int green, int blue, int alpha)
     {
         return this;
     }
 
     @Override
-    public VertexConsumer color(int argb)
+    public VertexConsumer setColor(int argb)
     {
         return this;
     }
 
     @Override
-    public VertexConsumer texture(float u, float v)
+    public VertexConsumer setUv(float u, float v)
     {
         this.corners.texture(u, v);
 
@@ -46,19 +46,19 @@ public final class OutlineTriangleRecorder implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer overlay(int u, int v)
+    public VertexConsumer setUv1(int u, int v)
     {
         return this;
     }
 
     @Override
-    public VertexConsumer light(int u, int v)
+    public VertexConsumer setUv2(int u, int v)
     {
         return this;
     }
 
     @Override
-    public VertexConsumer normal(float x, float y, float z)
+    public VertexConsumer setNormal(float x, float y, float z)
     {
         this.corners.normal(x, y, z);
 
@@ -66,7 +66,7 @@ public final class OutlineTriangleRecorder implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer lineWidth(float width)
+    public VertexConsumer setLineWidth(float width)
     {
         return this;
     }

@@ -18,13 +18,14 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.ItemDisplayContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.ItemDisplayContext;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -51,9 +52,9 @@ public final class FormItemBounds
         List<Vector3fc> points = new ArrayList<>();
         if (form != null)
         {
-            float transition = MinecraftClient.getInstance().getRenderTickCounter().getTickProgress(false);
+            float transition = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
             prepare(form, transition);
-            MatrixStack stack = new MatrixStack();
+            PoseStack stack = new PoseStack();
             stack.translate(0.5F, 0F, 0.5F);
             MatrixStackUtils.applyTransform(stack, transform);
             MatrixCache matrices = new MatrixCache();

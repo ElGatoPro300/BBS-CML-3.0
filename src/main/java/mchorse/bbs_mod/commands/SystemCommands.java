@@ -10,12 +10,12 @@ import mchorse.bbs_mod.settings.Settings;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.command.CommandManager;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.world.SaveProperties;
-import net.minecraft.world.level.LevelInfo;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.storage.WorldData;
 
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -27,13 +27,13 @@ import com.mojang.brigadier.context.CommandContext;
  */
 public final class SystemCommands
 {
-    public static LiteralArgumentBuilder<ServerCommandSource> buildNode(CommandManager.RegistrationEnvironment environment)
+    public static LiteralArgumentBuilder<CommandSourceStack> buildNode(Commands.CommandSelection environment)
     {
-        LiteralArgumentBuilder<ServerCommandSource> system = CommandManager.literal("system");
+        LiteralArgumentBuilder<CommandSourceStack> system = Commands.literal("system");
 
         system.then(buildConfigNode());
 
-        if (!environment.dedicated)
+        if (!environment.includeDedicated)
         {
             system.then(buildCheatsNode());
         }
@@ -41,12 +41,12 @@ public final class SystemCommands
         return system;
     }
 
-    private static LiteralArgumentBuilder<ServerCommandSource> buildConfigNode()
+    private static LiteralArgumentBuilder<CommandSourceStack> buildConfigNode()
     {
-        return CommandManager.literal("config")
-            .requires(CommandManager.requirePermissionLevel(CommandManager.OWNERS_CHECK))
-            .then(CommandManager.literal("set")
-                .then(CommandManager.argument("option", StringArgumentType.word())
+        return Commands.literal("config")
+            .requires(Commands.hasPermission(Commands.LEVEL_OWNERS))
+            .then(Commands.literal("set")
+                .then(Commands.argument("option", StringArgumentType.word())
                     .suggests((ctx, builder) ->
                     {
                         Settings settings = BBSMod.getSettings().modules.get("bbs");
@@ -69,14 +69,14 @@ public final class SystemCommands
 
                         return builder.buildFuture();
                     })
-                    .then(CommandManager.argument("value", StringArgumentType.greedyString())
+                    .then(Commands.argument("value", StringArgumentType.greedyString())
                         .executes(SystemCommands::setConfigOption))));
     }
 
-    private static LiteralArgumentBuilder<ServerCommandSource> buildCheatsNode()
+    private static LiteralArgumentBuilder<CommandSourceStack> buildCheatsNode()
     {
-        return CommandManager.literal("cheats")
-            .then(CommandManager.argument("enabled", BoolArgumentType.bool())
+        return Commands.literal("cheats")
+            .then(Commands.argument("enabled", BoolArgumentType.bool())
                 .executes(SystemCommands::setCheats));
     }
 
@@ -89,7 +89,7 @@ public final class SystemCommands
         return category.equals("mcp") || category.equals("video") && BBSSettings.mcpEnabled.get();
     }
 
-    private static int setConfigOption(CommandContext<ServerCommandSource> ctx)
+    private static int setConfigOption(CommandContext<CommandSourceStack> ctx)
     {
         Settings settings = BBSMod.getSettings().modules.get("bbs");
 
@@ -115,29 +115,29 @@ public final class SystemCommands
         return 1;
     }
 
-    private static int setCheats(CommandContext<ServerCommandSource> ctx)
+    private static int setCheats(CommandContext<CommandSourceStack> ctx)
     {
         MinecraftServer server = ctx.getSource().getServer();
         boolean enabled = BoolArgumentType.getBool(ctx, "enabled");
-        SaveProperties saveProperties = server.getSaveProperties();
+        WorldData saveProperties = server.getWorldData();
 
         if (saveProperties instanceof LevelPropertiesAccessor accessor)
         {
-            LevelInfo levelInfo = saveProperties.getLevelInfo();
+            LevelSettings levelInfo = saveProperties.getLevelSettings();
 
-            accessor.bbs$setLevelInfo(new LevelInfo(
-                levelInfo.getLevelName(),
-                levelInfo.getGameMode(),
-                levelInfo.isHardcore(),
-                levelInfo.getDifficulty(),
+            accessor.bbs$setLevelInfo(new LevelSettings(
+                levelInfo.levelName(),
+                levelInfo.gameType(),
+                levelInfo.hardcore(),
+                levelInfo.difficulty(),
                 enabled,
-                levelInfo.getGameRules(),
+                levelInfo.gameRules(),
                 levelInfo.getDataConfiguration()
             ));
 
-            for (ServerPlayerEntity serverPlayerEntity : server.getPlayerManager().getPlayerList())
+            for (ServerPlayer serverPlayerEntity : server.getPlayerList().getPlayers())
             {
-                server.getCommandManager().sendCommandTree(serverPlayerEntity);
+                server.getCommands().sendCommands(serverPlayerEntity);
                 ServerNetwork.sendCheatsPermission(serverPlayerEntity, enabled);
             }
         }

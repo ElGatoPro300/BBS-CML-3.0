@@ -5,7 +5,7 @@ import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 
-import net.minecraft.client.gl.ShaderProgram;
+import com.mojang.blaze3d.opengl.GlProgram;
 
 /**
  * How the body of the form cuts one layer of its outline, for the draws that the body does not paint over: an outline around the form loses all
@@ -49,7 +49,7 @@ record OutlineCut(int texture, int mode, float opacity)
     }
 
     /** Sets the cut in a program of the mod, or takes it off when there is none; a program that does not read it is left as it is. */
-    void apply(ShaderProgram program)
+    void apply(GlProgram program)
     {
         String use = uniform(program);
 
@@ -68,7 +68,7 @@ record OutlineCut(int texture, int mode, float opacity)
     }
 
     /** @return the cut set in a program of a shader pack while the scope is open, or {@code null} when there is none or the program was not patched to read it */
-    PackBodyMask pack(ShaderProgram program, int below)
+    PackBodyMask pack(GlProgram program, int below)
     {
         return this.isNone() || !PackBodyMask.supports(program) ? null : new PackBodyMask(program, this.texture, below, this.mode, this.opacity);
     }
@@ -78,7 +78,7 @@ record OutlineCut(int texture, int mode, float opacity)
      *
      * @param below how many units under the last one the texture goes in a program of a pack: 1 for a glint, whose own mask takes the last one
      */
-    Scope open(ShaderProgram program, int below)
+    Scope open(GlProgram program, int below)
     {
         PackBodyMask pack = this.pack(program, below);
         /* Under a pack the effects drawn with a program of the mod do not take the silhouette for an outline around the form; the glint does */
@@ -94,7 +94,7 @@ record OutlineCut(int texture, int mode, float opacity)
     }
 
     /** @return the name of the uniform with the mode, or {@code null} when the program does not read the cut */
-    private static String uniform(ShaderProgram program)
+    private static String uniform(GlProgram program)
     {
         if (BBSShaders.hasUniform(program, "UseMask"))
         {
@@ -104,7 +104,7 @@ record OutlineCut(int texture, int mode, float opacity)
         return BBSShaders.hasUniform(program, "UseBodyMask") ? "UseBodyMask" : null;
     }
 
-    record Scope(ShaderProgram program, PackBodyMask pack, boolean own, int previous) implements AutoCloseable
+    record Scope(GlProgram program, PackBodyMask pack, boolean own, int previous) implements AutoCloseable
     {
         @Override
         public void close()

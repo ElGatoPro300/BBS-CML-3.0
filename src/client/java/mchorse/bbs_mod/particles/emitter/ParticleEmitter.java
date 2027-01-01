@@ -20,28 +20,28 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderSetup;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.Identifier;
-import net.minecraft.world.World;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
@@ -61,7 +61,7 @@ public class ParticleEmitter
 
     public Link texture;
     public LivingEntity target;
-    public World world;
+    public Level world;
     public boolean lit;
 
     public boolean running = true;
@@ -158,10 +158,10 @@ public class ParticleEmitter
     public void setTarget(LivingEntity target)
     {
         this.target = target;
-        this.world = target == null ? null : target.getEntityWorld();
+        this.world = target == null ? null : target.level();
     }
 
-    public void setWorld(World world)
+    public void setWorld(Level world)
     {
         this.world = world;
     }
@@ -464,9 +464,9 @@ public class ParticleEmitter
     }
 
     private static final RenderPipeline UI_PARTICLE_PIPELINE = RenderPipelines.register(
-        RenderPipeline.builder(RenderPipelines.POSITION_TEX_COLOR_SNIPPET)
-            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/ui_particle"))
-            .withVertexFormat(VertexFormats.POSITION_TEXTURE_COLOR, VertexFormat.DrawMode.TRIANGLES)
+        RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/ui_particle"))
+            .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.TRIANGLES)
             .withBlend(BlendFunction.TRANSLUCENT)
             .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
             .withDepthWrite(false)
@@ -474,13 +474,13 @@ public class ParticleEmitter
             .build()
     );
 
-    private static RenderLayer uiParticleLayer;
+    private static RenderType uiParticleLayer;
 
-    public static RenderLayer getUIParticleLayer()
+    public static RenderType getUIParticleLayer()
     {
         if (uiParticleLayer == null)
         {
-            uiParticleLayer = RenderLayer.of(BBSMod.MOD_ID + "_ui_particle", RenderSetup.builder(UI_PARTICLE_PIPELINE).translucent().build());
+            uiParticleLayer = RenderType.create(BBSMod.MOD_ID + "_ui_particle", RenderSetup.builder(UI_PARTICLE_PIPELINE).sortOnUpload().createRenderSetup());
         }
 
         return uiParticleLayer;
@@ -489,7 +489,7 @@ public class ParticleEmitter
     /**
      * Render the particle on screen
      */
-    public void renderUI(MatrixStack stack, float transition)
+    public void renderUI(PoseStack stack, float transition)
     {
         if (this.scheme == null)
         {
@@ -512,9 +512,9 @@ public class ParticleEmitter
             this.setEmitterVariables(transition);
             this.setParticleVariables(this.uiParticle, transition);
 
-            Matrix4f matrix = stack.peek().getPositionMatrix();
+            Matrix4f matrix = stack.last().pose();
 
-            BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_TEXTURE_COLOR);
+            BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX_COLOR);
 
             for (IComponentParticleRender render : list)
             {
@@ -528,7 +528,7 @@ public class ParticleEmitter
     /**
      * Render all the particles in this particle emitter
      */
-    public void render(VertexFormat format, Supplier<ShaderProgram> program, MatrixStack stack, int overlay, float transition)
+    public void render(VertexFormat format, Supplier<GlProgram> program, PoseStack stack, int overlay, float transition)
     {
         if (this.scheme == null)
         {
@@ -559,7 +559,7 @@ public class ParticleEmitter
         }
     }
 
-    private void renderParticles(VertexFormat format, Supplier<ShaderProgram> program, MatrixStack stack, int overlay, float transition, List<Particle> drawn, ParticleStepHold hold)
+    private void renderParticles(VertexFormat format, Supplier<GlProgram> program, PoseStack stack, int overlay, float transition, List<Particle> drawn, ParticleStepHold hold)
     {
         List<IComponentParticleRender> renders = this.scheme.particleRender;
 
@@ -570,7 +570,7 @@ public class ParticleEmitter
 
         if (!drawn.isEmpty())
         {
-            Matrix4f matrix = stack.peek().getPositionMatrix();
+            Matrix4f matrix = stack.last().pose();
             boolean adjustFirst = this.colorAdjust != null && !hasTint(renders);
 
             if (!this.glintPass)
@@ -618,9 +618,9 @@ public class ParticleEmitter
     }
 
     /** Writes every particle into one buffer and draws it; {@code redraw} puts the state of the selected redraw of the colour adjust on it. */
-    private void drawBatch(VertexFormat format, Supplier<ShaderProgram> program, List<Particle> drawn, ParticleStepHold hold, Matrix4f matrix, int overlay, float transition, List<IComponentParticleRender> renders, boolean adjustFirst, boolean redraw)
+    private void drawBatch(VertexFormat format, Supplier<GlProgram> program, List<Particle> drawn, ParticleStepHold hold, Matrix4f matrix, int overlay, float transition, List<IComponentParticleRender> renders, boolean adjustFirst, boolean redraw)
     {
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, format);
 
         for (int i = 0; i < drawn.size(); i++)
         {
@@ -671,7 +671,7 @@ public class ParticleEmitter
             }
         }
 
-        BuiltBuffer built = builder.endNullable();
+        MeshData built = builder.build();
 
         if (built == null)
         {
@@ -679,7 +679,7 @@ public class ParticleEmitter
         }
 
         /* The particles mix with what is behind them (a particle with alpha below 1, a soft form seen through them) */
-        ShaderProgram shader = (redraw ? this.colorAdjust.redrawProgram(program) : program).get();
+        GlProgram shader = (redraw ? this.colorAdjust.redrawProgram(program) : program).get();
 
         if (!this.glintPass)
         {

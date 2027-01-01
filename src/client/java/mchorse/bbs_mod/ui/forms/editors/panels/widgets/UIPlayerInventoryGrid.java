@@ -13,11 +13,11 @@ import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.ItemStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -148,7 +148,7 @@ public class UIPlayerInventoryGrid extends UIElement
     {
         if (!this.hoveredStack.isEmpty())
         {
-            context.tooltip.render(new LabelTooltip(IKey.constant(this.hoveredStack.getName().getString()), Direction.TOP), context);
+            context.tooltip.render(new LabelTooltip(IKey.constant(this.hoveredStack.getHoverName().getString()), Direction.TOP), context);
         }
     }
 
@@ -179,8 +179,8 @@ public class UIPlayerInventoryGrid extends UIElement
             CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
             consumers.setUI(true);
-            context.batcher.getContext().drawItem(entry.stack, entry.x + 1, entry.y + 1);
-            context.batcher.getContext().drawStackOverlay(context.batcher.getFont().getRenderer(), entry.stack, entry.x + 1, entry.y + 1);
+            context.batcher.getContext().renderItem(entry.stack, entry.x + 1, entry.y + 1);
+            context.batcher.getContext().renderItemDecorations(context.batcher.getFont().getRenderer(), entry.stack, entry.x + 1, entry.y + 1);
             consumers.setUI(false);
         }
     }
@@ -200,15 +200,15 @@ public class UIPlayerInventoryGrid extends UIElement
 
     private List<SlotEntry> collectSlots()
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
         if (mc == null || mc.player == null)
         {
             return List.of();
         }
 
-        PlayerEntity player = mc.player;
-        PlayerInventory inventory = player.getInventory();
+        Player player = mc.player;
+        Inventory inventory = player.getInventory();
         int gridWidth = COLUMNS * SLOT_SIZE + (COLUMNS - 1) * SLOT_GAP;
         int startX = this.area.mx(gridWidth);
         int topY = this.area.y + PADDING;
@@ -219,13 +219,13 @@ public class UIPlayerInventoryGrid extends UIElement
         int equipCount = 1 + ARMOR_SLOTS.length;
         int equipStartX = startX + gridWidth - (equipCount * SLOT_SIZE + (equipCount - 1) * SLOT_GAP);
 
-        slots.add(new SlotEntry(equipStartX, topY, player.getOffHandStack(), false));
+        slots.add(new SlotEntry(equipStartX, topY, player.getOffhandItem(), false));
 
         for (int i = 0; i < ARMOR_SLOTS.length; i++)
         {
             int x = equipStartX + (i + 1) * (SLOT_SIZE + SLOT_GAP);
 
-            slots.add(new SlotEntry(x, topY, player.getEquippedStack(ARMOR_SLOTS[i]), false));
+            slots.add(new SlotEntry(x, topY, player.getItemBySlot(ARMOR_SLOTS[i]), false));
         }
 
         /* 3x9 main inventory (slots 9..35) */
@@ -239,7 +239,7 @@ public class UIPlayerInventoryGrid extends UIElement
                 int x = startX + col * (SLOT_SIZE + SLOT_GAP);
                 int y = mainY + row * (SLOT_SIZE + SLOT_GAP);
 
-                slots.add(new SlotEntry(x, y, inventory.getStack(slotIndex), false));
+                slots.add(new SlotEntry(x, y, inventory.getItem(slotIndex), false));
             }
         }
 
@@ -251,7 +251,7 @@ public class UIPlayerInventoryGrid extends UIElement
             int slotIndex = HOTBAR_OFFSET + col;
             int x = startX + col * (SLOT_SIZE + SLOT_GAP);
 
-            slots.add(new SlotEntry(x, hotbarY, inventory.getStack(slotIndex), col == inventory.selectedSlot));
+            slots.add(new SlotEntry(x, hotbarY, inventory.getItem(slotIndex), col == inventory.selected));
         }
 
         return slots;

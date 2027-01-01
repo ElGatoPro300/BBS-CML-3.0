@@ -2,11 +2,8 @@ package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.client.rendering.holes.HoleSources;
 
-import net.minecraft.client.gl.Defines;
-import net.minecraft.client.gl.GlBackend;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.ShaderSourceGetter;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.renderer.ShaderDefines;
+import net.minecraft.resources.Identifier;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -17,13 +14,16 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
+import com.mojang.blaze3d.opengl.GlDevice;
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.shaders.ShaderSource;
 import com.mojang.blaze3d.shaders.ShaderType;
 
 import org.slf4j.LoggerFactory;
 
 /** Loads the programs that draw forms with the holes of a dissolve in them. */
-@Mixin(GlBackend.class)
+@Mixin(GlDevice.class)
 public class GlBackendHolesMixin
 {
     /** The attribute that gives the place of the holes in the program that is being loaded, or {@code null} for one without them. */
@@ -31,7 +31,7 @@ public class GlBackendHolesMixin
     private String bbs$slot;
 
     @WrapMethod(method = "compileProgram")
-    private ShaderProgram bbs$compileWithHoles(RenderPipeline pipeline, ShaderSourceGetter sources, Operation<ShaderProgram> original)
+    private GlProgram bbs$compileWithHoles(RenderPipeline pipeline, ShaderSource sources, Operation<GlProgram> original)
     {
         /* A pipeline can load the one it takes its program from on the way */
         String previous = this.bbs$slot;
@@ -48,9 +48,9 @@ public class GlBackendHolesMixin
 
             HoleSources.look();
 
-            ShaderProgram program = original.call(pipeline, sources);
+            GlProgram program = original.call(pipeline, sources);
 
-            if (program != ShaderProgram.INVALID)
+            if (program != GlProgram.INVALID_PROGRAM)
             {
                 return program;
             }
@@ -68,14 +68,14 @@ public class GlBackendHolesMixin
     }
 
     /** Several programs share one source, and not all of them have the holes in the same attribute: each kind is compiled and kept apart. */
-    @ModifyArg(method = "compileProgram", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gl/GlBackend;compileShader(Lnet/minecraft/util/Identifier;Lcom/mojang/blaze3d/shaders/ShaderType;Lnet/minecraft/client/gl/Defines;Lnet/minecraft/client/gl/ShaderSourceGetter;)Lnet/minecraft/client/gl/CompiledShader;"), index = 2)
-    private Defines bbs$keepApart(Defines defines)
+    @ModifyArg(method = "compileProgram", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/opengl/GlDevice;getOrCompileShader(Lnet/minecraft/resources/Identifier;Lcom/mojang/blaze3d/shaders/ShaderType;Lnet/minecraft/client/renderer/ShaderDefines;Lcom/mojang/blaze3d/shaders/ShaderSource;)Lcom/mojang/blaze3d/opengl/GlShaderModule;"), index = 2)
+    private ShaderDefines bbs$keepApart(ShaderDefines defines)
     {
-        return this.bbs$slot == null ? defines : defines.withMerged(HoleSources.mark(this.bbs$slot));
+        return this.bbs$slot == null ? defines : defines.withOverrides(HoleSources.mark(this.bbs$slot));
     }
 
-    @WrapOperation(method = "compileShader(Lnet/minecraft/client/gl/GlBackend$ShaderKey;Lnet/minecraft/client/gl/ShaderSourceGetter;)Lnet/minecraft/client/gl/CompiledShader;", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gl/ShaderSourceGetter;get(Lnet/minecraft/util/Identifier;Lcom/mojang/blaze3d/shaders/ShaderType;)Ljava/lang/String;"))
-    private String bbs$putHoles(ShaderSourceGetter sources, Identifier id, ShaderType type, Operation<String> original)
+    @WrapOperation(method = "compileShader(Lcom/mojang/blaze3d/opengl/GlDevice$ShaderCompilationKey;Lcom/mojang/blaze3d/shaders/ShaderSource;)Lcom/mojang/blaze3d/opengl/GlShaderModule;", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/shaders/ShaderSource;get(Lnet/minecraft/resources/Identifier;Lcom/mojang/blaze3d/shaders/ShaderType;)Ljava/lang/String;"))
+    private String bbs$putHoles(ShaderSource sources, Identifier id, ShaderType type, Operation<String> original)
     {
         String source = original.call(sources, id, type);
 

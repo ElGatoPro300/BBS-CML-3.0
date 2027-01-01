@@ -1,23 +1,23 @@
 package mchorse.bbs_mod.film.pov.gui;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.recipebook.ClientRecipeBook;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.stat.StatHandler;
-import net.minecraft.util.PlayerInput;
+import net.minecraft.client.ClientRecipeBook;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.stats.StatsCounter;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.player.Input;
 
 import java.util.List;
 
 /** A GUI-only player owns isolated slots/recipes and is never added to the client world or ticked. */
-public final class PovGuiPlayer extends ClientPlayerEntity
+public final class PovGuiPlayer extends LocalPlayer
 {
     private long blockedPackets;
     private long blockedScreens;
 
-    public PovGuiPlayer(MinecraftClient client)
+    public PovGuiPlayer(Minecraft client)
     {
-        super(client, client.world, client.getNetworkHandler(), new StatHandler(), new ClientRecipeBook(), PlayerInput.DEFAULT, false);
+        super(client, client.level, client.getConnection(), new StatsCounter(), new ClientRecipeBook(), Input.EMPTY, false);
         this.setSilent(true);
     }
 
@@ -27,12 +27,12 @@ public final class PovGuiPlayer extends ClientPlayerEntity
     }
 
     /** Client-only presentation snapshots replace effects instead of merging durations/amplifiers. */
-    public void setEffects(List<StatusEffectInstance> effects)
+    public void setEffects(List<MobEffectInstance> effects)
     {
-        this.getActiveStatusEffects().clear();
-        for (StatusEffectInstance effect : effects)
+        this.getActiveEffectsMap().clear();
+        for (MobEffectInstance effect : effects)
         {
-            this.setStatusEffect(effect, null);
+            this.forceAddEffect(effect, null);
         }
     }
 

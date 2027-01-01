@@ -1,19 +1,19 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.client.gui.hud.ChatHud;
-import net.minecraft.client.gui.hud.ChatHudLine;
+import net.minecraft.client.GuiMessage;
+import net.minecraft.client.gui.components.ChatComponent;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 import java.util.List;
 
-@Mixin(ChatHud.class)
+@Mixin(ChatComponent.class)
 public interface PovChatHudAccessor
 {
-    @Accessor("messages")
-    List<ChatHudLine> bbs$getPovMessages();
+    @Accessor("allMessages")
+    List<GuiMessage> bbs$getPovMessages();
 
-    @Accessor("scrolledLines")
+    @Accessor("chatScrollbarPos")
     int bbs$getPovChatScroll();
 }

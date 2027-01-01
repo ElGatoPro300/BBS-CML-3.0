@@ -5,7 +5,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ServerNetwork;
 
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
  * Public server-side facade for reading and modifying player morphs with automatic
@@ -13,7 +13,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
  */
 public final class ServerMorphApi
 {
-    public static Form getMorph(ServerPlayerEntity player)
+    public static Form getMorph(ServerPlayer player)
     {
         if (player == null)
         {
@@ -29,7 +29,7 @@ public final class ServerMorphApi
      * Sets (or clears when {@code form == null}) a player's morph on the server and
      * broadcasts the update to all tracking clients.
      */
-    public static void setMorph(ServerPlayerEntity player, Form form)
+    public static void setMorph(ServerPlayer player, Form form)
     {
         if (player == null)
         {

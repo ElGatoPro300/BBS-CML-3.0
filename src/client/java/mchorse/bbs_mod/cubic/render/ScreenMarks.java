@@ -5,13 +5,14 @@ import mchorse.bbs_mod.settings.values.ui.ValueDebugElement;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.system.MemoryStack;
@@ -58,10 +59,10 @@ public final class ScreenMarks
      * @param limit   the biggest radius of a mark in the space of the stack, so a small picture of the model is not covered
      * @param outline whether the marks have a dark border
      */
-    public ScreenMarks(BufferBuilder builder, MatrixStack stack, float limit, float alpha, boolean outline)
+    public ScreenMarks(BufferBuilder builder, PoseStack stack, float limit, float alpha, boolean outline)
     {
         this.builder = builder;
-        this.matrix = stack.peek().getPositionMatrix();
+        this.matrix = stack.last().pose();
         this.view = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(this.matrix);
         this.projection = BBSRendering.getProjectionMatrix();
 
@@ -70,7 +71,7 @@ public final class ScreenMarks
         this.right = back.transformDirection(new Vector3f(1F, 0F, 0F));
         this.up = back.transformDirection(new Vector3f(0F, 1F, 0F));
 
-        float window = MinecraftClient.getInstance().getWindow().getFramebufferHeight() / WINDOW;
+        float window = Minecraft.getInstance().getWindow().getHeight() / WINDOW;
 
         this.pixel = window * 2F / (Math.abs(this.projection.m11()) * Math.max(1, getViewportHeight()));
         this.limit = limit * this.view.transformDirection(new Vector3f(0F, 1F, 0F)).length();
@@ -251,6 +252,6 @@ public final class ScreenMarks
 
     private void vertex(Vector3f place, int color)
     {
-        this.builder.vertex(this.matrix, place.x, place.y, place.z).color(Colors.getR(color), Colors.getG(color), Colors.getB(color), this.alpha);
+        this.builder.addVertex(this.matrix, place.x, place.y, place.z).setColor(Colors.getR(color), Colors.getG(color), Colors.getB(color), this.alpha);
     }
 }

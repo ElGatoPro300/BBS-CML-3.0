@@ -24,12 +24,13 @@ import mchorse.bbs_mod.utils.PlayerUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.input.MouseLookTracker;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.option.GameOptions;
-import net.minecraft.client.util.InputUtil;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
+import net.minecraft.client.player.LocalPlayer;
 
 import org.joml.Vector2f;
+
+import com.mojang.blaze3d.platform.InputConstants;
 
 import io.netty.util.collection.IntObjectMap;
 
@@ -246,7 +247,7 @@ public class FilmActorControl
 
             if (replacePlayer && this.controlled != null)
             {
-                MCEntity player = Morph.getMorph(MinecraftClient.getInstance().player).entity;
+                MCEntity player = Morph.getMorph(Minecraft.getInstance().player).entity;
                 this.playerForm = player.getForm();
                 this.previousEntity = this.controlled;
 
@@ -275,7 +276,7 @@ public class FilmActorControl
         {
             /* A second grab on the next client tick re-centers and re-primes after the
              * UI click that toggled control, in case a stale Mouse frame follows the warp */
-            MinecraftClient.getInstance().execute(this::regrabControlMouse);
+            Minecraft.getInstance().execute(this::regrabControlMouse);
         }
 
         if (this.controlled == null && this.host.isRecording())
@@ -297,20 +298,20 @@ public class FilmActorControl
      */
     private void applyGroundControlFlight()
     {
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
 
         if (this.flightModified || player == null)
         {
             return;
         }
 
-        this.wasAllowFlying = player.getAbilities().allowFlying;
+        this.wasAllowFlying = player.getAbilities().mayfly;
         this.wasFlying = player.getAbilities().flying;
         this.flightModified = true;
 
-        player.getAbilities().allowFlying = false;
+        player.getAbilities().mayfly = false;
         player.getAbilities().flying = false;
-        player.sendAbilitiesUpdate();
+        player.onUpdateAbilities();
     }
 
     private void restoreControlFlight()
@@ -320,13 +321,13 @@ public class FilmActorControl
             return;
         }
 
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
 
         if (player != null)
         {
-            player.getAbilities().allowFlying = this.wasAllowFlying;
+            player.getAbilities().mayfly = this.wasAllowFlying;
             player.getAbilities().flying = this.wasFlying;
-            player.sendAbilitiesUpdate();
+            player.onUpdateAbilities();
         }
 
         this.flightModified = false;
@@ -339,22 +340,22 @@ public class FilmActorControl
         return this.controlled != null && context != null && !UIOverlay.has(context);
     }
 
-    public boolean canControlWithKeyboard(InputUtil.Key utilKey)
+    public boolean canControlWithKeyboard(InputConstants.Key utilKey)
     {
         if (!ClientNetwork.isIsBBSModOnServer())
         {
             return false;
         }
 
-        GameOptions options = MinecraftClient.getInstance().options;
+        Options options = Minecraft.getInstance().options;
 
-        return options.forwardKey.getDefaultKey() == utilKey
-            || options.backKey.getDefaultKey() == utilKey
-            || options.leftKey.getDefaultKey() == utilKey
-            || options.rightKey.getDefaultKey() == utilKey
-            || options.sneakKey.getDefaultKey() == utilKey
-            || options.sprintKey.getDefaultKey() == utilKey
-            || options.jumpKey.getDefaultKey() == utilKey;
+        return options.keyUp.getDefaultKey() == utilKey
+            || options.keyDown.getDefaultKey() == utilKey
+            || options.keyLeft.getDefaultKey() == utilKey
+            || options.keyRight.getDefaultKey() == utilKey
+            || options.keyShift.getDefaultKey() == utilKey
+            || options.keySprint.getDefaultKey() == utilKey
+            || options.keyJump.getDefaultKey() == utilKey;
     }
 
     public void updateControls()
@@ -405,7 +406,7 @@ public class FilmActorControl
                 float cursorDeltaX = (float) this.look.getDeltaX() / 2F;
                 float cursorDeltaY = (float) this.look.getDeltaY() / 2F;
 
-                MinecraftClient.getInstance().player.changeLookDirection(cursorDeltaX, cursorDeltaY);
+                Minecraft.getInstance().player.turn(cursorDeltaX, cursorDeltaY);
             }
             else
             {

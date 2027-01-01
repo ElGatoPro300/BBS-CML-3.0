@@ -5,8 +5,8 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.IrisTextProgram;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.util.math.MatrixStack;
+import com.mojang.blaze3d.opengl.GlProgram;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 /**
  * The colour modifiers on the text of a Label form: the executor of the text layers of vanilla. Their glyph quads carry
@@ -29,9 +29,9 @@ public final class TextColorPass
             return false;
         }
 
-        ShaderProgram program = IrisTextProgram.get();
+        GlProgram program = IrisTextProgram.get();
 
-        return program != null && ColorMaskUniformScope.supports(program.getGlRef());
+        return program != null && ColorMaskUniformScope.supports(program.getProgramId());
     }
 
     /**
@@ -50,7 +50,7 @@ public final class TextColorPass
      * @param root the stack of the form where the bounds are measured, before the pixels are scaled
      * @param draw draws the text with the given shader ({@link VanillaFormColorPass#PLAIN} when it keeps the one of vanilla)
      */
-    public static void run(ColorPassPlan formPlan, ColorBounds bounds, MatrixStack root, Color color, int light, ModelSurfaceColorPass.Draw draw)
+    public static void run(ColorPassPlan formPlan, ColorBounds bounds, PoseStack root, Color color, int light, ModelSurfaceColorPass.Draw draw)
     {
         ColorPassPlan plan = packTakesEffects() ? formPlan.forLimb(null).visibleIn(bounds) : VanillaFormColorPass.addedEffectsOf(formPlan, bounds);
 

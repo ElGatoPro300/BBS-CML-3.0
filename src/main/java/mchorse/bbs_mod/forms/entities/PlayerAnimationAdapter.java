@@ -2,10 +2,10 @@ package mchorse.bbs_mod.forms.entities;
 
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 
-import net.minecraft.entity.EntityPose;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.consume.UseAction;
-import net.minecraft.util.SwingAnimationType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.item.SwingAnimationType;
 
 /** Maps persistent pose names without depending on Minecraft enum ordinals. */
 public final class PlayerAnimationAdapter
@@ -13,7 +13,7 @@ public final class PlayerAnimationAdapter
     private PlayerAnimationAdapter()
     {}
 
-    public static UseAction getUseAction(IEntity entity)
+    public static ItemUseAnimation getUseAction(IEntity entity)
     {
         PlayerAnimationState state = entity.getPlayerAnimationState();
 
@@ -21,13 +21,13 @@ public final class PlayerAnimationAdapter
         {
             try
             {
-                return UseAction.valueOf(state.useAction());
+                return ItemUseAnimation.valueOf(state.useAction());
             }
             catch (IllegalArgumentException exception)
             {}
         }
 
-        return entity.getEquipmentStack(state.has(PlayerAnimationState.USING_OFFHAND) ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND).getUseAction();
+        return entity.getEquipmentStack(state.has(PlayerAnimationState.USING_OFFHAND) ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND).getUseAnimation();
     }
 
     public static SwingAnimationType getSwingType(IEntity entity)
@@ -47,15 +47,15 @@ public final class PlayerAnimationAdapter
         return entity.getEquipmentStack(EquipmentSlot.MAINHAND).getSwingAnimation().type();
     }
 
-    public static EntityPose getPose(PlayerAnimationState state)
+    public static Pose getPose(PlayerAnimationState state)
     {
         try
         {
-            return EntityPose.valueOf(state.pose());
+            return Pose.valueOf(state.pose());
         }
         catch (IllegalArgumentException exception)
         {
-            return EntityPose.STANDING;
+            return Pose.STANDING;
         }
     }
 }

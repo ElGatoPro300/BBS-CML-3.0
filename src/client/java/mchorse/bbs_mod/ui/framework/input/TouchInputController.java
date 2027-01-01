@@ -15,7 +15,7 @@ import mchorse.bbs_mod.ui.input.TouchSurface;
 import mchorse.bbs_mod.ui.windows.DetachedWindow;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -121,7 +121,7 @@ public final class TouchInputController
         }
 
         DetachedWindow window = BBSModClient.getWindows().getActive();
-        long handle = window == null ? MinecraftClient.getInstance().getWindow().getHandle() : window.getHandle();
+        long handle = window == null ? Minecraft.getInstance().getWindow().handle() : window.getHandle();
         long now = System.currentTimeMillis();
         float delta = Math.min(0.1F, (now - this.lastFrame) / 1000F);
 
@@ -208,8 +208,8 @@ public final class TouchInputController
 
     private void handle(UIBaseMenu menu, DetachedWindow window, TouchEvent event)
     {
-        int width = window == null ? MinecraftClient.getInstance().getWindow().getWidth() : window.getNativeWidth();
-        int height = window == null ? MinecraftClient.getInstance().getWindow().getHeight() : window.getNativeHeight();
+        int width = window == null ? Minecraft.getInstance().getWindow().getScreenWidth() : window.getNativeWidth();
+        int height = window == null ? Minecraft.getInstance().getWindow().getScreenHeight() : window.getNativeHeight();
         int x = event.x() * menu.width / Math.max(1, width);
         int y = event.y() * menu.height / Math.max(1, height);
         boolean first = event.id() == this.firstId;

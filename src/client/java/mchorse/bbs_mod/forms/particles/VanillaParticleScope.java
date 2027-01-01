@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.forms.particles;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
 
@@ -18,17 +18,17 @@ public final class VanillaParticleScope implements AutoCloseable
 
     public static boolean active()
     {
-        MinecraftClient client = MinecraftClient.getInstance();
-        return client.isOnThread() && client.particleManager instanceof IsolatedParticleHost host && host.bbs$getParticleScope() != null;
+        Minecraft client = Minecraft.getInstance();
+        return client.isSameThread() && client.particleEngine instanceof IsolatedParticleHost host && host.bbs$getParticleScope() != null;
     }
 
     public static Long seed()
     {
-        if (!MinecraftClient.getInstance().isOnThread())
+        if (!Minecraft.getInstance().isSameThread())
         {
             return null;
         }
-        if (MinecraftClient.getInstance().particleManager instanceof IsolatedParticleHost host)
+        if (Minecraft.getInstance().particleEngine instanceof IsolatedParticleHost host)
         {
             VanillaParticleScope scope = host.bbs$getParticleScope();
             return scope == null ? null : scope.seed;
@@ -48,11 +48,11 @@ public final class VanillaParticleScope implements AutoCloseable
 
     public static boolean translucent()
     {
-        if (!MinecraftClient.getInstance().isOnThread())
+        if (!Minecraft.getInstance().isSameThread())
         {
             return false;
         }
-        if (MinecraftClient.getInstance().particleManager instanceof IsolatedParticleHost host)
+        if (Minecraft.getInstance().particleEngine instanceof IsolatedParticleHost host)
         {
             VanillaParticleScope scope = host.bbs$getParticleScope();
             return scope != null && scope.translucent;
@@ -88,7 +88,7 @@ public final class VanillaParticleScope implements AutoCloseable
 
     public static Double random()
     {
-        if (MinecraftClient.getInstance().isOnThread() && MinecraftClient.getInstance().particleManager instanceof IsolatedParticleHost host)
+        if (Minecraft.getInstance().isSameThread() && Minecraft.getInstance().particleEngine instanceof IsolatedParticleHost host)
         {
             VanillaParticleScope scope = host.bbs$getParticleScope();
             while (scope != null)
@@ -108,7 +108,7 @@ public final class VanillaParticleScope implements AutoCloseable
 
     public static Integer light()
     {
-        if (MinecraftClient.getInstance().isOnThread() && MinecraftClient.getInstance().particleManager instanceof IsolatedParticleHost host)
+        if (Minecraft.getInstance().isSameThread() && Minecraft.getInstance().particleEngine instanceof IsolatedParticleHost host)
         {
             VanillaParticleScope scope = host.bbs$getParticleScope();
             while (scope != null)
@@ -125,7 +125,7 @@ public final class VanillaParticleScope implements AutoCloseable
 
     private VanillaParticleScope(Long seed, boolean translucent, Integer light)
     {
-        this.host = MinecraftClient.getInstance().particleManager instanceof IsolatedParticleHost host ? host : null;
+        this.host = Minecraft.getInstance().particleEngine instanceof IsolatedParticleHost host ? host : null;
         this.previous = this.host == null ? null : this.host.bbs$getParticleScope();
         this.seed = seed;
         this.translucent = translucent;

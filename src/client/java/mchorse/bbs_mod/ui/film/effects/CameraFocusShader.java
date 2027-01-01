@@ -4,14 +4,14 @@ import mchorse.bbs_mod.camera.CameraLens;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.graphics.texture.Texture;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.render.Camera;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -101,12 +101,12 @@ final class CameraFocusShader
             return false;
         }
 
-        MinecraftClient mc = MinecraftClient.getInstance();
-        Framebuffer fb = mc.getFramebuffer();
-        int w = Math.max(1, fb.textureWidth);
-        int h = Math.max(1, fb.textureHeight);
-        Camera camera = mc.gameRenderer.getCamera();
-        double distance = CameraFocus.getDistance(values, camera.getCameraPos().x, camera.getCameraPos().y, camera.getCameraPos().z, new Vector3f(camera.getHorizontalPlane()));
+        Minecraft mc = Minecraft.getInstance();
+        RenderTarget fb = mc.getMainRenderTarget();
+        int w = Math.max(1, fb.width);
+        int h = Math.max(1, fb.height);
+        Camera camera = mc.gameRenderer.getMainCamera();
+        double distance = CameraFocus.getDistance(values, camera.position().x, camera.position().y, camera.position().z, new Vector3f(camera.forwardVector()));
 
         /* The picture may be stretched to the buffer, its shape is the one of the projection */
         float aspect = projection.m11() / projection.m00();

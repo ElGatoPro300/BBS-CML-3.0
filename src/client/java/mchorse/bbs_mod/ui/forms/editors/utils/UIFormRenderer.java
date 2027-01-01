@@ -15,8 +15,8 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIModelRenderer;
 import mchorse.bbs_mod.utils.PreviewTickClock;
 
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 public class UIFormRenderer extends UIModelRenderer
 {
@@ -39,7 +39,7 @@ public class UIFormRenderer extends UIModelRenderer
 
     protected int getPreviewLight()
     {
-        return BBSRendering.resolveEntityBlockLight(this.entity, LightmapTextureManager.pack(15, 15));
+        return BBSRendering.resolveEntityBlockLight(this.entity, LightTexture.pack(15, 15));
     }
 
     public float getPreviewTransition(UIContext context)
@@ -63,7 +63,7 @@ public class UIFormRenderer extends UIModelRenderer
         int previewLight = this.getPreviewLight();
 
         FormRenderingContext formContext = new FormRenderingContext()
-            .set(FormRenderType.PREVIEW, this.entity, this.stack, previewLight, OverlayTexture.DEFAULT_UV, this.getPreviewTransition(context))
+            .set(FormRenderType.PREVIEW, this.entity, this.stack, previewLight, OverlayTexture.NO_OVERLAY, this.getPreviewTransition(context))
             .camera(this.camera)
             .previewTick(this.getPreviewTick(context))
             .modelRenderer()

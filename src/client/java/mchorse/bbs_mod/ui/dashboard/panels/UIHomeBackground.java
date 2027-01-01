@@ -243,7 +243,7 @@ public class UIHomeBackground
     {
         int baseRgb = UIBackgroundModeRenderer.resolveVeilRgb(BBSSettings.backgroundColor.get());
         int backdrop = Colors.A100 | baseRgb;
-        Matrix3x2fc mat = context.batcher.getContext().getMatrices();
+        Matrix3x2fc mat = context.batcher.getContext().pose();
         GuiQuadMesh mesh = new GuiQuadMesh();
 
         /* Base ground fill */
@@ -268,7 +268,7 @@ public class UIHomeBackground
             : primaryColor;
         int veilColor = BackgroundLayoutMath.blendRgb(primaryColor, secondaryRgb, 0.35F);
 
-        Matrix3x2fc mat = context.batcher.getContext().getMatrices();
+        Matrix3x2fc mat = context.batcher.getContext().pose();
         GuiQuadMesh mesh = new GuiQuadMesh();
 
         /* Ribbon 1: Celestial Back Veil (slower, softer, ethereal, higher elevation) */
@@ -402,7 +402,7 @@ public class UIHomeBackground
     private void renderStardust(UIContext context, Area area, int primaryColor, float timeSec, float intensity)
     {
         float clampedIntensity = Math.max(0F, Math.min(1.5F, intensity));
-        Matrix3x2fc mat = context.batcher.getContext().getMatrices();
+        Matrix3x2fc mat = context.batcher.getContext().pose();
         GuiQuadMesh mesh = new GuiQuadMesh();
 
         float wrapPad = 24F;
@@ -473,7 +473,7 @@ public class UIHomeBackground
         }
 
         int haloColor = (haloAlpha << 24) | primaryColor;
-        Matrix3x2fc mat = context.batcher.getContext().getMatrices();
+        Matrix3x2fc mat = context.batcher.getContext().pose();
         GuiQuadMesh mesh = new GuiQuadMesh();
 
         pushSmoothRadialGlow(mesh, mat, context.mouseX, context.mouseY, 80F, haloColor);
@@ -537,18 +537,18 @@ public class UIHomeBackground
 
     private static void pushQuad(GuiQuadMesh mesh, Matrix3x2fc mat, float x, float y, float w, float h, int cTopLeft, int cTopRight, int cBotLeft, int cBotRight)
     {
-        mesh.vertex(mat, x, y).color(cTopLeft);
-        mesh.vertex(mat, x, y + h).color(cBotLeft);
-        mesh.vertex(mat, x + w, y + h).color(cBotRight);
-        mesh.vertex(mat, x + w, y).color(cTopRight);
+        mesh.addVertexWith2DPose(mat, x, y).setColor(cTopLeft);
+        mesh.addVertexWith2DPose(mat, x, y + h).setColor(cBotLeft);
+        mesh.addVertexWith2DPose(mat, x + w, y + h).setColor(cBotRight);
+        mesh.addVertexWith2DPose(mat, x + w, y).setColor(cTopRight);
     }
 
     private static void pushQuadPoints(GuiQuadMesh mesh, Matrix3x2fc mat, float x1, float y1, float x2, float y2, int cTopLeft, int cTopRight, int cBotLeft, int cBotRight)
     {
-        mesh.vertex(mat, x1, y1).color(cTopLeft);
-        mesh.vertex(mat, x1, y2).color(cBotLeft);
-        mesh.vertex(mat, x2, y2).color(cBotRight);
-        mesh.vertex(mat, x2, y1).color(cTopRight);
+        mesh.addVertexWith2DPose(mat, x1, y1).setColor(cTopLeft);
+        mesh.addVertexWith2DPose(mat, x1, y2).setColor(cBotLeft);
+        mesh.addVertexWith2DPose(mat, x2, y2).setColor(cBotRight);
+        mesh.addVertexWith2DPose(mat, x2, y1).setColor(cTopRight);
     }
 
     /**
@@ -636,7 +636,7 @@ public class UIHomeBackground
                 this.accumTime -= 100000F;
             }
 
-            Matrix3x2fc mat = context.batcher.getContext().getMatrices();
+            Matrix3x2fc mat = context.batcher.getContext().pose();
             GuiQuadMesh mesh = new GuiQuadMesh();
 
             /* 1. Pure dark obsidian base ground (dominant dark tone, 100% opaque) */

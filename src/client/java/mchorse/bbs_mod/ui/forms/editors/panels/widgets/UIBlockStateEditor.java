@@ -12,11 +12,11 @@ import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.function.Consumer;
 
@@ -29,7 +29,7 @@ public class UIBlockStateEditor extends UIElement
     public UIBlockStateEditor(Consumer<BlockState> callback)
     {
         this.callback = callback;
-        this.blockState = Blocks.AIR.getDefaultState();
+        this.blockState = Blocks.AIR.defaultBlockState();
 
         this.context((menu) ->
         {
@@ -68,12 +68,12 @@ public class UIBlockStateEditor extends UIElement
 
     public void setBlockState(BlockState blockState)
     {
-        this.blockState = blockState == null ? Blocks.AIR.getDefaultState() : blockState;
+        this.blockState = blockState == null ? Blocks.AIR.defaultBlockState() : blockState;
     }
 
     private void acceptBlockState(BlockState blockState)
     {
-        this.blockState = blockState == null ? Blocks.AIR.getDefaultState() : blockState;
+        this.blockState = blockState == null ? Blocks.AIR.defaultBlockState() : blockState;
 
         if (this.callback != null)
         {
@@ -96,8 +96,8 @@ public class UIBlockStateEditor extends UIElement
             CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
             consumers.setUI(true);
-            context.batcher.getContext().drawItem(stack, this.area.mx() - 8, this.area.my() - 8);
-            context.batcher.getContext().drawStackOverlay(context.batcher.getFont().getRenderer(), stack, this.area.mx() - 8, this.area.my() - 8);
+            context.batcher.getContext().renderItem(stack, this.area.mx() - 8, this.area.my() - 8);
+            context.batcher.getContext().renderItemDecorations(context.batcher.getFont().getRenderer(), stack, this.area.mx() - 8, this.area.my() - 8);
             consumers.setUI(false);
         }
 

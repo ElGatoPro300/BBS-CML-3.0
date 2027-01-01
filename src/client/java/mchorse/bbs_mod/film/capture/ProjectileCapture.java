@@ -5,18 +5,18 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.mixin.client.FireworkRocketEntityAccessor;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.projectile.FireworkRocketEntity;
-import net.minecraft.entity.projectile.FishingBobberEntity;
-import net.minecraft.entity.projectile.ProjectileEntity;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+import net.minecraft.world.entity.projectile.FishingHook;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -81,9 +81,9 @@ public final class ProjectileCapture
      */
     public void recordTick(Film film, int tick, MobCaptureRecorder mobs, Map<String, Integer> actors)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
-        ClientWorld world = client.world;
-        ClientPlayerEntity player = client.player;
+        Minecraft client = Minecraft.getInstance();
+        ClientLevel world = client.level;
+        LocalPlayer player = client.player;
 
         if (film == null || tick < 0 || world == null || player == null || !BBSSettings.recordingAutoCaptureProjectiles.get())
         {
@@ -92,10 +92,10 @@ public final class ProjectileCapture
 
         boolean changed = false;
 
-        for (Entity projectile : world.getOtherEntities(player, player.getBoundingBox().expand(SCAN_RADIUS), this::isFresh))
+        for (Entity projectile : world.getEntities(player, player.getBoundingBox().inflate(SCAN_RADIUS), this::isFresh))
         {
             /* A bobber of a take with ropes is its fishing line, not a summon */
-            if (projectile instanceof FishingBobberEntity && mobs != null && mobs.recordsRopes())
+            if (projectile instanceof FishingHook && mobs != null && mobs.recordsRopes())
             {
                 continue;
             }
@@ -128,15 +128,15 @@ public final class ProjectileCapture
 
     private boolean isFresh(Entity entity)
     {
-        return entity != null && entity.isAlive() && entity.age <= MAX_AGE
+        return entity != null && entity.isAlive() && entity.tickCount <= MAX_AGE
             && !this.captured.contains(entity.getId()) && !(entity instanceof LivingEntity)
-            && entity instanceof ProjectileEntity;
+            && entity instanceof Projectile;
     }
 
     /** The replay of whoever shot it, or -1 when it was the player of the take or nobody known. */
-    private int ownerReplay(Film film, Entity projectile, ClientPlayerEntity player, MobCaptureRecorder mobs, Map<String, Integer> actors)
+    private int ownerReplay(Film film, Entity projectile, LocalPlayer player, MobCaptureRecorder mobs, Map<String, Integer> actors)
     {
-        Entity owner = projectile instanceof ProjectileEntity shot ? shot.getOwner() : null;
+        Entity owner = projectile instanceof Projectile shot ? shot.getOwner() : null;
 
         /* A firework keeps who shot it in a field of its own */
         if (owner == null && projectile instanceof FireworkRocketEntity firework)
@@ -174,7 +174,7 @@ public final class ProjectileCapture
         return -1;
     }
 
-    private void follow(Film film, int tick, ClientWorld world)
+    private void follow(Film film, int tick, ClientLevel world)
     {
         Iterator<Flight> iterator = this.flights.iterator();
 
@@ -189,7 +189,7 @@ public final class ProjectileCapture
                 continue;
             }
 
-            Entity entity = world.getEntityById(flight.entityId);
+            Entity entity = world.getEntity(flight.entityId);
 
             if (entity != null && entity.isAlive())
             {
@@ -211,9 +211,9 @@ public final class ProjectileCapture
         }
     }
 
-    private void leaveFire(Replay replay, Flight flight, int tick, ClientWorld world)
+    private void leaveFire(Replay replay, Flight flight, int tick, ClientLevel world)
     {
-        BlockPos center = BlockPos.ofFloored(flight.x, flight.y, flight.z);
+        BlockPos center = BlockPos.containing(flight.x, flight.y, flight.z);
 
         for (int dx = -IMPACT_RADIUS; dx <= IMPACT_RADIUS; dx++)
         {
@@ -221,7 +221,7 @@ public final class ProjectileCapture
             {
                 for (int dz = -IMPACT_RADIUS; dz <= IMPACT_RADIUS; dz++)
                 {
-                    BlockPos pos = center.add(dx, dy, dz);
+                    BlockPos pos = center.offset(dx, dy, dz);
                     BlockState state = world.getBlockState(pos);
 
                     if (isFire(state) && flight.placed.add(pos.asLong()))

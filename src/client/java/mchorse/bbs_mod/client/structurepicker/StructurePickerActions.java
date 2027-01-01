@@ -8,11 +8,11 @@ import mchorse.bbs_mod.items.StructurePickerExporter.BlockSnapshot;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 
 import org.joml.Vector3d;
 
@@ -37,7 +37,7 @@ public class StructurePickerActions
 
     public static boolean isAvailable()
     {
-        return MinecraftClient.getInstance().getServer() != null;
+        return Minecraft.getInstance().getSingleplayerServer() != null;
     }
 
     public static boolean canImportToFilm()
@@ -59,7 +59,7 @@ public class StructurePickerActions
     }
 
     /** The blocks of the selection that are not air. */
-    private List<BlockPos> getBlocks(World world)
+    private List<BlockPos> getBlocks(Level world)
     {
         List<BlockPos> blocks = new ArrayList<>();
 
@@ -90,8 +90,8 @@ public class StructurePickerActions
 
     public void importToModelBlock()
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        List<BlockPos> blocks = this.getBlocks(mc.world);
+        Minecraft mc = Minecraft.getInstance();
+        List<BlockPos> blocks = this.getBlocks(mc.level);
 
         if (blocks.isEmpty())
         {
@@ -107,15 +107,15 @@ public class StructurePickerActions
 
             if (structure != null && StructurePickerExporter.placeModelBlock(world, placement, structure))
             {
-                mc.execute(() -> this.history.push(new ModelBlockEntry(placement.toImmutable(), previous, structure)));
+                mc.execute(() -> this.history.push(new ModelBlockEntry(placement.immutable(), previous, structure)));
             }
         });
     }
 
     public void importToFilm()
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        List<BlockPos> blocks = this.getBlocks(mc.world);
+        Minecraft mc = Minecraft.getInstance();
+        List<BlockPos> blocks = this.getBlocks(mc.level);
 
         if (blocks.isEmpty() || !canImportToFilm())
         {
@@ -136,7 +136,7 @@ public class StructurePickerActions
 
                     if (replay != null)
                     {
-                        this.history.push(new FilmEntry(structure, placement.toImmutable(), replay));
+                        this.history.push(new FilmEntry(structure, placement.immutable(), replay));
                     }
                 });
             }
@@ -174,8 +174,8 @@ public class StructurePickerActions
     /** Breaks the blocks of the selection and forgets the regions, as there is nothing left to select in them; both are undone together. */
     public void breakSelection()
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        List<BlockPos> blocks = this.getBlocks(mc.world);
+        Minecraft mc = Minecraft.getInstance();
+        List<BlockPos> blocks = this.getBlocks(mc.level);
         StructurePickerSession.State before = this.session.capture();
 
         this.session.unrecorded(this.session::removeTargets);
@@ -191,18 +191,18 @@ public class StructurePickerActions
         });
     }
 
-    private static void runOnServer(MinecraftClient mc, Consumer<ServerWorld> task)
+    private static void runOnServer(Minecraft mc, Consumer<ServerLevel> task)
     {
-        if (mc.getServer() == null || mc.player == null)
+        if (mc.getSingleplayerServer() == null || mc.player == null)
         {
             return;
         }
 
-        RegistryKey<World> key = mc.player.getEntityWorld().getRegistryKey();
+        ResourceKey<Level> key = mc.player.level().dimension();
 
-        mc.getServer().execute(() ->
+        mc.getSingleplayerServer().execute(() ->
         {
-            ServerWorld world = mc.getServer().getWorld(key);
+            ServerLevel world = mc.getSingleplayerServer().getLevel(key);
 
             if (world != null)
             {
@@ -216,13 +216,13 @@ public class StructurePickerActions
         @Override
         public void undo()
         {
-            runOnServer(MinecraftClient.getInstance(), (world) -> StructurePickerExporter.restore(world, List.of(this.previous)));
+            runOnServer(Minecraft.getInstance(), (world) -> StructurePickerExporter.restore(world, List.of(this.previous)));
         }
 
         @Override
         public void redo()
         {
-            runOnServer(MinecraftClient.getInstance(), (world) -> StructurePickerExporter.placeModelBlock(world, this.placement, this.structure));
+            runOnServer(Minecraft.getInstance(), (world) -> StructurePickerExporter.placeModelBlock(world, this.placement, this.structure));
         }
     }
 
@@ -258,7 +258,7 @@ public class StructurePickerActions
         @Override
         public void undo()
         {
-            runOnServer(MinecraftClient.getInstance(), (world) -> StructurePickerExporter.restore(world, this.snapshots));
+            runOnServer(Minecraft.getInstance(), (world) -> StructurePickerExporter.restore(world, this.snapshots));
             this.session.restore(this.before);
         }
 
@@ -272,7 +272,7 @@ public class StructurePickerActions
                 blocks.add(snapshot.pos());
             }
 
-            runOnServer(MinecraftClient.getInstance(), (world) -> StructurePickerExporter.removeBlocks(world, blocks));
+            runOnServer(Minecraft.getInstance(), (world) -> StructurePickerExporter.removeBlocks(world, blocks));
             this.session.restore(this.after);
         }
     }

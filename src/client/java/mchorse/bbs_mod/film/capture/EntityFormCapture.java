@@ -5,9 +5,9 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.mob.MobSaddle;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.registry.Registries;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.Entity;
 
 import java.util.List;
 
@@ -38,7 +38,7 @@ public final class EntityFormCapture
 
         MobForm form = new MobForm();
 
-        form.mobID.set(Registries.ENTITY_TYPE.getId(target.getType()).toString());
+        form.mobID.set(BuiltInRegistries.ENTITY_TYPE.getKey(target.getType()).toString());
         form.mobNBT.set(lookNbt(target));
 
         return form;
@@ -47,7 +47,7 @@ public final class EntityFormCapture
     /** The NBT of the entity without the state of the moment. */
     public static String lookNbt(Entity target)
     {
-        NbtCompound compound = ActionEntityData.capture(target);
+        CompoundTag compound = ActionEntityData.capture(target);
 
         MobSaddle.write(target, compound);
 

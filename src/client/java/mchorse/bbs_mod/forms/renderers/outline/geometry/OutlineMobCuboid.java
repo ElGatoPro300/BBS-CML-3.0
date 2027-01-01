@@ -9,8 +9,8 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.HolePictures;
 import mchorse.bbs_mod.utils.AABB;
 
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -37,7 +37,7 @@ final class OutlineMobCuboid
     final boolean uvComplete;
     /** The rectangles of a cuboid with no thickness along an axis (a tail, a sheet), one for each of its two faces; empty for any other cuboid. */
     final List<FlatFace> flat;
-    final RenderLayer layer;
+    final RenderType layer;
     /** The bone of the mob the cuboid belongs to, or {@code null} for a part that is no bone. */
     final String bone;
 
@@ -49,7 +49,7 @@ final class OutlineMobCuboid
     final CubeRounding rounding;
     private final Map<FlatFace, FlatMesh> surfaces;
 
-    private OutlineMobCuboid(Matrix4f matrix, float[] box, float[][][] uv, boolean uvComplete, List<FlatFace> flat, RenderLayer layer, String bone, Matrix4f stretch, BoneDeform deform, CubeRounding rounding)
+    private OutlineMobCuboid(Matrix4f matrix, float[] box, float[][][] uv, boolean uvComplete, List<FlatFace> flat, RenderType layer, String bone, Matrix4f stretch, BoneDeform deform, CubeRounding rounding)
     {
         this.rounding = rounding;
         this.matrix = matrix;
@@ -110,9 +110,9 @@ final class OutlineMobCuboid
      * @param deform  what one does to its points besides, or {@code null}
      * @param edges   how much its edges are rounded, or {@code null}
      */
-    static OutlineMobCuboid of(ModelPart.Cuboid cuboid, Matrix4f matrix, RenderLayer layer, String bone, Matrix4f stretch, BoneDeform deform, EdgeAmount edges)
+    static OutlineMobCuboid of(ModelPart.Cube cuboid, Matrix4f matrix, RenderType layer, String bone, Matrix4f stretch, BoneDeform deform, EdgeAmount edges)
     {
-        ModelPart.Quad[] quads = ((ModelPartCuboidAccessor) cuboid).bbs$sides();
+        ModelPart.Polygon[] quads = ((ModelPartCuboidAccessor) cuboid).bbs$sides();
         float[] box = {cuboid.minX, cuboid.minY, cuboid.minZ, cuboid.maxX, cuboid.maxY, cuboid.maxZ};
 
         if (quads == null || quads.length == 0)
@@ -123,7 +123,7 @@ final class OutlineMobCuboid
         /* The vertices include the dilation of the cuboid (armor, outer layers), which the fields of the box do not */
         box = new float[] {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
 
-        for (ModelPart.Quad quad : quads)
+        for (ModelPart.Polygon quad : quads)
         {
             for (ModelPart.Vertex vertex : quad.vertices())
             {
@@ -138,17 +138,17 @@ final class OutlineMobCuboid
 
         /* The quad of each face, found by where its vertices stand: all on the minimum or the maximum of one axis. A cuboid with no thickness along an axis (a tail, a
          * sheet) has both of its quads on both sides, so there the direction the game gives the quad (its sign along the axis) says which face it is */
-        ModelPart.Quad[] byFace = new ModelPart.Quad[FACES.length];
+        ModelPart.Polygon[] byFace = new ModelPart.Polygon[FACES.length];
 
-        for (ModelPart.Quad quad : quads)
+        for (ModelPart.Polygon quad : quads)
         {
-            int axis = Math.abs(quad.direction().x()) >= Math.abs(quad.direction().y()) && Math.abs(quad.direction().x()) >= Math.abs(quad.direction().z()) ? 0 : Math.abs(quad.direction().y()) >= Math.abs(quad.direction().z()) ? 1 : 2;
+            int axis = Math.abs(quad.normal().x()) >= Math.abs(quad.normal().y()) && Math.abs(quad.normal().x()) >= Math.abs(quad.normal().z()) ? 0 : Math.abs(quad.normal().y()) >= Math.abs(quad.normal().z()) ? 1 : 2;
             boolean flat = box[3 + axis] - box[axis] < EPSILON;
             boolean max;
 
             if (flat)
             {
-                max = component(quad.direction(), axis) > 0F;
+                max = component(quad.normal(), axis) > 0F;
             }
             else
             {
@@ -178,7 +178,7 @@ final class OutlineMobCuboid
 
         for (int face = 0; face < FACES.length; face++)
         {
-            ModelPart.Quad own = byFace[face];
+            ModelPart.Polygon own = byFace[face];
 
             if (own == null)
             {
@@ -226,7 +226,7 @@ final class OutlineMobCuboid
         return new OutlineMobCuboid(matrix, box, uv, complete, flatFaces(quads, box), layer, bone, stretch, deform, edges == null ? null : roundingOf(edges, matrix, box, byFace));
     }
 
-    private static CubeRounding roundingOf(EdgeAmount edges, Matrix4f matrix, float[] box, ModelPart.Quad[] byFace)
+    private static CubeRounding roundingOf(EdgeAmount edges, Matrix4f matrix, float[] box, ModelPart.Polygon[] byFace)
     {
         boolean[] sharp = new boolean[6];
 
@@ -254,7 +254,7 @@ final class OutlineMobCuboid
     {}
 
     /** @return the faces of the cuboid as rectangles when it is flat along exactly one axis, or none */
-    private static List<FlatFace> flatFaces(ModelPart.Quad[] quads, float[] box)
+    private static List<FlatFace> flatFaces(ModelPart.Polygon[] quads, float[] box)
     {
         int flat = -1;
 
@@ -280,11 +280,11 @@ final class OutlineMobCuboid
         int c = flat == 2 ? 1 : 2;
         List<FlatFace> faces = new ArrayList<>();
 
-        for (ModelPart.Quad quad : quads)
+        for (ModelPart.Polygon quad : quads)
         {
-            float dx = Math.abs(quad.direction().x());
-            float dy = Math.abs(quad.direction().y());
-            float dz = Math.abs(quad.direction().z());
+            float dx = Math.abs(quad.normal().x());
+            float dy = Math.abs(quad.normal().y());
+            float dz = Math.abs(quad.normal().z());
             int axis = dx >= dy && dx >= dz ? 0 : dy >= dz ? 1 : 2;
 
             if (axis != flat)
@@ -331,14 +331,14 @@ final class OutlineMobCuboid
             columns[12 + flat] = box[flat] / 16F;
             columns[15] = 1F;
 
-            faces.add(new FlatFace(quadXY, uvXY, new Matrix4f().set(columns), component(quad.direction(), flat) < 0F));
+            faces.add(new FlatFace(quadXY, uvXY, new Matrix4f().set(columns), component(quad.normal(), flat) < 0F));
         }
 
         return faces;
     }
 
     /** @return the vertex of a quad at these two coordinates (on the two axes), or {@code null} */
-    private static ModelPart.Vertex vertexAt(ModelPart.Quad quad, int axisA, float a, int axisB, float b)
+    private static ModelPart.Vertex vertexAt(ModelPart.Polygon quad, int axisA, float a, int axisB, float b)
     {
         for (ModelPart.Vertex vertex : quad.vertices())
         {

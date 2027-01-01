@@ -3,9 +3,10 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGrid.Quad;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.rendertype.RenderType;
+
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.system.MemoryUtil;
@@ -35,7 +36,7 @@ public final class OutlineTextQuads
      * @param draw draws the text once into the provider it is given, with an identity matrix (so the positions are pixels of the font)
      * @return the glyph quads of what was drawn (their UV are in the atlas texture of {@link Quad#texture()}), empty when nothing was
      */
-    public static List<Quad> quadsOf(Consumer<VertexConsumerProvider> draw)
+    public static List<Quad> quadsOf(Consumer<MultiBufferSource> draw)
     {
         Recorder recorder = new Recorder();
 
@@ -48,7 +49,7 @@ public final class OutlineTextQuads
      * @param draw draws the text once into the provider it is given, with an identity matrix (so the positions are pixels of the font)
      * @return the grid of the silhouette of what was drawn, or {@code null} when nothing was or it is too large
      */
-    public static OutlineTextGrid gridOf(Consumer<VertexConsumerProvider> draw)
+    public static OutlineTextGrid gridOf(Consumer<MultiBufferSource> draw)
     {
         Recorder recorder = new Recorder();
 
@@ -68,18 +69,18 @@ public final class OutlineTextQuads
     }
 
     /** @return the GL id of the texture the layer binds when it starts to draw, or 0 */
-    public static int textureOf(RenderLayer layer)
+    public static int textureOf(RenderType layer)
     {
         return ShaderDrawScope.getLayerTextureId(layer);
     }
 
     /** Records the vertices drawn into each layer; every four make a quad. */
-    private static final class Recorder implements VertexConsumerProvider
+    private static final class Recorder implements MultiBufferSource
     {
-        private final Map<RenderLayer, Collector> collectors = new LinkedHashMap<>();
+        private final Map<RenderType, Collector> collectors = new LinkedHashMap<>();
 
         @Override
-        public VertexConsumer getBuffer(RenderLayer layer)
+        public VertexConsumer getBuffer(RenderType layer)
         {
             return this.collectors.computeIfAbsent(layer, (key) -> new Collector());
         }
@@ -88,7 +89,7 @@ public final class OutlineTextQuads
         {
             List<Quad> quads = new ArrayList<>();
 
-            for (Map.Entry<RenderLayer, Collector> entry : this.collectors.entrySet())
+            for (Map.Entry<RenderType, Collector> entry : this.collectors.entrySet())
             {
                 entry.getValue().finish();
 
@@ -136,7 +137,7 @@ public final class OutlineTextQuads
         }
 
         @Override
-        public VertexConsumer vertex(float x, float y, float z)
+        public VertexConsumer addVertex(float x, float y, float z)
         {
             this.finish();
             this.current = new float[] {x, y, 0F, 0F};
@@ -145,19 +146,19 @@ public final class OutlineTextQuads
         }
 
         @Override
-        public VertexConsumer color(int red, int green, int blue, int alpha)
+        public VertexConsumer setColor(int red, int green, int blue, int alpha)
         {
             return this;
         }
 
         @Override
-        public VertexConsumer color(int argb)
+        public VertexConsumer setColor(int argb)
         {
             return this;
         }
 
         @Override
-        public VertexConsumer texture(float u, float v)
+        public VertexConsumer setUv(float u, float v)
         {
             if (this.current != null)
             {
@@ -169,25 +170,25 @@ public final class OutlineTextQuads
         }
 
         @Override
-        public VertexConsumer overlay(int u, int v)
+        public VertexConsumer setUv1(int u, int v)
         {
             return this;
         }
 
         @Override
-        public VertexConsumer light(int u, int v)
+        public VertexConsumer setUv2(int u, int v)
         {
             return this;
         }
 
         @Override
-        public VertexConsumer normal(float x, float y, float z)
+        public VertexConsumer setNormal(float x, float y, float z)
         {
             return this;
         }
 
         @Override
-        public VertexConsumer lineWidth(float width)
+        public VertexConsumer setLineWidth(float width)
         {
             return this;
         }

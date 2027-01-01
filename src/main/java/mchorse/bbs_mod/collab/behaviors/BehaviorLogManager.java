@@ -7,9 +7,9 @@ import mchorse.bbs_mod.collab.permissions.BbsOpStore;
 import mchorse.bbs_mod.data.types.MapType;
 
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.PlayerConfigEntry;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.WorldSavePath;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.NameAndId;
+import net.minecraft.world.level.storage.LevelResource;
 
 import com.mojang.authlib.GameProfile;
 
@@ -44,7 +44,7 @@ public final class BehaviorLogManager
             return;
         }
 
-        Path path = server.getSavePath(WorldSavePath.ROOT).resolve("bbs").resolve("behaviors").resolve("behaviors.bin");
+        Path path = server.getWorldPath(LevelResource.ROOT).resolve("bbs").resolve("behaviors").resolve("behaviors.bin");
 
         STORE.load(path, getLimit());
 
@@ -79,7 +79,7 @@ public final class BehaviorLogManager
         STORE.reset();
     }
 
-    public static void onPlayerJoin(ServerPlayerEntity player)
+    public static void onPlayerJoin(ServerPlayer player)
     {
         if (player == null)
         {
@@ -88,10 +88,10 @@ public final class BehaviorLogManager
 
         String name = player.getGameProfile() != null ? player.getGameProfile().name() : player.getName().getString();
 
-        STORE.onPlayerJoin(player.getUuid(), name, System.currentTimeMillis());
+        STORE.onPlayerJoin(player.getUUID(), name, System.currentTimeMillis());
     }
 
-    public static void record(ServerPlayerEntity player, int type, int subType, String target, List<String> items, Map<String, String> extra)
+    public static void record(ServerPlayer player, int type, int subType, String target, List<String> items, Map<String, String> extra)
     {
         if (player == null)
         {
@@ -100,10 +100,10 @@ public final class BehaviorLogManager
 
         String name = player.getGameProfile() != null ? player.getGameProfile().name() : player.getName().getString();
 
-        STORE.record(player.getUuid(), name, System.currentTimeMillis(), type, subType, target, items, extra, getLimit());
+        STORE.record(player.getUUID(), name, System.currentTimeMillis(), type, subType, target, items, extra, getLimit());
     }
 
-    public static void recordUnique(ServerPlayerEntity player, int type, int subType, String target, List<String> items, Map<String, String> extra)
+    public static void recordUnique(ServerPlayer player, int type, int subType, String target, List<String> items, Map<String, String> extra)
     {
         if (player == null)
         {
@@ -112,7 +112,7 @@ public final class BehaviorLogManager
 
         String name = player.getGameProfile() != null ? player.getGameProfile().name() : player.getName().getString();
 
-        STORE.recordUnique(player.getUuid(), name, System.currentTimeMillis(), type, subType, target, items, extra, getLimit());
+        STORE.recordUnique(player.getUUID(), name, System.currentTimeMillis(), type, subType, target, items, extra, getLimit());
     }
 
     public static boolean hasPendingRequest(String modelId)
@@ -135,9 +135,9 @@ public final class BehaviorLogManager
         return STORE.removePlayerLogs(playerId);
     }
 
-    public static MapType query(MinecraftServer server, ServerPlayerEntity requester, long afterId, long clientVersion)
+    public static MapType query(MinecraftServer server, ServerPlayer requester, long afterId, long clientVersion)
     {
-        UUID requesterId = requester.getUuid();
+        UUID requesterId = requester.getUUID();
         boolean requesterIsOp = isOperator(server, requester);
         boolean manager = isManager(server, requester);
 
@@ -146,14 +146,14 @@ public final class BehaviorLogManager
             clientVersion,
             requesterIsOp,
             manager,
-            (uuid) -> server.getPlayerManager().getPlayer(uuid) != null,
+            (uuid) -> server.getPlayerList().getPlayer(uuid) != null,
             (playerData) -> enrichPlayerData(server, playerData)
         );
     }
 
-    public static boolean isOperator(MinecraftServer server, ServerPlayerEntity player)
+    public static boolean isOperator(MinecraftServer server, ServerPlayer player)
     {
-        return server != null && player != null && server.getPlayerManager().isOperator(new PlayerConfigEntry(player.getGameProfile()));
+        return server != null && player != null && server.getPlayerList().isOp(new NameAndId(player.getGameProfile()));
     }
 
     public static boolean isOperator(MinecraftServer server, UUID playerId)
@@ -163,20 +163,20 @@ public final class BehaviorLogManager
             return false;
         }
 
-        ServerPlayerEntity online = server.getPlayerManager().getPlayer(playerId);
+        ServerPlayer online = server.getPlayerList().getPlayer(playerId);
 
         if (online != null)
         {
-            return server.getPlayerManager().isOperator(new PlayerConfigEntry(online.getGameProfile()));
+            return server.getPlayerList().isOp(new NameAndId(online.getGameProfile()));
         }
 
         String name = STORE.findPlayerName(playerId);
         GameProfile profile = findProfile(server, name);
 
-        return profile != null && server.getPlayerManager().isOperator(new PlayerConfigEntry(profile));
+        return profile != null && server.getPlayerList().isOp(new NameAndId(profile));
     }
 
-    public static boolean isManager(MinecraftServer server, ServerPlayerEntity player)
+    public static boolean isManager(MinecraftServer server, ServerPlayer player)
     {
         return isOperator(server, player) || BbsOpManager.getLevel(player) >= BbsOpStore.LEVEL_ADMIN;
     }
@@ -188,7 +188,7 @@ public final class BehaviorLogManager
             return false;
         }
 
-        ServerPlayerEntity online = server.getPlayerManager().getPlayer(targetId);
+        ServerPlayer online = server.getPlayerList().getPlayer(targetId);
         GameProfile profile = online != null ? online.getGameProfile() : findProfile(server, STORE.findPlayerName(targetId));
 
         if (profile == null)
@@ -196,25 +196,25 @@ public final class BehaviorLogManager
             return false;
         }
 
-        PlayerConfigEntry entry = new PlayerConfigEntry(profile);
-        boolean current = server.getPlayerManager().isOperator(entry);
+        NameAndId entry = new NameAndId(profile);
+        boolean current = server.getPlayerList().isOp(entry);
 
         if (current != op)
         {
             if (op)
             {
-                server.getPlayerManager().addToOperators(entry);
+                server.getPlayerList().op(entry);
             }
             else
             {
-                server.getPlayerManager().removeFromOperators(entry);
+                server.getPlayerList().deop(entry);
             }
 
-            ServerPlayerEntity target = server.getPlayerManager().getPlayer(profile.id());
+            ServerPlayer target = server.getPlayerList().getPlayer(profile.id());
 
             if (target != null)
             {
-                server.getCommandManager().sendCommandTree(target);
+                server.getCommands().sendCommands(target);
             }
         }
 
@@ -260,7 +260,7 @@ public final class BehaviorLogManager
             return null;
         }
 
-        ServerPlayerEntity byName = server.getPlayerManager().getPlayer(name);
+        ServerPlayer byName = server.getPlayerList().getPlayerByName(name);
 
         if (byName != null)
         {

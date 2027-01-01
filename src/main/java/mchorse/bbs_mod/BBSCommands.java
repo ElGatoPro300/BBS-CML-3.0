@@ -8,9 +8,9 @@ import mchorse.bbs_mod.commands.SkinCommands;
 import mchorse.bbs_mod.commands.SystemCommands;
 import mchorse.bbs_mod.commands.WorldCommands;
 
-import net.minecraft.command.CommandRegistryAccess;
-import net.minecraft.server.command.CommandManager;
-import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -22,10 +22,10 @@ import java.util.function.Predicate;
  */
 public final class BBSCommands
 {
-    public static void register(CommandDispatcher<ServerCommandSource> dispatcher, CommandRegistryAccess registryAccess, CommandManager.RegistrationEnvironment environment)
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext registryAccess, Commands.CommandSelection environment)
     {
-        Predicate<ServerCommandSource> hasPermissions = CommandManager.requirePermissionLevel(CommandManager.GAMEMASTERS_CHECK);
-        LiteralArgumentBuilder<ServerCommandSource> bbs = CommandManager.literal("bbs")
+        Predicate<CommandSourceStack> hasPermissions = Commands.hasPermission(Commands.LEVEL_GAMEMASTERS);
+        LiteralArgumentBuilder<CommandSourceStack> bbs = Commands.literal("bbs")
             .requires((source) -> true);
 
         bbs.then(MorphCommands.buildNode(hasPermissions));

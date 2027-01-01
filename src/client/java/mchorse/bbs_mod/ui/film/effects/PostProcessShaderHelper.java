@@ -4,9 +4,8 @@ import mchorse.bbs_mod.graphics.OffscreenTextures;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 
-import net.minecraft.client.gl.Framebuffer;
-
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
@@ -153,10 +152,10 @@ public final class PostProcessShaderHelper
         return new int[] {vao, vbo};
     }
 
-    public static Texture captureFramebuffer(Framebuffer fb, Texture tempTex)
+    public static Texture captureFramebuffer(RenderTarget fb, Texture tempTex)
     {
-        int fbW = fb.textureWidth;
-        int fbH = fb.textureHeight;
+        int fbW = fb.width;
+        int fbH = fb.height;
 
         if (tempTex == null)
         {

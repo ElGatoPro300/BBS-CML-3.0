@@ -7,11 +7,11 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.utils.clips.Clip;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 public final class ItemPickupActionClip extends ItemActionClip
 {
@@ -42,17 +42,17 @@ public final class ItemPickupActionClip extends ItemActionClip
             return;
         }
         Entity entity = this.target.find(player, film, value -> value instanceof ItemEntity item
-            && ItemStack.areItemsAndComponentsEqual(item.getStack(), this.itemStack.get()));
+            && ItemStack.isSameItemSameComponents(item.getItem(), this.itemStack.get()));
 
-        if (!(entity instanceof ItemEntity item) || !ItemStack.areItemsAndComponentsEqual(item.getStack(), this.itemStack.get())
-            || item.cannotPickup() || this.itemStack.get().isEmpty())
+        if (!(entity instanceof ItemEntity item) || !ItemStack.isSameItemSameComponents(item.getItem(), this.itemStack.get())
+            || item.hasPickUpDelay() || this.itemStack.get().isEmpty())
         {
             return;
         }
 
         /* A replay without an actor takes it where its keyframes have it */
-        Vec3d into = actor != null ? actor.getEntityPos()
-            : new Vec3d(replay.keyframes.x.interpolate(tick), replay.keyframes.y.interpolate(tick), replay.keyframes.z.interpolate(tick));
+        Vec3 into = actor != null ? actor.position()
+            : new Vec3(replay.keyframes.x.interpolate(tick), replay.keyframes.y.interpolate(tick), replay.keyframes.z.interpolate(tick));
 
         ItemTransfer.pickup(actor == null ? player : actor, item, this.itemStack.get().getCount(), into);
     }

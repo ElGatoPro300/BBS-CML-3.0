@@ -7,8 +7,7 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.outline.OutlineScreenGradient;
 
-import net.minecraft.client.gl.ShaderProgram;
-
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
@@ -180,7 +179,7 @@ final class OutlineView implements AutoCloseable
             this.buildTiles(stretch);
             this.targets.horizontal.apply();
 
-            ShaderProgram horizontal = BBSShaders.getOutlineHorizontal();
+            GlProgram horizontal = BBSShaders.getOutlineHorizontal();
             /* Without marks nothing reads them: any texture fills the slot */
             int cubes = this.cubes ? this.targets.cubes.id : this.targets.mask.textures.get(0).id;
 
@@ -200,7 +199,7 @@ final class OutlineView implements AutoCloseable
             GlStateManager._enableBlend();
             GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
-            ShaderProgram composite = BBSShaders.getOutlineComposite();
+            GlProgram composite = BBSShaders.getOutlineComposite();
             ShaderDrawScope.setShaderTexture(0, this.targets.mask.textures.get(0).id);
             ShaderDrawScope.setShaderTexture(1, this.targets.mask.textures.get(1).id);
             ShaderDrawScope.setShaderTexture(2, this.targets.mask.textures.get(2).id);
@@ -225,7 +224,7 @@ final class OutlineView implements AutoCloseable
      */
     private void buildTiles(float[] stretch)
     {
-        ShaderProgram tiles = BBSShaders.getOutlineTiles();
+        GlProgram tiles = BBSShaders.getOutlineTiles();
         int radius = (int) Math.ceil(this.radius);
         int reachX = (int) Math.ceil((radius + 0.5F) * stretch[0]) - 1;
         int reachY = (int) Math.ceil((radius + 0.5F) * stretch[1]) - 1;

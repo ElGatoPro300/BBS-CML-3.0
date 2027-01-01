@@ -24,12 +24,12 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.registry.Registries;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -89,9 +89,9 @@ final class MobNbtCapture
         List<String> dataChanged = data == null ? List.of() : MobDataCapture.changed(state.data, data);
         boolean changed = trackerChanged(state, entity) || !dataChanged.isEmpty();
 
-        if (entity instanceof MobEntity mob && !ItemStack.areEqual(state.bodyArmor, mob.getBodyArmor()))
+        if (entity instanceof Mob mob && !ItemStack.matches(state.bodyArmor, mob.getBodyArmorItem()))
         {
-            state.bodyArmor = mob.getBodyArmor().copy();
+            state.bodyArmor = mob.getBodyArmorItem().copy();
             changed = true;
         }
 
@@ -107,7 +107,7 @@ final class MobNbtCapture
             return;
         }
 
-        String mobId = Registries.ENTITY_TYPE.getId(entity.getType()).toString();
+        String mobId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString();
         Map<String, BaseType> tracked = new LinkedHashMap<>();
         Map<String, BaseType> covered = new LinkedHashMap<>();
         Map<String, String> properties = new HashMap<>();
@@ -129,12 +129,12 @@ final class MobNbtCapture
 
         if (state.flat != null)
         {
-            boolean explained = writeTracks(replay, state.flat, tracked, tick, entity.getEntityWorld().getTime());
+            boolean explained = writeTracks(replay, state.flat, tracked, tick, entity.level().getGameTime());
 
             /* An entry that changes while no key of the NBT does is something the NBT does not say */
             if (!dataChanged.isEmpty() && !explained)
             {
-                MobDataCapture.write(replay, entries, state.data, data, dataChanged, tick, excluded, entity.getEntityWorld().getTime());
+                MobDataCapture.write(replay, entries, state.data, data, dataChanged, tick, excluded, entity.level().getGameTime());
             }
         }
 
@@ -157,7 +157,7 @@ final class MobNbtCapture
     /** Whether any entry of the data tracker holds another value than at the last reading; keeps the new values. */
     private static boolean trackerChanged(State state, Entity entity)
     {
-        DataTracker.Entry<?>[] entries = ((DataTrackerEntriesAccessor) entity.getDataTracker()).bbs$getEntries();
+        SynchedEntityData.DataItem<?>[] entries = ((DataTrackerEntriesAccessor) entity.getEntityData()).bbs$getEntries();
         boolean changed = state.tracker.length != entries.length;
 
         if (changed)
@@ -167,7 +167,7 @@ final class MobNbtCapture
 
         for (int i = 0; i < entries.length; i++)
         {
-            Object value = entries[i] == null ? null : entries[i].get();
+            Object value = entries[i] == null ? null : entries[i].getValue();
 
             if (!Objects.equals(value, state.tracker[i]))
             {
@@ -184,7 +184,7 @@ final class MobNbtCapture
     {
         try
         {
-            NbtCompound compound = MobExtraNbt.writeNbt(entity);
+            CompoundTag compound = MobExtraNbt.writeNbt(entity);
 
             MobSaddle.write(entity, compound);
 
@@ -268,7 +268,7 @@ final class MobNbtCapture
         for (Map.Entry<String, BaseType> entry : covered.entrySet())
         {
             String property = names.get(entry.getKey());
-            Object value = MobNbtAliases.value(property, entry.getValue(), entity.getMinFreezeDamageTicks());
+            Object value = MobNbtAliases.value(property, entry.getValue(), entity.getTicksRequiredToFreeze());
 
             if (value == null)
             {

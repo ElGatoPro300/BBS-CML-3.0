@@ -6,12 +6,13 @@ import mchorse.bbs_mod.modifiers.step.StepLiveHold;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 /**
  * The motion of what is not in a film: a form somebody wears, the form of an entity or a model block, and the previews. Nobody can tell where they would
@@ -29,9 +30,9 @@ public final class LiveMotion
     public static void begin(Form form, LivingEntity entity, float transition, StepLiveHold.Frame held, float bodyYaw)
     {
         Vector3d position = new Vector3d(
-            Lerps.lerp(entity.lastX, entity.getX(), transition),
-            Lerps.lerp(entity.lastY, entity.getY(), transition),
-            Lerps.lerp(entity.lastZ, entity.getZ(), transition)
+            Lerps.lerp(entity.xo, entity.getX(), transition),
+            Lerps.lerp(entity.yo, entity.getY(), transition),
+            Lerps.lerp(entity.zo, entity.getZ(), transition)
         );
 
         if (held != null)
@@ -39,7 +40,7 @@ public final class LiveMotion
             position.add(held.dx, held.dy, held.dz);
         }
 
-        begin(form, entity.age + transition, position, new Matrix4f().rotateY(MathUtils.toRad(-bodyYaw)));
+        begin(form, entity.tickCount + transition, position, new Matrix4f().rotateY(MathUtils.toRad(-bodyYaw)));
     }
 
     /**
@@ -48,15 +49,15 @@ public final class LiveMotion
      * @param stack  the stack the form is drawn with
      * @param before the matrix that stack had at the place of the entity
      */
-    public static void begin(Form form, Entity entity, float transition, MatrixStack stack, Matrix4f before)
+    public static void begin(Form form, Entity entity, float transition, PoseStack stack, Matrix4f before)
     {
         Vector3d position = new Vector3d(
-            Lerps.lerp(entity.lastX, entity.getX(), transition),
-            Lerps.lerp(entity.lastY, entity.getY(), transition),
-            Lerps.lerp(entity.lastZ, entity.getZ(), transition)
+            Lerps.lerp(entity.xo, entity.getX(), transition),
+            Lerps.lerp(entity.yo, entity.getY(), transition),
+            Lerps.lerp(entity.zo, entity.getZ(), transition)
         );
 
-        begin(form, entity.age + transition, position, new Matrix4f(before).invert().mul(stack.peek().getPositionMatrix()));
+        begin(form, entity.tickCount + transition, position, new Matrix4f(before).invert().mul(stack.last().pose()));
     }
 
     /**

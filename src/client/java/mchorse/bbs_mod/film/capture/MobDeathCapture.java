@@ -7,16 +7,16 @@ import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
@@ -36,7 +36,7 @@ final class MobDeathCapture
     {}
 
     /** The first tick of the death: the pose it died in, the fire out and what it dropped. */
-    static void begin(Replay replay, CaptureSession session, Entity entity, int tick, ClientWorld world)
+    static void begin(Replay replay, CaptureSession session, Entity entity, int tick, ClientLevel world)
     {
         if (entity instanceof LivingEntity living)
         {
@@ -139,7 +139,7 @@ final class MobDeathCapture
     {
         recordStance(replay, session, living, tick);
 
-        boolean fire = living.getFireTicks() > 0;
+        boolean fire = living.getRemainingFireTicks() > 0;
 
         if (session.lastFire == null || session.lastFire.booleanValue() != fire)
         {
@@ -151,12 +151,12 @@ final class MobDeathCapture
     /** The aggressive stance (a zombie with a target holds its arms up) is a property of the form: only its changes are written. */
     private static void recordStance(Replay replay, CaptureSession session, LivingEntity living, int tick)
     {
-        if (!(living instanceof MobEntity mob))
+        if (!(living instanceof Mob mob))
         {
             return;
         }
 
-        boolean aggressive = mob.isAttacking();
+        boolean aggressive = mob.isAggressive();
         boolean before = session.lastAggressive != null && session.lastAggressive.booleanValue();
 
         if (aggressive != before)
@@ -175,15 +175,15 @@ final class MobDeathCapture
 
         pose.set(
             entity.getX(), entity.getY(), entity.getZ(),
-            entity.getYaw(), entity.getPitch(),
-            living ? ((LivingEntity) entity).getHeadYaw() : entity.getYaw(),
-            living ? ((LivingEntity) entity).bodyYaw : entity.getYaw()
+            entity.getYRot(), entity.getXRot(),
+            living ? ((LivingEntity) entity).getYHeadRot() : entity.getYRot(),
+            living ? ((LivingEntity) entity).yBodyRot : entity.getYRot()
         );
     }
 
     private static StubEntity stubAt(PoseState pose)
     {
-        StubEntity stub = new StubEntity(MinecraftClient.getInstance().world);
+        StubEntity stub = new StubEntity(Minecraft.getInstance().level);
 
         stub.setPosition(pose.x, pose.y, pose.z);
         stub.setPrevX(pose.x);
@@ -207,25 +207,25 @@ final class MobDeathCapture
     }
 
     /** The items that just appeared where the mob died, as drop clips; false when there are none. */
-    private static boolean captureNearbyDrops(Replay replay, int tick, PoseState at, ClientWorld world)
+    private static boolean captureNearbyDrops(Replay replay, int tick, PoseState at, ClientLevel world)
     {
         if (world == null)
         {
             return false;
         }
 
-        Box box = new Box(
+        AABB box = new AABB(
             at.x - DROP_SCAN_RADIUS, at.y - DROP_SCAN_RADIUS, at.z - DROP_SCAN_RADIUS,
             at.x + DROP_SCAN_RADIUS, at.y + DROP_SCAN_RADIUS, at.z + DROP_SCAN_RADIUS
         );
-        List<ItemEntity> items = world.getEntitiesByClass(ItemEntity.class, box, (item) -> item.age <= FRESH_DROP_AGE);
+        List<ItemEntity> items = world.getEntitiesOfClass(ItemEntity.class, box, (item) -> item.tickCount <= FRESH_DROP_AGE);
         boolean found = false;
 
         for (ItemEntity item : items)
         {
-            if (!item.getStack().isEmpty())
+            if (!item.getItem().isEmpty())
             {
-                addDropClip(replay, tick, item.getEntityPos(), item.getVelocity(), item.getStack());
+                addDropClip(replay, tick, item.position(), item.getDeltaMovement(), item.getItem());
                 found = true;
             }
         }
@@ -238,24 +238,24 @@ final class MobDeathCapture
     {
         for (EquipmentSlot slot : EquipmentSlot.values())
         {
-            ItemStack stack = living.getEquippedStack(slot);
+            ItemStack stack = living.getItemBySlot(slot);
 
             if (stack.isEmpty())
             {
                 continue;
             }
 
-            Vec3d velocity = new Vec3d(
+            Vec3 velocity = new Vec3(
                 (living.getRandom().nextDouble() - 0.5D) * 0.2D,
                 living.getRandom().nextDouble() * 0.2D + 0.1D,
                 (living.getRandom().nextDouble() - 0.5D) * 0.2D
             );
 
-            addDropClip(replay, tick, new Vec3d(at.x, at.y + 0.5D, at.z), velocity, stack);
+            addDropClip(replay, tick, new Vec3(at.x, at.y + 0.5D, at.z), velocity, stack);
         }
     }
 
-    private static void addDropClip(Replay replay, int tick, Vec3d position, Vec3d velocity, ItemStack stack)
+    private static void addDropClip(Replay replay, int tick, Vec3 position, Vec3 velocity, ItemStack stack)
     {
         BaseValue.edit(replay.actions, (actions) ->
         {

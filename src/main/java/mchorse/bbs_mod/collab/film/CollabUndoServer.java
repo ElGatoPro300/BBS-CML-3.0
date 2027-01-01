@@ -10,10 +10,10 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
+import net.minecraft.server.level.ServerPlayer;
 
 import io.netty.handler.codec.DecoderException;
 
@@ -34,15 +34,15 @@ public final class CollabUndoServer
     public record UndoChange(List<String> path, byte[] postImage, byte[] preImage)
     {}
 
-    public static void handleUndoSync(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    public static void handleUndoSync(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         if (!BbsOpManager.canEdit(player, BbsOpDomain.FILM))
         {
             return;
         }
 
-        String filmId = buf.readString();
-        String sentBranch = buf.readString(80);
+        String filmId = buf.readUtf();
+        String sentBranch = buf.readUtf(80);
         int count = Math.max(0, Math.min(buf.readInt(), 256));
         List<UndoChange> changes = new ArrayList<>(count);
 
@@ -53,7 +53,7 @@ public final class CollabUndoServer
 
             for (int p = 0; p < pathLen; p++)
             {
-                path.add(buf.readString());
+                path.add(buf.readUtf());
             }
 
             byte[] postImage = readByteArray(buf);
@@ -65,9 +65,9 @@ public final class CollabUndoServer
         server.execute(() -> applyUndoSync(server, player, filmId, sentBranch, changes));
     }
 
-    private static void applyUndoSync(MinecraftServer server, ServerPlayerEntity player, String filmId, String sentBranch, List<UndoChange> changes)
+    private static void applyUndoSync(MinecraftServer server, ServerPlayer player, String filmId, String sentBranch, List<UndoChange> changes)
     {
-        String branch = CollabFilmBranchBridge.branchOf(filmId, player.getUuid());
+        String branch = CollabFilmBranchBridge.branchOf(filmId, player.getUUID());
 
         if (sentBranch != null && !sentBranch.isEmpty() && !sentBranch.equals(branch))
         {
@@ -86,7 +86,7 @@ public final class CollabUndoServer
             return;
         }
 
-        UUID playerId = player.getUuid();
+        UUID playerId = player.getUUID();
         List<UndoChange> conflicts = new ArrayList<>();
 
         /* Only what another player changed is compared: anywhere else a difference is the server lagging behind */
@@ -138,7 +138,7 @@ public final class CollabUndoServer
     }
 
     /** Puts the player back where they were before the undo, except for the changed parts, which get what the server has */
-    private static void rejectUndo(ServerPlayerEntity player, Film film, List<UndoChange> changes, List<UndoChange> conflicts)
+    private static void rejectUndo(ServerPlayer player, Film film, List<UndoChange> changes, List<UndoChange> conflicts)
     {
         List<byte[]> payloads = new ArrayList<>(changes.size());
         int count = 0;
@@ -162,9 +162,9 @@ public final class CollabUndoServer
             }
         }
 
-        PacketByteBuf out = PacketByteBufs.create();
+        FriendlyByteBuf out = PacketByteBufs.create();
 
-        out.writeString(film.getId());
+        out.writeUtf(film.getId());
         out.writeInt(count);
 
         for (int i = 0; i < changes.size(); i++)
@@ -182,7 +182,7 @@ public final class CollabUndoServer
 
             for (String segment : path)
             {
-                out.writeString(segment);
+                out.writeUtf(segment);
             }
 
             out.writeInt(data.length);
@@ -193,10 +193,10 @@ public final class CollabUndoServer
 
         out.readBytes(fullPayload);
         CollabFilmNetwork.sendCompressed(player, CollabFilmNetwork.CLIENT_UNDO_REJECTED, fullPayload, null);
-        player.sendMessage(Text.translatable("bbs.collab.undo.rejected"), false);
+        player.displayClientMessage(Component.translatable("bbs.collab.undo.rejected"), false);
     }
 
-    private static byte[] readByteArray(PacketByteBuf buf)
+    private static byte[] readByteArray(FriendlyByteBuf buf)
     {
         int len = Math.max(0, buf.readInt());
 

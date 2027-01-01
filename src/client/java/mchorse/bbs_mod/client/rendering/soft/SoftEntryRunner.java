@@ -7,14 +7,14 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
@@ -117,7 +117,7 @@ public class SoftEntryRunner
         GlStateManager._depthMask(depthMask);
         fog.apply();
 
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
         /* A callback may leave the lightmap or overlay off, which darkens the next entry. */
         if (mc.gameRenderer != null)

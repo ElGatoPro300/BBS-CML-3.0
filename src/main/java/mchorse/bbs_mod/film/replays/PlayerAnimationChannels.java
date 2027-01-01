@@ -9,9 +9,9 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.CrossbowItem;
-import net.minecraft.item.Items;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -70,7 +70,7 @@ public final class PlayerAnimationChannels
 
         for (EquipmentSlot slot : List.of(EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND))
         {
-            hold |= entity.getEquipmentStack(slot).isOf(Items.CROSSBOW) && CrossbowItem.isCharged(entity.getEquipmentStack(slot));
+            hold |= entity.getEquipmentStack(slot).is(Items.CROSSBOW) && CrossbowItem.isCharged(entity.getEquipmentStack(slot));
         }
 
         this.actions.record(tick, state, PlayerAnimationAdapter.getUseAction(entity).name(), hold, changedOnly);

@@ -22,8 +22,8 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -96,13 +96,13 @@ public class UICoopInvitePanel extends UIWindowOverlayPanel
 
     private void populateOnlinePlayers()
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        UUID self = mc == null || mc.player == null ? null : mc.player.getUuid();
+        Minecraft mc = Minecraft.getInstance();
+        UUID self = mc == null || mc.player == null ? null : mc.player.getUUID();
         List<Entry> entries = new ArrayList<>();
 
-        if (mc != null && mc.getNetworkHandler() != null)
+        if (mc != null && mc.getConnection() != null)
         {
-            for (PlayerListEntry entry : mc.getNetworkHandler().getPlayerList())
+            for (PlayerInfo entry : mc.getConnection().getOnlinePlayers())
             {
                 UUID id = entry.getProfile() == null ? null : entry.getProfile().id();
                 String name = entry.getProfile() == null ? null : entry.getProfile().name();

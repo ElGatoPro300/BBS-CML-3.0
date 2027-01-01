@@ -7,8 +7,8 @@ import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.util.math.MatrixStack;
+import com.mojang.blaze3d.opengl.GlProgram;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.function.Supplier;
 
@@ -21,7 +21,7 @@ import java.util.function.Supplier;
 public final class VanillaFormColorPass
 {
     /** What a draw receives when no effect changes the shader: the layers of vanilla keep their own. */
-    public static final Supplier<ShaderProgram> PLAIN = () -> null;
+    public static final Supplier<GlProgram> PLAIN = () -> null;
 
     private static boolean nativePrograms;
 
@@ -147,7 +147,7 @@ public final class VanillaFormColorPass
      * @param root the stack of the form where the bounds are measured, before the form moves its own origin
      * @param draw draws the form with the given shader ({@link #PLAIN} when it keeps the one of vanilla)
      */
-    public static void run(ColorPassPlan plan, ColorBounds bounds, MatrixStack root, Color color, int light, ModelSurfaceColorPass.Draw draw)
+    public static void run(ColorPassPlan plan, ColorBounds bounds, PoseStack root, Color color, int light, ModelSurfaceColorPass.Draw draw)
     {
         if (plan.isEmpty())
         {
@@ -165,7 +165,7 @@ public final class VanillaFormColorPass
      *
      * @param packProgram the program the form is drawn with under a pack
      */
-    public static void run(ColorPassPlan plan, ColorBounds bounds, MatrixStack root, Color color, int light, Supplier<ShaderProgram> packProgram, ModelSurfaceColorPass.Draw draw)
+    public static void run(ColorPassPlan plan, ColorBounds bounds, PoseStack root, Color color, int light, Supplier<GlProgram> packProgram, ModelSurfaceColorPass.Draw draw)
     {
         if (plan.isEmpty() || !usesPack())
         {
@@ -178,7 +178,7 @@ public final class VanillaFormColorPass
     }
 
     /** @return the shader to set for a draw, or {@code null} when vanilla keeps its own */
-    public static ShaderProgram shaderOf(Supplier<ShaderProgram> program)
+    public static GlProgram shaderOf(Supplier<GlProgram> program)
     {
         return program == PLAIN ? null : program.get();
     }

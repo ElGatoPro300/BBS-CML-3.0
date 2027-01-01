@@ -16,7 +16,7 @@ import mchorse.bbs_mod.ui.morphing.camera.MorphPreviewSession;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 public class UIMorphingPanel extends UIDashboardPanel
 {
@@ -71,7 +71,7 @@ public class UIMorphingPanel extends UIDashboardPanel
 
         this.fromMob = new UIIcon(Icons.MORPH, (b) ->
         {
-            Form form = Morph.getMobForm(MinecraftClient.getInstance().player);
+            Form form = Morph.getMobForm(Minecraft.getInstance().player);
 
             if (form != null)
             {
@@ -99,8 +99,8 @@ public class UIMorphingPanel extends UIDashboardPanel
 
         this.palette.list.forms.scroll.scrollSpeed = 40;
 
-        Morph morph = MinecraftClient.getInstance().player == null ? null
-            : ((IMorphProvider) MinecraftClient.getInstance().player).getMorph();
+        Morph morph = Minecraft.getInstance().player == null ? null
+            : ((IMorphProvider) Minecraft.getInstance().player).getMorph();
 
         this.palette.list.setupForms(BBSModClient.getFormCategories());
         this.palette.setSelected(morph != null ? morph.getForm() : null);

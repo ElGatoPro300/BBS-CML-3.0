@@ -29,16 +29,13 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderSetup;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
-import net.minecraft.world.World;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.Level;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4d;
@@ -46,10 +43,13 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.function.Supplier;
@@ -62,13 +62,13 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
     private static final double GLINT_PERIOD = 2048D;
 
     public static final RenderPipeline PARTICLE_PIPELINE = RenderPipelines.register(
-        RenderPipeline.builder(RenderPipelines.TRANSFORMS_PROJECTION_FOG_SNIPPET)
-            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/particle"))
-            .withVertexShader(Identifier.of("minecraft", "core/particle"))
-            .withFragmentShader(Identifier.of(BBSMod.MOD_ID, "core/faded_particle"))
+        RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/particle"))
+            .withVertexShader(Identifier.fromNamespaceAndPath("minecraft", "core/particle"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/faded_particle"))
             .withSampler("Sampler0")
             .withSampler("Sampler2")
-            .withVertexFormat(VertexFormats.POSITION_TEXTURE_COLOR_LIGHT, VertexFormat.DrawMode.TRIANGLES)
+            .withVertexFormat(DefaultVertexFormat.PARTICLE, VertexFormat.Mode.TRIANGLES)
             .withBlend(BlendFunction.TRANSLUCENT)
             .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
             .withDepthWrite(true)
@@ -77,14 +77,14 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
     );
 
     public static final RenderPipeline PARTICLE_SHADERS_PIPELINE = RenderPipelines.register(
-        RenderPipeline.builder(RenderPipelines.TRANSFORMS_PROJECTION_FOG_LIGHTING_SNIPPET)
-            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/particle_shaders"))
-            .withVertexShader(Identifier.of("minecraft", "core/rendertype_entity_translucent"))
-            .withFragmentShader(Identifier.of("minecraft", "core/rendertype_entity_translucent"))
+        RenderPipeline.builder(RenderPipelines.MATRICES_FOG_LIGHT_DIR_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/particle_shaders"))
+            .withVertexShader(Identifier.fromNamespaceAndPath("minecraft", "core/rendertype_entity_translucent"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath("minecraft", "core/rendertype_entity_translucent"))
             .withSampler("Sampler0")
             .withSampler("Sampler1")
             .withSampler("Sampler2")
-            .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.TRIANGLES)
+            .withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.TRIANGLES)
             .withBlend(BlendFunction.TRANSLUCENT)
             .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
             .withDepthWrite(true)
@@ -92,12 +92,12 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             .build()
     );
 
-    private static RenderLayer particleLayer;
-    private static RenderLayer particleShadersLayer;
-    private static RenderLayer pickerParticleLayer;
-    private static RenderLayer pickerBillboardLayer;
+    private static RenderType particleLayer;
+    private static RenderType particleShadersLayer;
+    private static RenderType pickerParticleLayer;
+    private static RenderType pickerBillboardLayer;
 
-    public static RenderLayer getParticleLayer(boolean shadersEnabled, boolean picking)
+    public static RenderType getParticleLayer(boolean shadersEnabled, boolean picking)
     {
         if (picking)
         {
@@ -105,8 +105,8 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             {
                 if (pickerBillboardLayer == null)
                 {
-                    pickerBillboardLayer = RenderLayer.of(BBSMod.MOD_ID + "_picker_billboard",
-                        RenderSetup.builder(BBSShaders.pickerBillboardPipeline).translucent().build());
+                    pickerBillboardLayer = RenderType.create(BBSMod.MOD_ID + "_picker_billboard",
+                        RenderSetup.builder(BBSShaders.pickerBillboardPipeline).sortOnUpload().createRenderSetup());
                 }
 
                 return pickerBillboardLayer;
@@ -114,8 +114,8 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
             if (pickerParticleLayer == null)
             {
-                pickerParticleLayer = RenderLayer.of(BBSMod.MOD_ID + "_picker_particle",
-                    RenderSetup.builder(BBSShaders.pickerParticlesPipeline).translucent().build());
+                pickerParticleLayer = RenderType.create(BBSMod.MOD_ID + "_picker_particle",
+                    RenderSetup.builder(BBSShaders.pickerParticlesPipeline).sortOnUpload().createRenderSetup());
             }
 
             return pickerParticleLayer;
@@ -125,8 +125,8 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
         {
             if (particleShadersLayer == null)
             {
-                particleShadersLayer = RenderLayer.of(BBSMod.MOD_ID + "_particle_shaders",
-                    RenderSetup.builder(PARTICLE_SHADERS_PIPELINE).translucent().build());
+                particleShadersLayer = RenderType.create(BBSMod.MOD_ID + "_particle_shaders",
+                    RenderSetup.builder(PARTICLE_SHADERS_PIPELINE).sortOnUpload().createRenderSetup());
             }
 
             return particleShadersLayer;
@@ -134,8 +134,8 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
         if (particleLayer == null)
         {
-            particleLayer = RenderLayer.of(BBSMod.MOD_ID + "_particle",
-                RenderSetup.builder(PARTICLE_PIPELINE).translucent().build());
+            particleLayer = RenderType.create(BBSMod.MOD_ID + "_particle",
+                RenderSetup.builder(PARTICLE_PIPELINE).sortOnUpload().createRenderSetup());
         }
 
         return particleLayer;
@@ -160,7 +160,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
         return this.emitter;
     }
 
-    public void ensureEmitter(World world, float transition)
+    public void ensureEmitter(Level world, float transition)
     {
         long revision = BBSModClient.getParticles().getRevision();
 
@@ -200,16 +200,16 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
     @Override
     public void renderInUI(UIContext context, int x1, int y1, int x2, int y2)
     {
-        this.ensureEmitter(MinecraftClient.getInstance().world, context.getTransition());
+        this.ensureEmitter(Minecraft.getInstance().level, context.getTransition());
 
         ParticleEmitter emitter = this.emitter;
 
         if (emitter != null)
         {
-            MatrixStack stack = new MatrixStack();
+            PoseStack stack = new PoseStack();
             int scale = (y2 - y1) / 2;
 
-            stack.push();
+            stack.pushPose();
             stack.translate((x2 + x1) / 2, (y2 + y1) / 2, 40);
             MatrixStackUtils.scaleStack(stack, scale, scale, scale);
 
@@ -218,7 +218,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             emitter.rotation.identity();
             emitter.renderUI(stack, context.getTransition());
 
-            stack.pop();
+            stack.popPose();
         }
     }
 
@@ -231,7 +231,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             return;
         }
 
-        this.ensureEmitter(MinecraftClient.getInstance().world, context.transition);
+        this.ensureEmitter(Minecraft.getInstance().level, context.transition);
 
         ParticleEmitter emitter = this.emitter;
 
@@ -256,10 +256,10 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             Vector3d translation = new Vector3d(matrix.getTranslation(Vectors.TEMP_3F));
             translation.add(context.camera.position.x, context.camera.position.y, context.camera.position.z);
 
-            context.stack.push();
-            context.stack.loadIdentity();
+            context.stack.pushPose();
+            context.stack.setIdentity();
             Matrix4f particleView = new Matrix4f(InverseView.get()).invert();
-            context.stack.multiplyPositionMatrix(new Matrix4f(BBSRendering.getModelViewMatrix()).invert().mul(particleView));
+            context.stack.mulPose(new Matrix4f(BBSRendering.getModelViewMatrix()).invert().mul(particleView));
 
             emitter.lastGlobal.set(translation);
             emitter.rotation.set(matrix);
@@ -267,8 +267,8 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             if (!BBSRendering.isIrisShadowPass())
             {
                 boolean shadersEnabled = BBSRendering.isIrisShadersEnabled();
-                VertexFormat format = shadersEnabled ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_COLOR_LIGHT;
-                Supplier<ShaderProgram> shader = shadersEnabled
+                VertexFormat format = shadersEnabled ? DefaultVertexFormat.NEW_ENTITY : DefaultVertexFormat.PARTICLE;
+                Supplier<GlProgram> shader = shadersEnabled
                     ? this.getShader(context, BBSShaders.vanilla(PARTICLE_SHADERS_PIPELINE), BBSShaders::getPickerBillboardProgram)
                     : this.getShader(context, BBSShaders.vanilla(PARTICLE_PIPELINE), BBSShaders::getPickerParticlesProgram);
 
@@ -297,9 +297,9 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
                 /* A mask that asks to be read inside each particle needs a shader that reads it at the fragment: a program of ours,
                  * only without a shader pack (the pack draws the particles with its own program, which keeps the centre mode) */
-                ShaderProgram masked = BBSShaders.getParticleMaskProgram();
+                GlProgram masked = BBSShaders.getParticleMaskProgram();
                 boolean vertex = emitter.colorAdjust != null && !context.isPicking() && masked != null
-                    && this.colorPass.wantsShader() && ColorLayerUniformScope.supports(masked.getGlRef());
+                    && this.colorPass.wantsShader() && ColorLayerUniformScope.supports(masked.getProgramId());
                 boolean gpu = vertex && !shadersEnabled;
 
                 /* Under a shader pack the pack draws the particles with the centre mode, and the draw of ours goes over them after the pack
@@ -354,7 +354,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                 }
             }
 
-            context.stack.pop();
+            context.stack.popPose();
         }
     }
 
@@ -363,13 +363,13 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
      * form: the view of the particles times the offset of the form from the camera times its linear part; one in the world by where
      * the view stands in the world (the camera plus the inverse of the view).
      */
-    private ColorLayerUniformScope maskScope(ShaderProgram program, Matrix4f formMatrix, Matrix4f particleView, Vector3d camera, ColorBounds bounds, ColorPassPlan plan)
+    private ColorLayerUniformScope maskScope(GlProgram program, Matrix4f formMatrix, Matrix4f particleView, Vector3d camera, ColorBounds bounds, ColorPassPlan plan)
     {
         Vector3f offset = formMatrix.getTranslation(new Vector3f());
         Matrix4f rootView = new Matrix4f(particleView).translate(offset).mul(new Matrix4f(this.emitter.rotation));
         Matrix4d viewToWorld = new Matrix4d().translate(camera.x, camera.y, camera.z).mul(new Matrix4d(particleView).invert());
 
-        return new ColorLayerUniformScope(program.getGlRef(), plan, bounds, rootView, () -> viewToWorld);
+        return new ColorLayerUniformScope(program.getProgramId(), plan, bounds, rootView, () -> viewToWorld);
     }
 
     /**
@@ -378,7 +378,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
      *
      * @return whether it was queued (otherwise the caller draws it live)
      */
-    private boolean deferRender(ParticleEmitter emitter, VertexFormat format, Supplier<ShaderProgram> shader, ColorPassPlan colors, ColorBounds bounds, boolean adjust,
+    private boolean deferRender(ParticleEmitter emitter, VertexFormat format, Supplier<GlProgram> shader, ColorPassPlan colors, ColorBounds bounds, boolean adjust,
         boolean post, FormRenderingContext context, boolean held)
     {
         if (!BBSModClient.getSoftTransparency().getGate().canDefer(context.ui, context.isPicking()))
@@ -386,7 +386,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             return false;
         }
 
-        MatrixStack stack = SoftFlatDraw.copyOf(context.stack);
+        PoseStack stack = SoftFlatDraw.copyOf(context.stack);
         Vector3d camera = new Vector3d(context.camera.position.x, context.camera.position.y, context.camera.position.z);
         Vector3d origin = new Vector3d(emitter.lastGlobal);
         Matrix3f rotation = new Matrix3f(emitter.rotation);
@@ -429,9 +429,9 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
      * composed the frame, with the program of ours, over what the pack drew (the same shapes, with the effect where the pack had the
      * centre mode). Everything the draw reads is copied now: it runs later, with the matrices and the fog of this moment.
      */
-    private void deferMasked(ParticleEmitter emitter, ShaderProgram masked, ColorPassPlan colors, ColorBounds bounds, Matrix4f formMatrix, Matrix4f particleView, FormRenderingContext context, boolean held)
+    private void deferMasked(ParticleEmitter emitter, GlProgram masked, ColorPassPlan colors, ColorBounds bounds, Matrix4f formMatrix, Matrix4f particleView, FormRenderingContext context, boolean held)
     {
-        MatrixStack stack = SoftFlatDraw.copyOf(context.stack);
+        PoseStack stack = SoftFlatDraw.copyOf(context.stack);
         Matrix4f form = new Matrix4f(formMatrix);
         Matrix4f view = new Matrix4f(particleView);
         Vector3d camera = new Vector3d(context.camera.position.x, context.camera.position.y, context.camera.position.z);
@@ -470,7 +470,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
             try (ColorLayerUniformScope layers = this.maskScope(masked, form, view, camera, bounds, this.colorPass.shaderPlan()))
             {
-                emitter.render(VertexFormats.POSITION_TEXTURE_COLOR_LIGHT, () -> masked, stack, overlay, transition);
+                emitter.render(DefaultVertexFormat.PARTICLE, () -> masked, stack, overlay, transition);
 
                 /* A multiplication cannot light up a dark texel: what it leaves short is added in one more pass (the setting turns it off) */
                 if (BBSSettings.particleMaskAdditivePass.get() && this.colorPass.needsAdditive())
@@ -479,7 +479,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                     this.colorPass.suppressRedraws(true);
                     emitter.postMode = 2;
 
-                    emitter.render(VertexFormats.POSITION_TEXTURE_COLOR_LIGHT, () -> masked, stack, overlay, transition);
+                    emitter.render(DefaultVertexFormat.PARTICLE, () -> masked, stack, overlay, transition);
                 }
             }
             finally
@@ -504,7 +504,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
      */
     private boolean deferGlint(ParticleEmitter emitter, GlintTable glint, float opacity, Matrix4f particleView, FormRenderingContext context, boolean held)
     {
-        MatrixStack stack = SoftFlatDraw.copyOf(context.stack);
+        PoseStack stack = SoftFlatDraw.copyOf(context.stack);
         Vector3d camera = new Vector3d(context.camera.position.x, context.camera.position.y, context.camera.position.z);
         Matrix4f viewToWorld = new Matrix4f()
             .translate(wrap(camera.x), wrap(camera.y), wrap(camera.z))
@@ -535,7 +535,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
             try
             {
-                GlintModelPass.forcingOwnProgram(() -> GlintModelPass.supportingExplicitUv(() -> GlintModelPass.withViewToForm(viewToWorld, () -> GlintModelPass.render(glint, opacity, GlintFamily.ENTITY, null, stack, emitter.textureId(), LightmapTextureManager.MAX_LIGHT_COORDINATE,
+                GlintModelPass.forcingOwnProgram(() -> GlintModelPass.supportingExplicitUv(() -> GlintModelPass.withViewToForm(viewToWorld, () -> GlintModelPass.render(glint, opacity, GlintFamily.ENTITY, null, stack, emitter.textureId(), LightTexture.FULL_BRIGHT,
                     (program, tint, light) -> emitter.render(BBSShaders.formatOf(program.get()), program, stack, overlay, transition)))));
             }
             finally
@@ -578,7 +578,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
         try
         {
-            GlintModelPass.supportingExplicitUv(() -> GlintModelPass.withViewToForm(viewToWorld, () -> GlintModelPass.render(glint, opacity, GlintFamily.ENTITY, null, context.stack, emitter.textureId(), LightmapTextureManager.MAX_LIGHT_COORDINATE,
+            GlintModelPass.supportingExplicitUv(() -> GlintModelPass.withViewToForm(viewToWorld, () -> GlintModelPass.render(glint, opacity, GlintFamily.ENTITY, null, context.stack, emitter.textureId(), LightTexture.FULL_BRIGHT,
                 (program, tint, light) -> emitter.render(BBSShaders.formatOf(program.get()), program, context.stack, context.overlay, context.getTransition()))));
         }
         finally

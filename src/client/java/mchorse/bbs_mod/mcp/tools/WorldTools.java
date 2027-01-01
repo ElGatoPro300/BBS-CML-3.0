@@ -4,12 +4,12 @@ import mchorse.bbs_mod.mcp.server.ChatCollector;
 import mchorse.bbs_mod.mcp.server.ClientThreadCall;
 import mchorse.bbs_mod.mcp.server.McpLimitsGuard;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -50,32 +50,32 @@ public final class WorldTools
 
     private static JsonObject describe(int radius)
     {
-        ClientPlayerEntity player = requirePlayer();
-        ClientWorld world = (ClientWorld) player.getEntityWorld();
+        LocalPlayer player = requirePlayer();
+        ClientLevel world = (ClientLevel) player.level();
         JsonObject info = new JsonObject();
         JsonArray entities = new JsonArray();
-        List<Entity> near = world.getOtherEntities(player, player.getBoundingBox().expand(radius)).stream()
-            .sorted(Comparator.comparingDouble(player::squaredDistanceTo)).toList();
+        List<Entity> near = world.getEntities(player, player.getBoundingBox().inflate(radius)).stream()
+            .sorted(Comparator.comparingDouble(player::distanceToSqr)).toList();
 
-        info.addProperty("dimension", world.getRegistryKey().getValue().toString());
-        info.add("position", toArray(player.getEntityPos()));
-        info.addProperty("yaw", player.getYaw());
-        info.addProperty("pitch", player.getPitch());
-        info.addProperty("block_below", Registries.BLOCK.getId(world.getBlockState(player.getBlockPos().down()).getBlock()).toString());
-        info.addProperty("biome", world.getBiome(player.getBlockPos()).getIdAsString());
-        info.addProperty("time_of_day", world.getTimeOfDay() % 24000L);
+        info.addProperty("dimension", world.dimension().identifier().toString());
+        info.add("position", toArray(player.position()));
+        info.addProperty("yaw", player.getYRot());
+        info.addProperty("pitch", player.getXRot());
+        info.addProperty("block_below", BuiltInRegistries.BLOCK.getKey(world.getBlockState(player.blockPosition().below()).getBlock()).toString());
+        info.addProperty("biome", world.getBiome(player.blockPosition()).getRegisteredName());
+        info.addProperty("time_of_day", world.getDayTime() % 24000L);
         info.addProperty("raining", world.isRaining());
         info.addProperty("thundering", world.isThundering());
-        info.addProperty("creative", player.getAbilities().creativeMode);
+        info.addProperty("creative", player.getAbilities().instabuild);
         info.addProperty("entity_count", near.size());
 
         for (Entity entity : near.subList(0, Math.min(MAX_ENTITIES, near.size())))
         {
             JsonObject entry = new JsonObject();
 
-            entry.addProperty("type", Registries.ENTITY_TYPE.getId(entity.getType()).toString());
+            entry.addProperty("type", BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString());
             entry.addProperty("name", entity.getName().getString());
-            entry.add("position", toArray(entity.getEntityPos()));
+            entry.add("position", toArray(entity.position()));
             entities.add(entry);
         }
 
@@ -94,7 +94,7 @@ public final class WorldTools
 
         try
         {
-            ClientThreadCall.run(() -> requirePlayer().networkHandler.sendChatCommand(text));
+            ClientThreadCall.run(() -> requirePlayer().connection.sendCommand(text));
             Thread.sleep(ANSWER_MS);
         }
         finally
@@ -125,7 +125,7 @@ public final class WorldTools
         return text;
     }
 
-    private static JsonArray toArray(Vec3d position)
+    private static JsonArray toArray(Vec3 position)
     {
         JsonArray array = new JsonArray();
 
@@ -136,9 +136,9 @@ public final class WorldTools
         return array;
     }
 
-    private static ClientPlayerEntity requirePlayer()
+    private static LocalPlayer requirePlayer()
     {
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
 
         if (player == null)
         {

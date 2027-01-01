@@ -1,9 +1,9 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.client.gui.hud.InGameOverlayRenderer;
 import net.minecraft.client.gui.render.GuiRenderer;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.fog.FogRenderer;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.ScreenEffectRenderer;
+import net.minecraft.client.renderer.fog.FogRenderer;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
@@ -16,6 +16,6 @@ public interface GameRendererAccessor
 
     @Accessor("guiRenderer")
     GuiRenderer bbs$getGuiRenderer();
-    @Accessor("overlayRenderer")
-    InGameOverlayRenderer bbs$getPovScreenEffects();
+    @Accessor("screenEffectRenderer")
+    ScreenEffectRenderer bbs$getPovScreenEffects();
 }

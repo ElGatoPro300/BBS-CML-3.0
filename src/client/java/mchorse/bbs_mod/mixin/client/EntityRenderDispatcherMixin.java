@@ -8,18 +8,17 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.ui.film.views.MatteWorld;
 
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.render.Frustum;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.command.OrderedRenderCommandQueue;
-import net.minecraft.client.render.entity.EntityRenderManager;
-import net.minecraft.client.render.entity.EntityRenderer;
-import net.minecraft.client.render.entity.state.EntityRenderState;
-import net.minecraft.client.render.entity.state.LivingEntityRenderState;
-import net.minecraft.client.render.state.CameraRenderState;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -30,11 +29,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
-@Mixin(EntityRenderManager.class)
+import com.mojang.blaze3d.vertex.PoseStack;
+
+@Mixin(EntityRenderDispatcher.class)
 public class EntityRenderDispatcherMixin
 {
     /** The entities of the world that a film plays with replays are not seen twice. */
-    @Inject(method = "shouldRender(Lnet/minecraft/entity/Entity;Lnet/minecraft/client/render/Frustum;DDD)Z", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "shouldRender(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/culling/Frustum;DDD)Z", at = @At("HEAD"), cancellable = true)
     private void bbs$hideCapturedEntity(Entity entity, Frustum frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> info)
     {
         MatteWorld world = MatteWorld.current();
@@ -45,9 +46,9 @@ public class EntityRenderDispatcherMixin
         }
     }
 
-    @Inject(method = "render", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "submit", at = @At("HEAD"), cancellable = true)
     private void bbs$hideRemovedRecordedItem(EntityRenderState state, CameraRenderState camera,
-        double x, double y, double z, MatrixStack matrices, OrderedRenderCommandQueue queue, CallbackInfo info)
+        double x, double y, double z, PoseStack matrices, SubmitNodeCollector queue, CallbackInfo info)
     {
         Entity entity = state instanceof IEntityRenderState accessor ? accessor.bbs$getEntity() : null;
         if (entity instanceof RecordedWorldItem recorded && recorded.bbs$isRecorded() && entity.isInvisible())
@@ -57,15 +58,15 @@ public class EntityRenderDispatcherMixin
     }
 
     @WrapOperation(
-        method = "render(Lnet/minecraft/client/render/entity/state/EntityRenderState;Lnet/minecraft/client/render/state/CameraRenderState;DDDLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;)V",
+        method = "submit(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lnet/minecraft/client/renderer/state/CameraRenderState;DDDLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;)V",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/render/entity/EntityRenderer;render(Lnet/minecraft/client/render/entity/state/EntityRenderState;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;Lnet/minecraft/client/render/state/CameraRenderState;)V"
+            target = "Lnet/minecraft/client/renderer/entity/EntityRenderer;submit(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V"
         )
     )
     private void wrapRender(
         EntityRenderer renderer, EntityRenderState state,
-        MatrixStack matrices, OrderedRenderCommandQueue queue, CameraRenderState cameraState,
+        PoseStack matrices, SubmitNodeCollector queue, CameraRenderState cameraState,
         Operation<Void> original
     )
     {
@@ -80,20 +81,20 @@ public class EntityRenderDispatcherMixin
                 whiteOverlayProgress = invoker.bbs$getAnimationCounter(livingState);
             }
 
-            int u = OverlayTexture.getU(whiteOverlayProgress);
-            int v = OverlayTexture.getV(livingEntity.hurtTime > 0 || livingEntity.deathTime > 0);
+            int u = OverlayTexture.u(whiteOverlayProgress);
+            int v = OverlayTexture.v(livingEntity.hurtTime > 0 || livingEntity.deathTime > 0);
             int o = u | (v << 16);
             CustomVertexConsumerProvider vcp = FormUtilsClient.getProvider();
-            int light = livingState.light;
+            int light = livingState.lightCoords;
             float tickDelta = ((IEntityRenderState) state).bbs$getTickDelta();
 
-            if (livingEntity instanceof AbstractClientPlayerEntity player
+            if (livingEntity instanceof AbstractClientPlayer player
                 && MorphRenderer.renderPlayer(player, livingState, tickDelta, matrices, vcp, light))
             {
                 return;
             }
 
-            if (MorphRenderer.renderLivingEntity(livingEntity, livingState.bodyYaw, tickDelta, matrices, vcp, light, o))
+            if (MorphRenderer.renderLivingEntity(livingEntity, livingState.bodyRot, tickDelta, matrices, vcp, light, o))
             {
                 return;
             }

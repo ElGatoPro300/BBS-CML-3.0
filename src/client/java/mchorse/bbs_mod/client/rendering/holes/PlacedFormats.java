@@ -2,8 +2,7 @@ package mchorse.bbs_mod.client.rendering.holes;
 
 import mchorse.bbs_mod.client.BBSRendering;
 
-import net.minecraft.client.render.VertexFormats;
-
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 
@@ -22,7 +21,7 @@ import java.util.Map;
  */
 public final class PlacedFormats
 {
-    private static final List<VertexFormat> ROOMLESS = List.of(VertexFormats.POSITION_TEXTURE, VertexFormats.POSITION_COLOR, VertexFormats.POSITION, VertexFormats.POSITION_TEXTURE_LIGHT_COLOR, VertexFormats.POSITION_COLOR_TEXTURE_LIGHT_NORMAL);
+    private static final List<VertexFormat> ROOMLESS = List.of(DefaultVertexFormat.POSITION_TEX, DefaultVertexFormat.POSITION_COLOR, DefaultVertexFormat.POSITION, DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR, DefaultVertexFormat.BLOCK);
     private static final Map<VertexFormat, VertexFormat> PLACED = new HashMap<>();
 
     private PlacedFormats()
@@ -31,7 +30,7 @@ public final class PlacedFormats
     /** @return whether a format has no room for the place, and there is one that has. A shader pack needs more of the vertices of a block than the game writes, and only gets it in the format of the game */
     static boolean isRoomless(VertexFormat format)
     {
-        return ROOMLESS.contains(format) && !(format.equals(VertexFormats.POSITION_COLOR_TEXTURE_LIGHT_NORMAL) && BBSRendering.isIrisShadersEnabled());
+        return ROOMLESS.contains(format) && !(format.equals(DefaultVertexFormat.BLOCK) && BBSRendering.isIrisShadersEnabled());
     }
 
     /** @return the same with room for the place, or itself when it has it already or there is none */

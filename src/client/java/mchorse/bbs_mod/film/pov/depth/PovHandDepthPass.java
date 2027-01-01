@@ -4,10 +4,10 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.graphics.FullscreenPass;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
@@ -18,7 +18,7 @@ import org.lwjgl.opengl.GL30;
 /** Stateless depth selection/write tracking/merge, sharing one resource-reloaded shader. */
 final class PovHandDepthPass
 {
-    private static RenderLayer layer;
+    private static RenderType layer;
 
     static void draw(int target, int[] viewport, int stage, int mode, boolean iris, boolean priorHands,
         PovDepthTarget world, PovDepthTarget replays, PovDepthTarget scene, PovDepthTarget hands, PovDepthTarget observed)
@@ -40,8 +40,8 @@ final class PovHandDepthPass
         GlStateManager._disableCull();
         GL11.glDisable(GL11.GL_STENCIL_TEST);
         GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
-        ShaderProgram shader = BBSShaders.getPovHandDepth();
-        if (shader == null || shader.getGlRef() <= 0)
+        GlProgram shader = BBSShaders.getPovHandDepth();
+        if (shader == null || shader.getProgramId() <= 0)
         {
             return;
         }
@@ -58,7 +58,7 @@ final class PovHandDepthPass
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         BBSShaders.withProgram(shader, prog ->
         {
-            int programId = prog.getGlRef();
+            int programId = prog.getProgramId();
             int loc;
             if ((loc = GL20.glGetUniformLocation(programId, "Stage")) >= 0) GL20.glUniform1i(loc, stage);
             if ((loc = GL20.glGetUniformLocation(programId, "Mode")) >= 0) GL20.glUniform1i(loc, mode);
@@ -67,7 +67,7 @@ final class PovHandDepthPass
         });
         if (layer == null)
         {
-            layer = RenderLayer.of("bbs_pov_hand_depth", RenderSetup.builder(BBSShaders.povHandDepthPipeline).build());
+            layer = RenderType.create("bbs_pov_hand_depth", RenderSetup.builder(BBSShaders.povHandDepthPipeline).createRenderSetup());
         }
         FullscreenPass.draw(layer);
     }

@@ -42,21 +42,21 @@ import mchorse.bbs_mod.utils.pose.Transform;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.impl.client.rendering.world.WorldRenderContextImpl;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.DiffuseLighting;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.WorldRenderer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.dimension.DimensionType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.dimension.DimensionType;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.platform.Lighting;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.logging.LogUtils;
 
 import org.lwjgl.opengl.GL11;
@@ -80,15 +80,15 @@ final class BBSRenderingWorldPass
     {
         ShaderCurves.endFrame();
 
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
-        BBSModClient.getFilms().startRenderFrame(mc.getRenderTickCounter().getTickProgress(false));
+        BBSModClient.getFilms().startRenderFrame(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
 
         UIBaseMenu menu = UIScreen.getCurrentMenu();
 
         if (menu != null)
         {
-            menu.startRenderFrame(mc.getRenderTickCounter().getTickProgress(false));
+            menu.startRenderFrame(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
         }
 
         BBSModClient.getSoftTransparency().getScheduler().onWorldRenderBegin();
@@ -114,7 +114,7 @@ final class BBSRenderingWorldPass
             LOGGER.info(profile);
         }
 
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
         BBSModClient.getSoftTransparency().getScheduler().onWorldRenderEnd();
 
@@ -131,12 +131,12 @@ final class BBSRenderingWorldPass
 
         if (BBSModClient.getCameraController().getCurrent() instanceof PlayCameraController controller)
         {
-            MatrixStack stack = new MatrixStack();
+            PoseStack stack = new PoseStack();
             Batcher2D batcher = new Batcher2D(null);
 
             try (RenderPassState state = new RenderPassState())
             {
-                Framebuffer.bindMinecraft(mc.getFramebuffer());
+                Framebuffer.bindMinecraft(mc.getMainRenderTarget());
                 effectsRenderer.renderEffects(stack, batcher, controller.getContext());
                 ScreenOverlayRenderer.render(stack, batcher, controller.getContext(), HotbarRenderer.resolveFilm(controller.getContext()));
             }
@@ -155,9 +155,9 @@ final class BBSRenderingWorldPass
         {
             try (RenderPassState state = new RenderPassState())
             {
-                Framebuffer.bindMinecraft(mc.getFramebuffer());
-                effectsRenderer.renderEffects(new MatrixStack(), currentMenu.context.batcher, panel.getRunner().getContext());
-                ScreenOverlayRenderer.render(new MatrixStack(), currentMenu.context.batcher, panel.getRunner().getContext(), panel.getData());
+                Framebuffer.bindMinecraft(mc.getMainRenderTarget());
+                effectsRenderer.renderEffects(new PoseStack(), currentMenu.context.batcher, panel.getRunner().getContext());
+                ScreenOverlayRenderer.render(new PoseStack(), currentMenu.context.batcher, panel.getRunner().getContext(), panel.getData());
             }
         }
 
@@ -167,7 +167,7 @@ final class BBSRenderingWorldPass
     /** The subtitles, the pictures and the HUD of the film that is being seen. */
     private static void renderScreenOverlays()
     {
-        MatrixStack matrices = new MatrixStack();
+        PoseStack matrices = new PoseStack();
 
         if (BBSModClient.getCameraController().getCurrent() instanceof PlayCameraController controller)
         {
@@ -201,7 +201,7 @@ final class BBSRenderingWorldPass
         effectsRenderer.captureSceneDepth(resolveActiveEffectsContext());
         try (RenderPassState state = new RenderPassState())
         {
-            Framebuffer.bindMinecraft(MinecraftClient.getInstance().getFramebuffer());
+            Framebuffer.bindMinecraft(Minecraft.getInstance().getMainRenderTarget());
             ModelGlowRenderer.get().finishWorld();
             ModelOutlineRenderer.get().finishWorld();
         }
@@ -210,12 +210,12 @@ final class BBSRenderingWorldPass
     static void onRenderChunkLayer(Matrix4f positionMatrix, UIEffectsRenderer effectsRenderer)
     {
         WorldRenderContextImpl worldRenderContext = new WorldRenderContextImpl();
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
         worldRenderContext.prepare(
-            mc.gameRenderer, mc.worldRenderer, null, null, null, mc.getBufferBuilders().getEntityVertexConsumers()
+            mc.gameRenderer, mc.levelRenderer, null, null, null, mc.renderBuffers().bufferSource()
         );
-        worldRenderContext.setMatrixStack(new MatrixStack());
+        worldRenderContext.setMatrixStack(new PoseStack());
 
         if (BBSRendering.isIrisShadersEnabled())
         {
@@ -223,7 +223,7 @@ final class BBSRenderingWorldPass
         }
     }
 
-    static void renderHud(DrawContext drawContext, float tickDelta)
+    static void renderHud(GuiGraphics drawContext, float tickDelta)
     {
         Batcher2D batcher2D = new Batcher2D(drawContext);
         VideoRecorder videoRecorder = BBSModClient.getVideoRecorder();
@@ -234,12 +234,12 @@ final class BBSRenderingWorldPass
 
         if (UIScreen.getCurrentMenu() == null && CoopSessionClient.pendingInvite != null)
         {
-            CoopSessionClient.renderPopup(batcher2D, drawContext.getScaledWindowWidth(), drawContext.getScaledWindowHeight());
+            CoopSessionClient.renderPopup(batcher2D, drawContext.guiWidth(), drawContext.guiHeight());
         }
 
         if (BBSSettings.recordingOverlays.get() && UIScreen.getCurrentMenu() == null)
         {
-            int screenW = drawContext.getScaledWindowWidth();
+            int screenW = drawContext.guiWidth();
             boolean hasReplayRecorder = BBSModClient.getFilms().getRecorder() != null;
             int videoY = hasReplayRecorder ? 28 : 6;
 
@@ -254,7 +254,7 @@ final class BBSRenderingWorldPass
                 int count = videoRecorder.getCounter();
                 String label = UIKeys.FILM_VIDEO_RECORDING.format(
                     TimeUtilsClient.formatTime(count * 20D / BBSRendering.getVideoFrameRate()),
-                    BBSModClient.getKeyRecordVideo().getBoundKeyLocalizedText().getString()
+                    BBSModClient.getKeyRecordVideo().getTranslatedKeyMessage().getString()
                 ).get();
 
                 renderRecordingTimerOverlayCentered(batcher2D, label, screenW, videoY, false);
@@ -323,7 +323,7 @@ final class BBSRenderingWorldPass
 
     static void prepareVanillaEntityLighting()
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
         if (client == null || client.gameRenderer == null)
         {
@@ -355,11 +355,11 @@ final class BBSRenderingWorldPass
 
     static void setupMatchingWorldDiffuseLighting()
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        if (client != null && client.world != null && client.world.getDimension().cardinalLightType() == DimensionType.CardinalLightType.NETHER)
+        if (client != null && client.level != null && client.level.dimensionType().cardinalLightType() == DimensionType.CardinalLightType.NETHER)
         {
-            client.gameRenderer.getDiffuseLighting().setShaderLights(DiffuseLighting.Type.LEVEL);
+            client.gameRenderer.getLighting().setupFor(Lighting.Entry.LEVEL);
 
             return;
         }
@@ -374,28 +374,28 @@ final class BBSRenderingWorldPass
             return fallback;
         }
 
-        BlockPos pos = BlockPos.ofFloored(entity.getX(), entity.getY(), entity.getZ());
+        BlockPos pos = BlockPos.containing(entity.getX(), entity.getY(), entity.getZ());
 
-        return WorldRenderer.getLightmapCoordinates(entity.getWorld(), pos);
+        return LevelRenderer.getLightColor(entity.getWorld(), pos);
     }
 
     static int resolveModelBlockLight(ModelBlockEntity entity)
     {
-        if (entity == null || entity.getWorld() == null)
+        if (entity == null || entity.getLevel() == null)
         {
-            return LightmapTextureManager.MAX_LIGHT_COORDINATE;
+            return LightTexture.FULL_BRIGHT;
         }
 
         /* Without local lighting the light is the one of the block, however far the form is moved */
         if (!entity.getProperties().isLocalLighting())
         {
-            return WorldRenderer.getLightmapCoordinates(entity.getWorld(), entity.getPos());
+            return LevelRenderer.getLightColor(entity.getLevel(), entity.getBlockPos());
         }
 
         Transform transform = entity.getProperties().getTransform();
-        BlockPos pos = entity.getPos().add((int) transform.translate.x, (int) transform.translate.y, (int) transform.translate.z);
+        BlockPos pos = entity.getBlockPos().offset((int) transform.translate.x, (int) transform.translate.y, (int) transform.translate.z);
 
-        return WorldRenderer.getLightmapCoordinates(entity.getWorld(), pos);
+        return LevelRenderer.getLightColor(entity.getLevel(), pos);
     }
 
     private static void renderCoolStuffBody(WorldRenderContext worldRenderContext, UIEffectsRenderer effectsRenderer)
@@ -403,10 +403,10 @@ final class BBSRenderingWorldPass
         if (worldRenderContext.matrices() == null && worldRenderContext instanceof WorldRenderContextImpl impl)
         {
             /* Match the identity stack used for vanilla entities so buffered geometry and VAOs apply view only once. */
-            impl.setMatrixStack(new MatrixStack());
+            impl.setMatrixStack(new PoseStack());
         }
 
-        InverseView.set(new Matrix3f().rotation(MinecraftClient.getInstance().gameRenderer.getCamera().getRotation()));
+        InverseView.set(new Matrix3f().rotation(Minecraft.getInstance().gameRenderer.getMainCamera().rotation()));
         /* The shadow pass of a shader pack looks from elsewhere */
         InverseView.setView(BBSRendering.getModelViewMatrix());
 
@@ -427,14 +427,14 @@ final class BBSRenderingWorldPass
             effectsRenderer.captureTerrainDepth(resolveActiveEffectsContext());
         }
 
-        PovHandDepth depth = PovHandDepth.of(MinecraftClient.getInstance().gameRenderer);
+        PovHandDepth depth = PovHandDepth.of(Minecraft.getInstance().gameRenderer);
         boolean captureDepth = depth.isActive() && !BBSRendering.isIrisShadowPass() && !BBSRendering.isRenderingOffscreen();
 
         if (captureDepth)
         {
-            if (worldRenderContext.consumers() instanceof VertexConsumerProvider.Immediate immediate)
+            if (worldRenderContext.consumers() instanceof MultiBufferSource.BufferSource immediate)
             {
-                immediate.draw();
+                immediate.endBatch();
             }
 
             depth.captureWorld();
@@ -445,7 +445,7 @@ final class BBSRenderingWorldPass
 
         try
         {
-            if (MinecraftClient.getInstance().currentScreen instanceof UIScreen screen)
+            if (Minecraft.getInstance().screen instanceof UIScreen screen)
             {
                 screen.renderInWorld(worldRenderContext);
             }
@@ -456,15 +456,15 @@ final class BBSRenderingWorldPass
         {
             BoatMaskQueue.flush();
 
-            /* Under Iris, onRenderChunkLayer bakes camera rotation into MatrixStack while
+            /* Under Iris, onRenderChunkLayer bakes camera rotation into PoseStack while
              * RenderSystem's ModelView is identity; flush queued replay shadows/layers before
-             * returning to WorldRenderer so they are not double-rotated later. */
+             * returning to LevelRenderer so they are not double-rotated later. */
             boolean flushIrisEntities = BBSRendering.isIrisShadersEnabled() && !BBSRendering.isIrisShadowPass();
 
             if ((captureDepth || flushIrisEntities)
-                && worldRenderContext.consumers() instanceof VertexConsumerProvider.Immediate immediate)
+                && worldRenderContext.consumers() instanceof MultiBufferSource.BufferSource immediate)
             {
-                immediate.draw();
+                immediate.endBatch();
             }
 
             if (captureDepth)

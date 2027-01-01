@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.text.render;
 
-import net.minecraft.client.font.BakedGlyph;
-import net.minecraft.client.font.FontStorage;
+import net.minecraft.client.gui.font.FontSet;
+import net.minecraft.client.gui.font.glyphs.BakedGlyph;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -17,10 +17,10 @@ public final class GlyphEffects
     private long cleaned;
     private int count;
 
-    private record Key(FontStorage font, int grow, int blur)
+    private record Key(FontSet font, int grow, int blur)
     {}
 
-    BakedGlyph get(FontStorage font, int codePoint, float grow, float blur)
+    BakedGlyph get(FontSet font, int codePoint, float grow, float blur)
     {
         long now = System.currentTimeMillis();
         Key key = new Key(font, Math.round(grow * STEPS), Math.round(blur * STEPS));

@@ -19,18 +19,18 @@ import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MathUtils;
 
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.renderer.RenderPipelines;
 
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.math.Axis;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -58,7 +58,7 @@ public final class ModelIKDebug
     {
     }
 
-    public static void render(MatrixStack stack, IModel model, ModelForm form)
+    public static void render(PoseStack stack, IModel model, ModelForm form)
     {
         ValueIKDebug config = BBSSettings.ikDebug;
 
@@ -79,7 +79,7 @@ public final class ModelIKDebug
         });
     }
 
-    public static void renderStencil(MatrixStack stack, IModel model, ModelForm modelForm, StencilMap stencilMap, Form form)
+    public static void renderStencil(PoseStack stack, IModel model, ModelForm modelForm, StencilMap stencilMap, Form form)
     {
         if (stencilMap == null)
         {
@@ -94,7 +94,7 @@ public final class ModelIKDebug
     }
 
     /** @param faded whether some marks may be seen less than the rest; never for the picking, which reads the colors as they are */
-    private static void draw(MatrixStack stack, IModel model, ModelForm form, float alpha, boolean faded, Consumer<Scene> drawing)
+    private static void draw(PoseStack stack, IModel model, ModelForm form, float alpha, boolean faded, Consumer<Scene> drawing)
     {
         ValueIKDebug config = BBSSettings.ikDebug;
 
@@ -110,20 +110,20 @@ public final class ModelIKDebug
             return;
         }
 
-        stack.push();
+        stack.pushPose();
 
         if (model.isFacingFlipped())
         {
-            stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
+            stack.mulPose(Axis.YP.rotation(MathUtils.PI));
         }
 
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
         float unit = DebugOverlay.modelUnit(model);
 
         drawing.accept(Scene.create(new ScreenMarks(builder, stack, unit * LIMIT, alpha, config.outline.get()), model, form, compiled, config, unit * DASH));
-        stack.pop();
+        stack.popPose();
 
-        BuiltBuffer built = builder.endNullable();
+        MeshData built = builder.build();
 
         if (built == null)
         {

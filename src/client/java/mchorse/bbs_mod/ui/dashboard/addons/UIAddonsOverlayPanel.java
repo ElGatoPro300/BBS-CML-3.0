@@ -87,7 +87,7 @@ public final class UIAddonsOverlayPanel extends UIWindowOverlayPanel
 
         this.installedEntries = entries == null ? List.of() : List.copyOf(entries);
         this.service = service;
-        this.currentMcVersion = SharedConstants.getGameVersion().name();
+        this.currentMcVersion = SharedConstants.getCurrentVersion().name();
         this.currentLoader = detectCurrentLoader();
         this.resizable(460, 280);
 

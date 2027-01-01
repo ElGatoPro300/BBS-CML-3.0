@@ -8,12 +8,11 @@ import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.UniformLocations;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.util.math.MatrixStack;
-
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
@@ -23,13 +22,13 @@ import org.lwjgl.system.MemoryStack;
 
 public class ModelVAORenderer
 {
-    public static void render(ShaderProgram shader, IModelVAO modelVAO, MatrixStack stack, float r, float g, float b, float a, int light, int overlay)
+    public static void render(GlProgram shader, IModelVAO modelVAO, PoseStack stack, float r, float g, float b, float a, int light, int overlay)
     {
         render(shader, modelVAO, stack, r, g, b, a, light, overlay, -1);
     }
 
     /** @param piece the limb piece to draw, or -1 for the entire mesh */
-    public static void render(ShaderProgram shader, IModelVAO modelVAO, MatrixStack stack, float r, float g, float b, float a, int light, int overlay, int piece)
+    public static void render(GlProgram shader, IModelVAO modelVAO, PoseStack stack, float r, float g, float b, float a, int light, int overlay, int piece)
     {
         draw(shader, modelVAO, stack, overlay, () ->
         {
@@ -60,32 +59,32 @@ public class ModelVAORenderer
     }
 
     /** Draws a run of vertices of a limb (see {@link ModelVAO#renderRange}) with the same state as {@link #render}. */
-    public static void renderRange(ShaderProgram shader, ModelVAO limb, MatrixStack stack, float r, float g, float b, float a, int light, int overlay, int first, int count)
+    public static void renderRange(GlProgram shader, ModelVAO limb, PoseStack stack, float r, float g, float b, float a, int light, int overlay, int first, int count)
     {
         draw(shader, limb, stack, overlay, () -> limb.renderRange(formatOf(shader), r, g, b, a, light, overlay, first, count));
     }
 
     /** Draws all the pieces of a limb in some order (see {@link ModelVAO#renderOrdered}) with the same state as {@link #render}. */
-    public static void renderOrdered(ShaderProgram shader, ModelVAO limb, MatrixStack stack, float r, float g, float b, float a, int light, int overlay, int[] order)
+    public static void renderOrdered(GlProgram shader, ModelVAO limb, PoseStack stack, float r, float g, float b, float a, int light, int overlay, int[] order)
     {
         draw(shader, limb, stack, overlay, () -> limb.renderOrdered(formatOf(shader), r, g, b, a, light, overlay, order));
     }
 
-    private static VertexFormat formatOf(ShaderProgram shader)
+    private static VertexFormat formatOf(GlProgram shader)
     {
         return BBSShaders.pipelineOf(shader).getVertexFormat();
     }
 
-    private static void draw(ShaderProgram shader, IModelVAO modelVAO, MatrixStack stack, int overlay, Runnable arrays)
+    private static void draw(GlProgram shader, IModelVAO modelVAO, PoseStack stack, int overlay, Runnable arrays)
     {
-        if (shader == null || shader == ShaderProgram.INVALID || modelVAO == null)
+        if (shader == null || shader == GlProgram.INVALID_PROGRAM || modelVAO == null)
         {
             return;
         }
 
         Holes holes = modelVAO instanceof ModelVAO limb ? limb.getHoles() : null;
 
-        try (ShaderDrawScope scope = new ShaderDrawScope(shader, new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.peek().getPositionMatrix())))
+        try (ShaderDrawScope scope = new ShaderDrawScope(shader, new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose())))
         {
             setupUniforms(stack, shader);
 
@@ -114,7 +113,7 @@ public class ModelVAORenderer
         }
     }
 
-    public static void setupUniforms(MatrixStack stack, ShaderProgram shader)
+    public static void setupUniforms(PoseStack stack, GlProgram shader)
     {
         if (shader == null)
         {
@@ -127,12 +126,12 @@ public class ModelVAORenderer
         {
             if (locations.normalMat >= 0)
             {
-                GL20.glUniformMatrix3fv(locations.normalMat, false, stack.peek().getNormalMatrix().get(memory.mallocFloat(9)));
+                GL20.glUniformMatrix3fv(locations.normalMat, false, stack.last().normal().get(memory.mallocFloat(9)));
             }
 
             if (locations.modelViewMat >= 0)
             {
-                Matrix4f modelView = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.peek().getPositionMatrix());
+                Matrix4f modelView = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose());
 
                 GL20.glUniformMatrix4fv(locations.modelViewMat, false, modelView.get(memory.mallocFloat(16)));
             }
@@ -148,7 +147,7 @@ public class ModelVAORenderer
             GL20.glUniform4f(locations.colorModulator, 1F, 1F, 1F, 1F);
         }
 
-        int viewRotation = GL20.glGetUniformLocation(shader.getGlRef(), "ViewRotationMat");
+        int viewRotation = GL20.glGetUniformLocation(shader.getProgramId(), "ViewRotationMat");
 
         if (viewRotation >= 0)
         {
@@ -158,7 +157,7 @@ public class ModelVAORenderer
             }
         }
 
-        int unlit = GL20.glGetUniformLocation(shader.getGlRef(), "Unlit");
+        int unlit = GL20.glGetUniformLocation(shader.getProgramId(), "Unlit");
 
         if (unlit >= 0)
         {

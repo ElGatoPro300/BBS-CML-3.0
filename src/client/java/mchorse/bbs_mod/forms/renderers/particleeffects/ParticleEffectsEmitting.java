@@ -16,8 +16,8 @@ import mchorse.bbs_mod.particles.emission.ParticleEmission;
 import mchorse.bbs_mod.particles.emission.ParticleSeeds;
 
 import net.minecraft.client.particle.Particle;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
@@ -34,7 +34,7 @@ public final class ParticleEffectsEmitting
     {}
 
     /** The particle of the game for the stored one, {@code null} when it does not name one. */
-    public static ParticleEffect resolve(ParticleEffectsSettings settings)
+    public static ParticleOptions resolve(ParticleEffectsSettings settings)
     {
         ParticleSettings particle = new ParticleSettings();
 
@@ -117,7 +117,7 @@ public final class ParticleEffectsEmitting
     public static void emit(SeededParticleSet set, ParticleEffectsSettings settings, String instanceId, Form form, int tick, int phase,
         List<Vector3d> places, boolean atBones, boolean burstNow, Consumer<Particle> born)
     {
-        ParticleEffect effect = resolve(settings);
+        ParticleOptions effect = resolve(settings);
 
         if (effect == null || settings.burst() && !burstNow)
         {

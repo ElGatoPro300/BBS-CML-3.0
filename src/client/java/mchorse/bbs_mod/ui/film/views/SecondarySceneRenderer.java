@@ -9,11 +9,12 @@ import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.render.Camera;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.pipeline.RenderTarget;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,7 +49,7 @@ public final class SecondarySceneRenderer implements AutoCloseable
 
     public static SecondarySceneRenderer get()
     {
-        return ((Host) MinecraftClient.getInstance().gameRenderer).bbs$getSecondaryViews();
+        return ((Host) Minecraft.getInstance().gameRenderer).bbs$getSecondaryViews();
     }
 
     public SceneInteractionScope getInteraction()
@@ -107,7 +108,7 @@ public final class SecondarySceneRenderer implements AutoCloseable
         return this.active != null && this.active.flat > 0F;
     }
 
-    public Framebuffer getActiveTarget()
+    public RenderTarget getActiveTarget()
     {
         return this.active == null ? null : this.active.framebuffer;
     }
@@ -170,9 +171,9 @@ public final class SecondarySceneRenderer implements AutoCloseable
         this.primaryFrame = null;
         this.primaryOverlay = null;
 
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        if (client.world == null || client.player == null || client.interactionManager == null)
+        if (client.level == null || client.player == null || client.gameMode == null)
         {
             this.close();
 
@@ -230,11 +231,11 @@ public final class SecondarySceneRenderer implements AutoCloseable
             throw new IllegalStateException("The view is closed");
         }
 
-        this.draw(view, MinecraftClient.getInstance(), after);
+        this.draw(view, Minecraft.getInstance(), after);
         view.completed(start, System.nanoTime() - start);
     }
 
-    private void draw(SecondarySceneView view, MinecraftClient client, Runnable after)
+    private void draw(SecondarySceneView view, Minecraft client, Runnable after)
     {
         try (SceneViewState state = new SceneViewState())
         {
@@ -257,13 +258,13 @@ public final class SecondarySceneRenderer implements AutoCloseable
         }
     }
 
-    private void renderView(SecondarySceneView view, MinecraftClient client)
+    private void renderView(SecondarySceneView view, Minecraft client)
     {
         if (view.framebuffer == null)
         {
             view.framebuffer = RenderBackend.framebuffer(view.width, view.height);
         }
-        else if (view.framebuffer.textureWidth != view.width || view.framebuffer.textureHeight != view.height)
+        else if (view.framebuffer.width != view.width || view.framebuffer.height != view.height)
         {
             RenderBackend.resize(view.framebuffer, view.width, view.height);
         }
@@ -285,7 +286,7 @@ public final class SecondarySceneRenderer implements AutoCloseable
         this.camera.configureForRender(view.pose);
 
         float aspect = (float) view.width / view.height;
-        float far = client.gameRenderer.getFarPlaneDistance();
+        float far = client.gameRenderer.getDepthFar();
         Matrix4f projection = view.flat > 0F ? FlatView.getProjection(view.pose.angle.fov, aspect, view.flat, NEAR, far)
             : RenderBackend.perspective((float) Math.toRadians(view.pose.angle.fov), aspect, NEAR, far);
 
@@ -319,14 +320,14 @@ public final class SecondarySceneRenderer implements AutoCloseable
         }
     }
 
-    private void renderOverlay(Framebuffer target, SceneViewContext frame, Consumer<SceneContext> overlay)
+    private void renderOverlay(RenderTarget target, SceneViewContext frame, Consumer<SceneContext> overlay)
     {
-        frame.matrixStack().push();
+        frame.matrixStack().pushPose();
 
         try (SceneViewState state = new SceneViewState())
         {
             /* Editor guides stay outside shader post-processing and temporal history. */
-            frame.matrixStack().multiplyPositionMatrix(frame.positionMatrix());
+            frame.matrixStack().mulPose(frame.positionMatrix());
             RenderBackend.bindFramebuffer(target);
             RenderBackend.projection(frame.projectionMatrix(), false);
             RenderBackend.modelView(new Matrix4f());
@@ -335,7 +336,7 @@ public final class SecondarySceneRenderer implements AutoCloseable
         }
         finally
         {
-            frame.matrixStack().pop();
+            frame.matrixStack().popPose();
         }
     }
 

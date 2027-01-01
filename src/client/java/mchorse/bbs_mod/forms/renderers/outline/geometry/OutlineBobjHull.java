@@ -7,8 +7,8 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedCut;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.resources.Link;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.util.math.MatrixStack;
+import com.mojang.blaze3d.opengl.GlProgram;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 
@@ -63,7 +63,7 @@ public final class OutlineBobjHull
      *                gives the exact color of each pixel) or its color, or {@code null}
      * @param images the image of each part of the hull, or {@code null} when all of it has the one that is bound
      */
-    void draw(ShaderProgram program, MatrixStack stack, float width, boolean[] bones, float r, float g, float b, float a, int light, int overlay, float[] faces, OutlineGradientPaint.Vertices painted, boolean walls, OutlineHullImages images)
+    void draw(GlProgram program, PoseStack stack, float width, boolean[] bones, float r, float g, float b, float a, int light, int overlay, float[] faces, OutlineGradientPaint.Vertices painted, boolean walls, OutlineHullImages images)
     {
         OutlineBobjShells shells = this.posed();
         OutlineBobjShells.Shell shell = shells.shell(width);
@@ -178,7 +178,7 @@ public final class OutlineBobjHull
         }
     }
 
-    private void drawRun(ShaderProgram program, OutlineBobjShells.Shell shell, OutlineHullHoles holes, MatrixStack stack, OutlineHullImages images, Link image, float r, float g, float b, float alpha, int light, int overlay, int first, int count)
+    private void drawRun(GlProgram program, OutlineBobjShells.Shell shell, OutlineHullHoles holes, PoseStack stack, OutlineHullImages images, Link image, float r, float g, float b, float alpha, int light, int overlay, int first, int count)
     {
         if (images != null)
         {

@@ -6,10 +6,11 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.utils.iris.IrisDepthBridge;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.texture.GlTexture;
+import net.minecraft.client.Minecraft;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.opengl.GlTexture;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -27,10 +28,10 @@ final class EffectsDepthCapture
 
     boolean capture()
     {
-        net.minecraft.client.gl.Framebuffer main = MinecraftClient.getInstance().getFramebuffer();
-        int depth = main.getDepthAttachment() instanceof GlTexture nativeDepth ? nativeDepth.getGlId() : 0;
-        int width = main.textureWidth;
-        int height = main.textureHeight;
+        RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+        int depth = main.getDepthTexture() instanceof GlTexture nativeDepth ? nativeDepth.glId() : 0;
+        int width = main.width;
+        int height = main.height;
         IrisDepthBridge.SceneDepth iris = BBSRendering.isIrisShadersEnabled() ? IrisDepthBridge.sceneDepth() : null;
 
         if (iris != null)

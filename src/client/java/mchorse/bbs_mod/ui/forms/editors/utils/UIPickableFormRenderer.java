@@ -30,13 +30,13 @@ import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
 
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
@@ -318,7 +318,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
 
         IEntity previewEntity = this.target == null ? this.entity : this.target;
         int previewLight = this.previewLight == null
-            ? BBSRendering.resolveEntityBlockLight(previewEntity, LightmapTextureManager.pack(15, 15))
+            ? BBSRendering.resolveEntityBlockLight(previewEntity, LightTexture.pack(15, 15))
             : this.previewLight.getAsInt();
         /* F7 / world mesh on: seed world stack like ENTITY (player/block pose) and match
          * Framebuffer look-at to the live world draw. Orbit mesh-only keeps PREVIEW. */
@@ -326,7 +326,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
         FormRenderType previewType = worldAlignedGizmos ? FormRenderType.ENTITY : FormRenderType.PREVIEW;
 
         FormRenderingContext formContext = new FormRenderingContext()
-            .set(previewType, previewEntity, this.stack, previewLight, OverlayTexture.DEFAULT_UV, this.getPreviewTransition(context))
+            .set(previewType, previewEntity, this.stack, previewLight, OverlayTexture.NO_OVERLAY, this.getPreviewTransition(context))
             .camera(this.camera)
             .previewTick(this.formEditor.getPreviewTick(context))
             .modelRenderer()
@@ -393,8 +393,8 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
                 this.drawPreview(formContext.stencilMap(this.stencilMap));
                 this.stencil.bindForPick();
                 Matrix4f matrix = this.formEditor.getOrigin(context.getTransition());
-                MatrixStack stack = this.stack;
-                stack.push();
+                PoseStack stack = this.stack;
+                stack.pushPose();
                 try
                 {
                     if (matrix != null) MatrixStackUtils.multiply(stack, MatrixStackUtils.stripScale(matrix));
@@ -403,7 +403,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
                 }
                 finally
                 {
-                    stack.pop();
+                    stack.popPose();
                 }
                 this.stencil.pickGUI(context, this.area, BBSSettings.gizmoHoverTolerance.get(), Gizmo.STENCIL_MAX);
                 this.stencil.unbind(this.stencilMap);
@@ -420,9 +420,9 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
     private void renderAxes(UIContext context)
     {
         Matrix4f matrix = this.formEditor.getOrigin(context.getTransition());
-        MatrixStack stack = this.stack;
+        PoseStack stack = this.stack;
 
-        stack.push();
+        stack.pushPose();
 
         if (matrix != null)
         {
@@ -438,7 +438,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
             GlStateManager._enableDepthTest();
         }
 
-        stack.pop();
+        stack.popPose();
     }
 
     private void renderFormHitbox(UIContext context)

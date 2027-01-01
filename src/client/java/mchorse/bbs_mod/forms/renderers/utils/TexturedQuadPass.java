@@ -38,21 +38,21 @@ import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
@@ -73,12 +73,12 @@ public final class TexturedQuadPass
 
     public static void submit(Spec spec)
     {
-        MatrixStack drawStack = SoftFlatDraw.copyOf(spec.matrices());
+        PoseStack drawStack = SoftFlatDraw.copyOf(spec.matrices());
         Form form = spec.form();
         Texture texture = spec.texture();
         /* On something rounded it goes along it. One that turns to the camera is on nothing */
         boolean turns = form instanceof BillboardForm image ? image.billboard.get() : form instanceof FramebufferForm framebuffer && framebuffer.billboard.get();
-        GeometrySheet ground = spec.curve() == null && !turns ? BevelGrounds.sheet(form, drawStack.peek().getPositionMatrix(), spec.quadXY()) : null;
+        GeometrySheet ground = spec.curve() == null && !turns ? BevelGrounds.sheet(form, drawStack.last().pose(), spec.quadXY()) : null;
         FlatMesh surface = ground == null ? FlatMesh.ofForm(drawStack, spec.quadXY(), spec.uvXY(), spec.curve()) : FlatMesh.ofSheet(drawStack, spec.quadXY(), spec.uvXY(), ground);
         Color color = spec.color();
         boolean ui = spec.ui();
@@ -126,7 +126,7 @@ public final class TexturedQuadPass
 
                 VanillaFormColorPass.forcingNativePrograms(() -> drawEffects(
                     formPlan.forLimb(null).visibleIn(bounds), bounds,
-                    VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, BBSShaders::getModel, drawStack, color, spec, surface
+                    DefaultVertexFormat.NEW_ENTITY, BBSShaders::getModel, drawStack, color, spec, surface
                 ));
             }))
         {
@@ -169,7 +169,7 @@ public final class TexturedQuadPass
                 try
                 {
                     OutlineFlatPass.drawDepth(form, drawStack, surface, texture, still, light, color.a, ui || picking);
-                    drawEffects(ColorPassPlan.EMPTY, bounds, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, BBSShaders::getModel, drawStack, color, spec, surface);
+                    drawEffects(ColorPassPlan.EMPTY, bounds, DefaultVertexFormat.NEW_ENTITY, BBSShaders::getModel, drawStack, color, spec, surface);
                 }
                 finally
                 {
@@ -180,7 +180,7 @@ public final class TexturedQuadPass
         }
     }
 
-    private static void captureOutline(Spec spec, FlatMesh surface, MatrixStack drawStack, Color color)
+    private static void captureOutline(Spec spec, FlatMesh surface, PoseStack drawStack, Color color)
     {
         if (spec.framebufferMode())
         {
@@ -195,7 +195,7 @@ public final class TexturedQuadPass
     }
 
     private static void drawShellGlint(
-        ShellGroupPasses.Pass pass, Form form, MatrixStack drawStack, FlatMesh surface,
+        ShellGroupPasses.Pass pass, Form form, PoseStack drawStack, FlatMesh surface,
         Texture texture, boolean still, int light, boolean immediate, FlatGlintSpace space
     )
     {
@@ -209,11 +209,11 @@ public final class TexturedQuadPass
         }
     }
 
-    private static void drawEffects(ColorPassPlan plan, ColorBounds bounds, VertexFormat format, Supplier<ShaderProgram> shader, MatrixStack drawStack, Color color, Spec spec, FlatMesh surface)
+    private static void drawEffects(ColorPassPlan plan, ColorBounds bounds, VertexFormat format, Supplier<GlProgram> shader, PoseStack drawStack, Color color, Spec spec, FlatMesh surface)
     {
         ModelSurfaceColorPass.Draw callback = (program, shade, illumination) ->
         {
-            ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
+            GlProgram effect = VanillaFormColorPass.shaderOf(program);
 
             if (effect == null)
             {
@@ -221,14 +221,14 @@ public final class TexturedQuadPass
             }
             else
             {
-                drawQuad(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, () -> effect, drawStack, shade, illumination, spec, surface);
+                drawQuad(DefaultVertexFormat.NEW_ENTITY, () -> effect, drawStack, shade, illumination, spec, surface);
             }
         };
 
         VanillaFormColorPass.run(plan, bounds, drawStack, color, spec.light(), shader, callback);
     }
 
-    private static void drawGlint(GlintTable glint, float opacity, Texture texture, MatrixStack drawStack, FlatGlintSpace space, FlatMesh surface, int overlay, int light)
+    private static void drawGlint(GlintTable glint, float opacity, Texture texture, PoseStack drawStack, FlatGlintSpace space, FlatMesh surface, int overlay, int light)
     {
         if (space != null)
         {
@@ -244,40 +244,40 @@ public final class TexturedQuadPass
         }
     }
 
-    private static void drawGlintQuad(Supplier<ShaderProgram> program, MatrixStack matrices, FlatGlintSpace space, FlatMesh surface, int overlay, int light)
+    private static void drawGlintQuad(Supplier<GlProgram> program, PoseStack matrices, FlatGlintSpace space, FlatMesh surface, int overlay, int light)
     {
-        Matrix4f matrix = matrices.peek().getPositionMatrix();
-        MatrixStack.Entry entry;
+        Matrix4f matrix = matrices.last().pose();
+        PoseStack.Pose entry;
 
         if (space != null)
         {
-            MatrixStack normals = new MatrixStack();
+            PoseStack normals = new PoseStack();
 
-            normals.peek().getPositionMatrix().set(matrix);
-            normals.peek().getNormalMatrix().set(space.fromLocal());
-            entry = normals.peek();
+            normals.last().pose().set(matrix);
+            normals.last().normal().set(space.fromLocal());
+            entry = normals.last();
         }
         else
         {
-            entry = matrices.peek();
+            entry = matrices.last();
         }
 
         Color color = Color.white();
-        ShaderProgram shader = program.get();
+        GlProgram shader = program.get();
         FlatMesh shown = surface.with(shader);
         VertexFormat format = shown.holes() == null ? BBSShaders.formatOf(shader) : PlacedFormats.of(BBSShaders.formatOf(shader));
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, format);
         boolean formUv = GlintModelPass.isFormUv();
 
         fill(format, builder, matrix, shown, color, formUv, overlay, light, entry, 1F);
 
-        draw(builder.endNullable(), shader, false, shown, overlay);
+        draw(builder.build(), shader, false, shown, overlay);
     }
 
     /** The nearest of the faces it has now. */
-    private static double faceDistanceSq(MatrixStack drawStack, FlatMesh surface)
+    private static double faceDistanceSq(PoseStack drawStack, FlatMesh surface)
     {
-        Matrix4f eye = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(drawStack.peek().getPositionMatrix());
+        Matrix4f eye = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(drawStack.last().pose());
         double[] nearest = {Double.POSITIVE_INFINITY};
 
         surface.face(false, 1F, (quad) ->
@@ -314,14 +314,14 @@ public final class TexturedQuadPass
      *
      * @param opacity the opacity of the form
      */
-    public static void drawEmission(Texture emission, MatrixStack matrices, FlatMesh surface, float frontNz, float opacity)
+    public static void drawEmission(Texture emission, PoseStack matrices, FlatMesh surface, float frontNz, float opacity)
     {
         if (opacity <= 0F)
         {
             return;
         }
 
-        ShaderProgram program = BBSRendering.getEntityTranslucentProgram();
+        GlProgram program = BBSRendering.getEntityTranslucentProgram();
         boolean boosted = PackEmission.supports(program);
         FlatMesh shown = surface.with(program);
 
@@ -342,7 +342,7 @@ public final class TexturedQuadPass
             GlStateManager._enablePolygonOffset();
             GlStateManager._polygonOffset(-1F, -1F);
 
-            draw(buildQuad(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, matrices, new Color().set(1F, 1F, 1F, opacity), shown, OverlayTexture.DEFAULT_UV, LightmapTextureManager.MAX_LIGHT_COORDINATE, frontNz), program, true, shown, OverlayTexture.DEFAULT_UV);
+            draw(buildQuad(DefaultVertexFormat.NEW_ENTITY, matrices, new Color().set(1F, 1F, 1F, opacity), shown, OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, frontNz), program, true, shown, OverlayTexture.NO_OVERLAY);
         }
         finally
         {
@@ -350,7 +350,7 @@ public final class TexturedQuadPass
     }
 
     /** The normal and specular intensity of a billboard in the program that draws it, as a model form does with its materials. */
-    private static MaterialUniformScope intensityOf(ShaderProgram program, Spec spec)
+    private static MaterialUniformScope intensityOf(GlProgram program, Spec spec)
     {
         if (program == null || !(spec.form() instanceof BillboardForm billboard))
         {
@@ -360,7 +360,7 @@ public final class TexturedQuadPass
         return new MaterialUniformScope(program, billboard.pbrNormalIntensity.get(), billboard.pbrSpecularIntensity.get());
     }
 
-    private static void drawQuad(VertexFormat format, Supplier<ShaderProgram> shader, MatrixStack matrices, Color color, int light, Spec spec, FlatMesh surface)
+    private static void drawQuad(VertexFormat format, Supplier<GlProgram> shader, PoseStack matrices, Color color, int light, Spec spec, FlatMesh surface)
     {
         Texture texture = spec.texture();
 
@@ -382,16 +382,16 @@ public final class TexturedQuadPass
         {
             boolean darkening = ModelSurfaceColorPass.redrawingIntensity() < 0F;
 
-            format = VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL;
+            format = DefaultVertexFormat.NEW_ENTITY;
             shader = () -> BBSShaders.getSurfaceEmission(darkening);
         }
 
         if (surface.holes() != null)
         {
             /* The one of the game for an image with no light has no room for them */
-            if (format == VertexFormats.POSITION_TEXTURE_COLOR)
+            if (format == DefaultVertexFormat.POSITION_TEX_COLOR)
             {
-                format = VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL;
+                format = DefaultVertexFormat.NEW_ENTITY;
                 shader = BBSShaders::getFlatImage;
             }
 
@@ -401,7 +401,7 @@ public final class TexturedQuadPass
 
         /* The vertices of the quad carry the normal already turned by the matrix of its stack: the program of BBS (the post-composite draw of No shading) must not turn it again with the NormalMat of
          * the last model it drew (a preview of the UI turned by the cursor), nor read the Unlit of the last framebuffer it filled */
-        ShaderProgram drawn = shader.get();
+        GlProgram drawn = shader.get();
 
         if (BBSShaders.hasUniform(drawn, "NormalMat"))
         {
@@ -425,7 +425,7 @@ public final class TexturedQuadPass
         float factor = glow ? FlatQuadGlow.factor(color) : 1F;
         int passes = glow && !capture && !emitting ? FlatQuadGlow.passes(factor) : 1;
 
-        ShaderProgram boostProgram = glow && !capture && VanillaFormColorPass.usesPack() ? shader.get() : null;
+        GlProgram boostProgram = glow && !capture && VanillaFormColorPass.usesPack() ? shader.get() : null;
         boolean boosted = boostProgram != null && PackEmission.supports(boostProgram);
 
         if (boosted)
@@ -460,7 +460,7 @@ public final class TexturedQuadPass
             GlStateManager._enableCull();
         }
 
-        ShaderProgram program = shader.get();
+        GlProgram program = shader.get();
 
         try (PackEmission boost = boosted ? new PackEmission(boostProgram, factor) : null; MaterialUniformScope intensity = intensityOf(program, spec))
         {
@@ -512,7 +512,7 @@ public final class TexturedQuadPass
     }
 
     /** @param surface what the buffer was written from; the program takes the holes if it has them */
-    private static void draw(BuiltBuffer built, ShaderProgram program, boolean preserveBlend, FlatMesh surface, int overlay)
+    private static void draw(MeshData built, GlProgram program, boolean preserveBlend, FlatMesh surface, int overlay)
     {
         if (built == null)
         {
@@ -539,18 +539,18 @@ public final class TexturedQuadPass
     }
 
     /** @return the buffer, or {@code null} when all of it is dissolved */
-    private static BuiltBuffer buildQuad(VertexFormat format, MatrixStack matrices, Color color, FlatMesh surface, int overlay, int light, float frontNz)
+    private static MeshData buildQuad(VertexFormat format, PoseStack matrices, Color color, FlatMesh surface, int overlay, int light, float frontNz)
     {
-        MatrixStack.Entry entry = matrices.peek();
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
+        PoseStack.Pose entry = matrices.last();
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, format);
 
-        fill(format, builder, entry.getPositionMatrix(), surface, color, false, overlay, light, entry, frontNz);
+        fill(format, builder, entry.pose(), surface, color, false, overlay, light, entry, frontNz);
 
-        return builder.endNullable();
+        return builder.build();
     }
 
     /** Both sides of the surface. */
-    private static void fill(VertexFormat format, VertexConsumer consumer, Matrix4f matrix, FlatMesh surface, Color color, boolean formUv, int overlay, int light, MatrixStack.Entry entry, float frontNz)
+    private static void fill(VertexFormat format, VertexConsumer consumer, Matrix4f matrix, FlatMesh surface, Color color, boolean formUv, int overlay, int light, PoseStack.Pose entry, float frontNz)
     {
         for (int side = 0; side < 2; side++)
         {
@@ -570,21 +570,21 @@ public final class TexturedQuadPass
         }
     }
 
-    private static void fill(VertexFormat format, VertexConsumer consumer, Matrix4f matrix, float[] quad, int at, Color color, float u, float v, int overlay, int light, MatrixStack.Entry entry)
+    private static void fill(VertexFormat format, VertexConsumer consumer, Matrix4f matrix, float[] quad, int at, Color color, float u, float v, int overlay, int light, PoseStack.Pose entry)
     {
-        VertexConsumer vertex = consumer.vertex(matrix, quad[at], quad[at + 1], quad[at + 2]);
+        VertexConsumer vertex = consumer.addVertex(matrix, quad[at], quad[at + 1], quad[at + 2]);
 
-        if (format == VertexFormats.POSITION_TEXTURE_LIGHT_COLOR)
+        if (format == DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR)
         {
-            vertex.texture(u, v).light(light).color(color.r, color.g, color.b, color.a);
+            vertex.setUv(u, v).setLight(light).setColor(color.r, color.g, color.b, color.a);
         }
-        else if (format == VertexFormats.POSITION_TEXTURE_COLOR)
+        else if (format == DefaultVertexFormat.POSITION_TEX_COLOR)
         {
-            vertex.texture(u, v).color(color.r, color.g, color.b, color.a);
+            vertex.setUv(u, v).setColor(color.r, color.g, color.b, color.a);
         }
         else
         {
-            vertex.color(color.r, color.g, color.b, color.a).texture(u, v).overlay(overlay).light(light).normal(entry, quad[at + 3], quad[at + 4], quad[at + 5]);
+            vertex.setColor(color.r, color.g, color.b, color.a).setUv(u, v).setOverlay(overlay).setLight(light).setNormal(entry, quad[at + 3], quad[at + 4], quad[at + 5]);
         }
     }
 
@@ -595,8 +595,8 @@ public final class TexturedQuadPass
         Form form,
         VertexFormat format,
         Texture texture,
-        Supplier<ShaderProgram> shader,
-        MatrixStack matrices,
+        Supplier<GlProgram> shader,
+        PoseStack matrices,
         Color color,
         float[] quadXY,
         float[] uvXY,
@@ -619,8 +619,8 @@ public final class TexturedQuadPass
             Form form,
             VertexFormat format,
             Texture texture,
-            Supplier<ShaderProgram> shader,
-            MatrixStack matrices,
+            Supplier<GlProgram> shader,
+            PoseStack matrices,
             Color color,
             float[] quadXY,
             float[] uvXY,
@@ -645,8 +645,8 @@ public final class TexturedQuadPass
             Form form,
             VertexFormat format,
             Texture texture,
-            Supplier<ShaderProgram> shader,
-            MatrixStack matrices,
+            Supplier<GlProgram> shader,
+            PoseStack matrices,
             Color color,
             float[] quadXY,
             float[] uvXY,

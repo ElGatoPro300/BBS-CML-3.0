@@ -9,10 +9,10 @@ import mchorse.bbs_mod.cubic.data.model.ModelVertex;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.utils.CollectionUtils;
 
-import net.minecraft.client.util.math.MatrixStack;
-
 import org.joml.Vector2f;
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -35,7 +35,7 @@ public record LimbTriangles(float[] positions, float[] normals, float[] uvs, Lis
         private final List<Float> normals = new ArrayList<>();
         private final List<Float> uvs = new ArrayList<>();
         private final List<int[]> pieces = new ArrayList<>();
-        private final MatrixStack stack = new MatrixStack();
+        private final PoseStack stack = new PoseStack();
 
         private void cube(ModelCube cube)
         {
@@ -52,7 +52,7 @@ public record LimbTriangles(float[] positions, float[] normals, float[] uvs, Lis
                 }
             }
 
-            this.stack.pop();
+            this.stack.popPose();
         }
 
         private void mesh(ModelMesh mesh, Model model, ShapeKeys keys)
@@ -71,12 +71,12 @@ public record LimbTriangles(float[] positions, float[] normals, float[] uvs, Lis
                 this.corner(vertex, normal);
             }
 
-            this.stack.pop();
+            this.stack.popPose();
         }
 
         private void turn(Vector3f pivot, Vector3f rotate)
         {
-            this.stack.push();
+            this.stack.pushPose();
             CubicCubeRenderer.moveToPivot(this.stack, pivot);
             CubicCubeRenderer.rotate(this.stack, rotate);
             CubicCubeRenderer.moveBackFromPivot(this.stack, pivot);
@@ -84,8 +84,8 @@ public record LimbTriangles(float[] positions, float[] normals, float[] uvs, Lis
 
         private void corner(ModelVertex vertex, Vector3f normal)
         {
-            Vector3f at = this.stack.peek().getPositionMatrix().transformPosition(vertex.vertex, new Vector3f());
-            Vector3f turned = this.stack.peek().getNormalMatrix().transform(normal, new Vector3f());
+            Vector3f at = this.stack.last().pose().transformPosition(vertex.vertex, new Vector3f());
+            Vector3f turned = this.stack.last().normal().transform(normal, new Vector3f());
 
             for (int axis = 0; axis < 3; axis++)
             {

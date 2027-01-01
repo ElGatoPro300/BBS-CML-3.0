@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.client.gui.screen.ingame.BookEditScreen;
-import net.minecraft.client.gui.screen.ingame.BookSigningScreen;
-import net.minecraft.client.gui.widget.EditBoxWidget;
+import net.minecraft.client.gui.components.MultiLineEditBox;
+import net.minecraft.client.gui.screens.inventory.BookEditScreen;
+import net.minecraft.client.gui.screens.inventory.BookSignScreen;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
@@ -22,12 +22,12 @@ public interface PovBookEditAccessor
     @Accessor("currentPage")
     void bbs$setPovBookPage(int index);
 
-    @Accessor("signingScreen")
-    BookSigningScreen bbs$getPovSigningScreen();
+    @Accessor("signScreen")
+    BookSignScreen bbs$getPovSigningScreen();
 
-    @Accessor("editBox")
-    EditBoxWidget bbs$getPovPageWidget();
+    @Accessor("page")
+    MultiLineEditBox bbs$getPovPageWidget();
 
-    @Invoker("updatePage")
+    @Invoker("updatePageContent")
     void bbs$updatePovPage();
 }

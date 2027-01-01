@@ -6,8 +6,9 @@ import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -36,7 +37,7 @@ public final class ModelGlowRenderer implements AutoCloseable
 
     public static ModelGlowRenderer get()
     {
-        return ((Host) MinecraftClient.getInstance().gameRenderer).bbs$getModelGlow();
+        return ((Host) Minecraft.getInstance().gameRenderer).bbs$getModelGlow();
     }
 
     public void beginWorld()
@@ -48,13 +49,13 @@ public final class ModelGlowRenderer implements AutoCloseable
         }
     }
 
-    public void capture(SurfaceColor surface, MatrixStack root, Color color, ModelSurfaceColorPass.Draw draw)
+    public void capture(SurfaceColor surface, PoseStack root, Color color, ModelSurfaceColorPass.Draw draw)
     {
         this.capture(surface, ColorPassPlan.EMPTY, null, root, ColorShaders.ENTITY, color, draw);
     }
 
     /** With the masks of a glow modifier, placed in {@code bounds} when they are relative to the form. */
-    public void capture(SurfaceColor surface, ColorPassPlan layers, ColorBounds bounds, MatrixStack root, ColorShaders shaders, Color color, ModelSurfaceColorPass.Draw draw)
+    public void capture(SurfaceColor surface, ColorPassPlan layers, ColorBounds bounds, PoseStack root, ColorShaders shaders, Color color, ModelSurfaceColorPass.Draw draw)
     {
         if (surface.intensity() <= 0F || surface.radius() <= 0F)
         {

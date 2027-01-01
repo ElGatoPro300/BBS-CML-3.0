@@ -2,10 +2,10 @@ package mchorse.bbs_mod.forms.renderers.mob;
 
 import mchorse.bbs_mod.data.NbtPathOverlay;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.storage.NbtWriteView;
-import net.minecraft.util.ErrorReporter;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.storage.TagValueOutput;
 
 /**
  * Gives the entity of a mob form the keys of the form's NBT that it does not write itself, so what reads an entity's NBT
@@ -16,14 +16,14 @@ public final class MobExtraNbt
     private MobExtraNbt()
     {}
 
-    /** Writes the entity's current data into a fresh {@link NbtCompound}. */
-    public static NbtCompound writeNbt(Entity entity)
+    /** Writes the entity's current data into a fresh {@link CompoundTag}. */
+    public static CompoundTag writeNbt(Entity entity)
     {
-        NbtWriteView view = NbtWriteView.create(ErrorReporter.EMPTY, entity.getRegistryManager());
+        TagValueOutput view = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, entity.registryAccess());
 
-        entity.writeData(view);
+        entity.saveWithoutId(view);
 
-        return view.getNbt();
+        return view.buildResult();
     }
 
     /** Takes the extra keys off the entity, so what it writes is only its own. */
@@ -39,7 +39,7 @@ public final class MobExtraNbt
      * Works out which keys of {@code effective} the entity does not write and gives it those. Call it after the entity read
      * {@code effective}. An entity that cannot write its NBT gets nothing.
      */
-    public static void expose(Entity entity, NbtCompound effective)
+    public static void expose(Entity entity, CompoundTag effective)
     {
         if (!(entity instanceof ExtraNbtHolder holder))
         {
@@ -50,7 +50,7 @@ public final class MobExtraNbt
 
         try
         {
-            NbtCompound extra = NbtPathOverlay.missing(effective, writeNbt(entity));
+            CompoundTag extra = NbtPathOverlay.missing(effective, writeNbt(entity));
 
             /* The id is put there to read the NBT; it is not a key of the mob */
             extra.remove("id");

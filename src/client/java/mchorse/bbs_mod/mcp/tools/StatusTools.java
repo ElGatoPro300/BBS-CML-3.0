@@ -9,7 +9,7 @@ import mchorse.bbs_mod.mcp.server.McpLimitsGuard;
 import mchorse.bbs_mod.mcp.server.McpRulesFiles;
 
 import net.minecraft.SharedConstants;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -53,7 +53,7 @@ public final class StatusTools
 
     private static JsonObject createStatus(McpAccess access)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         JsonObject status = new JsonObject();
         JsonArray permissions = new JsonArray();
         String film = FilmEditorApi.getOpenFilmId();
@@ -66,9 +66,9 @@ public final class StatusTools
             }
         }
 
-        status.addProperty("minecraft", SharedConstants.getGameVersion().name());
-        status.addProperty("world_open", client.world != null);
-        status.addProperty("single_player", client.isInSingleplayer());
+        status.addProperty("minecraft", SharedConstants.getCurrentVersion().name());
+        status.addProperty("world_open", client.level != null);
+        status.addProperty("single_player", client.isLocalServer());
         status.add("permissions", permissions);
         status.addProperty("film_editor_on_screen", FilmEditorApi.isShowing());
 

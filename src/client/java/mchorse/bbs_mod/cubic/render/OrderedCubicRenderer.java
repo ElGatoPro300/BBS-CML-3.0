@@ -4,13 +4,12 @@ import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.data.model.ModelRenderOrder;
 
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.util.math.MatrixStack;
-
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 /** Evaluates the rig in tree order and draws its geometry in material layer order. */
 final class OrderedCubicRenderer
@@ -26,7 +25,7 @@ final class OrderedCubicRenderer
         this.normals = new Matrix3f[size];
     }
 
-    static boolean render(ICubicRenderer processor, BufferBuilder builder, MatrixStack stack, Model model, ModelRenderOrder order)
+    static boolean render(ICubicRenderer processor, BufferBuilder builder, PoseStack stack, Model model, ModelRenderOrder order)
     {
         OrderedCubicRenderer frames = new OrderedCubicRenderer(model.getOrderedGroups().size());
         boolean picking = processor instanceof CubicCubeRenderer cubeRenderer && cubeRenderer.stencilMap != null;
@@ -36,7 +35,7 @@ final class OrderedCubicRenderer
             frames.capture(processor, stack, group);
         }
 
-        stack.push();
+        stack.pushPose();
 
         try
         {
@@ -52,8 +51,8 @@ final class OrderedCubicRenderer
                     continue;
                 }
 
-                stack.peek().getPositionMatrix().set(frames.positions[group.index]);
-                stack.peek().getNormalMatrix().set(frames.normals[group.index]);
+                stack.last().pose().set(frames.positions[group.index]);
+                stack.last().normal().set(frames.normals[group.index]);
 
                 /* Mine-imator depth-mask cutout bones (e.g. color_alpha = 0.01 at depth < 0) punch eye/mouth sockets
                  * into the depth buffer without tinting color; boost alpha under colorMask(false) so vanilla/Iris
@@ -91,13 +90,13 @@ final class OrderedCubicRenderer
         }
         finally
         {
-            stack.pop();
+            stack.popPose();
         }
     }
 
-    private void capture(ICubicRenderer processor, MatrixStack stack, ModelGroup group)
+    private void capture(ICubicRenderer processor, PoseStack stack, ModelGroup group)
     {
-        stack.push();
+        stack.pushPose();
 
         try
         {
@@ -106,8 +105,8 @@ final class OrderedCubicRenderer
 
             if (group.visible)
             {
-                this.positions[group.index] = new Matrix4f(stack.peek().getPositionMatrix());
-                this.normals[group.index] = new Matrix3f(stack.peek().getNormalMatrix());
+                this.positions[group.index] = new Matrix4f(stack.last().pose());
+                this.normals[group.index] = new Matrix3f(stack.last().normal());
 
                 if (group.shape != null && processor.takesShape())
                 {
@@ -123,7 +122,7 @@ final class OrderedCubicRenderer
         }
         finally
         {
-            stack.pop();
+            stack.popPose();
         }
     }
 }

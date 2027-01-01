@@ -3,6 +3,7 @@ package mchorse.bbs_mod.client.rendering.soft;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
+import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.WorldRenderScope;
@@ -11,11 +12,11 @@ import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 
 import org.lwjgl.opengl.GL11;
 
@@ -96,7 +97,7 @@ public class SoftFlushScheduler
         {
             if (SecondarySceneRenderer.get().isRendering() && !BBSRendering.isIrisShadersEnabled())
             {
-                mchorse.bbs_mod.graphics.Framebuffer.bindMinecraft(SecondarySceneRenderer.get().getActiveTarget());
+                Framebuffer.bindMinecraft(SecondarySceneRenderer.get().getActiveTarget());
             }
 
             this.flush(null);
@@ -124,12 +125,12 @@ public class SoftFlushScheduler
             return;
         }
 
-        Framebuffer target = MinecraftClient.getInstance().getFramebuffer();
+        RenderTarget target = Minecraft.getInstance().getMainRenderTarget();
         boolean useDepth = BBSSettings.postCompositeDepth == null || BBSSettings.postCompositeDepth.get();
 
         try (RenderPassState state = new RenderPassState())
         {
-            mchorse.bbs_mod.graphics.Framebuffer.bindMinecraft(target);
+            Framebuffer.bindMinecraft(target);
 
             boolean opaque = false;
             boolean depthTest = useDepth && this.depth.restoreInto(target, opaque);
@@ -178,7 +179,7 @@ public class SoftFlushScheduler
     /** The entries enable the lightmap and the overlay for their draw; the live pipeline switches them off after it, and so does a flush. */
     private void releaseLightmap()
     {
-        GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
+        GameRenderer gameRenderer = Minecraft.getInstance().gameRenderer;
 
         if (gameRenderer != null)
         {
@@ -187,7 +188,7 @@ public class SoftFlushScheduler
     }
 
     /** @param target the framebuffer to draw into, or {@code null} to keep the one that is bound */
-    private void flush(Framebuffer target)
+    private void flush(RenderTarget target)
     {
         if (this.queue.isEmpty() || this.queue.isFlushing())
         {
@@ -196,7 +197,7 @@ public class SoftFlushScheduler
 
         if (target != null)
         {
-            mchorse.bbs_mod.graphics.Framebuffer.bindMinecraft(target);
+            Framebuffer.bindMinecraft(target);
         }
 
         List<SoftBatch.Entry<SoftDrawEntry>> entries = this.queue.beginFlush();

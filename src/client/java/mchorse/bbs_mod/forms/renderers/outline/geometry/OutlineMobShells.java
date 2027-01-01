@@ -22,12 +22,13 @@ import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -84,7 +85,7 @@ public final class OutlineMobShells
      * @param bounds   the box of the mob, where the masks that are relative to the form are measured (the one the body of the mob is drawn with)
      * @param glint    the glint of the modifiers of the form, whatever render layers each reaches, which is drawn over the outline too (each group of shells takes the glints that reach it), or {@code null}
      */
-    public static Scope begin(Form form, boolean picking, float opacity, MatrixStack stack, int light, ColorPassPlan formPlan, ColorBounds bounds, GlintTable glint)
+    public static Scope begin(Form form, boolean picking, float opacity, PoseStack stack, int light, ColorPassPlan formPlan, ColorBounds bounds, GlintTable glint)
     {
         Scope previous = active;
 
@@ -114,8 +115,8 @@ public final class OutlineMobShells
          * scope; the glow of a color modifier that reaches the whole form is added to the glow of every layer, so the outline is as bright as the mob */
         OutlineMobLayers layers = OutlineMobLayers.of(form, picking, formPlan);
 
-        Matrix4f toForm = new Matrix4f(stack.peek().getPositionMatrix()).invert();
-        MatrixStack root = ShapedStack.copyOf(stack);
+        Matrix4f toForm = new Matrix4f(stack.last().pose()).invert();
+        PoseStack root = ShapedStack.copyOf(stack);
 
         Scope scope = new Scope(previous, layers, opacity, toForm, light, root, glint, formPlan, bounds);
 
@@ -133,7 +134,7 @@ public final class OutlineMobShells
     {}
 
     /** @return the scope of a form whose groups of shells differ, or {@code null} when none has a layer to draw */
-    private static Scope beginGroups(Form form, boolean picking, MatrixStack stack, int light, ColorPassPlan formPlan, ColorBounds bounds, GlintTable glint, ColorElementPlans elements, Scope previous)
+    private static Scope beginGroups(Form form, boolean picking, PoseStack stack, int light, ColorPassPlan formPlan, ColorBounds bounds, GlintTable glint, ColorElementPlans elements, Scope previous)
     {
         List<GroupPass> passes = new ArrayList<>();
 
@@ -155,8 +156,8 @@ public final class OutlineMobShells
             return null;
         }
 
-        Matrix4f toForm = new Matrix4f(stack.peek().getPositionMatrix()).invert();
-        MatrixStack root = ShapedStack.copyOf(stack);
+        Matrix4f toForm = new Matrix4f(stack.last().pose()).invert();
+        PoseStack root = ShapedStack.copyOf(stack);
 
         GroupPass first = passes.get(0);
 
@@ -196,16 +197,16 @@ public final class OutlineMobShells
      * @param stream what is done to the points of the cuboid, or {@code null} for nothing
      * @param edges  how much its edges are rounded, or {@code null} for nothing
      */
-    public static void collect(ModelPart.Cuboid cuboid, MatrixStack.Entry entry, RenderLayer layer, String bone, Matrix4f stretch, GeometryStream stream, EdgeAmount edges)
+    public static void collect(ModelPart.Cube cuboid, PoseStack.Pose entry, RenderType layer, String bone, Matrix4f stretch, GeometryStream stream, EdgeAmount edges)
     {
         if (active != null)
         {
-            active.add(cuboid, entry.getPositionMatrix(), layer, bone, stretch, stream, edges);
+            active.add(cuboid, entry.pose(), layer, bone, stretch, stream, edges);
         }
 
         if (maskScope != null)
         {
-            maskScope.add(cuboid, entry.getPositionMatrix(), layer, bone, stretch, stream, edges);
+            maskScope.add(cuboid, entry.pose(), layer, bone, stretch, stream, edges);
         }
     }
 
@@ -240,7 +241,7 @@ public final class OutlineMobShells
     }
 
     /** Called when a layer of the game starts to draw: keeps the texture it is bound to, for the cuboids that were put in it. */
-    public static void noteTexture(RenderLayer layer, int texture)
+    public static void noteTexture(RenderType layer, int texture)
     {
         if (active != null)
         {
@@ -262,10 +263,10 @@ public final class OutlineMobShells
      *
      * @param stack the stack the form is drawn with, before the renderer of the mob moves it
      */
-    public static Scope beginMask(Form form, MatrixStack stack, int light, ColorBounds bounds)
+    public static Scope beginMask(Form form, PoseStack stack, int light, ColorBounds bounds)
     {
-        Matrix4f toForm = new Matrix4f(stack.peek().getPositionMatrix()).invert();
-        MatrixStack root = ShapedStack.copyOf(stack);
+        Matrix4f toForm = new Matrix4f(stack.last().pose()).invert();
+        PoseStack root = ShapedStack.copyOf(stack);
 
         Scope scope = new Scope(active, OutlineMobLayers.of(form, true, ColorPassPlan.EMPTY), 1F, toForm, light, root, null, ColorPassPlan.EMPTY, bounds);
 
@@ -288,9 +289,9 @@ public final class OutlineMobShells
         Form form;
         private OutlineGradientAnchor anchor;
         /** A cuboid can be drawn more than once for the same form (the silhouette of a queued draw, a group of bones): it counts once. */
-        private final Map<ModelPart.Cuboid, Boolean> seen = new IdentityHashMap<>();
+        private final Map<ModelPart.Cube, Boolean> seen = new IdentityHashMap<>();
         /** The texture each layer of the game was bound to when it drew. */
-        final Map<RenderLayer, Integer> textures = new IdentityHashMap<>();
+        final Map<RenderType, Integer> textures = new IdentityHashMap<>();
 
         /** The way from the space of the draw back to the space of the form. */
         final Matrix4f toForm;
@@ -316,7 +317,7 @@ public final class OutlineMobShells
         /** The light the mob is drawn with. */
         final int light;
         /** The stack of the form, where the masks and the halo of a glow are measured. */
-        final MatrixStack root;
+        final PoseStack root;
         /** The color plan of the form and the box of the mob its masks are measured in. */
         ColorPassPlan plan;
         final ColorBounds mobBounds;
@@ -331,7 +332,7 @@ public final class OutlineMobShells
         /** The render layers the shells of the group that is drawn belong to, or {@code null} when the scope does not tell them apart: the contour of a Visual outline takes them by it. */
         RenderLayerSet membership;
 
-        private Scope(Scope previous, OutlineMobLayers set, float opacity, Matrix4f toForm, int light, MatrixStack root, GlintTable glint, ColorPassPlan plan, ColorBounds mobBounds)
+        private Scope(Scope previous, OutlineMobLayers set, float opacity, Matrix4f toForm, int light, PoseStack root, GlintTable glint, ColorPassPlan plan, ColorBounds mobBounds)
         {
             this.previous = previous;
             this.set = set;
@@ -357,7 +358,7 @@ public final class OutlineMobShells
             return !this.cuboids.isEmpty();
         }
 
-        private void add(ModelPart.Cuboid cuboid, Matrix4f matrix, RenderLayer layer, String bone, Matrix4f stretch, GeometryStream stream, EdgeAmount edges)
+        private void add(ModelPart.Cube cuboid, Matrix4f matrix, RenderType layer, String bone, Matrix4f stretch, GeometryStream stream, EdgeAmount edges)
         {
             if (this.seen.put(cuboid, Boolean.TRUE) == null)
             {
@@ -381,7 +382,7 @@ public final class OutlineMobShells
 
             /* The mob is the owner of its group (it leaves its box and its matrix for the parts that draw after it) or a part of one (it takes where its gradients are laid) */
             this.anchor = this.form == null || this.maskOnly ? null
-                : OutlineGroupShells.anchorFor(this.form, () -> this.cuboids.isEmpty() ? this.mobBounds : this.bounds(0F), this.root.peek().getPositionMatrix());
+                : OutlineGroupShells.anchorFor(this.form, () -> this.cuboids.isEmpty() ? this.mobBounds : this.bounds(0F), this.root.last().pose());
 
             if (this.maskOnly)
             {

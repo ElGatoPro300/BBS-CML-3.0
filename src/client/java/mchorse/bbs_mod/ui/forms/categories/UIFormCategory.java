@@ -36,8 +36,8 @@ import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
 
@@ -140,7 +140,7 @@ public class UIFormCategory extends UIElement
                 {
                     MapType data = FormUtils.toData(this.selected);
                     DataStringifier stringifier = new DataStringifier();
-                    String name = MinecraftClient.getInstance().player.getGameProfile().name();
+                    String name = Minecraft.getInstance().player.getGameProfile().name();
 
                     stringifier.jsonLike();
                     stringifier.indent = "";
@@ -148,7 +148,7 @@ public class UIFormCategory extends UIElement
                     Window.setClipboard("/bbs morph " + name + " " + stringifier.toString(data));
                 });
 
-                Collection<PlayerListEntry> playerList = MinecraftClient.getInstance().getNetworkHandler().getPlayerList();
+                Collection<PlayerInfo> playerList = Minecraft.getInstance().getConnection().getOnlinePlayers();
 
                 if (playerList.size() > 1)
                 {
@@ -156,9 +156,9 @@ public class UIFormCategory extends UIElement
                     {
                         this.getContext().replaceContextMenu((newMenu) ->
                         {
-                            for (PlayerListEntry entry : playerList)
+                            for (PlayerInfo entry : playerList)
                             {
-                                if (entry.getProfile().id().equals(MinecraftClient.getInstance().player.getGameProfile().id()))
+                                if (entry.getProfile().id().equals(Minecraft.getInstance().player.getGameProfile().id()))
                                 {
                                     continue;
                                 }
@@ -414,7 +414,7 @@ public class UIFormCategory extends UIElement
 
                     /* Overlay +N in 4th slot if overflow. Form UI (especially mobs) fills
                      * the depth buffer; clear it so badge box/text are not depth-rejected.
-                     * Do not toggle depth test on/off — DrawContext text re-enables it. */
+                     * Do not toggle depth test on/off — GuiGraphics text re-enables it. */
                     if (i == 3 && totalCount > 4)
                     {
                         int overflow = totalCount - 3;

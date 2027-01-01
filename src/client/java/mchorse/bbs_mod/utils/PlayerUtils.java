@@ -3,8 +3,8 @@ package mchorse.bbs_mod.utils;
 import mchorse.bbs_mod.client.world.ServerCommandGuard;
 import mchorse.bbs_mod.network.ClientNetwork;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 
 public class PlayerUtils
 {
@@ -22,28 +22,28 @@ public class PlayerUtils
             return false;
         }
 
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
 
         if (!ClientNetwork.isIsBBSModOnServer())
         {
             String command = "tp " + player.getName().getString() + " " + x + " " + y + " " + z + " " + yaw + " " + pitch;
 
-            player.networkHandler.sendChatCommand(command);
+            player.connection.sendCommand(command);
         }
         else
         {
             ClientNetwork.sendTeleport(x, y, z, yaw, bodyYaw, pitch);
-            player.setYaw(yaw);
-            player.setHeadYaw(yaw);
-            player.setBodyYaw(bodyYaw);
-            player.setPitch(pitch);
+            player.setYRot(yaw);
+            player.setYHeadRot(yaw);
+            player.setYBodyRot(bodyYaw);
+            player.setXRot(pitch);
 
             /* Seed the previous angles to the same pose so the procedural/limb lerp
              * does not snap from the pre-teleport look on the first look delta */
-            player.lastYaw = yaw;
-            player.lastHeadYaw = yaw;
-            player.lastBodyYaw = bodyYaw;
-            player.lastPitch = pitch;
+            player.yRotO = yaw;
+            player.yHeadRotO = yaw;
+            player.yBodyRotO = bodyYaw;
+            player.xRotO = pitch;
         }
 
         return true;
@@ -56,11 +56,11 @@ public class PlayerUtils
             return;
         }
 
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
 
         if (!ClientNetwork.isIsBBSModOnServer())
         {
-            player.networkHandler.sendChatCommand("tp " + player.getName().getString() + " " + x + " " + y + " " + z);
+            player.connection.sendCommand("tp " + player.getName().getString() + " " + x + " " + y + " " + z);
         }
         else
         {

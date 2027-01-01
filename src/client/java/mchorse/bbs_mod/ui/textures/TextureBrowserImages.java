@@ -92,7 +92,7 @@ public final class TextureBrowserImages
 
             this.requests++;
             entry = new Entry();
-            entry.pending = CompletableFuture.supplyAsync(() -> decode(link), Util.getIoWorkerExecutor());
+            entry.pending = CompletableFuture.supplyAsync(() -> decode(link), Util.ioPool());
             this.entries.put(link, entry);
 
             while (this.entries.size() > 128)

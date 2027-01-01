@@ -36,15 +36,16 @@ import mchorse.bbs_mod.utils.joml.Matrices;
 
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.Vec3;
 
 import org.joml.Matrix3f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 import org.joml.Vector3i;
 import org.joml.Vector4f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.EnumSet;
 import java.util.List;
@@ -378,16 +379,16 @@ public final class FilmCameraRig
     /** Draws the handles for picking, which also places the visible ones. */
     void renderGizmo(WorldRenderContext context, StencilMap stencil)
     {
-        MatrixStack stack = context.matrices();
-        Vec3d eye = MinecraftClient.getInstance().gameRenderer.getCamera().getCameraPos();
+        PoseStack stack = context.matrices();
+        Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().position();
         Position pose = this.getPose();
 
-        stack.push();
+        stack.pushPose();
         stack.translate(pose.point.x - eye.x, pose.point.y - eye.y, pose.point.z - eye.z);
-        stack.multiply(CameraOrientation.rotation(pose.angle));
+        stack.mulPose(CameraOrientation.rotation(pose.angle));
         Gizmo.INSTANCE.reorientForSpace(stack, TransformSpace.LOCAL, this.panel.lastView, new Matrix3f());
         Gizmo.INSTANCE.renderStencil(stack, stencil, MASK);
-        stack.pop();
+        stack.popPose();
     }
 
     /* Marker */

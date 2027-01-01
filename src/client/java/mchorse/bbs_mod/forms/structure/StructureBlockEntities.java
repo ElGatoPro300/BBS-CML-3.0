@@ -18,24 +18,24 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.ui.film.views.MatteWorld;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.render.block.entity.BlockEntityRenderManager;
-import net.minecraft.client.render.block.entity.BlockEntityRenderer;
-import net.minecraft.client.render.block.entity.state.BlockEntityRenderState;
-import net.minecraft.client.render.command.OrderedRenderCommandQueue;
-import net.minecraft.client.render.state.CameraRenderState;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.Vec3i;
-import net.minecraft.world.World;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.Vec3;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -56,7 +56,7 @@ public class StructureBlockEntities
 
     private List<BlockEntity> entities;
     private final Set<BlockPos> errored = new HashSet<>();
-    private World structureWorld;
+    private Level structureWorld;
 
     public void reset()
     {
@@ -68,7 +68,7 @@ public class StructureBlockEntities
     public void render(
         StructureForm form,
         StructureRenderData data,
-        MatrixStack matrices,
+        PoseStack matrices,
         CustomVertexConsumerProvider consumers,
         int light,
         Color tint,
@@ -83,7 +83,7 @@ public class StructureBlockEntities
     public void render(
         StructureForm form,
         StructureRenderData data,
-        MatrixStack matrices,
+        PoseStack matrices,
         CustomVertexConsumerProvider consumers,
         int light,
         Color tint,
@@ -116,7 +116,7 @@ public class StructureBlockEntities
     private void renderInternal(
         StructureForm form,
         StructureRenderData data,
-        MatrixStack matrices,
+        PoseStack matrices,
         CustomVertexConsumerProvider consumers,
         int light,
         Color tint,
@@ -132,8 +132,8 @@ public class StructureBlockEntities
             return;
         }
 
-        World targetWorld = this.structureWorld != null ? this.structureWorld : MinecraftClient.getInstance().world;
-        BlockEntityRenderManager dispatcher = MinecraftClient.getInstance().getBlockEntityRenderDispatcher();
+        Level targetWorld = this.structureWorld != null ? this.structureWorld : Minecraft.getInstance().level;
+        BlockEntityRenderDispatcher dispatcher = Minecraft.getInstance().getBlockEntityRenderDispatcher();
         Vec3i size = data.size;
         ColorBounds structureBox = new ColorBounds(0D, 0D, 0D, size.getX(), size.getY(), size.getZ());
 
@@ -163,7 +163,7 @@ public class StructureBlockEntities
             {
                 CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
                 {
-                    if (layer.getVertexFormat() == VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL)
+                    if (layer.format() == DefaultVertexFormat.NEW_ENTITY)
                     {
                         GlStateManager._enableBlend();
                     }
@@ -179,7 +179,7 @@ public class StructureBlockEntities
                 drawn[0] = this.drawBlockEntities(form, matrices, consumers, targetWorld, dispatcher, shells, max, light, tickDelta, filter);
                 if (effect != null || hook != null)
                 {
-                    consumers.draw();
+                    consumers.endBatch();
                 }
             }
             finally
@@ -218,7 +218,7 @@ public class StructureBlockEntities
 
             if (shells.hasCuboids())
             {
-                consumers.draw();
+                consumers.endBatch();
             }
         }
         finally
@@ -231,27 +231,27 @@ public class StructureBlockEntities
      * What the manager does, but it skips the ones that are far from the camera by their
      * position, which here is the one inside of the structure and not the one in the world.
      */
-    private static void renderBlockEntity(BlockEntityRenderManager dispatcher, BlockEntity blockEntity, World world, float tickDelta, MatrixStack matrices, OrderedRenderCommandQueue queue)
+    private static void renderBlockEntity(BlockEntityRenderDispatcher dispatcher, BlockEntity blockEntity, Level world, float tickDelta, PoseStack matrices, SubmitNodeCollector queue)
     {
-        BlockEntityRenderer<BlockEntity, BlockEntityRenderState> renderer = dispatcher.get(blockEntity);
+        BlockEntityRenderer<BlockEntity, BlockEntityRenderState> renderer = dispatcher.getRenderer(blockEntity);
 
-        if (renderer == null || world == null || !blockEntity.getType().supports(blockEntity.getCachedState()) || MatteWorld.current() == null && BBSRendering.shouldHideChromaBlockEntity(blockEntity))
+        if (renderer == null || world == null || !blockEntity.getType().isValid(blockEntity.getBlockState()) || MatteWorld.current() == null && BBSRendering.shouldHideChromaBlockEntity(blockEntity))
         {
             return;
         }
 
         BlockEntityRenderState state = renderer.createRenderState();
 
-        renderer.updateRenderState(blockEntity, state, tickDelta, Vec3d.ofCenter(blockEntity.getPos()), null);
-        renderer.render(state, matrices, queue, new CameraRenderState());
+        renderer.extractRenderState(blockEntity, state, tickDelta, Vec3.atCenterOf(blockEntity.getBlockPos()), null);
+        renderer.submit(state, matrices, queue, new CameraRenderState());
     }
 
     private int drawBlockEntities(
         StructureForm form,
-        MatrixStack matrices,
+        PoseStack matrices,
         CustomVertexConsumerProvider consumers,
-        World targetWorld,
-        BlockEntityRenderManager dispatcher,
+        Level targetWorld,
+        BlockEntityRenderDispatcher dispatcher,
         OutlineMobShells.Scope shells,
         int max,
         int light,
@@ -267,21 +267,21 @@ public class StructureBlockEntities
             FormRenderCommands.get().render((queue) ->
             {
                 int total = this.entities.size();
-                MatrixStack own = SoftFlatDraw.copyOf(matrices);
+                PoseStack own = SoftFlatDraw.copyOf(matrices);
 
                 /* Before drawing any, because a half of a double chest asks for the light of the other one */
                 if (targetWorld != null)
                 {
                     for (BlockEntity blockEntity : this.entities)
                     {
-                        blockEntity.setWorld(targetWorld);
+                        blockEntity.setLevel(targetWorld);
                     }
                 }
 
                 for (int item = 0; item < total; item++)
                 {
                     BlockEntity blockEntity = this.entities.get(item);
-                    BlockPos pos = blockEntity.getPos();
+                    BlockPos pos = blockEntity.getBlockPos();
                     if (filter != null && filter.isActive() && !filter.test(
                         pos.getX() + 0.5F, pos.getY() + 0.5F, pos.getZ() + 0.5F, item, total)) continue;
 
@@ -297,7 +297,7 @@ public class StructureBlockEntities
 
                     index[0] += 1;
 
-                    own.push();
+                    own.pushPose();
                     own.translate(pos.getX(), pos.getY(), pos.getZ());
 
                     try
@@ -313,7 +313,7 @@ public class StructureBlockEntities
                         continue;
                     }
 
-                    own.pop();
+                    own.popPose();
                 }
             });
         }
@@ -335,7 +335,7 @@ public class StructureBlockEntities
             return true;
         }
 
-        World client = MinecraftClient.getInstance().world;
+        Level client = Minecraft.getInstance().level;
 
         if (client == null)
         {
@@ -347,15 +347,15 @@ public class StructureBlockEntities
 
         Map<BlockPos, BlockEntity> byPos = new HashMap<>();
 
-        for (Map.Entry<BlockPos, NbtCompound> entry : data.getBlockEntities().entrySet())
+        for (Map.Entry<BlockPos, CompoundTag> entry : data.getBlockEntities().entrySet())
         {
             try
             {
-                BlockEntity blockEntity = BlockEntity.createFromNbt(
+                BlockEntity blockEntity = BlockEntity.loadStatic(
                     entry.getKey(),
                     data.getBlockState(entry.getKey()),
                     entry.getValue(),
-                    client.getRegistryManager()
+                    client.registryAccess()
                 );
 
                 if (blockEntity != null)
@@ -378,6 +378,6 @@ public class StructureBlockEntities
     @FunctionalInterface
     private interface BlockEntityPass
     {
-        void run(Color shade, ShaderProgram effect, Consumer<RenderLayer> hook);
+        void run(Color shade, GlProgram effect, Consumer<RenderType> hook);
     }
 }

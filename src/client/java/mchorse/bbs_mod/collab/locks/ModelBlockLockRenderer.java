@@ -9,17 +9,17 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPipelines;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
@@ -31,16 +31,16 @@ public final class ModelBlockLockRenderer
 {
     private static final float QUAD_HALF_SIZE = 0.35F;
 
-    public static void renderLocked(ModelBlockEntity entity, MatrixStack matrices)
+    public static void renderLocked(ModelBlockEntity entity, PoseStack matrices)
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
-        if (entity == null || !mc.getDebugHud().shouldShowDebugHud() || !BbsOpClientState.isConnected())
+        if (entity == null || !mc.getDebugOverlay().showDebugScreen() || !BbsOpClientState.isConnected())
         {
             return;
         }
 
-        String id = AssetLockManager.modelBlockId(entity.getWorld(), entity.getPos());
+        String id = AssetLockManager.modelBlockId(entity.getLevel(), entity.getBlockPos());
 
         if (AssetLockClient.get(AssetLockType.MODEL_BLOCK, id) == null
             || (!AssetLockClient.isLockedForSelf(AssetLockType.MODEL_BLOCK, id) && !AssetLockClient.canManage()))
@@ -48,10 +48,10 @@ public final class ModelBlockLockRenderer
             return;
         }
 
-        render(matrices, mc.gameRenderer.getCamera());
+        render(matrices, mc.gameRenderer.getMainCamera());
     }
 
-    private static void render(MatrixStack matrices, Camera camera)
+    private static void render(PoseStack matrices, Camera camera)
     {
         Texture texture = BBSModClient.getTextures().getTexture(Icons.ATLAS, GL11.GL_NEAREST, true);
 
@@ -66,14 +66,14 @@ public final class ModelBlockLockRenderer
         float v0 = icon.y / (float) icon.textureH;
         float v1 = (icon.y + icon.h) / (float) icon.textureH;
 
-        matrices.push();
+        matrices.pushPose();
         matrices.translate(0.5F, 0.5F, 0.5F);
-        matrices.multiply(camera.getRotation());
+        matrices.mulPose(camera.rotation());
 
         try (RenderPassState ignored = new RenderPassState())
         {
-            Matrix4f matrix = matrices.peek().getPositionMatrix();
-            BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
+            Matrix4f matrix = matrices.last().pose();
+            BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
 
             GlStateManager._enableBlend();
             GlStateManager._blendFuncSeparate(770, 771, 1, 0);
@@ -81,16 +81,16 @@ public final class ModelBlockLockRenderer
             GlStateManager._disableDepthTest();
             BBSModClient.getTextures().bindTexture(texture);
 
-            builder.vertex(matrix, -QUAD_HALF_SIZE, -QUAD_HALF_SIZE, 0F).texture(u0, v1).color(1F, 1F, 1F, 1F);
-            builder.vertex(matrix, QUAD_HALF_SIZE, -QUAD_HALF_SIZE, 0F).texture(u1, v1).color(1F, 1F, 1F, 1F);
-            builder.vertex(matrix, QUAD_HALF_SIZE, QUAD_HALF_SIZE, 0F).texture(u1, v0).color(1F, 1F, 1F, 1F);
-            builder.vertex(matrix, -QUAD_HALF_SIZE, QUAD_HALF_SIZE, 0F).texture(u0, v0).color(1F, 1F, 1F, 1F);
+            builder.addVertex(matrix, -QUAD_HALF_SIZE, -QUAD_HALF_SIZE, 0F).setUv(u0, v1).setColor(1F, 1F, 1F, 1F);
+            builder.addVertex(matrix, QUAD_HALF_SIZE, -QUAD_HALF_SIZE, 0F).setUv(u1, v1).setColor(1F, 1F, 1F, 1F);
+            builder.addVertex(matrix, QUAD_HALF_SIZE, QUAD_HALF_SIZE, 0F).setUv(u1, v0).setColor(1F, 1F, 1F, 1F);
+            builder.addVertex(matrix, -QUAD_HALF_SIZE, QUAD_HALF_SIZE, 0F).setUv(u0, v0).setColor(1F, 1F, 1F, 1F);
 
-            ImmediateDraw.draw(builder.end(), RenderPipelines.GUI_TEXTURED);
+            ImmediateDraw.draw(builder.buildOrThrow(), RenderPipelines.GUI_TEXTURED);
         }
         finally
         {
-            matrices.pop();
+            matrices.popPose();
         }
     }
 

@@ -12,25 +12,25 @@ import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.WorldRenderer;
-import net.minecraft.client.render.command.OrderedRenderCommandQueue;
-import net.minecraft.client.render.entity.EntityRenderer;
-import net.minecraft.client.render.entity.EntityRendererFactory;
-import net.minecraft.client.render.entity.state.EntityRenderState;
-import net.minecraft.client.render.state.CameraRenderState;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.Mth;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEntity, GunProjectileEntityRenderer.GunProjectileRenderState>
 {
-    public GunProjectileEntityRenderer(EntityRendererFactory.Context ctx)
+    public GunProjectileEntityRenderer(EntityRendererProvider.Context ctx)
     {
         super(ctx);
     }
@@ -42,9 +42,9 @@ public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEnt
     }
 
     @Override
-    public void updateRenderState(GunProjectileEntity projectile, GunProjectileRenderState state, float tickDelta)
+    public void extractRenderState(GunProjectileEntity projectile, GunProjectileRenderState state, float tickDelta)
     {
-        super.updateRenderState(projectile, state, tickDelta);
+        super.extractRenderState(projectile, state, tickDelta);
 
         state.projectile = projectile;
         state.form = projectile.getForm();
@@ -57,33 +57,33 @@ public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEnt
         {
             int out = properties.lifeSpan - 2;
 
-            state.bodyYaw = MathHelper.lerpAngleDegrees(tickDelta, projectile.lastYaw, projectile.getYaw());
-            state.pitch = MathHelper.lerpAngleDegrees(tickDelta, projectile.lastPitch, projectile.getPitch());
-            state.scale = Lerps.envelope(projectile.age + tickDelta, 0, properties.fadeIn, out - properties.fadeOut, out);
+            state.bodyYaw = Mth.rotLerp(tickDelta, projectile.yRotO, projectile.getYRot());
+            state.pitch = Mth.rotLerp(tickDelta, projectile.xRotO, projectile.getXRot());
+            state.scale = Lerps.envelope(projectile.tickCount + tickDelta, 0, properties.fadeIn, out - properties.fadeOut, out);
         }
 
         state.tickDelta = tickDelta;
     }
 
     @Override
-    public void render(GunProjectileRenderState state, MatrixStack matrices, OrderedRenderCommandQueue renderCommandQueue, CameraRenderState cameraRenderState)
+    public void submit(GunProjectileRenderState state, PoseStack matrices, SubmitNodeCollector renderCommandQueue, CameraRenderState cameraRenderState)
     {
-        matrices.push();
+        matrices.pushPose();
 
         GunProperties properties = state.properties;
 
-        Matrix4f place = new Matrix4f(matrices.peek().getPositionMatrix());
+        Matrix4f place = new Matrix4f(matrices.last().pose());
 
         if (properties != null)
         {
             if (properties.yaw)
             {
-                matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(state.bodyYaw));
+                matrices.mulPose(Axis.YP.rotationDegrees(state.bodyYaw));
             }
 
             if (properties.pitch)
             {
-                matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-state.pitch));
+                matrices.mulPose(Axis.XP.rotationDegrees(-state.pitch));
             }
 
             matrices.scale(state.scale, state.scale, state.scale);
@@ -102,8 +102,8 @@ public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEnt
             try
             {
                 FormUtilsClient.render(state.form, new FormRenderingContext()
-                    .set(FormRenderType.ENTITY, state.entity, matrices, cameraRenderState.blockPos != null ? WorldRenderer.getLightmapCoordinates(MinecraftClient.getInstance().world, cameraRenderState.blockPos) : 0xF000F0, OverlayTexture.DEFAULT_UV, state.tickDelta)
-                    .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
+                    .set(FormRenderType.ENTITY, state.entity, matrices, cameraRenderState.blockPos != null ? LevelRenderer.getLightColor(Minecraft.getInstance().level, cameraRenderState.blockPos) : 0xF000F0, OverlayTexture.NO_OVERLAY, state.tickDelta)
+                    .camera(Minecraft.getInstance().gameRenderer.getMainCamera()));
             }
             finally
             {
@@ -113,9 +113,9 @@ public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEnt
 
         GlStateManager._disableDepthTest();
 
-        matrices.pop();
+        matrices.popPose();
 
-        super.render(state, matrices, renderCommandQueue, cameraRenderState);
+        super.submit(state, matrices, renderCommandQueue, cameraRenderState);
     }
 
     public static class GunProjectileRenderState extends EntityRenderState

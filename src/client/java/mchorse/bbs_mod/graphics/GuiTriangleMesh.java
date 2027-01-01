@@ -1,14 +1,14 @@
 package mchorse.bbs_mod.graphics;
 
-import net.minecraft.client.gui.ScreenRect;
-import net.minecraft.client.gui.render.state.SimpleGuiElementRenderState;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.texture.TextureSetup;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.render.TextureSetup;
+import net.minecraft.client.gui.render.state.GuiElementRenderState;
 
 import org.joml.Matrix3x2fc;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import org.jspecify.annotations.Nullable;
 
@@ -53,7 +53,7 @@ public class GuiTriangleMesh implements VertexConsumer
     }
 
     @Nullable
-    public ScreenRect computeBounds(Matrix3x2fc matrix, @Nullable ScreenRect scissorArea)
+    public ScreenRectangle computeBounds(Matrix3x2fc matrix, @Nullable ScreenRectangle scissorArea)
     {
         return GuiColoredMeshBounds.compute(matrix, this.xs, this.ys, this.count, scissorArea);
     }
@@ -80,7 +80,7 @@ public class GuiTriangleMesh implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer vertex(float x, float y, float z)
+    public VertexConsumer addVertex(float x, float y, float z)
     {
         this.ensureCapacity();
 
@@ -93,7 +93,7 @@ public class GuiTriangleMesh implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer color(int argb)
+    public VertexConsumer setColor(int argb)
     {
         if (this.count > 0)
         {
@@ -104,48 +104,48 @@ public class GuiTriangleMesh implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer color(int red, int green, int blue, int alpha)
+    public VertexConsumer setColor(int red, int green, int blue, int alpha)
     {
-        return this.color((alpha << 24) | (red << 16) | (green << 8) | blue);
+        return this.setColor((alpha << 24) | (red << 16) | (green << 8) | blue);
     }
 
     @Override
-    public VertexConsumer color(float red, float green, float blue, float alpha)
+    public VertexConsumer setColor(float red, float green, float blue, float alpha)
     {
         int r = Math.max(0, Math.min(255, (int) (red * 255.0F)));
         int g = Math.max(0, Math.min(255, (int) (green * 255.0F)));
         int b = Math.max(0, Math.min(255, (int) (blue * 255.0F)));
         int a = Math.max(0, Math.min(255, (int) (alpha * 255.0F)));
 
-        return this.color((a << 24) | (r << 16) | (g << 8) | b);
+        return this.setColor((a << 24) | (r << 16) | (g << 8) | b);
     }
 
     @Override
-    public VertexConsumer texture(float u, float v)
+    public VertexConsumer setUv(float u, float v)
     {
         return this;
     }
 
     @Override
-    public VertexConsumer overlay(int u, int v)
+    public VertexConsumer setUv1(int u, int v)
     {
         return this;
     }
 
     @Override
-    public VertexConsumer light(int u, int v)
+    public VertexConsumer setUv2(int u, int v)
     {
         return this;
     }
 
     @Override
-    public VertexConsumer normal(float x, float y, float z)
+    public VertexConsumer setNormal(float x, float y, float z)
     {
         return this;
     }
 
     @Override
-    public VertexConsumer lineWidth(float width)
+    public VertexConsumer setLineWidth(float width)
     {
         return this;
     }
@@ -159,12 +159,12 @@ public class GuiTriangleMesh implements VertexConsumer
         int[] colors,
         int count,
         boolean strip,
-        @Nullable ScreenRect scissorArea,
-        @Nullable ScreenRect bounds
-    ) implements SimpleGuiElementRenderState
+        @Nullable ScreenRectangle scissorArea,
+        @Nullable ScreenRectangle bounds
+    ) implements GuiElementRenderState
     {
         @Override
-        public void setupVertices(VertexConsumer vertices)
+        public void buildVertices(VertexConsumer vertices)
         {
             /* GuiRenderer shares a quad index buffer across all deferred GUI draws. */
             int step = this.strip ? 1 : 3;
@@ -191,7 +191,7 @@ public class GuiTriangleMesh implements VertexConsumer
 
         private void vertex(VertexConsumer vertices, int index)
         {
-            vertices.vertex(this.matrix, this.xs[index], this.ys[index], 0F).color(this.colors[index]);
+            vertices.addVertex(this.matrix, this.xs[index], this.ys[index], 0F).setColor(this.colors[index]);
         }
     }
 }

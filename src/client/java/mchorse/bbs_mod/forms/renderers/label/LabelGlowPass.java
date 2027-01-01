@@ -23,12 +23,12 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.IrisTextProgram;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
@@ -69,7 +69,7 @@ public final class LabelGlowPass
         return new ColorBounds(flat.minX(), flat.minY(), flat.minZ() - form.thickness.get() * SCALE, flat.maxX(), flat.maxY(), flat.maxZ());
     }
 
-    public static void drawText(LabelForm form, MatrixStack root, int x, int y, int w, int h, Color color, int light, TextDraw draw)
+    public static void drawText(LabelForm form, PoseStack root, int x, int y, int w, int h, Color color, int light, TextDraw draw)
     {
         if (root == null)
         {
@@ -84,7 +84,7 @@ public final class LabelGlowPass
 
         TextColorPass.run(colorPlan, bounds, root, color, light, (program, tint, illumination) ->
         {
-            ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
+            GlProgram effect = VanillaFormColorPass.shaderOf(program);
             boolean redraw = effect != null && (ModelSurfaceColorPass.isRedrawing() || FlatQuadGlow.isCapturing());
 
             if (!redraw)
@@ -118,18 +118,18 @@ public final class LabelGlowPass
         });
     }
 
-    public static void redrawGlow(ShaderProgram effect, Color tint, boolean once, OutlineTextGlow.Copies draw)
+    public static void redrawGlow(GlProgram effect, Color tint, boolean once, OutlineTextGlow.Copies draw)
     {
         Runnable state = TextPassState.capture();
         boolean capture = FlatQuadGlow.isCapturing();
         boolean additive = !capture && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) != GL11.GL_ZERO;
 
         boolean masked = !capture && ModelSurfaceColorPass.redrawingMasked() && VanillaFormColorPass.usesPack() && MaskedModelColorPass.supportsRedraw(effect);
-        ShaderProgram pack = masked
+        GlProgram pack = masked
             ? (PackEmission.supports(effect) ? effect : null)
             : additive ? emissiveText() : null;
         float factor = Math.max(1F, Math.max(tint.r, Math.max(tint.g, tint.b)));
-        Consumer<RenderLayer> previous = CustomVertexConsumerProvider.getHijack();
+        Consumer<RenderType> previous = CustomVertexConsumerProvider.getHijack();
         RenderPipeline effectPipeline = (pack == null || masked) && effect != null ? BBSShaders.pipelineOf(effect) : null;
 
         CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
@@ -182,14 +182,14 @@ public final class LabelGlowPass
         }
     }
 
-    public static ShaderProgram emissiveText()
+    public static GlProgram emissiveText()
     {
         if (!VanillaFormColorPass.usesPack())
         {
             return null;
         }
 
-        ShaderProgram program = IrisTextProgram.get();
+        GlProgram program = IrisTextProgram.get();
 
         return PackEmission.supports(program) ? program : null;
     }

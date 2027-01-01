@@ -27,19 +27,20 @@ import mchorse.bbs_mod.modifiers.rope.RopeTable;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.LightType;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.phys.Vec3;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import io.netty.util.collection.IntObjectMap;
 
@@ -129,9 +130,9 @@ public final class RopeRenderer
         }
 
         FormRenderingContext context = new FormRenderingContext()
-            .set(FormRenderType.ENTITY, entity, new MatrixStack(), 0, OverlayTexture.DEFAULT_UV, transition)
+            .set(FormRenderType.ENTITY, entity, new PoseStack(), 0, OverlayTexture.NO_OVERLAY, transition)
             .camera(camera);
-        Vec3d eyes = camera.getCameraPos();
+        Vec3 eyes = camera.position();
         /* What a point that is relative to the holder is measured from */
         Matrix4f local = BaseFilmController.getMatrixForRenderWithRotation(entity, eyes.x, eyes.y, eyes.z, transition);
 
@@ -179,9 +180,9 @@ public final class RopeRenderer
         }
 
         /* The right of the player is -X, so the side of the lead goes the other way round */
-        Vec3d point = new Vec3d(FIRST_PERSON_SIDE * -side, FIRST_PERSON_DOWN, FIRST_PERSON_FORWARD)
-            .rotateX(-MathUtils.toRad(camera.getPitch()))
-            .rotateY(-MathUtils.toRad(camera.getYaw()));
+        Vec3 point = new Vec3(FIRST_PERSON_SIDE * -side, FIRST_PERSON_DOWN, FIRST_PERSON_FORWARD)
+            .xRot(-MathUtils.toRad(camera.xRot()))
+            .yRot(-MathUtils.toRad(camera.yRot()));
 
         return new Vector3f((float) point.x, (float) point.y, (float) point.z);
     }
@@ -194,14 +195,14 @@ public final class RopeRenderer
      */
     private static Vector3f firstPersonRodTip(IEntity entity, double side, Camera camera, FormRenderingContext context)
     {
-        int fov = MinecraftClient.getInstance().options.getFov().getValue();
+        int fov = Minecraft.getInstance().options.fov().get();
         float swing = (float) Math.sin(Math.sqrt(entity.getHandSwingProgress(context.transition)) * Math.PI);
-        Vec3d tip = camera.getProjection().getPosition((float) side * FIRST_PERSON_ROD_X, FIRST_PERSON_ROD_Y)
-            .multiply(FIRST_PERSON_ROD_REACH / fov)
-            .rotateY(swing * 0.5F)
-            .rotateX(-swing * 0.7F);
+        Vec3 tip = camera.getNearPlane().getPointOnPlane((float) side * FIRST_PERSON_ROD_X, FIRST_PERSON_ROD_Y)
+            .scale(FIRST_PERSON_ROD_REACH / fov)
+            .yRot(swing * 0.5F)
+            .xRot(-swing * 0.7F);
         Vector3f point = new Vector3f((float) tip.x, (float) tip.y, (float) tip.z);
-        Vector3f forward = camera.getHorizontalPlane().get(new Vector3f());
+        Vector3f forward = camera.forwardVector().get(new Vector3f());
         float ahead = point.dot(forward);
         /* The one of the projection, which a film changes on its own */
         float spread = (float) (1D / BBSRendering.getProjectionMatrix().m11() / Math.tan(MathUtils.toRad(fov) / 2F));
@@ -214,7 +215,7 @@ public final class RopeRenderer
     private static void drawInWorld(Form form, RopeTable.Entry entry, List<Vector3f> holders, Matrix4f local, FormRenderingContext context)
     {
         RopeSettings settings = entry.settings();
-        ClientWorld world = MinecraftClient.getInstance().world;
+        ClientLevel world = Minecraft.getInstance().level;
         Vector3d camera = context.camera.position;
 
         if (world == null)
@@ -305,7 +306,7 @@ public final class RopeRenderer
         /* Measured from the holder, as the draw measures from the camera: the numbers stay small */
         Vector3d from = new Vector3d(entity.getX(), entity.getY(), entity.getZ());
         FormRenderingContext context = new FormRenderingContext()
-            .set(FormRenderType.ENTITY, entity, new MatrixStack(), 0, OverlayTexture.DEFAULT_UV, transition);
+            .set(FormRenderType.ENTITY, entity, new PoseStack(), 0, OverlayTexture.NO_OVERLAY, transition);
 
         context.camera.position.set(from);
 
@@ -407,7 +408,7 @@ public final class RopeRenderer
         }
 
         Vector3f destination = new Vector3f((float) settings.pointX(), (float) settings.pointY(), (float) settings.pointZ());
-        int light = context.cameraRelative ? context.light : LightmapTextureManager.MAX_LIGHT_COORDINATE;
+        int light = context.cameraRelative ? context.light : LightTexture.FULL_BRIGHT;
         /* A copy: a rope that is see-through is drawn after the stack has moved on */
         RopeMesh.Space space = new RopeMesh.Space(new Matrix4f(local), null, 0F, light, light, context.color, context.ui);
 
@@ -431,30 +432,30 @@ public final class RopeRenderer
         }
     }
 
-    private static int light(ClientWorld world, Vector3f fromCamera, Vector3d camera)
+    private static int light(ClientLevel world, Vector3f fromCamera, Vector3d camera)
     {
-        BlockPos pos = BlockPos.ofFloored(fromCamera.x + camera.x, fromCamera.y + camera.y, fromCamera.z + camera.z);
+        BlockPos pos = BlockPos.containing(fromCamera.x + camera.x, fromCamera.y + camera.y, fromCamera.z + camera.z);
 
         /* An end on the ground or inside a wall takes the light from above it */
-        if (world.getBlockState(pos).isOpaqueFullCube())
+        if (world.getBlockState(pos).isSolidRender())
         {
-            pos = pos.up();
+            pos = pos.above();
         }
 
         return lightAt(world, pos);
     }
 
-    private static int eyeLight(ClientWorld world, IEntity entity, float transition)
+    private static int eyeLight(ClientLevel world, IEntity entity, float transition)
     {
         double x = Lerps.lerp(entity.getPrevX(), entity.getX(), transition);
         double y = Lerps.lerp(entity.getPrevY(), entity.getY(), transition) + entity.getEyeHeight();
         double z = Lerps.lerp(entity.getPrevZ(), entity.getZ(), transition);
 
-        return lightAt(world, BlockPos.ofFloored(x, y, z));
+        return lightAt(world, BlockPos.containing(x, y, z));
     }
 
-    private static int lightAt(ClientWorld world, BlockPos pos)
+    private static int lightAt(ClientLevel world, BlockPos pos)
     {
-        return LightmapTextureManager.pack(world.getLightLevel(LightType.BLOCK, pos), world.getLightLevel(LightType.SKY, pos));
+        return LightTexture.pack(world.getBrightness(LightLayer.BLOCK, pos), world.getBrightness(LightLayer.SKY, pos));
     }
 }

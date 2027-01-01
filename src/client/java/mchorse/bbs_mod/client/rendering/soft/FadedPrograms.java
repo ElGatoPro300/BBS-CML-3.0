@@ -6,8 +6,8 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.PipelineVariants;
 import mchorse.bbs_mod.utils.iris.IrisFormPipelines;
 
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 
@@ -20,8 +20,8 @@ import java.util.Map;
  */
 public final class FadedPrograms
 {
-    private static final Identifier TEXT = Identifier.of(BBSMod.MOD_ID, "core/text_soft");
-    private static final Identifier LIT = Identifier.of(BBSMod.MOD_ID, "core/faded_particle");
+    private static final Identifier TEXT = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/text_soft");
+    private static final Identifier LIT = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/faded_particle");
     private static final Map<RenderPipeline, RenderPipeline> FADED = new IdentityHashMap<>();
 
     private FadedPrograms()
@@ -43,17 +43,17 @@ public final class FadedPrograms
     /** Only the fragment program changes: these read the same that the vertex program of the game gives to its own. */
     private static Identifier fragmentOf(RenderPipeline source)
     {
-        if (source == RenderPipelines.RENDERTYPE_TEXT || source == RenderPipelines.RENDERTYPE_TEXT_POLYGON_OFFSET)
+        if (source == RenderPipelines.TEXT || source == RenderPipelines.TEXT_POLYGON_OFFSET)
         {
             return TEXT;
         }
 
-        return source == RenderPipelines.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL ? LIT : null;
+        return source == RenderPipelines.ITEM_ENTITY_TRANSLUCENT_CULL ? LIT : null;
     }
 
     private static RenderPipeline build(RenderPipeline source, Identifier fragment)
     {
-        RenderPipeline pipeline = RenderPipelines.register(PipelineVariants.copy(source, Identifier.of(BBSMod.MOD_ID, "pipeline/faded_" + FADED.size()))
+        RenderPipeline pipeline = RenderPipelines.register(PipelineVariants.copy(source, Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/faded_" + FADED.size()))
             .withFragmentShader(fragment).build());
 
         if (BBSRendering.isIrisLoaded())

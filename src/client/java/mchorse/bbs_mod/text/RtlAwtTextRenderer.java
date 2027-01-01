@@ -6,11 +6,11 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.textures.GpuTextureView;
 
 import java.awt.Color;
@@ -326,7 +326,7 @@ public final class RtlAwtTextRenderer
             return false;
         }
 
-        GpuTextureView view = cached.texture.getGlTextureView();
+        GpuTextureView view = cached.texture.getTextureView();
 
         if (view == null || view.isClosed())
         {
@@ -437,10 +437,10 @@ public final class RtlAwtTextRenderer
             ImageIO.write(image, "png", output);
             NativeImage nativeImage = NativeImage.read(new ByteArrayInputStream(output.toByteArray()));
             String label = "bbs_rtl_text_" + textureSerial++;
-            NativeImageBackedTexture texture = new NativeImageBackedTexture(() -> label, nativeImage);
-            Identifier id = Identifier.of(BBSMod.MOD_ID, "dynamic/" + label);
+            DynamicTexture texture = new DynamicTexture(() -> label, nativeImage);
+            Identifier id = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "dynamic/" + label);
 
-            MinecraftClient.getInstance().getTextureManager().registerTexture(id, texture);
+            Minecraft.getInstance().getTextureManager().register(id, texture);
 
             return new CachedText(id, displayWidth, displayHeight, textureWidth, textureHeight, texture);
         }
@@ -560,7 +560,7 @@ public final class RtlAwtTextRenderer
      */
     private static float getPixelScale()
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
         if (mc == null)
         {
@@ -569,7 +569,7 @@ public final class RtlAwtTextRenderer
 
         float ui = BBSModClient.getGUIScale();
 
-        float window = (float) mc.getWindow().getScaleFactor();
+        float window = (float) mc.getWindow().getGuiScale();
 
         return Math.max(1F, Math.max(ui, window));
     }
@@ -656,9 +656,9 @@ public final class RtlAwtTextRenderer
 
         private final int textureHeight;
 
-        private final NativeImageBackedTexture texture;
+        private final DynamicTexture texture;
 
-        private CachedText(Identifier id, int displayWidth, int displayHeight, int textureWidth, int textureHeight, NativeImageBackedTexture texture)
+        private CachedText(Identifier id, int displayWidth, int displayHeight, int textureWidth, int textureHeight, DynamicTexture texture)
         {
             this.textureId = id;
             this.displayWidth = displayWidth;
@@ -672,7 +672,7 @@ public final class RtlAwtTextRenderer
         {
             try
             {
-                MinecraftClient.getInstance().getTextureManager().destroyTexture(this.textureId);
+                Minecraft.getInstance().getTextureManager().release(this.textureId);
                 this.texture.close();
             }
             catch (Exception e)

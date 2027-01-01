@@ -6,13 +6,14 @@ import mchorse.bbs_mod.forms.forms.utils.FramebufferLookAt;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 /**
  * What a framebuffer form remembers of its last draw so the matrices of the gizmos (which have no render context) can follow the billboard and
@@ -113,13 +114,13 @@ public final class FramebufferLookAtState
         /* Gizmos aligned with the world draw take the look-at from the camera of the game, not from the orbit of the editor */
         if (context.matchWorldLookAt)
         {
-            MinecraftClient client = MinecraftClient.getInstance();
+            Minecraft client = Minecraft.getInstance();
 
             if (client != null && client.gameRenderer != null)
             {
                 FormRenderingContext sample = new FormRenderingContext();
 
-                sample.camera(client.gameRenderer.getCamera());
+                sample.camera(client.gameRenderer.getMainCamera());
                 this.camera.copy(sample.camera);
             }
         }
@@ -139,7 +140,7 @@ public final class FramebufferLookAtState
         /* Orientation only: the scale of the form must not enter the buffer, or the content would zoom and look like the view extent shrinking */
         else if (context.world != null)
         {
-            this.world.set(MatrixStackUtils.stripScale(context.world.peek().getPositionMatrix()));
+            this.world.set(MatrixStackUtils.stripScale(context.world.last().pose()));
             this.worldValid = true;
         }
         else
@@ -161,21 +162,21 @@ public final class FramebufferLookAtState
     }
 
     /** Turns the quad of a draw to face the camera and remembers the result for the gizmos. */
-    public void faceCamera(MatrixStack stack)
+    public void faceCamera(PoseStack stack)
     {
-        MatrixStack.Entry entry = stack.peek();
+        PoseStack.Pose entry = stack.last();
 
-        FramebufferLookAt.faceCamera(entry.getPositionMatrix(), entry.getNormalMatrix(), this.camera.view, this.viewSpaceAlready);
+        FramebufferLookAt.faceCamera(entry.pose(), entry.normal(), this.camera.view, this.viewSpaceAlready);
 
         if (this.viewSpaceAlready)
         {
-            this.capturedPost.set(entry.getPositionMatrix());
+            this.capturedPost.set(entry.pose());
             this.hasBillboardCapture = true;
         }
     }
 
     /** Turns the content of the buffer to look at the form from the camera. */
-    public void orientContent(MatrixStack stack)
+    public void orientContent(PoseStack stack)
     {
         Matrix4f content = FramebufferLookAt.contentOrientation(this.eye(), this.target, this.camera.rotation.y, this.worldValid ? this.world : null);
 
@@ -186,9 +187,9 @@ public final class FramebufferLookAtState
 
         Matrix3f normal = new Matrix3f();
 
-        stack.peek().getPositionMatrix().mul(content);
+        stack.last().pose().mul(content);
         content.normal(normal);
-        stack.peek().getNormalMatrix().set(normal);
+        stack.last().normal().set(normal);
     }
 
     /** Excludes the form's physical rotation so it still affects world lighting. */
@@ -208,25 +209,25 @@ public final class FramebufferLookAtState
      * For the matrices of the gizmos: the form matrix as the highlight blit draws it. In the editor the gizmo is drawn with the view applied, so
      * the parent is chosen as {@code form * inverse(pre) * post}, which makes the gizmo land on the quad that was drawn.
      */
-    public void applyBillboardToGizmo(MatrixStack stack)
+    public void applyBillboardToGizmo(PoseStack stack)
     {
         boolean viewSpace = this.viewSpaceAlready();
 
         if (viewSpace && this.hasBillboardCapture)
         {
-            Matrix4f form = new Matrix4f(stack.peek().getPositionMatrix());
+            Matrix4f form = new Matrix4f(stack.last().pose());
             Matrix4f inverse = new Matrix4f(this.capturedPre);
 
             if (Math.abs(inverse.determinant()) > 1.0E-8F)
             {
                 inverse.invert();
-                stack.peek().getPositionMatrix().set(form).mul(inverse).mul(this.capturedPost);
+                stack.last().pose().set(form).mul(inverse).mul(this.capturedPost);
             }
         }
         else if (!viewSpace)
         {
             /* In the world or a film the matrix has no view yet */
-            FramebufferLookAt.faceCamera(stack.peek().getPositionMatrix(), stack.peek().getNormalMatrix(), this.camera.view, false);
+            FramebufferLookAt.faceCamera(stack.last().pose(), stack.last().normal(), this.camera.view, false);
         }
     }
 
@@ -248,7 +249,7 @@ public final class FramebufferLookAtState
             return this.targetFromEntity(entity, transition);
         }
 
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
         if (client == null || client.gameRenderer == null)
         {
@@ -257,7 +258,7 @@ public final class FramebufferLookAtState
 
         FormRenderingContext sample = new FormRenderingContext();
 
-        sample.camera(client.gameRenderer.getCamera());
+        sample.camera(client.gameRenderer.getMainCamera());
         this.camera.copy(sample.camera);
         this.viewSpaceAlready = false;
 
@@ -275,7 +276,7 @@ public final class FramebufferLookAtState
 
             this.world.identity();
             this.world.translate(this.target.x, this.target.y, this.target.z);
-            this.world.rotate(RotationAxis.POSITIVE_Y.rotationDegrees(-Lerps.lerp(entity.getPrevBodyYaw(), entity.getBodyYaw(), transition)));
+            this.world.rotate(Axis.YP.rotationDegrees(-Lerps.lerp(entity.getPrevBodyYaw(), entity.getBodyYaw(), transition)));
             this.worldValid = true;
         }
         else
@@ -292,7 +293,7 @@ public final class FramebufferLookAtState
     {
         if (context.world != null)
         {
-            return context.world.peek().getPositionMatrix().getTranslation(new Vector3f());
+            return context.world.last().pose().getTranslation(new Vector3f());
         }
 
         if (context.entity != null)

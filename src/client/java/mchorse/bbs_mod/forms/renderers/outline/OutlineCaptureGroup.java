@@ -25,7 +25,7 @@ import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 import mchorse.bbs_mod.settings.values.core.ValueColor;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.gl.ShaderProgram;
+import com.mojang.blaze3d.opengl.GlProgram;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -262,7 +262,7 @@ final class OutlineCaptureGroup
             });
         }
 
-        void uniforms(ShaderProgram shader, float depthSampleRadius, float opacity, int id)
+        void uniforms(GlProgram shader, float depthSampleRadius, float opacity, int id)
         {
             BBSShaders.uniform(shader, "OutlineColor", this.color.r, this.color.g, this.color.b, this.color.a * opacity);
             BBSShaders.uniform(shader, "OutlineStyle", (float) id, this.thickness, this.speed, this.scale);

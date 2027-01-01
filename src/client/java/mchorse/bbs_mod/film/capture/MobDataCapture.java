@@ -9,8 +9,8 @@ import mchorse.bbs_mod.forms.renderers.mob.MobDataEntries;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -36,7 +36,7 @@ final class MobDataCapture
 
         for (MobDataEntries.Entry entry : entries)
         {
-            Object value = entry.read(entity.getDataTracker());
+            Object value = entry.read(entity.getEntityData());
 
             if (value != null)
             {

@@ -5,15 +5,15 @@ import mchorse.bbs_mod.actions.ActionEntityData;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.SpawnReason;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.StringNbtReader;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
 
@@ -24,7 +24,7 @@ import java.util.List;
 public final class MobStepSounds
 {
     private Entity mob;
-    private World world;
+    private Level world;
     private String id = "";
     private String nbt = "";
 
@@ -33,7 +33,7 @@ public final class MobStepSounds
      *
      * @return false when the form has no mob to ask, so the caller plays the step of the block
      */
-    public boolean play(World world, Form form, double x, double y, double z, BlockPos pos, BlockState state)
+    public boolean play(Level world, Form form, double x, double y, double z, BlockPos pos, BlockState state)
     {
         List<IStepSoundSource.Step> steps = this.capture(world, form, x, y, z, pos, state);
 
@@ -44,13 +44,13 @@ public final class MobStepSounds
 
         for (IStepSoundSource.Step step : steps)
         {
-            if (world.isClient())
+            if (world.isClientSide())
             {
-                world.playSoundClient(x, y, z, step.sound(), this.mob.getSoundCategory(), step.volume(), step.pitch(), false);
+                world.playLocalSound(x, y, z, step.sound(), this.mob.getSoundSource(), step.volume(), step.pitch(), false);
             }
             else
             {
-                world.playSound(null, x, y, z, step.sound(), this.mob.getSoundCategory(), step.volume(), step.pitch());
+                world.playSound(null, x, y, z, step.sound(), this.mob.getSoundSource(), step.volume(), step.pitch());
             }
         }
 
@@ -62,7 +62,7 @@ public final class MobStepSounds
      *
      * @return null when the form has no mob to ask, or the setting asks for the steps of the block
      */
-    public List<IStepSoundSource.Step> capture(World world, Form form, double x, double y, double z, BlockPos pos, BlockState state)
+    public List<IStepSoundSource.Step> capture(Level world, Form form, double x, double y, double z, BlockPos pos, BlockState state)
     {
         if (!BBSSettings.mobStepSounds.get() || !(form instanceof MobForm mobForm))
         {
@@ -76,12 +76,12 @@ public final class MobStepSounds
             return null;
         }
 
-        this.mob.setPosition(x, y, z);
+        this.mob.setPos(x, y, z);
 
         return ((IStepSoundSource) this.mob).bbs$captureStep(pos, state);
     }
 
-    private void ensureMob(World world, MobForm form)
+    private void ensureMob(Level world, MobForm form)
     {
         String id = form.mobID.get();
         String nbt = form.mobNBT.get();
@@ -98,24 +98,24 @@ public final class MobStepSounds
     }
 
     /** Players have no entity to make here, their steps are the ones of the block anyway. */
-    private static Entity createMob(World world, String id, String nbt)
+    private static Entity createMob(Level world, String id, String nbt)
     {
         Identifier identifier = Identifier.tryParse(id);
 
-        if (identifier == null || !Registries.ENTITY_TYPE.containsId(identifier))
+        if (identifier == null || !BuiltInRegistries.ENTITY_TYPE.containsKey(identifier))
         {
             return null;
         }
 
-        Entity entity = Registries.ENTITY_TYPE.get(identifier).create(world, SpawnReason.LOAD);
+        Entity entity = BuiltInRegistries.ENTITY_TYPE.getValue(identifier).create(world, EntitySpawnReason.LOAD);
 
         if (entity != null)
         {
-            NbtCompound compound = new NbtCompound();
+            CompoundTag compound = new CompoundTag();
 
             try
             {
-                compound = StringNbtReader.readCompound(nbt);
+                compound = TagParser.parseCompoundFully(nbt);
             }
             catch (Exception e)
             {}

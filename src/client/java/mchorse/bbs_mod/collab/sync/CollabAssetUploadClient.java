@@ -7,7 +7,7 @@ import mchorse.bbs_mod.collab.utils.AssetPaths;
 import mchorse.bbs_mod.collab.utils.TokenBucket;
 import mchorse.bbs_mod.data.types.MapType;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.io.File;
 import java.nio.ByteBuffer;
@@ -90,7 +90,7 @@ final class CollabAssetUploadClient
         return uploads;
     }
 
-    static void uploadFiles(MinecraftClient client, Path assetsRoot, List<Path> files)
+    static void uploadFiles(Minecraft client, Path assetsRoot, List<Path> files)
     {
         long batchBytes = getUploadBatchBytes();
         long intervalMs = getUploadIntervalMs();
@@ -160,7 +160,7 @@ final class CollabAssetUploadClient
         thread.start();
     }
 
-    private static void uploadSingleFile(MinecraftClient client, Path path, String relPath, long batchBytes, long intervalMs) throws Exception
+    private static void uploadSingleFile(Minecraft client, Path path, String relPath, long batchBytes, long intervalMs) throws Exception
     {
         long size = Files.size(path);
         int totalSlices = (int) Math.max(1L, (size + batchBytes - 1L) / batchBytes);
@@ -271,7 +271,7 @@ final class CollabAssetUploadClient
         }
 
         CollabAssetSyncClient.HASH_CACHE.saveIfDirty();
-        MinecraftClient.getInstance().execute(() -> CollabAssetClientNetwork.sendAssetReport(changed, true));
+        Minecraft.getInstance().execute(() -> CollabAssetClientNetwork.sendAssetReport(changed, true));
     }
 
     private static long reserveUploadBudget(int bytes)

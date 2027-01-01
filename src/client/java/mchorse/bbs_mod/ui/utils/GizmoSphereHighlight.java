@@ -10,8 +10,7 @@ import mchorse.bbs_mod.ui.windows.DetachedPanelMenu;
 import mchorse.bbs_mod.utils.ProjectedSphere;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
 import org.joml.Vector2f;
@@ -19,6 +18,7 @@ import org.joml.Vector4f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -113,10 +113,10 @@ final class GizmoSphereHighlight
             return;
         }
 
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         int fbWidth = context.menu instanceof DetachedPanelMenu detached
             ? detached.getWindow().getViewport().pixelWidth()
-            : mc.getWindow().getFramebufferWidth();
+            : mc.getWindow().getWidth();
         float pixelScale = fbWidth / (float) Math.max(1, context.menu.width);
         int pw = Math.max(1, Math.min(512, Math.round(rw * pixelScale)));
         int ph = Math.max(1, Math.min(512, Math.round(rh * pixelScale)));
@@ -189,7 +189,7 @@ final class GizmoSphereHighlight
         }
     }
 
-    void drawFrostedTrackball(MatrixStack stack, float opacity, float lastSphereLocalRadius, boolean lit, GizmoRings rings)
+    void drawFrostedTrackball(PoseStack stack, float opacity, float lastSphereLocalRadius, boolean lit, GizmoRings rings)
     {
         float baseRing = 0.22F * BBSSettings.axesScale.get();
 
@@ -205,7 +205,7 @@ final class GizmoSphereHighlight
         GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
         GL11.glDepthMask(false);
         rings.drawSphere(
-            stack.peek().getPositionMatrix(),
+            stack.last().pose(),
             BBSRendering.getProjectionMatrix(),
             shade, shade, shade, alpha * opacity,
             lastSphereLocalRadius / baseRing

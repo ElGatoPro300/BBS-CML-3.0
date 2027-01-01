@@ -18,19 +18,19 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.structure.ModelBlockSolidCollisions;
 import mchorse.bbs_mod.forms.utils.FormLightLevel;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.listener.ClientPlayPacketListener;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
-import net.minecraft.registry.RegistryWrapper.WrapperLookup;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.storage.ReadView;
-import net.minecraft.storage.WriteView;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -53,7 +53,7 @@ public class ModelBlockEntity extends BlockEntity
 
     public String getName()
     {
-        BlockPos pos = this.getPos();
+        BlockPos pos = this.getBlockPos();
         Form form = this.getProperties().getForm();
         String s = "(" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + ")";
 
@@ -112,7 +112,7 @@ public class ModelBlockEntity extends BlockEntity
         this.currentYaw = currentYaw;
     }
 
-    public void tick(World world, BlockPos pos, BlockState state)
+    public void tick(Level world, BlockPos pos, BlockState state)
     {
         ModelBlockEntityUpdateCallback.EVENT.invoker().update(this);
 
@@ -123,90 +123,90 @@ public class ModelBlockEntity extends BlockEntity
     }
 
     /** Keeps the light of the block state in step with the properties and the form (a block form that emits light wins). */
-    public void tickServer(World world, BlockPos pos, BlockState state)
+    public void tickServer(Level world, BlockPos pos, BlockState state)
     {
         int formLevel = FormLightLevel.of(this.properties.getForm());
         int target = formLevel > 0 || this.properties.getForm() instanceof LightForm ? formLevel : this.properties.getLightLevel();
 
-        if (target != this.lastLightLevel && state.contains(ModelBlock.LIGHT_LEVEL))
+        if (target != this.lastLightLevel && state.hasProperty(ModelBlock.LIGHT_LEVEL))
         {
             this.lastLightLevel = target;
-            world.setBlockState(pos, state.with(ModelBlock.LIGHT_LEVEL, target), Block.NOTIFY_LISTENERS);
+            world.setBlock(pos, state.setValue(ModelBlock.LIGHT_LEVEL, target), Block.UPDATE_CLIENTS);
         }
     }
 
     @Nullable
     @Override
-    public Packet<ClientPlayPacketListener> toUpdatePacket()
+    public Packet<ClientGamePacketListener> getUpdatePacket()
     {
         if (ModelBlockPacketGuard.isOversized(this))
         {
             return null;
         }
 
-        return BlockEntityUpdateS2CPacket.create(this);
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
-    public NbtCompound toInitialChunkDataNbt(WrapperLookup registryLookup)
+    public CompoundTag getUpdateTag(Provider registryLookup)
     {
-        return this.createNbt(registryLookup);
+        return this.saveWithoutMetadata(registryLookup);
     }
 
     @Override
-    protected void writeData(WriteView view)
+    protected void saveAdditional(ValueOutput view)
     {
-        super.writeData(view);
+        super.saveAdditional(view);
 
-        WrapperLookup registries = this.world != null ? this.world.getRegistryManager() : BBSMod.getRegistryManager();
+        Provider registries = this.level != null ? this.level.registryAccess() : BBSMod.getRegistryManager();
 
         BBSMod.runWithRegistryManager(registries, () ->
         {
             MapType data = this.properties.toData(registries);
-            NbtCompound nbt = new NbtCompound();
+            CompoundTag nbt = new CompoundTag();
 
             DataStorageUtils.writeToNbtCompound(nbt, "Properties", data);
-            view.put("Properties", NbtCompound.CODEC, nbt.getCompoundOrEmpty("Properties"));
+            view.store("Properties", CompoundTag.CODEC, nbt.getCompoundOrEmpty("Properties"));
         });
     }
 
     @Override
-    public void readData(ReadView view)
+    public void loadAdditional(ValueInput view)
     {
-        super.readData(view);
+        super.loadAdditional(view);
 
-        NbtCompound nbt = new NbtCompound();
+        CompoundTag nbt = new CompoundTag();
 
-        view.read("Properties", NbtCompound.CODEC).ifPresent((compound) -> nbt.put("Properties", compound));
+        view.read("Properties", CompoundTag.CODEC).ifPresent((compound) -> nbt.put("Properties", compound));
 
         BaseType baseType = DataStorageUtils.readFromNbtCompound(nbt, "Properties");
 
         if (baseType instanceof MapType mapType)
         {
-            BBSMod.runWithRegistryManager(view.getRegistries(), () -> this.properties.fromData(mapType, view.getRegistries()));
+            BBSMod.runWithRegistryManager(view.lookup(), () -> this.properties.fromData(mapType, view.lookup()));
             ModelBlockSolidCollisions.updateRegistration(this);
         }
     }
 
-    public void updateForm(MapType data, World world)
+    public void updateForm(MapType data, Level world)
     {
-        WrapperLookup registries = world != null ? world.getRegistryManager() : null;
+        Provider registries = world != null ? world.registryAccess() : null;
 
         BBSMod.runWithRegistryManager(registries, () -> this.properties.fromData(data, registries));
 
-        BlockPos pos = this.getPos();
+        BlockPos pos = this.getBlockPos();
         BlockState blockState = world.getBlockState(pos);
 
-        world.updateListeners(pos, blockState, blockState, Block.NOTIFY_LISTENERS);
-        world.markDirty(pos);
+        world.sendBlockUpdated(pos, blockState, blockState, Block.UPDATE_CLIENTS);
+        world.blockEntityChanged(pos);
         ModelBlockSolidCollisions.updateRegistration(this);
 
         this.recordModelBlockEdit(world, pos);
     }
 
-    private void recordModelBlockEdit(World world, BlockPos pos)
+    private void recordModelBlockEdit(Level world, BlockPos pos)
     {
-        if (world == null || world.isClient() || world.getServer() == null)
+        if (world == null || world.isClientSide() || world.getServer() == null)
         {
             return;
         }
@@ -232,7 +232,7 @@ public class ModelBlockEntity extends BlockEntity
             return;
         }
 
-        ServerPlayerEntity player = world.getServer().getPlayerManager().getPlayer(playerId);
+        ServerPlayer player = world.getServer().getPlayerList().getPlayer(playerId);
 
         if (player != null)
         {
@@ -248,9 +248,9 @@ public class ModelBlockEntity extends BlockEntity
     }
 
     @Override
-    public void markRemoved()
+    public void setRemoved()
     {
         ModelBlockSolidCollisions.unregister(this);
-        super.markRemoved();
+        super.setRemoved();
     }
 }

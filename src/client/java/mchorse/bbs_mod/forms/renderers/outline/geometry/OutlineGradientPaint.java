@@ -4,10 +4,10 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 
-import net.minecraft.client.gl.ShaderProgram;
-
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
+
+import com.mojang.blaze3d.opengl.GlProgram;
 
 /**
  * The Gradient mode for the program of the shell: the colors and positions of the gradient as uniforms, and the row that takes a position
@@ -115,7 +115,7 @@ public final class OutlineGradientPaint
     }
 
     /** Sets the uniforms of the gradient on the program of the shell (the mode is the caller's). */
-    static void upload(ShaderProgram program, OutlineGradient gradient, ColorBounds bounds, Matrix4f groupToModel)
+    static void upload(GlProgram program, OutlineGradient gradient, ColorBounds bounds, Matrix4f groupToModel)
     {
         float[] positions = new float[8];
         int count = gradient.stops().size();
@@ -137,7 +137,7 @@ public final class OutlineGradientPaint
         set(program, "GradientRow", row.x, row.y, row.z, row.w);
     }
 
-    private static void set(ShaderProgram program, String name, float x, float y, float z, float w)
+    private static void set(GlProgram program, String name, float x, float y, float z, float w)
     {
         BBSShaders.uniform(program, name, x, y, z, w);
     }

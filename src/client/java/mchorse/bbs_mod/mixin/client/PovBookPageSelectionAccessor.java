@@ -1,13 +1,13 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.client.gui.EditBox;
+import net.minecraft.client.gui.components.MultilineTextField;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(EditBox.class)
+@Mixin(MultilineTextField.class)
 public interface PovBookPageSelectionAccessor
 {
-    @Accessor("selectionEnd")
+    @Accessor("selectCursor")
     int bbs$getPovSelectionAnchor();
 }

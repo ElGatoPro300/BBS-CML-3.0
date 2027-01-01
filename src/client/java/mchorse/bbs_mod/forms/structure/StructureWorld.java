@@ -1,45 +1,45 @@
 package mchorse.bbs_mod.forms.structure;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.component.type.MapIdComponent;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.boss.dragon.EnderDragonPart;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.fluid.Fluid;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.item.FuelRegistry;
-import net.minecraft.item.map.MapState;
-import net.minecraft.particle.BlockParticleEffect;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.recipe.BrewingRecipeRegistry;
-import net.minecraft.recipe.RecipeManager;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.resource.featuretoggle.FeatureSet;
-import net.minecraft.scoreboard.Scoreboard;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.util.collection.WeightedPool;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.LightType;
-import net.minecraft.world.MutableWorldProperties;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldProperties;
-import net.minecraft.world.attribute.WorldEnvironmentAttributeAccess;
-import net.minecraft.world.biome.Biome;
-import net.minecraft.world.border.WorldBorder;
-import net.minecraft.world.chunk.ChunkManager;
-import net.minecraft.world.entity.EntityLookup;
-import net.minecraft.world.event.GameEvent;
-import net.minecraft.world.explosion.ExplosionBehavior;
-import net.minecraft.world.tick.QueryableTickScheduler;
-import net.minecraft.world.tick.TickManager;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.particles.ExplosionParticleInfo;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.random.WeightedList;
+import net.minecraft.world.TickRateManager;
+import net.minecraft.world.attribute.EnvironmentAttributeSystem;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.flag.FeatureFlagSet;
+import net.minecraft.world.item.alchemy.PotionBrewing;
+import net.minecraft.world.item.crafting.RecipeAccess;
+import net.minecraft.world.level.ExplosionDamageCalculator;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.FuelValues;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.border.WorldBorder;
+import net.minecraft.world.level.chunk.ChunkSource;
+import net.minecraft.world.level.entity.LevelEntityGetter;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.saveddata.maps.MapId;
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
+import net.minecraft.world.level.storage.LevelData;
+import net.minecraft.world.level.storage.WritableLevelData;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.scores.Scoreboard;
+import net.minecraft.world.ticks.LevelTickAccess;
 
 import com.mojang.logging.LogUtils;
 
@@ -57,22 +57,22 @@ import java.util.Map;
  * Mock World backing block entity renderers (chests, signs, skulls, etc.) of a structure form,
  * redirecting state queries to StructureRenderData so neighboring connections resolve accurately.
  */
-public class StructureWorld extends World
+public class StructureWorld extends Level
 {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static boolean reportedFailure;
 
-    private final ClientWorld delegate;
+    private final ClientLevel delegate;
     private final StructureRenderData data;
     private final Map<BlockPos, BlockEntity> blockEntities;
 
-    private StructureWorld(ClientWorld delegate, StructureRenderData data, Map<BlockPos, BlockEntity> blockEntities)
+    private StructureWorld(ClientLevel delegate, StructureRenderData data, Map<BlockPos, BlockEntity> blockEntities)
     {
         super(
-            (MutableWorldProperties) delegate.getLevelProperties(),
-            delegate.getRegistryKey(),
-            delegate.getRegistryManager(),
-            delegate.getDimensionEntry(),
+            (WritableLevelData) delegate.getLevelData(),
+            delegate.dimension(),
+            delegate.registryAccess(),
+            delegate.dimensionTypeRegistration(),
             true,
             false,
             0L,
@@ -85,9 +85,9 @@ public class StructureWorld extends World
     }
 
     @Nullable
-    public static World create(StructureRenderData data, Map<BlockPos, BlockEntity> blockEntities)
+    public static Level create(StructureRenderData data, Map<BlockPos, BlockEntity> blockEntities)
     {
-        ClientWorld world = MinecraftClient.getInstance().world;
+        ClientLevel world = Minecraft.getInstance().level;
 
         if (world == null)
         {
@@ -130,33 +130,33 @@ public class StructureWorld extends World
     }
 
     @Override
-    public ChunkManager getChunkManager()
+    public ChunkSource getChunkSource()
     {
-        return this.delegate.getChunkManager();
+        return this.delegate.getChunkSource();
     }
 
     @Override
-    public QueryableTickScheduler<Block> getBlockTickScheduler()
+    public LevelTickAccess<Block> getBlockTicks()
     {
-        return this.delegate.getBlockTickScheduler();
+        return this.delegate.getBlockTicks();
     }
 
     @Override
-    public QueryableTickScheduler<Fluid> getFluidTickScheduler()
+    public LevelTickAccess<Fluid> getFluidTicks()
     {
-        return this.delegate.getFluidTickScheduler();
+        return this.delegate.getFluidTicks();
     }
 
     @Override
-    public TickManager getTickManager()
+    public TickRateManager tickRateManager()
     {
-        return this.delegate.getTickManager();
+        return this.delegate.tickRateManager();
     }
 
     @Override
-    public RecipeManager getRecipeManager()
+    public RecipeAccess recipeAccess()
     {
-        return this.delegate.getRecipeManager();
+        return this.delegate.recipeAccess();
     }
 
     @Override
@@ -166,27 +166,27 @@ public class StructureWorld extends World
     }
 
     @Override
-    public FeatureSet getEnabledFeatures()
+    public FeatureFlagSet enabledFeatures()
     {
-        return this.delegate.getEnabledFeatures();
+        return this.delegate.enabledFeatures();
     }
 
     @Override
-    public float getBrightness(Direction direction, boolean shaded)
+    public float getShade(Direction direction, boolean shaded)
     {
         return StructureLighting.getBrightness(direction, shaded);
     }
 
     @Override
-    public int getLightLevel(LightType type, BlockPos pos)
+    public int getBrightness(LightLayer type, BlockPos pos)
     {
         return this.data.getLighting().getLightLevel(type, pos);
     }
 
     @Override
-    public RegistryEntry<Biome> getGeneratorStoredBiome(int biomeX, int biomeY, int biomeZ)
+    public Holder<Biome> getUncachedNoiseBiome(int biomeX, int biomeY, int biomeZ)
     {
-        return this.delegate.getGeneratorStoredBiome(biomeX, biomeY, biomeZ);
+        return this.delegate.getUncachedNoiseBiome(biomeX, biomeY, biomeZ);
     }
 
     @Override
@@ -196,106 +196,106 @@ public class StructureWorld extends World
     }
 
     @Override
-    public List<? extends PlayerEntity> getPlayers()
+    public List<? extends Player> players()
     {
         return List.of();
     }
 
     @Override
-    protected EntityLookup<Entity> getEntityLookup()
+    protected LevelEntityGetter<Entity> getEntities()
     {
         return null;
     }
 
     @Nullable
     @Override
-    public Entity getEntityById(int id)
+    public Entity getEntity(int id)
     {
         return null;
     }
 
     @Override
-    public Collection<EnderDragonPart> getEnderDragonParts()
+    public Collection<EnderDragonPart> dragonParts()
     {
-        return this.delegate.getEnderDragonParts();
+        return this.delegate.dragonParts();
     }
 
     @Nullable
     @Override
-    public MapState getMapState(MapIdComponent id)
+    public MapItemSavedData getMapData(MapId id)
     {
         return null;
     }
 
     @Override
-    public BrewingRecipeRegistry getBrewingRecipeRegistry()
+    public PotionBrewing potionBrewing()
     {
-        return this.delegate.getBrewingRecipeRegistry();
+        return this.delegate.potionBrewing();
     }
 
     @Override
-    public FuelRegistry getFuelRegistry()
+    public FuelValues fuelValues()
     {
-        return this.delegate.getFuelRegistry();
+        return this.delegate.fuelValues();
     }
 
     @Override
-    public WorldEnvironmentAttributeAccess getEnvironmentAttributes()
+    public EnvironmentAttributeSystem environmentAttributes()
     {
-        return this.delegate.getEnvironmentAttributes();
+        return this.delegate.environmentAttributes();
     }
 
     @Override
-    public void setSpawnPoint(WorldProperties.SpawnPoint spawnPoint)
+    public void setRespawnData(LevelData.RespawnData spawnPoint)
     {
-        this.delegate.setSpawnPoint(spawnPoint);
+        this.delegate.setRespawnData(spawnPoint);
     }
 
     @Override
-    public WorldProperties.SpawnPoint getSpawnPoint()
+    public LevelData.RespawnData getRespawnData()
     {
-        return this.delegate.getSpawnPoint();
+        return this.delegate.getRespawnData();
     }
 
     @Override
-    public void updateListeners(BlockPos pos, BlockState oldState, BlockState newState, int flags)
+    public void sendBlockUpdated(BlockPos pos, BlockState oldState, BlockState newState, int flags)
     {}
 
     @Override
-    public void setBlockBreakingInfo(int entityId, BlockPos pos, int progress)
+    public void destroyBlockProgress(int entityId, BlockPos pos, int progress)
     {}
 
     @Override
-    public void playSound(@Nullable Entity source, double x, double y, double z, RegistryEntry<SoundEvent> sound, SoundCategory category, float volume, float pitch, long seed)
+    public void playSeededSound(@Nullable Entity source, double x, double y, double z, Holder<SoundEvent> sound, SoundSource category, float volume, float pitch, long seed)
     {}
 
     @Override
-    public void playSoundFromEntity(@Nullable Entity source, Entity entity, RegistryEntry<SoundEvent> sound, SoundCategory category, float volume, float pitch, long seed)
+    public void playSeededSound(@Nullable Entity source, Entity entity, Holder<SoundEvent> sound, SoundSource category, float volume, float pitch, long seed)
     {}
 
     @Override
-    public void syncWorldEvent(@Nullable Entity source, int eventId, BlockPos pos, int data)
+    public void levelEvent(@Nullable Entity source, int eventId, BlockPos pos, int data)
     {}
 
     @Override
-    public void emitGameEvent(RegistryEntry<GameEvent> event, Vec3d emitterPos, GameEvent.Emitter emitter)
+    public void gameEvent(Holder<GameEvent> event, Vec3 emitterPos, GameEvent.Context emitter)
     {}
 
     @Override
-    public void createExplosion(
+    public void explode(
         @Nullable Entity entity,
         @Nullable DamageSource damageSource,
-        @Nullable ExplosionBehavior behavior,
+        @Nullable ExplosionDamageCalculator behavior,
         double x,
         double y,
         double z,
         float power,
         boolean createFire,
-        World.ExplosionSourceType explosionSourceType,
-        ParticleEffect smallParticle,
-        ParticleEffect largeParticle,
-        WeightedPool<BlockParticleEffect> blockParticles,
-        RegistryEntry<SoundEvent> soundEvent)
+        Level.ExplosionInteraction explosionSourceType,
+        ParticleOptions smallParticle,
+        ParticleOptions largeParticle,
+        WeightedList<ExplosionParticleInfo> blockParticles,
+        Holder<SoundEvent> soundEvent)
     {}
 
     @Override
@@ -305,7 +305,7 @@ public class StructureWorld extends World
     }
 
     @Override
-    public String asString()
+    public String gatherChunkSourceStats()
     {
         return "StructureWorld";
     }

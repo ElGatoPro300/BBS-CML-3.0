@@ -4,8 +4,7 @@ import mchorse.bbs_mod.modifiers.geometry.CutQuads;
 import mchorse.bbs_mod.modifiers.outlinepercube.CubeBoxes;
 import mchorse.bbs_mod.modifiers.outlinepercube.QuadCubes;
 
-import net.minecraft.client.render.BuiltBuffer;
-
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 
@@ -74,14 +73,14 @@ final class OutlineLayerCubes
      * @param cuts the quads that were cut to make the ones of the buffer, or {@code null}
      * @return the marks of a buffer, or {@code null} when it has no cubes: a text, or something that is not made of quads
      */
-    Marks of(OutlineCaptureGroup.Entry entry, BuiltBuffer buffer, CutQuads cuts)
+    Marks of(OutlineCaptureGroup.Entry entry, MeshData buffer, CutQuads cuts)
     {
-        BuiltBuffer.DrawParameters parameters = buffer.getDrawParameters();
+        MeshData.DrawState parameters = buffer.drawState();
         VertexFormat format = parameters.format();
         int quads = parameters.vertexCount() / 4;
 
         /* What the game lights has a normal; the letters of a text have none, and are not cubes */
-        if (parameters.mode() != VertexFormat.DrawMode.QUADS || quads == 0 || !format.getElements().contains(VertexFormatElement.POSITION) || !format.getElements().contains(VertexFormatElement.NORMAL))
+        if (parameters.mode() != VertexFormat.Mode.QUADS || quads == 0 || !format.getElements().contains(VertexFormatElement.POSITION) || !format.getElements().contains(VertexFormatElement.NORMAL))
         {
             return null;
         }
@@ -143,9 +142,9 @@ final class OutlineLayerCubes
         return quads;
     }
 
-    private static float[] cornersOf(BuiltBuffer buffer, VertexFormat format, int quads)
+    private static float[] cornersOf(MeshData buffer, VertexFormat format, int quads)
     {
-        ByteBuffer data = buffer.getBuffer();
+        ByteBuffer data = buffer.vertexBuffer();
         int stride = format.getVertexSize();
         int at = data.position() + format.getOffset(VertexFormatElement.POSITION);
         float[] corners = new float[quads * QuadCubes.QUAD];

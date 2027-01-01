@@ -3,8 +3,8 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
 
 /**
  * Whether the outline is being drawn after the shader pack composed the frame (a form with No shading). Then the programs of the pack are gone: the layers are drawn with the program of
@@ -21,7 +21,7 @@ public final class OutlineAfterComposite
     public static void run(Runnable draw)
     {
         boolean previous = active;
-        GameRenderer renderer = MinecraftClient.getInstance().gameRenderer;
+        GameRenderer renderer = Minecraft.getInstance().gameRenderer;
 
         active = true;
 

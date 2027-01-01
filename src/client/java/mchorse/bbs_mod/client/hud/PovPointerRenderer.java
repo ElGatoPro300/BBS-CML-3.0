@@ -9,9 +9,9 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 
 import org.joml.Vector4f;
 
@@ -39,29 +39,29 @@ public final class PovPointerRenderer
         return new Pointer(BBSModClient.getTextures().getTexture(icon.texture), atlas);
     }
 
-    public static void draw(DrawContext context, PovHudTracks style, float tick, int x, int y)
+    public static void draw(GuiGraphics context, PovHudTracks style, float tick, int x, int y)
     {
         draw(context, sample(style, tick), x, y);
     }
 
-    public static void draw(DrawContext context, Pointer pointer, int x, int y)
+    public static void draw(GuiGraphics context, Pointer pointer, int x, int y)
     {
         PovCursorMetrics size = pointer.metrics();
         Texture texture = pointer.texture();
         Identifier id = texture == null ? null : AdoptedTexture.identifier(texture);
         if (id != null)
         {
-            context.drawTexture(RenderPipelines.GUI_TEXTURED, id, x, y, size.u() * texture.width, size.v() * texture.height,
+            context.blit(RenderPipelines.GUI_TEXTURED, id, x, y, size.u() * texture.width, size.v() * texture.height,
                 Math.max(1, Math.round(size.width())), Math.max(1, Math.round(size.height())),
                 Math.max(1, Math.round(size.uw() * texture.width)), Math.max(1, Math.round(size.vh() * texture.height)),
                 texture.width, texture.height);
             return;
         }
-        context.getMatrices().pushMatrix();
+        context.pose().pushMatrix();
         try
         {
-            context.getMatrices().translate(x, y);
-            context.getMatrices().scale(size.scale(), size.scale());
+            context.pose().translate(x, y);
+            context.pose().scale(size.scale(), size.scale());
             for (int row = 0; row < 12; row++)
             {
                 int width = Math.min(row + 1, 8);
@@ -74,7 +74,7 @@ public final class PovPointerRenderer
         }
         finally
         {
-            context.getMatrices().popMatrix();
+            context.pose().popMatrix();
         }
     }
 

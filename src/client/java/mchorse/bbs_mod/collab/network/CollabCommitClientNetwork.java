@@ -15,9 +15,9 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.network.FriendlyByteBuf;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -73,9 +73,9 @@ public final class CollabCommitClientNetwork
 
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCommitNetwork.CLIENT_FILM_BRANCH), (payload, context) ->
         {
-            PacketByteBuf buf = payload.asPacketByteBuf();
-            String filmId = buf.readString();
-            String branch = buf.readString(FilmCommit.MAX_BRANCH * 2);
+            FriendlyByteBuf buf = payload.asPacketByteBuf();
+            String filmId = buf.readUtf();
+            String branch = buf.readUtf(FilmCommit.MAX_BRANCH * 2);
 
             context.client().execute(() -> CollabFilmSyncClient.handleFilmBranchLabel(filmId, branch));
         });
@@ -105,19 +105,19 @@ public final class CollabCommitClientNetwork
     {
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCommitNetwork.CLIENT_COMMIT_RENAMED), (payload, context) ->
         {
-            PacketByteBuf buf = payload.asPacketByteBuf();
-            String filmId = buf.readString();
-            String commitId = buf.readString();
-            String message = buf.readString(1024);
+            FriendlyByteBuf buf = payload.asPacketByteBuf();
+            String filmId = buf.readUtf();
+            String commitId = buf.readUtf();
+            String message = buf.readUtf(1024);
 
             context.client().execute(() -> FilmCommitClient.renameCommit(filmId, commitId, message));
         });
 
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCommitNetwork.CLIENT_COMMIT_COLOR), (payload, context) ->
         {
-            PacketByteBuf buf = payload.asPacketByteBuf();
-            String filmId = buf.readString(512);
-            String commitId = buf.readString(64);
+            FriendlyByteBuf buf = payload.asPacketByteBuf();
+            String filmId = buf.readUtf(512);
+            String commitId = buf.readUtf(64);
             int color = buf.readInt();
 
             context.client().execute(() ->
@@ -160,9 +160,9 @@ public final class CollabCommitClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
-        buf.writeString(filmId);
+        buf.writeUtf(filmId);
         CollabFilmClientNetwork.send(CollabCommitNetwork.SERVER_COMMITS_QUERY, buf);
     }
 
@@ -173,10 +173,10 @@ public final class CollabCommitClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
-        buf.writeString(filmId);
-        buf.writeString(commitId);
+        buf.writeUtf(filmId);
+        buf.writeUtf(commitId);
         CollabFilmClientNetwork.send(CollabCommitNetwork.SERVER_COMMIT_DIFF, buf);
     }
 
@@ -187,9 +187,9 @@ public final class CollabCommitClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
-        buf.writeString(filmId);
+        buf.writeUtf(filmId);
         CollabFilmClientNetwork.send(CollabCommitNetwork.SERVER_COMMIT_HEAD, buf);
     }
 
@@ -200,10 +200,10 @@ public final class CollabCommitClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
-        buf.writeString(filmId);
-        buf.writeString(commitId == null ? "" : commitId);
+        buf.writeUtf(filmId);
+        buf.writeUtf(commitId == null ? "" : commitId);
         CollabFilmClientNetwork.send(CollabCommitNetwork.SERVER_COMMIT_SELECTION, buf);
     }
 
@@ -214,11 +214,11 @@ public final class CollabCommitClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
-        buf.writeString(filmId);
-        buf.writeString(commitId);
-        buf.writeString(message);
+        buf.writeUtf(filmId);
+        buf.writeUtf(commitId);
+        buf.writeUtf(message);
         CollabFilmClientNetwork.send(CollabCommitNetwork.SERVER_COMMIT_RENAME, buf);
     }
 
@@ -257,10 +257,10 @@ public final class CollabCommitClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
-        buf.writeString(filmId);
-        buf.writeString(commitId);
+        buf.writeUtf(filmId);
+        buf.writeUtf(commitId);
         buf.writeInt(color);
         CollabFilmClientNetwork.send(CollabCommitNetwork.SERVER_COMMIT_COLOR, buf);
     }
@@ -272,10 +272,10 @@ public final class CollabCommitClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
-        buf.writeString(filmId);
-        buf.writeString(commitId);
+        buf.writeUtf(filmId);
+        buf.writeUtf(commitId);
         buf.writeByte(mode);
         CollabFilmClientNetwork.send(CollabCommitNetwork.SERVER_COMMIT_REVERT, buf);
     }
@@ -287,16 +287,16 @@ public final class CollabCommitClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
-        buf.writeString(filmId);
-        buf.writeString(commitId);
+        buf.writeUtf(filmId);
+        buf.writeUtf(commitId);
         CollabFilmClientNetwork.send(CollabCommitNetwork.SERVER_COMMIT_SQUASH, buf);
     }
 
     public static void sendCommitCreate(String filmId, String message, String branch, Film film)
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
         if (!CollabFilmClientNetwork.isConnected() || filmId == null || mc.player == null)
         {
@@ -308,9 +308,9 @@ public final class CollabCommitClientNetwork
 
         CollabFilmClientNetwork.crusher().send(mc.player, CollabCommitNetwork.SERVER_COMMIT_CREATE, payload, (buf) ->
         {
-            buf.writeString(filmId);
-            buf.writeString(message == null ? "" : message);
-            buf.writeString(branch == null ? "" : branch);
+            buf.writeUtf(filmId);
+            buf.writeUtf(message == null ? "" : message);
+            buf.writeUtf(branch == null ? "" : branch);
         });
     }
 
@@ -321,11 +321,11 @@ public final class CollabCommitClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
-        buf.writeString(filmId);
-        buf.writeString(name);
-        buf.writeString(commitId == null ? "" : commitId);
+        buf.writeUtf(filmId);
+        buf.writeUtf(name);
+        buf.writeUtf(commitId == null ? "" : commitId);
         CollabFilmClientNetwork.send(CollabCommitNetwork.SERVER_BRANCH_CREATE, buf);
     }
 
@@ -338,10 +338,10 @@ public final class CollabCommitClientNetwork
 
         CollabFilmCache.markPendingCheckout(filmId, branch);
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
-        buf.writeString(filmId);
-        buf.writeString(branch);
+        buf.writeUtf(filmId);
+        buf.writeUtf(branch);
         CollabFilmClientNetwork.send(CollabCommitNetwork.SERVER_BRANCH_CHECKOUT, buf);
     }
 
@@ -393,14 +393,14 @@ public final class CollabCommitClientNetwork
     {
         try
         {
-            MinecraftClient mc = MinecraftClient.getInstance();
+            Minecraft mc = Minecraft.getInstance();
 
-            if (uuid == null || mc.getNetworkHandler() == null)
+            if (uuid == null || mc.getConnection() == null)
             {
                 return "";
             }
 
-            PlayerListEntry entry = mc.getNetworkHandler().getPlayerListEntry(uuid);
+            PlayerInfo entry = mc.getConnection().getPlayerInfo(uuid);
 
             return entry == null ? "" : entry.getProfile().name();
         }
@@ -420,12 +420,12 @@ public final class CollabCommitClientNetwork
         FilmCommitClient.reset();
     }
 
-    private static void handleFilmBranchStatePacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handleFilmBranchStatePacket(Minecraft client, FriendlyByteBuf buf)
     {
         CollabFilmClientNetwork.crusher().receive(buf, (bytes, packetByteBuf) ->
         {
-            String filmId = packetByteBuf.readString();
-            String branch = packetByteBuf.readString(FilmCommit.MAX_BRANCH * 2);
+            String filmId = packetByteBuf.readUtf();
+            String branch = packetByteBuf.readUtf(FilmCommit.MAX_BRANCH * 2);
             BaseType data = DataStorageUtils.readFromBytes(bytes);
 
             if (data == null || !data.isMap())
@@ -437,7 +437,7 @@ public final class CollabCommitClientNetwork
         });
     }
 
-    private static void handleCommitIndexPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handleCommitIndexPacket(Minecraft client, FriendlyByteBuf buf)
     {
         CollabFilmClientNetwork.crusher().receive(buf, (bytes, packetByteBuf) ->
         {
@@ -450,12 +450,12 @@ public final class CollabCommitClientNetwork
         });
     }
 
-    private static void handleCommitsPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handleCommitsPacket(Minecraft client, FriendlyByteBuf buf)
     {
         CollabFilmClientNetwork.crusher().receive(buf, (bytes, packetByteBuf) ->
         {
-            String filmId = packetByteBuf.readString();
-            String branch = packetByteBuf.isReadable() ? packetByteBuf.readString(FilmCommit.MAX_BRANCH * 2) : "";
+            String filmId = packetByteBuf.readUtf();
+            String branch = packetByteBuf.isReadable() ? packetByteBuf.readUtf(FilmCommit.MAX_BRANCH * 2) : "";
             BaseType data = DataStorageUtils.readFromBytes(bytes);
 
             if (data == null || !data.isMap())
@@ -478,11 +478,11 @@ public final class CollabCommitClientNetwork
         });
     }
 
-    private static void handleCommitAddedPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handleCommitAddedPacket(Minecraft client, FriendlyByteBuf buf)
     {
         CollabFilmClientNetwork.crusher().receive(buf, (bytes, packetByteBuf) ->
         {
-            String filmId = packetByteBuf.readString();
+            String filmId = packetByteBuf.readUtf();
             BaseType data = DataStorageUtils.readFromBytes(bytes);
 
             if (data != null && data.isMap())
@@ -492,12 +492,12 @@ public final class CollabCommitClientNetwork
         });
     }
 
-    private static void handleCommitDiffPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handleCommitDiffPacket(Minecraft client, FriendlyByteBuf buf)
     {
         CollabFilmClientNetwork.crusher().receive(buf, (bytes, packetByteBuf) ->
         {
-            String filmId = packetByteBuf.readString();
-            String commitId = packetByteBuf.readString();
+            String filmId = packetByteBuf.readUtf();
+            String commitId = packetByteBuf.readUtf();
             BaseType data = DataStorageUtils.readFromBytes(bytes);
 
             if (data != null && data.isMap())
@@ -507,12 +507,12 @@ public final class CollabCommitClientNetwork
         });
     }
 
-    private static void handleCommitHeadPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handleCommitHeadPacket(Minecraft client, FriendlyByteBuf buf)
     {
         CollabFilmClientNetwork.crusher().receive(buf, (bytes, packetByteBuf) ->
         {
-            String filmId = packetByteBuf.readString();
-            String head = packetByteBuf.readString();
+            String filmId = packetByteBuf.readUtf();
+            String head = packetByteBuf.readUtf();
             BaseType data = DataStorageUtils.readFromBytes(bytes);
 
             if (data != null && data.isMap())
@@ -522,15 +522,15 @@ public final class CollabCommitClientNetwork
         });
     }
 
-    private static void handleCommitSelectionsPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handleCommitSelectionsPacket(Minecraft client, FriendlyByteBuf buf)
     {
-        String filmId = buf.readString(512);
+        String filmId = buf.readUtf(512);
         int count = buf.readInt();
         Map<UUID, String> selections = new HashMap<>();
 
         for (int i = 0; i < count && i < 256; i++)
         {
-            selections.put(buf.readUuid(), buf.readString(64));
+            selections.put(buf.readUUID(), buf.readUtf(64));
         }
 
         client.execute(() ->
@@ -546,15 +546,15 @@ public final class CollabCommitClientNetwork
         });
     }
 
-    private static void handlePlayerCommitPositionsPacket(MinecraftClient client, PacketByteBuf buf)
+    private static void handlePlayerCommitPositionsPacket(Minecraft client, FriendlyByteBuf buf)
     {
-        String filmId = buf.readString(512);
+        String filmId = buf.readUtf(512);
         int count = buf.readInt();
         Map<UUID, String> positions = new HashMap<>();
 
         for (int i = 0; i < count && i < 256; i++)
         {
-            positions.put(buf.readUuid(), buf.readString(64));
+            positions.put(buf.readUUID(), buf.readUtf(64));
         }
 
         client.execute(() ->

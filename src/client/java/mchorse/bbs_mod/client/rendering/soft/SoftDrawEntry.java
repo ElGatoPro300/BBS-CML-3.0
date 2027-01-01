@@ -2,8 +2,8 @@ package mchorse.bbs_mod.client.rendering.soft;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
-import com.mojang.blaze3d.systems.ProjectionType;
 
 /**
  * What the adapter keeps of one soft draw: the matrices, fog and lighting uniform slice of the moment

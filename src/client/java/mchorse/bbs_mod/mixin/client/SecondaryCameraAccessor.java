@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.client.render.Camera;
-import net.minecraft.entity.Entity;
-import net.minecraft.world.World;
+import net.minecraft.client.Camera;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
@@ -13,12 +13,12 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(Camera.class)
 public interface SecondaryCameraAccessor
 {
-    @Accessor("area")
-    void bbs$setArea(World area);
+    @Accessor("level")
+    void bbs$setArea(Level area);
 
-    @Accessor("focusedEntity")
+    @Accessor("entity")
     void bbs$setEntity(Entity entity);
 
-    @Accessor("ready")
+    @Accessor("initialized")
     void bbs$setReady(boolean ready);
 }

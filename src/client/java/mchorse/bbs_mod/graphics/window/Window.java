@@ -12,10 +12,11 @@ import mchorse.bbs_mod.ui.framework.input.GamepadPointer;
 import mchorse.bbs_mod.ui.input.VirtualInputState;
 import mchorse.bbs_mod.ui.windows.DetachedWindow;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.Mouse;
-import net.minecraft.client.util.InputUtil;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
 import net.minecraft.util.Util;
+
+import com.mojang.blaze3d.platform.InputConstants;
 
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWErrorCallback;
@@ -41,7 +42,7 @@ public class Window
             return handle;
         }
 
-        return MinecraftClient.getInstance().getWindow().getHandle();
+        return Minecraft.getInstance().getWindow().handle();
     }
 
     public static void setVerticalScroll(int scroll)
@@ -87,10 +88,10 @@ public class Window
         /* The Control that AltGr leaves behind is not one: only the right one counts then */
         if (AltGrControl.isFake() && BBSModClient.getWindows().getInputWindow() == null)
         {
-            return InputUtil.isKeyPressed(MinecraftClient.getInstance().getWindow(), GLFW.GLFW_KEY_RIGHT_CONTROL);
+            return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), GLFW.GLFW_KEY_RIGHT_CONTROL);
         }
 
-        boolean mac = Util.getOperatingSystem() == Util.OperatingSystem.OSX;
+        boolean mac = Util.getPlatform() == Util.OS.OSX;
 
         return isModifierPressed(mac ? GLFW.GLFW_KEY_LEFT_SUPER : GLFW.GLFW_KEY_LEFT_CONTROL, mac ? GLFW.GLFW_KEY_RIGHT_SUPER : GLFW.GLFW_KEY_RIGHT_CONTROL);
     }
@@ -134,9 +135,9 @@ public class Window
             return GLFW.glfwGetKey(handle, left) == GLFW.GLFW_PRESS || GLFW.glfwGetKey(handle, right) == GLFW.GLFW_PRESS;
         }
 
-        net.minecraft.client.util.Window game = MinecraftClient.getInstance().getWindow();
+        com.mojang.blaze3d.platform.Window game = Minecraft.getInstance().getWindow();
 
-        return InputUtil.isKeyPressed(game, left) || InputUtil.isKeyPressed(game, right);
+        return InputConstants.isKeyDown(game, left) || InputConstants.isKeyDown(game, right);
     }
 
     public static boolean isKeyPressed(int key)
@@ -153,7 +154,7 @@ public class Window
             return window.isKeyPressed(key);
         }
 
-        return InputUtil.isKeyPressed(MinecraftClient.getInstance().getWindow(), key);
+        return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), key);
     }
 
     public static String getClipboard()
@@ -309,7 +310,7 @@ public class Window
     }
 
     /**
-     * Center the GLFW cursor and force-sync Minecraft's {@link Mouse} to the same
+     * Center the GLFW cursor and force-sync Minecraft's {@link MouseHandler} to the same
      * point, clearing accumulated cursor deltas. Actor control reads
      * {@code Mouse.getX/Y()} for look deltas; without this sync those values can
      * still sit on a UI click for a frame after the warp, which makes the first
@@ -317,15 +318,15 @@ public class Window
      */
     public static void centerCursor()
     {
-        net.minecraft.client.util.Window window = MinecraftClient.getInstance().getWindow();
+        com.mojang.blaze3d.platform.Window window = Minecraft.getInstance().getWindow();
 
         if (window == null)
         {
             return;
         }
 
-        double x = window.getWidth() / 2D;
-        double y = window.getHeight() / 2D;
+        double x = window.getScreenWidth() / 2D;
+        double y = window.getScreenHeight() / 2D;
 
         moveCursor((int) x, (int) y);
         syncClientMouseTo(x, y);
@@ -346,7 +347,7 @@ public class Window
 
     public static void syncClientMouseTo(double x, double y)
     {
-        Mouse mouse = MinecraftClient.getInstance().mouse;
+        MouseHandler mouse = Minecraft.getInstance().mouseHandler;
 
         if (!(mouse instanceof MouseAccessor accessor))
         {

@@ -13,16 +13,17 @@ import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.LightTexture;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
+
+import com.mojang.blaze3d.opengl.GlProgram;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 public class CubicCubeRenderer implements ICubicRenderer
 {
@@ -65,12 +66,12 @@ public class CubicCubeRenderer implements ICubicRenderer
     private int[] spots;
     private int corner;
 
-    public static void moveToPivot(MatrixStack stack, Vector3f pivot)
+    public static void moveToPivot(PoseStack stack, Vector3f pivot)
     {
         stack.translate(pivot.x / 16F, pivot.y / 16F, pivot.z / 16F);
     }
 
-    public static void rotate(MatrixStack stack, Vector3f rotation)
+    public static void rotate(PoseStack stack, Vector3f rotation)
     {
         if (rotation.x == 0 && rotation.y == 0 && rotation.z == 0)
         {
@@ -100,11 +101,11 @@ public class CubicCubeRenderer implements ICubicRenderer
         matrix3f.identity().rotateX(MathUtils.toRad(rotation.x));
         normalM.mul(matrix3f);
 
-        stack.peek().getPositionMatrix().mul(modelM);
-        stack.peek().getNormalMatrix().mul(normalM);
+        stack.last().pose().mul(modelM);
+        stack.last().normal().mul(normalM);
     }
 
-    public static void moveBackFromPivot(MatrixStack stack, Vector3f pivot)
+    public static void moveBackFromPivot(PoseStack stack, Vector3f pivot)
     {
         stack.translate(-pivot.x / 16F, -pivot.y / 16F, -pivot.z / 16F);
     }
@@ -130,7 +131,7 @@ public class CubicCubeRenderer implements ICubicRenderer
      *
      * @param program the one they are going to be drawn with
      */
-    public CubicCubeRenderer withMeshes(LimbMeshes meshes, ShaderProgram program)
+    public CubicCubeRenderer withMeshes(LimbMeshes meshes, GlProgram program)
     {
         this.meshes = meshes;
         this.holed = Holes.areSupportedBy(program);
@@ -145,7 +146,7 @@ public class CubicCubeRenderer implements ICubicRenderer
     }
 
     @Override
-    public boolean renderGroup(BufferBuilder builder, MatrixStack stack, ModelGroup group, Model model)
+    public boolean renderGroup(BufferBuilder builder, PoseStack stack, ModelGroup group, Model model)
     {
         LimbMesh limb = this.meshes == null ? null : this.meshes.get(group, this.shapeKeys);
 
@@ -177,7 +178,7 @@ public class CubicCubeRenderer implements ICubicRenderer
      *
      * @param draw draws the buffer
      */
-    void drawHoled(ShaderProgram program, Runnable draw)
+    void drawHoled(GlProgram program, Runnable draw)
     {
         if (this.holes == null)
         {
@@ -198,9 +199,9 @@ public class CubicCubeRenderer implements ICubicRenderer
         }
     }
 
-    protected void renderCube(BufferBuilder builder, MatrixStack stack, ModelGroup group, ModelCube cube)
+    protected void renderCube(BufferBuilder builder, PoseStack stack, ModelGroup group, ModelCube cube)
     {
-        stack.push();
+        stack.pushPose();
         moveToPivot(stack, cube.pivot);
         rotate(stack, cube.rotate);
         moveBackFromPivot(stack, cube.pivot);
@@ -220,12 +221,12 @@ public class CubicCubeRenderer implements ICubicRenderer
             }
         }
 
-        stack.pop();
+        stack.popPose();
     }
 
-    protected void renderMesh(BufferBuilder builder, MatrixStack stack, Model model, ModelGroup group, ModelMesh mesh)
+    protected void renderMesh(BufferBuilder builder, PoseStack stack, Model model, ModelGroup group, ModelMesh mesh)
     {
-        stack.push();
+        stack.pushPose();
         moveToPivot(stack, mesh.origin);
         rotate(stack, mesh.rotate);
         moveBackFromPivot(stack, mesh.origin);
@@ -255,11 +256,11 @@ public class CubicCubeRenderer implements ICubicRenderer
             this.writeVertex(builder, stack, group, this.modelVertex, this.normal);
         }
 
-        stack.pop();
+        stack.popPose();
     }
 
     /** Draws a limb as it is now, in place of its cubes and meshes. */
-    private void renderLimb(BufferBuilder builder, MatrixStack stack, ModelGroup group, LimbMesh limb)
+    private void renderLimb(BufferBuilder builder, PoseStack stack, ModelGroup group, LimbMesh limb)
     {
         float[] positions = limb.getPositions();
         float[] normals = limb.getNormals();
@@ -276,9 +277,9 @@ public class CubicCubeRenderer implements ICubicRenderer
         }
     }
 
-    private void turnNormal(MatrixStack stack, ModelGroup group)
+    private void turnNormal(PoseStack stack, ModelGroup group)
     {
-        stack.peek().getNormalMatrix().transform(this.normal);
+        stack.last().normal().transform(this.normal);
 
         /* A stretched limb does not keep their length, and the buffer has no room for more than 1 */
         if (group.shape != null && this.normal.lengthSquared() > 0F)
@@ -287,28 +288,28 @@ public class CubicCubeRenderer implements ICubicRenderer
         }
     }
 
-    protected void writeVertex(BufferBuilder builder, MatrixStack stack, ModelGroup group, ModelVertex vertex, Vector3f normal)
+    protected void writeVertex(BufferBuilder builder, PoseStack stack, ModelGroup group, ModelVertex vertex, Vector3f normal)
     {
         this.vertex.set(vertex.vertex.x, vertex.vertex.y, vertex.vertex.z, 1);
-        stack.peek().getPositionMatrix().transform(this.vertex);
+        stack.last().pose().transform(this.vertex);
 
-        builder.vertex(this.vertex.x, this.vertex.y, this.vertex.z)
-            .color(this.r * group.color.r, this.g * group.color.g, this.b * group.color.b, this.a * group.color.a)
-            .texture(vertex.uv.x, vertex.uv.y)
-            .overlay(this.spots == null ? this.overlay : this.spots[this.corner]);
+        builder.addVertex(this.vertex.x, this.vertex.y, this.vertex.z)
+            .setColor(this.r * group.color.r, this.g * group.color.g, this.b * group.color.b, this.a * group.color.a)
+            .setUv(vertex.uv.x, vertex.uv.y)
+            .setOverlay(this.spots == null ? this.overlay : this.spots[this.corner]);
 
         if (this.stencilMap != null)
         {
-            builder.light(stencilMap.increment ? group.index : 0, 0);
+            builder.setUv2(stencilMap.increment ? group.index : 0, 0);
         }
         else
         {
-            int u = (int) Lerps.lerp(this.light & '\uffff', LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, MathUtils.clamp(group.lighting, 0F, 1F));
+            int u = (int) Lerps.lerp(this.light & '\uffff', LightTexture.FULL_BLOCK, MathUtils.clamp(group.lighting, 0F, 1F));
             int v = this.light >> 16 & '\uffff';
 
-            builder.light(u, v);
+            builder.setUv2(u, v);
         }
 
-        builder.normal(normal.x, normal.y, normal.z);
+        builder.setNormal(normal.x, normal.y, normal.z);
     }
 }

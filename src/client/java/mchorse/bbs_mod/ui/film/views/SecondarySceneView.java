@@ -4,7 +4,7 @@ import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.utils.window.SceneViewBudget;
 
-import net.minecraft.client.gl.SimpleFramebuffer;
+import com.mojang.blaze3d.pipeline.TextureTarget;
 
 import java.util.function.Consumer;
 
@@ -25,7 +25,7 @@ public final class SecondarySceneView implements AutoCloseable
     Consumer<SceneContext> scene;
     Consumer<SceneContext> overlay;
     SceneViewContext frame;
-    SimpleFramebuffer framebuffer;
+    TextureTarget framebuffer;
     long requestedAt;
     int width = 640;
     int height = 360;
@@ -65,7 +65,7 @@ public final class SecondarySceneView implements AutoCloseable
         this.requestedAt = 0L;
     }
 
-    public SimpleFramebuffer getLastImage()
+    public TextureTarget getLastImage()
     {
         return this.status == Status.READY ? this.framebuffer : null;
     }
@@ -116,7 +116,7 @@ public final class SecondarySceneView implements AutoCloseable
 
         if (this.framebuffer != null)
         {
-            this.framebuffer.delete();
+            this.framebuffer.destroyBuffers();
             this.framebuffer = null;
         }
 

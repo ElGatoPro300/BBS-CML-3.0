@@ -11,10 +11,10 @@ import mchorse.bbs_mod.film.Film;
 
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -47,14 +47,14 @@ public final class CollabPresenceServer
     private static final ConcurrentHashMap<UUID, String> PLAYER_FILM_SCREEN = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<String, Boolean> TRACKED_DAMAGE_WORLDS = new ConcurrentHashMap<>();
 
-    public static void onPlayerJoin(MinecraftServer server, ServerPlayerEntity joining)
+    public static void onPlayerJoin(MinecraftServer server, ServerPlayer joining)
     {
         if (server == null || joining == null)
         {
             return;
         }
 
-        UUID joinId = joining.getUuid();
+        UUID joinId = joining.getUUID();
         Set<Integer> used = new HashSet<>(PLAYER_COLORS.values());
         int color = CollabPresenceTypes.pickAvailableColor(used, COLOR_COUNTER.getAndIncrement());
 
@@ -74,14 +74,14 @@ public final class CollabPresenceServer
         sendAllReplayFormLocksTo(joining);
     }
 
-    public static void onPlayerDisconnect(MinecraftServer server, ServerPlayerEntity player)
+    public static void onPlayerDisconnect(MinecraftServer server, ServerPlayer player)
     {
         if (server == null || player == null)
         {
             return;
         }
 
-        UUID playerId = player.getUuid();
+        UUID playerId = player.getUUID();
         String prevFilm = PLAYER_EDITING_FILM.remove(playerId);
         CollabPresenceTypes.ServerCursorState removedCursor = PLAYER_CURSORS.remove(playerId);
 
@@ -202,9 +202,9 @@ public final class CollabPresenceServer
         return PLAYER_EDITING_FILM.get(playerId);
     }
 
-    public static void handleCursorPosition(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    public static void handleCursorPosition(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
-        String filmId = buf.readString();
+        String filmId = buf.readUtf();
         int editorType = buf.readInt();
         float tick = buf.readFloat();
         float row = buf.readFloat();
@@ -220,7 +220,7 @@ public final class CollabPresenceServer
 
         server.execute(() ->
         {
-            UUID playerId = player.getUuid();
+            UUID playerId = player.getUUID();
             CollabPresenceTypes.ServerCursorState state = PLAYER_CURSORS.computeIfAbsent(playerId, (k) -> new CollabPresenceTypes.ServerCursorState());
 
             state.filmId = filmId;
@@ -237,13 +237,13 @@ public final class CollabPresenceServer
         });
     }
 
-    public static void handleFilmSelection(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    public static void handleFilmSelection(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
-        String filmId = buf.readString();
+        String filmId = buf.readUtf();
 
         server.execute(() ->
         {
-            UUID playerId = player.getUuid();
+            UUID playerId = player.getUUID();
             String prev = PLAYER_EDITING_FILM.get(playerId);
 
             if (filmId == null || filmId.isEmpty())
@@ -278,14 +278,14 @@ public final class CollabPresenceServer
         });
     }
 
-    public static void handleReplaySelection(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    public static void handleReplaySelection(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
-        String filmId = buf.readString();
+        String filmId = buf.readUtf();
         int replayIndex = buf.readInt();
 
         server.execute(() ->
         {
-            UUID playerId = player.getUuid();
+            UUID playerId = player.getUUID();
 
             if (replayIndex < 0)
             {
@@ -300,14 +300,14 @@ public final class CollabPresenceServer
         });
     }
 
-    public static void handleReplayFormLock(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    public static void handleReplayFormLock(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
-        String filmId = buf.readString();
+        String filmId = buf.readUtf();
         int replayIndex = buf.readInt();
 
         server.execute(() ->
         {
-            UUID playerId = player.getUuid();
+            UUID playerId = player.getUUID();
 
             if (replayIndex < 0 || filmId == null || filmId.isEmpty())
             {
@@ -322,38 +322,38 @@ public final class CollabPresenceServer
         });
     }
 
-    public static void handleReplaySwap(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    public static void handleReplaySwap(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
-        String filmId = buf.readString();
+        String filmId = buf.readUtf();
         int from = buf.readInt();
         int to = buf.readInt();
 
         server.execute(() ->
         {
-            String branch = CollabFilmBranchBridge.branchOf(filmId, player.getUuid());
+            String branch = CollabFilmBranchBridge.branchOf(filmId, player.getUUID());
 
             if (!CollabFilmWriteGuard.canWrite(player, filmId, branch))
             {
                 return;
             }
 
-            CollabFilmLiveEdits.moveReplay(filmId, branch, player.getUuid(), from, to);
+            CollabFilmLiveEdits.moveReplay(filmId, branch, player.getUUID(), from, to);
 
-            for (ServerPlayerEntity other : server.getPlayerManager().getPlayerList())
+            for (ServerPlayer other : server.getPlayerList().getPlayers())
             {
-                if (other.getUuid().equals(player.getUuid()))
+                if (other.getUUID().equals(player.getUUID()))
                 {
                     continue;
                 }
 
-                if (!sameBranch(filmId, player.getUuid(), other.getUuid(), branch))
+                if (!sameBranch(filmId, player.getUUID(), other.getUUID(), branch))
                 {
                     continue;
                 }
 
-                PacketByteBuf out = PacketByteBufs.create();
+                FriendlyByteBuf out = PacketByteBufs.create();
 
-                out.writeString(filmId);
+                out.writeUtf(filmId);
                 out.writeInt(from);
                 out.writeInt(to);
                 CollabFilmNetwork.send(other, CollabFilmNetwork.CLIENT_REPLAY_SWAP, out);
@@ -361,13 +361,13 @@ public final class CollabPresenceServer
         });
     }
 
-    public static void handleFilmScreen(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    public static void handleFilmScreen(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
-        String filmId = buf.readString();
+        String filmId = buf.readUtf();
 
         server.execute(() ->
         {
-            UUID playerId = player.getUuid();
+            UUID playerId = player.getUUID();
             String prev = PLAYER_FILM_SCREEN.get(playerId);
             boolean wasEmpty = PLAYER_FILM_SCREEN.isEmpty();
 
@@ -391,9 +391,9 @@ public final class CollabPresenceServer
 
                 if (wasEmpty)
                 {
-                    for (ServerWorld world : server.getWorlds())
+                    for (ServerLevel world : server.getAllLevels())
                     {
-                        String worldKey = world.getRegistryKey().getValue().toString();
+                        String worldKey = world.dimension().identifier().toString();
 
                         if (TRACKED_DAMAGE_WORLDS.putIfAbsent(worldKey, Boolean.TRUE) == null)
                         {
@@ -451,7 +451,7 @@ public final class CollabPresenceServer
 
     public static void broadcastFilmSelections(MinecraftServer server)
     {
-        for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList())
+        for (ServerPlayer player : server.getPlayerList().getPlayers())
         {
             sendAllFilmSelectionsTo(player);
         }
@@ -459,7 +459,7 @@ public final class CollabPresenceServer
 
     public static void broadcastReplaySelections(MinecraftServer server, String filmId)
     {
-        for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList())
+        for (ServerPlayer player : server.getPlayerList().getPlayers())
         {
             sendAllReplaySelectionsTo(player);
         }
@@ -467,9 +467,9 @@ public final class CollabPresenceServer
 
     public static void broadcastCursorSnapshot(MinecraftServer server, String filmId)
     {
-        for (ServerPlayerEntity recipient : server.getPlayerManager().getPlayerList())
+        for (ServerPlayer recipient : server.getPlayerList().getPlayers())
         {
-            UUID recipientId = recipient.getUuid();
+            UUID recipientId = recipient.getUUID();
             String recipientFilm = PLAYER_EDITING_FILM.get(recipientId);
 
             if (recipientFilm == null)
@@ -502,7 +502,7 @@ public final class CollabPresenceServer
                 }
             }
 
-            PacketByteBuf out = PacketByteBufs.create();
+            FriendlyByteBuf out = PacketByteBufs.create();
 
             out.writeBoolean(true);
             out.writeInt(visible.size());
@@ -512,7 +512,7 @@ public final class CollabPresenceServer
                 CollabPresenceTypes.ServerCursorState cursor = entry.getValue();
                 List<Integer> selected = cursor.selectedIndices == null ? List.of() : cursor.selectedIndices;
 
-                out.writeUuid(entry.getKey());
+                out.writeUUID(entry.getKey());
                 out.writeInt(cursor.editorType);
                 out.writeFloat(cursor.tick);
                 out.writeFloat(cursor.row);
@@ -537,7 +537,7 @@ public final class CollabPresenceServer
             return;
         }
 
-        for (ServerWorld world : server.getWorlds())
+        for (ServerLevel world : server.getAllLevels())
         {
             BBSMod.getActions().resetSession(world);
         }
@@ -547,45 +547,45 @@ public final class CollabPresenceServer
 
     private static void broadcastColor(MinecraftServer server, UUID playerId, int color)
     {
-        for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList())
+        for (ServerPlayer player : server.getPlayerList().getPlayers())
         {
             sendColorTo(player, playerId, color);
         }
     }
 
-    private static void sendColorTo(ServerPlayerEntity recipient, UUID playerId, int color)
+    private static void sendColorTo(ServerPlayer recipient, UUID playerId, int color)
     {
-        PacketByteBuf out = PacketByteBufs.create();
+        FriendlyByteBuf out = PacketByteBufs.create();
 
-        out.writeUuid(playerId);
+        out.writeUUID(playerId);
         out.writeInt(color);
         CollabFilmNetwork.send(recipient, CollabFilmNetwork.CLIENT_PLAYER_COLOR, out);
     }
 
-    private static void sendAllFilmSelectionsTo(ServerPlayerEntity recipient)
+    private static void sendAllFilmSelectionsTo(ServerPlayer recipient)
     {
-        PacketByteBuf out = PacketByteBufs.create();
+        FriendlyByteBuf out = PacketByteBufs.create();
 
         out.writeInt(PLAYER_EDITING_FILM.size());
 
         for (Map.Entry<UUID, String> entry : PLAYER_EDITING_FILM.entrySet())
         {
-            out.writeUuid(entry.getKey());
-            out.writeString(entry.getValue());
+            out.writeUUID(entry.getKey());
+            out.writeUtf(entry.getValue());
         }
 
         CollabFilmNetwork.send(recipient, CollabFilmNetwork.CLIENT_FILM_SELECTIONS, out);
     }
 
-    private static void sendAllReplaySelectionsTo(ServerPlayerEntity recipient)
+    private static void sendAllReplaySelectionsTo(ServerPlayer recipient)
     {
-        PacketByteBuf out = PacketByteBufs.create();
+        FriendlyByteBuf out = PacketByteBufs.create();
 
         out.writeInt(PLAYER_REPLAY_SELECTIONS.size());
 
         for (Map.Entry<UUID, Integer> entry : PLAYER_REPLAY_SELECTIONS.entrySet())
         {
-            out.writeUuid(entry.getKey());
+            out.writeUUID(entry.getKey());
             out.writeInt(entry.getValue());
         }
 
@@ -622,14 +622,14 @@ public final class CollabPresenceServer
         return tracked;
     }
 
-    public static void onPlayerBranchCheckout(MinecraftServer server, ServerPlayerEntity player, String filmId, String branch)
+    public static void onPlayerBranchCheckout(MinecraftServer server, ServerPlayer player, String filmId, String branch)
     {
         if (player == null || filmId == null || filmId.isEmpty())
         {
             return;
         }
 
-        UUID playerId = player.getUuid();
+        UUID playerId = player.getUUID();
 
         PLAYER_CURSORS.remove(playerId);
         PLAYER_REPLAY_SELECTIONS.remove(playerId);
@@ -650,22 +650,22 @@ public final class CollabPresenceServer
 
     public static void broadcastReplayFormLocks(MinecraftServer server)
     {
-        for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList())
+        for (ServerPlayer player : server.getPlayerList().getPlayers())
         {
             sendAllReplayFormLocksTo(player);
         }
     }
 
-    private static void sendAllReplayFormLocksTo(ServerPlayerEntity recipient)
+    private static void sendAllReplayFormLocksTo(ServerPlayer recipient)
     {
-        PacketByteBuf out = PacketByteBufs.create();
+        FriendlyByteBuf out = PacketByteBufs.create();
 
         out.writeInt(PLAYER_REPLAY_FORM_LOCKS.size());
 
         for (Map.Entry<UUID, String> entry : PLAYER_REPLAY_FORM_LOCKS.entrySet())
         {
-            out.writeUuid(entry.getKey());
-            out.writeString(entry.getValue());
+            out.writeUUID(entry.getKey());
+            out.writeUtf(entry.getValue());
         }
 
         CollabFilmNetwork.send(recipient, CollabFilmNetwork.CLIENT_REPLAY_FORM_LOCK, out);

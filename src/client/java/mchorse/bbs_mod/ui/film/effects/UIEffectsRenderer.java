@@ -10,14 +10,14 @@ import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.iris.IrisDepthBridge;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 
@@ -55,7 +55,7 @@ public class UIEffectsRenderer
 
     private static void drawOverlay(int width, int height, Consumer<Batcher2D> draw)
     {
-        FormRenderCommands.get().getHudGui().render(MinecraftClient.getInstance().getFramebuffer().getColorAttachmentView(), width, height, draw);
+        FormRenderCommands.get().getHudGui().render(Minecraft.getInstance().getMainRenderTarget().getColorTextureView(), width, height, draw);
     }
 
     public void delete()
@@ -86,7 +86,7 @@ public class UIEffectsRenderer
 
     private Texture captureScreen()
     {
-        Framebuffer fb = MinecraftClient.getInstance().getFramebuffer();
+        RenderTarget fb = Minecraft.getInstance().getMainRenderTarget();
 
         this.screenScratchTex = PostProcessShaderHelper.captureFramebuffer(fb, this.screenScratchTex);
 
@@ -289,7 +289,7 @@ public class UIEffectsRenderer
         GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
     }
 
-    public void renderEffects(MatrixStack stack, Batcher2D batcher, ClipContext context)
+    public void renderEffects(PoseStack stack, Batcher2D batcher, ClipContext context)
     {
         if (context == null || batcher == null)
         {
@@ -336,7 +336,7 @@ public class UIEffectsRenderer
             this.impactShader.apply(values, colorValues, sceneDepthId, terrainDepthId, screenCapture);
 
             /* 2. 2D geometric and color overlay passes */
-            Framebuffer fb = MinecraftClient.getInstance().getFramebuffer();
+            RenderTarget fb = Minecraft.getInstance().getMainRenderTarget();
             int width = UISubtitleRenderer.getCanvasWidth();
             int height = UISubtitleRenderer.getCanvasHeight();
 
@@ -344,7 +344,7 @@ public class UIEffectsRenderer
 
             final int canvasWidth = width;
             final int canvasHeight = height;
-            FormRenderCommands.get().getHudGui().render(fb.getColorAttachmentView(), width, height, local ->
+            FormRenderCommands.get().getHudGui().render(fb.getColorTextureView(), width, height, local ->
             {
                 this.colorTintPass.render(local, canvasWidth, canvasHeight, values, colorValues);
                 this.eyeMaskPass.render(local, canvasWidth, canvasHeight, values, colorValues);

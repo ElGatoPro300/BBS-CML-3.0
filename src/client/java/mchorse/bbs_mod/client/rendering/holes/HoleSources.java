@@ -3,11 +3,11 @@ package mchorse.bbs_mod.client.rendering.holes;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.utils.iris.IrisFormPipelines;
 
-import net.minecraft.client.gl.Defines;
-import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.renderer.ShaderDefines;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.shaders.ShaderType;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
@@ -51,7 +51,7 @@ public final class HoleSources
             return OVERLAY;
         }
 
-        return format.equals(VertexFormats.POSITION_COLOR_TEXTURE_LIGHT) || BBSRendering.isIrisLoaded() && IrisFormPipelines.isTextFormat(format) ? LIGHT : null;
+        return format.equals(DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP) || BBSRendering.isIrisLoaded() && IrisFormPipelines.isTextFormat(format) ? LIGHT : null;
     }
 
     /**
@@ -66,9 +66,9 @@ public final class HoleSources
     }
 
     /** @return what tells apart the sources that were given the holes in an attribute from the same ones with others */
-    public static Defines mark(String slot)
+    public static ShaderDefines mark(String slot)
     {
-        return Defines.builder().flag("BBS_HOLES_" + slot).build();
+        return ShaderDefines.builder().define("BBS_HOLES_" + slot).build();
     }
 
     /** @param slot the one of the program that is being loaded */

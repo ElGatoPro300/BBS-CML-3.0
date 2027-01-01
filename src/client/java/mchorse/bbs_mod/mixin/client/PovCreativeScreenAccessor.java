@@ -1,50 +1,50 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.item.ItemGroup;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.CreativeModeTab;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-@Mixin(CreativeInventoryScreen.class)
+@Mixin(CreativeModeInventoryScreen.class)
 public interface PovCreativeScreenAccessor
 {
     @Accessor("selectedTab")
-    static ItemGroup bbs$getPovTab()
+    static CreativeModeTab bbs$getPovTab()
     {
         throw new AssertionError();
     }
 
     @Accessor("selectedTab")
-    static void bbs$setPovTab(ItemGroup tab)
+    static void bbs$setPovTab(CreativeModeTab tab)
     {
         throw new AssertionError();
     }
 
-    @Accessor("INVENTORY")
-    static SimpleInventory bbs$getPovSharedInventory()
+    @Accessor("CONTAINER")
+    static SimpleContainer bbs$getPovSharedInventory()
     {
         throw new AssertionError();
     }
 
-    @Accessor("scrollPosition")
+    @Accessor("scrollOffs")
     float bbs$getPovScroll();
 
-    @Accessor("scrollPosition")
+    @Accessor("scrollOffs")
     void bbs$setPovScroll(float scroll);
 
     @Accessor("searchBox")
-    TextFieldWidget bbs$getPovSearch();
+    EditBox bbs$getPovSearch();
 
-    @Accessor("operatorTabEnabled")
+    @Accessor("displayOperatorCreativeTab")
     boolean bbs$hasPovOperatorTab();
 
-    @Invoker("setSelectedTab")
-    void bbs$selectPovTab(ItemGroup group);
+    @Invoker("selectTab")
+    void bbs$selectPovTab(CreativeModeTab group);
 
-    @Invoker("search")
+    @Invoker("refreshSearchResults")
     void bbs$searchPovItems();
 }

@@ -7,12 +7,11 @@ import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.util.math.MatrixStack;
-
+import com.mojang.blaze3d.opengl.GlProgram;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.function.Supplier;
@@ -24,10 +23,10 @@ import java.util.function.Supplier;
 public final class CubicGroupDrawRenderer extends CubicCubeRenderer
 {
     private final CubicCubeRenderer renderer;
-    private final Supplier<ShaderProgram> shader;
+    private final Supplier<GlProgram> shader;
     private final VertexFormat format;
 
-    public CubicGroupDrawRenderer(CubicCubeRenderer renderer, Supplier<ShaderProgram> shader, VertexFormat format)
+    public CubicGroupDrawRenderer(CubicCubeRenderer renderer, Supplier<GlProgram> shader, VertexFormat format)
     {
         super(0, 0, null, null);
 
@@ -37,11 +36,11 @@ public final class CubicGroupDrawRenderer extends CubicCubeRenderer
     }
 
     @Override
-    public boolean renderGroup(BufferBuilder ignored, MatrixStack stack, ModelGroup group, Model model)
+    public boolean renderGroup(BufferBuilder ignored, PoseStack stack, ModelGroup group, Model model)
     {
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, this.format);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, this.format);
         boolean result = this.renderer.renderGroup(builder, stack, group, model);
-        BuiltBuffer built = builder.endNullable();
+        MeshData built = builder.build();
 
         if (built != null)
         {

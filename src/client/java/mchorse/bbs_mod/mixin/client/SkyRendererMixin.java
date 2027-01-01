@@ -4,9 +4,8 @@ import mchorse.bbs_mod.camera.clips.misc.SkyCurves;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.render.SkyRendering;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.world.MoonPhase;
+import net.minecraft.client.renderer.SkyRenderer;
+import net.minecraft.world.level.MoonPhase;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -24,14 +23,16 @@ import org.joml.Matrix4fStack;
 import org.joml.Vector4f;
 import org.joml.Vector4fc;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+
 /** What the {@link SkyCurves} change of the sun, the moon and the stars of the game. */
-@Mixin(SkyRendering.class)
+@Mixin(SkyRenderer.class)
 public class SkyRendererMixin
 {
     @Unique
-    private static final String BBS$WRITE = "Lnet/minecraft/client/gl/DynamicUniforms;write(Lorg/joml/Matrix4fc;Lorg/joml/Vector4fc;Lorg/joml/Vector3fc;Lorg/joml/Matrix4fc;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;";
+    private static final String BBS$WRITE = "Lnet/minecraft/client/renderer/DynamicUniforms;write(Lorg/joml/Matrix4fc;Lorg/joml/Vector4fc;Lorg/joml/Vector3fc;Lorg/joml/Matrix4fc;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;";
 
-    @ModifyArg(method = "renderStars", index = 1, at = @At(value = "INVOKE", target = BBS$WRITE))
+    @ModifyArg(method = "renderStars", index = 1, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/DynamicUniforms;writeTransform(Lorg/joml/Matrix4fc;Lorg/joml/Vector4fc;Lorg/joml/Vector3fc;Lorg/joml/Matrix4fc;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;"))
     private Vector4fc bbs$colorStars(Vector4fc last)
     {
         Integer argb = BBSRendering.getSkyColor(SkyCurves.STARS_COLOR);
@@ -48,13 +49,13 @@ public class SkyRendererMixin
     }
 
     @Inject(method = "renderSun", at = @At("HEAD"), cancellable = true)
-    private void bbs$hideSun(float alpha, MatrixStack matrices, CallbackInfo info)
+    private void bbs$hideSun(float alpha, PoseStack matrices, CallbackInfo info)
     {
         bbs$hide(SkyCurves.SUN, info);
     }
 
     @Inject(method = "renderMoon", at = @At("HEAD"), cancellable = true)
-    private void bbs$hideMoon(MoonPhase phase, float alpha, MatrixStack matrices, CallbackInfo info)
+    private void bbs$hideMoon(MoonPhase phase, float alpha, PoseStack matrices, CallbackInfo info)
     {
         bbs$hide(SkyCurves.MOON, info);
     }
@@ -67,13 +68,13 @@ public class SkyRendererMixin
         return phase == null ? last : MoonPhase.values()[Math.floorMod((int) Math.floor(phase), MoonPhase.values().length)];
     }
 
-    @ModifyArg(method = "renderSun", index = 1, at = @At(value = "INVOKE", target = BBS$WRITE))
+    @ModifyArg(method = "renderSun", index = 1, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/DynamicUniforms;writeTransform(Lorg/joml/Matrix4fc;Lorg/joml/Vector4fc;Lorg/joml/Vector3fc;Lorg/joml/Matrix4fc;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;"))
     private Vector4fc bbs$colorSun(Vector4fc last)
     {
         return bbs$tint(SkyCurves.SUN_COLOR, last);
     }
 
-    @ModifyArg(method = "renderMoon", index = 1, at = @At(value = "INVOKE", target = BBS$WRITE))
+    @ModifyArg(method = "renderMoon", index = 1, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/DynamicUniforms;writeTransform(Lorg/joml/Matrix4fc;Lorg/joml/Vector4fc;Lorg/joml/Vector3fc;Lorg/joml/Matrix4fc;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;"))
     private Vector4fc bbs$colorMoon(Vector4fc last)
     {
         return bbs$tint(SkyCurves.MOON_COLOR, last);

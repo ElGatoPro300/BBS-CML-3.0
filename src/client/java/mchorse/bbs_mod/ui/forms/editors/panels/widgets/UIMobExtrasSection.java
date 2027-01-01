@@ -10,8 +10,8 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
-import net.minecraft.text.Text;
-import net.minecraft.util.DyeColor;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.DyeColor;
 
 /**
  * Always-active visual states, quick wool/collar/shulker dye selector, and
@@ -119,7 +119,7 @@ public class UIMobExtrasSection extends UIElement
 
             for (DyeColor dye : DyeColor.values())
             {
-                int id = dye.getIndex();
+                int id = dye.getId();
 
                 menu.action(Icons.BUCKET, labelForDye(id), current == id, () -> this.selectDye(id));
             }
@@ -139,8 +139,8 @@ public class UIMobExtrasSection extends UIElement
             return UIKeys.FORMS_EDITORS_MOB_DYE_DEFAULT;
         }
 
-        String key = "color.minecraft." + DyeColor.byIndex(id).getId();
+        String key = "color.minecraft." + DyeColor.byId(id).getName();
 
-        return () -> Text.translatable(key).getString();
+        return () -> Component.translatable(key).getString();
     }
 }

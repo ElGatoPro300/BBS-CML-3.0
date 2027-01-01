@@ -25,7 +25,7 @@ import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix3x2fStack;
 
@@ -118,7 +118,7 @@ public class UIAudioRecorder extends UIElement
                 int clipTick = holder[0] != null && holder[0].isInsertAtCursor() ? startCursor : 0;
                 int clipDuration = Math.max(1, (int) Math.round(wave.getDuration() * 20D));
 
-                MinecraftClient.getInstance().execute(() ->
+                Minecraft.getInstance().execute(() ->
                 {
                     AudioClientClip clip = new AudioClientClip();
                     Clips clips = filmPanel.cameraEditor.clips.getClips();
@@ -344,7 +344,7 @@ public class UIAudioRecorder extends UIElement
 
         String timer = formatElapsed(this.recorder.getTime());
         float timerScale = 1.5F;
-        Matrix3x2fStack matrices = context.batcher.getContext().getMatrices();
+        Matrix3x2fStack matrices = context.batcher.getContext().pose();
 
         matrices.pushMatrix();
         matrices.translate(ex - CARD_PAD, y + 13F);

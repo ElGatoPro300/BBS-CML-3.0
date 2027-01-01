@@ -5,9 +5,9 @@ import mchorse.bbs_mod.mcp.rules.McpRules;
 import mchorse.bbs_mod.storage.ClientServerFilmStorage;
 import mchorse.bbs_mod.storage.ServerStorageKey;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.server.integrated.IntegratedServer;
-import net.minecraft.util.WorldSavePath;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.world.level.storage.LevelResource;
 
 import com.google.gson.JsonObject;
 
@@ -31,21 +31,21 @@ public final class McpRulesFiles
     /** @return the key of the open world or server, or null when there is none */
     public static String getWorld()
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        if (client.world == null)
+        if (client.level == null)
         {
             return null;
         }
 
-        IntegratedServer server = client.getServer();
+        IntegratedServer server = client.getSingleplayerServer();
 
         if (server == null)
         {
             return "server-" + ClientServerFilmStorage.getCurrentServerKey();
         }
 
-        String folder = server.getSavePath(WorldSavePath.ROOT).toAbsolutePath().normalize().getFileName().toString();
+        String folder = server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().getFileName().toString();
 
         /* The clean name loses the letters of many languages, so two worlds could end up with the same one */
         return "world-" + ServerStorageKey.fromAddress(folder, null) + "-" + Integer.toHexString(folder.hashCode());

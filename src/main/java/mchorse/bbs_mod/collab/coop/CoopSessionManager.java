@@ -15,10 +15,10 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.utils.clips.Clips;
 
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -63,14 +63,14 @@ public final class CoopSessionManager
         return REGISTRY.isFilmLockedForEditing(filmId, branch);
     }
 
-    public static void invite(MinecraftServer server, ServerPlayerEntity host, String filmId, List<UUID> targets)
+    public static void invite(MinecraftServer server, ServerPlayer host, String filmId, List<UUID> targets)
     {
         if (server == null || host == null)
         {
             return;
         }
 
-        UUID hostId = host.getUuid();
+        UUID hostId = host.getUUID();
 
         if (filmId == null || filmId.isEmpty() || REGISTRY.isPlayerInSession(hostId))
         {
@@ -113,7 +113,7 @@ public final class CoopSessionManager
             return;
         }
 
-        List<ServerPlayerEntity> targetPlayers = validateInviteTargets(server, host, hostId, targets);
+        List<ServerPlayer> targetPlayers = validateInviteTargets(server, host, hostId, targets);
 
         if (targetPlayers == null)
         {
@@ -124,21 +124,21 @@ public final class CoopSessionManager
         String hostName = host.getGameProfile().name();
         CoopSession session = REGISTRY.create(filmId, hostId, hostName, branch, replayCount, now + inviteDurationMs());
 
-        for (ServerPlayerEntity player : targetPlayers)
+        for (ServerPlayer player : targetPlayers)
         {
-            REGISTRY.addInvited(session, player.getUuid(), player.getGameProfile().name());
+            REGISTRY.addInvited(session, player.getUUID(), player.getGameProfile().name());
         }
 
-        for (ServerPlayerEntity player : targetPlayers)
+        for (ServerPlayer player : targetPlayers)
         {
             CollabCoopNetwork.sendRequest(player, session, hostName, session.deadline - now);
         }
     }
 
-    private static List<ServerPlayerEntity> validateInviteTargets(MinecraftServer server, ServerPlayerEntity host, UUID hostId, List<UUID> targets)
+    private static List<ServerPlayer> validateInviteTargets(MinecraftServer server, ServerPlayer host, UUID hostId, List<UUID> targets)
     {
         Set<UUID> seen = new HashSet<>();
-        List<ServerPlayerEntity> targetPlayers = new ArrayList<>();
+        List<ServerPlayer> targetPlayers = new ArrayList<>();
 
         for (UUID target : targets)
         {
@@ -149,7 +149,7 @@ public final class CoopSessionManager
                 return null;
             }
 
-            ServerPlayerEntity player = server.getPlayerManager().getPlayer(target);
+            ServerPlayer player = server.getPlayerList().getPlayer(target);
 
             if (player == null)
             {
@@ -171,10 +171,10 @@ public final class CoopSessionManager
         return targetPlayers;
     }
 
-    public static void respond(MinecraftServer server, ServerPlayerEntity player, long sessionId, boolean accept, MapType incomingFilm, String sentBranch)
+    public static void respond(MinecraftServer server, ServerPlayer player, long sessionId, boolean accept, MapType incomingFilm, String sentBranch)
     {
         CoopSession session = REGISTRY.get(sessionId);
-        UUID uuid = player.getUuid();
+        UUID uuid = player.getUUID();
 
         if (session == null || !REGISTRY.isMemberInSession(uuid, sessionId) || session.isRecording())
         {
@@ -217,18 +217,18 @@ public final class CoopSessionManager
         broadcastRoom(server, session);
     }
 
-    private static void handleBranchSwitchFailure(MinecraftServer server, ServerPlayerEntity player, CoopSession session, UUID uuid)
+    private static void handleBranchSwitchFailure(MinecraftServer server, ServerPlayer player, CoopSession session, UUID uuid)
     {
         session.members.remove(uuid);
         session.invited.remove(uuid);
         REGISTRY.releaseMembership(uuid, session.id);
         sendChat(player, "bbs.collab.coop.error.branch_switch");
 
-        ServerPlayerEntity hostPlayer = server.getPlayerManager().getPlayer(session.host);
+        ServerPlayer hostPlayer = server.getPlayerList().getPlayer(session.host);
 
         if (hostPlayer != null)
         {
-            hostPlayer.sendMessage(Text.translatable("bbs.collab.coop.notify.player_branch_switch_failed", player.getGameProfile().name()).formatted(Formatting.YELLOW), false);
+            hostPlayer.displayClientMessage(Component.translatable("bbs.collab.coop.notify.player_branch_switch_failed", player.getGameProfile().name()).withStyle(ChatFormatting.YELLOW), false);
         }
 
         if (session.invited.isEmpty() && session.members.size() <= 1)
@@ -241,20 +241,20 @@ public final class CoopSessionManager
         }
     }
 
-    public static void pick(MinecraftServer server, ServerPlayerEntity player, long sessionId, int index)
+    public static void pick(MinecraftServer server, ServerPlayer player, long sessionId, int index)
     {
         CoopSession session = REGISTRY.get(sessionId);
 
-        if (session != null && session.claimReplay(player.getUuid(), index))
+        if (session != null && session.claimReplay(player.getUUID(), index))
         {
             broadcastRoom(server, session);
         }
     }
 
-    public static void leave(MinecraftServer server, ServerPlayerEntity player, long sessionId)
+    public static void leave(MinecraftServer server, ServerPlayer player, long sessionId)
     {
         CoopSession session = REGISTRY.get(sessionId);
-        UUID uuid = player.getUuid();
+        UUID uuid = player.getUUID();
 
         if (session == null || !REGISTRY.isMemberInSession(uuid, sessionId))
         {
@@ -300,11 +300,11 @@ public final class CoopSessionManager
         }
     }
 
-    public static void start(MinecraftServer server, ServerPlayerEntity player, long sessionId)
+    public static void start(MinecraftServer server, ServerPlayer player, long sessionId)
     {
         CoopSession session = REGISTRY.get(sessionId);
 
-        if (session == null || !player.getUuid().equals(session.host) || !session.isPicking() || !session.allMembersPicked())
+        if (session == null || !player.getUUID().equals(session.host) || !session.isPicking() || !session.allMembersPicked())
         {
             return;
         }
@@ -325,7 +325,7 @@ public final class CoopSessionManager
 
         for (CoopSession.Member member : session.members.values())
         {
-            ServerPlayerEntity p = server.getPlayerManager().getPlayer(member.uuid);
+            ServerPlayer p = server.getPlayerList().getPlayer(member.uuid);
 
             if (p != null)
             {
@@ -337,11 +337,11 @@ public final class CoopSessionManager
         broadcastRoom(server, session);
     }
 
-    public static void hostCancel(MinecraftServer server, ServerPlayerEntity player, long sessionId)
+    public static void hostCancel(MinecraftServer server, ServerPlayer player, long sessionId)
     {
         CoopSession session = REGISTRY.get(sessionId);
 
-        if (session == null || !player.getUuid().equals(session.host) || session.isRecording())
+        if (session == null || !player.getUUID().equals(session.host) || session.isRecording())
         {
             return;
         }
@@ -349,10 +349,10 @@ public final class CoopSessionManager
         end(server, session, CoopSession.END_HOST_DISBAND);
     }
 
-    public static void relayMouse(MinecraftServer server, ServerPlayerEntity player, long sessionId, float nx, float ny)
+    public static void relayMouse(MinecraftServer server, ServerPlayer player, long sessionId, float nx, float ny)
     {
         CoopSession session = REGISTRY.get(sessionId);
-        UUID uuid = player.getUuid();
+        UUID uuid = player.getUUID();
 
         if (session == null || !session.members.containsKey(uuid) || nx < -0.1F || nx > 1.1F || ny < -0.1F || ny > 1.1F)
         {
@@ -366,7 +366,7 @@ public final class CoopSessionManager
                 continue;
             }
 
-            ServerPlayerEntity p = server.getPlayerManager().getPlayer(memberId);
+            ServerPlayer p = server.getPlayerList().getPlayer(memberId);
 
             if (p != null)
             {
@@ -380,9 +380,9 @@ public final class CoopSessionManager
      *
      * @return false when the player is not recording a take of a session of this film
      */
-    public static boolean keepRecordedActions(ServerPlayerEntity player, String filmId, int tick, Clips clips)
+    public static boolean keepRecordedActions(ServerPlayer player, String filmId, int tick, Clips clips)
     {
-        UUID uuid = player.getUuid();
+        UUID uuid = player.getUUID();
         CoopSession session = REGISTRY.findForPlayer(uuid);
 
         if (session == null || !session.isRecording() || !session.pendingData.contains(uuid) || !session.filmId.equals(filmId))
@@ -395,9 +395,9 @@ public final class CoopSessionManager
         return true;
     }
 
-    public static boolean onRecordingFinished(MinecraftServer server, ServerPlayerEntity player, String filmId, int replayIndex, MapType replayData)
+    public static boolean onRecordingFinished(MinecraftServer server, ServerPlayer player, String filmId, int replayIndex, MapType replayData)
     {
-        UUID uuid = player.getUuid();
+        UUID uuid = player.getUUID();
         CoopSession session = REGISTRY.findForPlayer(uuid);
 
         if (session == null || !session.isRecording() || !session.pendingData.contains(uuid) || !session.filmId.equals(filmId))
@@ -470,11 +470,11 @@ public final class CoopSessionManager
 
     private static void recordAuditLog(MinecraftServer server, CoopSession session, List<String> mergedNames, int merged)
     {
-        ServerPlayerEntity actor = server.getPlayerManager().getPlayer(session.host);
+        ServerPlayer actor = server.getPlayerList().getPlayer(session.host);
 
         if (actor == null && !session.received.isEmpty())
         {
-            actor = server.getPlayerManager().getPlayer(session.received.keySet().iterator().next());
+            actor = server.getPlayerList().getPlayer(session.received.keySet().iterator().next());
         }
 
         if (actor == null)
@@ -555,7 +555,7 @@ public final class CoopSessionManager
 
         for (UUID uuid : participants)
         {
-            ServerPlayerEntity p = server.getPlayerManager().getPlayer(uuid);
+            ServerPlayer p = server.getPlayerList().getPlayer(uuid);
 
             if (p != null)
             {
@@ -581,7 +581,7 @@ public final class CoopSessionManager
 
         for (UUID uuid : session.members.keySet())
         {
-            ServerPlayerEntity p = server.getPlayerManager().getPlayer(uuid);
+            ServerPlayer p = server.getPlayerList().getPlayer(uuid);
 
             if (p != null)
             {
@@ -592,14 +592,14 @@ public final class CoopSessionManager
 
     private static String nameOf(MinecraftServer server, UUID uuid)
     {
-        ServerPlayerEntity player = server.getPlayerManager().getPlayer(uuid);
+        ServerPlayer player = server.getPlayerList().getPlayer(uuid);
 
         return player != null ? player.getGameProfile().name() : uuid.toString();
     }
 
-    private static void sendChat(ServerPlayerEntity player, String langKey)
+    private static void sendChat(ServerPlayer player, String langKey)
     {
-        player.sendMessage(Text.translatable(langKey), false);
+        player.displayClientMessage(Component.translatable(langKey), false);
     }
 
     public static void reset()

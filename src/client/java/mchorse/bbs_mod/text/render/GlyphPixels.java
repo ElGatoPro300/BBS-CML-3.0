@@ -3,15 +3,15 @@ package mchorse.bbs_mod.text.render;
 import mchorse.bbs_mod.mixin.client.FontStorageAccessor;
 import mchorse.bbs_mod.text.style.GlyphMask;
 
-import net.minecraft.client.font.BakedGlyph;
-import net.minecraft.client.font.Font;
-import net.minecraft.client.font.FontStorage;
-import net.minecraft.client.font.Glyph;
-import net.minecraft.client.font.GlyphMetrics;
-import net.minecraft.client.font.UploadableGlyph;
-import net.minecraft.client.texture.GlTexture;
+import net.minecraft.client.gui.font.FontSet;
+import net.minecraft.client.gui.font.glyphs.BakedGlyph;
 
+import com.mojang.blaze3d.font.GlyphBitmap;
+import com.mojang.blaze3d.font.GlyphInfo;
+import com.mojang.blaze3d.font.GlyphProvider;
+import com.mojang.blaze3d.font.UnbakedGlyph;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.opengl.GlTexture;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.TextureFormat;
@@ -30,22 +30,22 @@ import java.nio.ByteBuffer;
 record GlyphPixels(GlyphMask mask, float oversample, float x, float y)
 {
     /** @return the picture, or {@code null} for a letter that draws nothing */
-    static GlyphPixels read(FontStorage storage, int codePoint)
+    static GlyphPixels read(FontSet storage, int codePoint)
     {
-        Glyph glyph = find(storage, codePoint);
+        UnbakedGlyph glyph = find(storage, codePoint);
 
         if (glyph == null)
         {
             return null;
         }
 
-        BakedGlyph blank = storage.getGlyphs(false).get(codePoint);
+        BakedGlyph blank = storage.source(false).getGlyph(codePoint);
         GlyphPixels[] out = {null};
 
-        glyph.bake(new Glyph.AbstractGlyphBaker()
+        glyph.bake(new UnbakedGlyph.Stitcher()
         {
             @Override
-            public BakedGlyph bake(GlyphMetrics metrics, UploadableGlyph shape)
+            public BakedGlyph stitch(GlyphInfo metrics, GlyphBitmap shape)
             {
                 out[0] = read(shape);
 
@@ -53,7 +53,7 @@ record GlyphPixels(GlyphMask mask, float oversample, float x, float y)
             }
 
             @Override
-            public BakedGlyph getBlankGlyph()
+            public BakedGlyph getMissing()
             {
                 return blank;
             }
@@ -63,11 +63,11 @@ record GlyphPixels(GlyphMask mask, float oversample, float x, float y)
     }
 
     /** The same one the game takes: the first font that has it. */
-    private static Glyph find(FontStorage storage, int codePoint)
+    private static UnbakedGlyph find(FontSet storage, int codePoint)
     {
-        for (Font font : ((FontStorageAccessor) storage).bbs$getAvailableFonts())
+        for (GlyphProvider font : ((FontStorageAccessor) storage).bbs$getAvailableFonts())
         {
-            Glyph glyph = font.getGlyph(codePoint);
+            UnbakedGlyph glyph = font.getGlyph(codePoint);
 
             if (glyph != null)
             {
@@ -78,10 +78,10 @@ record GlyphPixels(GlyphMask mask, float oversample, float x, float y)
         return null;
     }
 
-    private static GlyphPixels read(UploadableGlyph shape)
+    private static GlyphPixels read(GlyphBitmap shape)
     {
-        int w = shape.getWidth();
-        int h = shape.getHeight();
+        int w = shape.getPixelWidth();
+        int h = shape.getPixelHeight();
 
         if (w <= 0 || h <= 0)
         {
@@ -91,14 +91,14 @@ record GlyphPixels(GlyphMask mask, float oversample, float x, float y)
         int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         int packing = GL11.glGetInteger(GL11.GL_PACK_ALIGNMENT);
         int row = GL11.glGetInteger(GL11.GL_PACK_ROW_LENGTH);
-        boolean color = shape.hasColor();
+        boolean color = shape.isColored();
         GpuTexture texture = RenderSystem.getDevice().createTexture("BBS glyph", GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_COPY_SRC, color ? TextureFormat.RGBA8 : TextureFormat.RED8, w, h, 1, 1);
         ByteBuffer buffer = MemoryUtil.memAlloc(w * h * 4);
 
         try
         {
             shape.upload(0, 0, texture);
-            GlStateManager._bindTexture(((GlTexture) texture).getGlId());
+            GlStateManager._bindTexture(((GlTexture) texture).glId());
             GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, 1);
             GL11.glPixelStorei(GL11.GL_PACK_ROW_LENGTH, 0);
             GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buffer);
@@ -110,7 +110,7 @@ record GlyphPixels(GlyphMask mask, float oversample, float x, float y)
                 values[i] = (buffer.get(i * 4 + (color ? 3 : 0)) & 0xFF) / 255F;
             }
 
-            return new GlyphPixels(new GlyphMask(w, h, values), shape.getOversample(), shape.getXMin(), shape.getYMin());
+            return new GlyphPixels(new GlyphMask(w, h, values), shape.getOversample(), shape.getLeft(), shape.getTop());
         }
         finally
         {

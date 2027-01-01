@@ -5,12 +5,11 @@ import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.utils.iris.IrisVertexAttributes;
 
-import net.minecraft.client.render.VertexFormats;
-
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL30;
@@ -713,9 +712,9 @@ public class ModelVAO implements IModelVAO
     {
         boolean hasShaders = isShadersEnabled();
         /* Match the program layout even when Iris is installed: simple programs do not use entity attribute slots. */
-        boolean positionTexture = format == VertexFormats.POSITION_TEXTURE;
-        boolean positionTextureColor = format == VertexFormats.POSITION_TEXTURE_COLOR;
-        int vao = positionTexture || positionTextureColor || format == VertexFormats.POSITION_TEXTURE_LIGHT_COLOR ? this.vao2 : this.vao;
+        boolean positionTexture = format == DefaultVertexFormat.POSITION_TEX;
+        boolean positionTextureColor = format == DefaultVertexFormat.POSITION_TEX_COLOR;
+        int vao = positionTexture || positionTextureColor || format == DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR ? this.vao2 : this.vao;
 
         GL30.glBindVertexArray(vao);
 

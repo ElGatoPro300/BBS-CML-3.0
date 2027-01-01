@@ -691,7 +691,7 @@ public class UIPresetsOverlayPanel extends UIOverlayPanel
 
         String id = this.resolvePresetId(entry);
         CompletableFuture<MapType> future = this.previewData.computeIfAbsent(id, (key) ->
-            CompletableFuture.supplyAsync(() -> this.controller.manager.load(key), Util.getIoWorkerExecutor())
+            CompletableFuture.supplyAsync(() -> this.controller.manager.load(key), Util.ioPool())
                 .exceptionally((error) -> null));
 
         if (!future.isDone())

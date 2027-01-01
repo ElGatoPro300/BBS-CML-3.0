@@ -16,11 +16,11 @@ import mchorse.bbs_mod.forms.FormUtils;
 
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -98,9 +98,9 @@ public final class CollabFilmServer
             return;
         }
 
-        for (ServerPlayerEntity other : server.getPlayerManager().getPlayerList())
+        for (ServerPlayer other : server.getPlayerList().getPlayers())
         {
-            if (excludePlayerId != null && other.getUuid().equals(excludePlayerId))
+            if (excludePlayerId != null && other.getUUID().equals(excludePlayerId))
             {
                 continue;
             }
@@ -116,7 +116,7 @@ public final class CollabFilmServer
         return WORKING_FILMS.computeIfAbsent(key, (k) -> CollabFilmBranchBridge.working(filmId, branch));
     }
 
-    public static void applyBranchStateNow(MinecraftServer server, ServerPlayerEntity player, String filmId, String branch, MapType data)
+    public static void applyBranchStateNow(MinecraftServer server, ServerPlayer player, String filmId, String branch, MapType data)
     {
         if (filmId == null || filmId.isEmpty() || data == null)
         {
@@ -127,7 +127,7 @@ public final class CollabFilmServer
 
         if (player != null)
         {
-            CollabPresenceServer.recordEditorEntry(filmId, player.getUuid(), resolved);
+            CollabPresenceServer.recordEditorEntry(filmId, player.getUUID(), resolved);
         }
 
         replaceWorkingFilmData(filmId, resolved, data);
@@ -186,19 +186,19 @@ public final class CollabFilmServer
         TAKES.clear();
     }
 
-    public static void handleFilmSaveSync(MinecraftServer server, ServerPlayerEntity player, byte[] bytes, String filmId, String sentBranch)
+    public static void handleFilmSaveSync(MinecraftServer server, ServerPlayer player, byte[] bytes, String filmId, String sentBranch)
     {
         handleFilmSaveSync(server, player, bytes, filmId, sentBranch, false);
     }
 
-    public static void handleFilmSaveSync(MinecraftServer server, ServerPlayerEntity player, byte[] bytes, String filmId, String sentBranch, boolean commitOnSave)
+    public static void handleFilmSaveSync(MinecraftServer server, ServerPlayer player, byte[] bytes, String filmId, String sentBranch, boolean commitOnSave)
     {
         if (!BbsOpManager.canEdit(player, BbsOpDomain.FILM) || bytes == null || filmId == null || filmId.isEmpty())
         {
             return;
         }
 
-        String branch = resolveBranch(filmId, player.getUuid(), sentBranch);
+        String branch = resolveBranch(filmId, player.getUUID(), sentBranch);
 
         if (branch == null || !CollabFilmWriteGuard.canWrite(player, filmId, branch))
         {
@@ -220,7 +220,7 @@ public final class CollabFilmServer
         incoming.setId(filmId);
         incoming.fromData(incomingData);
 
-        boolean hasOtherEditor = CollabPresenceServer.hasOtherEditor(player.getUuid(), filmId, branch);
+        boolean hasOtherEditor = CollabPresenceServer.hasOtherEditor(player.getUUID(), filmId, branch);
 
         if (stored != null && hasOtherEditor)
         {
@@ -242,17 +242,17 @@ public final class CollabFilmServer
             CollabCommitNetwork.commitAfterSave(server, player, filmId, branch, merged);
         }
 
-        broadcastFilmSaved(server, filmId, branch, merged, player.getUuid());
+        broadcastFilmSaved(server, filmId, branch, merged, player.getUUID());
     }
 
-    public static void handleFilmDataSync(MinecraftServer server, ServerPlayerEntity player, byte[] bytes, String filmId, List<String> path, String sentBranch)
+    public static void handleFilmDataSync(MinecraftServer server, ServerPlayer player, byte[] bytes, String filmId, List<String> path, String sentBranch)
     {
         if (!BbsOpManager.canEdit(player, BbsOpDomain.FILM) || bytes == null || filmId == null || filmId.isEmpty())
         {
             return;
         }
 
-        String branch = resolveBranch(filmId, player.getUuid(), sentBranch);
+        String branch = resolveBranch(filmId, player.getUUID(), sentBranch);
 
         if (branch == null || !CollabFilmWriteGuard.canWrite(player, filmId, branch))
         {
@@ -266,11 +266,11 @@ public final class CollabFilmServer
             if (decoded != null)
             {
                 CollabFilmLiveEdits.apply(filmId, branch, path, decoded);
-                CollabFilmLiveEdits.record(filmId, branch, FilmSyncPaths.relative(path, filmId), player.getUuid());
+                CollabFilmLiveEdits.record(filmId, branch, FilmSyncPaths.relative(path, filmId), player.getUUID());
             }
         }
 
-        broadcastFilmDataDelta(server, filmId, branch, path, bytes, player.getUuid());
+        broadcastFilmDataDelta(server, filmId, branch, path, bytes, player.getUUID());
     }
 
     /**
@@ -280,19 +280,19 @@ public final class CollabFilmServer
      */
     public static boolean isSoloHost(MinecraftServer server)
     {
-        return server != null && !server.isDedicated() && server.getPlayerManager().getPlayerList().size() <= 1;
+        return server != null && !server.isDedicatedServer() && server.getPlayerList().getPlayers().size() <= 1;
     }
 
-    public static void handleJoinRequest(MinecraftServer server, ServerPlayerEntity player, String filmId)
+    public static void handleJoinRequest(MinecraftServer server, ServerPlayer player, String filmId)
     {
         if (player == null || filmId == null || filmId.isEmpty())
         {
             return;
         }
 
-        String branch = CollabFilmBranchBridge.branchOf(filmId, player.getUuid());
+        String branch = CollabFilmBranchBridge.branchOf(filmId, player.getUUID());
 
-        CollabPresenceServer.recordEditorEntry(filmId, player.getUuid(), branch);
+        CollabPresenceServer.recordEditorEntry(filmId, player.getUUID(), branch);
         CollabCommitNetwork.syncFilmBranchState(server, player, filmId);
 
         /* Sending a copy here would put an older film over the one the only editor has open */
@@ -301,19 +301,19 @@ public final class CollabFilmServer
             return;
         }
 
-        UUID sourceId = CollabPresenceServer.findFilmSnapshotSource(filmId, player.getUuid(), branch,
-            (id) -> CollabFilmWriteGuard.canWrite(server.getPlayerManager().getPlayer(id), filmId, branch));
+        UUID sourceId = CollabPresenceServer.findFilmSnapshotSource(filmId, player.getUUID(), branch,
+            (id) -> CollabFilmWriteGuard.canWrite(server.getPlayerList().getPlayer(id), filmId, branch));
 
         if (sourceId != null)
         {
-            ServerPlayerEntity source = server.getPlayerManager().getPlayer(sourceId);
+            ServerPlayer source = server.getPlayerList().getPlayer(sourceId);
 
             if (source != null)
             {
-                PacketByteBuf req = PacketByteBufs.create();
+                FriendlyByteBuf req = PacketByteBufs.create();
 
-                req.writeUuid(player.getUuid());
-                req.writeString(filmId);
+                req.writeUUID(player.getUUID());
+                req.writeUtf(filmId);
                 CollabFilmNetwork.send(source, CollabFilmNetwork.CLIENT_FILM_JOIN_SOURCE_REQUEST, req);
 
                 return;
@@ -328,14 +328,14 @@ public final class CollabFilmServer
         }
     }
 
-    public static void handleJoinSnapshot(MinecraftServer server, ServerPlayerEntity sender, UUID targetPlayerId, String filmId, byte[] bytes)
+    public static void handleJoinSnapshot(MinecraftServer server, ServerPlayer sender, UUID targetPlayerId, String filmId, byte[] bytes)
     {
         if (sender == null || targetPlayerId == null || filmId == null || filmId.isEmpty() || bytes == null)
         {
             return;
         }
 
-        ServerPlayerEntity target = server.getPlayerManager().getPlayer(targetPlayerId);
+        ServerPlayer target = server.getPlayerList().getPlayer(targetPlayerId);
 
         if (target == null)
         {
@@ -345,7 +345,7 @@ public final class CollabFilmServer
         String branch = CollabFilmBranchBridge.branchOf(filmId, targetPlayerId);
 
         /* The snapshot replaces the film of the server, so it takes the same right as any other edit of that branch */
-        if (!CollabFilmWriteGuard.canWrite(sender, filmId, branch) || !branch.equals(CollabFilmBranchBridge.branchOf(filmId, sender.getUuid())))
+        if (!CollabFilmWriteGuard.canWrite(sender, filmId, branch) || !branch.equals(CollabFilmBranchBridge.branchOf(filmId, sender.getUUID())))
         {
             Film stored = getWorkingFilm(filmId, branch);
 
@@ -370,9 +370,9 @@ public final class CollabFilmServer
         sendFullFilmTo(target, filmId, branch, snapshot);
     }
 
-    public static void handleLeaveSnapshot(MinecraftServer server, ServerPlayerEntity player, String filmId, String sentBranch, byte[] bytes)
+    public static void handleLeaveSnapshot(MinecraftServer server, ServerPlayer player, String filmId, String sentBranch, byte[] bytes)
     {
-        String branch = resolveBranch(filmId, player == null ? null : player.getUuid(), sentBranch);
+        String branch = resolveBranch(filmId, player == null ? null : player.getUUID(), sentBranch);
 
         if (branch == null || !CollabFilmWriteGuard.canWrite(player, filmId, branch))
         {
@@ -391,15 +391,15 @@ public final class CollabFilmServer
         replaceWorkingFilmData(filmId, branch, snapshot);
         saveNow(filmId, branch, snapshot);
 
-        if (!CollabPresenceServer.hasOtherEditor(player.getUuid(), filmId, branch))
+        if (!CollabPresenceServer.hasOtherEditor(player.getUUID(), filmId, branch))
         {
             broadcastFilmSaved(server, filmId, branch, snapshot, null);
         }
     }
 
-    public static void handleStructureSnapshot(MinecraftServer server, ServerPlayerEntity player, String filmId, String sentBranch, byte[] bytes)
+    public static void handleStructureSnapshot(MinecraftServer server, ServerPlayer player, String filmId, String sentBranch, byte[] bytes)
     {
-        String branch = resolveBranch(filmId, player == null ? null : player.getUuid(), sentBranch);
+        String branch = resolveBranch(filmId, player == null ? null : player.getUUID(), sentBranch);
 
         if (branch == null || !CollabFilmWriteGuard.canWrite(player, filmId, branch))
         {
@@ -423,11 +423,11 @@ public final class CollabFilmServer
 
         replaceWorkingFilmData(filmId, branch, snapshot);
         saveNow(filmId, branch, snapshot);
-        CollabFilmLiveEdits.record(filmId, branch, List.of("replays"), player.getUuid());
+        CollabFilmLiveEdits.record(filmId, branch, List.of("replays"), player.getUUID());
         broadcastFilmSaved(server, filmId, branch, snapshot, null);
     }
 
-    public static void handleRecordingBaselineSnapshot(ServerPlayerEntity player, String filmId, String sentBranch, byte[] bytes)
+    public static void handleRecordingBaselineSnapshot(ServerPlayer player, String filmId, String sentBranch, byte[] bytes)
     {
         if (filmId == null || filmId.isEmpty() || bytes == null)
         {
@@ -442,7 +442,7 @@ public final class CollabFilmServer
             return;
         }
 
-        String branch = resolveBranch(filmId, player == null ? null : player.getUuid(), sentBranch);
+        String branch = resolveBranch(filmId, player == null ? null : player.getUUID(), sentBranch);
 
         if (branch == null || !CollabFilmWriteGuard.canWrite(player, filmId, branch, true))
         {
@@ -457,7 +457,7 @@ public final class CollabFilmServer
         }
 
         /* Another player is recording this film: its working film is not replaced with the one of this take, whose merge at the end finds its replay by uid */
-        if (player != null && !TAKES.begin(filmId, player.getUuid(), now))
+        if (player != null && !TAKES.begin(filmId, player.getUUID(), now))
         {
             return;
         }
@@ -470,9 +470,9 @@ public final class CollabFilmServer
         saveNow(filmId, branch, snapshot);
     }
 
-    public static void handleRecordingFinished(MinecraftServer server, ServerPlayerEntity player, String filmId, String sentBranch, int replayIndex, byte[] bytes)
+    public static void handleRecordingFinished(MinecraftServer server, ServerPlayer player, String filmId, String sentBranch, int replayIndex, byte[] bytes)
     {
-        String branch = resolveBranch(filmId, player == null ? null : player.getUuid(), sentBranch);
+        String branch = resolveBranch(filmId, player == null ? null : player.getUUID(), sentBranch);
 
         if (branch == null || !CollabFilmWriteGuard.canWriteBase(player, filmId, true))
         {
@@ -481,7 +481,7 @@ public final class CollabFilmServer
 
         if (player != null)
         {
-            TAKES.end(filmId, player.getUuid());
+            TAKES.end(filmId, player.getUUID());
         }
 
         BaseType parsed = DataStorageUtils.readFromBytes(bytes);
@@ -541,21 +541,21 @@ public final class CollabFilmServer
         CollabFilmBranchBridge.setWorking(filmId, branch, savedData);
         saveNow(filmId, branch, savedData);
         /* The only editor recorded the take: its film is the whole one, and this merge must not go over it */
-        broadcastFilmSaved(server, filmId, branch, savedData, isSoloHost(server) ? player.getUuid() : null);
+        broadcastFilmSaved(server, filmId, branch, savedData, isSoloHost(server) ? player.getUUID() : null);
     }
 
-    public static void handleFilmInventory(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    public static void handleFilmInventory(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         if (!BbsOpManager.canEdit(player, BbsOpDomain.FILM))
         {
             return;
         }
 
-        String filmId = buf.readString();
+        String filmId = buf.readUtf();
 
         server.execute(() ->
         {
-            String branch = CollabFilmBranchBridge.branchOf(filmId, player.getUuid());
+            String branch = CollabFilmBranchBridge.branchOf(filmId, player.getUUID());
 
             if (!CollabFilmWriteGuard.canWrite(player, filmId, branch))
             {
@@ -571,12 +571,12 @@ public final class CollabFilmServer
 
             List<ItemStack> stacks = new ArrayList<>();
 
-            stacks.add(player.getMainHandStack().copy());
-            stacks.add(player.getOffHandStack().copy());
-            stacks.add(player.getEquippedStack(EquipmentSlot.HEAD).copy());
-            stacks.add(player.getEquippedStack(EquipmentSlot.CHEST).copy());
-            stacks.add(player.getEquippedStack(EquipmentSlot.LEGS).copy());
-            stacks.add(player.getEquippedStack(EquipmentSlot.FEET).copy());
+            stacks.add(player.getMainHandItem().copy());
+            stacks.add(player.getOffhandItem().copy());
+            stacks.add(player.getItemBySlot(EquipmentSlot.HEAD).copy());
+            stacks.add(player.getItemBySlot(EquipmentSlot.CHEST).copy());
+            stacks.add(player.getItemBySlot(EquipmentSlot.LEGS).copy());
+            stacks.add(player.getItemBySlot(EquipmentSlot.FEET).copy());
 
             film.inventory.setStacks(stacks);
 
@@ -590,9 +590,9 @@ public final class CollabFilmServer
 
     public static void broadcastFilmDataDelta(MinecraftServer server, String filmId, String branch, List<String> path, byte[] bytes, UUID excludePlayerId)
     {
-        for (ServerPlayerEntity other : server.getPlayerManager().getPlayerList())
+        for (ServerPlayer other : server.getPlayerList().getPlayers())
         {
-            UUID otherId = other.getUuid();
+            UUID otherId = other.getUUID();
 
             if (excludePlayerId != null && otherId.equals(excludePlayerId))
             {
@@ -611,13 +611,13 @@ public final class CollabFilmServer
 
             CollabFilmNetwork.sendCompressed(other, CollabFilmNetwork.CLIENT_FILM_DATA_SYNC, bytes, (out) ->
             {
-                out.writeString(filmId);
-                out.writeString(branch);
+                out.writeUtf(filmId);
+                out.writeUtf(branch);
                 out.writeInt(path.size());
 
                 for (String seg : path)
                 {
-                    out.writeString(seg);
+                    out.writeUtf(seg);
                 }
             });
         }
@@ -632,9 +632,9 @@ public final class CollabFilmServer
 
         byte[] bytes = DataStorageUtils.writeToBytes(data);
 
-        for (ServerPlayerEntity other : server.getPlayerManager().getPlayerList())
+        for (ServerPlayer other : server.getPlayerList().getPlayers())
         {
-            UUID otherId = other.getUuid();
+            UUID otherId = other.getUUID();
 
             if (excludePlayerId != null && otherId.equals(excludePlayerId))
             {
@@ -648,8 +648,8 @@ public final class CollabFilmServer
 
             CollabFilmNetwork.sendCompressed(other, CollabFilmNetwork.CLIENT_FILM_SAVED_SYNC, bytes, (out) ->
             {
-                out.writeString(filmId);
-                out.writeString(branch);
+                out.writeUtf(filmId);
+                out.writeUtf(branch);
             });
         }
     }
@@ -691,7 +691,7 @@ public final class CollabFilmServer
         {
             for (UUID uuid : participants)
             {
-                ServerPlayerEntity p = server.getPlayerManager().getPlayer(uuid);
+                ServerPlayer p = server.getPlayerList().getPlayer(uuid);
 
                 if (p != null)
                 {
@@ -703,7 +703,7 @@ public final class CollabFilmServer
         broadcastFilmSaved(server, filmId, branch, filmData, null);
     }
 
-    private static void sendFullFilmTo(ServerPlayerEntity recipient, String filmId, String branch, MapType data)
+    private static void sendFullFilmTo(ServerPlayer recipient, String filmId, String branch, MapType data)
     {
         if (recipient == null || data == null)
         {
@@ -714,40 +714,40 @@ public final class CollabFilmServer
 
         CollabFilmNetwork.sendCompressed(recipient, CollabFilmNetwork.CLIENT_FILM_SAVED_SYNC, bytes, (out) ->
         {
-            out.writeString(filmId);
-            out.writeString(branch);
+            out.writeUtf(filmId);
+            out.writeUtf(branch);
         });
     }
 
     private static void broadcastFilmDeleted(MinecraftServer server, String filmId, UUID actorId)
     {
-        for (ServerPlayerEntity other : server.getPlayerManager().getPlayerList())
+        for (ServerPlayer other : server.getPlayerList().getPlayers())
         {
-            if (actorId != null && other.getUuid().equals(actorId))
+            if (actorId != null && other.getUUID().equals(actorId))
             {
                 continue;
             }
 
-            PacketByteBuf out = PacketByteBufs.create();
+            FriendlyByteBuf out = PacketByteBufs.create();
 
-            out.writeString(filmId);
+            out.writeUtf(filmId);
             CollabFilmNetwork.send(other, CollabFilmNetwork.CLIENT_FILM_DELETED, out);
         }
     }
 
     private static void broadcastFilmRenamed(MinecraftServer server, String from, String to, UUID actorId)
     {
-        for (ServerPlayerEntity other : server.getPlayerManager().getPlayerList())
+        for (ServerPlayer other : server.getPlayerList().getPlayers())
         {
-            if (actorId != null && other.getUuid().equals(actorId))
+            if (actorId != null && other.getUUID().equals(actorId))
             {
                 continue;
             }
 
-            PacketByteBuf out = PacketByteBufs.create();
+            FriendlyByteBuf out = PacketByteBufs.create();
 
-            out.writeString(from);
-            out.writeString(to);
+            out.writeUtf(from);
+            out.writeUtf(to);
             CollabFilmNetwork.send(other, CollabFilmNetwork.CLIENT_FILM_RENAMED, out);
         }
     }

@@ -27,9 +27,9 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.Clips;
 
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundSource;
 
 public class UISoundActionClip extends UIActionClip<SoundActionClip>
 {
@@ -72,11 +72,11 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
         );
         this.previewSound.tooltip(UIKeys.OVERLAYS_SOUND_EVENTS_PREVIEW);
         this.sound = new UITextbox(256, value -> this.editor.editMultiple(this.clip.sound, field -> field.set(value)));
-        this.category = new UIDropdown(value -> this.editor.editMultiple(this.clip.category, field -> field.set(SoundCategory.values()[value.getValue()].name())));
+        this.category = new UIDropdown(value -> this.editor.editMultiple(this.clip.category, field -> field.set(SoundSource.values()[value.getValue()].name())));
 
-        for (SoundCategory category : SoundCategory.values())
+        for (SoundSource category : SoundSource.values())
         {
-            this.category.addLabel(IKey.raw(Text.translatable("soundCategory." + category.getName()).getString()));
+            this.category.addLabel(IKey.raw(Component.translatable("soundCategory." + category.getName()).getString()));
         }
 
         this.volume = new UITrackpad(value -> this.editor.editMultiple(this.clip.volume, field -> field.set(value.floatValue())));
@@ -216,7 +216,7 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
         this.sound.setText(this.clip.sound.get());
         int category = 0;
 
-        for (SoundCategory value : SoundCategory.values())
+        for (SoundSource value : SoundSource.values())
         {
             if (value.name().equals(this.clip.category.get()))
             {

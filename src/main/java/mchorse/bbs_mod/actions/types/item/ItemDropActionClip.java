@@ -8,10 +8,10 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.utils.clips.Clip;
 
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.util.Uuids;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 
 public class ItemDropActionClip extends SpawnActionClip
 {
@@ -30,29 +30,29 @@ public class ItemDropActionClip extends SpawnActionClip
             return;
         }
 
-        ItemEntity entity = new ItemEntity(player.getEntityWorld(), 0D, 0D, 0D, this.itemStack.get().copy());
+        ItemEntity entity = new ItemEntity(player.level(), 0D, 0D, 0D, this.itemStack.get().copy());
 
-        entity.setToDefaultPickupDelay();
+        entity.setDefaultPickUpDelay();
 
         if (!this.entityData.get().isEmpty())
         {
-            NbtCompound data = this.data();
+            CompoundTag data = this.data();
             data.remove("UUID");
 
             if (actor != null)
             {
-                if (data.get("Owner", Uuids.INT_STREAM_CODEC).isPresent())
+                if (data.read("Owner", UUIDUtil.CODEC).isPresent())
                 {
-                    data.put("Owner", Uuids.INT_STREAM_CODEC, actor.getUuid());
+                    data.store("Owner", UUIDUtil.CODEC, actor.getUUID());
                 }
-                if (data.get("Thrower", Uuids.INT_STREAM_CODEC).isPresent())
+                if (data.read("Thrower", UUIDUtil.CODEC).isPresent())
                 {
-                    data.put("Thrower", Uuids.INT_STREAM_CODEC, actor.getUuid());
+                    data.store("Thrower", UUIDUtil.CODEC, actor.getUUID());
                 }
             }
 
             ActionEntityData.restore(entity, data);
-            entity.setStack(this.itemStack.get().copy());
+            entity.setItem(this.itemStack.get().copy());
         }
 
         this.place(entity, player, replay, tick);
@@ -60,7 +60,7 @@ public class ItemDropActionClip extends SpawnActionClip
         {
             return;
         }
-        if (player.getEntityWorld().spawnEntity(entity))
+        if (player.level().addFreshEntity(entity))
         {
             player.getRecordedSession().bind(this.recordedIdentity.get(), entity);
             if (this.consumeOwnership.get() && this.consumedItems.getStacks().isEmpty() && actor instanceof ActorEntity replayActor)

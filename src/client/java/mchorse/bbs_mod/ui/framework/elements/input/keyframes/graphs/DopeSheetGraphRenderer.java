@@ -91,7 +91,7 @@ final class DopeSheetGraphRenderer
         this.owner.updateScrollSize();
 
         Area area = this.owner.getKeyframes().graphArea;
-        Matrix3x2fc matrix = context.batcher.getContext().getMatrices();
+        Matrix3x2fc matrix = context.batcher.getContext().pose();
 
         context.batcher.clip(area, context);
         this.renderElements(context, matrix, area, elements, 0, this.owner.getDopeSheetY());

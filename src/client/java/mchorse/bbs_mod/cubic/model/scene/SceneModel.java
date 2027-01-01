@@ -26,13 +26,12 @@ import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.RotationAxis;
-
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 import org.lwjgl.opengl.GL11;
 
@@ -293,17 +292,17 @@ public final class SceneModel extends BOBJModel
         else this.rig.applyAdditive(clip, tick / 20F);
     }
 
-    public void render(MatrixStack stack, ShaderProgram shader, Color color, int light, int overlay, StencilMap picking, ShapeKeys shapes)
+    public void render(PoseStack stack, GlProgram shader, Color color, int light, int overlay, StencilMap picking, ShapeKeys shapes)
     {
         this.render(stack, shader, color, light, overlay, picking, shapes, Map.of());
     }
 
-    public void render(MatrixStack stack, ShaderProgram shader, Color color, int light, int overlay, StencilMap picking, ShapeKeys shapes, Map<String, Link> overrides)
+    public void render(PoseStack stack, GlProgram shader, Color color, int light, int overlay, StencilMap picking, ShapeKeys shapes, Map<String, Link> overrides)
     {
         this.render(stack, () -> shader, color, light, overlay, picking, shapes, overrides, true, MaterialDrawSettings.defaults());
     }
 
-    public void render(MatrixStack stack, Supplier<ShaderProgram> shader, Color color, int light, int overlay, StencilMap picking, ShapeKeys shapes,
+    public void render(PoseStack stack, Supplier<GlProgram> shader, Color color, int light, int overlay, StencilMap picking, ShapeKeys shapes,
                        Map<String, Link> overrides, boolean originalMaterials, MaterialDrawSettings settings)
     {
         if (this.vaos.isEmpty()) return;
@@ -312,13 +311,13 @@ public final class SceneModel extends BOBJModel
         /* The marks of a pick or of an outline, the glint and the shadows do not blend a part over another */
         boolean blends = picking == null && !GlintModelPass.isDrawingLayer() && !GlintModelPass.isDrawing(shader) && !OutlineCubeMarking.active() && !BBSRendering.isIrisShadowPass();
         List<Part> translucent = new ArrayList<>();
-        stack.push();
+        stack.pushPose();
 
         try
         {
-            stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180F));
+            stack.mulPose(Axis.YP.rotationDegrees(180F));
             this.rig.armature().setupMatrices();
-            boolean flip = SoftFaceReplay.flipsWinding(BBSRendering.getModelViewMatrix(), stack.peek().getPositionMatrix());
+            boolean flip = SoftFaceReplay.flipsWinding(BBSRendering.getModelViewMatrix(), stack.last().pose());
 
             for (int index = 0; index < this.meshes.size(); index++)
             {
@@ -362,7 +361,7 @@ public final class SceneModel extends BOBJModel
         }
         finally
         {
-            stack.pop();
+            stack.popPose();
             GlStateManager._bindTexture(texture);
             if (culling) GlStateManager._enableCull();
             else GlStateManager._disableCull();
@@ -389,7 +388,7 @@ public final class SceneModel extends BOBJModel
         return Texture.isWithoutTranslucency(part.texture == null ? texture : BBSModClient.getTextures().getTexture(part.texture).id);
     }
 
-    private void draw(Part part, MatrixStack stack, Supplier<ShaderProgram> shader, Color color, int light, int overlay, StencilMap picking,
+    private void draw(Part part, PoseStack stack, Supplier<GlProgram> shader, Color color, int light, int overlay, StencilMap picking,
                       Map<String, Link> overrides, boolean originalMaterials, MaterialDrawSettings settings, int texture)
     {
         /* A glint keeps its pattern: the image of the mesh cuts it */
@@ -411,7 +410,7 @@ public final class SceneModel extends BOBJModel
             else GlStateManager._disableCull();
         }
 
-        ShaderProgram program = shader.get();
+        GlProgram program = shader.get();
         try (MaterialUniformScope uniforms = new MaterialUniformScope(program, part.entry.normal(), part.entry.specular()))
         {
             GlintModelPass.withCut(glint ? part.texture : null, () -> part.vao.render(program, stack, color.r, color.g, color.b, color.a, picking, light, overlay, overrides));

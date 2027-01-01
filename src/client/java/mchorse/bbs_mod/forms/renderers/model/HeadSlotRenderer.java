@@ -24,28 +24,28 @@ import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.block.AbstractSkullBlock;
-import net.minecraft.block.SkullBlock;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.block.entity.SkullBlockEntityModel;
-import net.minecraft.client.render.block.entity.SkullBlockEntityRenderer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.EquippableComponent;
-import net.minecraft.component.type.ProfileComponent;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.SkinTextures;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemDisplayContext;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.consume.UseAction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.object.skull.SkullModelBase;
+import net.minecraft.client.renderer.blockentity.SkullBlockRenderer;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ResolvableProfile;
+import net.minecraft.world.item.equipment.Equippable;
+import net.minecraft.world.level.block.AbstractSkullBlock;
+import net.minecraft.world.level.block.SkullBlock;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 import java.util.HashMap;
 import java.util.List;
@@ -67,8 +67,8 @@ public final class HeadSlotRenderer
     private final MatrixCache bones;
     private final ModelFormGeometry geometry;
     private PlayerAnimationEntity itemEntity;
-    private final Map<ProfileComponent, Supplier<SkinTextures>> skins = new WeakHashMap<>();
-    private final Map<SkullBlock.SkullType, SkullBlockEntityModel> skullModels = new HashMap<>();
+    private final Map<ResolvableProfile, Supplier<PlayerSkin>> skins = new WeakHashMap<>();
+    private final Map<SkullBlock.Type, SkullModelBase> skullModels = new HashMap<>();
 
     public HeadSlotRenderer(MatrixCache bones, ModelFormGeometry geometry)
     {
@@ -76,7 +76,7 @@ public final class HeadSlotRenderer
         this.geometry = geometry;
     }
 
-    public void render(IEntity target, ModelInstance model, MatrixStack stack, Color color, boolean ui, int overlay, int light)
+    public void render(IEntity target, ModelInstance model, PoseStack stack, Color color, boolean ui, int overlay, int light)
     {
         ItemStack itemStack = target.getEquipmentStack(EquipmentSlot.HEAD);
 
@@ -94,7 +94,7 @@ public final class HeadSlotRenderer
 
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
-        stack.push();
+        stack.pushPose();
 
         GeometryStream stream = this.geometry.shape(stack, head, this.bones.get(head).attachment(), null);
 
@@ -117,7 +117,7 @@ public final class HeadSlotRenderer
                     this.renderItem(target, model, itemStack, placed, consumers, light, overlay);
                 }
 
-                consumers.draw();
+                consumers.endBatch();
             }
             finally
             {
@@ -126,7 +126,7 @@ public final class HeadSlotRenderer
             }
         })));
 
-        stack.pop();
+        stack.popPose();
         GlStateManager._enableDepthTest();
     }
 
@@ -136,7 +136,7 @@ public final class HeadSlotRenderer
      *
      * @return whether it was drawn; {@code false} leaves it to the held item pass
      */
-    public boolean renderSpyglass(IEntity target, ModelInstance model, MatrixStack stack, EquipmentSlot slot, ItemStack itemStack, Color color, boolean ui, int overlay, int light)
+    public boolean renderSpyglass(IEntity target, ModelInstance model, PoseStack stack, EquipmentSlot slot, ItemStack itemStack, Color color, boolean ui, int overlay, int light)
     {
         if (!this.showsSpyglass(target, model, slot, itemStack))
         {
@@ -146,7 +146,7 @@ public final class HeadSlotRenderer
         String head = this.headBone(model);
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
-        stack.push();
+        stack.pushPose();
 
         GeometryStream stream = this.geometry.shape(stack, head, this.bones.get(head).attachment(), null);
 
@@ -160,7 +160,7 @@ public final class HeadSlotRenderer
             {
                 consumers.setSubstitute(BBSRendering.getColorConsumer(color));
                 this.drawItem(target, model, itemStack, placed, consumers, light, overlay);
-                consumers.draw();
+                consumers.endBatch();
             }
             finally
             {
@@ -169,7 +169,7 @@ public final class HeadSlotRenderer
             }
         }));
 
-        stack.pop();
+        stack.popPose();
         GlStateManager._enableDepthTest();
 
         return true;
@@ -180,39 +180,39 @@ public final class HeadSlotRenderer
     {
         PlayerAnimationState state = target.getPlayerAnimationState();
 
-        return itemStack.isOf(Items.SPYGLASS) && state.has(PlayerAnimationState.USING_ITEM) && state.has(PlayerAnimationState.USING_OFFHAND) == (slot == EquipmentSlot.OFFHAND)
-            && PlayerAnimationAdapter.getUseAction(target) == UseAction.SPYGLASS && target.getHandSwingProgress(0F) == 0F && this.headBone(model) != null;
+        return itemStack.is(Items.SPYGLASS) && state.has(PlayerAnimationState.USING_ITEM) && state.has(PlayerAnimationState.USING_OFFHAND) == (slot == EquipmentSlot.OFFHAND)
+            && PlayerAnimationAdapter.getUseAction(target) == ItemUseAnimation.SPYGLASS && target.getHandSwingProgress(0F) == 0F && this.headBone(model) != null;
     }
 
-    private void placeSpyglass(MatrixStack stack, String head, IEntity target, EquipmentSlot slot)
+    private void placeSpyglass(PoseStack stack, String head, IEntity target, EquipmentSlot slot)
     {
-        float transition = MinecraftClient.getInstance().getRenderTickCounter().getTickProgress(true);
-        float pitch = MathHelper.lerp(transition, target.getPrevPitch(), target.getPitch());
+        float transition = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        float pitch = Mth.lerp(transition, target.getPrevPitch(), target.getPitch());
         boolean leftArm = target.getPlayerAnimationState().has(PlayerAnimationState.LEFT_HANDED) != (slot == EquipmentSlot.OFFHAND);
 
         MatrixStackUtils.multiply(stack, this.bones.get(head).attachment());
         /* The bone is pitched by the real look pitch; the spyglass follows it only inside the vanilla limits. */
-        stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(HeadItemSpace.clampSpyglassPitch(pitch) - pitch));
+        stack.mulPose(Axis.XP.rotationDegrees(HeadItemSpace.clampSpyglassPitch(pitch) - pitch));
         stack.translate(0F, HeadItemSpace.SPYGLASS_EYE_Y, 0F);
         stack.scale(HeadItemSpace.ITEM_SCALE, -HeadItemSpace.ITEM_SCALE, -HeadItemSpace.ITEM_SCALE);
         stack.translate(leftArm ? HeadItemSpace.SPYGLASS_ARM_BIAS : -HeadItemSpace.SPYGLASS_ARM_BIAS, HeadItemSpace.SPYGLASS_LIFT, 0F);
-        stack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(180F));
+        stack.mulPose(Axis.ZP.rotationDegrees(180F));
     }
 
-    private void placeOnHead(MatrixStack stack, String head)
+    private void placeOnHead(PoseStack stack, String head)
     {
         MatrixStackUtils.multiply(stack, this.bones.get(head).attachment());
         /* The bone matrix is in the attachment space of the cubic model, the same one armor corrects. */
-        stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180F));
+        stack.mulPose(Axis.XP.rotationDegrees(180F));
     }
 
-    private void placeSkull(MatrixStack stack)
+    private void placeSkull(PoseStack stack)
     {
         stack.scale(HeadItemSpace.SKULL_SCALE, -HeadItemSpace.SKULL_SCALE, -HeadItemSpace.SKULL_SCALE);
         stack.translate(HeadItemSpace.SKULL_OFFSET, 0F, HeadItemSpace.SKULL_OFFSET);
     }
 
-    private void placeItem(MatrixStack stack)
+    private void placeItem(PoseStack stack)
     {
         stack.translate(0F, HeadItemSpace.ITEM_LIFT, 0F);
         stack.scale(HeadItemSpace.ITEM_SCALE, -HeadItemSpace.ITEM_SCALE, -HeadItemSpace.ITEM_SCALE);
@@ -232,14 +232,14 @@ public final class HeadSlotRenderer
 
         if (worn != null && !worn.isEmpty() && !this.isHeadArmor(worn))
         {
-            MatrixStack stack = new MatrixStack();
+            PoseStack stack = new PoseStack();
 
             this.placeOnHead(stack, head);
 
             if (worn.getItem() instanceof BlockItem blockItem && blockItem.getBlock() instanceof AbstractSkullBlock)
             {
                 this.placeSkull(stack);
-                DrawnParts.add(out, limb, SKULL, stack.peek().getPositionMatrix());
+                DrawnParts.add(out, limb, SKULL, stack.last().pose());
             }
             else
             {
@@ -254,7 +254,7 @@ public final class HeadSlotRenderer
 
             if (held != null && this.showsSpyglass(target, model, slot, held))
             {
-                MatrixStack stack = new MatrixStack();
+                PoseStack stack = new PoseStack();
 
                 this.placeSpyglass(stack, head, target, slot);
                 DrawnParts.item(out, limb, held, target.getWorld(), this.itemEntity(target), ItemDisplayContext.HEAD, false, stack);
@@ -265,7 +265,7 @@ public final class HeadSlotRenderer
     /** Armor in the head slot is drawn by the armor pass. */
     private boolean isHeadArmor(ItemStack stack)
     {
-        EquippableComponent equippable = stack.get(DataComponentTypes.EQUIPPABLE);
+        Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
 
         return equippable != null && equippable.slot() == EquipmentSlot.HEAD;
     }
@@ -283,57 +283,57 @@ public final class HeadSlotRenderer
         return helmet != null && this.bones.get(helmet.group).attachment() != null ? helmet.group : null;
     }
 
-    private void renderItem(IEntity target, ModelInstance model, ItemStack itemStack, MatrixStack stack, CustomVertexConsumerProvider consumers, int light, int overlay)
+    private void renderItem(IEntity target, ModelInstance model, ItemStack itemStack, PoseStack stack, CustomVertexConsumerProvider consumers, int light, int overlay)
     {
         this.placeItem(stack);
         this.drawItem(target, model, itemStack, stack, consumers, light, overlay);
     }
 
     /** Draws the item with the head transformation mode at the current placement. */
-    private void drawItem(IEntity target, ModelInstance model, ItemStack itemStack, MatrixStack stack, CustomVertexConsumerProvider consumers, int light, int overlay)
+    private void drawItem(IEntity target, ModelInstance model, ItemStack itemStack, PoseStack stack, CustomVertexConsumerProvider consumers, int light, int overlay)
     {
         LivingEntity entity = this.itemEntity(target);
 
         /* Sodium + color consumer quirk: some items need a zero-size oak button first. */
         if (model.model instanceof BOBJModel)
         {
-            stack.push();
+            stack.pushPose();
             stack.scale(0F, 0F, 0F);
             ItemRenderHelper.renderItem(new ItemStack(Items.OAK_BUTTON), ItemDisplayContext.HEAD, stack, light, overlay, target.getWorld(), null, true);
-            consumers.draw();
-            stack.pop();
+            consumers.endBatch();
+            stack.popPose();
         }
 
         ItemRenderHelper.renderItem(itemStack, ItemDisplayContext.HEAD, stack, light, overlay, target.getWorld(), null, true);
     }
 
-    private void renderSkull(IEntity target, ItemStack itemStack, AbstractSkullBlock skull, MatrixStack stack, CustomVertexConsumerProvider consumers, int light)
+    private void renderSkull(IEntity target, ItemStack itemStack, AbstractSkullBlock skull, PoseStack stack, CustomVertexConsumerProvider consumers, int light)
     {
-        SkullBlock.SkullType type = skull.getSkullType();
-        SkullBlockEntityModel skullModel = this.skullModel(type);
+        SkullBlock.Type type = skull.getType();
+        SkullModelBase skullModel = this.skullModel(type);
 
         if (skullModel == null)
         {
             return;
         }
 
-        float transition = MinecraftClient.getInstance().getRenderTickCounter().getTickProgress(true);
-        ProfileComponent profile = itemStack.get(DataComponentTypes.PROFILE);
-        RenderLayer layer;
+        float transition = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        ResolvableProfile profile = itemStack.get(DataComponents.PROFILE);
+        RenderType layer;
 
-        if (profile != null && type == SkullBlock.Type.PLAYER)
+        if (profile != null && type == SkullBlock.Types.PLAYER)
         {
-            SkinTextures skin = this.skins.computeIfAbsent(profile, (key) -> MinecraftClient.getInstance().getSkinProvider().supplySkinTextures(key.getGameProfile(), false)).get().withOverride(profile.getOverride());
-            layer = SkullBlockEntityRenderer.getTranslucentRenderLayer(skin.body().texturePath());
+            PlayerSkin skin = this.skins.computeIfAbsent(profile, (key) -> Minecraft.getInstance().getSkinManager().createLookup(key.partialProfile(), false)).get().with(profile.skinPatch());
+            layer = SkullBlockRenderer.getPlayerSkinRenderType(skin.body().texturePath());
         }
         else
         {
-            layer = SkullBlockEntityRenderer.getCutoutRenderLayer(type, null);
+            layer = SkullBlockRenderer.getSkullRenderType(type, null);
         }
 
         this.placeSkull(stack);
 
-        FormRenderCommands.get().render(queue -> SkullBlockEntityRenderer.render(null, HeadItemSpace.SKULL_YAW, this.skullAnimation(target, transition), stack, queue, light, skullModel, layer, 0, null));
+        FormRenderCommands.get().render(queue -> SkullBlockRenderer.submitSkull(null, HeadItemSpace.SKULL_YAW, this.skullAnimation(target, transition), stack, queue, light, skullModel, layer, 0, null));
     }
 
     /** The limb animation the vanilla head feature feeds a dragon or piglin skull, from the vehicle when it is a living one. */
@@ -343,7 +343,7 @@ public final class HeadSlotRenderer
         {
             LivingEntity source = living.getVehicle() instanceof LivingEntity vehicle ? vehicle : living;
 
-            return source.limbAnimator.getAnimationProgress(transition);
+            return source.walkAnimation.position(transition);
         }
 
         return target.getLimbPos(transition);
@@ -356,7 +356,7 @@ public final class HeadSlotRenderer
             return null;
         }
 
-        if (this.itemEntity == null || this.itemEntity.getEntityWorld() != target.getWorld())
+        if (this.itemEntity == null || this.itemEntity.level() != target.getWorld())
         {
             this.itemEntity = new PlayerAnimationEntity(target);
         }
@@ -366,8 +366,8 @@ public final class HeadSlotRenderer
         return this.itemEntity;
     }
 
-    private SkullBlockEntityModel skullModel(SkullBlock.SkullType type)
+    private SkullModelBase skullModel(SkullBlock.Type type)
     {
-        return this.skullModels.computeIfAbsent(type, (key) -> SkullBlockEntityRenderer.getModels(MinecraftClient.getInstance().getLoadedEntityModels(), key));
+        return this.skullModels.computeIfAbsent(type, (key) -> SkullBlockRenderer.createModel(Minecraft.getInstance().getEntityModels(), key));
     }
 }

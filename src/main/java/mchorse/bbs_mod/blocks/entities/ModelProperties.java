@@ -8,10 +8,10 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.ItemDisplayContext;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.RegistryWrapper;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -283,7 +283,7 @@ public class ModelProperties implements IMapSerializable
     }
 
     /** @param registries where the stacks decode their registry-backed components; {@code null} uses the ones of the thread */
-    public void fromData(MapType data, RegistryWrapper.WrapperLookup registries)
+    public void fromData(MapType data, HolderLookup.Provider registries)
     {
         this.form = this.processForm(FormUtils.fromData(data.getMap("form")));
         this.formThirdPerson = this.processForm(FormUtils.fromData(data.getMap("formThirdPerson")));
@@ -317,7 +317,7 @@ public class ModelProperties implements IMapSerializable
         this.toData(data, null);
     }
 
-    public MapType toData(RegistryWrapper.WrapperLookup registries)
+    public MapType toData(HolderLookup.Provider registries)
     {
         MapType map = new MapType();
 
@@ -327,7 +327,7 @@ public class ModelProperties implements IMapSerializable
     }
 
     /** @param registries where the stacks encode their registry-backed components; {@code null} uses the ones of the thread */
-    public void toData(MapType data, RegistryWrapper.WrapperLookup registries)
+    public void toData(MapType data, HolderLookup.Provider registries)
     {
         data.put("form", FormUtils.toData(this.form));
         data.put("formThirdPerson", FormUtils.toData(this.formThirdPerson));

@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.api.events;
 
-import net.minecraft.command.CommandRegistryAccess;
-import net.minecraft.server.command.CommandManager;
-import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 
@@ -21,14 +21,14 @@ public final class RegisterBBSCommandsEvent
     private static final Logger LOGGER = LoggerFactory.getLogger(RegisterBBSCommandsEvent.class);
     private static final Set<String> RESERVED = Set.of("morph", "film", "world", "collab", "system");
 
-    private final LiteralArgumentBuilder<ServerCommandSource> root;
-    private final CommandRegistryAccess registryAccess;
-    private final CommandManager.RegistrationEnvironment environment;
+    private final LiteralArgumentBuilder<CommandSourceStack> root;
+    private final CommandBuildContext registryAccess;
+    private final Commands.CommandSelection environment;
 
     public RegisterBBSCommandsEvent(
-        LiteralArgumentBuilder<ServerCommandSource> root,
-        CommandRegistryAccess registryAccess,
-        CommandManager.RegistrationEnvironment environment
+        LiteralArgumentBuilder<CommandSourceStack> root,
+        CommandBuildContext registryAccess,
+        Commands.CommandSelection environment
     )
     {
         this.root = root;
@@ -36,12 +36,12 @@ public final class RegisterBBSCommandsEvent
         this.environment = environment;
     }
 
-    public CommandRegistryAccess getRegistryAccess()
+    public CommandBuildContext getRegistryAccess()
     {
         return this.registryAccess;
     }
 
-    public CommandManager.RegistrationEnvironment getEnvironment()
+    public Commands.CommandSelection getEnvironment()
     {
         return this.environment;
     }
@@ -51,7 +51,7 @@ public final class RegisterBBSCommandsEvent
      * {@code null} or collides with a built-in BBS category ({@code morph}, {@code film},
      * {@code world}, {@code collab}, {@code system}).
      */
-    public boolean register(LiteralArgumentBuilder<ServerCommandSource> node)
+    public boolean register(LiteralArgumentBuilder<CommandSourceStack> node)
     {
         if (node == null)
         {

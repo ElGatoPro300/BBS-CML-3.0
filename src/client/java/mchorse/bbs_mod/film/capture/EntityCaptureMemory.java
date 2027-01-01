@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.film.capture;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 
 import java.lang.ref.WeakReference;
 import java.util.HashSet;
@@ -25,7 +25,7 @@ public final class EntityCaptureMemory
     /** Whether the conditions are shown and not the entities. */
     public boolean conditions;
 
-    private WeakReference<ClientPlayNetworkHandler> world = new WeakReference<>(null);
+    private WeakReference<ClientPacketListener> world = new WeakReference<>(null);
 
     public EntityCaptureMemory()
     {
@@ -35,7 +35,7 @@ public final class EntityCaptureMemory
     /** Forgets the entities when the player joined another world since the last time. */
     public void refresh()
     {
-        ClientPlayNetworkHandler current = MinecraftClient.getInstance().getNetworkHandler();
+        ClientPacketListener current = Minecraft.getInstance().getConnection();
 
         if (this.world.get() != current)
         {

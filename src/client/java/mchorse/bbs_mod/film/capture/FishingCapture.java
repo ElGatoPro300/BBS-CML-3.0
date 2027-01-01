@@ -12,16 +12,16 @@ import mchorse.bbs_mod.modifiers.rope.RopeHand;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.CollectionUtils;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.projectile.FishingBobberEntity;
-import net.minecraft.network.packet.s2c.play.ParticleS2CPacket;
-import net.minecraft.particle.ParticleType;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.registry.tag.FluidTags;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.FishingHook;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -61,7 +61,7 @@ final class FishingCapture
     /** The line of each player of the take that has cast, by the index of the replay. */
     private final Map<Integer, Line> lines = new HashMap<>();
     /** The bobbers that are out. */
-    private final Map<FishingBobberEntity, Wake> bobbers = new HashMap<>();
+    private final Map<FishingHook, Wake> bobbers = new HashMap<>();
     /** The first tick of the take that was looked at, -1 before it. */
     private int startTick = -1;
 
@@ -82,8 +82,8 @@ final class FishingCapture
     /** @param playerReplayIndex the replay the recording player is recorded in */
     void record(MobCaptureRecorder recorder, Film film, int tick, int playerReplayIndex)
     {
-        ClientWorld world = MinecraftClient.getInstance().world;
-        ClientPlayerEntity self = MinecraftClient.getInstance().player;
+        ClientLevel world = Minecraft.getInstance().level;
+        LocalPlayer self = Minecraft.getInstance().player;
 
         if (film == null || world == null || self == null || tick < 0)
         {
@@ -95,14 +95,14 @@ final class FishingCapture
             this.startTick = tick;
         }
 
-        Map<FishingBobberEntity, Wake> out = new HashMap<>();
+        Map<FishingHook, Wake> out = new HashMap<>();
         Set<Integer> fishing = new HashSet<>();
 
-        for (PlayerEntity player : world.getPlayers())
+        for (Player player : world.players())
         {
             int index = player == self ? playerReplayIndex : recorder.replayIndexFor(player.getId());
             Replay replay = CollectionUtils.getSafe(film.replays.getList(), index);
-            FishingBobberEntity bobber = player.fishHook == null || player.fishHook.isRemoved() ? null : player.fishHook;
+            FishingHook bobber = player.fishing == null || player.fishing.isRemoved() ? null : player.fishing;
 
             if (replay == null)
             {
@@ -179,23 +179,23 @@ final class FishingCapture
         }
 
         return id.equals(WATER_SOUND)
-            && this.bobbers.keySet().stream().anyMatch((bobber) -> bobber.squaredDistanceTo(x, y, z) <= SOUND_REACH * SOUND_REACH);
+            && this.bobbers.keySet().stream().anyMatch((bobber) -> bobber.distanceToSqr(x, y, z) <= SOUND_REACH * SOUND_REACH);
     }
 
     /** @return whether the particles are the ones of the fish of a bobber of the take */
-    boolean particles(ParticleS2CPacket packet)
+    boolean particles(ClientboundLevelParticlesPacket packet)
     {
-        ParticleType<?> type = packet.getParameters().getType();
+        ParticleType<?> type = packet.getParticle().getType();
 
         if (type != ParticleTypes.FISHING && type != ParticleTypes.BUBBLE && type != ParticleTypes.SPLASH)
         {
             return false;
         }
 
-        FishingBobberEntity nearest = null;
+        FishingHook nearest = null;
         double reach = REACH * REACH;
 
-        for (FishingBobberEntity bobber : this.bobbers.keySet())
+        for (FishingHook bobber : this.bobbers.keySet())
         {
             double x = packet.getX() - bobber.getX();
             double z = packet.getZ() - bobber.getZ();
@@ -228,9 +228,9 @@ final class FishingCapture
     }
 
     /** The replay of what the bobber hooks, -1 when it hooks nothing of the film. */
-    private int caughtBy(MobCaptureRecorder recorder, FishingBobberEntity bobber, ClientPlayerEntity self, int playerReplayIndex)
+    private int caughtBy(MobCaptureRecorder recorder, FishingHook bobber, LocalPlayer self, int playerReplayIndex)
     {
-        Entity hooked = bobber.getHookedEntity();
+        Entity hooked = bobber.getHookedIn();
 
         if (hooked == null)
         {
@@ -252,9 +252,9 @@ final class FishingCapture
         return new Line(replay, added[0]);
     }
 
-    private void write(Line line, PlayerEntity player, FishingBobberEntity bobber, Wake wake, Replay caught, ClientWorld world, int tick)
+    private void write(Line line, Player player, FishingHook bobber, Wake wake, Replay caught, ClientLevel world, int tick)
     {
-        boolean main = FishingRods.is(player.getMainHandStack());
+        boolean main = FishingRods.is(player.getMainHandItem());
         RopeDestination destination = caught == null ? RopeDestination.POINT : RopeDestination.ENTITY;
         String uid = caught == null ? "" : caught.ensureUid();
         FishState state;
@@ -269,7 +269,7 @@ final class FishingCapture
         }
         else
         {
-            boolean wet = bobber.isTouchingWater() || world.getFluidState(bobber.getBlockPos()).isIn(FluidTags.WATER);
+            boolean wet = bobber.isInWater() || world.getFluidState(bobber.blockPosition()).is(FluidTags.WATER);
 
             state = wet ? FishState.WAITING : FishState.NONE;
         }

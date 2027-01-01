@@ -3,12 +3,12 @@ package mchorse.bbs_mod.film.pov;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.film.replays.pov.actions.PovMenuClip;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.Element;
-import net.minecraft.client.gui.screen.GameMenuScreen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.ClickableWidget;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.network.chat.Component;
 
 /** Authored presets retain translation components; detached native widgets never receive input. */
 public final class PovMenuPresets
@@ -26,18 +26,18 @@ public final class PovMenuPresets
         clip.score.removeAll();
         clip.shade.removeAll();
         clip.shade.insert(0F, type.equals("sleep") ? 0.8F : 1F);
-        clip.heading.insert(0F, PovClientText.capture(Text.translatable(type.equals("death") ? "deathScreen.title" : "menu.game")));
+        clip.heading.insert(0F, PovClientText.capture(Component.translatable(type.equals("death") ? "deathScreen.title" : "menu.game")));
         if (type.equals("game_menu"))
         {
-            MinecraftClient client = MinecraftClient.getInstance();
+            Minecraft client = Minecraft.getInstance();
             if (client.player != null)
             {
-                GameMenuScreen screen = new GameMenuScreen(true);
+                PauseScreen screen = new PauseScreen(true);
                 screen.init(width, height);
                 int index = 0;
-                for (Element element : screen.children())
+                for (GuiEventListener element : screen.children())
                 {
-                    if (element instanceof ClickableWidget widget)
+                    if (element instanceof AbstractWidget widget)
                     {
                         PovMenuCapture.writeButton(clip.button(index++), widget, 0);
                     }
@@ -63,7 +63,7 @@ public final class PovMenuPresets
 
     private static void button(PovMenuClip clip, String key, int x, int y, int width)
     {
-        ButtonWidget button = ButtonWidget.builder(Text.translatable(key), widget -> {}).dimensions(x, y, width, 20).build();
+        Button button = Button.builder(Component.translatable(key), widget -> {}).bounds(x, y, width, 20).build();
         PovMenuCapture.writeButton(clip.button(clip.buttons.getList().size()), button, 0);
     }
 

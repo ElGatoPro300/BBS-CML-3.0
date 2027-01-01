@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.utils;
 
-import net.minecraft.client.render.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /**
  * Passes quads on with the vertex order reversed and the normals flipped, so
@@ -33,15 +33,15 @@ public class ReversedWindingConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer lineWidth(float width)
+    public VertexConsumer setLineWidth(float width)
     {
-        this.consumer.lineWidth(width);
+        this.consumer.setLineWidth(width);
 
         return this;
     }
 
     @Override
-    public VertexConsumer vertex(float x, float y, float z)
+    public VertexConsumer addVertex(float x, float y, float z)
     {
         Vertex vertex = this.current();
 
@@ -53,13 +53,13 @@ public class ReversedWindingConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer color(int color)
+    public VertexConsumer setColor(int color)
     {
-        return this.color((color >> 16) & 255, (color >> 8) & 255, color & 255, (color >>> 24) & 255);
+        return this.setColor((color >> 16) & 255, (color >> 8) & 255, color & 255, (color >>> 24) & 255);
     }
 
     @Override
-    public VertexConsumer color(int red, int green, int blue, int alpha)
+    public VertexConsumer setColor(int red, int green, int blue, int alpha)
     {
         Vertex vertex = this.current();
 
@@ -72,7 +72,7 @@ public class ReversedWindingConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer texture(float u, float v)
+    public VertexConsumer setUv(float u, float v)
     {
         Vertex vertex = this.current();
 
@@ -83,7 +83,7 @@ public class ReversedWindingConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer overlay(int u, int v)
+    public VertexConsumer setUv1(int u, int v)
     {
         Vertex vertex = this.current();
 
@@ -94,7 +94,7 @@ public class ReversedWindingConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer light(int u, int v)
+    public VertexConsumer setUv2(int u, int v)
     {
         Vertex vertex = this.current();
 
@@ -105,7 +105,7 @@ public class ReversedWindingConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer normal(float x, float y, float z)
+    public VertexConsumer setNormal(float x, float y, float z)
     {
         Vertex vertex = this.current();
 
@@ -130,12 +130,12 @@ public class ReversedWindingConsumer implements VertexConsumer
 
             /* One statement per call, never a chain: the consumers this wraps (the color consumer, the sprite consumer of the
              * trim atlas) return their delegate from vertex(), so a chain would skip them (no alpha, no atlas mapping). */
-            this.consumer.vertex(v.x, v.y, v.z);
-            this.consumer.color(v.red, v.green, v.blue, v.alpha);
-            this.consumer.texture(v.u, v.v);
-            this.consumer.overlay(v.overlayU, v.overlayV);
-            this.consumer.light(v.lightU, v.lightV);
-            this.consumer.normal(-v.nx, -v.ny, -v.nz);
+            this.consumer.addVertex(v.x, v.y, v.z);
+            this.consumer.setColor(v.red, v.green, v.blue, v.alpha);
+            this.consumer.setUv(v.u, v.v);
+            this.consumer.setUv1(v.overlayU, v.overlayV);
+            this.consumer.setUv2(v.lightU, v.lightV);
+            this.consumer.setNormal(-v.nx, -v.ny, -v.nz);
         }
 
         this.count = 0;

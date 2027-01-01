@@ -7,7 +7,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.utils.RegistryNamespaceCatalog;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.Identifier;
 
 import java.util.HashMap;
 import java.util.List;

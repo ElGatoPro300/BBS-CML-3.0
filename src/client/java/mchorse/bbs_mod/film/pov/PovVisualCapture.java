@@ -17,13 +17,13 @@ import mchorse.bbs_mod.mixin.client.PovChatInputAccessor;
 import mchorse.bbs_mod.mixin.client.PovTextFieldAccessor;
 import mchorse.bbs_mod.utils.clips.Clips;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.hud.ChatHudLine;
-import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.GuiMessage;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.text.TextCodecs;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.network.chat.ComponentSerialization;
 
 import com.mojang.serialization.JsonOps;
 
@@ -44,7 +44,7 @@ public final class PovVisualCapture
     private final PovGuiCapture guis;
     private final PovScreenEffectCapture effects;
     private final PovParticleCapture particles;
-    private final Map<ChatHudLine, String> richText = new IdentityHashMap<>();
+    private final Map<GuiMessage, String> richText = new IdentityHashMap<>();
     private final Set<Class<? extends PovVisualClip>> families = new HashSet<>();
     private PovChatClip chat;
 
@@ -59,7 +59,7 @@ public final class PovVisualCapture
         this.particles = new PovParticleCapture(data);
     }
 
-    public void capture(MinecraftClient client, int tick)
+    public void capture(Minecraft client, int tick)
     {
         if (this.target.pov.recordParticles.get())
         {
@@ -70,7 +70,7 @@ public final class PovVisualCapture
         {
             this.particles.reset();
         }
-        if (client.world != null && this.target.pov.recordScreenEffects.get())
+        if (client.level != null && this.target.pov.recordScreenEffects.get())
         {
             this.families.add(PovScreenEffectClip.class);
             this.effects.capture(client, tick);
@@ -79,7 +79,7 @@ public final class PovVisualCapture
         {
             this.effects.reset();
         }
-        if (client.world != null && this.target.pov.recordGuis.get())
+        if (client.level != null && this.target.pov.recordGuis.get())
         {
             this.families.add(PovGuiClip.class);
             this.guis.capture(client, tick);
@@ -88,7 +88,7 @@ public final class PovVisualCapture
         {
             this.guis.reset();
         }
-        if (client.world != null && this.target.pov.recordMenus.get())
+        if (client.level != null && this.target.pov.recordMenus.get())
         {
             this.families.add(PovMenuClip.class);
             this.menus.capture(client, tick);
@@ -97,23 +97,23 @@ public final class PovVisualCapture
         {
             this.menus.reset();
         }
-        if (client.world != null && this.target.pov.recordToasts.get())
+        if (client.level != null && this.target.pov.recordToasts.get())
         {
             this.families.add(PovToastClip.class);
             this.toasts.capture(client, tick);
         }
-        if (!this.target.pov.recordChat.get() || client.world == null)
+        if (!this.target.pov.recordChat.get() || client.level == null)
         {
             this.chat = null;
             return;
         }
         this.families.add(PovChatClip.class);
-        PovChatHudAccessor hud = (PovChatHudAccessor) client.inGameHud.getChatHud();
-        List<ChatHudLine> messages = hud.bbs$getPovMessages().stream().limit(50).toList();
+        PovChatHudAccessor hud = (PovChatHudAccessor) client.gui.getChat();
+        List<GuiMessage> messages = hud.bbs$getPovMessages().stream().limit(50).toList();
         this.richText.keySet().retainAll(messages);
-        boolean focused = client.currentScreen instanceof ChatScreen;
-        int now = client.inGameHud.getTicks();
-        if (!focused && messages.stream().noneMatch(message -> now - message.creationTick() < 200))
+        boolean focused = client.screen instanceof ChatScreen;
+        int now = client.gui.getGuiTicks();
+        if (!focused && messages.stream().noneMatch(message -> now - message.addedTime() < 200))
         {
             this.chat = null;
             return;
@@ -129,24 +129,24 @@ public final class PovVisualCapture
         this.chat.duration.set(local + 1);
         this.chat.layer.set(this.data.findFreeLayer(this.chat));
         List<PovChatHistory.Line> lines = new ArrayList<>();
-        for (ChatHudLine message : messages)
+        for (GuiMessage message : messages)
         {
             String encoded = this.richText.computeIfAbsent(message,
-                line -> TextCodecs.CODEC.encodeStart(client.world.getRegistryManager().getOps(JsonOps.INSTANCE), line.content()).result().map(Object::toString).orElse(""));
-            lines.add(new PovChatHistory.Line(encoded, message.content().getString(), local - (now - message.creationTick()),
-                message.indicator() == null ? -1 : message.indicator().indicatorColor()));
+                line -> ComponentSerialization.CODEC.encodeStart(client.level.registryAccess().createSerializationContext(JsonOps.INSTANCE), line.content()).result().map(Object::toString).orElse(""));
+            lines.add(new PovChatHistory.Line(encoded, message.content().getString(), local - (now - message.addedTime()),
+                message.tag() == null ? -1 : message.tag().indicatorColor()));
         }
         PovRecording.write(this.chat.history, local, new PovChatHistory(lines));
         PovRecording.write(this.chat.focused, local, focused);
         PovRecording.write(this.chat.scroll, local, focused ? hud.bbs$getPovChatScroll() : 0);
-        TextFieldWidget input = focused ? ((PovChatInputAccessor) client.currentScreen).bbs$getPovChatInput() : null;
-        PovRecording.write(this.chat.input, local, input == null ? "" : input.getText());
-        PovRecording.write(this.chat.cursor, local, input == null ? 0 : input.getCursor());
+        EditBox input = focused ? ((PovChatInputAccessor) client.screen).bbs$getPovChatInput() : null;
+        PovRecording.write(this.chat.input, local, input == null ? "" : input.getValue());
+        PovRecording.write(this.chat.cursor, local, input == null ? 0 : input.getCursorPosition());
         PovRecording.write(this.chat.selection, local, input == null ? 0 : ((PovTextFieldAccessor) input).bbs$getPovSelectionEnd());
-        PovChatAssistanceCapture.capture(this.chat, local, focused ? (ChatScreen) client.currentScreen : null);
+        PovChatAssistanceCapture.capture(this.chat, local, focused ? (ChatScreen) client.screen : null);
     }
 
-    public void queueParticle(ParticleEffect effect, Particle particle, double x, double y, double z, double vx, double vy, double vz)
+    public void queueParticle(ParticleOptions effect, Particle particle, double x, double y, double z, double vx, double vy, double vz)
     {
         this.particles.queue(effect, particle, x, y, z, vx, vy, vz);
     }

@@ -29,16 +29,15 @@ import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.LightType;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.LightLayer;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -46,6 +45,7 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import io.netty.util.collection.IntObjectMap;
 
@@ -81,7 +81,7 @@ final class FilmEntityRenderer
         IntObjectMap<IEntity> entities = context.entities;
         IEntity entity = context.entity;
         Camera camera = context.camera;
-        MatrixStack stack = context.stack;
+        PoseStack stack = context.stack;
         float transition = context.transition;
         Form form = entity.getForm();
 
@@ -104,9 +104,9 @@ final class FilmEntityRenderer
             Lerps.lerp(entity.getPrevZ(), entity.getZ(), transition)
         );
 
-        double cx = camera.getCameraPos().x;
-        double cy = camera.getCameraPos().y;
-        double cz = camera.getCameraPos().z;
+        double cx = camera.position().x;
+        double cy = camera.position().y;
+        double cz = camera.position().z;
         boolean relative = context.replay != null && context.relative;
 
         if (relative)
@@ -143,12 +143,12 @@ final class FilmEntityRenderer
         }
 
         /* A rider can sit half a block into the ground (a mob in a boat on the water): the light is the brightest of the places along its body, or it would be drawn in the dark */
-        BlockPos pos = BlockPos.ofFloored(position.x, position.y + 0.5D, position.z);
-        BlockPos high = BlockPos.ofFloored(position.x, position.y + 1.2D, position.z);
-        int sky = Math.max(entity.getWorld().getLightLevel(LightType.SKY, pos), entity.getWorld().getLightLevel(LightType.SKY, high));
-        int torch = Math.max(entity.getWorld().getLightLevel(LightType.BLOCK, pos), entity.getWorld().getLightLevel(LightType.BLOCK, high));
-        int light = LightmapTextureManager.pack(torch, sky);
-        int overlay = OverlayTexture.packUv(OverlayTexture.getU(0F), OverlayTexture.getV(context.hurtOverlay && entity.getHurtTimer() > 0));
+        BlockPos pos = BlockPos.containing(position.x, position.y + 0.5D, position.z);
+        BlockPos high = BlockPos.containing(position.x, position.y + 1.2D, position.z);
+        int sky = Math.max(entity.getWorld().getBrightness(LightLayer.SKY, pos), entity.getWorld().getBrightness(LightLayer.SKY, high));
+        int torch = Math.max(entity.getWorld().getBrightness(LightLayer.BLOCK, pos), entity.getWorld().getBrightness(LightLayer.BLOCK, high));
+        int light = LightTexture.pack(torch, sky);
+        int overlay = OverlayTexture.pack(OverlayTexture.u(0F), OverlayTexture.v(context.hurtOverlay && entity.getHurtTimer() > 0));
 
         FormRenderingContext formContext = new FormRenderingContext()
             .set(FormRenderType.ENTITY, entity, stack, light, overlay, Float.isNaN(context.heldTransition) ? transition : context.heldTransition)
@@ -176,12 +176,12 @@ final class FilmEntityRenderer
             ColorReplayView.during(places, () -> CopyFilmRenderer.renderCopies(context, form, motion, copyX, copyY, copyZ, relative));
         }
 
-        stack.push();
+        stack.pushPose();
 
         if (relative)
         {
-            stack.peek().getPositionMatrix().rotate(context.camera.getRotation());
-            stack.peek().getNormalMatrix().rotate(context.camera.getRotation());
+            stack.last().pose().rotate(context.camera.rotation());
+            stack.last().normal().rotate(context.camera.rotation());
         }
 
         MatrixStackUtils.multiply(stack, target);
@@ -225,7 +225,7 @@ final class FilmEntityRenderer
             }
         }
 
-        stack.pop();
+        stack.popPose();
 
         /* The shadow belongs to a form that is drawn: one that is not visible yet (a mob that has not appeared) or is not rendered casts none, as in 2.2 */
         float shadowRadius = context.replay == null ? context.shadowRadius : GroupApplication.shadowRadius(context.replay, groupTick, context.shadowRadius);
@@ -241,24 +241,24 @@ final class FilmEntityRenderer
             double sz = position.z + offsetZ;
 
             /* The X and Z offsets move the ground that is sampled; the Y offset lifts the blob, as putting it into the entity would only fade it */
-            stack.push();
+            stack.pushPose();
             stack.translate(sx - cx, position.y - cy, sz - cz);
             ModelBlockEntityRenderer.renderShadow(context.consumers, stack, transition, sx, position.y, sz, 0F, offsetY, 0F, shadowRadius, shadowRadiusZ, shadowOpacity);
-            stack.pop();
+            stack.popPose();
         }
 
         if (!relative && !context.nameTag.isEmpty() && context.map == null)
         {
-            stack.push();
+            stack.pushPose();
             stack.translate(position.x - cx, position.y - cy, position.z - cz);
-            renderNameTag(entity, Text.literal(StringUtils.processColoredText(context.nameTag)), stack, context.consumers, light);
-            stack.pop();
+            renderNameTag(entity, Component.literal(StringUtils.processColoredText(context.nameTag)), stack, context.consumers, light);
+            stack.popPose();
         }
 
         GlStateManager._enableDepthTest();
     }
 
-    private static void renderAxes(String bone, boolean local, TransformSpace space, StencilMap stencilMap, Form form, IEntity entity, float transition, MatrixStack stack, Matrix4f cameraView)
+    private static void renderAxes(String bone, boolean local, TransformSpace space, StencilMap stencilMap, Form form, IEntity entity, float transition, PoseStack stack, Matrix4f cameraView)
     {
         PerLimbService.PoseBonePath poseBone = PerLimbService.parsePoseBonePath(bone);
         String mapKey = poseBone == null ? bone : poseBone.formPath().isEmpty() ? poseBone.bone() : poseBone.formPath() + "/" + poseBone.bone();
@@ -276,11 +276,11 @@ final class FilmEntityRenderer
 
         if (matrix != null)
         {
-            stack.push();
+            stack.pushPose();
 
             if (stencilMap == null)
             {
-                Gizmo.bakeModelViewForCapture(stack.peek().getPositionMatrix());
+                Gizmo.bakeModelViewForCapture(stack.last().pose());
             }
 
             MatrixStackUtils.multiply(stack, MatrixStackUtils.stripScale(matrix));
@@ -296,7 +296,7 @@ final class FilmEntityRenderer
             }
 
             GlStateManager._enableDepthTest();
-            stack.pop();
+            stack.popPose();
         }
     }
 
@@ -322,33 +322,33 @@ final class FilmEntityRenderer
         return matrix;
     }
 
-    private static void renderNameTag(IEntity entity, Text text, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light)
+    private static void renderNameTag(IEntity entity, Component text, PoseStack matrices, MultiBufferSource vertexConsumers, int light)
     {
         boolean sneaking = !entity.isSneaking();
         float hitboxH = (float) entity.getPickingHitbox().h + 0.5F;
 
-        matrices.push();
+        matrices.pushPose();
         matrices.translate(0F, hitboxH, 0F);
-        matrices.multiply(MinecraftClient.getInstance().gameRenderer.getCamera().getRotation());
+        matrices.mulPose(Minecraft.getInstance().gameRenderer.getMainCamera().rotation());
         matrices.scale(0.025F, -0.025F, 0.025F);
 
-        Matrix4f matrix4f = matrices.peek().getPositionMatrix();
-        TextRenderer textRenderer = MinecraftClient.getInstance().textRenderer;
+        Matrix4f matrix4f = matrices.last().pose();
+        Font textRenderer = Minecraft.getInstance().font;
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-        float opacity = MinecraftClient.getInstance().options.getTextBackgroundOpacity(0.25F);
+        float opacity = Minecraft.getInstance().options.getBackgroundOpacity(0.25F);
         int background = (int) (opacity * 255F) << 24;
-        float h = (float) (-textRenderer.getWidth(text) / 2);
+        float h = (float) (-textRenderer.width(text) / 2);
 
         GlStateManager._disableCull();
-        textRenderer.draw(text, h, 0, 0x20ffffff, false, matrix4f, consumers, sneaking ? TextRenderer.TextLayerType.SEE_THROUGH : TextRenderer.TextLayerType.NORMAL, background, light);
+        textRenderer.drawInBatch(text, h, 0, 0x20ffffff, false, matrix4f, consumers, sneaking ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL, background, light);
 
         if (sneaking)
         {
-            textRenderer.draw(text, h, 0, -1, false, matrix4f, consumers, TextRenderer.TextLayerType.NORMAL, 0, light);
+            textRenderer.drawInBatch(text, h, 0, -1, false, matrix4f, consumers, Font.DisplayMode.NORMAL, 0, light);
         }
 
-        consumers.draw();
+        consumers.endBatch();
         GlStateManager._enableCull();
-        matrices.pop();
+        matrices.popPose();
     }
 }

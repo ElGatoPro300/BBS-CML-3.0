@@ -4,10 +4,10 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.MobForm;
 
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtIntArray;
-import net.minecraft.nbt.StringNbtReader;
-import net.minecraft.util.Uuids;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.nbt.TagParser;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
@@ -67,10 +67,10 @@ public final class CapturedMobs
     }
 
     /** The UUID of an entity in its NBT, or {@code null}. */
-    static UUID uuidOf(NbtCompound compound)
+    static UUID uuidOf(CompoundTag compound)
     {
-        return compound.get(UUID_KEY) instanceof NbtIntArray array && array.getIntArray().length == 4
-            ? Uuids.toUuid(array.getIntArray())
+        return compound.get(UUID_KEY) instanceof IntArrayTag array && array.getAsIntArray().length == 4
+            ? UUIDUtil.uuidFromIntArray(array.getAsIntArray())
             : null;
     }
 
@@ -84,7 +84,7 @@ public final class CapturedMobs
 
         try
         {
-            return uuidOf(StringNbtReader.readCompound(nbt));
+            return uuidOf(TagParser.parseCompoundFully(nbt));
         }
         catch (CommandSyntaxException exception)
         {

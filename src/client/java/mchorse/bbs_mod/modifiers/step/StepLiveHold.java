@@ -15,9 +15,9 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.runtime.ModifierTimeline;
 import mchorse.bbs_mod.modifiers.runtime.ProceduralSplit;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -108,19 +108,19 @@ public final class StepLiveHold
             this.living = living;
             this.angles = angles;
             this.motion = motion;
-            this.age = living.age;
+            this.age = living.tickCount;
             this.textureOffset = BBSModClient.getTextures().getTickOffset();
-            this.limbPos = living.limbAnimator instanceof LimbAnimatorAccessor a ? a.getPos() : 0F;
-            this.limbSpeed = living.limbAnimator instanceof LimbAnimatorAccessor a ? a.getSpeed() : 0F;
-            this.limbPrevSpeed = living.limbAnimator instanceof LimbAnimatorAccessor a ? a.getPrevSpeed() : 0F;
-            this.yaw = living.getYaw();
-            this.prevYaw = living.lastYaw;
-            this.pitch = living.getPitch();
-            this.prevPitch = living.lastPitch;
-            this.headYaw = living.headYaw;
-            this.prevHeadYaw = living.lastHeadYaw;
-            this.bodyYaw = living.bodyYaw;
-            this.prevBodyYaw = living.lastBodyYaw;
+            this.limbPos = living.walkAnimation instanceof LimbAnimatorAccessor a ? a.getPos() : 0F;
+            this.limbSpeed = living.walkAnimation instanceof LimbAnimatorAccessor a ? a.getSpeed() : 0F;
+            this.limbPrevSpeed = living.walkAnimation instanceof LimbAnimatorAccessor a ? a.getPrevSpeed() : 0F;
+            this.yaw = living.getYRot();
+            this.prevYaw = living.yRotO;
+            this.pitch = living.getXRot();
+            this.prevPitch = living.xRotO;
+            this.headYaw = living.yHeadRot;
+            this.prevHeadYaw = living.yHeadRotO;
+            this.bodyYaw = living.yBodyRot;
+            this.prevBodyYaw = living.yBodyRotO;
         }
 
         /** Puts the angles of the entity back. Always call it, in a {@code finally}. */
@@ -131,9 +131,9 @@ public final class StepLiveHold
             if (this.motion)
             {
                 StepAgeShift.clear(this.living);
-                this.living.age = this.age;
+                this.living.tickCount = this.age;
 
-                if (this.living.limbAnimator instanceof LimbAnimatorAccessor accessor)
+                if (this.living.walkAnimation instanceof LimbAnimatorAccessor accessor)
                 {
                     accessor.setPos(this.limbPos);
                     accessor.setSpeed(this.limbSpeed);
@@ -146,14 +146,14 @@ public final class StepLiveHold
                 return;
             }
 
-            this.living.setYaw(this.yaw);
-            this.living.lastYaw = this.prevYaw;
-            this.living.setPitch(this.pitch);
-            this.living.lastPitch = this.prevPitch;
-            this.living.headYaw = this.headYaw;
-            this.living.lastHeadYaw = this.prevHeadYaw;
-            this.living.bodyYaw = this.bodyYaw;
-            this.living.lastBodyYaw = this.prevBodyYaw;
+            this.living.setYRot(this.yaw);
+            this.living.yRotO = this.prevYaw;
+            this.living.setXRot(this.pitch);
+            this.living.xRotO = this.prevPitch;
+            this.living.yHeadRot = this.headYaw;
+            this.living.yHeadRotO = this.prevHeadYaw;
+            this.living.yBodyRot = this.bodyYaw;
+            this.living.yBodyRotO = this.prevBodyYaw;
         }
     }
 
@@ -177,18 +177,18 @@ public final class StepLiveHold
         }
 
         State state = renderer.stepLive;
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
         ModifierTimeline timeline = ModifierTimeline.of(form.modifiers, null, ModifierKeyframeContext.FORM_DEFAULTS, null);
 
-        if (timeline.isEmpty() || (living == client.player && client.options.getPerspective().isFirstPerson()))
+        if (timeline.isEmpty() || (living == client.player && client.options.getCameraType().isFirstPerson()))
         {
             state.reset();
 
             return null;
         }
 
-        float clock = living.age + partial;
+        float clock = living.tickCount + partial;
         double[] drawn = drawn(living, partial);
         double[] offset = new double[3];
         boolean angles = false;
@@ -247,7 +247,7 @@ public final class StepLiveHold
                 state.motionTime = time;
                 state.motionValid = true;
 
-                if (living.limbAnimator instanceof LimbAnimatorAccessor accessor)
+                if (living.walkAnimation instanceof LimbAnimatorAccessor accessor)
                 {
                     state.limbPos = accessor.getPos();
                     state.limbSpeed = accessor.getSpeed();
@@ -314,7 +314,7 @@ public final class StepLiveHold
             float whole = (float) Math.floor(at);
             float[] limbs = {0F, 0F, 0F};
 
-            if (living.limbAnimator instanceof LimbAnimatorAccessor accessor)
+            if (living.walkAnimation instanceof LimbAnimatorAccessor accessor)
             {
                 limbs = at == clock ? new float[] {accessor.getPos(), accessor.getSpeed(), accessor.getPrevSpeed()}
                     : state.groupLimbs.computeIfAbsent(at, (key) -> new float[] {accessor.getPos(), accessor.getSpeed(), accessor.getPrevSpeed()});
@@ -457,10 +457,10 @@ public final class StepLiveHold
 
             if (this.motion)
             {
-                StepAgeShift.set(living, (living.age + this.state.realPartial) - this.leadTime);
-                living.age = (int) Math.floor(this.leadTime);
+                StepAgeShift.set(living, (living.tickCount + this.state.realPartial) - this.leadTime);
+                living.tickCount = (int) Math.floor(this.leadTime);
 
-                if (living.limbAnimator instanceof LimbAnimatorAccessor accessor)
+                if (living.walkAnimation instanceof LimbAnimatorAccessor accessor)
                 {
                     accessor.setPos(this.state.limbPos);
                     accessor.setSpeed(this.state.limbSpeed);
@@ -470,26 +470,26 @@ public final class StepLiveHold
 
             if (this.covered[YAW])
             {
-                living.setYaw((float) this.held[YAW]);
-                living.lastYaw = (float) this.held[YAW];
+                living.setYRot((float) this.held[YAW]);
+                living.yRotO = (float) this.held[YAW];
             }
 
             if (this.covered[PITCH])
             {
-                living.setPitch((float) this.held[PITCH]);
-                living.lastPitch = (float) this.held[PITCH];
+                living.setXRot((float) this.held[PITCH]);
+                living.xRotO = (float) this.held[PITCH];
             }
 
             if (this.covered[HEAD_YAW])
             {
-                living.headYaw = (float) this.held[HEAD_YAW];
-                living.lastHeadYaw = (float) this.held[HEAD_YAW];
+                living.yHeadRot = (float) this.held[HEAD_YAW];
+                living.yHeadRotO = (float) this.held[HEAD_YAW];
             }
 
             if (this.covered[BODY_YAW])
             {
-                living.bodyYaw = (float) this.held[BODY_YAW];
-                living.lastBodyYaw = (float) this.held[BODY_YAW];
+                living.yBodyRot = (float) this.held[BODY_YAW];
+                living.yBodyRotO = (float) this.held[BODY_YAW];
             }
 
             return frame;
@@ -501,13 +501,13 @@ public final class StepLiveHold
     {
         double[] values = new double[CHANNELS.length];
 
-        values[X] = MathHelper.lerp(partial, living.lastX, living.getX());
-        values[Y] = MathHelper.lerp(partial, living.lastY, living.getY());
-        values[Z] = MathHelper.lerp(partial, living.lastZ, living.getZ());
-        values[YAW] = MathHelper.lerpAngleDegrees(partial, living.lastYaw, living.getYaw());
-        values[PITCH] = MathHelper.lerp(partial, living.lastPitch, living.getPitch());
-        values[HEAD_YAW] = MathHelper.lerpAngleDegrees(partial, living.lastHeadYaw, living.headYaw);
-        values[BODY_YAW] = MathHelper.lerpAngleDegrees(partial, living.lastBodyYaw, living.bodyYaw);
+        values[X] = Mth.lerp(partial, living.xo, living.getX());
+        values[Y] = Mth.lerp(partial, living.yo, living.getY());
+        values[Z] = Mth.lerp(partial, living.zo, living.getZ());
+        values[YAW] = Mth.rotLerp(partial, living.yRotO, living.getYRot());
+        values[PITCH] = Mth.lerp(partial, living.xRotO, living.getXRot());
+        values[HEAD_YAW] = Mth.rotLerp(partial, living.yHeadRotO, living.yHeadRot);
+        values[BODY_YAW] = Mth.rotLerp(partial, living.yBodyRotO, living.yBodyRot);
 
         return values;
     }

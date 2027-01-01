@@ -3,17 +3,17 @@ package mchorse.bbs_mod.forms.renderers.mob;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.mob.GuardianEntity;
-import net.minecraft.entity.mob.ShulkerEntity;
-import net.minecraft.entity.mob.WardenEntity;
-import net.minecraft.entity.mob.WitchEntity;
-import net.minecraft.entity.passive.AllayEntity;
-import net.minecraft.entity.passive.CamelEntity;
-import net.minecraft.entity.passive.PolarBearEntity;
-import net.minecraft.entity.passive.RabbitEntity;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.allay.Allay;
+import net.minecraft.world.entity.animal.camel.Camel;
+import net.minecraft.world.entity.animal.polarbear.PolarBear;
+import net.minecraft.world.entity.animal.rabbit.Rabbit;
+import net.minecraft.world.entity.monster.Guardian;
+import net.minecraft.world.entity.monster.Shulker;
+import net.minecraft.world.entity.monster.Witch;
+import net.minecraft.world.entity.monster.warden.Warden;
 
 /**
  * The clock of the animations of a mob form while it is drawn. The game animates a mob by its age plus the partial
@@ -55,7 +55,7 @@ public final class MobAnimationClock
 
         Entity before = drawn;
         float beforeProgress = progress;
-        int age = mob.age;
+        int age = mob.tickCount;
 
         drawn = mob;
         progress = clock;
@@ -63,14 +63,14 @@ public final class MobAnimationClock
         /* These read the age beside the progress and take the partial tick from their difference */
         if (readsAge(mob))
         {
-            mob.age = MathHelper.floor(clock);
+            mob.tickCount = Mth.floor(clock);
         }
 
         return () ->
         {
             drawn = before;
             progress = beforeProgress;
-            mob.age = age;
+            mob.tickCount = age;
         };
     }
 
@@ -82,7 +82,7 @@ public final class MobAnimationClock
 
     private static boolean readsAge(LivingEntity mob)
     {
-        return mob instanceof AllayEntity || mob instanceof CamelEntity || mob instanceof GuardianEntity || mob instanceof PolarBearEntity
-            || mob instanceof RabbitEntity || mob instanceof ShulkerEntity || mob instanceof WardenEntity || mob instanceof WitchEntity;
+        return mob instanceof Allay || mob instanceof Camel || mob instanceof Guardian || mob instanceof PolarBear
+            || mob instanceof Rabbit || mob instanceof Shulker || mob instanceof Warden || mob instanceof Witch;
     }
 }

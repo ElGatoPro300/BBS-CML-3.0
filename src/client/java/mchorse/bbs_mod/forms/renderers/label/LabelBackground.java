@@ -6,18 +6,19 @@ import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /** The faces of the box behind a label. */
 public final class LabelBackground
 {
-    private static final Identifier WHITE = Identifier.ofVanilla("textures/misc/white.png");
+    private static final Identifier WHITE = Identifier.withDefaultNamespace("textures/misc/white.png");
 
     private LabelBackground()
     {}
@@ -27,21 +28,21 @@ public final class LabelBackground
     {
         for (int i = 0; i < corners.length; i += 2)
         {
-            consumer.vertex(matrix, corners[i], corners[i + 1], 0F);
-            consumer.color(color.r, color.g, color.b, color.a);
+            consumer.addVertex(matrix, corners[i], corners[i + 1], 0F);
+            consumer.setColor(color.r, color.g, color.b, color.a);
 
             if (holed)
             {
-                consumer.texture(0F, 0F);
-                consumer.overlay(OverlayTexture.DEFAULT_UV);
-                consumer.light(LightmapTextureManager.MAX_LIGHT_COORDINATE);
-                consumer.normal(0F, 0F, 1F);
+                consumer.setUv(0F, 0F);
+                consumer.setOverlay(OverlayTexture.NO_OVERLAY);
+                consumer.setLight(LightTexture.FULL_BRIGHT);
+                consumer.setNormal(0F, 0F, 1F);
             }
         }
     }
 
     /** A color is an image that is all white. The faintest one is seen too. */
-    public static void drawHoled(BuiltBuffer built, HoleBatch batch)
+    public static void drawHoled(MeshData built, HoleBatch batch)
     {
         ShaderDrawScope.setShaderTexture(0, WHITE);
         batch.during(BBSShaders.getFlatColor(), () -> ImmediateDraw.draw(built, BBSShaders.flatColorPipeline, BBSShaders.getFlatColor()));

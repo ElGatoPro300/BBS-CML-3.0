@@ -2,18 +2,18 @@ package mchorse.bbs_mod.film.pov.gui;
 
 import mchorse.bbs_mod.mixin.client.PovRecipeBookAccessor;
 
-import net.minecraft.client.recipebook.ClientRecipeBook;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtList;
+import net.minecraft.client.ClientRecipeBook;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.recipe.Ingredient;
-import net.minecraft.recipe.NetworkRecipeId;
-import net.minecraft.recipe.RecipeDisplayEntry;
-import net.minecraft.recipe.display.RecipeDisplay;
-import net.minecraft.registry.DynamicRegistryManager;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.RegistryOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.display.RecipeDisplay;
+import net.minecraft.world.item.crafting.display.RecipeDisplayEntry;
+import net.minecraft.world.item.crafting.display.RecipeDisplayId;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -25,20 +25,20 @@ import java.util.OptionalInt;
 final class PovGuiRecipeBook
 {
     private static final Codec<RecipeDisplayEntry> DISPLAY = RecordCodecBuilder.create(instance -> instance.group(
-        Codec.INT.xmap(NetworkRecipeId::new, NetworkRecipeId::index).fieldOf("id").forGetter(RecipeDisplayEntry::id),
+        Codec.INT.xmap(RecipeDisplayId::new, RecipeDisplayId::index).fieldOf("id").forGetter(RecipeDisplayEntry::id),
         RecipeDisplay.CODEC.fieldOf("display").forGetter(RecipeDisplayEntry::display),
         Codec.INT.optionalFieldOf("group").xmap(
             value -> value.map(OptionalInt::of).orElseGet(OptionalInt::empty),
             value -> value.isPresent() ? Optional.of(value.getAsInt()) : Optional.empty()
         ).forGetter(RecipeDisplayEntry::group),
-        Registries.RECIPE_BOOK_CATEGORY.getCodec().fieldOf("category").forGetter(RecipeDisplayEntry::category),
+        BuiltInRegistries.RECIPE_BOOK_CATEGORY.byNameCodec().fieldOf("category").forGetter(RecipeDisplayEntry::category),
         Ingredient.CODEC.listOf().optionalFieldOf("ingredients").forGetter(RecipeDisplayEntry::craftingRequirements)
     ).apply(instance, RecipeDisplayEntry::new));
 
-    static void capture(ClientRecipeBook book, DynamicRegistryManager registries, NbtCompound data)
+    static void capture(ClientRecipeBook book, RegistryAccess registries, CompoundTag data)
     {
-        RegistryOps<NbtElement> ops = registries.getOps(NbtOps.INSTANCE);
-        NbtList displays = new NbtList();
+        RegistryOps<Tag> ops = registries.createSerializationContext(NbtOps.INSTANCE);
+        ListTag displays = new ListTag();
 
         for (RecipeDisplayEntry entry : ((PovRecipeBookAccessor) book).bbs$getPovRecipes().values())
         {
@@ -48,16 +48,16 @@ final class PovGuiRecipeBook
         data.put("displays", displays);
     }
 
-    static void restore(ClientRecipeBook book, DynamicRegistryManager registries, NbtCompound data)
+    static void restore(ClientRecipeBook book, RegistryAccess registries, CompoundTag data)
     {
-        RegistryOps<NbtElement> ops = registries.getOps(NbtOps.INSTANCE);
+        RegistryOps<Tag> ops = registries.createSerializationContext(NbtOps.INSTANCE);
         book.clear();
 
-        for (NbtElement entry : data.getList("displays").orElseGet(NbtList::new))
+        for (Tag entry : data.getList("displays").orElseGet(ListTag::new))
         {
             DISPLAY.parse(ops, entry).result().ifPresent(book::add);
         }
 
-        book.refresh();
+        book.rebuildCollections();
     }
 }

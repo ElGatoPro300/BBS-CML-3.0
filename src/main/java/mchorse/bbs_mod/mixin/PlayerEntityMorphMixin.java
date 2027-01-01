@@ -5,12 +5,12 @@ import mchorse.bbs_mod.entity.MobStepSounds;
 import mchorse.bbs_mod.morphing.IMorphProvider;
 import mchorse.bbs_mod.morphing.Morph;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
 
-@Mixin(PlayerEntity.class)
+@Mixin(Player.class)
 public abstract class PlayerEntityMorphMixin extends LivingEntity implements IMorphProvider
 {
     public Morph morph = new Morph(this);
@@ -28,7 +28,7 @@ public abstract class PlayerEntityMorphMixin extends LivingEntity implements IMo
     @Unique
     private final MobStepSounds bbs$mobSteps = new MobStepSounds();
 
-    protected PlayerEntityMorphMixin(EntityType<? extends LivingEntity> entityType, World world)
+    protected PlayerEntityMorphMixin(EntityType<? extends LivingEntity> entityType, Level world)
     {
         super(entityType, world);
     }
@@ -53,12 +53,12 @@ public abstract class PlayerEntityMorphMixin extends LivingEntity implements IMo
     @Inject(method = "playStepSound", at = @At("HEAD"), cancellable = true)
     private void bbs$playMobStep(BlockPos pos, BlockState state, CallbackInfo info)
     {
-        if (this.isTouchingWater())
+        if (this.isInWater())
         {
             return;
         }
 
-        List<IStepSoundSource.Step> steps = this.bbs$mobSteps.capture(this.getEntityWorld(), this.morph.getForm(), this.getX(), this.getY(), this.getZ(), pos, state);
+        List<IStepSoundSource.Step> steps = this.bbs$mobSteps.capture(this.level(), this.morph.getForm(), this.getX(), this.getY(), this.getZ(), pos, state);
 
         if (steps == null)
         {

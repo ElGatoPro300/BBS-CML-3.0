@@ -2,7 +2,7 @@ package mchorse.bbs_mod.client.rendering.holes;
 
 import mchorse.bbs_mod.modifiers.geometry.mesh.HolePicture;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
 
@@ -67,7 +67,7 @@ public final class HoleTexture
     /** Apart from the texture, so it can be freed when that is gone. */
     private static Runnable release(int texture)
     {
-        return () -> MinecraftClient.getInstance().execute(() -> GlStateManager._deleteTexture(texture));
+        return () -> Minecraft.getInstance().execute(() -> GlStateManager._deleteTexture(texture));
     }
 
     public HoleTexture(HolePicture picture)

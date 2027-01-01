@@ -10,9 +10,10 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.LightTexture;
+
+import com.mojang.blaze3d.opengl.GlProgram;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -32,7 +33,7 @@ public final class OutlineTextGlow
     @FunctionalInterface
     public interface Redraw
     {
-        void run(Supplier<ShaderProgram> program, Color tint, boolean restricted, Copies copies);
+        void run(Supplier<GlProgram> program, Color tint, boolean restricted, Copies copies);
     }
 
     /** Draws the copies of the layers and flushes them, with the factor each channel of their color is multiplied by (the brightness is in the color of the program, or in the emission of a pack). */
@@ -60,7 +61,7 @@ public final class OutlineTextGlow
      * @param bounds the box of the text grown by the widest layer, where the masks and the halo are measured
      * @param root   the stack of the form where the bounds are measured
      */
-    public static void glow(Form form, ColorPassPlan formPlan, float opacity, boolean inert, ColorBounds bounds, MatrixStack root, OutlineTextPass.Copy copy, Redraw redraw, OutlineTextPass.Flush flush, boolean byGeometry)
+    public static void glow(Form form, ColorPassPlan formPlan, float opacity, boolean inert, ColorBounds bounds, PoseStack root, OutlineTextPass.Copy copy, Redraw redraw, OutlineTextPass.Flush flush, boolean byGeometry)
     {
         List<OutlineGeometryLayer> layers = OutlineFlatPass.withFormGlow(OutlineImmediateLayers.layersOf(form, inert), formPlan);
         Set<List<Object>> keys = new LinkedHashSet<>();
@@ -130,7 +131,7 @@ public final class OutlineTextGlow
 
             for (float[] point : OutlineTextPass.points(layers.get(i).inflate(), budget))
             {
-                copy.draw(point[0], point[1], depth, argb, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+                copy.draw(point[0], point[1], depth, argb, LightTexture.FULL_BRIGHT);
             }
 
             flush.run(0F, depth);

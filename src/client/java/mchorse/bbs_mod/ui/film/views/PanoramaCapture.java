@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.film.views;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
@@ -12,12 +13,12 @@ import mchorse.bbs_mod.utils.panorama.PanoramaLayout;
 
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.gl.SimpleFramebuffer;
-import net.minecraft.client.render.Camera;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -42,7 +43,7 @@ public final class PanoramaCapture implements AutoCloseable
     private final Map<PanoramaLayout.Side, SecondarySceneView> views = new EnumMap<>(PanoramaLayout.Side.class);
     private final Position pose = new Position();
     private PanoramaLayout layout;
-    private SimpleFramebuffer sheet;
+    private TextureTarget sheet;
     private UIFilmPanel panel;
     private PreparedFilmScene prepared;
     private int frames;
@@ -116,9 +117,9 @@ public final class PanoramaCapture implements AutoCloseable
             {
                 PanoramaLayout.Side side = entry.getKey();
 
-                this.pose.point.set(camera.getCameraPos().x, camera.getCameraPos().y, camera.getCameraPos().z);
+                this.pose.point.set(camera.position().x, camera.position().y, camera.position().z);
                 /* BBS stores yaw with a 180-degree offset from Minecraft's camera. */
-                this.pose.angle.set(camera.getYaw() + 180F + side.yaw, side.pitch, 0F, this.layout.fov());
+                this.pose.angle.set(camera.yRot() + 180F + side.yaw, side.pitch, 0F, this.layout.fov());
 
                 SecondarySceneRenderer.get().renderNow(entry.getValue(), this.pose, this.layout.drawnSide(), this.layout.drawnSide(), this::renderScene, () -> this.finish(side, entry.getValue()));
             }
@@ -173,26 +174,26 @@ public final class PanoramaCapture implements AutoCloseable
         blit(view.framebuffer, margin, margin, margin + size, margin + size, this.sheet, x, y, x + size, y + size, GL11.GL_NEAREST);
     }
 
-    private void showFront(Framebuffer front)
+    private void showFront(RenderTarget front)
     {
-        Framebuffer main = MinecraftClient.getInstance().framebuffer;
-        float ratio = (float) main.textureWidth / main.textureHeight;
-        int width = Math.round(ratio > 1F ? front.textureWidth : front.textureWidth * ratio);
-        int height = Math.round(ratio > 1F ? front.textureHeight / ratio : front.textureHeight);
-        int x = (front.textureWidth - width) / 2;
-        int y = (front.textureHeight - height) / 2;
+        RenderTarget main = Minecraft.getInstance().mainRenderTarget;
+        float ratio = (float) main.width / main.height;
+        int width = Math.round(ratio > 1F ? front.width : front.width * ratio);
+        int height = Math.round(ratio > 1F ? front.height / ratio : front.height);
+        int x = (front.width - width) / 2;
+        int y = (front.height - height) / 2;
 
-        blit(front, x, y, x + width, y + height, main, 0, 0, main.textureWidth, main.textureHeight, GL11.GL_LINEAR);
+        blit(front, x, y, x + width, y + height, main, 0, 0, main.width, main.height, GL11.GL_LINEAR);
     }
 
-    private static void blit(Framebuffer from, int x1, int y1, int x2, int y2, Framebuffer to, int toX1, int toY1, int toX2, int toY2, int filter)
+    private static void blit(RenderTarget from, int x1, int y1, int x2, int y2, RenderTarget to, int toX1, int toY1, int toX2, int toY2, int filter)
     {
         int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
 
         RenderBackend.disableScissor();
-        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, mchorse.bbs_mod.graphics.Framebuffer.getMinecraftId(from));
-        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, mchorse.bbs_mod.graphics.Framebuffer.getMinecraftId(to));
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, Framebuffer.getMinecraftId(from));
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, Framebuffer.getMinecraftId(to));
         GL30.glBlitFramebuffer(x1, y1, x2, y2, toX1, toY1, toX2, toY2, GL11.GL_COLOR_BUFFER_BIT, filter);
         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
@@ -206,7 +207,7 @@ public final class PanoramaCapture implements AutoCloseable
 
         if (this.sheet != null)
         {
-            this.sheet.delete();
+            this.sheet.destroyBuffers();
             this.sheet = null;
         }
 

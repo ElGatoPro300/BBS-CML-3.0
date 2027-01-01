@@ -7,7 +7,7 @@ import mchorse.bbs_mod.graphics.OffscreenTextures;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -74,7 +74,7 @@ final class PixelSortShader
             source = target.getMainTexture().id;
         }
 
-        Framebuffer.bindMinecraft(MinecraftClient.getInstance().getFramebuffer());
+        Framebuffer.bindMinecraft(Minecraft.getInstance().getMainRenderTarget());
         this.pass.setTexture("u_sampler", 0, source);
         this.pass.set("u_strength", strength);
         this.pass.draw();

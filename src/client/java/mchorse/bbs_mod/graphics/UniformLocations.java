@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.graphics;
 
-import net.minecraft.client.gl.ShaderProgram;
+import com.mojang.blaze3d.opengl.GlProgram;
 
 import org.lwjgl.opengl.GL20;
 
@@ -16,7 +16,7 @@ public final class UniformLocations
     public static final int SAMPLERS = 8;
 
     /* Keyed by program identity; entries are dropped once reloaded programs are collected. */
-    private static final Map<ShaderProgram, UniformLocations> CACHE = new WeakHashMap<>();
+    private static final Map<GlProgram, UniformLocations> CACHE = new WeakHashMap<>();
 
     public final int normalMat;
     public final int modelViewMat;
@@ -27,14 +27,14 @@ public final class UniformLocations
     public final int irisNormalMat;
     public final int[] samplers = new int[SAMPLERS];
 
-    public static UniformLocations get(ShaderProgram program)
+    public static UniformLocations get(GlProgram program)
     {
         return CACHE.computeIfAbsent(program, UniformLocations::new);
     }
 
-    private UniformLocations(ShaderProgram program)
+    private UniformLocations(GlProgram program)
     {
-        int id = program.getGlRef();
+        int id = program.getProgramId();
 
         this.normalMat = GL20.glGetUniformLocation(id, "NormalMat");
         this.modelViewMat = GL20.glGetUniformLocation(id, "ModelViewMat");

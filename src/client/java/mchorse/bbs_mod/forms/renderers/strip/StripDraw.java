@@ -6,19 +6,19 @@ import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
@@ -27,7 +27,7 @@ import org.lwjgl.opengl.GL11;
 public final class StripDraw
 {
     /** What a strip without a picture takes of one: the programs of the entities need it. */
-    private static final Identifier WHITE = Identifier.ofVanilla("textures/misc/white.png");
+    private static final Identifier WHITE = Identifier.withDefaultNamespace("textures/misc/white.png");
     /** A side shorter than this (squared) has no direction: the strip is seen from its end. */
     private static final float NO_SIDE = 1.0E-12F;
 
@@ -105,9 +105,9 @@ public final class StripDraw
      * @param smooth whether the color goes from a vertex to the next one; if not, each triangle takes the one of the vertex that closes it, as the lead of the game does
      * @param preserveBlend whether it is blended as whoever draws it has set, and not as its program does
      */
-    public static void emit(RenderStrip strip, ShaderProgram shader, VertexFormat format, Matrix4f matrix, Color shade, int light, boolean smooth, boolean preserveBlend)
+    public static void emit(RenderStrip strip, GlProgram shader, VertexFormat format, Matrix4f matrix, Color shade, int light, boolean smooth, boolean preserveBlend)
     {
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, format);
         Matrix4f place = matrix == null ? new Matrix4f() : matrix;
 
         for (int i = 2; i < strip.size(); i++)
@@ -122,7 +122,7 @@ public final class StripDraw
             }
         }
 
-        BuiltBuffer built = builder.endNullable();
+        MeshData built = builder.build();
 
         if (built != null)
         {
@@ -132,19 +132,19 @@ public final class StripDraw
 
     private static void vertex(VertexConsumer builder, VertexFormat format, Matrix4f matrix, RenderStrip strip, int i, int color, int light)
     {
-        VertexConsumer vertex = builder.vertex(matrix, strip.x(i), strip.y(i), strip.z(i));
+        VertexConsumer vertex = builder.addVertex(matrix, strip.x(i), strip.y(i), strip.z(i));
 
-        if (format == VertexFormats.POSITION_TEXTURE_LIGHT_COLOR)
+        if (format == DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR)
         {
-            vertex.texture(strip.u(i), strip.v(i)).light(light).color(color);
+            vertex.setUv(strip.u(i), strip.v(i)).setLight(light).setColor(color);
         }
-        else if (format == VertexFormats.POSITION_TEXTURE_COLOR)
+        else if (format == DefaultVertexFormat.POSITION_TEX_COLOR)
         {
-            vertex.texture(strip.u(i), strip.v(i)).color(color);
+            vertex.setUv(strip.u(i), strip.v(i)).setColor(color);
         }
         else
         {
-            vertex.color(color).texture(strip.u(i), strip.v(i)).overlay(OverlayTexture.DEFAULT_UV).light(light).normal(0F, 1F, 0F);
+            vertex.setColor(color).setUv(strip.u(i), strip.v(i)).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0F, 1F, 0F);
         }
     }
 

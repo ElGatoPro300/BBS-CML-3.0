@@ -29,8 +29,8 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 
 import java.util.List;
 import java.util.Set;
@@ -446,8 +446,8 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
     {
         Set<String> ids = new TreeSet<>();
 
-        Registries.BLOCK.getIds().forEach((id) -> ids.add(id.toString()));
-        Registries.FLUID.getIds().forEach((id) -> ids.add(id.toString()));
+        BuiltInRegistries.BLOCK.keySet().forEach((id) -> ids.add(id.toString()));
+        BuiltInRegistries.FLUID.keySet().forEach((id) -> ids.add(id.toString()));
 
         UIOverlay.addOverlay(this.getContext(), new UIStringOverlayPanel(RopeLabels.own("add_block"), false, ids,
             (id) -> this.changePlaces(id, true)));

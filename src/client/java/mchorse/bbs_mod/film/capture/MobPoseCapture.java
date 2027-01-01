@@ -9,14 +9,14 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.model.ModelTransform;
-import net.minecraft.client.render.entity.EntityRenderer;
-import net.minecraft.client.render.entity.LivingEntityRenderer;
-import net.minecraft.client.render.entity.model.EntityModel;
-import net.minecraft.client.render.entity.state.LivingEntityRenderState;
-import net.minecraft.entity.LivingEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.world.entity.LivingEntity;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -95,16 +95,16 @@ final class MobPoseCapture
     {
         Pose pose = new Pose();
 
-        if (!(MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(entity) instanceof LivingEntityRenderer<?, ?, ?> renderer))
+        if (!(Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity) instanceof LivingEntityRenderer<?, ?, ?> renderer))
         {
             return pose;
         }
 
         /* The state of the game holds the limb, the age and the yaws that the model reads: it is filled the way a draw would */
-        LivingEntityRenderState state = ((EntityRenderer<LivingEntity, LivingEntityRenderState>) renderer).getAndUpdateRenderState(entity, DELTA);
+        LivingEntityRenderState state = ((EntityRenderer<LivingEntity, LivingEntityRenderState>) renderer).createRenderState(entity, DELTA);
         EntityModel<LivingEntityRenderState> model = (EntityModel<LivingEntityRenderState>) renderer.getModel();
 
-        model.setAngles(state);
+        model.setupAnim(state);
 
         boolean forced = entity.isUsingItem() || entity.hurtTime > 0 || entity.deathTime > 0;
         MobSkeleton skeleton = SKELETONS.computeIfAbsent(model, MobSkeleton::new);
@@ -112,10 +112,10 @@ final class MobPoseCapture
         for (Map.Entry<String, ModelPart> entry : skeleton.getParts().entrySet())
         {
             ModelPart part = entry.getValue();
-            ModelTransform rest = part.getDefaultTransform();
+            PartPose rest = part.getInitialPose();
             PoseTransform transform = VanillaBonePose.fromAngles(
-                rest.pitch(), rest.yaw(), rest.roll(), rest.x(), rest.y(), rest.z(),
-                part.pitch, part.yaw, part.roll, part.originX, part.originY, part.originZ,
+                rest.xRot(), rest.yRot(), rest.zRot(), rest.x(), rest.y(), rest.z(),
+                part.xRot, part.yRot, part.zRot, part.x, part.y, part.z,
                 part.xScale, part.yScale, part.zScale
             );
 

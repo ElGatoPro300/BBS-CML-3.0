@@ -246,7 +246,7 @@ public final class TextureBrowserTransfers
             {
                 throw new CompletionException(exception);
             }
-        }, Util.getIoWorkerExecutor());
+        }, Util.ioPool());
     }
 
     public void poll()

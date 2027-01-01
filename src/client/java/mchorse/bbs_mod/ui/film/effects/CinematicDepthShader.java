@@ -3,10 +3,10 @@ package mchorse.bbs_mod.ui.film.effects;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.graphics.texture.Texture;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
+import net.minecraft.client.Minecraft;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -106,10 +106,10 @@ final class CinematicDepthShader
             return false;
         }
 
-        MinecraftClient mc = MinecraftClient.getInstance();
-        Framebuffer fb = mc.getFramebuffer();
-        int fbW = Math.max(1, fb.textureWidth);
-        int fbH = Math.max(1, fb.textureHeight);
+        Minecraft mc = Minecraft.getInstance();
+        RenderTarget fb = mc.getMainRenderTarget();
+        int fbW = Math.max(1, fb.width);
+        int fbH = Math.max(1, fb.height);
 
         Texture screenTex = screenCapture.get();
 

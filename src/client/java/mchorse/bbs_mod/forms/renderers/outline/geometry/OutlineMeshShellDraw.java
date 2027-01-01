@@ -10,8 +10,8 @@ import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.util.math.MatrixStack;
+import com.mojang.blaze3d.opengl.GlProgram;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 
@@ -58,7 +58,7 @@ final class OutlineMeshShellDraw
      * Runs the draw of the glint over the hull cut by an image (the one of the group): in the second slot, which the own program of the glint reads as its mask, and as the mask by alpha
      * of the glint program of a pack (where the patch reached it). The UV of the hull are the ones of the mesh. Nothing to cut by: the draw as it is.
      */
-    static void glintMasked(ShaderProgram program, Link image, Runnable draw)
+    static void glintMasked(GlProgram program, Link image, Runnable draw)
     {
         Texture texture = image == null ? null : BBSModClient.getTextures().getTexture(image);
 
@@ -89,7 +89,7 @@ final class OutlineMeshShellDraw
      *
      * @param follow gives the hull as the limb is now
      */
-    static void draw(OutlineMeshHull hull, UnaryOperator<ModelVAO> follow, float width, boolean walls, OutlineGradientPaint.Vertices painter, ShaderProgram program, MatrixStack stack, float r, float g, float b, float a, int light, int overlay, float[] faces)
+    static void draw(OutlineMeshHull hull, UnaryOperator<ModelVAO> follow, float width, boolean walls, OutlineGradientPaint.Vertices painter, GlProgram program, PoseStack stack, float r, float g, float b, float a, int light, int overlay, float[] faces)
     {
         OutlineMeshHull.Shell shell = hull.shell(width);
         ModelVAO vao = follow.apply(shell.vao());

@@ -11,20 +11,20 @@ import mchorse.bbs_mod.collab.permissions.BbsOpStore;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
-import net.minecraft.network.packet.s2c.play.BlockUpdateS2CPacket;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.WorldSavePath;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.phys.BlockHitResult;
 
 import java.nio.file.Path;
 import java.util.Collection;
@@ -64,7 +64,7 @@ public final class AssetLockManager
         KNOWN_PLAYERS.clear();
         NOTICE_TIMESTAMPS.clear();
 
-        Path path = server.getSavePath(WorldSavePath.ROOT).resolve("bbs").resolve("asset_locks.json");
+        Path path = server.getWorldPath(LevelResource.ROOT).resolve("bbs").resolve("asset_locks.json");
 
         STORE.load(path);
         seedKnownPlayersFromLocks();
@@ -83,14 +83,14 @@ public final class AssetLockManager
         NOTICE_TIMESTAMPS.clear();
     }
 
-    public static void onPlayerJoin(MinecraftServer server, ServerPlayerEntity player)
+    public static void onPlayerJoin(MinecraftServer server, ServerPlayer player)
     {
         if (server == null || player == null)
         {
             return;
         }
 
-        UUID uuid = player.getUuid();
+        UUID uuid = player.getUUID();
         String name = player.getGameProfile() != null ? player.getGameProfile().name() : player.getName().getString();
 
         if (uuid != null && name != null && !name.isEmpty())
@@ -135,9 +135,9 @@ public final class AssetLockManager
         }
     }
 
-    public static String modelBlockId(World world, BlockPos pos)
+    public static String modelBlockId(Level world, BlockPos pos)
     {
-        String dimension = world == null ? "" : world.getRegistryKey().getValue().toString();
+        String dimension = world == null ? "" : world.dimension().identifier().toString();
 
         return dimension + "|" + pos.getX() + "|" + pos.getY() + "|" + pos.getZ();
     }
@@ -157,17 +157,17 @@ public final class AssetLockManager
         return Collections.unmodifiableMap(new LinkedHashMap<>(KNOWN_PLAYERS));
     }
 
-    public static boolean canEdit(ServerPlayerEntity player, AssetLockType type, String assetId)
+    public static boolean canEdit(ServerPlayer player, AssetLockType type, String assetId)
     {
         if (player == null)
         {
             return false;
         }
 
-        return STORE.canEdit(player.getUuid(), BbsOpManager.getLevel(player), type, assetId);
+        return STORE.canEdit(player.getUUID(), BbsOpManager.getLevel(player), type, assetId);
     }
 
-    public static boolean canWriteFilm(ServerPlayerEntity player, String filmId)
+    public static boolean canWriteFilm(ServerPlayer player, String filmId)
     {
         if (player == null || filmId == null || filmId.isEmpty())
         {
@@ -177,7 +177,7 @@ public final class AssetLockManager
         return BbsOpManager.canEdit(player, BbsOpDomain.FILM) && canEdit(player, AssetLockType.FILM, filmId);
     }
 
-    public static boolean canWriteFilmFolder(ServerPlayerEntity player, String folder, Collection<String> filmIds)
+    public static boolean canWriteFilmFolder(ServerPlayer player, String folder, Collection<String> filmIds)
     {
         if (player == null || folder == null || folder.isEmpty())
         {
@@ -189,7 +189,7 @@ public final class AssetLockManager
             return false;
         }
 
-        if (STORE.hasLockedFilmUnder(folder, player.getUuid(), BbsOpManager.getLevel(player)))
+        if (STORE.hasLockedFilmUnder(folder, player.getUUID(), BbsOpManager.getLevel(player)))
         {
             return false;
         }
@@ -210,7 +210,7 @@ public final class AssetLockManager
         return true;
     }
 
-    public static boolean set(ServerPlayerEntity actor, AssetLockType type, String assetId, AssetLockMode mode, Map<UUID, String> members)
+    public static boolean set(ServerPlayer actor, AssetLockType type, String assetId, AssetLockMode mode, Map<UUID, String> members)
     {
         if (actor == null || BbsOpManager.getLevel(actor) < BbsOpStore.LEVEL_ADMIN)
         {
@@ -218,7 +218,7 @@ public final class AssetLockManager
         }
 
         String actorName = actor.getGameProfile() != null ? actor.getGameProfile().name() : actor.getName().getString();
-        boolean changed = STORE.set(actor.getUuid(), actorName, type, assetId, mode, members);
+        boolean changed = STORE.set(actor.getUUID(), actorName, type, assetId, mode, members);
 
         if (changed)
         {
@@ -230,7 +230,7 @@ public final class AssetLockManager
                 }
             }
 
-            broadcast(actor.getEntityWorld().getServer());
+            broadcast(actor.level().getServer());
         }
 
         return changed;
@@ -259,14 +259,14 @@ public final class AssetLockManager
         CollabLockNetwork.broadcastAssetLocks(server);
     }
 
-    public static void notifyLocked(MinecraftServer server, ServerPlayerEntity player, AssetLockType type)
+    public static void notifyLocked(MinecraftServer server, ServerPlayer player, AssetLockType type)
     {
         if (server == null || player == null)
         {
             return;
         }
 
-        UUID id = player.getUuid();
+        UUID id = player.getUUID();
         long now = System.currentTimeMillis();
         Long last = NOTICE_TIMESTAMPS.get(id);
 
@@ -284,12 +284,12 @@ public final class AssetLockManager
             case MODEL_BLOCK -> "bbs.collab.locks.notify.model_block_locked";
         };
 
-        server.execute(() -> player.sendMessage(Text.translatable(translationKey), false));
+        server.execute(() -> player.displayClientMessage(Component.translatable(translationKey), false));
     }
 
-    private static boolean onBlockBreak(World world, PlayerEntity player, BlockPos pos, BlockState state, BlockEntity blockEntity)
+    private static boolean onBlockBreak(Level world, Player player, BlockPos pos, BlockState state, BlockEntity blockEntity)
     {
-        if (world.isClient())
+        if (world.isClientSide())
         {
             return true;
         }
@@ -301,7 +301,7 @@ public final class AssetLockManager
             return true;
         }
 
-        if (!(player instanceof ServerPlayerEntity serverPlayer))
+        if (!(player instanceof ServerPlayer serverPlayer))
         {
             return false;
         }
@@ -313,14 +313,14 @@ public final class AssetLockManager
             return true;
         }
 
-        notifyLocked(serverPlayer.getEntityWorld().getServer(), serverPlayer, AssetLockType.MODEL_BLOCK);
+        notifyLocked(serverPlayer.level().getServer(), serverPlayer, AssetLockType.MODEL_BLOCK);
 
         return false;
     }
 
-    private static void onBlockBreakCanceled(World world, PlayerEntity player, BlockPos pos, BlockState state, BlockEntity blockEntity)
+    private static void onBlockBreakCanceled(Level world, Player player, BlockPos pos, BlockState state, BlockEntity blockEntity)
     {
-        if (world.isClient() || !(player instanceof ServerPlayerEntity serverPlayer))
+        if (world.isClientSide() || !(player instanceof ServerPlayer serverPlayer))
         {
             return;
         }
@@ -332,43 +332,43 @@ public final class AssetLockManager
             return;
         }
 
-        serverPlayer.networkHandler.sendPacket(new BlockUpdateS2CPacket(world, pos));
+        serverPlayer.connection.send(new ClientboundBlockUpdatePacket(world, pos));
 
         if (ModelBlockPacketGuard.nbtSize(entity) <= ModelBlockPacketGuard.MAX_NBT_BYTES)
         {
-            serverPlayer.networkHandler.sendPacket(BlockEntityUpdateS2CPacket.create(entity));
+            serverPlayer.connection.send(ClientboundBlockEntityDataPacket.create(entity));
         }
     }
 
-    private static ActionResult onBlockUse(PlayerEntity player, World world, Hand hand, BlockHitResult hit)
+    private static InteractionResult onBlockUse(Player player, Level world, InteractionHand hand, BlockHitResult hit)
     {
-        if (world.isClient() || hand != Hand.MAIN_HAND || !(player instanceof ServerPlayerEntity serverPlayer))
+        if (world.isClientSide() || hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer serverPlayer))
         {
-            return ActionResult.PASS;
+            return InteractionResult.PASS;
         }
 
         BlockPos pos = hit.getBlockPos();
 
         if (!(world.getBlockState(pos).getBlock() instanceof ModelBlock))
         {
-            return ActionResult.PASS;
+            return InteractionResult.PASS;
         }
 
         String id = modelBlockId(world, pos);
 
         if (get(AssetLockType.MODEL_BLOCK, id) == null)
         {
-            return ActionResult.PASS;
+            return InteractionResult.PASS;
         }
 
         if (BbsOpManager.canEdit(serverPlayer, BbsOpDomain.MODEL_BLOCKS) && canEdit(serverPlayer, AssetLockType.MODEL_BLOCK, id))
         {
-            return ActionResult.PASS;
+            return InteractionResult.PASS;
         }
 
-        notifyLocked(serverPlayer.getEntityWorld().getServer(), serverPlayer, AssetLockType.MODEL_BLOCK);
+        notifyLocked(serverPlayer.level().getServer(), serverPlayer, AssetLockType.MODEL_BLOCK);
 
-        return ActionResult.FAIL;
+        return InteractionResult.FAIL;
     }
 
     private AssetLockManager()

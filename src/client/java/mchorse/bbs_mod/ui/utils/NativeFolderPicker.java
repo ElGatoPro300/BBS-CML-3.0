@@ -3,7 +3,7 @@ package mchorse.bbs_mod.ui.utils;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.utils.OS;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import org.lwjgl.glfw.GLFWNativeWin32;
 import org.lwjgl.util.tinyfd.TinyFileDialogs;
@@ -60,10 +60,10 @@ public final class NativeFolderPicker
 
     private static void select(IKey title, File initial, boolean folders, Consumer<File> callback)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         String dialogTitle = title.get();
         String initialPath = initial.getAbsolutePath();
-        long owner = OS.CURRENT == OS.WINDOWS ? GLFWNativeWin32.glfwGetWin32Window(client.getWindow().getHandle()) : 0L;
+        long owner = OS.CURRENT == OS.WINDOWS ? GLFWNativeWin32.glfwGetWin32Window(client.getWindow().handle()) : 0L;
 
         open(() -> OS.CURRENT == OS.WINDOWS
             ? WindowsFolderPicker.select(dialogTitle, initialPath, owner, folders)
@@ -80,7 +80,7 @@ public final class NativeFolderPicker
                 thread.setDaemon(true);
                 thread.start();
             })
-            .whenComplete((selected, error) -> MinecraftClient.getInstance().execute(() ->
+            .whenComplete((selected, error) -> Minecraft.getInstance().execute(() ->
             {
                 if (error != null)
                 {

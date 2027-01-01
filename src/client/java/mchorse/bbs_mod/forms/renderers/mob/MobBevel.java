@@ -6,12 +6,13 @@ import mchorse.bbs_mod.modifiers.bevel.BevelPlan;
 import mchorse.bbs_mod.modifiers.bevel.EdgeAmount;
 import mchorse.bbs_mod.modifiers.bevel.RoundingVertexConsumer;
 
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.command.OrderedRenderCommandQueue;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import java.util.function.Consumer;
 
@@ -55,9 +56,9 @@ public final class MobBevel
     }
 
     /** Draws what the mob holds with sharp edges. The queue of the mob is written while its edges are rounded, so it is drawn now instead of being left in it. */
-    public static void item(OrderedRenderCommandQueue queue, Consumer<OrderedRenderCommandQueue> draw)
+    public static void item(SubmitNodeCollector queue, Consumer<SubmitNodeCollector> draw)
     {
-        VertexConsumerProvider target = current == null ? null : EntityPreviewRenderHelper.getCurrentTarget();
+        MultiBufferSource target = current == null ? null : EntityPreviewRenderHelper.getCurrentTarget();
 
         if (target == null)
         {

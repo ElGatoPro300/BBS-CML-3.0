@@ -30,8 +30,8 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -152,14 +152,14 @@ public final class UICollabSessionView extends UIElement
     {
         this.presenceScroll.removeAll();
 
-        MinecraftClient mc = MinecraftClient.getInstance();
-        UUID self = mc == null || mc.player == null ? null : mc.player.getUuid();
+        Minecraft mc = Minecraft.getInstance();
+        UUID self = mc == null || mc.player == null ? null : mc.player.getUUID();
         Map<UUID, String> openFilms = CollabPresenceClient.getFilmSelections();
         List<PresenceItem> items = new ArrayList<>();
 
-        if (mc != null && mc.getNetworkHandler() != null)
+        if (mc != null && mc.getConnection() != null)
         {
-            for (PlayerListEntry entry : mc.getNetworkHandler().getPlayerList())
+            for (PlayerInfo entry : mc.getConnection().getOnlinePlayers())
             {
                 if (entry.getProfile() == null)
                 {
@@ -218,8 +218,8 @@ public final class UICollabSessionView extends UIElement
     private void updateCoopCard()
     {
         Room room = CoopSessionClient.room;
-        MinecraftClient mc = MinecraftClient.getInstance();
-        UUID self = mc == null || mc.player == null ? null : mc.player.getUuid();
+        Minecraft mc = Minecraft.getInstance();
+        UUID self = mc == null || mc.player == null ? null : mc.player.getUUID();
 
         if (!UICollabChrome.isCollabConnected())
         {

@@ -7,14 +7,14 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.renderer.RenderPipelines;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL13;
@@ -43,12 +43,12 @@ public final class PovEffectTextures
         GlStateManager._blendFuncSeparate(770, 771, 1, 771);
         GlStateManager._disableDepthTest();
         GlStateManager._disableCull();
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
-        builder.vertex(matrix, x, y + height, z).texture(u, v + vh).color(1F, 1F, 1F, 1F);
-        builder.vertex(matrix, x + width, y + height, z).texture(u + uw, v + vh).color(1F, 1F, 1F, 1F);
-        builder.vertex(matrix, x + width, y, z).texture(u + uw, v).color(1F, 1F, 1F, 1F);
-        builder.vertex(matrix, x, y, z).texture(u, v).color(1F, 1F, 1F, 1F);
-        ImmediateDraw.draw(builder.end(), RenderPipelines.GUI_TEXTURED);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        builder.addVertex(matrix, x, y + height, z).setUv(u, v + vh).setColor(1F, 1F, 1F, 1F);
+        builder.addVertex(matrix, x + width, y + height, z).setUv(u + uw, v + vh).setColor(1F, 1F, 1F, 1F);
+        builder.addVertex(matrix, x + width, y, z).setUv(u + uw, v).setColor(1F, 1F, 1F, 1F);
+        builder.addVertex(matrix, x, y, z).setUv(u, v).setColor(1F, 1F, 1F, 1F);
+        ImmediateDraw.draw(builder.buildOrThrow(), RenderPipelines.GUI_TEXTURED);
         ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
     }
 

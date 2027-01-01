@@ -460,7 +460,7 @@ public class UIFontOverlayPanel extends UIOverlayPanel
 
             int availW = Math.max(20, Math.round((this.area.w - 20) / scale));
             List<String> lines = font.wrap(text, availW);
-            Matrix3x2fStack stack = context.batcher.getContext().getMatrices();
+            Matrix3x2fStack stack = context.batcher.getContext().pose();
             int lineHeight = font.getHeight() + 2;
             int maxLines = scale >= 1.8F ? 2 : 3;
 

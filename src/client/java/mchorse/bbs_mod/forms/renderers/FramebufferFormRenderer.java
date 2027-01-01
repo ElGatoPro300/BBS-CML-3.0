@@ -47,26 +47,26 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Vectors;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.RotationAxis;
-import net.minecraft.world.dimension.DimensionType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.dimension.DimensionType;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.math.Axis;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
@@ -79,44 +79,44 @@ import java.util.function.Supplier;
 public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 {
     private static final RenderPipeline PICK_COMPOSITE = RenderPipelines.register(
-        RenderPipeline.builder(RenderPipelines.TRANSFORMS_AND_PROJECTION_SNIPPET)
-            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/framebuffer_pick"))
-            .withVertexShader(Identifier.of(BBSMod.MOD_ID, "core/picker_billboard"))
-            .withFragmentShader(Identifier.of(BBSMod.MOD_ID, "core/picker_billboard"))
+        RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/framebuffer_pick"))
+            .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/picker_billboard"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/picker_billboard"))
             .withShaderDefine("BBS_PICK_TEXTURE")
             .withSampler("Sampler0")
             .withCull(false)
-            .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.TRIANGLES)
+            .withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.TRIANGLES)
             .build());
 
     private static final RenderPipeline COMPOSITE = RenderPipelines.register(
-        RenderPipeline.builder(RenderPipelines.TRANSFORMS_PROJECTION_FOG_LIGHTING_SNIPPET)
-            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/framebuffer"))
-            .withVertexShader(Identifier.of(BBSMod.MOD_ID, "core/model"))
-            .withFragmentShader(Identifier.of(BBSMod.MOD_ID, "core/model"))
+        RenderPipeline.builder(RenderPipelines.MATRICES_FOG_LIGHT_DIR_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/framebuffer"))
+            .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/model"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/model"))
             .withShaderDefine("BBS_FRAMEBUFFER")
             .withSampler("Sampler0")
             .withBlend(BlendFunction.TRANSLUCENT)
             .withCull(false)
-            .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.TRIANGLES)
+            .withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.TRIANGLES)
             .build());
     /* The quad already emits opposite normals for its two sides. Vanilla's PER_FACE_LIGHTING would invert the back side a second time. */
     private static final RenderPipeline LIT_COMPOSITE = RenderPipelines.register(
         RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
-            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/framebuffer_lit"))
+            .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/framebuffer_lit"))
             .withShaderDefine("ALPHA_CUTOUT", 0.1F)
             .withSampler("Sampler1")
             .withBlend(BlendFunction.TRANSLUCENT)
             .withCull(false)
-            .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.TRIANGLES)
+            .withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.TRIANGLES)
             .build());
 
     private static final RenderPipeline UNLIT_COMPOSITE = RenderPipelines.register(
-        RenderPipeline.builder(RenderPipelines.POSITION_TEX_COLOR_SNIPPET)
-            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/framebuffer_unlit"))
+        RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/framebuffer_unlit"))
             .withBlend(BlendFunction.TRANSLUCENT)
             .withCull(false)
-            .withVertexFormat(VertexFormats.POSITION_TEXTURE_COLOR, VertexFormat.DrawMode.TRIANGLES)
+            .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.TRIANGLES)
             .build());
 
     private IEntity entity = new StubEntity();
@@ -152,21 +152,21 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
     }
 
     @Override
-    public void collectMatrices(IEntity entity, MatrixStack stack, MatrixCache matrices, String prefix, float transition)
+    public void collectMatrices(IEntity entity, PoseStack stack, MatrixCache matrices, String prefix, float transition)
     {
         Matrix4f mm = new Matrix4f();
         Matrix4f oo = new Matrix4f();
 
-        stack.push();
+        stack.pushPose();
         this.applyTransforms(stack, true, transition);
-        oo.set(stack.peek().getPositionMatrix());
-        stack.pop();
+        oo.set(stack.last().pose());
+        stack.popPose();
 
         boolean billboard = this.form.billboard.get();
         boolean cameraContent = this.form.cameraContent.get();
         boolean applyLookAt = (billboard || cameraContent) && this.lookAt.ensureSample(entity, transition);
 
-        stack.push();
+        stack.pushPose();
         this.applyTransforms(stack, false, transition);
 
         if (applyLookAt && billboard)
@@ -174,7 +174,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             this.lookAt.applyBillboardToGizmo(stack);
         }
 
-        mm.set(stack.peek().getPositionMatrix());
+        mm.set(stack.last().pose());
         matrices.put(prefix, mm, oo);
 
         Matrix4f fboToQuad = this.createFboToQuadLocalMatrix();
@@ -190,9 +190,9 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             if (form != null)
             {
                 MatrixCache childMatrices = new MatrixCache().framebufferContentRaw(matrices.isFramebufferContentRaw()).unsolved(matrices.isUnsolved());
-                MatrixStack fboStack = new MatrixStack();
+                PoseStack fboStack = new PoseStack();
 
-                fboStack.push();
+                fboStack.pushPose();
 
                 if (applyLookAt && cameraContent)
                 {
@@ -203,7 +203,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
                 FormUtilsClient.collectMatrices(form, entity, fboStack, childMatrices, "", transition);
 
-                fboStack.pop();
+                fboStack.popPose();
 
                 String partPrefix = StringUtils.combinePaths(prefix, String.valueOf(i));
 
@@ -232,7 +232,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             i += 1;
         }
 
-        stack.pop();
+        stack.popPose();
     }
 
     @Override
@@ -246,23 +246,23 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         }
         else
         {
-            MatrixStack stack = new MatrixStack();
+            PoseStack stack = new PoseStack();
             Matrix4f uiMatrix = ModelFormRenderer.getUIMatrix(context, x1, y1, x2, y2);
 
             GlStateManager._depthFunc(GL11.GL_LEQUAL);
-            stack.push();
+            stack.pushPose();
 
             this.applyTransforms(uiMatrix, context.getTransition());
             MatrixStackUtils.multiply(stack, uiMatrix);
-            stack.multiply(RotationAxis.NEGATIVE_Y.rotationDegrees(180F));
-            stack.peek().getNormalMatrix().getScale(Vectors.EMPTY_3F);
-            stack.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
+            stack.mulPose(Axis.YN.rotationDegrees(180F));
+            stack.last().normal().getScale(Vectors.EMPTY_3F);
+            stack.last().normal().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
 
             this.renderBodyParts(new FormRenderingContext()
-                .set(FormRenderType.ENTITY, this.entity, stack, LightmapTextureManager.pack(15, 15), OverlayTexture.DEFAULT_UV, context.getTransition())
+                .set(FormRenderType.ENTITY, this.entity, stack, LightTexture.pack(15, 15), OverlayTexture.NO_OVERLAY, context.getTransition())
                 .inUI());
 
-            stack.pop();
+            stack.popPose();
             GlStateManager._depthFunc(GL11.GL_ALWAYS);
         }
     }
@@ -277,7 +277,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         FramebufferLease lease = new FramebufferLease(pool, framebuffer);
 
         /* The form is the image, and it is drawn here */
-        context.stack.push();
+        context.stack.pushPose();
 
         Matrix4f undeformed = context.deform(this.geometry.whole());
 
@@ -288,7 +288,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         finally
         {
             context.undeform(undeformed);
-            context.stack.pop();
+            context.stack.popPose();
             lease.release();
         }
     }
@@ -300,11 +300,11 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
         Matrix4f undeformed = context.getUndeformed();
         Matrix4f shape = undeformed == null ? null : new Matrix4f(undeformed).invert();
-        GeometryStream stream = this.geometry.stream(context.stack.peek().getPositionMatrix());
+        GeometryStream stream = this.geometry.stream(context.stack.last().pose());
         Matrix4f stretch = this.form.billboard.get() ? context.pose() : null;
 
         /* Before the fill resets the matrix: where the form is and how it is turned in the world */
-        this.lookAt.capture(context, this.form.billboard.get(), this.form.cameraContent.get(), new Matrix4f(context.stack.peek().getPositionMatrix()));
+        this.lookAt.capture(context, this.form.billboard.get(), this.form.cameraContent.get(), new Matrix4f(context.stack.last().pose()));
 
         boolean noshading = this.form.noshadingOpacity.get();
         boolean irisPack = BBSRendering.isIrisShadersEnabled();
@@ -319,8 +319,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             this.fillFramebuffer(context, framebuffer, bakeWorldLighting, emissive);
 
             VertexFormat format = shading || context.isPicking()
-                ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_COLOR;
-            Supplier<ShaderProgram> shader = context.isPicking()
+                ? DefaultVertexFormat.NEW_ENTITY : DefaultVertexFormat.POSITION_TEX_COLOR;
+            Supplier<GlProgram> shader = context.isPicking()
                 ? BBSShaders.vanilla(PICK_COMPOSITE)
                 : shading ? BBSShaders.vanilla(irisPack ? COMPOSITE : LIT_COMPOSITE)
                 : BBSShaders.vanilla(UNLIT_COMPOSITE);
@@ -498,9 +498,9 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             }
             else
             {
-                MinecraftClient client = MinecraftClient.getInstance();
-                boolean darkened = client.world != null
-                    && client.world.getDimension().cardinalLightType() == DimensionType.CardinalLightType.NETHER;
+                Minecraft client = Minecraft.getInstance();
+                boolean darkened = client.level != null
+                    && client.level.dimensionType().cardinalLightType() == DimensionType.CardinalLightType.NETHER;
 
                 FormLighting.get().world(view, darkened);
             }
@@ -572,7 +572,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
      * @param stretch what the geometry modifiers do to the image once it faces the camera, or {@code null}
      * @param shape   what they do to it as one thing, whether it faces the camera or not, or {@code null}
      */
-    private void renderModel(Texture texture, VertexFormat format, Supplier<ShaderProgram> shader, MatrixStack matrices, int overlay, int light, int overlayColor, boolean ui, boolean picking, QuadLighting lighting, Texture emission, Matrix4f stretch, Matrix4f shape)
+    private void renderModel(Texture texture, VertexFormat format, Supplier<GlProgram> shader, PoseStack matrices, int overlay, int light, int overlayColor, boolean ui, boolean picking, QuadLighting lighting, Texture emission, Matrix4f stretch, Matrix4f shape)
     {
         float sizeX = FramebufferView.unitX(this.form.width.get(), this.form.height.get(), this.form.scale.get()) * 2F * FramebufferView.extent(this.form.viewExtentX.get());
         float sizeY = FramebufferView.unitY(this.form.width.get(), this.form.height.get(), this.form.scale.get()) * 2F * FramebufferView.extent(this.form.viewExtentY.get());
@@ -585,18 +585,18 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
         float[] uvXY = {0F, 0F, 1F, 0F, 0F, 1F, 1F, 1F};
 
-        MatrixStack drawStack = ShapedStack.of(matrices, shape);
-        Matrix4f beforeFacing = new Matrix4f(drawStack.peek().getPositionMatrix());
+        PoseStack drawStack = ShapedStack.of(matrices, shape);
+        Matrix4f beforeFacing = new Matrix4f(drawStack.last().pose());
 
         if (this.lookAt.billboard())
         {
-            this.lookAt.capturePre(drawStack.peek().getPositionMatrix());
+            this.lookAt.capturePre(drawStack.last().pose());
             this.lookAt.faceCamera(drawStack);
         }
 
         MatrixStackUtils.stretch(drawStack, stretch);
 
-        FlatGlintSpace space = FlatGlintSpace.of(beforeFacing, drawStack.peek().getPositionMatrix());
+        FlatGlintSpace space = FlatGlintSpace.of(beforeFacing, drawStack.last().pose());
         Color color = Color.white();
 
         color.mul(overlayColor);
@@ -695,9 +695,9 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
             GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {1F});
 
-            context.stack.push();
-            context.stack.peek().getPositionMatrix().identity();
-            context.stack.peek().getNormalMatrix().identity();
+            context.stack.pushPose();
+            context.stack.last().pose().identity();
+            context.stack.last().normal().identity();
             /* The image has a space of its own, where nothing was done to what is in it */
             context.undeform(null);
 
@@ -708,7 +708,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
             if (!bakeWorldLighting)
             {
-                context.light = LightmapTextureManager.MAX_LIGHT_COORDINATE;
+                context.light = LightTexture.FULL_BRIGHT;
             }
 
             GlStateManager._enableBlend();
@@ -722,7 +722,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         public void close()
         {
             this.context.light = this.prevLight;
-            this.context.stack.pop();
+            this.context.stack.popPose();
             this.context.undeform(this.prevUndeformed);
 
             RenderSystem.getModelViewStack().popMatrix();

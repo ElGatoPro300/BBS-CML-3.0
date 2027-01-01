@@ -19,8 +19,8 @@ import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -143,7 +143,7 @@ final class UIParticleTypesList extends UIElement
         {
             Identifier id = Identifier.tryParse(type);
 
-            return id == null || !Registries.PARTICLE_TYPE.containsId(id);
+            return id == null || !BuiltInRegistries.PARTICLE_TYPE.containsKey(id);
         });
 
         if (pasted.isEmpty())

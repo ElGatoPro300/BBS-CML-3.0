@@ -5,7 +5,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.world.attribute.EnvironmentAttribute;
-import net.minecraft.world.attribute.EnvironmentAttributeInterpolator;
+import net.minecraft.world.attribute.EnvironmentAttributeProbe;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,13 +14,13 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** The colors that a film gives to the sky and the clouds, and how high the clouds are. */
-@Mixin(EnvironmentAttributeInterpolator.class)
+@Mixin(EnvironmentAttributeProbe.class)
 public class SkyColorsMixin
 {
-    @Inject(method = "get", at = @At("RETURN"), cancellable = true)
+    @Inject(method = "getValue", at = @At("RETURN"), cancellable = true)
     private void bbs$replaceSky(EnvironmentAttribute<?> attribute, float delta, CallbackInfoReturnable<Object> info)
     {
-        if (attribute == EnvironmentAttributes.SKY_COLOR_VISUAL)
+        if (attribute == EnvironmentAttributes.SKY_COLOR)
         {
             Integer argb = BBSRendering.getSkyColor(SkyCurves.SKY_COLOR);
 
@@ -29,7 +29,7 @@ public class SkyColorsMixin
                 info.setReturnValue(argb | Colors.A100);
             }
         }
-        else if (attribute == EnvironmentAttributes.CLOUD_COLOR_VISUAL)
+        else if (attribute == EnvironmentAttributes.CLOUD_COLOR)
         {
             Integer argb = BBSRendering.getSkyColor(SkyCurves.CLOUDS_COLOR);
 
@@ -39,7 +39,7 @@ public class SkyColorsMixin
                 info.setReturnValue(argb & Colors.RGB | (Integer) info.getReturnValue() & Colors.A100);
             }
         }
-        else if (attribute == EnvironmentAttributes.CLOUD_HEIGHT_VISUAL)
+        else if (attribute == EnvironmentAttributes.CLOUD_HEIGHT)
         {
             Double height = BBSRendering.getSkyNumber(SkyCurves.CLOUDS_HEIGHT);
 

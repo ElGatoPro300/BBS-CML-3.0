@@ -4,8 +4,8 @@ import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.pov.PovScreenEffects;
 import mchorse.bbs_mod.film.replays.pov.actions.PovEffectMath;
 
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.GameRenderer;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -20,20 +20,20 @@ import org.joml.Vector3f;
 @Mixin(GameRenderer.class)
 public class PovGameEffectsMixin
 {
-    @WrapOperation(method = "renderWorld", at = @At(value = "FIELD", target = "Lnet/minecraft/client/network/ClientPlayerEntity;lastNauseaIntensity:F"))
-    private float bbs$ignoreLiveDistortion0(ClientPlayerEntity state, Operation<Float> original)
+    @WrapOperation(method = "renderLevel", at = @At(value = "FIELD", target = "Lnet/minecraft/client/player/LocalPlayer;oPortalEffectIntensity:F"))
+    private float bbs$ignoreLiveDistortion0(LocalPlayer state, Operation<Float> original)
     {
         return PovScreenEffects.current() == null ? original.call(state) : 0F;
     }
 
-    @WrapOperation(method = "renderWorld", at = @At(value = "FIELD", target = "Lnet/minecraft/client/network/ClientPlayerEntity;nauseaIntensity:F"))
-    private float bbs$ignoreLiveDistortion1(ClientPlayerEntity state, Operation<Float> original)
+    @WrapOperation(method = "renderLevel", at = @At(value = "FIELD", target = "Lnet/minecraft/client/player/LocalPlayer;portalEffectIntensity:F"))
+    private float bbs$ignoreLiveDistortion1(LocalPlayer state, Operation<Float> original)
     {
         return PovScreenEffects.current() == null ? original.call(state) : 0F;
     }
 
-    @ModifyArg(method = "renderWorld", at = @At(value = "INVOKE",
-        target = "Lnet/minecraft/client/render/RawProjectionMatrix;set(Lorg/joml/Matrix4f;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;"), index = 0)
+    @ModifyArg(method = "renderLevel", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/client/renderer/PerspectiveProjectionMatrixBuffer;getBuffer(Lorg/joml/Matrix4f;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;"), index = 0)
     private Matrix4f bbs$recordedDistortion(Matrix4f projection)
     {
         PovPlaybackFrame frame = PovScreenEffects.current();

@@ -10,9 +10,9 @@ import mchorse.bbs_mod.modifiers.ModifierFrameTables;
 import mchorse.bbs_mod.modifiers.rope.RopeHand;
 import mchorse.bbs_mod.modifiers.rope.RopeTable;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.ItemStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 import java.util.Map;
@@ -46,15 +46,15 @@ public final class CastRod
      */
     private static boolean ofPlayedReplay(LivingEntity holder, ItemStack stack)
     {
-        if (holder == null || holder != MinecraftClient.getInstance().player)
+        if (holder == null || holder != Minecraft.getInstance().player)
         {
             return false;
         }
 
         /* As the game: the rod of the off hand is the cast one only without a rod in the main one */
-        boolean mainRod = FishingRods.is(holder.getMainHandStack());
+        boolean mainRod = FishingRods.is(holder.getMainHandItem());
 
-        if (mainRod && stack == holder.getOffHandStack())
+        if (mainRod && stack == holder.getOffhandItem())
         {
             return false;
         }
@@ -172,6 +172,6 @@ public final class CastRod
 
     private static boolean ofHands(LivingEntity holder, ItemStack stack)
     {
-        return holder != null && (mainHand && stack == holder.getMainHandStack() || offHand && stack == holder.getOffHandStack());
+        return holder != null && (mainHand && stack == holder.getMainHandItem() || offHand && stack == holder.getOffhandItem());
     }
 }

@@ -8,8 +8,8 @@ import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
-import net.minecraft.entity.EntityPose;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.phys.Vec3;
 
 /** Reads the motion of an entity into the plain numbers the Gecko rules work with. */
 public final class GeckoContextFactory
@@ -24,7 +24,7 @@ public final class GeckoContextFactory
         GeckoAnimationContext context = new GeckoAnimationContext();
         float bodyYaw = (float) Lerps.lerpYaw(target.getPrevBodyYaw(), target.getBodyYaw(), transition);
         float headYaw = (float) Lerps.lerpYaw(target.getPrevHeadYaw(), target.getHeadYaw(), transition);
-        Vec3d velocity = target.getVelocity();
+        Vec3 velocity = target.getVelocity();
         double dx = target.getX() - target.getPrevX();
         double dz = target.getZ() - target.getPrevZ();
         float velocitySpeed = (float) Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z) * TICKS_PER_SECOND;
@@ -50,7 +50,7 @@ public final class GeckoContextFactory
         context.onGround = target.isOnGround();
         context.riding = target.isRiding() || target.isSitting();
         context.sprinting = target.isSprinting();
-        context.swimming = target.getEntityPose() == EntityPose.SWIMMING;
+        context.swimming = target.getEntityPose() == Pose.SWIMMING;
         context.fallFlying = target.isFallFlying();
         context.usingRiptide = target.isUsingRiptide();
         context.preview = target instanceof StubEntity;

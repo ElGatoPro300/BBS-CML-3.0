@@ -2,7 +2,7 @@ package mchorse.bbs_mod.client.renderer;
 
 import mchorse.bbs_mod.forms.entities.MCEntity;
 
-import net.minecraft.client.render.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
 /** Read-only preview angles, without changing the player's world orientation. */
 final class InventoryMorphEntity extends MCEntity
@@ -16,9 +16,9 @@ final class InventoryMorphEntity extends MCEntity
     {
         super(source.getMcEntity());
         this.source = source;
-        this.bodyYaw = state.bodyYaw;
-        this.headYaw = state.bodyYaw + state.relativeHeadYaw;
-        this.pitch = state.pitch;
+        this.bodyYaw = state.bodyRot;
+        this.headYaw = state.bodyRot + state.yRot;
+        this.pitch = state.xRot;
     }
 
     @Override

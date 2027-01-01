@@ -5,12 +5,12 @@ import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.render.fog.FogRenderer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.fog.FogRenderer;
 
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
@@ -120,9 +120,9 @@ public final class OutlineBodyMask
         owner[slot] = null;
         deep[slot] = withDepth;
 
-        Framebuffer main = MinecraftClient.getInstance().getFramebuffer();
+        RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
 
-        if (!ensure(slot, main.textureWidth, main.textureHeight))
+        if (!ensure(slot, main.width, main.height))
         {
             return 0;
         }
@@ -180,7 +180,7 @@ public final class OutlineBodyMask
             }
 
             /* The fog fades the alpha of the body with the distance: the silhouette is the same at any distance */
-            RenderSystem.setShaderFog(((GameRendererAccessor) MinecraftClient.getInstance().gameRenderer).bbs$getFogRenderer().getFogBuffer(FogRenderer.FogType.NONE));
+            RenderSystem.setShaderFog(((GameRendererAccessor) Minecraft.getInstance().gameRenderer).bbs$getFogRenderer().getBuffer(FogRenderer.FogMode.NONE));
 
             drawing = true;
 

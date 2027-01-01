@@ -30,14 +30,10 @@ import mchorse.bbs_mod.utils.sodium.SodiumUtils;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.loader.api.FabricLoader;
 
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.DiffuseLighting;
-import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 import net.irisshaders.iris.uniforms.custom.cached.CachedUniform;
 
@@ -45,11 +41,15 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -197,7 +197,7 @@ public class BBSRendering
     public static void startTick()
     {
         /* The client ticks while the game is paused but the world does not, so the model blocks would not be captured again: they are kept as they were (the shadows of their forms are drawn from this set) */
-        if (MinecraftClient.getInstance().isPaused())
+        if (Minecraft.getInstance().isPaused())
         {
             return;
         }
@@ -213,7 +213,7 @@ public class BBSRendering
 
         ModelBlockEntityUpdateCallback.EVENT.register((entity) ->
         {
-            if (entity.getWorld().isClient())
+            if (entity.getLevel().isClientSide())
             {
                 capturedModelBlocks.add(entity);
             }
@@ -234,7 +234,7 @@ public class BBSRendering
 
     /* Framebuffers */
 
-    public static Framebuffer getFramebuffer()
+    public static RenderTarget getFramebuffer()
     {
         return framebufferController.getFramebuffer();
     }
@@ -249,7 +249,7 @@ public class BBSRendering
         framebufferController.resizeExtraFramebuffers();
     }
 
-    public static void resizeFramebuffer(Framebuffer framebuffer)
+    public static void resizeFramebuffer(RenderTarget framebuffer)
     {
         framebufferController.resizeFramebuffer(framebuffer);
     }
@@ -313,7 +313,7 @@ public class BBSRendering
         BBSRenderingWorldPass.onRenderChunkLayer(positionMatrix, effectsRenderer);
     }
 
-    public static void renderHud(DrawContext drawContext, float tickDelta)
+    public static void renderHud(GuiGraphics drawContext, float tickDelta)
     {
         BBSRenderingWorldPass.renderHud(drawContext, tickDelta);
     }
@@ -631,7 +631,7 @@ public class BBSRendering
         if (matrix != null)
         {
             /* Each nested viewport needs its own immutable slice until the frame completes. */
-            GpuBufferSlice slice = RenderSystem.getDynamicUniforms().write(matrix,
+            GpuBufferSlice slice = RenderSystem.getDynamicUniforms().writeTransform(matrix,
                 new Vector4f(1F), new Vector3f(), new Matrix4f());
 
             ProjectionCache.recordTransient(slice, matrix);
@@ -660,11 +660,11 @@ public class BBSRendering
         FormLighting.get().thumbnail();
     }
 
-    public static ShaderProgram getEntityTranslucentProgram()
+    public static GlProgram getEntityTranslucentProgram()
     {
         if (isIrisShadersEnabled() && isRenderingWorld() && !isRenderingIsolatedContent())
         {
-            ShaderProgram shader = IrisUtils.getEntityProgram();
+            GlProgram shader = IrisUtils.getEntityProgram();
 
             if (shader != null)
             {
@@ -675,27 +675,27 @@ public class BBSRendering
         return BBSShaders.getModel();
     }
 
-    public static ShaderProgram getImmediateProgram(RenderPipeline pipeline)
+    public static GlProgram getImmediateProgram(RenderPipeline pipeline)
     {
         if (isIrisWorldShadersEnabled() && !isRenderingIsolatedContent())
         {
             String path = pipeline.getLocation().getPath();
 
-            if (pipeline == BBSShaders.modelPipeline || pipeline == RenderPipelines.ENTITY_TRANSLUCENT || pipeline == RenderPipelines.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL || path.equals("pipeline/particle_shaders") || path.equals("pipeline/framebuffer"))
+            if (pipeline == BBSShaders.modelPipeline || pipeline == RenderPipelines.ENTITY_TRANSLUCENT || pipeline == RenderPipelines.ITEM_ENTITY_TRANSLUCENT_CULL || path.equals("pipeline/particle_shaders") || path.equals("pipeline/framebuffer"))
             {
                 return getEntityTranslucentProgram();
             }
 
             if (pipeline == RenderPipelines.ENTITY_CUTOUT)
             {
-                ShaderProgram shader = IrisUtils.getProgram(pipeline);
+                GlProgram shader = IrisUtils.getProgram(pipeline);
 
                 return shader != null ? shader : getEntityTranslucentProgram();
             }
 
             if (path.startsWith("pipeline/draw_position_color") || pipeline == RenderPipelines.GLINT)
             {
-                ShaderProgram shader = IrisUtils.getProgram(pipeline);
+                GlProgram shader = IrisUtils.getProgram(pipeline);
 
                 if (shader != null)
                 {
@@ -705,7 +705,7 @@ public class BBSRendering
 
             if (path.equals("pipeline/trail"))
             {
-                ShaderProgram shader = IrisUtils.getProgram(pipeline);
+                GlProgram shader = IrisUtils.getProgram(pipeline);
 
                 if (shader != null)
                 {
@@ -719,7 +719,7 @@ public class BBSRendering
 
     public static void prepareVanillaEntityLighting()
     {
-        MinecraftClient.getInstance().gameRenderer.getDiffuseLighting().setShaderLights(DiffuseLighting.Type.LEVEL);
+        Minecraft.getInstance().gameRenderer.getLighting().setupFor(Lighting.Entry.LEVEL);
     }
     public static boolean isIrisWorldShadersEnabled()
     {

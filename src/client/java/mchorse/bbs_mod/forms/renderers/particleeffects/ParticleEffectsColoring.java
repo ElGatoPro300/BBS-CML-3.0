@@ -10,7 +10,7 @@ import mchorse.bbs_mod.modifiers.particleeffects.AgeGradient;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsTable;
 
 import net.minecraft.client.particle.Particle;
-import net.minecraft.util.math.Box;
+import net.minecraft.world.phys.AABB;
 
 import org.joml.Vector3d;
 
@@ -104,7 +104,7 @@ public final class ParticleEffectsColoring
             return null;
         }
 
-        this.gradient.colorAt((float) age / Math.max(1, particle.getMaxAge()), this.tint);
+        this.gradient.colorAt((float) age / Math.max(1, particle.getLifetime()), this.tint);
 
         return this.tint;
     }
@@ -162,7 +162,7 @@ public final class ParticleEffectsColoring
 
     private VanillaParticleColor.Snapshot take(Particle particle, VanillaParticleColor color)
     {
-        Box box = particle.getBoundingBox();
+        AABB box = particle.getBoundingBox();
         double x = (box.minX + box.maxX) / 2D;
         double y = (box.minY + box.maxY) / 2D;
         double z = (box.minZ + box.maxZ) / 2D;

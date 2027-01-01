@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.mixin;
 
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.particle.ParticleEffect;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.world.entity.LivingEntity;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
@@ -14,20 +14,20 @@ import java.util.List;
 @Mixin(LivingEntity.class)
 public interface LivingEntityAccessor
 {
-    @Invoker("getHandSwingDuration")
+    @Invoker("getCurrentSwingDuration")
     int bbs$getHandSwingDuration();
 
-    @Invoker("setLivingFlag")
+    @Invoker("setLivingEntityFlag")
     void invokeSetLivingFlag(int mask, boolean value);
 
-    @Accessor("POTION_SWIRLS")
-    static TrackedData<List<ParticleEffect>> bbs$getPotionSwirls()
+    @Accessor("DATA_EFFECT_PARTICLES")
+    static EntityDataAccessor<List<ParticleOptions>> bbs$getPotionSwirls()
     {
         throw new AssertionError();
     }
 
-    @Accessor("POTION_SWIRLS_AMBIENT")
-    static TrackedData<Boolean> bbs$getPotionSwirlsAmbient()
+    @Accessor("DATA_EFFECT_AMBIENCE_ID")
+    static EntityDataAccessor<Boolean> bbs$getPotionSwirlsAmbient()
     {
         throw new AssertionError();
     }

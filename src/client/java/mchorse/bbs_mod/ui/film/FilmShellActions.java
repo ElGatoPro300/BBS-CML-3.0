@@ -30,7 +30,7 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.util.Map;
 import java.util.Set;
@@ -132,9 +132,9 @@ public class FilmShellActions
 
         if (room != null && room.isRecording())
         {
-            MinecraftClient mc = MinecraftClient.getInstance();
+            Minecraft mc = Minecraft.getInstance();
 
-            if (mc.player != null && room.host.equals(mc.player.getUuid()))
+            if (mc.player != null && room.host.equals(mc.player.getUUID()))
             {
                 menu.action(Icons.CLOSE, UIKeys.COLLAB_COOP_MENU_DISBAND, () -> CollabCoopClientNetwork.sendCancel(room.id));
             }

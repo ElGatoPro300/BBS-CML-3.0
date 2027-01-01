@@ -1,19 +1,20 @@
 package mchorse.bbs_mod.client.render;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.command.OrderedRenderCommandQueue;
-import net.minecraft.client.render.command.OrderedRenderCommandQueueImpl;
-import net.minecraft.client.render.command.RenderDispatcher;
-import net.minecraft.client.render.entity.EntityRenderManager;
-import net.minecraft.client.render.entity.EntityRenderer;
-import net.minecraft.client.render.entity.state.EntityRenderState;
-import net.minecraft.client.render.state.CameraRenderState;
-import net.minecraft.client.util.BufferAllocator;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.SubmitNodeStorage;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.world.entity.Entity;
+
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 
@@ -22,41 +23,41 @@ import java.util.function.Consumer;
 public class EntityPreviewRenderHelper
 {
     /** Where what is being put in a queue is going to be written, or {@code null}. */
-    private static VertexConsumerProvider currentTarget;
+    private static MultiBufferSource currentTarget;
 
-    public static VertexConsumerProvider getCurrentTarget()
+    public static MultiBufferSource getCurrentTarget()
     {
         return currentTarget;
     }
 
-    public static void renderEntity(Entity entity, MatrixStack matrices, float tickDelta, int light)
+    public static void renderEntity(Entity entity, PoseStack matrices, float tickDelta, int light)
     {
         if (entity == null)
         {
             return;
         }
 
-        MinecraftClient mc = MinecraftClient.getInstance();
-        EntityRenderManager dispatcher = mc.getEntityRenderDispatcher();
+        Minecraft mc = Minecraft.getInstance();
+        EntityRenderDispatcher dispatcher = mc.getEntityRenderDispatcher();
         EntityRenderer renderer = dispatcher.getRenderer(entity);
 
         if (renderer != null)
         {
-            EntityRenderState state = renderer.getAndUpdateRenderState(entity, tickDelta);
-            state.light = light;
-            FormRenderCommands.get().render(queue -> renderer.render(state, matrices, queue, new CameraRenderState()));
+            EntityRenderState state = renderer.createRenderState(entity, tickDelta);
+            state.lightCoords = light;
+            FormRenderCommands.get().render(queue -> renderer.submit(state, matrices, queue, new CameraRenderState()));
         }
     }
 
-    public static void renderEntityTo(Entity entity, MatrixStack matrices, float tickDelta, int light, VertexConsumerProvider target)
+    public static void renderEntityTo(Entity entity, PoseStack matrices, float tickDelta, int light, MultiBufferSource target)
     {
         if (entity == null || target == null)
         {
             return;
         }
 
-        MinecraftClient mc = MinecraftClient.getInstance();
-        EntityRenderManager manager = mc.getEntityRenderDispatcher();
+        Minecraft mc = Minecraft.getInstance();
+        EntityRenderDispatcher manager = mc.getEntityRenderDispatcher();
         EntityRenderer renderer = manager.getRenderer(entity);
 
         if (renderer == null)
@@ -64,39 +65,39 @@ public class EntityPreviewRenderHelper
             return;
         }
 
-        EntityRenderState state = renderer.getAndUpdateRenderState(entity, tickDelta);
+        EntityRenderState state = renderer.createRenderState(entity, tickDelta);
 
-        state.light = light;
+        state.lightCoords = light;
 
-        renderTo(target, (queue) -> renderer.render(state, matrices, queue, new CameraRenderState()));
+        renderTo(target, (queue) -> renderer.submit(state, matrices, queue, new CameraRenderState()));
     }
 
     /** Runs now what is put in a queue of the game, and writes it to a target. */
-    public static void renderTo(VertexConsumerProvider target, Consumer<OrderedRenderCommandQueue> draw)
+    public static void renderTo(MultiBufferSource target, Consumer<SubmitNodeCollector> draw)
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        VertexConsumerProvider previous = currentTarget;
-        VertexConsumerProvider.Immediate immediate = new VertexConsumerProvider.Immediate(new BufferAllocator(256), new Object2ObjectLinkedOpenHashMap<>())
+        Minecraft mc = Minecraft.getInstance();
+        MultiBufferSource previous = currentTarget;
+        MultiBufferSource.BufferSource immediate = new MultiBufferSource.BufferSource(new ByteBufferBuilder(256), new Object2ObjectLinkedOpenHashMap<>())
         {
             @Override
-            public VertexConsumer getBuffer(RenderLayer layer)
+            public VertexConsumer getBuffer(RenderType layer)
             {
                 return target.getBuffer(layer);
             }
 
             @Override
-            public void draw()
+            public void endBatch()
             {}
         };
 
-        try (RenderDispatcher dispatcher = new RenderDispatcher(new OrderedRenderCommandQueueImpl(),
-            mc.getBlockRenderManager(), immediate, mc.getAtlasManager(),
-            mc.getBufferBuilders().getOutlineVertexConsumers(), mc.getBufferBuilders().getEffectVertexConsumers(), mc.textRenderer))
+        try (FeatureRenderDispatcher dispatcher = new FeatureRenderDispatcher(new SubmitNodeStorage(),
+            mc.getBlockRenderer(), immediate, mc.getAtlasManager(),
+            mc.renderBuffers().outlineBufferSource(), mc.renderBuffers().crumblingBufferSource(), mc.font))
         {
             currentTarget = target;
-            draw.accept(dispatcher.getQueue());
-            dispatcher.render();
-            dispatcher.endLayeredCustoms();
+            draw.accept(dispatcher.getSubmitNodeStorage());
+            dispatcher.renderAllFeatures();
+            dispatcher.endFrame();
         }
         finally
         {

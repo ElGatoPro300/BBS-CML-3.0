@@ -19,13 +19,13 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.RenderPipelines;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 
@@ -47,7 +47,7 @@ final class OutlineRecordedHullEffects
      * The halo of the outline: every distinct intensity, radius and tint of glow that some layer asks for is one capture of the glow of the mod,
      * with only the layers that ask for it.
      */
-    static void glow(OutlineRecordedHulls.Handle handle, List<OutlineGeometryLayer> layers, ColorBounds bounds, MatrixStack stack, float opacity, int mask, Matrix4f base, int atlas)
+    static void glow(OutlineRecordedHulls.Handle handle, List<OutlineGeometryLayer> layers, ColorBounds bounds, PoseStack stack, float opacity, int mask, Matrix4f base, int atlas)
     {
         boolean packEmission = OutlineGeometryRenderer.packEmission();
         Set<List<Object>> keys = new LinkedHashSet<>();
@@ -110,7 +110,7 @@ final class OutlineRecordedHullEffects
     /**
      * The glows and the luminous paints of the color modifiers that a mask or a limb restricts, over the layers of the outline.
      */
-    static void restricted(OutlineRecordedHulls.Handle handle, List<OutlineGeometryLayer> layers, ColorPassPlan plan, ColorBounds bounds, MatrixStack stack, float opacity, int mask, Matrix4f base, int atlas)
+    static void restricted(OutlineRecordedHulls.Handle handle, List<OutlineGeometryLayer> layers, ColorPassPlan plan, ColorBounds bounds, PoseStack stack, float opacity, int mask, Matrix4f base, int atlas)
     {
         if (plan == null || plan.isEmpty() || layers.isEmpty())
         {
@@ -138,14 +138,14 @@ final class OutlineRecordedHullEffects
      *
      * @param effect whether the pass is the redraw of an effect of the form: its color is the one of the effect, with no tint of the glow of the layer
      */
-    private static void pass(OutlineRecordedHulls.Handle handle, List<OutlineGeometryLayer> layers, ColorPassPlan plan, Predicate<OutlineGeometryStyle> only, boolean effect, ColorBounds bounds, MatrixStack stack, float opacity, int mask, Matrix4f base, int atlas)
+    private static void pass(OutlineRecordedHulls.Handle handle, List<OutlineGeometryLayer> layers, ColorPassPlan plan, Predicate<OutlineGeometryStyle> only, boolean effect, ColorBounds bounds, PoseStack stack, float opacity, int mask, Matrix4f base, int atlas)
     {
         boolean pack = BBSRendering.useIrisWorldEntityShader(true) && !FramebufferEmission.inFill() && OutlineGroupShells.packReadsMask();
-        Supplier<ShaderProgram> programs = pack ? BBSShaders.vanilla(RenderPipelines.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL) : VanillaFormColorPass.PLAIN;
+        Supplier<GlProgram> programs = pack ? BBSShaders.vanilla(RenderPipelines.ITEM_ENTITY_TRANSLUCENT_CULL) : VanillaFormColorPass.PLAIN;
 
         ModelSurfaceColorPass.renderAddedPasses(plan, bounds, stack, programs, new Color().set(1F, 1F, 1F, opacity), (selected, shade, lit) ->
         {
-            ShaderProgram shader = selected.get();
+            GlProgram shader = selected.get();
 
             if (shader == null)
             {
@@ -197,7 +197,7 @@ final class OutlineRecordedHullEffects
     /**
      * The glint of the modifiers of the form over its outline, as the model form gives it to its shells.
      */
-    static void glint(OutlineRecordedHulls.Handle handle, List<OutlineGeometryLayer> layers, GlintTable table, MatrixStack stack, float opacity, int light, int mask, int atlas)
+    static void glint(OutlineRecordedHulls.Handle handle, List<OutlineGeometryLayer> layers, GlintTable table, PoseStack stack, float opacity, int light, int mask, int atlas)
     {
         if (table == null || table.isEmpty())
         {
@@ -216,7 +216,7 @@ final class OutlineRecordedHullEffects
         int white = ShaderDrawScope.getTextureGlId(OutlineGeometryPaint.WHITE);
         Runnable draw = () -> GlintModelPass.render(table, opacity, GlintFamily.ENTITY, null, stack, texture, light, (selected, tint, lit) ->
         {
-            ShaderProgram program = selected.get();
+            GlProgram program = selected.get();
 
             if (program == null)
             {
@@ -276,9 +276,9 @@ final class OutlineRecordedHullEffects
      *
      * @return whether it was queued; otherwise the caller draws it now
      */
-    static boolean deferGlint(OutlineRecordedHulls.Handle handle, List<OutlineGeometryLayer> layers, GlintTable table, MatrixStack stack, float opacity, int light, int mask, int atlas)
+    static boolean deferGlint(OutlineRecordedHulls.Handle handle, List<OutlineGeometryLayer> layers, GlintTable table, PoseStack stack, float opacity, int light, int mask, int atlas)
     {
-        if (table == null || table.isEmpty() || mask == 0 || !VanillaFormColorPass.usesPack() || PackBodyMask.supports(BBSShaders.program(RenderPipelines.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL)))
+        if (table == null || table.isEmpty() || mask == 0 || !VanillaFormColorPass.usesPack() || PackBodyMask.supports(BBSShaders.program(RenderPipelines.ITEM_ENTITY_TRANSLUCENT_CULL)))
         {
             return false;
         }
@@ -288,7 +288,7 @@ final class OutlineRecordedHullEffects
             return false;
         }
 
-        MatrixStack kept = SoftFlatDraw.copyOf(stack);
+        PoseStack kept = SoftFlatDraw.copyOf(stack);
         OutlineGroupShells.Frame group = OutlineGroupShells.current();
 
         return SoftFlatDraw.deferPostComposite(false, false, true, () -> SoftFlatDraw.eyeDistanceSq(kept), () -> VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() ->

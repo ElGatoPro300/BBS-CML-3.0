@@ -3,29 +3,29 @@ package mchorse.bbs_mod.forms.structure;
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandler;
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry;
 
-import net.minecraft.block.BlockRenderType;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.BlockRenderLayer;
-import net.minecraft.client.render.BlockRenderLayers;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.render.block.BlockRenderManager;
-import net.minecraft.client.render.model.BakedQuad;
-import net.minecraft.client.render.model.BlockModelPart;
-import net.minecraft.client.render.model.BlockStateModel;
-import net.minecraft.client.texture.Sprite;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.random.Random;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
+import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.BlockModelPart;
+import net.minecraft.client.renderer.block.model.BlockStateModel;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 
@@ -49,11 +49,11 @@ public final class StructureBaker
     {
         List<BakedLayer> layers = new ArrayList<>();
         List<BlockGroup> groups = new ArrayList<>();
-        Set<Sprite> sprites = new HashSet<>();
+        Set<TextureAtlasSprite> sprites = new HashSet<>();
 
-        BlockRenderManager manager = MinecraftClient.getInstance().getBlockRenderManager();
-        Random random = Random.create();
-        MatrixStack matrices = new MatrixStack();
+        BlockRenderDispatcher manager = Minecraft.getInstance().getBlockRenderer();
+        RandomSource random = RandomSource.create();
+        PoseStack matrices = new PoseStack();
         TransformingVertexConsumer fluidConsumer = new TransformingVertexConsumer(new Matrix4f(), new Matrix3f());
 
         for (Map.Entry<BlockPos, BlockState> e : data.getBlocks().entrySet())
@@ -61,9 +61,9 @@ public final class StructureBaker
             collectSprites(sprites, manager, world, e.getKey(), e.getValue(), random);
         }
 
-        for (BlockRenderLayer layer : BlockRenderLayer.values())
+        for (ChunkSectionLayer layer : ChunkSectionLayer.values())
         {
-            BufferBuilder builder = beginBuffer(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR_TEXTURE_LIGHT_NORMAL);
+            BufferBuilder builder = beginBuffer(VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
 
             for (Map.Entry<BlockPos, BlockState> e : data.getBlocks().entrySet())
             {
@@ -71,19 +71,19 @@ public final class StructureBaker
                 BlockState state = e.getValue();
                 FluidState fluid = state.getFluidState();
 
-                if (renderFluid && !fluid.isEmpty() && BlockRenderLayers.getFluidLayer(fluid) == layer)
+                if (renderFluid && !fluid.isEmpty() && ItemBlockRenderTypes.getRenderLayer(fluid) == layer)
                 {
                     fluidConsumer.target(builder, pos.getX() & ~15, pos.getY() & ~15, pos.getZ() & ~15);
-                    manager.renderFluid(pos, world, fluidConsumer, state, fluid);
+                    manager.renderLiquid(pos, world, fluidConsumer, state, fluid);
                 }
 
-                if (state.getRenderType() == BlockRenderType.MODEL && BlockRenderLayers.getBlockLayer(state) == layer)
+                if (state.getRenderShape() == RenderShape.MODEL && ItemBlockRenderTypes.getChunkRenderType(state) == layer)
                 {
-                    matrices.push();
+                    matrices.pushPose();
                     matrices.translate(pos.getX(), pos.getY(), pos.getZ());
-                    random.setSeed(state.getRenderingSeed(pos));
-                    manager.renderBlock(state, pos, world, matrices, builder, true, manager.getModel(state).getParts(random));
-                    matrices.pop();
+                    random.setSeed(state.getSeed(pos));
+                    manager.renderBatched(state, pos, world, matrices, builder, true, manager.getBlockModel(state).collectParts(random));
+                    matrices.popPose();
                 }
             }
 
@@ -97,27 +97,27 @@ public final class StructureBaker
             ByteBuffer copy = baked.data();
             int vertexCount = baked.vertexCount();
 
-            if (!layer.isTranslucent())
+            if (!layer.sortOnUpload())
             {
                 forceOpaque(copy, vertexCount);
             }
 
-            groups.addAll(BlockGroup.split(layers.size(), copy, vertexCount, VertexFormat.DrawMode.QUADS, layer.isTranslucent()));
+            groups.addAll(BlockGroup.split(layers.size(), copy, vertexCount, VertexFormat.Mode.QUADS, layer.sortOnUpload()));
             layers.add(new BakedLayer(layer, copy, vertexCount));
         }
 
         return new BakedStructure(world, layers, groups, sprites);
     }
 
-    private static void collectSprites(Set<Sprite> sprites, BlockRenderManager manager, StructureRenderWorld world, BlockPos pos, BlockState state, Random random)
+    private static void collectSprites(Set<TextureAtlasSprite> sprites, BlockRenderDispatcher manager, StructureRenderWorld world, BlockPos pos, BlockState state, RandomSource random)
     {
-        if (state.getRenderType() == BlockRenderType.MODEL)
+        if (state.getRenderShape() == RenderShape.MODEL)
         {
-            BlockStateModel model = manager.getModel(state);
+            BlockStateModel model = manager.getBlockModel(state);
 
-            random.setSeed(state.getRenderingSeed(pos));
+            random.setSeed(state.getSeed(pos));
 
-            for (BlockModelPart part : model.getParts(random))
+            for (BlockModelPart part : model.collectParts(random))
             {
                 for (Direction direction : DIRECTIONS)
                 {
@@ -138,11 +138,11 @@ public final class StructureBaker
 
         if (!fluid.isEmpty())
         {
-            FluidRenderHandler handler = FluidRenderHandlerRegistry.INSTANCE.get(fluid.getFluid());
+            FluidRenderHandler handler = FluidRenderHandlerRegistry.INSTANCE.get(fluid.getType());
 
             if (handler != null)
             {
-                for (Sprite sprite : handler.getFluidSprites(world, pos, fluid))
+                for (TextureAtlasSprite sprite : handler.getFluidSprites(world, pos, fluid))
                 {
                     if (sprite != null)
                     {
@@ -161,23 +161,23 @@ public final class StructureBaker
         }
     }
 
-    private static BufferBuilder beginBuffer(VertexFormat.DrawMode mode, VertexFormat format)
+    private static BufferBuilder beginBuffer(VertexFormat.Mode mode, VertexFormat format)
     {
-        return Tessellator.getInstance().begin(mode, format);
+        return Tesselator.getInstance().begin(mode, format);
     }
 
     private static BakedBuffer endAndNormalize(BufferBuilder builder)
     {
-        BuiltBuffer built = builder.endNullable();
+        MeshData built = builder.build();
 
         if (built == null)
         {
             return null;
         }
 
-        BuiltBuffer.DrawParameters parameters = built.getDrawParameters();
+        MeshData.DrawState parameters = built.drawState();
         int count = parameters.vertexCount();
-        ByteBuffer copy = normalize(built.getBuffer(), parameters.format(), count);
+        ByteBuffer copy = normalize(built.vertexBuffer(), parameters.format(), count);
 
         built.close();
 
@@ -190,7 +190,7 @@ public final class StructureBaker
         int base = source.position();
         ByteBuffer copy = ByteBuffer.allocate(count * BakedBuffer.STRIDE).order(ByteOrder.nativeOrder());
 
-        if (stride == BakedBuffer.STRIDE && VertexFormats.POSITION_COLOR_TEXTURE_LIGHT_NORMAL.equals(format))
+        if (stride == BakedBuffer.STRIDE && DefaultVertexFormat.BLOCK.equals(format))
         {
             copy.put(0, source, base, count * BakedBuffer.STRIDE);
 

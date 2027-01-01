@@ -2,8 +2,8 @@ package mchorse.bbs_mod.effects.color.render;
 
 import mchorse.bbs_mod.client.BBSRendering;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.Vec3;
 
 import org.joml.Matrix4d;
 
@@ -39,7 +39,7 @@ public final class ColorWorldView
 
         if (BBSRendering.isRenderingWorld() && !BBSRendering.isRenderingOffscreen())
         {
-            Vec3d position = MinecraftClient.getInstance().gameRenderer.getCamera().getCameraPos();
+            Vec3 position = Minecraft.getInstance().gameRenderer.getMainCamera().position();
 
             world.translate(position.x, position.y, position.z);
         }

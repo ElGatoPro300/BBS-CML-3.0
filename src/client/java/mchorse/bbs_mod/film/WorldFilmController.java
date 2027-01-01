@@ -9,7 +9,7 @@ import mchorse.bbs_mod.utils.clips.Clip;
 
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.util.List;
 import java.util.Map;
@@ -83,7 +83,7 @@ public class WorldFilmController extends BaseFilmController
         }
 
         this.context.clipData.clear();
-        this.context.setup(tick, MinecraftClient.getInstance().getRenderTickCounter().getTickProgress(false));
+        this.context.setup(tick, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
 
         for (Clip clip : clips)
         {
@@ -107,9 +107,9 @@ public class WorldFilmController extends BaseFilmController
     {
         if (this.isCameraShown())
         {
-            MinecraftClient mc = MinecraftClient.getInstance();
+            Minecraft mc = Minecraft.getInstance();
 
-            CameraPreviewTimeline.render(this.context.clips, tick, mc.getRenderTickCounter().getTickProgress(true), this.duration, this.position, mc.gameRenderer.getCamera(), context.matrices());
+            CameraPreviewTimeline.render(this.context.clips, tick, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true), this.duration, this.position, mc.gameRenderer.getMainCamera(), context.matrices());
         }
     }
 

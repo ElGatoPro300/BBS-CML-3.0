@@ -17,9 +17,9 @@ import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.io.File;
 import java.io.IOException;
@@ -107,7 +107,7 @@ public final class CollabAssetSyncServer
         resetState();
     }
 
-    public static void onPlayerJoin(ServerPlayerEntity player)
+    public static void onPlayerJoin(ServerPlayer player)
     {
         if (player != null)
         {
@@ -115,14 +115,14 @@ public final class CollabAssetSyncServer
         }
     }
 
-    public static void onPlayerDisconnect(ServerPlayerEntity player)
+    public static void onPlayerDisconnect(ServerPlayer player)
     {
         if (player == null)
         {
             return;
         }
 
-        UUID id = player.getUuid();
+        UUID id = player.getUUID();
 
         RECEIVE_PUSH.remove(id);
         OWNED_ASSETS.remove(id);
@@ -131,15 +131,15 @@ public final class CollabAssetSyncServer
         CollabAssetUploadServer.purgePlayer(id);
     }
 
-    public static void handleSyncPref(ServerPlayerEntity player, boolean receive)
+    public static void handleSyncPref(ServerPlayer player, boolean receive)
     {
         if (player != null)
         {
-            RECEIVE_PUSH.put(player.getUuid(), receive);
+            RECEIVE_PUSH.put(player.getUUID(), receive);
         }
     }
 
-    public static void handleAssetResync(MinecraftServer server, ServerPlayerEntity player, long clientVersion)
+    public static void handleAssetResync(MinecraftServer server, ServerPlayer player, long clientVersion)
     {
         if (server == null || player == null)
         {
@@ -152,7 +152,7 @@ public final class CollabAssetSyncServer
         {
             server.execute(() ->
             {
-                if (!player.isDisconnected())
+                if (!player.hasDisconnected())
                 {
                     CollabAssetNetwork.sendServerLimits(player, getServerAssetMaxMb());
                     CollabAssetNetwork.sendAssetManifest(player, new MapType(), true, version);
@@ -169,7 +169,7 @@ public final class CollabAssetSyncServer
 
             server.execute(() ->
             {
-                if (!player.isDisconnected())
+                if (!player.hasDisconnected())
                 {
                     CollabAssetNetwork.sendServerLimits(player, getServerAssetMaxMb());
                     CollabAssetNetwork.sendAssetManifest(player, payload, false, latestVersion);
@@ -178,7 +178,7 @@ public final class CollabAssetSyncServer
         });
     }
 
-    public static void handleAssetRequest(MinecraftServer server, ServerPlayerEntity player, List<String> paths)
+    public static void handleAssetRequest(MinecraftServer server, ServerPlayer player, List<String> paths)
     {
         if (server == null || player == null || paths == null || paths.isEmpty())
         {
@@ -200,7 +200,7 @@ public final class CollabAssetSyncServer
             return;
         }
 
-        SendQueue queue = SEND_QUEUES.computeIfAbsent(player.getUuid(), (id) -> new SendQueue());
+        SendQueue queue = SEND_QUEUES.computeIfAbsent(player.getUUID(), (id) -> new SendQueue());
 
         queue.enqueue(accepted);
 
@@ -217,12 +217,12 @@ public final class CollabAssetSyncServer
         }
     }
 
-    public static void handleAssetUpload(MinecraftServer server, ServerPlayerEntity player, byte[] slice, PacketByteBuf header)
+    public static void handleAssetUpload(MinecraftServer server, ServerPlayer player, byte[] slice, FriendlyByteBuf header)
     {
         CollabAssetUploadServer.handleUpload(server, player, slice, header);
     }
 
-    public static void handleAssetReport(MinecraftServer server, ServerPlayerEntity player, byte[] bytes, boolean delta)
+    public static void handleAssetReport(MinecraftServer server, ServerPlayer player, byte[] bytes, boolean delta)
     {
         if (server == null || player == null || bytes == null)
         {
@@ -258,7 +258,7 @@ public final class CollabAssetSyncServer
 
             server.execute(() ->
             {
-                UUID id = player.getUuid();
+                UUID id = player.getUUID();
 
                 if (!delta)
                 {
@@ -283,7 +283,7 @@ public final class CollabAssetSyncServer
         }
     }
 
-    public static void handleModelDeleteRequest(MinecraftServer server, ServerPlayerEntity player, String modelId)
+    public static void handleModelDeleteRequest(MinecraftServer server, ServerPlayer player, String modelId)
     {
         if (server == null || player == null || modelId == null || modelId.isEmpty() || modelId.contains(".."))
         {
@@ -301,7 +301,7 @@ public final class CollabAssetSyncServer
         BehaviorLogManager.record(player, BehaviorType.OTHER.id, BehaviorType.SUB_REQUEST_MODEL_DELETE, modelId, null, extra);
     }
 
-    public static void handleModelDeleteDecision(MinecraftServer server, ServerPlayerEntity player, long entryId, boolean approve)
+    public static void handleModelDeleteDecision(MinecraftServer server, ServerPlayer player, long entryId, boolean approve)
     {
         if (server == null || player == null || !BehaviorLogManager.isManager(server, player))
         {
@@ -353,7 +353,7 @@ public final class CollabAssetSyncServer
 
         if (server != null)
         {
-            for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList())
+            for (ServerPlayer player : server.getPlayerList().getPlayers())
             {
                 CollabAssetNetwork.sendModelDeleted(player, modelId);
                 CollabAssetNetwork.sendAssetsChanged(player);
@@ -368,9 +368,9 @@ public final class CollabAssetSyncServer
         return owned == null ? null : owned.get(relPath);
     }
 
-    static void recordBehaviorDebounced(MinecraftServer server, ServerPlayerEntity player, int type, int subType, List<String> items)
+    static void recordBehaviorDebounced(MinecraftServer server, ServerPlayer player, int type, int subType, List<String> items)
     {
-        UUID id = player.getUuid();
+        UUID id = player.getUUID();
         PendingBehaviorBatch batch = PENDING_BEHAVIORS.computeIfAbsent(id, (k) -> new PendingBehaviorBatch(player));
 
         batch.add(type, subType, items);
@@ -434,7 +434,7 @@ public final class CollabAssetSyncServer
         return payload;
     }
 
-    private static void drainSendQueue(MinecraftServer server, ServerPlayerEntity player, SendQueue queue)
+    private static void drainSendQueue(MinecraftServer server, ServerPlayer player, SendQueue queue)
     {
         try
         {
@@ -449,7 +449,7 @@ public final class CollabAssetSyncServer
             long intervalMs = getSendIntervalMs();
             long maxBytes = getMaxAssetBytes();
 
-            while (!player.isDisconnected())
+            while (!player.hasDisconnected())
             {
                 String rel = queue.poll();
 
@@ -465,14 +465,14 @@ public final class CollabAssetSyncServer
         {
             queue.draining.set(false);
 
-            if (!queue.isEmpty() && !player.isDisconnected() && queue.draining.compareAndSet(false, true))
+            if (!queue.isEmpty() && !player.hasDisconnected() && queue.draining.compareAndSet(false, true))
             {
                 IO_EXECUTOR.execute(() -> drainSendQueue(server, player, queue));
             }
         }
     }
 
-    private static void sendOneFile(MinecraftServer server, ServerPlayerEntity player, File assetsFolder, String rel, long batchBytes, long intervalMs, long maxBytes)
+    private static void sendOneFile(MinecraftServer server, ServerPlayer player, File assetsFolder, String rel, long batchBytes, long intervalMs, long maxBytes)
     {
         File file = AssetPaths.resolveExistingFile(assetsFolder, rel);
 
@@ -492,7 +492,7 @@ public final class CollabAssetSyncServer
 
             try (FileChannel channel = FileChannel.open(path, StandardOpenOption.READ))
             {
-                for (int seq = 0; seq < totalSlices && !player.isDisconnected(); seq++)
+                for (int seq = 0; seq < totalSlices && !player.hasDisconnected(); seq++)
                 {
                     long offset = seq * batchBytes;
                     int len = (int) Math.min(batchBytes, size - offset);
@@ -514,16 +514,16 @@ public final class CollabAssetSyncServer
                     AssetEgressBudget.throttle(slice.length);
                     server.execute(() ->
                     {
-                        if (!player.isDisconnected())
+                        if (!player.hasDisconnected())
                         {
                             CollabAssetNetwork.sendAssetFileSlice(player, slice, (out) ->
                             {
-                                out.writeString(rel);
+                                out.writeUtf(rel);
                                 out.writeBoolean(false);
                                 out.writeInt(fSeq);
                                 out.writeInt(totalSlices);
                                 out.writeLong(size);
-                                out.writeString(sha1);
+                                out.writeUtf(sha1);
                                 out.writeLong(mtime);
                             });
                         }
@@ -557,7 +557,7 @@ public final class CollabAssetSyncServer
         flushBehaviorList(batch.player, BehaviorType.UPLOAD.id, BehaviorType.SUB_UPLOAD_MODELS, batch.uploads);
     }
 
-    private static void flushBehaviorList(ServerPlayerEntity player, int type, int subType, Set<String> items)
+    private static void flushBehaviorList(ServerPlayer player, int type, int subType, Set<String> items)
     {
         if (items.isEmpty())
         {
@@ -682,12 +682,12 @@ public final class CollabAssetSyncServer
 
     private static final class PendingBehaviorBatch
     {
-        final ServerPlayerEntity player;
+        final ServerPlayer player;
         final Set<String> downloads = new LinkedHashSet<>();
         final Set<String> uploads = new LinkedHashSet<>();
         ScheduledFuture<?> future;
 
-        PendingBehaviorBatch(ServerPlayerEntity player)
+        PendingBehaviorBatch(ServerPlayer player)
         {
             this.player = player;
         }

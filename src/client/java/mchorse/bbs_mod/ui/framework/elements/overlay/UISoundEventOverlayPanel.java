@@ -13,12 +13,12 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.NaturalOrderComparator;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.sound.PositionedSoundInstance;
-import net.minecraft.client.sound.SoundInstance;
-import net.minecraft.registry.Registries;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -67,18 +67,18 @@ public final class UISoundEventOverlayPanel extends UIOverlayPanel
             return;
         }
 
-        SoundEvent event = Registries.SOUND_EVENT.get(identifier);
+        SoundEvent event = BuiltInRegistries.SOUND_EVENT.getValue(identifier);
 
         if (event == null)
         {
-            event = SoundEvent.of(identifier);
+            event = SoundEvent.createVariableRangeEvent(identifier);
         }
 
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
         if (mc != null && mc.getSoundManager() != null)
         {
-            mc.getSoundManager().play(PositionedSoundInstance.ui(event, Math.max(0.1F, pitch), Math.max(0.05F, volume)));
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(event, Math.max(0.1F, pitch), Math.max(0.05F, volume)));
         }
     }
 
@@ -129,7 +129,7 @@ public final class UISoundEventOverlayPanel extends UIOverlayPanel
     {
         List<EventEntry> entries = new ArrayList<>();
 
-        for (Identifier id : Registries.SOUND_EVENT.getIds())
+        for (Identifier id : BuiltInRegistries.SOUND_EVENT.keySet())
         {
             String ns = id.getNamespace();
             String path = id.getPath();
@@ -292,18 +292,18 @@ public final class UISoundEventOverlayPanel extends UIOverlayPanel
 
         this.stopPreview();
 
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
         if (mc == null || mc.getSoundManager() == null)
         {
             return;
         }
 
-        SoundEvent event = Registries.SOUND_EVENT.get(entry.identifier());
+        SoundEvent event = BuiltInRegistries.SOUND_EVENT.getValue(entry.identifier());
 
         if (event != null)
         {
-            this.activePreview = PositionedSoundInstance.ui(event, this.previewPitch, 1F);
+            this.activePreview = SimpleSoundInstance.forUI(event, this.previewPitch, 1F);
             mc.getSoundManager().play(this.activePreview);
         }
     }
@@ -312,7 +312,7 @@ public final class UISoundEventOverlayPanel extends UIOverlayPanel
     {
         if (this.activePreview != null)
         {
-            MinecraftClient mc = MinecraftClient.getInstance();
+            Minecraft mc = Minecraft.getInstance();
 
             if (mc != null && mc.getSoundManager() != null)
             {

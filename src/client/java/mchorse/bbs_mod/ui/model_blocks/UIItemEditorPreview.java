@@ -11,9 +11,9 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.item.ItemStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.item.ItemStack;
 
 import org.joml.Matrix3x2fStack;
 
@@ -113,8 +113,8 @@ public class UIItemEditorPreview extends UIElement
             return;
         }
 
-        DrawContext draw = context.batcher.getContext();
-        Matrix3x2fStack matrices = draw.getMatrices();
+        GuiGraphics draw = context.batcher.getContext();
+        Matrix3x2fStack matrices = draw.pose();
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         float scale = Math.min((this.viewport.w - 24) / (float) ItemInventoryPreview.WIDTH,
             (this.viewport.h - 24) / (float) ItemInventoryPreview.HEIGHT);
@@ -143,11 +143,11 @@ public class UIItemEditorPreview extends UIElement
             GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
             ItemInventoryPreview.items(draw, this.stack, originX, originY, scale);
 
-            MinecraftClient client = MinecraftClient.getInstance();
+            Minecraft client = Minecraft.getInstance();
 
             if (client.player != null && context.menu.main.getChildren(UIFormPalette.class).isEmpty())
             {
-                int slot = client.player.getInventory().selectedSlot;
+                int slot = client.player.getInventory().selected;
                 float slotCenterX = originX + (8F + slot * 18F + 8F) * scale;
                 float slotBottomY = originY + (142F + 16F) * scale;
 

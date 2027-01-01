@@ -1,11 +1,11 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.client.sound.SoundEngine;
-
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-@Mixin(SoundEngine.class)
+import com.mojang.blaze3d.audio.Library;
+
+@Mixin(Library.class)
 public interface SoundEngineDeviceInvoker
 {
     @Invoker("openDeviceOrFallback")

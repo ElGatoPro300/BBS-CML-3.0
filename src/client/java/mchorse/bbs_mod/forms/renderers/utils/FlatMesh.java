@@ -14,11 +14,11 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
 import mchorse.bbs_mod.modifiers.geometry.mesh.HolePictures;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SheetPicture;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.util.math.MatrixStack;
-
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.opengl.GlProgram;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 /**
  * What a flat form is drawn on: a rectangle, with the curve of a billboard and what the geometry modifiers do to it. The image, its glint and both outlines are
@@ -55,21 +55,21 @@ public final class FlatMesh
      * @param uvXY   the UV of the same corners
      * @param curve  how it is curved, or {@code null}
      */
-    public static FlatMesh of(MatrixStack stack, float[] quadXY, float[] uvXY, CurvedPlaneGeometry.CurveConfig curve)
+    public static FlatMesh of(PoseStack stack, float[] quadXY, float[] uvXY, CurvedPlaneGeometry.CurveConfig curve)
     {
         return of(stack, quadXY, uvXY, bent(quadXY, uvXY, curve), true);
     }
 
     /** The same for the image a form is, and not for its outline: what is stuck to the form is stuck to it. */
-    public static FlatMesh ofForm(MatrixStack stack, float[] quadXY, float[] uvXY, CurvedPlaneGeometry.CurveConfig curve)
+    public static FlatMesh ofForm(PoseStack stack, float[] quadXY, float[] uvXY, CurvedPlaneGeometry.CurveConfig curve)
     {
         return ofSheet(stack, quadXY, uvXY, bent(quadXY, uvXY, curve));
     }
 
     /** @param bent how it is with nothing done to it by the geometry modifiers, or {@code null} for the plain rectangle */
-    public static FlatMesh ofSheet(MatrixStack stack, float[] quadXY, float[] uvXY, GeometrySheet bent)
+    public static FlatMesh ofSheet(PoseStack stack, float[] quadXY, float[] uvXY, GeometrySheet bent)
     {
-        Matrix4f matrix = stack.peek().getPositionMatrix();
+        Matrix4f matrix = stack.last().pose();
         GeometryStream stream = FormUtilsClient.getProvider().getStream();
         BoneDeform deform = within(matrix);
 
@@ -91,9 +91,9 @@ public final class FlatMesh
         return of(stack, quadXY, uvXY, bent, true);
     }
 
-    private static FlatMesh of(MatrixStack stack, float[] quadXY, float[] uvXY, GeometrySheet bent, boolean whole)
+    private static FlatMesh of(PoseStack stack, float[] quadXY, float[] uvXY, GeometrySheet bent, boolean whole)
     {
-        Matrix4f matrix = new Matrix4f(stack.peek().getPositionMatrix());
+        Matrix4f matrix = new Matrix4f(stack.last().pose());
         GeometryStream stream = FormUtilsClient.getProvider().getStream();
 
         return moved(matrix, ShapedStack.stretchOf(stack), within(matrix), quadXY, uvXY, bent, whole, false, stream == null ? null : stream.pictures());
@@ -142,7 +142,7 @@ public final class FlatMesh
     }
 
     /** The same for what a text is on, in pixels of the font: it is not one image, so its blocks are as small as the ones of each letter. */
-    public static FlatMesh ofText(MatrixStack stack, float x, float y, float width, float height)
+    public static FlatMesh ofText(PoseStack stack, float x, float y, float width, float height)
     {
         float[] quadXY = {x, y, x + width, y, x, y + height, x + width, y + height};
 
@@ -304,7 +304,7 @@ public final class FlatMesh
     }
 
     /** @return the one to draw with a program: this one, or the same with nothing to leave out when it does not leave the holes out */
-    public FlatMesh with(ShaderProgram program)
+    public FlatMesh with(GlProgram program)
     {
         return this.holes == null || Holes.areSupportedBy(program) ? this : this.whole;
     }

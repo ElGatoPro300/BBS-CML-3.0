@@ -5,7 +5,7 @@ import mchorse.bbs_mod.forms.particles.ManagedVanillaParticle;
 import mchorse.bbs_mod.forms.particles.VanillaParticleEmitter;
 
 import net.minecraft.client.particle.Particle;
-import net.minecraft.client.particle.ParticleRenderer;
+import net.minecraft.client.particle.ParticleGroup;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
-@Mixin(ParticleRenderer.class)
+@Mixin(ParticleGroup.class)
 public abstract class ParticleRendererFormMixin
 {
     @WrapOperation(method = "tickParticle", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/particle/Particle;tick()V"))

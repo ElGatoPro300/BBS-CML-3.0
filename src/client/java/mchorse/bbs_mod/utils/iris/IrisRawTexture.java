@@ -3,10 +3,10 @@ package mchorse.bbs_mod.utils.iris;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.AdoptedTexture;
 
-import net.minecraft.client.gl.GpuSampler;
-import net.minecraft.client.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.AbstractTexture;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.textures.GpuSampler;
 import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
 
@@ -48,17 +48,17 @@ public abstract class IrisRawTexture extends AbstractTexture
     }
 
     @Override
-    public GpuTexture getGlTexture()
+    public GpuTexture getTexture()
     {
         this.refresh();
-        return this.borrowed == null ? null : this.borrowed.getGlTexture();
+        return this.borrowed == null ? null : this.borrowed.getTexture();
     }
 
     @Override
-    public GpuTextureView getGlTextureView()
+    public GpuTextureView getTextureView()
     {
         this.refresh();
-        return this.borrowed == null ? null : this.borrowed.getGlTextureView();
+        return this.borrowed == null ? null : this.borrowed.getTextureView();
     }
 
     @Override

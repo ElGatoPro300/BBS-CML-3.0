@@ -8,10 +8,10 @@ import mchorse.bbs_mod.network.ServerNetwork;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,21 +23,21 @@ import java.util.function.Consumer;
  */
 public final class CollabAssetNetwork
 {
-    public static final Identifier CLIENT_SERVER_LIMITS = Identifier.of(BBSMod.MOD_ID, "collab_server_limits");
-    public static final Identifier CLIENT_ASSET_MANIFEST = Identifier.of(BBSMod.MOD_ID, "collab_asset_manifest");
-    public static final Identifier CLIENT_ASSET_HINT = Identifier.of(BBSMod.MOD_ID, "collab_asset_hint");
-    public static final Identifier CLIENT_ASSET_FILE = Identifier.of(BBSMod.MOD_ID, "collab_asset_file");
-    public static final Identifier CLIENT_ASSETS_CHANGED = Identifier.of(BBSMod.MOD_ID, "collab_assets_changed");
-    public static final Identifier CLIENT_MODEL_DELETED = Identifier.of(BBSMod.MOD_ID, "collab_model_deleted");
+    public static final Identifier CLIENT_SERVER_LIMITS = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_server_limits");
+    public static final Identifier CLIENT_ASSET_MANIFEST = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_asset_manifest");
+    public static final Identifier CLIENT_ASSET_HINT = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_asset_hint");
+    public static final Identifier CLIENT_ASSET_FILE = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_asset_file");
+    public static final Identifier CLIENT_ASSETS_CHANGED = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_assets_changed");
+    public static final Identifier CLIENT_MODEL_DELETED = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_model_deleted");
 
-    public static final Identifier SERVER_ASSET_RESYNC = Identifier.of(BBSMod.MOD_ID, "collab_asset_resync");
-    public static final Identifier SERVER_ASSET_REQUEST = Identifier.of(BBSMod.MOD_ID, "collab_asset_request");
-    public static final Identifier SERVER_ASSET_UPLOAD = Identifier.of(BBSMod.MOD_ID, "collab_asset_upload");
-    public static final Identifier SERVER_SYNC_PREF = Identifier.of(BBSMod.MOD_ID, "collab_sync_pref");
-    public static final Identifier SERVER_ASSET_REPORT = Identifier.of(BBSMod.MOD_ID, "collab_asset_report");
-    public static final Identifier SERVER_ASSET_REPORT_DELTA = Identifier.of(BBSMod.MOD_ID, "collab_asset_report_delta");
-    public static final Identifier SERVER_MODEL_DELETE_REQUEST = Identifier.of(BBSMod.MOD_ID, "collab_model_delete_request");
-    public static final Identifier SERVER_MODEL_DELETE_DECISION = Identifier.of(BBSMod.MOD_ID, "collab_model_delete_decision");
+    public static final Identifier SERVER_ASSET_RESYNC = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_asset_resync");
+    public static final Identifier SERVER_ASSET_REQUEST = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_asset_request");
+    public static final Identifier SERVER_ASSET_UPLOAD = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_asset_upload");
+    public static final Identifier SERVER_SYNC_PREF = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_sync_pref");
+    public static final Identifier SERVER_ASSET_REPORT = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_asset_report");
+    public static final Identifier SERVER_ASSET_REPORT_DELTA = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_asset_report_delta");
+    public static final Identifier SERVER_MODEL_DELETE_REQUEST = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_model_delete_request");
+    public static final Identifier SERVER_MODEL_DELETE_DECISION = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_model_delete_decision");
 
     private CollabAssetNetwork()
     {}
@@ -94,20 +94,20 @@ public final class CollabAssetNetwork
         );
     }
 
-    public static void sendServerLimits(ServerPlayerEntity player, int assetMaxMb)
+    public static void sendServerLimits(ServerPlayer player, int assetMaxMb)
     {
         if (player == null)
         {
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeInt(assetMaxMb);
         ServerPlayNetworking.send(player, ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(CLIENT_SERVER_LIMITS)));
     }
 
-    public static void sendAssetManifest(ServerPlayerEntity player, MapType payload, boolean unchanged, long version)
+    public static void sendAssetManifest(ServerPlayer player, MapType payload, boolean unchanged, long version)
     {
         if (player == null)
         {
@@ -121,7 +121,7 @@ public final class CollabAssetNetwork
         });
     }
 
-    public static void sendAssetHint(ServerPlayerEntity player, MapType payload)
+    public static void sendAssetHint(ServerPlayer player, MapType payload)
     {
         if (player == null || payload == null)
         {
@@ -131,7 +131,7 @@ public final class CollabAssetNetwork
         ServerNetwork.sendCrushed(player, CLIENT_ASSET_HINT, payload, null);
     }
 
-    public static void sendAssetFileSlice(ServerPlayerEntity player, byte[] slice, Consumer<PacketByteBuf> header)
+    public static void sendAssetFileSlice(ServerPlayer player, byte[] slice, Consumer<FriendlyByteBuf> header)
     {
         if (player == null || slice == null)
         {
@@ -141,7 +141,7 @@ public final class CollabAssetNetwork
         ServerNetwork.sendCrushed(player, CLIENT_ASSET_FILE, slice, header);
     }
 
-    public static void sendAssetsChanged(ServerPlayerEntity player)
+    public static void sendAssetsChanged(ServerPlayer player)
     {
         if (player == null)
         {
@@ -151,27 +151,27 @@ public final class CollabAssetNetwork
         ServerPlayNetworking.send(player, ServerNetwork.BufPayload.from(PacketByteBufs.create(), ServerNetwork.idFor(CLIENT_ASSETS_CHANGED)));
     }
 
-    public static void sendModelDeleted(ServerPlayerEntity player, String modelId)
+    public static void sendModelDeleted(ServerPlayer player, String modelId)
     {
         if (player == null || modelId == null || modelId.isEmpty())
         {
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
-        buf.writeString(modelId);
+        buf.writeUtf(modelId);
         ServerPlayNetworking.send(player, ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(CLIENT_MODEL_DELETED)));
     }
 
-    private static void handleAssetResync(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    private static void handleAssetResync(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         long clientVersion = buf.isReadable(8) ? buf.readLong() : -1L;
 
         CollabAssetSyncServer.handleAssetResync(server, player, clientVersion);
     }
 
-    private static void handleAssetRequest(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    private static void handleAssetRequest(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         if (buf.readableBytes() < 4)
         {
@@ -183,13 +183,13 @@ public final class CollabAssetNetwork
 
         for (int i = 0; i < count && buf.isReadable(); i++)
         {
-            paths.add(buf.readString());
+            paths.add(buf.readUtf());
         }
 
         CollabAssetSyncServer.handleAssetRequest(server, player, paths);
     }
 
-    private static void handleAssetUpload(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    private static void handleAssetUpload(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         ServerNetwork.receiveCrushed(player, buf, (bytes, header) ->
         {
@@ -200,14 +200,14 @@ public final class CollabAssetNetwork
         });
     }
 
-    private static void handleSyncPref(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    private static void handleSyncPref(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         boolean receive = !buf.isReadable(1) || buf.readBoolean();
 
         server.execute(() -> CollabAssetSyncServer.handleSyncPref(player, receive));
     }
 
-    private static void handleAssetReport(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    private static void handleAssetReport(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         ServerNetwork.receiveCrushed(player, buf, (bytes, header) ->
         {
@@ -218,7 +218,7 @@ public final class CollabAssetNetwork
         });
     }
 
-    private static void handleAssetReportDelta(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    private static void handleAssetReportDelta(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         ServerNetwork.receiveCrushed(player, buf, (bytes, header) ->
         {
@@ -229,14 +229,14 @@ public final class CollabAssetNetwork
         });
     }
 
-    private static void handleModelDeleteRequest(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    private static void handleModelDeleteRequest(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
-        String modelId = buf.isReadable() ? buf.readString() : "";
+        String modelId = buf.isReadable() ? buf.readUtf() : "";
 
         server.execute(() -> CollabAssetSyncServer.handleModelDeleteRequest(server, player, modelId));
     }
 
-    private static void handleModelDeleteDecision(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    private static void handleModelDeleteDecision(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         if (buf.readableBytes() < 9)
         {

@@ -7,14 +7,14 @@ import mchorse.bbs_mod.forms.particles.ManagedVanillaParticle;
 import mchorse.bbs_mod.forms.particles.VanillaParticleFactory;
 import mchorse.bbs_mod.forms.particles.VanillaParticleScope;
 
+import net.minecraft.client.Camera;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.client.particle.ParticleManager;
-import net.minecraft.client.particle.ParticleRenderer;
-import net.minecraft.client.particle.ParticleTextureSheet;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.Frustum;
-import net.minecraft.client.render.SubmittableBatch;
-import net.minecraft.particle.ParticleEffect;
+import net.minecraft.client.particle.ParticleEngine;
+import net.minecraft.client.particle.ParticleGroup;
+import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.state.ParticlesRenderState;
+import net.minecraft.core.particles.ParticleOptions;
 
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -30,10 +30,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-@Mixin(ParticleManager.class)
+@Mixin(ParticleEngine.class)
 public abstract class ParticleManagerFormMixin implements VanillaParticleFactory, IsolatedParticleHost
 {
-    @Shadow @Final private static List<ParticleTextureSheet> PARTICLE_TEXTURE_SHEETS;
+    @Shadow @Final private static List<ParticleRenderType> RENDER_ORDER;
     @Unique private VanillaParticleScope bbs$particleScope;
     @Unique private int bbs$filmDepth;
 
@@ -61,7 +61,7 @@ public abstract class ParticleManagerFormMixin implements VanillaParticleFactory
         this.bbs$filmDepth += change;
     }
 
-    @Inject(method = "addParticle(Lnet/minecraft/client/particle/Particle;)V", at = @At("HEAD"))
+    @Inject(method = "add(Lnet/minecraft/client/particle/Particle;)V", at = @At("HEAD"))
     private void bbs$markOfFilm(Particle particle, CallbackInfo info)
     {
         if (this.bbs$isInFilm())
@@ -70,11 +70,11 @@ public abstract class ParticleManagerFormMixin implements VanillaParticleFactory
         }
     }
 
-    @Invoker("createParticleRenderer")
-    public abstract ParticleRenderer<?> bbs$newPovParticleGroup(ParticleTextureSheet type);
+    @Invoker("createParticleGroup")
+    public abstract ParticleGroup<?> bbs$newPovParticleGroup(ParticleRenderType type);
 
-    @Inject(method = "addToBatch", at = @At("TAIL"))
-    private void bbs$appendPovParticles(SubmittableBatch target, Frustum frustum, Camera camera, float delta, CallbackInfo info)
+    @Inject(method = "extract", at = @At("TAIL"))
+    private void bbs$appendPovParticles(ParticlesRenderState target, Frustum frustum, Camera camera, float delta, CallbackInfo info)
     {
         if (VanillaParticleScope.active() || BBSRendering.isIrisShadowPass() || BBSModClient.getFilms() == null)
         {
@@ -88,26 +88,26 @@ public abstract class ParticleManagerFormMixin implements VanillaParticleFactory
             return;
         }
 
-        Map<ParticleTextureSheet, ParticleRenderer<?>> groups = new HashMap<>();
+        Map<ParticleRenderType, ParticleGroup<?>> groups = new HashMap<>();
         for (Particle particle : particles)
         {
             if (particle.isAlive())
             {
-                groups.computeIfAbsent(particle.textureSheet(), this::bbs$newPovParticleGroup).add(particle);
+                groups.computeIfAbsent(particle.getGroup(), this::bbs$newPovParticleGroup).add(particle);
             }
         }
 
         /* Each batch owns its submitted state until the engine finishes drawing the view. */
-        for (ParticleTextureSheet type : PARTICLE_TEXTURE_SHEETS)
+        for (ParticleRenderType type : RENDER_ORDER)
         {
-            ParticleRenderer<?> group = groups.get(type);
+            ParticleGroup<?> group = groups.get(type);
             if (group != null && !group.isEmpty())
             {
-                target.add(group.render(frustum, camera, delta));
+                target.add(group.extractRenderState(frustum, camera, delta));
             }
         }
     }
 
-    @Invoker("createParticle")
-    public abstract Particle bbs$createParticle(ParticleEffect effect, double x, double y, double z, double vx, double vy, double vz);
+    @Invoker("makeParticle")
+    public abstract Particle bbs$createParticle(ParticleOptions effect, double x, double y, double z, double vx, double vy, double vz);
 }

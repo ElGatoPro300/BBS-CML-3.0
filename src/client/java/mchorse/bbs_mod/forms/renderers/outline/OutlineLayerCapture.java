@@ -7,13 +7,13 @@ import mchorse.bbs_mod.cubic.render.vao.Attributes;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.opengl.GlProgram;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 
@@ -37,7 +37,7 @@ final class OutlineLayerCapture implements AutoCloseable
     /** Two shorts a vertex: the marks of the buffer that is drawn. */
     private ByteBuffer markData;
 
-    void draw(BuiltBuffer buffer, ShaderProgram shader)
+    void draw(MeshData buffer, GlProgram shader)
     {
         this.draw(buffer, shader, null, null);
     }
@@ -46,9 +46,9 @@ final class OutlineLayerCapture implements AutoCloseable
      * @param quads the mark of the cube of every quad of the buffer, or {@code null} when it has none
      * @param holes what is left out of it, which its vertices say in their overlay (in their light, for a text), or {@code null}
      */
-    void draw(BuiltBuffer buffer, ShaderProgram shader, int[] quads, Holes holes)
+    void draw(MeshData buffer, GlProgram shader, int[] quads, Holes holes)
     {
-        BuiltBuffer.DrawParameters parameters = buffer.getDrawParameters();
+        MeshData.DrawState parameters = buffer.drawState();
         VertexFormat format = parameters.format();
 
         if (!format.getElements().contains(VertexFormatElement.POSITION) || !format.getElements().contains(VertexFormatElement.UV0))
@@ -65,7 +65,7 @@ final class OutlineLayerCapture implements AutoCloseable
 
         GL30.glBindVertexArray(this.vao);
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.vertices);
-        GL15.glBufferData(GL15.GL_ARRAY_BUFFER, buffer.getBuffer(), GL15.GL_STREAM_DRAW);
+        GL15.glBufferData(GL15.GL_ARRAY_BUFFER, buffer.vertexBuffer(), GL15.GL_STREAM_DRAW);
         this.attribute(format, VertexFormatElement.POSITION, 0, 3, GL11.GL_FLOAT, false);
         this.attribute(format, VertexFormatElement.UV0, 2, 2, GL11.GL_FLOAT, false);
 
@@ -85,14 +85,14 @@ final class OutlineLayerCapture implements AutoCloseable
 
         try (ShaderDrawScope scope = new ShaderDrawScope(shader, new Matrix4f(BBSRendering.getModelViewMatrix()), false))
         {
-            ModelVAORenderer.setupUniforms(new MatrixStack(), shader);
+            ModelVAORenderer.setupUniforms(new PoseStack(), shader);
 
             if (holed)
             {
-                holes.begin(shader, OverlayTexture.DEFAULT_UV);
+                holes.begin(shader, OverlayTexture.NO_OVERLAY);
             }
 
-            if (parameters.mode() == VertexFormat.DrawMode.QUADS)
+            if (parameters.mode() == VertexFormat.Mode.QUADS)
             {
                 this.ensureEbo(parameters.indexCount());
                 GL11.glDrawElements(GL11.GL_TRIANGLES, parameters.indexCount(), GL11.GL_UNSIGNED_INT, 0L);
@@ -129,7 +129,7 @@ final class OutlineLayerCapture implements AutoCloseable
         return true;
     }
 
-    private static int toGlMode(VertexFormat.DrawMode mode)
+    private static int toGlMode(VertexFormat.Mode mode)
     {
         return switch (mode) {
             case LINES, DEBUG_LINES -> GL11.GL_LINES;

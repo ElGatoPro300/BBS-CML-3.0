@@ -8,15 +8,14 @@ import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.render.command.OrderedRenderCommandQueue;
-import net.minecraft.client.render.item.HeldItemRenderer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.component.type.SwingAnimationComponent;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Arm;
-import net.minecraft.util.Hand;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.ItemInHandRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.SwingAnimation;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -28,15 +27,17 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
-@Mixin(HeldItemRenderer.class)
+import com.mojang.blaze3d.vertex.PoseStack;
+
+@Mixin(ItemInHandRenderer.class)
 public class HeldItemRendererMixin
 {
     @Unique
     private PovPlaybackFrame bbs$povFrame;
 
-    @WrapMethod(method = "renderItem(FLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;Lnet/minecraft/client/network/ClientPlayerEntity;I)V")
-    private void bbs$renderReplayHands(float tickDelta, MatrixStack matrices, OrderedRenderCommandQueue consumers,
-        ClientPlayerEntity player, int light, Operation<Void> original)
+    @WrapMethod(method = "renderHandsWithItems(FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/player/LocalPlayer;I)V")
+    private void bbs$renderReplayHands(float tickDelta, PoseStack matrices, SubmitNodeCollector consumers,
+        LocalPlayer player, int light, Operation<Void> original)
     {
         PovPlaybackFrame pov = PovPlaybackFrame.current(tickDelta);
 
@@ -46,7 +47,7 @@ public class HeldItemRendererMixin
 
             try
             {
-                PovHandPlayback.render(pov, (HeldItemRenderer) (Object) this, player, matrices, consumers, light);
+                PovHandPlayback.render(pov, (ItemInHandRenderer) (Object) this, player, matrices, consumers, light);
             }
             finally
             {
@@ -71,20 +72,20 @@ public class HeldItemRendererMixin
 
         IEntity source = sample.entity();
         PlayerAnimationState state = source.getPlayerAnimationState();
-        float previous = player.lastHandSwingProgress;
-        float current = player.handSwingProgress;
-        Hand hand = player.preferredHand;
-        boolean bob = MinecraftClient.getInstance().options.getBobView().getValue();
+        float previous = player.oAttackAnim;
+        float current = player.attackAnim;
+        InteractionHand hand = player.swingingArm;
+        boolean bob = Minecraft.getInstance().options.bobView().get();
 
         float swing = source.getHandSwingProgress(sample.transition());
 
-        player.lastHandSwingProgress = swing;
-        player.handSwingProgress = swing;
-        player.preferredHand = state.has(PlayerAnimationState.SWINGING_OFFHAND) ? Hand.OFF_HAND : Hand.MAIN_HAND;
+        player.oAttackAnim = swing;
+        player.attackAnim = swing;
+        player.swingingArm = state.has(PlayerAnimationState.SWINGING_OFFHAND) ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
 
         if (bob)
         {
-            matrices.push();
+            matrices.pushPose();
         }
 
         try
@@ -98,39 +99,39 @@ public class HeldItemRendererMixin
         }
         finally
         {
-            player.lastHandSwingProgress = previous;
-            player.handSwingProgress = current;
-            player.preferredHand = hand;
+            player.oAttackAnim = previous;
+            player.attackAnim = current;
+            player.swingingArm = hand;
 
             if (bob)
             {
-                matrices.pop();
+                matrices.popPose();
             }
         }
     }
 
-    @WrapOperation(method = "renderFirstPersonItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/item/ItemStack;getSwingAnimation()Lnet/minecraft/component/type/SwingAnimationComponent;"))
-    private SwingAnimationComponent bbs$recordedSwingType(ItemStack stack, Operation<SwingAnimationComponent> original)
+    @WrapOperation(method = "renderArmWithItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;getSwingAnimation()Lnet/minecraft/world/item/component/SwingAnimation;"))
+    private SwingAnimation bbs$recordedSwingType(ItemStack stack, Operation<SwingAnimation> original)
     {
-        SwingAnimationComponent component = original.call(stack);
-        FirstPersonHandBobbing.Sample sample = FirstPersonHandBobbing.find(MinecraftClient.getInstance().player, 0F);
+        SwingAnimation component = original.call(stack);
+        FirstPersonHandBobbing.Sample sample = FirstPersonHandBobbing.find(Minecraft.getInstance().player, 0F);
 
         if (sample == null || sample.entity().getPlayerAnimationState().swingType().isEmpty())
         {
             return component;
         }
 
-        return new SwingAnimationComponent(PlayerAnimationAdapter.getSwingType(sample.entity()),
+        return new SwingAnimation(PlayerAnimationAdapter.getSwingType(sample.entity()),
             Math.max(1, sample.entity().getPlayerAnimationState().swingDuration()));
     }
 
-    @Inject(method = "renderArmHoldingItem", at = @At("HEAD"), cancellable = true)
-    private void bbs$hidePovArm(MatrixStack matrices, OrderedRenderCommandQueue consumers, int light,
-        float equip, float swing, Arm arm, CallbackInfo info)
+    @Inject(method = "renderPlayerArm", at = @At("HEAD"), cancellable = true)
+    private void bbs$hidePovArm(PoseStack matrices, SubmitNodeCollector consumers, int light,
+        float equip, float swing, HumanoidArm arm, CallbackInfo info)
     {
         PovPlaybackFrame pov = this.bbs$povFrame;
 
-        if (pov != null && !(arm == Arm.RIGHT ? pov.replay().pov.hand.rightHandVisible : pov.replay().pov.hand.leftHandVisible)
+        if (pov != null && !(arm == HumanoidArm.RIGHT ? pov.replay().pov.hand.rightHandVisible : pov.replay().pov.hand.leftHandVisible)
             .interpolate(pov.tick(), true))
         {
             info.cancel();

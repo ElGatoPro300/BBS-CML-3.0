@@ -12,27 +12,27 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.texture.Sprite;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.ItemDisplayContext;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.util.math.ColorHelper;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.util.ARGB;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.state.BlockState;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 /** Canvas overlays only. Fog/lightmap/projection effects are evaluated by their own adapters. */
 public final class PovScreenEffectRenderer
 {
-    public static void render(MatrixStack matrices, Batcher2D batcher, PovPlaybackFrame frame)
+    public static void render(PoseStack matrices, Batcher2D batcher, PovPlaybackFrame frame)
     {
         if (!frame.firstPerson() || frame.clip() != null && !frame.clip().actions.get())
         {
@@ -58,7 +58,7 @@ public final class PovScreenEffectRenderer
         }
     }
 
-    public static void draw(DrawContext context, PovScreenEffectClip clip, float local)
+    public static void draw(GuiGraphics context, PovScreenEffectClip clip, float local)
     {
         float intensity = Math.max(0F, Math.min(1F, clip.intensity.interpolate(local, clip.defaultIntensity())));
         float phase = clip.phase.interpolate(local, local);
@@ -92,15 +92,15 @@ public final class PovScreenEffectRenderer
         }
     }
 
-    private static void texture(DrawContext context, PovScreenEffectClip clip, float local, float phase, String path, float x, float y,
+    private static void texture(GuiGraphics context, PovScreenEffectClip clip, float local, float phase, String path, float x, float y,
         float width, float height, float u, float v, float uw, float vh, Color color)
     {
         Link link = clip.texture.interpolate(local, null);
         Texture texture = PovEffectTextures.sample(link == null ? new Link("minecraft", path) : link, phase);
-        PovEffectTextures.quad(new Matrix4f().mul(context.getMatrices()), texture, x, y, width, height, 0F, u, v, uw, vh, color);
+        PovEffectTextures.quad(new Matrix4f().mul(context.pose()), texture, x, y, width, height, 0F, u, v, uw, vh, color);
     }
 
-    private static void spyglass(DrawContext context, PovScreenEffectClip clip, float local, float phase, Color color)
+    private static void spyglass(GuiGraphics context, PovScreenEffectClip clip, float local, float phase, Color color)
     {
         int width = clip.canvasWidth.get();
         int height = clip.canvasHeight.get();
@@ -127,7 +127,7 @@ public final class PovScreenEffectRenderer
         }
     }
 
-    private static void fire(DrawContext context, PovScreenEffectClip clip, float local, float phase, Color color)
+    private static void fire(GuiGraphics context, PovScreenEffectClip clip, float local, float phase, Color color)
     {
         Matrix4f previous = new Matrix4f(ShaderDrawScope.readProjection());
         try
@@ -149,7 +149,7 @@ public final class PovScreenEffectRenderer
         }
     }
 
-    private static void suffocation(DrawContext context, PovScreenEffectClip clip, float local, Color color)
+    private static void suffocation(GuiGraphics context, PovScreenEffectClip clip, float local, Color color)
     {
         if (clip.texture.interpolate(local, null) != null)
         {
@@ -160,12 +160,12 @@ public final class PovScreenEffectRenderer
             return;
         }
         BlockState state = PovClientBlocks.resolve(clip.block.interpolate(local, "minecraft:stone"));
-        Sprite sprite = MinecraftClient.getInstance().getBlockRenderManager().getModels().getModelParticleSprite(state);
-        context.drawSpriteStretched(RenderPipelines.GUI_TEXTURED, sprite, 0, 0, clip.canvasWidth.get(), clip.canvasHeight.get(),
-            ColorHelper.fromFloats(color.a, color.r * 0.1F, color.g * 0.1F, color.b * 0.1F));
+        TextureAtlasSprite sprite = Minecraft.getInstance().getBlockRenderer().getBlockModelShaper().getParticleIcon(state);
+        context.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, 0, 0, clip.canvasWidth.get(), clip.canvasHeight.get(),
+            ARGB.colorFromFloat(color.a, color.r * 0.1F, color.g * 0.1F, color.b * 0.1F));
     }
 
-    private static void totem(DrawContext context, PovScreenEffectClip clip, float local, float phase)
+    private static void totem(GuiGraphics context, PovScreenEffectClip clip, float local, float phase)
     {
         float progress = Math.max(0F, Math.min(1F, phase / 40F));
         if (progress <= 0F || progress >= 1F)
@@ -175,19 +175,19 @@ public final class PovScreenEffectRenderer
         PovEffectMath.Totem motion = PovEffectMath.totem(phase, clip.offsetX.interpolate(local, -0.5F), clip.offsetY.interpolate(local, 0.5F),
             clip.canvasWidth.get(), clip.canvasHeight.get());
         float scale = motion.scale() * clip.scale.interpolate(local, 1F);
-        MatrixStack matrices = new MatrixStack();
+        PoseStack matrices = new PoseStack();
         matrices.translate(motion.x(), motion.y(), -50F);
         matrices.scale(scale, -scale, scale);
-        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(motion.yaw()));
-        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(motion.pitch()));
-        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(motion.roll()));
+        matrices.mulPose(Axis.YP.rotationDegrees(motion.yaw()));
+        matrices.mulPose(Axis.XP.rotationDegrees(motion.pitch()));
+        matrices.mulPose(Axis.ZP.rotationDegrees(motion.roll()));
         ItemStack item = HotbarClientItems.decode(clip.item.interpolate(local, ""));
         if (item.isEmpty())
         {
             item = new ItemStack(Items.TOTEM_OF_UNDYING);
         }
-        MinecraftClient client = MinecraftClient.getInstance();
-        ItemRenderHelper.renderItem(item, ItemDisplayContext.FIXED, matrices, 15728880, OverlayTexture.DEFAULT_UV, client.world, null, true);
+        Minecraft client = Minecraft.getInstance();
+        ItemRenderHelper.renderItem(item, ItemDisplayContext.FIXED, matrices, 15728880, OverlayTexture.NO_OVERLAY, client.level, null, true);
     }
 
     private PovScreenEffectRenderer()

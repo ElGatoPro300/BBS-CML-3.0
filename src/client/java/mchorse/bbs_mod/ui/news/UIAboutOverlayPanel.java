@@ -203,7 +203,7 @@ public final class UIAboutOverlayPanel extends UIWindowOverlayPanel
                 context.batcher.box(x, y, ex, y + 2, BBSSettings.primaryColor(Colors.A100));
                 context.batcher.outline(x, y, ex, ey, BBSSettings.outlineFor(BBSSettings.neutralDarkest()));
 
-                Matrix3x2fStack matrices = context.batcher.getContext().getMatrices();
+                Matrix3x2fStack matrices = context.batcher.getContext().pose();
                 String brand = "BBS CML";
                 float brandScale = 2.2F;
 

@@ -38,7 +38,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.world.rule.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -677,8 +677,8 @@ public class UIMenuBar extends UIElement
 
     private void mobsMenu(ContextMenuManager menu)
     {
-        this.checkRow(menu, () -> WorldControlHelper.readGamerule(GameRules.DO_MOB_SPAWNING, true), UIKeys.WORLD_MOB_SPAWN, () ->
-            WorldControlHelper.setGamerule(GameRules.DO_MOB_SPAWNING, !WorldControlHelper.readGamerule(GameRules.DO_MOB_SPAWNING, true)));
+        this.checkRow(menu, () -> WorldControlHelper.readGamerule(GameRules.SPAWN_MOBS, true), UIKeys.WORLD_MOB_SPAWN, () ->
+            WorldControlHelper.setGamerule(GameRules.SPAWN_MOBS, !WorldControlHelper.readGamerule(GameRules.SPAWN_MOBS, true)));
 
         this.row(menu, Icons.TRASH, UIKeys.WORLD_KILL_ALL_MOBS, () -> WorldControlHelper.killAllMobs(null));
     }

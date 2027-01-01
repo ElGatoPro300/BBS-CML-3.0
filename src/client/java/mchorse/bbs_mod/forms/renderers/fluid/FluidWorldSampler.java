@@ -6,8 +6,8 @@ import mchorse.bbs_mod.forms.forms.utils.fluid.FluidHeightField;
 import mchorse.bbs_mod.forms.forms.utils.fluid.FluidImpact;
 import mchorse.bbs_mod.forms.forms.utils.fluid.FluidParameters;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.util.math.Box;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.AABB;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -38,7 +38,7 @@ public final class FluidWorldSampler
 
         Matrix4f inverse = new Matrix4f(surface).invert();
         Matrix4f previousInverse = new Matrix4f(previousSurface).invert();
-        Box localArea = new Box(
+        AABB localArea = new AABB(
             -parameters.width() * 0.5D,
             -8D,
             -parameters.depth() * 0.5D,
@@ -46,9 +46,9 @@ public final class FluidWorldSampler
             8D,
             parameters.depth() * 0.5D
         );
-        Box area = transform(localArea, surface).expand(2D, 4D, 2D);
+        AABB area = transform(localArea, surface).inflate(2D, 4D, 2D);
         Entity excluded = self instanceof MCEntity mc ? mc.getMcEntity() : null;
-        List<Entity> entities = self.getWorld().getOtherEntities(
+        List<Entity> entities = self.getWorld().getEntities(
             excluded,
             area,
             (entity) -> entity.isAlive() && !entity.isSpectator()
@@ -56,17 +56,17 @@ public final class FluidWorldSampler
         Vector3f center = surface.getTranslation(new Vector3f());
         FluidHeightField field = runtime.live(parameters);
 
-        entities.sort(Comparator.comparingDouble((entity) -> entity.squaredDistanceTo(center.x, center.y, center.z)));
+        entities.sort(Comparator.comparingDouble((entity) -> entity.distanceToSqr(center.x, center.y, center.z)));
 
         for (int i = 0; i < Math.min(32, entities.size()); i++)
         {
             Entity entity = entities.get(i);
-            Box current = transform(entity.getBoundingBox(), inverse);
-            Box previous = transform(
-                entity.getBoundingBox().offset(
-                    entity.lastX - entity.getX(),
-                    entity.lastY - entity.getY(),
-                    entity.lastZ - entity.getZ()
+            AABB current = transform(entity.getBoundingBox(), inverse);
+            AABB previous = transform(
+                entity.getBoundingBox().move(
+                    entity.xo - entity.getX(),
+                    entity.yo - entity.getY(),
+                    entity.zo - entity.getZ()
                 ),
                 previousInverse
             );
@@ -101,7 +101,7 @@ public final class FluidWorldSampler
         }
     }
 
-    private static Box transform(Box box, Matrix4f matrix)
+    private static AABB transform(AABB box, Matrix4f matrix)
     {
         Vector3f point = new Vector3f();
         float minX = Float.POSITIVE_INFINITY;
@@ -127,6 +127,6 @@ public final class FluidWorldSampler
             maxZ = Math.max(maxZ, point.z);
         }
 
-        return new Box(minX, minY, minZ, maxX, maxY, maxZ);
+        return new AABB(minX, minY, minZ, maxX, maxY, maxZ);
     }
 }

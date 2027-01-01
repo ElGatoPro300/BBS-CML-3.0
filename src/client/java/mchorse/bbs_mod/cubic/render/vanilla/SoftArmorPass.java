@@ -8,13 +8,13 @@ import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.texture.Sprite;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import org.lwjgl.opengl.GL11;
 
@@ -41,7 +41,7 @@ final class SoftArmorPass
      * @param trim  the trim sprite of the piece, or {@code null}
      * @param glint whether the stack is enchanted
      */
-    static void render(ArmorPiece piece, MatrixStack matrices, VertexConsumerProvider.Immediate consumers, int light, float alpha, List<Surface> surfaces, Sprite trim, boolean glint)
+    static void render(ArmorPiece piece, PoseStack matrices, MultiBufferSource.BufferSource consumers, int light, float alpha, List<Surface> surfaces, TextureAtlasSprite trim, boolean glint)
     {
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
@@ -66,7 +66,7 @@ final class SoftArmorPass
         }
     }
 
-    private static void renderLayers(ArmorPiece piece, MatrixStack matrices, VertexConsumerProvider.Immediate consumers, int light, float alpha, List<Surface> surfaces, Sprite trim, boolean glint)
+    private static void renderLayers(ArmorPiece piece, PoseStack matrices, MultiBufferSource.BufferSource consumers, int light, float alpha, List<Surface> surfaces, TextureAtlasSprite trim, boolean glint)
     {
         boolean depth = SoftArmorPolicy.writesDepth(alpha);
 
@@ -80,7 +80,7 @@ final class SoftArmorPass
             for (Surface surface : layer.isBase() ? surfaces : Collections.<Surface>singletonList(null))
             {
                 drawShell(piece, matrices, consumer(layer, consumers, surface, trim, alpha, depth), light, layer);
-                consumers.draw();
+                consumers.endBatch();
                 RecolorVertexConsumer.clearActiveColor();
             }
         }
@@ -94,7 +94,7 @@ final class SoftArmorPass
                 for (Surface surface : surfaces)
                 {
                     drawShell(piece, matrices, consumer(SoftArmorPolicy.Layer.GLINT, consumers, surface, null, alpha, depth), light, SoftArmorPolicy.Layer.GLINT);
-                    consumers.draw();
+                    consumers.endBatch();
                 }
             }
             finally
@@ -105,11 +105,11 @@ final class SoftArmorPass
     }
 
     /** The consumer that writes the vertices of {@code layer} into its own render layer. */
-    static VertexConsumer consumer(SoftArmorPolicy.Layer layer, VertexConsumerProvider.Immediate consumers, Surface surface, Sprite trim, float alpha, boolean depthWrite)
+    static VertexConsumer consumer(SoftArmorPolicy.Layer layer, MultiBufferSource.BufferSource consumers, Surface surface, TextureAtlasSprite trim, float alpha, boolean depthWrite)
     {
         VertexConsumer consumer = switch (layer)
         {
-            case TRIM_INNER, TRIM_OUTER -> tinted(trim.getTextureSpecificVertexConsumer(consumers.getBuffer(SoftArmorLayers.trim(depthWrite))), 1F, 1F, 1F, alpha);
+            case TRIM_INNER, TRIM_OUTER -> tinted(trim.wrap(consumers.getBuffer(SoftArmorLayers.trim(depthWrite))), 1F, 1F, 1F, alpha);
             case BASE_BACK, BASE_FRONT -> tinted(consumers.getBuffer(SoftArmorLayers.base(surface.texture(), depthWrite)), surface.red(), surface.green(), surface.blue(), alpha);
             case GLINT -> consumers.getBuffer(SoftArmorLayers.glint(surface.texture()));
         };
@@ -136,7 +136,7 @@ final class SoftArmorPass
         return new RecolorVertexConsumer(consumer, new Color(red, green, blue, alpha));
     }
 
-    private static void drawShell(ArmorPiece piece, MatrixStack matrices, VertexConsumer consumer, int light, SoftArmorPolicy.Layer layer)
+    private static void drawShell(ArmorPiece piece, PoseStack matrices, VertexConsumer consumer, int light, SoftArmorPolicy.Layer layer)
     {
         piece.render(matrices, consumer, light, layer.scale());
     }

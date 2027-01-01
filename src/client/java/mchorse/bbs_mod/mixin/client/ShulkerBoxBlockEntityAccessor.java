@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.block.entity.ShulkerBoxBlockEntity;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
@@ -8,9 +8,9 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(ShulkerBoxBlockEntity.class)
 public interface ShulkerBoxBlockEntityAccessor
 {
-    @Accessor("animationProgress")
+    @Accessor("progress")
     void bbs$setAnimationProgress(float progress);
 
-    @Accessor("lastAnimationProgress")
+    @Accessor("progressOld")
     void bbs$setPrevAnimationProgress(float prevProgress);
 }

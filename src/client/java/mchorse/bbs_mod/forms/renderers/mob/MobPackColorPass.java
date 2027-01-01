@@ -16,14 +16,14 @@ import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
@@ -77,11 +77,11 @@ public final class MobPackColorPass implements AutoCloseable
         return VanillaFormColorPass.usesPack() && !BBSRendering.isIrisShadowPass();
     }
 
-    private MobPackColorPass(ColorPassPlan plan, ColorBounds bounds, MatrixStack root, ColorEffects effects, SurfaceColor surface, int mode, boolean redraw, int blendSource, int blendDestination, float gain)
+    private MobPackColorPass(ColorPassPlan plan, ColorBounds bounds, PoseStack root, ColorEffects effects, SurfaceColor surface, int mode, boolean redraw, int blendSource, int blendDestination, float gain)
     {
         this.plan = plan;
         this.bounds = bounds;
-        this.rootView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.peek().getPositionMatrix());
+        this.rootView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.last().pose());
         this.effects = effects;
         this.surface = surface;
         this.mode = mode;
@@ -96,7 +96,7 @@ public final class MobPackColorPass implements AutoCloseable
      *
      * @param root the stack of the form, where the bounds of the plan are measured
      */
-    public static MobPackColorPass shaderSteps(ColorPassPlan plan, ColorBounds bounds, MatrixStack root)
+    public static MobPackColorPass shaderSteps(ColorPassPlan plan, ColorBounds bounds, PoseStack root)
     {
         return new MobPackColorPass(plan, bounds, root, ColorEffects.DEFAULT, SurfaceColor.DISABLED, 0, false, 0, 0, 1F);
     }
@@ -108,7 +108,7 @@ public final class MobPackColorPass implements AutoCloseable
      * @param layers the effect alone, with the masks that restrict it
      * @param gain   the brightness the colour of the layers is multiplied by, which the colour of a vertex cannot hold (see {@link #gainOf})
      */
-    public static MobPackColorPass redraw(SurfaceColor surface, int mode, ColorPassPlan layers, ColorBounds bounds, MatrixStack root, int blendSource, int blendDestination, float gain)
+    public static MobPackColorPass redraw(SurfaceColor surface, int mode, ColorPassPlan layers, ColorBounds bounds, PoseStack root, int blendSource, int blendDestination, float gain)
     {
         MobPackColorPass pass = new MobPackColorPass(layers, bounds, root, new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), surface, mode, true, blendSource, blendDestination, gain);
 
@@ -129,9 +129,9 @@ public final class MobPackColorPass implements AutoCloseable
     }
 
     /** Called when a layer of the mob starts to draw, with its program already set. */
-    public void layer(RenderLayer layer)
+    public void layer(RenderType layer)
     {
-        ShaderProgram shader = BBSRendering.getImmediateProgram(layer.getRenderPipeline());
+        GlProgram shader = BBSRendering.getImmediateProgram(layer.pipeline());
 
         if (shader == null || GlintLayers.isVanillaGlint(layer) || GlintLayers.isNotGeometry(layer))
         {
@@ -154,7 +154,7 @@ public final class MobPackColorPass implements AutoCloseable
             return;
         }
 
-        int program = shader.getGlRef();
+        int program = shader.getProgramId();
 
         if (!this.programs.add(program) || !ColorMaskUniformScope.supports(program)
             || (!this.plan.isEmpty() && !ColorLayerUniformScope.supports(program))

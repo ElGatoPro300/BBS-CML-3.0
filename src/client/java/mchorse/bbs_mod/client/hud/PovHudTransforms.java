@@ -4,12 +4,12 @@ import mchorse.bbs_mod.film.replays.pov.PovHudTracks;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 
 /** Applies authored component transforms inside the existing offscreen HUD pass. */
 public final class PovHudTransforms
 {
-    public static void component(DrawContext context, PovHudTracks hud, String component, float tick, Runnable draw)
+    public static void component(GuiGraphics context, PovHudTracks hud, String component, float tick, Runnable draw)
     {
         KeyframeChannel<Transform> channel = switch (component)
         {
@@ -22,22 +22,22 @@ public final class PovHudTransforms
         draw(context, channel.interpolate(tick), draw);
     }
 
-    public static void draw(DrawContext context, Transform transform, Runnable draw)
+    public static void draw(GuiGraphics context, Transform transform, Runnable draw)
     {
-        context.getMatrices().pushMatrix();
+        context.pose().pushMatrix();
         try
         {
             if (transform != null)
             {
-                context.getMatrices().translate(transform.translate.x, transform.translate.y);
-                context.getMatrices().rotate(transform.rotate.z);
-                context.getMatrices().scale(transform.scale.x, transform.scale.y);
+                context.pose().translate(transform.translate.x, transform.translate.y);
+                context.pose().rotate(transform.rotate.z);
+                context.pose().scale(transform.scale.x, transform.scale.y);
             }
             draw.run();
         }
         finally
         {
-            context.getMatrices().popMatrix();
+            context.pose().popMatrix();
         }
     }
 

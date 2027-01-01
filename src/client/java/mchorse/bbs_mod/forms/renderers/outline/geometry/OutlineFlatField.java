@@ -10,8 +10,7 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 
-import net.minecraft.client.gl.ShaderProgram;
-
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
@@ -221,7 +220,7 @@ public final class OutlineFlatField
             ShaderDrawScope.setShaderTexture(0, field.done.getMainTexture().id);
             ShaderDrawScope.setShaderTexture(1, source.id);
 
-            ShaderProgram program = BBSShaders.getOutlineRange();
+            GlProgram program = BBSShaders.getOutlineRange();
 
             BBSShaders.uniform(program, "Radius", radius);
             BBSShaders.uniformInt(program, "Colored", colored ? 1 : 0);
@@ -275,8 +274,8 @@ public final class OutlineFlatField
     /** The seed pass and the passes of jump flooding, from the largest jump to 1 (and once more at 1, which mends the few pixels the jumps miss). */
     private static void flood(Field field, OutlineFlatImage source, int columns, int rows, int margin, float[] crop)
     {
-        ShaderProgram seed = BBSShaders.getOutlineSeed();
-        ShaderProgram flood = BBSShaders.getOutlineFlood();
+        GlProgram seed = BBSShaders.getOutlineSeed();
+        GlProgram flood = BBSShaders.getOutlineFlood();
 
         field.first.apply();
         GL11.glClearColor(-1F, -1F, 0F, 0F);
@@ -304,7 +303,7 @@ public final class OutlineFlatField
     }
 
     /** @return the buffer that holds the result */
-    private static Framebuffer flood(ShaderProgram program, Framebuffer from, Framebuffer to, int jump)
+    private static Framebuffer flood(GlProgram program, Framebuffer from, Framebuffer to, int jump)
     {
         to.apply();
         GL11.glClearColor(-1F, -1F, 0F, 0F);

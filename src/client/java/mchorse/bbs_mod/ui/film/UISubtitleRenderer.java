@@ -19,16 +19,17 @@ import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix3x2fStack;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -69,9 +70,9 @@ public final class UISubtitleRenderer
             return primary.width();
         }
 
-        net.minecraft.client.gl.Framebuffer target = MinecraftClient.getInstance().getFramebuffer();
+        RenderTarget target = Minecraft.getInstance().getMainRenderTarget();
 
-        return ScreenCanvas.forResolution(target.textureWidth, target.textureHeight).width();
+        return ScreenCanvas.forResolution(target.width, target.height).width();
     }
 
     public static int getCanvasHeight()
@@ -83,12 +84,12 @@ public final class UISubtitleRenderer
             return primary.height();
         }
 
-        net.minecraft.client.gl.Framebuffer target = MinecraftClient.getInstance().getFramebuffer();
+        RenderTarget target = Minecraft.getInstance().getMainRenderTarget();
 
-        return ScreenCanvas.forResolution(target.textureWidth, target.textureHeight).height();
+        return ScreenCanvas.forResolution(target.width, target.height).height();
     }
 
-    public static void renderSubtitles(MatrixStack stack, Batcher2D batcher, List<Subtitle> subtitles)
+    public static void renderSubtitles(PoseStack stack, Batcher2D batcher, List<Subtitle> subtitles)
     {
         for (Subtitle subtitle : subtitles)
         {
@@ -96,13 +97,13 @@ public final class UISubtitleRenderer
         }
     }
 
-    public static void renderSubtitle(MatrixStack stack, Batcher2D batcher, Subtitle subtitle)
+    public static void renderSubtitle(PoseStack stack, Batcher2D batcher, Subtitle subtitle)
     {
         subtitle.clip.evaluate(subtitle);
         BBSRendering.renderOffscreen(() -> renderFrame(stack, batcher, subtitle));
     }
 
-    private static void renderFrame(MatrixStack stack, Batcher2D batcher, Subtitle subtitle)
+    private static void renderFrame(PoseStack stack, Batcher2D batcher, Subtitle subtitle)
     {
         batcher.flush();
         try (HudRenderScope scope = new HudRenderScope(stack))
@@ -226,7 +227,7 @@ public final class UISubtitleRenderer
             /* Vanilla text rendering substitutes opaque alpha for values below four. */
             if (!line.isEmpty() && Colors.getA(subtitle.color) > 3F / 255F)
             {
-                Matrix3x2fStack textStack = batcher.getContext().getMatrices();
+                Matrix3x2fStack textStack = batcher.getContext().pose();
                 textStack.pushMatrix();
                 try
                 {
@@ -242,7 +243,7 @@ public final class UISubtitleRenderer
         }
     }
 
-    private static void compose(MatrixStack stack, Batcher2D batcher, Subtitle subtitle, ImageOverlay overlay, Texture texture,
+    private static void compose(PoseStack stack, Batcher2D batcher, Subtitle subtitle, ImageOverlay overlay, Texture texture,
         float rasterScale, float contentWidthRatio, float contentHeightRatio)
     {
         int width = getCanvasWidth();
@@ -264,9 +265,9 @@ public final class UISubtitleRenderer
         transition.setupMatrix(matrix);
         bounds(overlay, matrix, fw, fh, width, height);
         BBSRendering.setProjectionMatrix(new Matrix4f().ortho(0F, width, height, 0F, -10000F, 10000F), ProjectionType.ORTHOGRAPHIC);
-        ShaderProgram program = BBSShaders.getSubtitles();
-        int blur = GL20.glGetUniformLocation(program.getGlRef(), "Blur");
-        int size = GL20.glGetUniformLocation(program.getGlRef(), "TextureSize");
+        GlProgram program = BBSShaders.getSubtitles();
+        int blur = GL20.glGetUniformLocation(program.getProgramId(), "Blur");
+        int size = GL20.glGetUniformLocation(program.getProgramId(), "TextureSize");
         if (blur >= 0)
         {
             BBSShaders.withProgram(program, bound -> GL20.glUniform2f(blur, Math.min(MAX_BLUR, subtitle.shadow * rasterScale / subtitle.size), subtitle.shadowOpaque ? 1F : 0F));
@@ -278,10 +279,10 @@ public final class UISubtitleRenderer
         GlStateManager._enableBlend();
         GlStateManager._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA,
             GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        stack.push();
+        stack.pushPose();
         try
         {
-            stack.multiplyPositionMatrix(matrix);
+            stack.mulPose(matrix);
             Draw.texturedQuad(stack, BBSShaders.subtitlesPipeline, program,
                 texture.id, Colors.setA(Colors.WHITE, overlay.opacity),
                 fw * ((1F - contentWidthRatio) / 2F - overlay.anchorX),
@@ -290,7 +291,7 @@ public final class UISubtitleRenderer
         }
         finally
         {
-            stack.pop();
+            stack.popPose();
         }
     }
 

@@ -14,10 +14,10 @@ import mchorse.bbs_mod.rendering.soft.SoftFaceMode;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 
-import net.minecraft.client.gl.ShaderProgram;
-
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.opengl.GlProgram;
 
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
@@ -88,7 +88,7 @@ final class BobjSoftDraw
         return false;
     }
 
-    private void defer(SoftDrawQueue queue, ModelFormSoftDraw.Request request, BOBJModel bobj, Supplier<ShaderProgram> program, float alpha)
+    private void defer(SoftDrawQueue queue, ModelFormSoftDraw.Request request, BOBJModel bobj, Supplier<GlProgram> program, float alpha)
     {
         boolean soft = SoftOpacityPolicy.isSoft(alpha);
         double distance = SoftFlatDraw.eyeDistanceSq(request.stack());
@@ -111,7 +111,7 @@ final class BobjSoftDraw
     private boolean[] bonesAround(ModelFormSoftDraw.Request request, BOBJModel bobj)
     {
         /* The space the vertices are in is the one the model is drawn in: the stack turned half a circle around Y */
-        Matrix4f toEye = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(request.stack().peek().getPositionMatrix()).rotateY((float) Math.PI);
+        Matrix4f toEye = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(request.stack().last().pose()).rotateY((float) Math.PI);
 
         if (Math.abs(toEye.determinant()) < 0.00000001F)
         {

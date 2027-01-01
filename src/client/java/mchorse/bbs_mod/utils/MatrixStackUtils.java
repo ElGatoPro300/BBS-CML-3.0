@@ -5,17 +5,16 @@ import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.utils.joml.Vectors;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.util.math.MatrixStack;
-
 import org.joml.Matrix3f;
 import org.joml.Matrix3x2fc;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
-import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -30,15 +29,15 @@ public class MatrixStackUtils
     private record MatrixSnapshot(GpuBufferSlice projection, ProjectionType type, Matrix3f inverse)
     {}
 
-    public static void scaleStack(MatrixStack stack, float x, float y, float z)
+    public static void scaleStack(PoseStack stack, float x, float y, float z)
     {
-        stack.peek().getPositionMatrix().scale(x, y, z);
-        stack.peek().getNormalMatrix().scale(x < 0F ? -1F : 1F, y < 0F ? -1F : 1F, z < 0F ? -1F : 1F);
+        stack.last().pose().scale(x, y, z);
+        stack.last().normal().scale(x < 0F ? -1F : 1F, y < 0F ? -1F : 1F, z < 0F ? -1F : 1F);
     }
 
-    public static void billboard(MatrixStack stack)
+    public static void billboard(PoseStack stack)
     {
-        Matrix4f position = stack.peek().getPositionMatrix();
+        Matrix4f position = stack.last().pose();
         Vector3f scale = Vectors.TEMP_3F;
 
         position.getScale(scale);
@@ -52,7 +51,7 @@ public class MatrixStackUtils
 
         position.scale(scale);
 
-        stack.peek().getNormalMatrix().identity();
+        stack.last().normal().identity();
     }
 
     public static void cacheMatrices()
@@ -78,7 +77,7 @@ public class MatrixStackUtils
         renderStack.popMatrix();
     }
 
-    public static void applyTransform(MatrixStack stack, Transform transform)
+    public static void applyTransform(PoseStack stack, Transform transform)
     {
         stack.translate(transform.translate.x, transform.translate.y, transform.translate.z);
 
@@ -87,7 +86,7 @@ public class MatrixStackUtils
             stack.translate(transform.pivot.x, transform.pivot.y, transform.pivot.z);
         }
 
-        stack.multiply(transform.createRotation());
+        stack.mulPose(transform.createRotation());
         scaleStack(stack, transform.scale.x, transform.scale.y, transform.scale.z);
 
         if (transform.pivot.x != 0F || transform.pivot.y != 0F || transform.pivot.z != 0F)
@@ -97,13 +96,13 @@ public class MatrixStackUtils
     }
 
     /** Same, for a matrix that stretches: the normals are turned as the faces are, and whoever writes them is told that they do not keep their length. */
-    public static void deform(MatrixStack stack, Matrix4f matrix)
+    public static void deform(PoseStack stack, Matrix4f matrix)
     {
-        Matrix3f normals = new Matrix3f(stack.peek().getNormalMatrix()).mul(matrix.normal(new Matrix3f()));
+        Matrix3f normals = new Matrix3f(stack.last().normal()).mul(matrix.normal(new Matrix3f()));
 
-        stack.multiplyPositionMatrix(matrix);
+        stack.mulPose(matrix);
         /* The stack makes them again from all its matrix, without the turns that are only in the ones of the normals */
-        stack.peek().getNormalMatrix().set(normals);
+        stack.last().normal().set(normals);
     }
 
     /**
@@ -111,21 +110,21 @@ public class MatrixStackUtils
      *
      * @param matrix in the space the stack started in; {@code null} for nothing
      */
-    public static void stretch(MatrixStack stack, Matrix4f matrix)
+    public static void stretch(PoseStack stack, Matrix4f matrix)
     {
         if (matrix != null)
         {
-            Matrix4f position = new Matrix4f(matrix).mul(stack.peek().getPositionMatrix());
-            Matrix3f normals = matrix.normal(new Matrix3f()).mul(stack.peek().getNormalMatrix());
+            Matrix4f position = new Matrix4f(matrix).mul(stack.last().pose());
+            Matrix3f normals = matrix.normal(new Matrix3f()).mul(stack.last().normal());
 
             /* The stack has to know that its normals do not keep their length any more */
-            stack.multiplyPositionMatrix(matrix);
-            stack.peek().getPositionMatrix().set(position);
-            stack.peek().getNormalMatrix().set(normals);
+            stack.mulPose(matrix);
+            stack.last().pose().set(position);
+            stack.last().normal().set(normals);
         }
     }
 
-    public static void multiply(MatrixStack stack, Matrix4f matrix)
+    public static void multiply(PoseStack stack, Matrix4f matrix)
     {
         normal.set(matrix);
         normal.getScale(Vectors.TEMP_3F);
@@ -136,13 +135,13 @@ public class MatrixStackUtils
 
         normal.scale(Vectors.TEMP_3F);
 
-        stack.peek().getPositionMatrix().mul(matrix);
-        stack.peek().getNormalMatrix().mul(normal);
+        stack.last().pose().mul(matrix);
+        stack.last().normal().mul(normal);
     }
 
-    public static void scaleBack(MatrixStack matrices)
+    public static void scaleBack(PoseStack matrices)
     {
-        Matrix4f position = matrices.peek().getPositionMatrix();
+        Matrix4f position = matrices.last().pose();
 
         float scaleX = (float) Math.sqrt(position.m00() * position.m00() + position.m10() * position.m10() + position.m20() * position.m20());
         float scaleY = (float) Math.sqrt(position.m01() * position.m01() + position.m11() * position.m11() + position.m21() * position.m21());
@@ -196,8 +195,8 @@ public class MatrixStackUtils
     }
 
     /**
-     * {@link net.minecraft.client.render.VertexConsumer#vertex(Matrix4f, float, float, float)} for the
-     * current {@link net.minecraft.client.gui.DrawContext} stack.
+     * {@link com.mojang.blaze3d.vertex.VertexConsumer#addVertex(Matrix4f, float, float, float)} for the
+     * current {@link net.minecraft.client.gui.GuiGraphics} stack.
      */
     public static Matrix4f guiDrawMatrix(Matrix3x2fc matrix)
     {

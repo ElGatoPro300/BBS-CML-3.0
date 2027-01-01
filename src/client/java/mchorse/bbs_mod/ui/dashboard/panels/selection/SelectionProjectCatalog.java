@@ -107,7 +107,7 @@ public final class SelectionProjectCatalog
 
                 if (type == ContentType.MODELS || type == ContentType.AUDIOS)
                 {
-                    Util.getIoWorkerExecutor().execute(read);
+                    Util.ioPool().execute(read);
                 }
                 else
                 {

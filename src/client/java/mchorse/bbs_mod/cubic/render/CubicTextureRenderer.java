@@ -14,14 +14,13 @@ import mchorse.bbs_mod.modifiers.material.MaterialCulling;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
-
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
@@ -36,12 +35,12 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
     private final Map<String, Link> defaults;
     private final int original;
     private final boolean vao;
-    private final ShaderProgram program;
+    private final GlProgram program;
     private final boolean surfacePass;
     private final MaterialDrawSettings materials;
     private final Map<String, String> names;
 
-    public CubicTextureRenderer(CubicCubeRenderer renderer, Map<String, Link> textures, Map<String, Link> defaults, boolean vao, ShaderProgram program, boolean surfacePass, MaterialDrawSettings materials, Map<String, String> names)
+    public CubicTextureRenderer(CubicCubeRenderer renderer, Map<String, Link> textures, Map<String, Link> defaults, boolean vao, GlProgram program, boolean surfacePass, MaterialDrawSettings materials, Map<String, String> names)
     {
         super(0, 0, null, null);
         this.renderer = renderer;
@@ -56,7 +55,7 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
     }
 
     @Override
-    public boolean renderGroup(BufferBuilder ignored, MatrixStack stack, ModelGroup group, Model model)
+    public boolean renderGroup(BufferBuilder ignored, PoseStack stack, ModelGroup group, Model model)
     {
         String materialName = this.names.getOrDefault(group.id, "");
         Link texture = this.textures.getOrDefault(group.id, this.defaults.get(group.id));
@@ -94,9 +93,9 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
         try (MaterialUniformScope scope = new MaterialUniformScope(this.program, material.normal(), material.specular()))
         {
             if (this.vao) return this.renderer.renderGroup(null, stack, group, model);
-            BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+            BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
             boolean result = this.renderer.renderGroup(builder, stack, group, model);
-            BuiltBuffer buffer = builder.endNullable();
+            MeshData buffer = builder.build();
             OutlineCubeMarking.limb(group);
             if (buffer != null)
             {

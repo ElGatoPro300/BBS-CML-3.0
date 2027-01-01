@@ -26,7 +26,7 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -359,7 +359,7 @@ public class FilmEditorController extends BaseFilmController
         if (this.controller.getPovMode() == UIFilmController.CAMERA_MODE_FIRST_PERSON && current
             && !this.controller.isControlling() && !BBSRendering.isIrisShadowPass())
         {
-            PovPlaybackFrame pov = PovPlaybackFrame.current(MinecraftClient.getInstance().getRenderTickCounter().getTickProgress(false));
+            PovPlaybackFrame pov = PovPlaybackFrame.current(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
 
             if (pov == null ? replay.pov.ropes.get() : pov.ropes())
             {
@@ -408,7 +408,7 @@ public class FilmEditorController extends BaseFilmController
 
                     replay.keyframes.apply(ticks, entity);
                     FilmModifierPlayback.applyEntityChannels(entity, replay, ticks);
-                    float tick = ticks + this.getTransition(entity, MinecraftClient.getInstance().getRenderTickCounter().getTickProgress(false));
+                    float tick = ticks + this.getTransition(entity, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
                     Form form = entity.getForm();
                     replay.properties.applyProperties(form, tick);
 
@@ -486,7 +486,7 @@ public class FilmEditorController extends BaseFilmController
         }
 
         return super.getFilmControllerContext(context, replay, entity)
-            .transition(this.getTransition(entity, MinecraftClient.getInstance().getRenderTickCounter().getTickProgress(false)))
+            .transition(this.getTransition(entity, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false)))
             .bone(aBone, local)
             .replayGizmo(this.isCurrent(entity) && this.controller.isReplayGizmoActive())
             .space(bone == null ? TransformSpace.LOCAL : bone.b)

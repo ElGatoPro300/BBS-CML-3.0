@@ -7,8 +7,9 @@ import mchorse.bbs_mod.camera.utils.CameraPreviewTicks;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.Clips;
 
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Camera;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.List;
 
@@ -21,7 +22,7 @@ public final class CameraPreviewTimeline
     private CameraPreviewTimeline()
     {}
 
-    public static void render(Clips clips, int tick, float transition, int duration, Position current, Camera camera, MatrixStack stack)
+    public static void render(Clips clips, int tick, float transition, int duration, Position current, Camera camera, PoseStack stack)
     {
         int futureCount = Math.max(1, BBSSettings.recordingCameraPreviewFutureCount.get());
         List<Integer> nextTicks = CameraPreviewTicks.next(clips, tick, duration, futureCount);

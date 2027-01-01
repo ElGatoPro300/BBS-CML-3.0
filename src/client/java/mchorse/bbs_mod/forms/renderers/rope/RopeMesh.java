@@ -13,17 +13,18 @@ import mchorse.bbs_mod.modifiers.rope.RopeSettings;
 import mchorse.bbs_mod.modifiers.rope.RopeStyle;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderLayers;
-import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.opengl.GlProgram;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.Tesselator;
 
 import org.lwjgl.opengl.GL11;
 
@@ -87,7 +88,7 @@ final class RopeMesh
         if (BBSRendering.isIrisShadowPass())
         {
             /* The shadow of a thread is drawn with another program (see emit) */
-            ShaderProgram program = isLine(settings, space) ? IrisUtils.getProgram(RenderPipelines.LINES) : IrisUtils.getProgram(RenderPipelines.RENDERTYPE_LEASH);
+            GlProgram program = isLine(settings, space) ? IrisUtils.getProgram(RenderPipelines.LINES) : IrisUtils.getProgram(RenderPipelines.LEASH);
 
             if (alpha >= BBSModClient.getShadowCasters().faintest(program))
             {
@@ -157,8 +158,8 @@ final class RopeMesh
         }
 
         /* The layer of the leash of the game: it knows the program, the light and the depth, and puts them back when it is done */
-        RenderLayer layer = RenderLayers.leash();
-        BufferBuilder builder = Tessellator.getInstance().begin(layer.getDrawMode(), layer.getVertexFormat());
+        RenderType layer = RenderTypes.leash();
+        BufferBuilder builder = Tesselator.getInstance().begin(layer.mode(), layer.format());
 
         for (int i = 0; i < strip.size(); i++)
         {
@@ -198,17 +199,17 @@ final class RopeMesh
         }
 
         /* The width of the line is written in each vertex in this version of the game */
-        float pixels = Math.max(THREAD_PIXELS, MinecraftClient.getInstance().getWindow().getFramebufferWidth() / THREAD_SCREEN * THREAD_PIXELS);
+        float pixels = Math.max(THREAD_PIXELS, Minecraft.getInstance().getWindow().getWidth() / THREAD_SCREEN * THREAD_PIXELS);
         float width = pixels * settings.thickness() / RopeModifier.DEFAULT_THICKNESS;
-        RenderLayer layer = RenderLayers.lines();
-        BufferBuilder builder = Tessellator.getInstance().begin(layer.getDrawMode(), layer.getVertexFormat());
+        RenderType layer = RenderTypes.lines();
+        BufferBuilder builder = Tesselator.getInstance().begin(layer.mode(), layer.format());
 
         /* The layer draws separate segments, not a strip */
         for (int i = 0; i < segments; i++)
         {
             for (int end = i; end <= i + 1; end++)
             {
-                builder.vertex(place[end].x, place[end].y, place[end].z).color(color).normal(direction[i].x, direction[i].y, direction[i].z).lineWidth(width);
+                builder.addVertex(place[end].x, place[end].y, place[end].z).setColor(color).setNormal(direction[i].x, direction[i].y, direction[i].z).setLineWidth(width);
             }
         }
 
@@ -304,11 +305,11 @@ final class RopeMesh
     {
         if (space.vertices() == null)
         {
-            builder.vertex(x, y, z).color(color).light(light);
+            builder.addVertex(x, y, z).setColor(color).setLight(light);
         }
         else
         {
-            builder.vertex(space.vertices(), x, y, z).color(color).light(light);
+            builder.addVertex(space.vertices(), x, y, z).setColor(color).setLight(light);
         }
     }
 
@@ -330,9 +331,9 @@ final class RopeMesh
     /** The light a fraction of the way from the destination to the holder, as the game blends it along a lead. */
     private static int light(Space space, float f)
     {
-        int block = Math.round(LightmapTextureManager.getBlockLightCoordinates(space.endLight) * (1F - f) + LightmapTextureManager.getBlockLightCoordinates(space.holderLight) * f);
-        int sky = Math.round(LightmapTextureManager.getSkyLightCoordinates(space.endLight) * (1F - f) + LightmapTextureManager.getSkyLightCoordinates(space.holderLight) * f);
+        int block = Math.round(LightTexture.block(space.endLight) * (1F - f) + LightTexture.block(space.holderLight) * f);
+        int sky = Math.round(LightTexture.sky(space.endLight) * (1F - f) + LightTexture.sky(space.holderLight) * f);
 
-        return LightmapTextureManager.pack(block, sky);
+        return LightTexture.pack(block, sky);
     }
 }

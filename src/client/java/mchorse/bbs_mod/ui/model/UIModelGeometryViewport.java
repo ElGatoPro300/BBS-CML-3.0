@@ -33,10 +33,8 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Intersectionf;
 import org.joml.Matrix4f;
@@ -44,6 +42,8 @@ import org.joml.Vector2f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 import org.lwjgl.opengl.GL11;
 
@@ -202,14 +202,14 @@ final class UIModelGeometryViewport implements GizmoViewport
         this.model.initialize();
         this.model.resetPose();
         this.frames = new CubicMatrixRenderer(this.model);
-        MatrixStack frame = new MatrixStack();
-        frame.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180F));
+        PoseStack frame = new PoseStack();
+        frame.mulPose(Axis.YP.rotationDegrees(180F));
         CubicRenderer.processRenderModel(this.frames, null, frame, this.model);
         this.instance = new ModelInstance(this.editor.document().getId(), this.model, new Animations(BBSModClient.getModels().parser), null);
         this.instance.onCpu = true;
     }
 
-    void render(UIContext context, MatrixStack stack)
+    void render(UIContext context, PoseStack stack)
     {
         if (this.editor.document() == null)
         {
@@ -234,8 +234,8 @@ final class UIModelGeometryViewport implements GizmoViewport
         }
         GlStateManager._enableDepthTest();
         GlStateManager._depthFunc(GL11.GL_LEQUAL);
-        stack.push();
-        stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180F));
+        stack.pushPose();
+        stack.mulPose(Axis.YP.rotationDegrees(180F));
         try
         {
             if (this.mode != Mode.WIREFRAME)
@@ -246,7 +246,7 @@ final class UIModelGeometryViewport implements GizmoViewport
                     GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
                 }
 
-                this.instance.render(stack, BBSShaders::getModel, new Color().set(1F, 1F, 1F, this.mode == Mode.XRAY ? XRAY_ALPHA : 1F), LightmapTextureManager.pack(15, 15), OverlayTexture.DEFAULT_UV, null, null);
+                this.instance.render(stack, BBSShaders::getModel, new Color().set(1F, 1F, 1F, this.mode == Mode.XRAY ? XRAY_ALPHA : 1F), LightTexture.pack(15, 15), OverlayTexture.NO_OVERLAY, null, null);
             }
         }
         finally
@@ -256,7 +256,7 @@ final class UIModelGeometryViewport implements GizmoViewport
                 GlStateManager._disableBlend();
             }
 
-            stack.pop();
+            stack.popPose();
         }
         this.wireframe(stack);
         this.outline(stack);
@@ -265,8 +265,8 @@ final class UIModelGeometryViewport implements GizmoViewport
             return;
         }
         this.updateParent();
-        stack.push();
-        stack.multiplyPositionMatrix(this.placement());
+        stack.pushPose();
+        stack.mulPose(this.placement());
         Gizmo.INSTANCE.setViewportHeight(this.getGizmoArea().h);
         GlStateManager._disableDepthTest();
         Gizmo.INSTANCE.render(stack);
@@ -290,7 +290,7 @@ final class UIModelGeometryViewport implements GizmoViewport
         {
             this.stencil.clearPicking();
         }
-        stack.pop();
+        stack.popPose();
         GlStateManager._enableDepthTest();
         this.interaction.update(context);
     }
@@ -415,7 +415,7 @@ final class UIModelGeometryViewport implements GizmoViewport
     }
 
     /** The box of every cube that is not hidden, for the modes that show the structure. */
-    private void wireframe(MatrixStack stack)
+    private void wireframe(PoseStack stack)
     {
         if (this.mode == Mode.TEXTURED)
         {
@@ -431,19 +431,19 @@ final class UIModelGeometryViewport implements GizmoViewport
 
             for (ModelCube cube : group.cubes)
             {
-                stack.push();
-                stack.multiplyPositionMatrix(this.cubeFrame(group, cube));
+                stack.pushPose();
+                stack.mulPose(this.cubeFrame(group, cube));
 
                 Vector3f from = new Vector3f(cube.origin).sub(cube.inflate, cube.inflate, cube.inflate).div(16F);
                 Vector3f size = new Vector3f(cube.size).add(2F * cube.inflate, 2F * cube.inflate, 2F * cube.inflate).div(16F);
 
                 Draw.renderBox(stack, from.x, from.y, from.z, size.x, size.y, size.z, 0.4F, 0.7F, 1F, 0.75F);
-                stack.pop();
+                stack.popPose();
             }
         }
     }
 
-    private void outline(MatrixStack stack)
+    private void outline(PoseStack stack)
     {
         ModelGroup group = this.model.getGroup(this.editor.session.bone);
         if (group == null || !group.visible)
@@ -458,12 +458,12 @@ final class UIModelGeometryViewport implements GizmoViewport
                 continue;
             }
             ModelCube cube = group.cubes.get(i);
-            stack.push();
-            stack.multiplyPositionMatrix(this.cubeFrame(group, cube));
+            stack.pushPose();
+            stack.mulPose(this.cubeFrame(group, cube));
             Vector3f from = new Vector3f(cube.origin).sub(cube.inflate, cube.inflate, cube.inflate).div(16F);
             Vector3f size = new Vector3f(cube.size).add(2F * cube.inflate, 2F * cube.inflate, 2F * cube.inflate).div(16F);
             Draw.renderBox(stack, from.x, from.y, from.z, size.x, size.y, size.z, 0.2F, 0.65F, 1F);
-            stack.pop();
+            stack.popPose();
         }
     }
 

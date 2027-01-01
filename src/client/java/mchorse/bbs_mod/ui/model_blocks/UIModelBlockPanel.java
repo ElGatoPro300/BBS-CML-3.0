@@ -61,13 +61,13 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.Camera;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 import org.joml.Matrix4f;
 
@@ -133,14 +133,14 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         this.keyDude = new UIElement().noCulling();
         this.keyDude.keys().register(Keys.MODEL_BLOCKS_MOVE_TO, () ->
         {
-            MinecraftClient mc = MinecraftClient.getInstance();
-            Camera camera = mc.gameRenderer.getCamera();
-            BlockHitResult blockHitResult = RayTracing.rayTrace(mc.world, camera.getCameraPos(), RayTracing.fromVector3f(this.worldOverlay.getMouseDirection()), 512F);
+            Minecraft mc = Minecraft.getInstance();
+            Camera camera = mc.gameRenderer.getMainCamera();
+            BlockHitResult blockHitResult = RayTracing.rayTrace(mc.level, camera.position(), RayTracing.fromVector3f(this.worldOverlay.getMouseDirection()), 512F);
 
             if (blockHitResult.getType() != HitResult.Type.MISS)
             {
-                Vec3d hit = blockHitResult.getPos();
-                BlockPos pos = this.modelBlock.getPos();
+                Vec3 hit = blockHitResult.getLocation();
+                BlockPos pos = this.modelBlock.getBlockPos();
 
                 this.undoHandler.capture(() ->
                 {
@@ -224,7 +224,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             this.undoHandler.capture(() ->
             {
                 this.modelBlock.getProperties().setGlobal(b.getValue());
-                MinecraftClient.getInstance().worldRenderer.reload();
+                Minecraft.getInstance().levelRenderer.allChanged();
             });
         });
         this.lookAt = new UIToggle(UIKeys.CAMERA_PANELS_LOOK_AT, (b) ->
@@ -482,7 +482,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
     {
         if (this.modelBlock != null)
         {
-            BlockPos pos = this.modelBlock.getPos();
+            BlockPos pos = this.modelBlock.getBlockPos();
 
             PlayerUtils.teleport(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
             UIUtils.playClick();
@@ -709,14 +709,14 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
     private boolean isModelBlockLocked(ModelBlockEntity entity)
     {
         return entity != null
-            && !AssetLockClient.canEdit(AssetLockType.MODEL_BLOCK, AssetLockManager.modelBlockId(entity.getWorld(), entity.getPos()));
+            && !AssetLockClient.canEdit(AssetLockType.MODEL_BLOCK, AssetLockManager.modelBlockId(entity.getLevel(), entity.getBlockPos()));
     }
 
     private void save(ModelBlockEntity modelBlock)
     {
         if (modelBlock != null && BbsOpClientState.canEdit(BbsOpDomain.MODEL_BLOCKS) && !this.isModelBlockLocked(modelBlock))
         {
-            ClientNetwork.sendModelBlockForm(modelBlock.getPos(), modelBlock);
+            ClientNetwork.sendModelBlockForm(modelBlock.getBlockPos(), modelBlock);
         }
     }
 

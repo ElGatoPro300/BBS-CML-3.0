@@ -24,7 +24,7 @@ public final class TextureFolderListing
         {
             this.pending.put(folder, CompletableFuture.supplyAsync(() -> BBSMod.getProvider().getLinksFromPath(folder, false).stream()
                 .filter(link -> link.path.endsWith("/"))
-                .sorted((a, b) -> NaturalOrderComparator.compare(true, a.path, b.path)).toList(), Util.getIoWorkerExecutor()));
+                .sorted((a, b) -> NaturalOrderComparator.compare(true, a.path, b.path)).toList(), Util.ioPool()));
         }
 
         return this.folders.getOrDefault(folder, List.of());

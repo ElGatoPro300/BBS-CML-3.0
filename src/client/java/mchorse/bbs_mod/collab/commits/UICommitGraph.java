@@ -16,7 +16,7 @@ import mchorse.bbs_mod.ui.utils.Scroll;
 import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -717,7 +717,7 @@ public class UICommitGraph extends UIElement
 
     private List<UUID> watchers(Node node)
     {
-        UUID local = MinecraftClient.getInstance().player == null ? null : MinecraftClient.getInstance().player.getUuid();
+        UUID local = Minecraft.getInstance().player == null ? null : Minecraft.getInstance().player.getUUID();
         List<UUID> selected = CollabCommitClientNetwork.commitWatchers(node.filmId, node.layout.commit.id);
         List<UUID> positions = new ArrayList<>(CollabCommitClientNetwork.commitPositions(node.filmId, node.layout.commit.id));
 

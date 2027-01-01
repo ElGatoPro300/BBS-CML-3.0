@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.modifiers.geometry;
 
-import net.minecraft.client.render.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /** Says what is done to each quad that is written, when it is whole: something that is drawn by its parts changes it from one to the next. Render thread only. */
 public interface QuadRoute

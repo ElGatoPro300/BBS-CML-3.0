@@ -4,10 +4,10 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.NbtPathOverlay;
 import mchorse.bbs_mod.forms.renderers.mob.ExtraNbtHolder;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.storage.NbtWriteView;
-import net.minecraft.storage.WriteView;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -23,20 +23,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class EntityExtraNbtMixin implements ExtraNbtHolder
 {
     @Unique
-    private NbtCompound bbs$extraNbt;
+    private CompoundTag bbs$extraNbt;
 
     @Override
-    public void bbs$setExtraNbt(NbtCompound extra)
+    public void bbs$setExtraNbt(CompoundTag extra)
     {
         this.bbs$extraNbt = extra;
     }
 
-    @Inject(method = "writeData", at = @At("RETURN"))
-    private void bbs$appendExtraNbt(WriteView view, CallbackInfo info)
+    @Inject(method = "saveWithoutId", at = @At("RETURN"))
+    private void bbs$appendExtraNbt(ValueOutput view, CallbackInfo info)
     {
-        if (this.bbs$extraNbt != null && BBSSettings.recordingMobNbtForTextureMods.get() && view instanceof NbtWriteView nbtView)
+        if (this.bbs$extraNbt != null && BBSSettings.recordingMobNbtForTextureMods.get() && view instanceof TagValueOutput nbtView)
         {
-            NbtPathOverlay.addMissing(nbtView.getNbt(), this.bbs$extraNbt);
+            NbtPathOverlay.addMissing(nbtView.buildResult(), this.bbs$extraNbt);
         }
     }
 }

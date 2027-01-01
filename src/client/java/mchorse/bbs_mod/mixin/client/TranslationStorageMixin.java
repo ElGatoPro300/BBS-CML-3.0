@@ -3,10 +3,10 @@ package mchorse.bbs_mod.mixin.client;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.l10n.LanguageFallbacks;
 
-import net.minecraft.client.resource.language.TranslationStorage;
-import net.minecraft.resource.Resource;
-import net.minecraft.resource.ResourceManager;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.resources.language.ClientLanguage;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -23,19 +23,19 @@ import java.util.Map;
 
 /**
  * Applies regional language fallbacks (such as {@code es_mx -> es_es}) exclusively
- * for BBS mod language resources when Minecraft constructs {@link TranslationStorage}.
+ * for BBS mod language resources when Minecraft constructs {@link ClientLanguage}.
  */
-@Mixin(TranslationStorage.class)
+@Mixin(ClientLanguage.class)
 public abstract class TranslationStorageMixin
 {
     @Shadow
-    private static void load(String langCode, List<Resource> resourceRefs, Map<String, String> translations)
+    private static void appendFrom(String langCode, List<Resource> resourceRefs, Map<String, String> translations)
     {}
 
-    @Inject(method = "load(Lnet/minecraft/resource/ResourceManager;Ljava/util/List;Z)Lnet/minecraft/client/resource/language/TranslationStorage;", at = @At("RETURN"))
-    private static void onLoad(ResourceManager resourceManager, List<String> definitions, boolean rightToLeft, CallbackInfoReturnable<TranslationStorage> cir)
+    @Inject(method = "loadFrom(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/List;Z)Lnet/minecraft/client/resources/language/ClientLanguage;", at = @At("RETURN"))
+    private static void onLoad(ResourceManager resourceManager, List<String> definitions, boolean rightToLeft, CallbackInfoReturnable<ClientLanguage> cir)
     {
-        TranslationStorage storage = cir.getReturnValue();
+        ClientLanguage storage = cir.getReturnValue();
 
         if (storage == null || definitions == null || definitions.isEmpty())
         {
@@ -55,12 +55,12 @@ public abstract class TranslationStorageMixin
 
             for (String lang : chain)
             {
-                Identifier id = Identifier.of(BBSMod.MOD_ID, String.format(Locale.ROOT, "lang/%s.json", lang));
-                List<Resource> resources = resourceManager.getAllResources(id);
+                Identifier id = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, String.format(Locale.ROOT, "lang/%s.json", lang));
+                List<Resource> resources = resourceManager.getResourceStack(id);
 
                 if (!resources.isEmpty())
                 {
-                    load(lang, resources, bbsResolved);
+                    appendFrom(lang, resources, bbsResolved);
                 }
             }
         }

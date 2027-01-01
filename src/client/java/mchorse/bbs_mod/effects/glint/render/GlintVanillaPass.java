@@ -8,7 +8,7 @@ import mchorse.bbs_mod.modifiers.glint.GlintLayer;
 import mchorse.bbs_mod.modifiers.glint.GlintStyle;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 
-import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 import java.util.Set;
 import java.util.function.BiConsumer;
@@ -43,7 +43,7 @@ public final class GlintVanillaPass
      * @param drop the layers whose vertices the redraw leaves out (the vanilla glint at least; an entity also drops its
      *             shadow, name tag and lines)
      */
-    public static void render(GlintTable table, float opacity, GlintFamily family, boolean soft, Predicate<RenderLayer> drop, Runnable draw)
+    public static void render(GlintTable table, float opacity, GlintFamily family, boolean soft, Predicate<RenderType> drop, Runnable draw)
     {
         render(table, opacity, family, soft, drop, null, draw);
     }
@@ -52,7 +52,7 @@ public final class GlintVanillaPass
      * @param limbs runs a draw restricted to the limbs a layer names, for a form that can tell its limbs apart (a mob); with {@code null} the
      *              layers that name limbs are left out
      */
-    public static void render(GlintTable table, float opacity, GlintFamily family, boolean soft, Predicate<RenderLayer> drop, BiConsumer<Set<String>, Runnable> limbs, Runnable draw)
+    public static void render(GlintTable table, float opacity, GlintFamily family, boolean soft, Predicate<RenderType> drop, BiConsumer<Set<String>, Runnable> limbs, Runnable draw)
     {
         if (table == null || BBSRendering.isIrisShadowPass())
         {
@@ -83,9 +83,9 @@ public final class GlintVanillaPass
     }
 
     /** @param drop the layers whose vertices are left out */
-    public static void redraw(CustomVertexConsumerProvider provider, GlintFamily family, boolean soft, Predicate<RenderLayer> drop, Runnable draw)
+    public static void redraw(CustomVertexConsumerProvider provider, GlintFamily family, boolean soft, Predicate<RenderType> drop, Runnable draw)
     {
-        RenderLayer glint = GlintLayers.layerOf(family, soft);
+        RenderType glint = GlintLayers.layerOf(family, soft);
 
         /* The state the first draw asked of each layer (a shader override, say) is not for the glint */
         CustomVertexConsumerProvider.clearRunnables();

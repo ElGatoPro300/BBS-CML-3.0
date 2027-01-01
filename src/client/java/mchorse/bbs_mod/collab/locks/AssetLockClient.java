@@ -3,7 +3,7 @@ package mchorse.bbs_mod.collab.locks;
 import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.collab.permissions.BbsOpStore;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -155,8 +155,8 @@ public final class AssetLockClient
             return true;
         }
 
-        MinecraftClient mc = MinecraftClient.getInstance();
-        UUID self = mc.player == null ? null : mc.player.getUuid();
+        Minecraft mc = Minecraft.getInstance();
+        UUID self = mc.player == null ? null : mc.player.getUUID();
 
         return lock.allows(self);
     }
@@ -175,8 +175,8 @@ public final class AssetLockClient
             return false;
         }
 
-        MinecraftClient mc = MinecraftClient.getInstance();
-        UUID self = mc.player == null ? null : mc.player.getUuid();
+        Minecraft mc = Minecraft.getInstance();
+        UUID self = mc.player == null ? null : mc.player.getUUID();
 
         return lock.owner.equals(self);
     }
@@ -200,10 +200,10 @@ public final class AssetLockClient
 
         if (lock == null)
         {
-            MinecraftClient mc = MinecraftClient.getInstance();
+            Minecraft mc = Minecraft.getInstance();
 
             lock = new AssetLock(type, id);
-            lock.owner = mc.player == null ? null : mc.player.getUuid();
+            lock.owner = mc.player == null ? null : mc.player.getUUID();
             lock.ownerName = mc.player == null ? "" : mc.player.getGameProfile().name();
         }
 

@@ -1,21 +1,21 @@
 package mchorse.bbs_mod.forms.structure;
 
-import net.minecraft.client.render.BlockRenderLayer;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.nio.ByteBuffer;
 
 /** The faces of the blocks of a structure that are drawn with one layer of the terrain. */
-record BakedLayer(BlockRenderLayer layer, ByteBuffer data, int vertexCount)
+record BakedLayer(ChunkSectionLayer layer, ByteBuffer data, int vertexCount)
 {
     boolean isTranslucent()
     {
-        return this.layer.isTranslucent();
+        return this.layer.sortOnUpload();
     }
 
-    VertexFormat.DrawMode drawMode()
+    VertexFormat.Mode drawMode()
     {
-        return this.layer.getPipeline().getVertexFormatMode();
+        return this.layer.pipeline().getVertexFormatMode();
     }
 }

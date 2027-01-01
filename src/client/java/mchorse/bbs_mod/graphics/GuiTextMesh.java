@@ -2,16 +2,16 @@ package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.client.BBSShaders;
 
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.ScreenRect;
-import net.minecraft.client.gui.render.state.SimpleGuiElementRenderState;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderSetup;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.texture.TextureSetup;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.render.TextureSetup;
+import net.minecraft.client.gui.render.state.GuiElementRenderState;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import java.util.Arrays;
 
@@ -29,12 +29,12 @@ public final class GuiTextMesh implements VertexConsumer
 
     /** @return what the interface draws, or {@code null} when nothing of it is seen */
     @Nullable
-    public State toState(RenderLayer layer, @Nullable ScreenRect scissor)
+    public State toState(RenderType layer, @Nullable ScreenRectangle scissor)
     {
-        RenderSetup.Texture texture = this.count == 0 ? null : ShaderDrawScope.getLayerTexture(layer);
-        ScreenRect bounds = texture == null ? null : this.getBounds(scissor);
+        RenderSetup.TextureAndSampler texture = this.count == 0 ? null : ShaderDrawScope.getLayerTexture(layer);
+        ScreenRectangle bounds = texture == null ? null : this.getBounds(scissor);
 
-        return bounds == null ? null : new State(getPipeline(layer.getRenderPipeline()), TextureSetup.withLightmap(texture.textureView(), texture.sampler()), this.numbers, this.colors, this.count, scissor, bounds);
+        return bounds == null ? null : new State(getPipeline(layer.pipeline()), TextureSetup.singleTextureWithLightmap(texture.textureView(), texture.sampler()), this.numbers, this.colors, this.count, scissor, bounds);
     }
 
     private static RenderPipeline getPipeline(RenderPipeline world)
@@ -44,11 +44,11 @@ public final class GuiTextMesh implements VertexConsumer
             return BBSShaders.textSoftGuiPipeline;
         }
 
-        return world == RenderPipelines.RENDERTYPE_TEXT_INTENSITY ? RenderPipelines.GUI_TEXT_INTENSITY : RenderPipelines.GUI_TEXT;
+        return world == RenderPipelines.TEXT_INTENSITY ? RenderPipelines.GUI_TEXT_INTENSITY : RenderPipelines.GUI_TEXT;
     }
 
     @Nullable
-    private ScreenRect getBounds(@Nullable ScreenRect scissor)
+    private ScreenRectangle getBounds(@Nullable ScreenRectangle scissor)
     {
         float x1 = Float.POSITIVE_INFINITY;
         float y1 = Float.POSITIVE_INFINITY;
@@ -65,13 +65,13 @@ public final class GuiTextMesh implements VertexConsumer
 
         int x = (int) Math.floor(x1);
         int y = (int) Math.floor(y1);
-        ScreenRect bounds = new ScreenRect(x, y, (int) Math.ceil(x2) - x, (int) Math.ceil(y2) - y);
+        ScreenRectangle bounds = new ScreenRectangle(x, y, (int) Math.ceil(x2) - x, (int) Math.ceil(y2) - y);
 
         return scissor == null ? bounds : scissor.intersection(bounds);
     }
 
     @Override
-    public VertexConsumer vertex(float x, float y, float z)
+    public VertexConsumer addVertex(float x, float y, float z)
     {
         if (this.count == this.colors.length)
         {
@@ -87,7 +87,7 @@ public final class GuiTextMesh implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer color(int argb)
+    public VertexConsumer setColor(int argb)
     {
         this.colors[this.count - 1] = argb;
 
@@ -95,13 +95,13 @@ public final class GuiTextMesh implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer color(int red, int green, int blue, int alpha)
+    public VertexConsumer setColor(int red, int green, int blue, int alpha)
     {
-        return this.color(alpha << 24 | red << 16 | green << 8 | blue);
+        return this.setColor(alpha << 24 | red << 16 | green << 8 | blue);
     }
 
     @Override
-    public VertexConsumer texture(float u, float v)
+    public VertexConsumer setUv(float u, float v)
     {
         this.numbers[(this.count - 1) * NUMBERS + 2] = u;
         this.numbers[(this.count - 1) * NUMBERS + 3] = v;
@@ -110,25 +110,25 @@ public final class GuiTextMesh implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer overlay(int u, int v)
+    public VertexConsumer setUv1(int u, int v)
     {
         return this;
     }
 
     @Override
-    public VertexConsumer light(int u, int v)
+    public VertexConsumer setUv2(int u, int v)
     {
         return this;
     }
 
     @Override
-    public VertexConsumer normal(float x, float y, float z)
+    public VertexConsumer setNormal(float x, float y, float z)
     {
         return this;
     }
 
     @Override
-    public VertexConsumer lineWidth(float width)
+    public VertexConsumer setLineWidth(float width)
     {
         return this;
     }
@@ -139,19 +139,19 @@ public final class GuiTextMesh implements VertexConsumer
         float[] numbers,
         int[] colors,
         int count,
-        @Nullable ScreenRect scissorArea,
-        @Nullable ScreenRect bounds
-    ) implements SimpleGuiElementRenderState
+        @Nullable ScreenRectangle scissorArea,
+        @Nullable ScreenRectangle bounds
+    ) implements GuiElementRenderState
     {
         @Override
-        public void setupVertices(VertexConsumer vertices)
+        public void buildVertices(VertexConsumer vertices)
         {
             for (int i = 0; i < this.count; i++)
             {
-                vertices.vertex(this.numbers[i * NUMBERS], this.numbers[i * NUMBERS + 1], 0F)
-                    .color(this.colors[i])
-                    .texture(this.numbers[i * NUMBERS + 2], this.numbers[i * NUMBERS + 3])
-                    .light(LightmapTextureManager.MAX_LIGHT_COORDINATE);
+                vertices.addVertex(this.numbers[i * NUMBERS], this.numbers[i * NUMBERS + 1], 0F)
+                    .setColor(this.colors[i])
+                    .setUv(this.numbers[i * NUMBERS + 2], this.numbers[i * NUMBERS + 3])
+                    .setLight(LightTexture.FULL_BRIGHT);
             }
         }
     }

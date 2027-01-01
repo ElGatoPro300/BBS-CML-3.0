@@ -23,16 +23,16 @@ import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.state.LivingEntityRenderState;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.entity.LivingEntity;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 public class MorphRenderer
 {
@@ -52,7 +52,7 @@ public class MorphRenderer
         return hidePlayerForFilm;
     }
 
-    public static boolean renderPlayer(AbstractClientPlayerEntity player, LivingEntityRenderState state, float g, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int i)
+    public static boolean renderPlayer(AbstractClientPlayer player, LivingEntityRenderState state, float g, PoseStack matrixStack, MultiBufferSource vertexConsumerProvider, int i)
     {
         if (hidePlayerForFilm)
         {
@@ -72,21 +72,21 @@ public class MorphRenderer
                 {
                     depth.prepare();
 
-                    float bodyYaw = state.bodyYaw;
-                    int overlay = OverlayTexture.packUv(OverlayTexture.getU(0F), OverlayTexture.getV(player.hurtTime > 0 || player.deathTime > 0));
+                    float bodyYaw = state.bodyRot;
+                    int overlay = OverlayTexture.pack(OverlayTexture.u(0F), OverlayTexture.v(player.hurtTime > 0 || player.deathTime > 0));
 
                     IEntity target = RenderSystem.outputColorTextureOverride == null
                         ? morph.entity : new InventoryMorphEntity(morph.entity, state);
 
                     /* The modifiers of a live form run on the clock of the entity, as the Step and the Trail do */
-                    LiveModifierClock.set(player.age + g);
+                    LiveModifierClock.set(player.tickCount + g);
 
                     /* A Step Interpolation holds the drawn position and angles: the copies of a Trail follow the held movement */
                     StepLiveHold.Plan plan = StepLiveHold.plan(morph.getForm(), player, g);
 
                     CopyLiveRenderer.renderCopies(morph.getForm(), new FormRenderingContext()
                         .set(FormRenderType.ENTITY, target, matrixStack, i, overlay, g)
-                        .camera(MinecraftClient.getInstance().gameRenderer.getCamera()), player, matrixStack, g, plan);
+                        .camera(Minecraft.getInstance().gameRenderer.getMainCamera()), player, matrixStack, g, plan);
 
                     /* The entity is put back after the draw */
                     StepLiveHold.Frame held = plan == null ? null : plan.begin();
@@ -95,10 +95,10 @@ public class MorphRenderer
                     {
                         if (held != null)
                         {
-                            bodyYaw = Lerps.lerp(player.lastBodyYaw, player.bodyYaw, g);
+                            bodyYaw = Lerps.lerp(player.yBodyRotO, player.yBodyRot, g);
                         }
 
-                        matrixStack.push();
+                        matrixStack.pushPose();
 
                         try
                         {
@@ -107,7 +107,7 @@ public class MorphRenderer
                                 matrixStack.translate(held.dx, held.dy, held.dz);
                             }
 
-                            matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
+                            matrixStack.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
 
                             /* The inventory draws the same form in another pose */
                             if (target == morph.entity && !morph.entity.isRenderingInUI())
@@ -117,12 +117,12 @@ public class MorphRenderer
 
                             FormUtilsClient.render(morph.getForm(), new FormRenderingContext()
                                 .set(FormRenderType.ENTITY, target, matrixStack, i, overlay, held == null ? g : held.partial)
-                                .camera(MinecraftClient.getInstance().gameRenderer.getCamera())
+                                .camera(Minecraft.getInstance().gameRenderer.getMainCamera())
                                 .stepGroups(plan == null ? null : plan.stepGroups()));
                         }
                         finally
                         {
-                            matrixStack.pop();
+                            matrixStack.popPose();
                         }
                     }
                     finally
@@ -161,7 +161,7 @@ public class MorphRenderer
         return true;
     }
 
-    public static boolean renderLivingEntity(LivingEntity livingEntity, float f, float g, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int i, int o)
+    public static boolean renderLivingEntity(LivingEntity livingEntity, float f, float g, PoseStack matrixStack, MultiBufferSource vertexConsumerProvider, int i, int o)
     {
         if (!(livingEntity instanceof ISelectorOwnerProvider))
         {
@@ -183,14 +183,14 @@ public class MorphRenderer
                 float bodyYaw = f;
 
                 /* The modifiers of a live form run on the clock of the entity, as the Step and the Trail do */
-                LiveModifierClock.set(livingEntity.age + g);
+                LiveModifierClock.set(livingEntity.tickCount + g);
 
                 /* A Step Interpolation holds the drawn position and angles: the copies of a Trail follow the held movement */
                 StepLiveHold.Plan plan = StepLiveHold.plan(form, livingEntity, g);
 
                 CopyLiveRenderer.renderCopies(form, new FormRenderingContext()
                     .set(FormRenderType.ENTITY, owner.entity, matrixStack, i, o, g)
-                    .camera(MinecraftClient.getInstance().gameRenderer.getCamera()), livingEntity, matrixStack, g, plan);
+                    .camera(Minecraft.getInstance().gameRenderer.getMainCamera()), livingEntity, matrixStack, g, plan);
 
                 /* The entity is put back after the draw */
                 StepLiveHold.Frame held = plan == null ? null : plan.begin();
@@ -199,25 +199,25 @@ public class MorphRenderer
                 {
                     if (held != null)
                     {
-                        bodyYaw = Lerps.lerp(livingEntity.lastBodyYaw, livingEntity.bodyYaw, g);
+                        bodyYaw = Lerps.lerp(livingEntity.yBodyRotO, livingEntity.yBodyRot, g);
                     }
 
-                    matrixStack.push();
+                    matrixStack.pushPose();
 
                     if (held != null)
                     {
                         matrixStack.translate(held.dx, held.dy, held.dz);
                     }
 
-                    matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
+                    matrixStack.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
 
                     LiveMotion.begin(form, livingEntity, g, held, bodyYaw);
                     FormUtilsClient.render(form, new FormRenderingContext()
                         .set(FormRenderType.ENTITY, owner.entity, matrixStack, i, o, held == null ? g : held.partial)
-                        .camera(MinecraftClient.getInstance().gameRenderer.getCamera())
+                        .camera(Minecraft.getInstance().gameRenderer.getMainCamera())
                         .stepGroups(plan == null ? null : plan.stepGroups()));
 
-                    matrixStack.pop();
+                    matrixStack.popPose();
                 }
                 finally
                 {

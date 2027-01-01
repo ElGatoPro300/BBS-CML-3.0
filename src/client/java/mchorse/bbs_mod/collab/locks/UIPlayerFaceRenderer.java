@@ -4,12 +4,13 @@ import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.client.texture.AbstractTexture;
-import net.minecraft.client.texture.GlTexture;
-import net.minecraft.client.util.DefaultSkinHelper;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.resources.Identifier;
+
+import com.mojang.blaze3d.opengl.GlTexture;
 
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
@@ -48,21 +49,21 @@ public final class UIPlayerFaceRenderer
     {
         try
         {
-            MinecraftClient mc = MinecraftClient.getInstance();
+            Minecraft mc = Minecraft.getInstance();
 
-            if (mc.getNetworkHandler() == null)
+            if (mc.getConnection() == null)
             {
                 return false;
             }
 
-            PlayerListEntry entry = mc.getNetworkHandler().getPlayerListEntry(uuid);
+            PlayerInfo entry = mc.getConnection().getPlayerInfo(uuid);
 
             if (entry == null)
             {
                 return false;
             }
 
-            int glId = getTextureGlId(entry.getSkinTextures().body().texturePath());
+            int glId = getTextureGlId(entry.getSkin().body().texturePath());
 
             if (glId <= 0)
             {
@@ -82,7 +83,7 @@ public final class UIPlayerFaceRenderer
     private static boolean drawFallback(Batcher2D batcher, String name, int x, int y, int size)
     {
         UUID offlineUuid = UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8));
-        int glId = getTextureGlId(DefaultSkinHelper.getSkinTextures(offlineUuid).body().texturePath());
+        int glId = getTextureGlId(DefaultPlayerSkin.get(offlineUuid).body().texturePath());
 
         if (glId <= 0)
         {
@@ -96,9 +97,9 @@ public final class UIPlayerFaceRenderer
 
     private static int getTextureGlId(Identifier id)
     {
-        AbstractTexture texture = MinecraftClient.getInstance().getTextureManager().getTexture(id);
+        AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(id);
 
-        return texture == null || texture.getGlTexture() == null ? -1 : ((GlTexture) texture.getGlTexture()).getGlId();
+        return texture == null || texture.getTexture() == null ? -1 : ((GlTexture) texture.getTexture()).glId();
     }
 
     private static void drawFace(Batcher2D batcher, int glId, int x, int y, int size)

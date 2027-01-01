@@ -38,14 +38,14 @@ import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.RenderPipelines;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -200,13 +200,13 @@ final class ModelFormShellPass
         return any;
     }
 
-    static int bodySilhouette(ModelInstance model, MatrixStack stack, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
+    static int bodySilhouette(ModelInstance model, PoseStack stack, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
     {
         return bodySilhouette(model, stack, overlay, keys, textures, originalMaterials, false);
     }
 
     /** @param depth whether the depth of the body is needed too (see {@link OutlineBodyMask#depthOf}) */
-    static int bodySilhouette(ModelInstance model, MatrixStack stack, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, boolean depth)
+    static int bodySilhouette(ModelInstance model, PoseStack stack, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, boolean depth)
     {
         /* A form of a group hides its shells where any body of the group is, not only its own */
         int union = OutlineGroupShells.premask(depth);
@@ -218,7 +218,7 @@ final class ModelFormShellPass
 
         int[] silhouette = {0};
         Runnable draw = () -> silhouette[0] = OutlineBodyMask.render(() -> withCulling(model, () ->
-            model.render(stack, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay, null, keys, textures, originalMaterials, silhouetteMaterials())), depth);
+            model.render(stack, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightTexture.FULL_BRIGHT, overlay, null, keys, textures, originalMaterials, silhouetteMaterials())), depth);
 
         if (!VanillaFormColorPass.usesPack())
         {
@@ -227,7 +227,7 @@ final class ModelFormShellPass
             return silhouette[0];
         }
 
-        GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
+        GameRenderer gameRenderer = Minecraft.getInstance().gameRenderer;
         int overlaySlot = ShaderDrawScope.getShaderTexture(1);
         int lightmapSlot = ShaderDrawScope.getShaderTexture(2);
 
@@ -246,9 +246,9 @@ final class ModelFormShellPass
     }
 
     /** Runs a draw of the outline with the silhouette of the body set in the program it is given (when that program reads one), and puts it back. */
-    static void withBodyMask(Supplier<ShaderProgram> selected, int mask, Runnable draw)
+    static void withBodyMask(Supplier<GlProgram> selected, int mask, Runnable draw)
     {
-        ShaderProgram program = mask != 0 ? selected.get() : null;
+        GlProgram program = mask != 0 ? selected.get() : null;
 
         if (program == null || !BBSShaders.hasUniform(program, "UseBodyMask"))
         {
@@ -400,7 +400,7 @@ final class ModelFormShellPass
      * The outline of a form drawn in pieces: its color, and its glow. When the render layers give the groups of shells other effects or
      * opacities than the body's, each group is drawn with its own.
      */
-    Runnable shellPieces(ModelInstance model, MatrixStack stack, OutlineGeometryTable outlines, ColorElementPlans elements, Color color, ColorBounds bounds, Supplier<ShaderProgram> program, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, GlintTable glint)
+    Runnable shellPieces(ModelInstance model, PoseStack stack, OutlineGeometryTable outlines, ColorElementPlans elements, Color color, ColorBounds bounds, Supplier<GlProgram> program, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, GlintTable glint)
     {
         OutlineGeometryTable shells = ModelFormCubeShells.around(outlines);
         OutlineGeometryTable cubes = ModelFormCubeShells.of(outlines);
@@ -471,7 +471,7 @@ final class ModelFormShellPass
      * The outline of a form with color effects (tint, paint, grade) that is drawn after the depth stamp of a soft form made of pieces, which cannot have it inside the draw of each piece (they
      * leave depth alone): the outline of the first draw, through the effects, with nothing of the body. With the front surfaces of the form in the depth buffer only its rim shows.
      */
-    private int shellEffects(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, ColorPassPlan plan, ColorBounds bounds, Supplier<ShaderProgram> program, Color color, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, Predicate<OutlineGeometryStyle> limit)
+    private int shellEffects(ModelInstance model, PoseStack stack, OutlineGeometryTable shells, ColorPassPlan plan, ColorBounds bounds, Supplier<GlProgram> program, Color color, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, Predicate<OutlineGeometryStyle> limit)
     {
         /* The body is translucent: it cannot paint over the faces of the outline that must stay hidden (the ones inside it, or in front of another part), so they are discarded where the silhouette of the
          * body is, as the outline of a form with no color effect does (see shellColor). The model program reads it; the program of a pack does not (nothing is hidden there) */
@@ -492,11 +492,11 @@ final class ModelFormShellPass
      *
      * @return whether it was queued; otherwise the caller draws it now, as it did
      */
-    boolean deferShellGlint(ModelInstance model, MatrixStack stack, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, int[] firstMask, int[] shellMask, Runnable glintOver)
+    boolean deferShellGlint(ModelInstance model, PoseStack stack, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, int[] firstMask, int[] shellMask, Runnable glintOver)
     {
         Consumer<Runnable> pose = poseOf(model);
 
-        if (pose == null || !canDrawAfterPack() || SoftReplay.isPostComposite() || packGlintMasks() || PackBodyMask.supports(BBSShaders.program(RenderPipelines.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL)))
+        if (pose == null || !canDrawAfterPack() || SoftReplay.isPostComposite() || packGlintMasks() || PackBodyMask.supports(BBSShaders.program(RenderPipelines.ITEM_ENTITY_TRANSLUCENT_CULL)))
         {
             return false;
         }
@@ -553,7 +553,7 @@ final class ModelFormShellPass
     }
 
     /** @param maskOut receives the texture of the silhouette of the body that hides the outline (0 for none), for the glint over it */
-    Predicate<OutlineGeometryStyle> shellColor(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, float opacity, float bodyAlpha, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, GlintTable glint, int[] maskOut)
+    Predicate<OutlineGeometryStyle> shellColor(ModelInstance model, PoseStack stack, OutlineGeometryTable shells, float opacity, float bodyAlpha, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, GlintTable glint, int[] maskOut)
     {
         return this.shellColor(model, stack, shells, opacity, bodyAlpha, light, texture, overlay, keys, textures, originalMaterials, glint, maskOut, null);
     }
@@ -563,13 +563,13 @@ final class ModelFormShellPass
      *
      * @param limit the layers this call draws (the ones of a group of shells), or {@code null} for all
      */
-    Predicate<OutlineGeometryStyle> shellColor(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, float opacity, float bodyAlpha, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, GlintTable glint, int[] maskOut, Predicate<OutlineGeometryStyle> limit)
+    Predicate<OutlineGeometryStyle> shellColor(ModelInstance model, PoseStack stack, OutlineGeometryTable shells, float opacity, float bodyAlpha, int light, Link texture, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, GlintTable glint, int[] maskOut, Predicate<OutlineGeometryStyle> limit)
     {
         Predicate<OutlineGeometryStyle> now = null;
         boolean translucent = opacity < 1F || bodyAlpha < 1F || translucentBones(model) || this.bodyHidden;
         boolean afterFrame = this.bodyHidden && glint != null && !glint.isEmpty() && VanillaFormColorPass.usesPack() && !packGlintMasks() && !SoftReplay.isPostComposite() && poseOf(model) != null && canDrawAfterPack();
         boolean faint = opacity > 0F && opacity < PACK_ALPHA_TEST && FlatShellRoutes.faintAfterFrame() && VanillaFormColorPass.usesPack() && !SoftReplay.isPostComposite() && poseOf(model) != null && canDrawAfterPack();
-        boolean inPassMask = !afterFrame && !faint && VanillaFormColorPass.usesPack() && PackBodyMask.supports(BBSShaders.program(RenderPipelines.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL));
+        boolean inPassMask = !afterFrame && !faint && VanillaFormColorPass.usesPack() && PackBodyMask.supports(BBSShaders.program(RenderPipelines.ITEM_ENTITY_TRANSLUCENT_CULL));
         boolean deferAll = translucent && !inPassMask;
         Predicate<OutlineGeometryStyle> later = GlintElementViews.both(deferAll ? (style) -> true : OutlineGeometryStyle::luminous, limit);
         boolean solid = solidLimbs;
@@ -578,12 +578,12 @@ final class ModelFormShellPass
 
         if (VanillaFormColorPass.usesPack() && !SoftReplay.isPostComposite() && pose != null && (shells.hasLuminous() || deferAll) && canDrawAfterPack() && (!OutlineGeometryRenderer.packEmission() || deferAll))
         {
-            MatrixStack copy = SoftFlatDraw.copyOf(stack);
+            PoseStack copy = SoftFlatDraw.copyOf(stack);
             ShapeKeys frozen = keys.copy();
 
             if (SoftFlatDraw.deferPostComposite(false, false, true, () -> SoftFlatDraw.eyeDistanceSq(copy), () -> pose.accept(() -> VanillaFormColorPass.forcingNativePrograms(() ->
             {
-                GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
+                GameRenderer gameRenderer = Minecraft.getInstance().gameRenderer;
 
 
                 try
@@ -592,7 +592,7 @@ final class ModelFormShellPass
 
                     /* The silhouette of the body, drawn flat with the matrices of this entry: the alpha of the texture cuts out its holes */
                     int mask = OutlineBodyMask.render(() -> withCulling(model, () ->
-                        model.render(copy, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay, null, frozen, textures, originalMaterials, silhouetteMaterials())));
+                        model.render(copy, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightTexture.FULL_BRIGHT, overlay, null, frozen, textures, originalMaterials, silhouetteMaterials())));
 
                     OutlineGeometryRenderer.drawColor(model, copy, shells, opacity, light, texture, later, mask);
 

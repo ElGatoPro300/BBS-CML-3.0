@@ -6,9 +6,9 @@ import mchorse.bbs_mod.network.ServerNetwork;
 import mchorse.bbs_mod.utils.PermissionUtils;
 
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.PlayerConfigEntry;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.WorldSavePath;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.NameAndId;
+import net.minecraft.world.level.storage.LevelResource;
 
 import java.nio.file.Path;
 import java.util.Set;
@@ -29,7 +29,7 @@ public final class BbsOpManager
             return;
         }
 
-        Path path = server.getSavePath(WorldSavePath.ROOT).resolve("bbs").resolve("bbsop.json");
+        Path path = server.getWorldPath(LevelResource.ROOT).resolve("bbs").resolve("bbsop.json");
 
         STORE.load(path);
     }
@@ -45,16 +45,16 @@ public final class BbsOpManager
         STORE.reset();
     }
 
-    public static void onPlayerJoin(MinecraftServer server, ServerPlayerEntity player)
+    public static void onPlayerJoin(MinecraftServer server, ServerPlayer player)
     {
         if (server == null || player == null)
         {
             return;
         }
 
-        UUID uuid = player.getUuid();
+        UUID uuid = player.getUUID();
 
-        if (!STORE.hasExplicitEntry(uuid) && server.isHost(new PlayerConfigEntry(player.getGameProfile())))
+        if (!STORE.hasExplicitEntry(uuid) && server.isSingleplayerOwner(new NameAndId(player.getGameProfile())))
         {
             STORE.setLevel(uuid, BbsOpStore.LEVEL_ADMIN);
         }
@@ -73,24 +73,24 @@ public final class BbsOpManager
         return STORE.getLevel(uuid);
     }
 
-    public static int getLevel(ServerPlayerEntity player)
+    public static int getLevel(ServerPlayer player)
     {
-        return player == null ? BbsOpStore.LEVEL_VIEW_ONLY : STORE.getLevel(player.getUuid());
+        return player == null ? BbsOpStore.LEVEL_VIEW_ONLY : STORE.getLevel(player.getUUID());
     }
 
-    public static boolean isPanelAllowed(ServerPlayerEntity player)
+    public static boolean isPanelAllowed(ServerPlayer player)
     {
         return player != null && getLevel(player) >= BbsOpStore.LEVEL_EDITOR;
     }
 
-    public static boolean canEdit(ServerPlayerEntity player, BbsOpDomain domain)
+    public static boolean canEdit(ServerPlayer player, BbsOpDomain domain)
     {
         if (player == null)
         {
             return false;
         }
 
-        return !STORE.isActive() || STORE.canEdit(player.getUuid(), domain);
+        return !STORE.isActive() || STORE.canEdit(player.getUUID(), domain);
     }
 
     public static Set<BbsOpDomain> getGrants(UUID uuid)
@@ -119,14 +119,14 @@ public final class BbsOpManager
         syncAll(server);
     }
 
-    public static void syncToPlayer(ServerPlayerEntity player)
+    public static void syncToPlayer(ServerPlayer player)
     {
         if (player == null)
         {
             return;
         }
 
-        UUID uuid = player.getUuid();
+        UUID uuid = player.getUUID();
         int level = STORE.getLevel(uuid);
         Set<BbsOpDomain> whitelist = STORE.getWhitelist(uuid);
 
@@ -140,7 +140,7 @@ public final class BbsOpManager
             return;
         }
 
-        for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList())
+        for (ServerPlayer player : server.getPlayerList().getPlayers())
         {
             syncToPlayer(player);
             ServerNetwork.sendCheatsPermission(player, PermissionUtils.arePanelsAllowed(server, player));

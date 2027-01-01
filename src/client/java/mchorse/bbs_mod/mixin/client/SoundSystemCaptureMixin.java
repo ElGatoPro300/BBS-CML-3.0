@@ -3,12 +3,10 @@ package mchorse.bbs_mod.mixin.client;
 import mchorse.bbs_mod.audio.capture.GameAudioEngine;
 import mchorse.bbs_mod.audio.capture.GameAudioSystem;
 
-import net.minecraft.client.sound.Channel;
-import net.minecraft.client.sound.SoundEngine;
-import net.minecraft.client.sound.SoundExecutor;
-import net.minecraft.client.sound.SoundInstance;
-import net.minecraft.client.sound.SoundListenerTransform;
-import net.minecraft.client.sound.SoundSystem;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.sounds.ChannelAccess;
+import net.minecraft.client.sounds.SoundEngine;
+import net.minecraft.client.sounds.SoundEngineExecutor;
 
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,6 +19,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
+import com.mojang.blaze3d.audio.Library;
+import com.mojang.blaze3d.audio.ListenerTransform;
+
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,54 +29,54 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
-@Mixin(SoundSystem.class)
+@Mixin(SoundEngine.class)
 public abstract class SoundSystemCaptureMixin implements GameAudioSystem
 {
-    @Shadow @Final private SoundEngine soundEngine;
-    @Shadow @Final private SoundExecutor taskQueue;
-    @Shadow @Final private Map<SoundInstance, Channel.SourceManager> sources;
-    @Shadow private boolean started;
-    @Shadow public abstract void reloadSounds();
-    @Shadow public abstract SoundSystem.PlayResult play(SoundInstance sound);
+    @Shadow @Final private Library library;
+    @Shadow @Final private SoundEngineExecutor executor;
+    @Shadow @Final private Map<SoundInstance, ChannelAccess.ChannelHandle> instanceToChannel;
+    @Shadow private boolean loaded;
+    @Shadow public abstract void reload();
+    @Shadow public abstract SoundEngine.PlayResult play(SoundInstance sound);
     @Unique private List<SoundInstance> bbs$previousSounds;
     @Unique private final List<CompletableFuture<?>> bbs$pendingSounds = new ArrayList<>();
 
     @Override
     public boolean bbs$isCapturing()
     {
-        return ((GameAudioEngine) this.soundEngine).bbs$isCapturing();
+        return ((GameAudioEngine) this.library).bbs$isCapturing();
     }
 
     @Override
     public void bbs$beginCapture()
     {
-        GameAudioEngine engine = (GameAudioEngine) this.soundEngine;
+        GameAudioEngine engine = (GameAudioEngine) this.library;
 
         if (engine.bbs$isCapturing())
         {
             throw new IllegalStateException("Audio capture is already active");
         }
 
-        this.bbs$previousSounds = new ArrayList<>(this.sources.keySet());
-        SoundListenerTransform transform = this.soundEngine.getListener().getTransform();
+        this.bbs$previousSounds = new ArrayList<>(this.instanceToChannel.keySet());
+        ListenerTransform transform = this.library.getListener().getTransform();
         engine.bbs$setCapture(true);
-        this.reloadSounds();
+        this.reload();
 
-        if (!this.started)
+        if (!this.loaded)
         {
             throw new IllegalStateException("Minecraft audio capture did not initialize");
         }
 
-        this.soundEngine.getListener().setTransform(transform);
+        this.library.getListener().setTransform(transform);
         this.bbs$previousSounds.forEach(this::play);
     }
 
-    @WrapOperation(method = "play(Lnet/minecraft/client/sound/SoundInstance;)Lnet/minecraft/client/sound/SoundSystem$PlayResult;", at = @At(value = "INVOKE", target = "Ljava/util/concurrent/CompletableFuture;thenAccept(Ljava/util/function/Consumer;)Ljava/util/concurrent/CompletableFuture;", remap = false))
+    @WrapOperation(method = "play(Lnet/minecraft/client/resources/sounds/SoundInstance;)Lnet/minecraft/client/sounds/SoundEngine$PlayResult;", at = @At(value = "INVOKE", target = "Ljava/util/concurrent/CompletableFuture;thenAccept(Ljava/util/function/Consumer;)Ljava/util/concurrent/CompletableFuture;", remap = false))
     private CompletableFuture<Void> bbs$trackLoad(CompletableFuture<Object> future, Consumer<Object> consumer, Operation<CompletableFuture<Void>> original)
     {
         CompletableFuture<Void> applied = original.call(future, consumer);
 
-        if (((GameAudioEngine) this.soundEngine).bbs$isCapturing())
+        if (((GameAudioEngine) this.library).bbs$isCapturing())
         {
             this.bbs$pendingSounds.add(applied);
         }
@@ -88,13 +89,13 @@ public abstract class SoundSystemCaptureMixin implements GameAudioSystem
     {
         CompletableFuture.allOf(this.bbs$pendingSounds.toArray(new CompletableFuture<?>[0])).join();
         this.bbs$pendingSounds.clear();
-        CompletableFuture.runAsync(() -> ((GameAudioEngine) this.soundEngine).bbs$renderSamples(buffer, samples), this.taskQueue).join();
+        CompletableFuture.runAsync(() -> ((GameAudioEngine) this.library).bbs$renderSamples(buffer, samples), this.executor).join();
     }
 
     @Override
     public void bbs$endCapture()
     {
-        GameAudioEngine engine = (GameAudioEngine) this.soundEngine;
+        GameAudioEngine engine = (GameAudioEngine) this.library;
 
         if (!engine.bbs$isCapturing())
         {
@@ -103,17 +104,17 @@ public abstract class SoundSystemCaptureMixin implements GameAudioSystem
 
         this.bbs$pendingSounds.forEach(future -> future.handle((result, error) -> null).join());
         this.bbs$pendingSounds.clear();
-        CompletableFuture.runAsync(() -> {}, this.taskQueue).join();
+        CompletableFuture.runAsync(() -> {}, this.executor).join();
 
-        if (!this.started)
+        if (!this.loaded)
         {
-            this.soundEngine.close();
+            this.library.cleanup();
         }
 
-        SoundListenerTransform transform = this.soundEngine.getListener().getTransform();
+        ListenerTransform transform = this.library.getListener().getTransform();
         engine.bbs$setCapture(false);
-        this.reloadSounds();
-        this.soundEngine.getListener().setTransform(transform);
+        this.reload();
+        this.library.getListener().setTransform(transform);
 
         if (this.bbs$previousSounds != null)
         {
@@ -122,10 +123,10 @@ public abstract class SoundSystemCaptureMixin implements GameAudioSystem
         }
     }
 
-    @Inject(method = "shouldReloadSounds", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "shouldChangeDevice", at = @At("HEAD"), cancellable = true)
     private void bbs$keepCaptureDevice(CallbackInfoReturnable<Boolean> info)
     {
-        if (((GameAudioEngine) this.soundEngine).bbs$isCapturing())
+        if (((GameAudioEngine) this.library).bbs$isCapturing())
         {
             info.setReturnValue(false);
         }

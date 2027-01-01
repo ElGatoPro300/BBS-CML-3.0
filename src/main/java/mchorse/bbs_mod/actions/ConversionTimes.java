@@ -1,11 +1,11 @@
 package mchorse.bbs_mod.actions;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.mob.AbstractPiglinEntity;
-import net.minecraft.entity.mob.HoglinEntity;
-import net.minecraft.entity.mob.ZombieVillagerEntity;
-import net.minecraft.entity.passive.TadpoleEntity;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.animal.frog.Tadpole;
+import net.minecraft.world.entity.monster.hoglin.Hoglin;
+import net.minecraft.world.entity.monster.piglin.AbstractPiglin;
+import net.minecraft.world.entity.monster.zombie.ZombieVillager;
 
 /**
  * The time a mob has left to turn into another one by itself. One that is saved as it turns has none: brought back like that it would turn
@@ -25,19 +25,19 @@ final class ConversionTimes
      *
      * @param data what was saved of the entity
      */
-    static void rewind(Entity entity, NbtCompound data, int ticks)
+    static void rewind(Entity entity, CompoundTag data, int ticks)
     {
-        if (entity instanceof TadpoleEntity)
+        if (entity instanceof Tadpole)
         {
-            data.putInt(TADPOLE_AGE, Math.max(0, Math.min(data.getInt(TADPOLE_AGE, 0), TadpoleEntity.MAX_TADPOLE_AGE) - ticks));
+            data.putInt(TADPOLE_AGE, Math.max(0, Math.min(data.getIntOr(TADPOLE_AGE, 0), Tadpole.ticksToBeFrog) - ticks));
         }
-        else if (entity instanceof AbstractPiglinEntity || entity instanceof HoglinEntity)
+        else if (entity instanceof AbstractPiglin || entity instanceof Hoglin)
         {
-            data.putInt(ZOMBIFICATION, Math.max(0, data.getInt(ZOMBIFICATION, 0) - ticks));
+            data.putInt(ZOMBIFICATION, Math.max(0, data.getIntOr(ZOMBIFICATION, 0) - ticks));
         }
-        else if (entity instanceof ZombieVillagerEntity villager && villager.isConverting())
+        else if (entity instanceof ZombieVillager villager && villager.isConverting())
         {
-            data.putInt(CURE, Math.max(0, data.getInt(CURE, 0)) + ticks);
+            data.putInt(CURE, Math.max(0, data.getIntOr(CURE, 0)) + ticks);
         }
     }
 }

@@ -31,7 +31,7 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.Particle;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
@@ -89,7 +89,7 @@ public class Films
             {
                 ContentType.FILMS.getRepository().load(filmId, (data) ->
                 {
-                    MinecraftClient.getInstance().execute(() -> playFilm((Film) data, withCamera));
+                    Minecraft.getInstance().execute(() -> playFilm((Film) data, withCamera));
                 });
             }
         }
@@ -206,12 +206,12 @@ public class Films
     {
         Replay replay = film == null ? null : CollectionUtils.getSafe(film.replays.getList(), replayId);
 
-        if (this.recorder != null || !this.canRecord(film, replay) || MinecraftClient.getInstance().player == null)
+        if (this.recorder != null || !this.canRecord(film, replay) || Minecraft.getInstance().player == null)
         {
             return false;
         }
 
-        Morph morph = Morph.getMorph(MinecraftClient.getInstance().player);
+        Morph morph = Morph.getMorph(Minecraft.getInstance().player);
 
         this.recorder = new Recorder(film, morph == null ? null : morph.getForm(), replayId, tick, returnToEditor);
 
@@ -276,7 +276,7 @@ public class Films
 
             if (undo != null)
             {
-                MinecraftClient.getInstance().send(() -> undo.endTake(recorder.film));
+                Minecraft.getInstance().schedule(() -> undo.endTake(recorder.film));
             }
         }
 
@@ -453,7 +453,7 @@ public class Films
 
     public void renderHud(Batcher2D batcher2D, float tickDelta)
     {
-        this.recordingGuard.render(batcher2D, MinecraftClient.getInstance().getWindow().getScaledWidth(), tickDelta);
+        this.recordingGuard.render(batcher2D, Minecraft.getInstance().getWindow().getGuiScaledWidth(), tickDelta);
         Recorder recorder = BBSModClient.getFilms().getRecorder();
 
         if (recorder != null && BBSSettings.recordingOverlays.get())
@@ -461,8 +461,8 @@ public class Films
             String label = recorder.hasNotStarted() ?
                 TimeUtilsClient.formatTime(recorder.countdown) :
                 UIKeys.FILM_RECORDING.format(TimeUtilsClient.formatTime(recorder.getTick())).get();
-            int sw = MinecraftClient.getInstance().getWindow().getScaledWidth();
-            int sh = MinecraftClient.getInstance().getWindow().getScaledHeight();
+            int sw = Minecraft.getInstance().getWindow().getGuiScaledWidth();
+            int sh = Minecraft.getInstance().getWindow().getGuiScaledHeight();
 
             BBSRendering.renderRecordingTimerOverlayCentered(batcher2D, label, sw, 6, recorder.hasNotStarted());
 

@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
-import net.minecraft.entity.Entity;
+import net.minecraft.world.entity.Entity;
 
 import java.lang.reflect.Method;
 import java.util.HashMap;

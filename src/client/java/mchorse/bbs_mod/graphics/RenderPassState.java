@@ -2,9 +2,9 @@ package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.mixin.client.GlCommandEncoderAccessor;
 
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.BufferUtils;
@@ -40,12 +40,12 @@ public final class RenderPassState implements AutoCloseable
     private final Depth depth = new Depth();
     private final boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
     private final boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
-    private final boolean layerScissor = RenderSystem.getScissorStateForRenderTypeDraws().isEnabled();
+    private final boolean layerScissor = RenderSystem.getScissorStateForRenderTypeDraws().enabled();
     private final int[] layerScissorBox = {
-        RenderSystem.getScissorStateForRenderTypeDraws().getX(),
-        RenderSystem.getScissorStateForRenderTypeDraws().getY(),
-        RenderSystem.getScissorStateForRenderTypeDraws().getWidth(),
-        RenderSystem.getScissorStateForRenderTypeDraws().getHeight()
+        RenderSystem.getScissorStateForRenderTypeDraws().x(),
+        RenderSystem.getScissorStateForRenderTypeDraws().y(),
+        RenderSystem.getScissorStateForRenderTypeDraws().width(),
+        RenderSystem.getScissorStateForRenderTypeDraws().height()
     };
     private final boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
     private final boolean stencil = GL11.glIsEnabled(GL11.GL_STENCIL_TEST);

@@ -5,8 +5,8 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 
 /**
  * What the user is told about the save of a document. The confirmation is asked for before the save and taken by the
@@ -21,7 +21,7 @@ final class DocumentSaveFeedback
     {
         IKey message = UIKeys.PANELS_SAVE_FAILED_NOTIFICATION.format(id);
         UIBaseMenu menu = UIScreen.getCurrentMenu();
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
         if (menu != null)
         {
@@ -29,7 +29,7 @@ final class DocumentSaveFeedback
         }
         else if (client.player != null)
         {
-            client.player.sendMessage(Text.literal(message.get()), false);
+            client.player.displayClientMessage(Component.literal(message.get()), false);
         }
     }
 

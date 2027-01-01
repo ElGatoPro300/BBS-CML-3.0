@@ -5,9 +5,9 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.replays.pov.actions.PovParticleClip;
 import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.registry.Registries;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.MapCodec;
@@ -38,16 +38,16 @@ public final class PovClientParticles
 
     /** The id and arguments of a particle effect of the game, as the settings that give it back. */
     @SuppressWarnings("unchecked")
-    public static ParticleSettings settingsOf(ParticleEffect effect)
+    public static ParticleSettings settingsOf(ParticleOptions effect)
     {
         ParticleSettings settings = new ParticleSettings();
-        settings.particle = Registries.PARTICLE_TYPE.getId(effect.getType());
-        settings.arguments = ((MapCodec<ParticleEffect>) effect.getType().getCodec()).codec()
-            .encodeStart(MinecraftClient.getInstance().world.getRegistryManager().getOps(JsonOps.INSTANCE), effect).getOrThrow().toString();
+        settings.particle = BuiltInRegistries.PARTICLE_TYPE.getKey(effect.getType());
+        settings.arguments = ((MapCodec<ParticleOptions>) effect.getType().codec()).codec()
+            .encodeStart(Minecraft.getInstance().level.registryAccess().createSerializationContext(JsonOps.INSTANCE), effect).getOrThrow().toString();
         return settings;
     }
 
-    public static String capture(ParticleEffect effect)
+    public static String capture(ParticleOptions effect)
     {
         return capture(settingsOf(effect));
     }

@@ -4,7 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.utils.MathUtils;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 /** Owns the temporary BBS scale (including fractional factors) and restores the game's scale when the screen closes. */
 public final class UIScreenScale
@@ -31,14 +31,14 @@ public final class UIScreenScale
     /** Returns the active window GUI scale (exact fractional override when active, else the window's integer scale). */
     public static double activeScale()
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
         if (client == null || client.getWindow() == null)
         {
             return 1D;
         }
 
-        if (client.currentScreen instanceof UIScreen uiScreen)
+        if (client.screen instanceof UIScreen uiScreen)
         {
             double override = uiScreen.getScaleOverride();
 
@@ -48,7 +48,7 @@ public final class UIScreenScale
             }
         }
 
-        return client.getWindow().getScaleFactor();
+        return client.getWindow().getGuiScale();
     }
 
     /** Returns {@code true} when the active window GUI scale is non-integer (e.g. 1.25, 1.5, 1.75). */
@@ -79,7 +79,7 @@ public final class UIScreenScale
         return this.override;
     }
 
-    public void open(MinecraftClient client)
+    public void open(Minecraft client)
     {
         this.active = true;
         this.override = resolve(BBSSettings.userIntefaceScale.get());
@@ -87,7 +87,7 @@ public final class UIScreenScale
         this.applyResolution(client);
     }
 
-    public void close(MinecraftClient client)
+    public void close(Minecraft client)
     {
         if (this.active)
         {
@@ -97,7 +97,7 @@ public final class UIScreenScale
         }
     }
 
-    public boolean refresh(MinecraftClient client)
+    public boolean refresh(Minecraft client)
     {
         if (!this.active || this.applying || BBSRendering.canReplaceFramebuffer())
         {
@@ -107,7 +107,7 @@ public final class UIScreenScale
         double target = resolve(BBSSettings.userIntefaceScale.get());
         boolean overrideChanged = Math.abs(this.override - target) >= EPSILON;
         boolean windowDrifted = target > 0D
-            && client.getWindow().getScaledWidth() != scaledDimension(client.getWindow().getFramebufferWidth(), target);
+            && client.getWindow().getGuiScaledWidth() != scaledDimension(client.getWindow().getWidth(), target);
 
         if (!overrideChanged && !windowDrifted)
         {
@@ -120,13 +120,13 @@ public final class UIScreenScale
         return true;
     }
 
-    private void applyResolution(MinecraftClient client)
+    private void applyResolution(Minecraft client)
     {
         this.applying = true;
 
         try
         {
-            client.onResolutionChanged();
+            client.resizeDisplay();
         }
         finally
         {

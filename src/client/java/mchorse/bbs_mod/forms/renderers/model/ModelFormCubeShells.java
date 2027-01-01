@@ -24,8 +24,8 @@ import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.util.math.MatrixStack;
+import com.mojang.blaze3d.opengl.GlProgram;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.Map;
 import java.util.function.Consumer;
@@ -44,10 +44,10 @@ import java.util.function.Supplier;
  */
 record ModelFormCubeShells(
     ModelInstance model,
-    MatrixStack stack,
+    PoseStack stack,
     ColorElementPlans elements,
     ColorBounds bounds,
-    Supplier<ShaderProgram> program,
+    Supplier<GlProgram> program,
     Color color,
     int light,
     int overlay,

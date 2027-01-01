@@ -1,10 +1,10 @@
 package mchorse.bbs_mod.selectors;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.Leashable;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.storage.NbtWriteView;
-import net.minecraft.util.ErrorReporter;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Leashable;
+import net.minecraft.world.level.storage.TagValueOutput;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -12,20 +12,20 @@ import java.util.Map;
 /** Client-side snapshots omit network-only leash references until their holders resolve. */
 public final class EntitySelectorNbt
 {
-    public static NbtCompound capture(Entity entity, boolean includeType)
+    public static CompoundTag capture(Entity entity, boolean includeType)
     {
         Map<Leashable, Leashable.LeashData> pending = new IdentityHashMap<>();
 
         try
         {
             /* Saving an entity also saves its passengers. Preserve their pending leashes too. */
-            entity.streamSelfAndPassengers().forEach(passenger ->
+            entity.getSelfAndPassengers().forEach(passenger ->
             {
                 if (passenger instanceof Leashable leashable)
                 {
                     Leashable.LeashData data = leashable.getLeashData();
 
-                    if (data != null && data.leashHolder == null && data.unresolvedLeashData == null)
+                    if (data != null && data.leashHolder == null && data.delayedLeashInfo == null)
                     {
                         pending.put(leashable, data);
                         leashable.setLeashData(null);
@@ -33,18 +33,18 @@ public final class EntitySelectorNbt
                 }
             });
 
-            NbtWriteView view = NbtWriteView.create(ErrorReporter.EMPTY, entity.getRegistryManager());
+            TagValueOutput view = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, entity.registryAccess());
 
             if (includeType)
             {
-                entity.saveSelfData(view);
+                entity.saveAsPassenger(view);
             }
             else
             {
-                entity.writeData(view);
+                entity.saveWithoutId(view);
             }
 
-            return view.getNbt();
+            return view.buildResult();
         }
         finally
         {

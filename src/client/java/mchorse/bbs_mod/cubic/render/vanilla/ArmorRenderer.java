@@ -14,30 +14,31 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.RenderLayers;
-import net.minecraft.client.render.TexturedRenderLayers;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.VertexConsumers;
-import net.minecraft.client.render.entity.equipment.EquipmentModel;
-import net.minecraft.client.render.entity.model.BipedEntityModel;
-import net.minecraft.client.render.entity.model.EquipmentModelData;
-import net.minecraft.client.texture.Sprite;
-import net.minecraft.client.texture.SpriteAtlasTexture;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.DyedColorComponent;
-import net.minecraft.component.type.EquippableComponent;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.equipment.EquipmentAsset;
-import net.minecraft.item.equipment.trim.ArmorTrim;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.util.Atlases;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.entity.ArmorModelSet;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.EquipmentClientInfo;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.data.AtlasIds;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.DyedItemColor;
+import net.minecraft.world.item.equipment.EquipmentAsset;
+import net.minecraft.world.item.equipment.Equippable;
+import net.minecraft.world.item.equipment.trim.ArmorTrim;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexMultiConsumer;
 
 import com.google.common.collect.Maps;
 
@@ -48,24 +49,24 @@ import java.util.Map;
 public class ArmorRenderer
 {
     private static final Map<String, Identifier> ARMOR_TEXTURE_CACHE = Maps.newHashMap();
-    private final EquipmentModelData<BipedEntityModel<?>> models;
-    private final SpriteAtlasTexture armorTrimsAtlas;
+    private final ArmorModelSet<HumanoidModel<?>> models;
+    private final TextureAtlas armorTrimsAtlas;
 
     /** @return how a piece of armor is worn in a slot, or {@code null} for what is not armor of that slot */
-    private static EquippableComponent wornIn(ItemStack stack, EquipmentSlot slot)
+    private static Equippable wornIn(ItemStack stack, EquipmentSlot slot)
     {
-        EquippableComponent equippable = stack.isOf(Items.ELYTRA) ? null : stack.get(DataComponentTypes.EQUIPPABLE);
+        Equippable equippable = stack.is(Items.ELYTRA) ? null : stack.get(DataComponents.EQUIPPABLE);
 
         return equippable != null && equippable.slot() == slot && equippable.assetId().isPresent() ? equippable : null;
     }
 
-    public ArmorRenderer(EquipmentModelData<BipedEntityModel<?>> models)
+    public ArmorRenderer(ArmorModelSet<HumanoidModel<?>> models)
     {
         this.models = models;
-        this.armorTrimsAtlas = MinecraftClient.getInstance().getAtlasManager().getAtlasTexture(Atlases.ARMOR_TRIMS);
+        this.armorTrimsAtlas = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.ARMOR_TRIMS);
     }
 
-    public void renderArmorSlot(MatrixStack matrices, VertexConsumerProvider vertexConsumers, IEntity entity, EquipmentSlot armorSlot, ArmorType type, int light)
+    public void renderArmorSlot(PoseStack matrices, MultiBufferSource vertexConsumers, IEntity entity, EquipmentSlot armorSlot, ArmorType type, int light)
     {
         this.renderArmorSlot(matrices, vertexConsumers, entity, armorSlot, type, light, 1F, false, List.of(), null);
     }
@@ -77,7 +78,7 @@ public class ArmorRenderer
      * @param limbs the soft limb pieces of the bone the armor dresses (it sorts by its own cubes and only keeps clear of the ones it encloses)
      * @param bend  the bend of the limb that wears the armor, or {@code null}
      */
-    public void renderArmorSlot(MatrixStack matrices, VertexConsumerProvider vertexConsumers, IEntity entity, EquipmentSlot armorSlot, ArmorType type, int light, float alpha, boolean ui, List<SoftArmorPolicy.LimbPoint> limbs, BendStrips bend)
+    public void renderArmorSlot(PoseStack matrices, MultiBufferSource vertexConsumers, IEntity entity, EquipmentSlot armorSlot, ArmorType type, int light, float alpha, boolean ui, List<SoftArmorPolicy.LimbPoint> limbs, BendStrips bend)
     {
         if (!SoftArmorPolicy.isVisible(alpha))
         {
@@ -85,27 +86,27 @@ public class ArmorRenderer
         }
 
         ItemStack itemStack = entity.getEquipmentStack(armorSlot);
-        EquippableComponent equippable = wornIn(itemStack, armorSlot);
+        Equippable equippable = wornIn(itemStack, armorSlot);
 
         if (equippable != null)
         {
             boolean innerModel = this.usesInnerModel(armorSlot);
-            BipedEntityModel<?> bipedModel = this.getModel(armorSlot);
+            HumanoidModel<?> bipedModel = this.getModel(armorSlot);
             ModelPart part = this.getRestPart(bipedModel, type);
 
-            bipedModel.setVisible(true);
+            bipedModel.setAllVisible(true);
 
             ArmorPiece piece = new ArmorPiece(part, bend);
-            String materialName = equippable.assetId().map(k -> k.getValue().getPath()).orElse("unknown");
+            String materialName = equippable.assetId().map(k -> k.identifier().getPath()).orElse("unknown");
 
-            if (SoftArmorPolicy.isSoft(alpha) && vertexConsumers instanceof VertexConsumerProvider.Immediate immediate)
+            if (SoftArmorPolicy.isSoft(alpha) && vertexConsumers instanceof MultiBufferSource.BufferSource immediate)
             {
                 this.renderSoft(piece, matrices, immediate, entity, light, alpha, ui, limbs, materialName, equippable.assetId().orElse(null), innerModel, itemStack);
 
                 return;
             }
 
-            DyedColorComponent dyed = itemStack.get(DataComponentTypes.DYED_COLOR);
+            DyedItemColor dyed = itemStack.get(DataComponents.DYED_COLOR);
             if (dyed != null)
             {
                 int color = dyed.rgb();
@@ -121,25 +122,25 @@ public class ArmorRenderer
                 this.renderArmorParts(piece, matrices, vertexConsumers, light, materialName, innerModel, 1F, 1F, 1F, null);
             }
 
-            ArmorTrim trim = itemStack.get(DataComponentTypes.TRIM);
+            ArmorTrim trim = itemStack.get(DataComponents.TRIM);
             if (trim != null && equippable.assetId().isPresent())
             {
-                this.renderTrim(piece, equippable.assetId().get(), matrices, vertexConsumers, light, trim, innerModel, itemStack.hasGlint());
+                this.renderTrim(piece, equippable.assetId().get(), matrices, vertexConsumers, light, trim, innerModel, itemStack.hasFoil());
             }
 
-            if (itemStack.hasGlint())
+            if (itemStack.hasFoil())
             {
                 this.renderGlint(piece, matrices, vertexConsumers, light);
             }
         }
     }
 
-    private void renderSoft(ArmorPiece piece, MatrixStack matrices, VertexConsumerProvider.Immediate consumers, IEntity entity, int light, float alpha, boolean ui, List<SoftArmorPolicy.LimbPoint> limbs, String materialName, RegistryKey<EquipmentAsset> assetKey, boolean innerModel, ItemStack itemStack)
+    private void renderSoft(ArmorPiece piece, PoseStack matrices, MultiBufferSource.BufferSource consumers, IEntity entity, int light, float alpha, boolean ui, List<SoftArmorPolicy.LimbPoint> limbs, String materialName, ResourceKey<EquipmentAsset> assetKey, boolean innerModel, ItemStack itemStack)
     {
         List<SoftArmorPass.Surface> surfaces = new ArrayList<>();
-        DyedColorComponent dyed = itemStack.get(DataComponentTypes.DYED_COLOR);
-        ArmorTrim trim = itemStack.get(DataComponentTypes.TRIM);
-        Sprite sprite = null;
+        DyedItemColor dyed = itemStack.get(DataComponents.DYED_COLOR);
+        ArmorTrim trim = itemStack.get(DataComponents.TRIM);
+        TextureAtlasSprite sprite = null;
 
         if (dyed != null)
         {
@@ -158,7 +159,7 @@ public class ArmorRenderer
             sprite = this.getTrimSprite(assetKey, trim, innerModel);
         }
 
-        if (SoftArmorDeferred.tryDefer(List.of(piece), matrices, new SoftArmorDeferred.Piece(entity, itemStack, light, alpha, ui, limbs, surfaces, sprite, trim, itemStack.hasGlint())))
+        if (SoftArmorDeferred.tryDefer(List.of(piece), matrices, new SoftArmorDeferred.Piece(entity, itemStack, light, alpha, ui, limbs, surfaces, sprite, trim, itemStack.hasFoil())))
         {
             return;
         }
@@ -170,7 +171,7 @@ public class ArmorRenderer
 
         try
         {
-            SoftArmorPass.render(piece, matrices, consumers, light, alpha, surfaces, sprite, itemStack.hasGlint());
+            SoftArmorPass.render(piece, matrices, consumers, light, alpha, surfaces, sprite, itemStack.hasFoil());
         }
         finally
         {
@@ -182,24 +183,24 @@ public class ArmorRenderer
     }
 
     /** Adds the cubes of the piece that is worn in a slot, for the geometry modifiers; the stack is placed as for its draw. */
-    public void measure(MatrixStack matrices, IEntity entity, ArmorType type, String limb, List<GeometryPiece.Part> out)
+    public void measure(PoseStack matrices, IEntity entity, ArmorType type, String limb, List<GeometryPiece.Part> out)
     {
         ItemStack itemStack = entity.getEquipmentStack(type.slot);
 
-        EquippableComponent equippable = itemStack == null ? null : wornIn(itemStack, type.slot);
+        Equippable equippable = itemStack == null ? null : wornIn(itemStack, type.slot);
 
         if (equippable != null)
         {
-            String materialName = equippable.assetId().get().getValue().getPath();
+            String materialName = equippable.assetId().get().identifier().getPath();
 
             DrawnParts.cuboids(out, limb, this.getRestPart(this.getModel(type.slot), type), matrices, (cuboid) -> this.colorOf(itemStack, materialName, this.usesInnerModel(type.slot), cuboid));
         }
     }
 
     /** What is seen on a cube of a piece, without its trim. */
-    private int colorOf(ItemStack stack, String materialName, boolean leggings, ModelPart.Cuboid cuboid)
+    private int colorOf(ItemStack stack, String materialName, boolean leggings, ModelPart.Cube cuboid)
     {
-        DyedColorComponent dyed = stack.get(DataComponentTypes.DYED_COLOR);
+        DyedItemColor dyed = stack.get(DataComponents.DYED_COLOR);
         Identifier base = this.getArmorTexture(materialName, leggings, null);
 
         return dyed == null ? AverageColors.cuboid(base, cuboid, Colors.WHITE) : AverageColors.together(
@@ -208,18 +209,18 @@ public class ArmorRenderer
     }
 
     /** The part of a slot, where the slot of the model says and not where the game would pose it. */
-    private ModelPart getRestPart(BipedEntityModel bipedModel, ArmorType type)
+    private ModelPart getRestPart(HumanoidModel bipedModel, ArmorType type)
     {
         ModelPart part = this.getPart(bipedModel, type);
 
-        part.originX = part.originY = part.originZ = 0F;
-        part.pitch = part.yaw = part.roll = 0F;
+        part.x = part.y = part.z = 0F;
+        part.xRot = part.yRot = part.zRot = 0F;
         part.xScale = part.yScale = part.zScale = 1F;
 
         return part;
     }
 
-    private ModelPart getPart(BipedEntityModel bipedModel, ArmorType type)
+    private ModelPart getPart(HumanoidModel bipedModel, ArmorType type)
     {
         switch (type)
         {
@@ -246,27 +247,27 @@ public class ArmorRenderer
         return bipedModel.head;
     }
 
-    private void renderArmorParts(ArmorPiece piece, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, String materialName, boolean secondTextureLayer, float red, float green, float blue, String overlay)
+    private void renderArmorParts(ArmorPiece piece, PoseStack matrices, MultiBufferSource vertexConsumers, int light, String materialName, boolean secondTextureLayer, float red, float green, float blue, String overlay)
     {
-        VertexConsumer base = vertexConsumers.getBuffer(RenderLayers.armorCutoutNoCull(this.getArmorTexture(materialName, secondTextureLayer, overlay)));
+        VertexConsumer base = vertexConsumers.getBuffer(RenderTypes.armorCutoutNoCull(this.getArmorTexture(materialName, secondTextureLayer, overlay)));
         VertexConsumer vertexConsumer = new RecolorVertexConsumer(base, new Color(red, green, blue, 1F));
 
         piece.render(matrices, vertexConsumer, light, 1F);
     }
 
-    public Sprite getTrimSprite(RegistryKey<EquipmentAsset> assetKey, ArmorTrim trim, boolean leggings)
+    public TextureAtlasSprite getTrimSprite(ResourceKey<EquipmentAsset> assetKey, ArmorTrim trim, boolean leggings)
     {
-        EquipmentModel.LayerType layer = leggings ? EquipmentModel.LayerType.HUMANOID_LEGGINGS : EquipmentModel.LayerType.HUMANOID;
+        EquipmentClientInfo.LayerType layer = leggings ? EquipmentClientInfo.LayerType.HUMANOID_LEGGINGS : EquipmentClientInfo.LayerType.HUMANOID;
 
-        return this.armorTrimsAtlas.getSprite(trim.getTextureId(layer.getTrimsDirectory(), assetKey));
+        return this.armorTrimsAtlas.getSprite(trim.layerAssetId(layer.trimAssetPrefix(), assetKey));
     }
 
-    private void renderTrim(ArmorPiece piece, RegistryKey<EquipmentAsset> assetKey, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, ArmorTrim trim, boolean leggings, boolean withGlint)
+    private void renderTrim(ArmorPiece piece, ResourceKey<EquipmentAsset> assetKey, PoseStack matrices, MultiBufferSource vertexConsumers, int light, ArmorTrim trim, boolean leggings, boolean withGlint)
     {
-        Sprite sprite = this.getTrimSprite(assetKey, trim, leggings);
-        VertexConsumer trimConsumer = sprite.getTextureSpecificVertexConsumer(vertexConsumers.getBuffer(TexturedRenderLayers.getArmorTrims(trim.pattern().value().decal())));
+        TextureAtlasSprite sprite = this.getTrimSprite(assetKey, trim, leggings);
+        VertexConsumer trimConsumer = sprite.wrap(vertexConsumers.getBuffer(Sheets.armorTrimsSheet(trim.pattern().value().decal())));
         VertexConsumer vertexConsumer = withGlint
-            ? VertexConsumers.union(trimConsumer, vertexConsumers.getBuffer(RenderLayers.armorEntityGlint()))
+            ? VertexMultiConsumer.create(trimConsumer, vertexConsumers.getBuffer(RenderTypes.armorEntityGlint()))
             : trimConsumer;
 
         IrisArmorHooks.beginTrim(trim);
@@ -284,14 +285,14 @@ public class ArmorRenderer
         }
     }
 
-    private void renderGlint(ArmorPiece piece, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light)
+    private void renderGlint(ArmorPiece piece, PoseStack matrices, MultiBufferSource vertexConsumers, int light)
     {
-        piece.render(matrices, vertexConsumers.getBuffer(RenderLayers.armorEntityGlint()), light, 1F);
+        piece.render(matrices, vertexConsumers.getBuffer(RenderTypes.armorEntityGlint()), light, 1F);
     }
 
-    private BipedEntityModel<?> getModel(EquipmentSlot slot)
+    private HumanoidModel<?> getModel(EquipmentSlot slot)
     {
-        return this.models.getModelData(slot);
+        return this.models.get(slot);
     }
 
     private boolean usesInnerModel(EquipmentSlot slot)
@@ -307,7 +308,7 @@ public class ArmorRenderer
         Identifier found = ARMOR_TEXTURE_CACHE.get(id);
         if (found == null)
         {
-            found = Identifier.of("minecraft", id);
+            found = Identifier.fromNamespaceAndPath("minecraft", id);
             ARMOR_TEXTURE_CACHE.put(id, found);
         }
 

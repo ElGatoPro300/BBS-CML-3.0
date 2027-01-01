@@ -5,7 +5,7 @@ import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintMapping;
 import mchorse.bbs_mod.modifiers.glint.GlintStyle;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
 
@@ -88,7 +88,7 @@ public final class GlintContext
 
     static float strengthScale(GlintStyle style)
     {
-        double globalStrength = MinecraftClient.getInstance().options.getGlintStrength().getValue();
+        double globalStrength = Minecraft.getInstance().options.glintStrength().get();
 
         return globalStrength <= 0.001D ? 0F : GlintUniforms.strength(style) / (float) globalStrength;
     }

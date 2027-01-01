@@ -16,11 +16,11 @@ import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
-
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.opengl.GlProgram;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -138,30 +138,30 @@ public final class StripPaint
      * @param plain   the program where no effect has one of its own
      * @param smooth  as in {@link StripDraw#emit}
      */
-    public void draw(RenderStrip strip, int texture, Matrix4f matrix, int light, float opacity, ColorBounds bounds, Supplier<ShaderProgram> plain, boolean smooth)
+    public void draw(RenderStrip strip, int texture, Matrix4f matrix, int light, float opacity, ColorBounds bounds, Supplier<GlProgram> plain, boolean smooth)
     {
-        MatrixStack root = new MatrixStack();
+        PoseStack root = new PoseStack();
 
         if (matrix != null)
         {
-            root.peek().getPositionMatrix().set(matrix);
+            root.last().pose().set(matrix);
         }
 
         StripDraw.asEntity(() ->
         {
             VanillaFormColorPass.run(this.plan.forLimb(this.limb).visibleIn(bounds), bounds, root, Color.white(), light, plain, (program, shade, illumination) ->
             {
-                ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
+                GlProgram effect = VanillaFormColorPass.shaderOf(program);
 
                 ShaderDrawScope.setShaderTexture(0, texture);
-                StripDraw.emit(strip, effect != null ? effect : plain.get(), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, matrix, shade, illumination == light ? -1 : illumination, smooth, FlatQuadGlow.ownsBlend());
+                StripDraw.emit(strip, effect != null ? effect : plain.get(), DefaultVertexFormat.NEW_ENTITY, matrix, shade, illumination == light ? -1 : illumination, smooth, FlatQuadGlow.ownsBlend());
             });
 
             if (this.glint != null)
             {
                 GlintModelPass.render(this.glint, opacity, GlintFamily.ENTITY, null, root, texture, light, (program, tint, illumination) ->
                 {
-                    ShaderProgram shader = program.get();
+                    GlProgram shader = program.get();
 
                     StripDraw.emit(strip, shader, BBSShaders.formatOf(shader), matrix, null, illumination, false, true);
                 });

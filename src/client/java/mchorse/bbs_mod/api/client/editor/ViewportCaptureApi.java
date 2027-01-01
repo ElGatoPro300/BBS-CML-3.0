@@ -46,7 +46,7 @@ public final class ViewportCaptureApi
             {
                 throw new UncheckedIOException(exception);
             }
-        }, Util.getIoWorkerExecutor());
+        }, Util.ioPool());
     }
 
     private ViewportCaptureApi()

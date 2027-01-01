@@ -30,12 +30,11 @@ import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.iris.IrisVertexAttributes;
 import mchorse.bbs_mod.utils.pose.BoneTextureRanges;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.util.math.MatrixStack;
-
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
@@ -484,17 +483,17 @@ public class BOBJModelVAO
     protected void processData(float[] newVertices, float[] newNormals)
     {}
 
-    public void render(ShaderProgram shader, MatrixStack stack, float r, float g, float b, float a, StencilMap stencilMap, int light, int overlay)
+    public void render(GlProgram shader, PoseStack stack, float r, float g, float b, float a, StencilMap stencilMap, int light, int overlay)
     {
         this.render(shader, stack, r, g, b, a, stencilMap, light, overlay, Map.of());
     }
 
-    public void render(ShaderProgram shader, MatrixStack stack, float r, float g, float b, float a, StencilMap stencilMap, int light, int overlay, Map<String, Link> textures)
+    public void render(GlProgram shader, PoseStack stack, float r, float g, float b, float a, StencilMap stencilMap, int light, int overlay, Map<String, Link> textures)
     {
         this.render(shader, stack, r, g, b, a, stencilMap, light, overlay, textures, MaterialDrawSettings.defaults());
     }
 
-    public void render(ShaderProgram shader, MatrixStack stack, float r, float g, float b, float a, StencilMap stencilMap, int light, int overlay, Map<String, Link> textures, MaterialDrawSettings materials)
+    public void render(GlProgram shader, PoseStack stack, float r, float g, float b, float a, StencilMap stencilMap, int light, int overlay, Map<String, Link> textures, MaterialDrawSettings materials)
     {
         boolean hasShaders = BBSRendering.isIrisShadersEnabled();
         boolean bonePicking = stencilMap != null && stencilMap.increment;
@@ -524,7 +523,7 @@ public class BOBJModelVAO
 
         int original = ModelVAORenderer.getTexture();
         try (ShaderDrawScope scope = new ShaderDrawScope(shader,
-            new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.peek().getPositionMatrix())))
+            new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose())))
         {
             ModelVAORenderer.setupUniforms(stack, shader);
 
@@ -586,7 +585,7 @@ public class BOBJModelVAO
     }
 
     /** Draws the outer layer of a player skin after the rest when it can be translucent, see {@link OuterLayerPasses}. */
-    private void drawLayers(ShaderProgram shader, MatrixStack stack, ShaderDrawScope scope, Map<String, Link> textures, MaterialDrawSettings materials, int original, boolean layered)
+    private void drawLayers(GlProgram shader, PoseStack stack, ShaderDrawScope scope, Map<String, Link> textures, MaterialDrawSettings materials, int original, boolean layered)
     {
         int total = this.drawn.count();
         int outer = this.data.outerLayer < 0 ? -1 : this.cut == null ? this.data.outerLayer : this.cut.first(this.data.outerLayer / 3) * 3;
@@ -601,14 +600,14 @@ public class BOBJModelVAO
         OuterLayerPasses.run(stack, () -> this.drawPass(shader, stack, scope, textures, materials, original, 0, outer), () -> this.drawPass(shader, stack, scope, textures, materials, original, outer, total));
     }
 
-    private void drawPass(ShaderProgram shader, MatrixStack stack, ShaderDrawScope scope, Map<String, Link> textures, MaterialDrawSettings materials, int original, int first, int end)
+    private void drawPass(GlProgram shader, PoseStack stack, ShaderDrawScope scope, Map<String, Link> textures, MaterialDrawSettings materials, int original, int first, int end)
     {
         this.passFirst = first;
         this.passEnd = end;
         this.drawTextures(shader, stack, scope, textures, materials, original);
     }
 
-    private void drawTextures(ShaderProgram shader, MatrixStack stack, ShaderDrawScope scope, Map<String, Link> textures, MaterialDrawSettings materials, int original)
+    private void drawTextures(GlProgram shader, PoseStack stack, ShaderDrawScope scope, Map<String, Link> textures, MaterialDrawSettings materials, int original)
     {
         MaterialTable table = materials == null ? null : materials.table();
         boolean perBonePbr = table != null && table.hasPerLimbOrMaterialEntries() && BBSRendering.isIrisShadersEnabled();
@@ -683,7 +682,7 @@ public class BOBJModelVAO
         }
     }
 
-    private void drawTriangles(ShaderProgram shader, int first, int count)
+    private void drawTriangles(GlProgram shader, int first, int count)
     {
         if (this.passHoled)
         {
@@ -700,7 +699,7 @@ public class BOBJModelVAO
         return this.boneFilter == null || bone >= 0 && bone < this.boneFilter.length && this.boneFilter[bone];
     }
 
-    private void drawRange(ShaderProgram shader, MatrixStack stack, ShaderDrawScope scope, Link texture, PbrValues bonePbr, MaterialCulling culling, String boneName, MaterialDrawSettings materials, int original, int first, int count, float alpha)
+    private void drawRange(GlProgram shader, PoseStack stack, ShaderDrawScope scope, Link texture, PbrValues bonePbr, MaterialCulling culling, String boneName, MaterialDrawSettings materials, int original, int first, int count, float alpha)
     {
         /* A glint keeps its pattern: the image of the bone cuts it */
         if (texture != null && GlintModelPass.isDrawing(() -> shader))
@@ -746,7 +745,7 @@ public class BOBJModelVAO
         {
             if (GlintModelPass.isDrawingLayer())
             {
-                scope.updateModelView(new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.peek().getPositionMatrix()));
+                scope.updateModelView(new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose()));
             }
 
             int[] glintBlend = GlintModelPass.beforeDraw();

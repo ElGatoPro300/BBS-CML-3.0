@@ -5,10 +5,10 @@ import mchorse.bbs_mod.camera.clips.misc.SkyCurves;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.block.enums.CameraSubmersionType;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.fog.FogRenderer;
-import net.minecraft.client.world.ClientWorld;
+import net.minecraft.client.Camera;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.fog.FogRenderer;
+import net.minecraft.world.level.material.FogType;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -32,10 +32,10 @@ public class SkyFogMixin
     @Unique
     private static final double BBS$FOG_SIZE = 0.2D;
 
-    @Inject(method = "getFogColor", at = @At("RETURN"), cancellable = true)
-    private void bbs$colorFog(Camera camera, float delta, ClientWorld world, int distance, float darkness, CallbackInfoReturnable<Vector4f> info)
+    @Inject(method = "computeFogColor", at = @At("RETURN"), cancellable = true)
+    private void bbs$colorFog(Camera camera, float delta, ClientLevel world, int distance, float darkness, CallbackInfoReturnable<Vector4f> info)
     {
-        Integer argb = camera.getSubmersionType() == CameraSubmersionType.NONE ? BBSRendering.getSkyColor(SkyCurves.FOG_COLOR) : null;
+        Integer argb = camera.getFluidInCamera() == FogType.NONE ? BBSRendering.getSkyColor(SkyCurves.FOG_COLOR) : null;
 
         if (argb != null)
         {
@@ -46,8 +46,8 @@ public class SkyFogMixin
     }
 
     /** The end of the sky is only its horizon, it stays. */
-    @WrapOperation(method = "applyFog(Lnet/minecraft/client/render/Camera;ILnet/minecraft/client/render/RenderTickCounter;FLnet/minecraft/client/world/ClientWorld;)Lorg/joml/Vector4f;",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/fog/FogRenderer;applyFog(Ljava/nio/ByteBuffer;ILorg/joml/Vector4f;FFFFFF)V"))
+    @WrapOperation(method = "setupFog(Lnet/minecraft/client/Camera;ILnet/minecraft/client/DeltaTracker;FLnet/minecraft/client/multiplayer/ClientLevel;)Lorg/joml/Vector4f;",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/fog/FogRenderer;updateBuffer(Ljava/nio/ByteBuffer;ILorg/joml/Vector4f;FFFFFF)V"))
     private void bbs$placeFog(FogRenderer renderer, ByteBuffer buffer, int position, Vector4f color, float airStart, float airEnd, float viewStart, float viewEnd, float skyEnd, float cloudEnd, Operation<Void> original, @Local(argsOnly = true) Camera camera)
     {
         /* The fog would let through what is behind the film */
@@ -58,7 +58,7 @@ public class SkyFogMixin
             return;
         }
 
-        Double distance = camera.getSubmersionType() == CameraSubmersionType.NONE ? BBSRendering.getSkyNumber(SkyCurves.FOG_DISTANCE) : null;
+        Double distance = camera.getFluidInCamera() == FogType.NONE ? BBSRendering.getSkyNumber(SkyCurves.FOG_DISTANCE) : null;
 
         if (distance == null)
         {

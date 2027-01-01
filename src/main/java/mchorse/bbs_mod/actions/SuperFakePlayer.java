@@ -1,24 +1,24 @@
 package mchorse.bbs_mod.actions;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.block.ChestBlock;
-import net.minecraft.block.entity.SignBlockEntity;
-import net.minecraft.command.permission.PermissionPredicate;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.passive.AbstractHorseEntity;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.network.packet.c2s.common.SyncedClientOptions;
-import net.minecraft.scoreboard.Team;
-import net.minecraft.screen.NamedScreenHandlerFactory;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.stat.Stat;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ClientInformation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.stats.Stat;
+import net.minecraft.world.Container;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.scores.PlayerTeam;
 
 import com.mojang.authlib.GameProfile;
 
@@ -31,7 +31,7 @@ import java.util.Objects;
 import java.util.OptionalInt;
 import java.util.UUID;
 
-public class SuperFakePlayer extends ServerPlayerEntity
+public class SuperFakePlayer extends ServerPlayer
 {
     private static final GameProfile PROFILE = new GameProfile(UUID.fromString("12345678-9ABC-DEF1-2345-6789ABCDEF69"), "[BBS Player]");
     private static final Map<SuperFakePlayer.FakePlayerKey, SuperFakePlayer> FAKE_PLAYER_MAP = new MapMaker().weakValues().makeMap();
@@ -47,24 +47,24 @@ public class SuperFakePlayer extends ServerPlayerEntity
         return this.recordedSession;
     }
 
-    public static SuperFakePlayer get(ServerWorld world)
+    public static SuperFakePlayer get(ServerLevel world)
     {
         Objects.requireNonNull(world, "World may not be null.");
 
         return FAKE_PLAYER_MAP.computeIfAbsent(new SuperFakePlayer.FakePlayerKey(world, PROFILE), key -> new SuperFakePlayer(key.world, key.profile));
     }
 
-    public static SuperFakePlayer get(ServerWorld world, UUID replayIdentity)
+    public static SuperFakePlayer get(ServerLevel world, UUID replayIdentity)
     {
         GameProfile profile = new GameProfile(replayIdentity, "[BBS Replay]");
         return FAKE_PLAYER_MAP.computeIfAbsent(new FakePlayerKey(world, profile), key -> new SuperFakePlayer(key.world, key.profile));
     }
 
-    protected SuperFakePlayer(ServerWorld world, GameProfile profile)
+    protected SuperFakePlayer(ServerLevel world, GameProfile profile)
     {
-        super(world.getServer(), world, profile, SyncedClientOptions.createDefault());
+        super(world.getServer(), world, profile, ClientInformation.createDefault());
 
-        this.networkHandler = new SuperFakePlayerNetworkHandler(this);
+        this.connection = new SuperFakePlayerNetworkHandler(this);
     }
 
     /** The entities that the film plays, by the id of their replay (the live map of the action player). */
@@ -89,16 +89,16 @@ public class SuperFakePlayer extends ServerPlayerEntity
     }
 
     @Override
-    public PermissionPredicate getPermissions()
+    public PermissionSet permissions()
     {
-        return PermissionPredicate.ALL;
+        return PermissionSet.ALL_PERMISSIONS;
     }
 
     @Override
-    public ServerCommandSource getCommandSource()
+    public CommandSourceStack createCommandSourceStack()
     {
         /* Replay commands must not broadcast feedback to connected operators. */
-        return super.getCommandSource().withSilent();
+        return super.createCommandSourceStack().withSuppressedOutput();
     }
 
     @Override
@@ -106,11 +106,11 @@ public class SuperFakePlayer extends ServerPlayerEntity
     {}
 
     @Override
-    public void setClientOptions(SyncedClientOptions settings)
+    public void updateOptions(ClientInformation settings)
     {}
 
     @Override
-    public void increaseStat(Stat<?> stat, int amount)
+    public void awardStat(Stat<?> stat, int amount)
     {}
 
     @Override
@@ -118,20 +118,20 @@ public class SuperFakePlayer extends ServerPlayerEntity
     {}
 
     @Override
-    public boolean isInvulnerableTo(ServerWorld world, DamageSource damageSource)
+    public boolean isInvulnerableTo(ServerLevel world, DamageSource damageSource)
     {
         return true;
     }
 
     @Nullable
     @Override
-    public Team getScoreboardTeam()
+    public PlayerTeam getTeam()
     {
         return null;
     }
 
     @Override
-    public void sleep(BlockPos pos)
+    public void startSleeping(BlockPos pos)
     {}
 
     @Override
@@ -145,13 +145,13 @@ public class SuperFakePlayer extends ServerPlayerEntity
     {
         this.closeReplayChest();
 
-        BlockState state = this.getEntityWorld().getBlockState(pos);
+        BlockState state = this.level().getBlockState(pos);
 
         if (state.getBlock() instanceof ChestBlock)
         {
-            this.getEntityWorld().addSyncedBlockEvent(pos, state.getBlock(), 1, 1);
-            this.getEntityWorld().playSound(null, pos, SoundEvents.BLOCK_CHEST_OPEN, SoundCategory.BLOCKS, 0.5F, this.getEntityWorld().getRandom().nextFloat() * 0.1F + 0.9F);
-            this.replayChest = pos.toImmutable();
+            this.level().blockEvent(pos, state.getBlock(), 1, 1);
+            this.level().playSound(null, pos, SoundEvents.CHEST_OPEN, SoundSource.BLOCKS, 0.5F, this.level().getRandom().nextFloat() * 0.1F + 0.9F);
+            this.replayChest = pos.immutable();
         }
     }
 
@@ -163,31 +163,31 @@ public class SuperFakePlayer extends ServerPlayerEntity
         }
 
         BlockPos pos = this.replayChest;
-        BlockState state = this.getEntityWorld().getBlockState(pos);
+        BlockState state = this.level().getBlockState(pos);
 
         this.replayChest = null;
 
         if (state.getBlock() instanceof ChestBlock)
         {
-            this.getEntityWorld().addSyncedBlockEvent(pos, state.getBlock(), 1, 0);
-            this.getEntityWorld().playSound(null, pos, SoundEvents.BLOCK_CHEST_CLOSE, SoundCategory.BLOCKS, 0.5F, this.getEntityWorld().getRandom().nextFloat() * 0.1F + 0.9F);
+            this.level().blockEvent(pos, state.getBlock(), 1, 0);
+            this.level().playSound(null, pos, SoundEvents.CHEST_CLOSE, SoundSource.BLOCKS, 0.5F, this.level().getRandom().nextFloat() * 0.1F + 0.9F);
         }
     }
 
     @Override
-    public void openEditSignScreen(SignBlockEntity sign, boolean front)
+    public void openTextEdit(SignBlockEntity sign, boolean front)
     {}
 
     @Override
-    public OptionalInt openHandledScreen(@Nullable NamedScreenHandlerFactory factory)
+    public OptionalInt openMenu(@Nullable MenuProvider factory)
     {
         return OptionalInt.empty();
     }
 
     @Override
-    public void openHorseInventory(AbstractHorseEntity horse, Inventory inventory)
+    public void openHorseInventory(AbstractHorse horse, Container inventory)
     {}
 
-    private record FakePlayerKey(ServerWorld world, GameProfile profile)
+    private record FakePlayerKey(ServerLevel world, GameProfile profile)
     {}
 }

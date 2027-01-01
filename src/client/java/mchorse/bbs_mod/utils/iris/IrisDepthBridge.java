@@ -2,13 +2,13 @@ package mchorse.bbs_mod.utils.iris;
 
 import mchorse.bbs_mod.mixin.client.iris.IrisRenderingPipelineAccessor;
 
-import net.minecraft.client.texture.GlTexture;
-
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.gl.texture.DepthCopyStrategy;
 import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
 import net.irisshaders.iris.targets.RenderTargets;
+
+import com.mojang.blaze3d.opengl.GlTexture;
 
 /**
  * Reads the scene depth the active shader pack rendered, so draws made after
@@ -57,11 +57,11 @@ public final class IrisDepthBridge
                 return null;
             }
 
-            int texture = opaqueOnly ? 0 : targets.getDepthTexture() instanceof GlTexture gl ? gl.getGlId() : 0;
+            int texture = opaqueOnly ? 0 : targets.getDepthTexture() instanceof GlTexture gl ? gl.glId() : 0;
 
             if (texture <= 0)
             {
-                texture = targets.getDepthTextureNoTranslucents() instanceof GlTexture gl ? gl.getGlId() : 0;
+                texture = targets.getDepthTextureNoTranslucents() instanceof GlTexture gl ? gl.glId() : 0;
             }
 
             int width = targets.getCurrentWidth();

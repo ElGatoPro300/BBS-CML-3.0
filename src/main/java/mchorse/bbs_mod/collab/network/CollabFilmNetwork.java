@@ -9,11 +9,11 @@ import mchorse.bbs_mod.network.ServerNetwork;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,36 +30,36 @@ import java.util.function.Consumer;
  */
 public final class CollabFilmNetwork
 {
-    public static final Identifier CLIENT_PLAYER_COLOR = Identifier.of(BBSMod.MOD_ID, "collab_player_color");
-    public static final Identifier CLIENT_CURSOR_POSITION = Identifier.of(BBSMod.MOD_ID, "collab_cursor_position");
-    public static final Identifier CLIENT_FILM_SELECTIONS = Identifier.of(BBSMod.MOD_ID, "collab_film_selections");
-    public static final Identifier CLIENT_REPLAY_SELECTIONS = Identifier.of(BBSMod.MOD_ID, "collab_replay_selections");
-    public static final Identifier CLIENT_REPLAY_FORM_LOCK = Identifier.of(BBSMod.MOD_ID, "collab_replay_form_lock");
-    public static final Identifier CLIENT_REPLAY_SWAP = Identifier.of(BBSMod.MOD_ID, "collab_replay_swap");
-    public static final Identifier CLIENT_FILM_SAVED_SYNC = Identifier.of(BBSMod.MOD_ID, "collab_film_saved_sync");
-    public static final Identifier CLIENT_FILM_DATA_SYNC = Identifier.of(BBSMod.MOD_ID, "collab_film_data_sync");
-    public static final Identifier CLIENT_UNDO_REJECTED = Identifier.of(BBSMod.MOD_ID, "collab_undo_rejected");
-    public static final Identifier CLIENT_FILM_DELETED = Identifier.of(BBSMod.MOD_ID, "collab_film_deleted");
-    public static final Identifier CLIENT_FILM_RENAMED = Identifier.of(BBSMod.MOD_ID, "collab_film_renamed");
-    public static final Identifier CLIENT_FILM_LIST_CHANGED = Identifier.of(BBSMod.MOD_ID, "collab_film_list_changed");
-    public static final Identifier CLIENT_FILM_JOIN_SOURCE_REQUEST = Identifier.of(BBSMod.MOD_ID, "collab_film_join_source_request");
+    public static final Identifier CLIENT_PLAYER_COLOR = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_player_color");
+    public static final Identifier CLIENT_CURSOR_POSITION = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_cursor_position");
+    public static final Identifier CLIENT_FILM_SELECTIONS = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_film_selections");
+    public static final Identifier CLIENT_REPLAY_SELECTIONS = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_replay_selections");
+    public static final Identifier CLIENT_REPLAY_FORM_LOCK = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_replay_form_lock");
+    public static final Identifier CLIENT_REPLAY_SWAP = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_replay_swap");
+    public static final Identifier CLIENT_FILM_SAVED_SYNC = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_film_saved_sync");
+    public static final Identifier CLIENT_FILM_DATA_SYNC = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_film_data_sync");
+    public static final Identifier CLIENT_UNDO_REJECTED = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_undo_rejected");
+    public static final Identifier CLIENT_FILM_DELETED = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_film_deleted");
+    public static final Identifier CLIENT_FILM_RENAMED = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_film_renamed");
+    public static final Identifier CLIENT_FILM_LIST_CHANGED = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_film_list_changed");
+    public static final Identifier CLIENT_FILM_JOIN_SOURCE_REQUEST = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_film_join_source_request");
 
-    public static final Identifier SERVER_CURSOR_POSITION = Identifier.of(BBSMod.MOD_ID, "collab_cursor_position_c2s");
-    public static final Identifier SERVER_FILM_SELECTION = Identifier.of(BBSMod.MOD_ID, "collab_film_selection_c2s");
-    public static final Identifier SERVER_REPLAY_SELECTION = Identifier.of(BBSMod.MOD_ID, "collab_replay_selection_c2s");
-    public static final Identifier SERVER_REPLAY_FORM_LOCK = Identifier.of(BBSMod.MOD_ID, "collab_replay_form_lock_c2s");
-    public static final Identifier SERVER_REPLAY_SWAP = Identifier.of(BBSMod.MOD_ID, "collab_replay_swap_c2s");
-    public static final Identifier SERVER_FILM_SCREEN = Identifier.of(BBSMod.MOD_ID, "collab_film_screen_c2s");
-    public static final Identifier SERVER_FILM_INVENTORY = Identifier.of(BBSMod.MOD_ID, "collab_film_inventory_c2s");
-    public static final Identifier SERVER_FILM_SAVE_SYNC = Identifier.of(BBSMod.MOD_ID, "collab_film_save_sync_c2s");
-    public static final Identifier SERVER_FILM_DATA_SYNC = Identifier.of(BBSMod.MOD_ID, "collab_film_data_sync_c2s");
-    public static final Identifier SERVER_UNDO_SYNC = Identifier.of(BBSMod.MOD_ID, "collab_undo_sync_c2s");
-    public static final Identifier SERVER_FILM_JOIN_REQUEST = Identifier.of(BBSMod.MOD_ID, "collab_film_join_request_c2s");
-    public static final Identifier SERVER_FILM_JOIN_SNAPSHOT = Identifier.of(BBSMod.MOD_ID, "collab_film_join_snapshot_c2s");
-    public static final Identifier SERVER_FILM_LEAVE_SNAPSHOT = Identifier.of(BBSMod.MOD_ID, "collab_film_leave_snapshot_c2s");
-    public static final Identifier SERVER_FILM_STRUCTURE_SNAPSHOT = Identifier.of(BBSMod.MOD_ID, "collab_film_structure_snapshot_c2s");
-    public static final Identifier SERVER_RECORDING_BASELINE_SNAPSHOT = Identifier.of(BBSMod.MOD_ID, "collab_recording_baseline_c2s");
-    public static final Identifier SERVER_RECORDING_FINISHED = Identifier.of(BBSMod.MOD_ID, "collab_recording_finished_c2s");
+    public static final Identifier SERVER_CURSOR_POSITION = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_cursor_position_c2s");
+    public static final Identifier SERVER_FILM_SELECTION = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_film_selection_c2s");
+    public static final Identifier SERVER_REPLAY_SELECTION = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_replay_selection_c2s");
+    public static final Identifier SERVER_REPLAY_FORM_LOCK = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_replay_form_lock_c2s");
+    public static final Identifier SERVER_REPLAY_SWAP = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_replay_swap_c2s");
+    public static final Identifier SERVER_FILM_SCREEN = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_film_screen_c2s");
+    public static final Identifier SERVER_FILM_INVENTORY = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_film_inventory_c2s");
+    public static final Identifier SERVER_FILM_SAVE_SYNC = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_film_save_sync_c2s");
+    public static final Identifier SERVER_FILM_DATA_SYNC = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_film_data_sync_c2s");
+    public static final Identifier SERVER_UNDO_SYNC = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_undo_sync_c2s");
+    public static final Identifier SERVER_FILM_JOIN_REQUEST = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_film_join_request_c2s");
+    public static final Identifier SERVER_FILM_JOIN_SNAPSHOT = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_film_join_snapshot_c2s");
+    public static final Identifier SERVER_FILM_LEAVE_SNAPSHOT = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_film_leave_snapshot_c2s");
+    public static final Identifier SERVER_FILM_STRUCTURE_SNAPSHOT = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_film_structure_snapshot_c2s");
+    public static final Identifier SERVER_RECORDING_BASELINE_SNAPSHOT = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_recording_baseline_c2s");
+    public static final Identifier SERVER_RECORDING_FINISHED = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_recording_finished_c2s");
 
     private static final Map<UUID, CompressedServerPacketCrusher> CRUSHERS = new ConcurrentHashMap<>();
 
@@ -122,13 +122,13 @@ public final class CollabFilmNetwork
     {
         ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_FILM_SAVE_SYNC), (payload, context) ->
         {
-            ServerPlayerEntity player = context.player();
+            ServerPlayer player = context.player();
             MinecraftServer server = context.server();
 
             crusher(player).receive(payload.asPacketByteBuf(), (bytes, header) ->
             {
-                String filmId = header.readString();
-                String branch = header.isReadable() ? header.readString(80) : "";
+                String filmId = header.readUtf();
+                String branch = header.isReadable() ? header.readUtf(80) : "";
                 boolean commitOnSave = header.isReadable() && header.readBoolean();
 
                 server.execute(() -> CollabFilmServer.handleFilmSaveSync(server, player, bytes, filmId, branch, commitOnSave));
@@ -136,28 +136,28 @@ public final class CollabFilmNetwork
         });
         ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_FILM_DATA_SYNC), (payload, context) ->
         {
-            ServerPlayerEntity player = context.player();
+            ServerPlayer player = context.player();
             MinecraftServer server = context.server();
 
             crusher(player).receive(payload.asPacketByteBuf(), (bytes, header) ->
             {
-                String filmId = header.readString();
+                String filmId = header.readUtf();
                 int len = Math.max(0, Math.min(header.readInt(), 64));
                 List<String> path = new ArrayList<>(len);
 
                 for (int i = 0; i < len; i++)
                 {
-                    path.add(header.readString());
+                    path.add(header.readUtf());
                 }
 
-                String branch = header.isReadable() ? header.readString(80) : "";
+                String branch = header.isReadable() ? header.readUtf(80) : "";
 
                 server.execute(() -> CollabFilmServer.handleFilmDataSync(server, player, bytes, filmId, path, branch));
             });
         });
         ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_UNDO_SYNC), (payload, context) ->
         {
-            ServerPlayerEntity player = context.player();
+            ServerPlayer player = context.player();
             MinecraftServer server = context.server();
 
             crusher(player).receive(payload.asPacketByteBuf(), (bytes, header) ->
@@ -167,7 +167,7 @@ public final class CollabFilmNetwork
                     return;
                 }
 
-                PacketByteBuf inner = PacketByteBufs.create();
+                FriendlyByteBuf inner = PacketByteBufs.create();
 
                 inner.writeBytes(bytes);
                 CollabUndoServer.handleUndoSync(server, player, inner);
@@ -175,71 +175,71 @@ public final class CollabFilmNetwork
         });
         ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_FILM_JOIN_REQUEST), (payload, context) ->
         {
-            String filmId = payload.asPacketByteBuf().readString();
+            String filmId = payload.asPacketByteBuf().readUtf();
 
             context.server().execute(() -> CollabFilmServer.handleJoinRequest(context.server(), context.player(), filmId));
         });
         ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_FILM_JOIN_SNAPSHOT), (payload, context) ->
         {
-            ServerPlayerEntity player = context.player();
+            ServerPlayer player = context.player();
             MinecraftServer server = context.server();
 
             crusher(player).receive(payload.asPacketByteBuf(), (bytes, header) ->
             {
-                UUID targetId = header.readUuid();
-                String filmId = header.readString();
+                UUID targetId = header.readUUID();
+                String filmId = header.readUtf();
 
                 server.execute(() -> CollabFilmServer.handleJoinSnapshot(server, player, targetId, filmId, bytes));
             });
         });
         ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_FILM_LEAVE_SNAPSHOT), (payload, context) ->
         {
-            ServerPlayerEntity player = context.player();
+            ServerPlayer player = context.player();
             MinecraftServer server = context.server();
 
             crusher(player).receive(payload.asPacketByteBuf(), (bytes, header) ->
             {
-                String filmId = header.readString();
-                String branch = header.isReadable() ? header.readString(80) : "";
+                String filmId = header.readUtf();
+                String branch = header.isReadable() ? header.readUtf(80) : "";
 
                 server.execute(() -> CollabFilmServer.handleLeaveSnapshot(server, player, filmId, branch, bytes));
             });
         });
         ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_FILM_STRUCTURE_SNAPSHOT), (payload, context) ->
         {
-            ServerPlayerEntity player = context.player();
+            ServerPlayer player = context.player();
             MinecraftServer server = context.server();
 
             crusher(player).receive(payload.asPacketByteBuf(), (bytes, header) ->
             {
-                String filmId = header.readString();
-                String branch = header.isReadable() ? header.readString(80) : "";
+                String filmId = header.readUtf();
+                String branch = header.isReadable() ? header.readUtf(80) : "";
 
                 server.execute(() -> CollabFilmServer.handleStructureSnapshot(server, player, filmId, branch, bytes));
             });
         });
         ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_RECORDING_BASELINE_SNAPSHOT), (payload, context) ->
         {
-            ServerPlayerEntity player = context.player();
+            ServerPlayer player = context.player();
             MinecraftServer server = context.server();
 
             crusher(player).receive(payload.asPacketByteBuf(), (bytes, header) ->
             {
-                String filmId = header.readString();
-                String branch = header.isReadable() ? header.readString(80) : "";
+                String filmId = header.readUtf();
+                String branch = header.isReadable() ? header.readUtf(80) : "";
 
                 server.execute(() -> CollabFilmServer.handleRecordingBaselineSnapshot(player, filmId, branch, bytes));
             });
         });
         ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_RECORDING_FINISHED), (payload, context) ->
         {
-            ServerPlayerEntity player = context.player();
+            ServerPlayer player = context.player();
             MinecraftServer server = context.server();
 
             crusher(player).receive(payload.asPacketByteBuf(), (bytes, header) ->
             {
-                String filmId = header.readString();
-                String branch = header.readString(80);
+                String filmId = header.readUtf();
+                String branch = header.readUtf(80);
                 int replayIndex = header.readInt();
 
                 server.execute(() -> CollabFilmServer.handleRecordingFinished(server, player, filmId, branch, replayIndex, bytes));
@@ -247,7 +247,7 @@ public final class CollabFilmNetwork
         });
     }
 
-    public static void send(ServerPlayerEntity player, Identifier channel, PacketByteBuf buf)
+    public static void send(ServerPlayer player, Identifier channel, FriendlyByteBuf buf)
     {
         if (player != null)
         {
@@ -255,22 +255,22 @@ public final class CollabFilmNetwork
         }
     }
 
-    public static void sendCompressed(ServerPlayerEntity player, Identifier channel, byte[] bytes, Consumer<PacketByteBuf> header)
+    public static void sendCompressed(ServerPlayer player, Identifier channel, byte[] bytes, Consumer<FriendlyByteBuf> header)
     {
         if (player != null && bytes != null)
         {
-            crusher(player).send((PlayerEntity) player, channel, bytes, header);
+            crusher(player).send((Player) player, channel, bytes, header);
         }
     }
 
-    public static void onPlayerDisconnect(MinecraftServer server, ServerPlayerEntity player)
+    public static void onPlayerDisconnect(MinecraftServer server, ServerPlayer player)
     {
         CollabPresenceServer.onPlayerDisconnect(server, player);
 
         if (player != null)
         {
-            CollabFilmServer.onPlayerDisconnect(player.getUuid());
-            CRUSHERS.remove(player.getUuid());
+            CollabFilmServer.onPlayerDisconnect(player.getUUID());
+            CRUSHERS.remove(player.getUUID());
         }
     }
 
@@ -281,9 +281,9 @@ public final class CollabFilmNetwork
         CollabFilmServer.reset();
     }
 
-    public static CompressedServerPacketCrusher crusher(ServerPlayerEntity player)
+    public static CompressedServerPacketCrusher crusher(ServerPlayer player)
     {
-        return CRUSHERS.computeIfAbsent(player.getUuid(), (id) -> new CompressedServerPacketCrusher());
+        return CRUSHERS.computeIfAbsent(player.getUUID(), (id) -> new CompressedServerPacketCrusher());
     }
 
     private CollabFilmNetwork()

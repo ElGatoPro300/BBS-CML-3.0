@@ -389,7 +389,7 @@ The checks cover registry regressions, event behavior, property migration, bodyp
 
 The primary host build remains Fabric. The declared runtime minimum is Fabric Loader 0.16.0; the development loader pin may be newer. The host uses public loader APIs available at that minimum so Connector's Forgified Fabric Loader can resolve its metadata.
 
-Sound hooks in `ServerWorldMixin` use complete method descriptors: Yarn's `playSound` and `playSoundFromEntity` become overloads with the same Mojang name under Connector. A bare method name incorrectly targets both signatures. Interception of block interactions, audio initialization and mob features uses `WrapOperation`, with calls forwarded through `Operation.call`. This also avoids Connector's conversion of a Redirect's single `at` annotation into a list rejected by MixinExtras' factory redirect transformer.
+Sound hooks in `ServerWorldMixin` use complete method descriptors: the sounds of a place and of an entity are overloads with the same official name (`playSeededSound`). A bare method name incorrectly targets both signatures. Interception of block interactions, audio initialization and mob features uses `WrapOperation`, with calls forwarded through `Operation.call`. This also avoids Connector's conversion of a Redirect's single `at` annotation into a list rejected by MixinExtras' factory redirect transformer.
 
 Keep these descriptor and operation contracts intact when changing the hooks. Compile-time validation does not replace in-game checks of action recording, loopback audio capture, mob features and shaders.
 

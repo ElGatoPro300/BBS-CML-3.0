@@ -6,7 +6,7 @@ import mchorse.bbs_mod.api.multiplayer.SessionMode;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.storage.ClientServerFilmStorage;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 /**
  * Public client-side facade for inspecting the active multiplayer/storage session mode.
@@ -15,14 +15,14 @@ public final class ClientSessionApi
 {
     public static SessionMode getMode()
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        if (client == null || client.getNetworkHandler() == null)
+        if (client == null || client.getConnection() == null)
         {
             return SessionMode.DISCONNECTED;
         }
 
-        if (client.isIntegratedServerRunning())
+        if (client.hasSingleplayerServer())
         {
             return SessionMode.SINGLEPLAYER;
         }

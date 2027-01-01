@@ -175,7 +175,7 @@ public final class TextureBrowserListing
             };
             entries.sort(comparator);
             return new Result(List.copyOf(entries), Map.copyOf(details));
-        }, Util.getIoWorkerExecutor());
+        }, Util.ioPool());
     }
 
     public boolean isLoading()

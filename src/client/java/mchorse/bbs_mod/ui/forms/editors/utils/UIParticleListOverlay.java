@@ -26,8 +26,8 @@ import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.RegistryNamespaceCatalog;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -120,7 +120,7 @@ public final class UIParticleListOverlay extends UIOverlayPanel
         this.chosen = chosen;
         this.toggle = toggle;
 
-        for (Identifier id : Registries.PARTICLE_TYPE.getIds())
+        for (Identifier id : BuiltInRegistries.PARTICLE_TYPE.keySet())
         {
             this.allIds.add(id.toString());
         }

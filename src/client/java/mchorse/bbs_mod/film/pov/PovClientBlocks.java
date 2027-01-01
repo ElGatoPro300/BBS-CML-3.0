@@ -1,11 +1,11 @@
 package mchorse.bbs_mod.film.pov;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.StringNbtReader;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 public final class PovClientBlocks
 {
@@ -20,17 +20,17 @@ public final class PovClientBlocks
         {
             if (snapshot.startsWith("{"))
             {
-                return BlockState.CODEC.parse(NbtOps.INSTANCE, StringNbtReader.readCompound(snapshot)).result().orElse(Blocks.STONE.getDefaultState());
+                return BlockState.CODEC.parse(NbtOps.INSTANCE, TagParser.parseCompoundFully(snapshot)).result().orElse(Blocks.STONE.defaultBlockState());
             }
             Identifier id = Identifier.tryParse(snapshot);
-            if (id != null && Registries.BLOCK.containsId(id))
+            if (id != null && BuiltInRegistries.BLOCK.containsKey(id))
             {
-                return Registries.BLOCK.get(id).getDefaultState();
+                return BuiltInRegistries.BLOCK.getValue(id).defaultBlockState();
             }
         }
         catch (Exception ignored)
         {}
-        return Blocks.STONE.getDefaultState();
+        return Blocks.STONE.defaultBlockState();
     }
 
     private PovClientBlocks()

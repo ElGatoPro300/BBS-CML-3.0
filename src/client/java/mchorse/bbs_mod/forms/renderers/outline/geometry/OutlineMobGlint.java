@@ -16,15 +16,14 @@ import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormats;
-
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.ArrayList;
@@ -125,7 +124,7 @@ final class OutlineMobGlint
         planes.run();
     }
 
-    private static void shells(OutlineMobShells.Scope scope, ShaderProgram program, float r, float g, float b, int light, String bone, boolean restricted)
+    private static void shells(OutlineMobShells.Scope scope, GlProgram program, float r, float g, float b, int light, String bone, boolean restricted)
     {
         if (program == null)
         {
@@ -198,7 +197,7 @@ final class OutlineMobGlint
      * The flat parts that the pass of the flat forms outlines (a sheet, not a box): their sheet is drawn with the program of the glint too, its UV reading the silhouette of the part
      * grown by the width, which goes in the slot 1 so the glint stays inside the outline (and inside the texture of the part, where it is opaque).
      */
-    private static void flatSheets(OutlineMobShells.Scope scope, ShaderProgram program, OutlineGeometryLayer layer, float r, float g, float b, int light, String bone, boolean restricted)
+    private static void flatSheets(OutlineMobShells.Scope scope, GlProgram program, OutlineGeometryLayer layer, float r, float g, float b, int light, String bone, boolean restricted)
     {
         int at = scope.layers.indexOf(layer);
 
@@ -270,31 +269,31 @@ final class OutlineMobGlint
     }
 
     /** Draws a mesh with the program of the glint: position and UV when that is its format (the color is the one of the program), the format of the shells otherwise. */
-    static void draw(ShaderProgram program, OutlineMobShells.Scope.Mesh mesh, float r, float g, float b, float a, int light)
+    static void draw(GlProgram program, OutlineMobShells.Scope.Mesh mesh, float r, float g, float b, float a, int light)
     {
         boolean positionOnly = BBSShaders.isPositionTextureProgram(program);
         ShellHoles holes = Holes.areSupportedBy(program) ? mesh.holes() : null;
-        VertexFormat position = holes == null ? VertexFormats.POSITION_TEXTURE : PlacedFormats.of(VertexFormats.POSITION_TEXTURE);
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, positionOnly ? position : VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+        VertexFormat position = holes == null ? DefaultVertexFormat.POSITION_TEX : PlacedFormats.of(DefaultVertexFormat.POSITION_TEX);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, positionOnly ? position : DefaultVertexFormat.NEW_ENTITY);
 
         for (int i = 0; i < mesh.at(); i++)
         {
             if (positionOnly)
             {
-                builder.vertex(mesh.drawn()[i * 3], mesh.drawn()[i * 3 + 1], mesh.drawn()[i * 3 + 2]).texture(mesh.uvs()[i * 2], mesh.uvs()[i * 2 + 1]).overlay(ShellHoles.overlayOf(holes, i));
+                builder.addVertex(mesh.drawn()[i * 3], mesh.drawn()[i * 3 + 1], mesh.drawn()[i * 3 + 2]).setUv(mesh.uvs()[i * 2], mesh.uvs()[i * 2 + 1]).setOverlay(ShellHoles.overlayOf(holes, i));
             }
             else
             {
-                builder.vertex(mesh.drawn()[i * 3], mesh.drawn()[i * 3 + 1], mesh.drawn()[i * 3 + 2])
-                    .color(r, g, b, a)
-                    .texture(mesh.uvs()[i * 2], mesh.uvs()[i * 2 + 1])
-                    .overlay(ShellHoles.overlayOf(holes, i))
-                    .light(light)
-                    .normal(mesh.normals()[i * 3], mesh.normals()[i * 3 + 1], mesh.normals()[i * 3 + 2]);
+                builder.addVertex(mesh.drawn()[i * 3], mesh.drawn()[i * 3 + 1], mesh.drawn()[i * 3 + 2])
+                    .setColor(r, g, b, a)
+                    .setUv(mesh.uvs()[i * 2], mesh.uvs()[i * 2 + 1])
+                    .setOverlay(ShellHoles.overlayOf(holes, i))
+                    .setLight(light)
+                    .setNormal(mesh.normals()[i * 3], mesh.normals()[i * 3 + 1], mesh.normals()[i * 3 + 2]);
             }
         }
 
-        BuiltBuffer built = builder.endNullable();
+        MeshData built = builder.build();
 
         if (built == null)
         {

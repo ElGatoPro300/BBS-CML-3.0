@@ -16,12 +16,12 @@ import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.RenderPipelines;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.function.Supplier;
 
@@ -32,10 +32,10 @@ import java.util.function.Supplier;
  * @param normal how strong the relief of its material is
  * @param specular how strong the shine of its material is
  */
-public record VaoPass(Supplier<ModelVAO> mesh, MatrixStack stack, int overlay, float normal, float specular)
+public record VaoPass(Supplier<ModelVAO> mesh, PoseStack stack, int overlay, float normal, float specular)
 {
     /** The program that such a form is drawn with when it is not picked. */
-    public static Supplier<ShaderProgram> getProgram(FormRenderingContext context, boolean shading)
+    public static Supplier<GlProgram> getProgram(FormRenderingContext context, boolean shading)
     {
         if (context.captureAlbedo && !context.isPicking())
         {
@@ -56,7 +56,7 @@ public record VaoPass(Supplier<ModelVAO> mesh, MatrixStack stack, int overlay, f
         return BBSRendering.useIrisWorldEntityShader(true) ? BBSRendering::getEntityTranslucentProgram : BBSShaders::getModel;
     }
 
-    public static Supplier<ShaderProgram> getPicker(boolean shading)
+    public static Supplier<GlProgram> getPicker(boolean shading)
     {
         return isShaded(shading) ? BBSShaders::getPickerBillboardProgram : BBSShaders::getPickerBillboardNoShadingProgram;
     }
@@ -67,15 +67,15 @@ public record VaoPass(Supplier<ModelVAO> mesh, MatrixStack stack, int overlay, f
     }
 
     /** The form once per pass of the colour effects; with none it is the one draw there always was. */
-    public void effects(ColorPassPlan plan, ColorBounds bounds, Supplier<ShaderProgram> shader, Color tint, int light)
+    public void effects(ColorPassPlan plan, ColorBounds bounds, Supplier<GlProgram> shader, Color tint, int light)
     {
         VanillaFormColorPass.run(plan, bounds, this.stack, tint, light, shader, (program, shade, illumination) ->
         {
-            ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
+            GlProgram effect = VanillaFormColorPass.shaderOf(program);
 
-            Supplier<ShaderProgram> used = effect == null ? shader : () -> effect;
+            Supplier<GlProgram> used = effect == null ? shader : () -> effect;
             /* The one of the game for an image with no light has no room for the holes */
-            Supplier<ShaderProgram> able = used.get() != null && BBSShaders.formatOf(used.get()) == VertexFormats.POSITION_TEXTURE_COLOR ? BBSShaders::getFlatImage : used;
+            Supplier<GlProgram> able = used.get() != null && BBSShaders.formatOf(used.get()) == DefaultVertexFormat.POSITION_TEX_COLOR ? BBSShaders::getFlatImage : used;
             ModelVAO shown = this.mesh.get();
 
             this.draw(shown == null || shown.getHoles() == null ? used : able, shown, shade, illumination);
@@ -93,7 +93,7 @@ public record VaoPass(Supplier<ModelVAO> mesh, MatrixStack stack, int overlay, f
         }));
     }
 
-    private void draw(Supplier<ShaderProgram> shader, ModelVAO data, Color color, int light)
+    private void draw(Supplier<GlProgram> shader, ModelVAO data, Color color, int light)
     {
         /* A redraw of an effect (a glow adds, a darkening one multiplies) brings its own blend, which this must not put the default one over */
         boolean redrawing = ModelSurfaceColorPass.isRedrawing();
@@ -105,7 +105,7 @@ public record VaoPass(Supplier<ModelVAO> mesh, MatrixStack stack, int overlay, f
             GlStateManager._blendFuncSeparate(770, 771, 1, 0);
         }
 
-        ShaderProgram program = shader.get();
+        GlProgram program = shader.get();
 
         /* The normal and specular intensity of the form in the program that draws it, as a model form does with its materials */
         try (MaterialUniformScope intensity = new MaterialUniformScope(program, this.normal, this.specular))

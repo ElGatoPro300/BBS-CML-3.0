@@ -14,9 +14,10 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.renderer.RenderPipelines;
+
+import com.mojang.blaze3d.opengl.GlProgram;
+import com.mojang.math.Axis;
 
 import java.util.Set;
 import java.util.function.Predicate;
@@ -70,12 +71,12 @@ public final class ModelFormFirstPerson
 
         bones.removeIf(arms.negate());
         model.model.applyPose(this.host.getPose());
-        context.stack.push();
+        context.stack.pushPose();
 
         try (ArmBoneVisibilityScope visibility = new ArmBoneVisibilityScope(model.getModel(), bones))
         {
             /* The pose is made in front of the back of the model: the camera looks the other way */
-            context.stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
+            context.stack.mulPose(Axis.YP.rotation(MathUtils.PI));
             context.stack.translate(0F, -EYES, 0F);
             visibility.mask();
 
@@ -83,8 +84,8 @@ public final class ModelFormFirstPerson
 
             FormPbrBinder.bindTexture(link == null ? model.texture : link, MaterialModifierPlans.tableOf(form), System.identityHashCode(form), "", null);
 
-            Supplier<ShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
-                ? BBSShaders.vanilla(RenderPipelines.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL)
+            Supplier<GlProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
+                ? BBSShaders.vanilla(RenderPipelines.ITEM_ENTITY_TRANSLUCENT_CULL)
                 : BBSShaders::getModel;
 
             RenderBackend.enableDepthTest();
@@ -105,7 +106,7 @@ public final class ModelFormFirstPerson
         }
         finally
         {
-            context.stack.pop();
+            context.stack.popPose();
         }
 
         return true;

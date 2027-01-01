@@ -27,14 +27,15 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.opengl.GlProgram;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 import java.util.List;
 import java.util.Map;
@@ -261,7 +262,7 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
     protected void render3D(FormRenderingContext context)
     {
         FluidSurface surface = this.prepare(context);
-        Supplier<ShaderProgram> shader;
+        Supplier<GlProgram> shader;
 
         if (context.isPicking())
         {
@@ -281,9 +282,9 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
     @Override
     protected void renderInUI(UIContext context, int x1, int y1, int x2, int y2)
     {
-        MatrixStack stack = new MatrixStack();
+        PoseStack stack = new PoseStack();
 
-        stack.push();
+        stack.pushPose();
 
         try
         {
@@ -294,13 +295,13 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
 
             stack.translate(0F, 0.8F, 0F);
             stack.scale(scale, scale, scale);
-            stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(25F));
+            stack.mulPose(Axis.XP.rotationDegrees(25F));
             this.draw(
                 this.thumbnail.evaluate(p, 0F, List.of()),
                 stack,
                 RenderBackend::entityShader,
-                OverlayTexture.DEFAULT_UV,
-                LightmapTextureManager.MAX_LIGHT_COORDINATE,
+                OverlayTexture.NO_OVERLAY,
+                LightTexture.FULL_BRIGHT,
                 0xffffffff,
                 false,
                 true
@@ -308,14 +309,14 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
         }
         finally
         {
-            stack.pop();
+            stack.popPose();
         }
     }
 
     private void draw(
         FluidSurface surface,
-        MatrixStack stack,
-        Supplier<ShaderProgram> shader,
+        PoseStack stack,
+        Supplier<GlProgram> shader,
         int overlay,
         int light,
         int tint,
@@ -338,7 +339,7 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
         if (!picking && !BBSRendering.isExternalShadowPass() && BBSModClient.getSoftTransparency().getGate().canDefer(ui, false))
         {
             FluidSurface snapshot = new FluidSurface();
-            MatrixStack held = SoftFlatDraw.copyOf(stack);
+            PoseStack held = SoftFlatDraw.copyOf(stack);
 
             /* The runtime evaluates into the same surface every frame, so the queued draw keeps a copy of its own */
             snapshot.copyFrom(surface);

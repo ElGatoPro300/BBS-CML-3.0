@@ -8,19 +8,20 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.resources.FilteredLink;
 import mchorse.bbs_mod.utils.resources.MultiLink;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderLayers;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.EntityRenderer;
-import net.minecraft.client.render.entity.LivingEntityRenderer;
-import net.minecraft.client.render.entity.state.LivingEntityRenderState;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -38,13 +39,13 @@ public final class MobDefaultTextureResolver
 
     public static Link resolve(Entity entity, MobForm form)
     {
-        if (entity == null || MinecraftClient.getInstance().world == null)
+        if (entity == null || Minecraft.getInstance().level == null)
         {
             return null;
         }
 
         Map<Link, Integer> captured = new LinkedHashMap<>();
-        VertexConsumerProvider provider = (RenderLayer layer) ->
+        MultiBufferSource provider = (RenderType layer) ->
         {
             Identifier texture = entitySkinTexture(layer);
 
@@ -65,7 +66,7 @@ public final class MobDefaultTextureResolver
 
         try (MobAnimationRenderScope scope = new MobAnimationRenderScope(entity, form, 0F))
         {
-            MobDispatch.draw(entity, 0F, new MatrixStack(), provider, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+            MobDispatch.draw(entity, 0F, new PoseStack(), provider, LightTexture.FULL_BRIGHT);
         }
         catch (Exception ignored)
         {}
@@ -95,18 +96,18 @@ public final class MobDefaultTextureResolver
         return multi;
     }
 
-    public static boolean isEntitySkinLayer(RenderLayer layer)
+    public static boolean isEntitySkinLayer(RenderType layer)
     {
         return entitySkinTexture(layer) != null;
     }
 
     /** Layers already looked at, by identity: a shader pack wraps the layers (iris_wrapped:...), so the water mask is not always the one of the game. */
-    private static final Map<RenderLayer, Boolean> WATER_MASKS = new IdentityHashMap<>();
+    private static final Map<RenderType, Boolean> WATER_MASKS = new IdentityHashMap<>();
 
     /** Whether the layer is the water mask of a boat, wrapped by a shader pack or not. */
-    private static boolean isWaterMask(RenderLayer layer)
+    private static boolean isWaterMask(RenderType layer)
     {
-        if (layer == RenderLayers.waterMask())
+        if (layer == RenderTypes.waterMask())
         {
             return true;
         }
@@ -123,17 +124,17 @@ public final class MobDefaultTextureResolver
      * @param only the main texture of the mob when {@code customTexture} is no texture of the form's own but images the modifiers
      *             laid over that one: then nothing is discarded, as which features a mob has is for its data to say
      */
-    public static VertexConsumerProvider filterProvider(VertexConsumerProvider base, Link customTexture, Link only)
+    public static MultiBufferSource filterProvider(MultiBufferSource base, Link customTexture, Link only)
     {
         /* The water mask of a boat is held until the film has drawn all its forms, see BoatMaskQueue */
         boolean skins = customTexture != null && only == null;
         Identifier[] primaryTexture = {null};
 
-        return (RenderLayer layer) ->
+        return (RenderType layer) ->
         {
             if (isWaterMask(layer))
             {
-                return BoatMaskQueue.consumer(RenderLayers.waterMask(), base);
+                return BoatMaskQueue.consumer(RenderTypes.waterMask(), base);
             }
 
             if (!skins)
@@ -164,14 +165,14 @@ public final class MobDefaultTextureResolver
      *
      * @param only the one texture it takes the place of, or {@code null} for the one of every skin layer
      */
-    public static boolean replaces(RenderLayer layer, Link only)
+    public static boolean replaces(RenderType layer, Link only)
     {
         Identifier texture = entitySkinTexture(layer);
 
         return texture != null && (only == null || only.equals(new Link(texture.getNamespace(), texture.getPath())));
     }
 
-    static Identifier entitySkinTexture(RenderLayer layer)
+    static Identifier entitySkinTexture(RenderType layer)
     {
         if (layer == null || GlintLayers.isVanillaGlint(layer) || GlintLayers.isNotGeometry(layer))
         {
@@ -211,7 +212,7 @@ public final class MobDefaultTextureResolver
     {
         try
         {
-            EntityRenderer<?, ?> renderer = MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(entity);
+            EntityRenderer<?, ?> renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity);
 
             if (!(renderer instanceof LivingEntityRenderer<?, ?, ?>) || !(entity instanceof LivingEntity living))
             {
@@ -219,7 +220,7 @@ public final class MobDefaultTextureResolver
             }
 
             LivingEntityRenderer<LivingEntity, LivingEntityRenderState, ?> livingRenderer = (LivingEntityRenderer<LivingEntity, LivingEntityRenderState, ?>) renderer;
-            Identifier texture = livingRenderer.getTexture(livingRenderer.getAndUpdateRenderState(living, 0F));
+            Identifier texture = livingRenderer.getTextureLocation(livingRenderer.createRenderState(living, 0F));
 
             if (texture == null)
             {
@@ -249,7 +250,7 @@ public final class MobDefaultTextureResolver
         }
 
         @Override
-        public VertexConsumer vertex(float x, float y, float z)
+        public VertexConsumer addVertex(float x, float y, float z)
         {
             this.hasVertex = true;
             this.captured.putIfAbsent(this.link, Colors.WHITE);
@@ -258,7 +259,7 @@ public final class MobDefaultTextureResolver
         }
 
         @Override
-        public VertexConsumer color(int r, int g, int b, int a)
+        public VertexConsumer setColor(int r, int g, int b, int a)
         {
             if (this.hasVertex)
             {
@@ -274,36 +275,36 @@ public final class MobDefaultTextureResolver
         }
 
         @Override
-        public VertexConsumer texture(float u, float v)
+        public VertexConsumer setUv(float u, float v)
         {
             return this;
         }
 
         @Override
-        public VertexConsumer overlay(int u, int v)
+        public VertexConsumer setUv1(int u, int v)
         {
             return this;
         }
 
         @Override
-        public VertexConsumer light(int u, int v)
+        public VertexConsumer setUv2(int u, int v)
         {
             return this;
         }
 
         @Override
-        public VertexConsumer normal(float x, float y, float z)
+        public VertexConsumer setNormal(float x, float y, float z)
         {
             return this;
         }
         @Override
-        public VertexConsumer color(int argb)
+        public VertexConsumer setColor(int argb)
         {
-            return this.color((argb >> 16) & 255, (argb >> 8) & 255, argb & 255, (argb >>> 24) & 255);
+            return this.setColor((argb >> 16) & 255, (argb >> 8) & 255, argb & 255, (argb >>> 24) & 255);
         }
 
         @Override
-        public VertexConsumer lineWidth(float width)
+        public VertexConsumer setLineWidth(float width)
         {
             return this;
         }

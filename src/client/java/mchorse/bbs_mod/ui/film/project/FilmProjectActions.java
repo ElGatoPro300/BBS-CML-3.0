@@ -18,7 +18,7 @@ import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.repos.IRepository;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 import net.minecraft.util.Util;
 
 import org.slf4j.LoggerFactory;
@@ -66,7 +66,7 @@ public final class FilmProjectActions
                     source.adopt(snapshot);
                     List<String> missing = new ArrayList<>(source.getMissing());
                     missing.addAll(FilmProjectArchive.write(destination, snapshot, source, name, world == null ? null : world.bundle()));
-                    MinecraftClient.getInstance().execute(() ->
+                    Minecraft.getInstance().execute(() ->
                     {
                         if (!missing.isEmpty()) notifyMissing(context, name, missing);
                         if (world != null && world.bundle() == null) context.notify(UIKeys.FILM_PROJECT_WORLD_EMPTY, Colors.ORANGE);
@@ -79,7 +79,7 @@ public final class FilmProjectActions
                 {
                     fail(context, error);
                 }
-            }, Util.getIoWorkerExecutor());
+            }, Util.ioPool());
         });
     }
 
@@ -129,7 +129,7 @@ public final class FilmProjectActions
                 staged = reader.read(file.toPath());
                 MapType data = staged.install(assets, id, original);
                 ProjectImport installation = staged;
-                MinecraftClient.getInstance().execute(() ->
+                Minecraft.getInstance().execute(() ->
                 {
                     try
                     {
@@ -159,7 +159,7 @@ public final class FilmProjectActions
                 if (staged != null) close(staged);
                 fail(context, error);
             }
-        }, Util.getIoWorkerExecutor());
+        }, Util.ioPool());
     }
 
     private static void rollback(ProjectImport installation, UIContext context, Exception error)
@@ -180,7 +180,7 @@ public final class FilmProjectActions
             {
                 LoggerFactory.getLogger(FilmProjectActions.class).warn("Project cleanup failed", error);
             }
-        }, Util.getIoWorkerExecutor());
+        }, Util.ioPool());
     }
 
     private static void fail(UIContext context, Exception error)
@@ -188,6 +188,6 @@ public final class FilmProjectActions
         LoggerFactory.getLogger(FilmProjectActions.class).error("Film project operation failed", error);
         boolean version = MineimatorProjectReader.UNSUPPORTED.equals(error.getMessage());
 
-        MinecraftClient.getInstance().execute(() -> context.notifyError(version ? UIKeys.FILM_MINEIMATOR_UNSUPPORTED : UIKeys.GENERAL_ERROR));
+        Minecraft.getInstance().execute(() -> context.notifyError(version ? UIKeys.FILM_MINEIMATOR_UNSUPPORTED : UIKeys.GENERAL_ERROR));
     }
 }

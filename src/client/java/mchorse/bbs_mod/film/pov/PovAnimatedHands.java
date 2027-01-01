@@ -8,10 +8,11 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.ui.film.controller.FilmEditorController;
 
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.ItemStack;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.function.Predicate;
 
@@ -19,7 +20,7 @@ import java.util.function.Predicate;
 final class PovAnimatedHands
 {
     /** Hands posed by the user, or being posed, stay on the arms of the game: those poses were made over them. */
-    static boolean handles(PovPlaybackFrame frame, ClientPlayerEntity player, ItemStack main, ItemStack off)
+    static boolean handles(PovPlaybackFrame frame, LocalPlayer player, ItemStack main, ItemStack off)
     {
         PovHandTracks tracks = frame.replay().pov.hand;
 
@@ -37,8 +38,8 @@ final class PovAnimatedHands
         return MorphFirstPerson.supports(PovArmRenderer.form(frame), player, main, off);
     }
 
-    static void render(PovPlaybackFrame frame, PovAnchorPlayback.Capture capture, ClientPlayerEntity player,
-        MatrixStack matrices, int light, ItemStack main, ItemStack off)
+    static void render(PovPlaybackFrame frame, PovAnchorPlayback.Capture capture, LocalPlayer player,
+        PoseStack matrices, int light, ItemStack main, ItemStack off)
     {
         Form form = PovArmRenderer.form(frame);
         IEntity entity = frame.entity();

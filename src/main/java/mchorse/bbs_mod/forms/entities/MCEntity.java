@@ -6,18 +6,18 @@ import mchorse.bbs_mod.mixin.LivingEntityAccessor;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.utils.AABB;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityPose;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LimbAnimator;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Arm;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.WalkAnimationState;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.Map;
 
@@ -35,7 +35,7 @@ public class MCEntity implements IEntity
     private Map<EquipmentSlot, ItemStack> equipmentOverride;
 
     private float prevPrevBodyYaw;
-    private Vec3d lastVelocity = Vec3d.ZERO;
+    private Vec3 lastVelocity = Vec3.ZERO;
 
     private float[] extraVariables = new float[10];
     private float[] prevExtraVariables = new float[10];
@@ -69,10 +69,10 @@ public class MCEntity implements IEntity
             return this.recordedAnimation;
         }
 
-        int flags = this.mcEntity.isTouchingWater() ? PlayerAnimationState.TOUCHING_WATER : 0;
-        flags |= this.mcEntity.hasVehicle() ? PlayerAnimationState.RIDING : 0;
+        int flags = this.mcEntity.isInWater() ? PlayerAnimationState.TOUCHING_WATER : 0;
+        flags |= this.mcEntity.isPassenger() ? PlayerAnimationState.RIDING : 0;
 
-        if (this.mcEntity instanceof PlayerEntity player && player.getAbilities().flying)
+        if (this.mcEntity instanceof Player player && player.getAbilities().flying)
         {
             flags |= PlayerAnimationState.CREATIVE_FLYING;
         }
@@ -80,16 +80,16 @@ public class MCEntity implements IEntity
         if (this.mcEntity instanceof LivingEntity living)
         {
             flags |= living.isUsingItem() ? PlayerAnimationState.USING_ITEM : 0;
-            flags |= living.isUsingRiptide() ? PlayerAnimationState.RIPTIDE : 0;
-            flags |= living.getMainArm() == Arm.LEFT ? PlayerAnimationState.LEFT_HANDED : 0;
-            flags |= living.getActiveHand() == Hand.OFF_HAND ? PlayerAnimationState.USING_OFFHAND : 0;
-            flags |= living.preferredHand == Hand.OFF_HAND ? PlayerAnimationState.SWINGING_OFFHAND : 0;
-            Direction direction = living.getSleepingDirection();
+            flags |= living.isAutoSpinAttack() ? PlayerAnimationState.RIPTIDE : 0;
+            flags |= living.getMainArm() == HumanoidArm.LEFT ? PlayerAnimationState.LEFT_HANDED : 0;
+            flags |= living.getUsedItemHand() == InteractionHand.OFF_HAND ? PlayerAnimationState.USING_OFFHAND : 0;
+            flags |= living.swingingArm == InteractionHand.OFF_HAND ? PlayerAnimationState.SWINGING_OFFHAND : 0;
+            Direction direction = living.getBedOrientation();
 
-            return new PlayerAnimationState(living.getPose().name(), flags, living.isUsingItem() ? living.getItemUseTime() : 0,
-                living.getGlidingTicks(), living.deathTime, living.getLeaningPitch(1F),
-                living.handSwingProgress, direction == null ? 0F : direction.getPositiveHorizontalDegrees(), "",
-                living.getMainHandStack().getSwingAnimation().type().name(), Math.max(1, ((LivingEntityAccessor) living).bbs$getHandSwingDuration()));
+            return new PlayerAnimationState(living.getPose().name(), flags, living.isUsingItem() ? living.getTicksUsingItem() : 0,
+                living.getFallFlyingTicks(), living.deathTime, living.getSwimAmount(1F),
+                living.attackAnim, direction == null ? 0F : direction.toYRot(), "",
+                living.getMainHandItem().getSwingAnimation().type().name(), Math.max(1, ((LivingEntityAccessor) living).bbs$getHandSwingDuration()));
         }
 
         return new PlayerAnimationState(this.mcEntity.getPose().name(), flags, 0, 0, 0, 0F, 0F, 0F);
@@ -134,13 +134,13 @@ public class MCEntity implements IEntity
     }
 
     @Override
-    public void setWorld(World world)
+    public void setWorld(Level world)
     {}
 
     @Override
-    public World getWorld()
+    public Level getWorld()
     {
-        return this.mcEntity.getEntityWorld();
+        return this.mcEntity.level();
     }
 
     @Override
@@ -172,7 +172,7 @@ public class MCEntity implements IEntity
 
         if (this.mcEntity instanceof LivingEntity living)
         {
-            return living.getEquippedStack(slot);
+            return living.getItemBySlot(slot);
         }
 
         return ItemStack.EMPTY;
@@ -183,16 +183,16 @@ public class MCEntity implements IEntity
     {
         if (this.mcEntity instanceof LivingEntity living)
         {
-            living.equipStack(slot, stack == null ? ItemStack.EMPTY : stack);
+            living.setItemSlot(slot, stack == null ? ItemStack.EMPTY : stack);
         }
     }
 
     @Override
     public int getSelectedSlot()
     {
-        if (this.mcEntity instanceof PlayerEntity player)
+        if (this.mcEntity instanceof Player player)
         {
-            return player.getInventory().selectedSlot;
+            return player.getInventory().selected;
         }
 
         return 0;
@@ -201,13 +201,13 @@ public class MCEntity implements IEntity
     @Override
     public boolean isSneaking()
     {
-        return this.mcEntity.isSneaking();
+        return this.mcEntity.isShiftKeyDown();
     }
 
     @Override
     public void setSneaking(boolean sneaking)
     {
-        this.mcEntity.setSneaking(sneaking);
+        this.mcEntity.setShiftKeyDown(sneaking);
     }
 
     @Override
@@ -225,7 +225,7 @@ public class MCEntity implements IEntity
     @Override
     public boolean isOnGround()
     {
-        return this.mcEntity.isOnGround();
+        return this.mcEntity.onGround();
     }
 
     @Override
@@ -239,7 +239,7 @@ public class MCEntity implements IEntity
     {
         if (this.mcEntity instanceof LivingEntity living)
         {
-            living.swingHand(Hand.MAIN_HAND);
+            living.swing(InteractionHand.MAIN_HAND);
         }
     }
 
@@ -256,7 +256,7 @@ public class MCEntity implements IEntity
 
         if (this.mcEntity instanceof LivingEntity living)
         {
-            return living.getHandSwingProgress(tickDelta);
+            return living.getAttackAnim(tickDelta);
         }
 
         return 0F;
@@ -265,13 +265,13 @@ public class MCEntity implements IEntity
     @Override
     public int getAge()
     {
-        return this.mcEntity.age;
+        return this.mcEntity.tickCount;
     }
 
     @Override
     public void setAge(int ticks)
     {
-        this.mcEntity.age = ticks;
+        this.mcEntity.tickCount = ticks;
     }
 
     @Override
@@ -315,13 +315,13 @@ public class MCEntity implements IEntity
     @Override
     public double getPrevX()
     {
-        return this.mcEntity.lastRenderX;
+        return this.mcEntity.xOld;
     }
 
     @Override
     public void setPrevX(double x)
     {
-        this.mcEntity.lastRenderX = x;
+        this.mcEntity.xOld = x;
     }
 
     @Override
@@ -333,13 +333,13 @@ public class MCEntity implements IEntity
     @Override
     public double getPrevY()
     {
-        return this.mcEntity.lastRenderY;
+        return this.mcEntity.yOld;
     }
 
     @Override
     public void setPrevY(double y)
     {
-        this.mcEntity.lastRenderY = y;
+        this.mcEntity.yOld = y;
     }
 
     @Override
@@ -351,19 +351,19 @@ public class MCEntity implements IEntity
     @Override
     public double getPrevZ()
     {
-        return this.mcEntity.lastRenderZ;
+        return this.mcEntity.zOld;
     }
 
     @Override
     public void setPrevZ(double z)
     {
-        this.mcEntity.lastRenderZ = z;
+        this.mcEntity.zOld = z;
     }
 
     @Override
     public void setPosition(double x, double y, double z)
     {
-        this.mcEntity.setPosition(x, y, z);
+        this.mcEntity.setPos(x, y, z);
     }
 
     @Override
@@ -373,45 +373,45 @@ public class MCEntity implements IEntity
     }
 
     @Override
-    public Vec3d getVelocity()
+    public Vec3 getVelocity()
     {
-        return this.mcEntity.getVelocity();
+        return this.mcEntity.getDeltaMovement();
     }
 
     @Override
     public void setVelocity(float x, float y, float z)
     {
-        this.mcEntity.setVelocity(x, y, z);
+        this.mcEntity.setDeltaMovement(x, y, z);
     }
 
     @Override
     public void setPreviousVelocity(float x, float y, float z)
     {
-        this.lastVelocity = new Vec3d(x, y, z);
+        this.lastVelocity = new Vec3(x, y, z);
     }
 
     @Override
     public float getYaw()
     {
-        return this.mcEntity.getYaw();
+        return this.mcEntity.getYRot();
     }
 
     @Override
     public float getPrevYaw()
     {
-        return this.mcEntity.lastYaw;
+        return this.mcEntity.yRotO;
     }
 
     @Override
     public void setYaw(float yaw)
     {
-        this.mcEntity.setYaw(yaw);
+        this.mcEntity.setYRot(yaw);
     }
 
     @Override
     public void setPrevYaw(float prevYaw)
     {
-        this.mcEntity.lastYaw = prevYaw;
+        this.mcEntity.yRotO = prevYaw;
     }
 
     @Override
@@ -419,10 +419,10 @@ public class MCEntity implements IEntity
     {
         if (this.mcEntity instanceof LivingEntity living)
         {
-            return living.getHeadYaw();
+            return living.getYHeadRot();
         }
 
-        return this.mcEntity.getYaw();
+        return this.mcEntity.getYRot();
     }
 
     @Override
@@ -430,16 +430,16 @@ public class MCEntity implements IEntity
     {
         if (this.mcEntity instanceof LivingEntity living)
         {
-            return living.lastHeadYaw;
+            return living.yHeadRotO;
         }
 
-        return this.mcEntity.lastYaw;
+        return this.mcEntity.yRotO;
     }
 
     @Override
     public void setHeadYaw(float headYaw)
     {
-        this.mcEntity.setHeadYaw(headYaw);
+        this.mcEntity.setYHeadRot(headYaw);
     }
 
     @Override
@@ -447,32 +447,32 @@ public class MCEntity implements IEntity
     {
         if (this.mcEntity instanceof LivingEntity living)
         {
-            living.lastHeadYaw = prevHeadYaw;
+            living.yHeadRotO = prevHeadYaw;
         }
     }
 
     @Override
     public float getPitch()
     {
-        return this.mcEntity.getPitch();
+        return this.mcEntity.getXRot();
     }
 
     @Override
     public float getPrevPitch()
     {
-        return this.mcEntity.lastPitch;
+        return this.mcEntity.xRotO;
     }
 
     @Override
     public void setPitch(float pitch)
     {
-        this.mcEntity.setPitch(pitch);
+        this.mcEntity.setXRot(pitch);
     }
 
     @Override
     public void setPrevPitch(float prevPitch)
     {
-        this.mcEntity.lastPitch = prevPitch;
+        this.mcEntity.xRotO = prevPitch;
     }
 
     @Override
@@ -480,7 +480,7 @@ public class MCEntity implements IEntity
     {
         if (this.mcEntity instanceof LivingEntity living)
         {
-            return living.bodyYaw;
+            return living.yBodyRot;
         }
 
         return this.getHeadYaw();
@@ -491,7 +491,7 @@ public class MCEntity implements IEntity
     {
         if (this.mcEntity instanceof LivingEntity living)
         {
-            return living.lastBodyYaw;
+            return living.yBodyRotO;
         }
 
         return this.getPrevHeadYaw();
@@ -506,7 +506,7 @@ public class MCEntity implements IEntity
     @Override
     public void setBodyYaw(float bodyYaw)
     {
-        this.mcEntity.setBodyYaw(bodyYaw);
+        this.mcEntity.setYBodyRot(bodyYaw);
     }
 
     @Override
@@ -514,7 +514,7 @@ public class MCEntity implements IEntity
     {
         if (this.mcEntity instanceof LivingEntity living)
         {
-            living.lastBodyYaw = prevBodyYaw;
+            living.yBodyRotO = prevBodyYaw;
         }
     }
 
@@ -539,8 +539,8 @@ public class MCEntity implements IEntity
     @Override
     public AABB getPickingHitbox()
     {
-        float w = this.mcEntity.getWidth();
-        float h = this.mcEntity.getHeight();
+        float w = this.mcEntity.getBbWidth();
+        float h = this.mcEntity.getBbHeight();
 
         return new AABB(
             this.getX() - w / 2, this.getY(), this.getZ() - w / 2,
@@ -551,7 +551,7 @@ public class MCEntity implements IEntity
     @Override
     public void update()
     {
-        this.lastVelocity = this.mcEntity.getVelocity();
+        this.lastVelocity = this.mcEntity.getDeltaMovement();
         this.prevPrevBodyYaw = this.getPrevBodyYaw();
 
         for (int i = 0; i < this.extraVariables.length; i++)
@@ -561,11 +561,11 @@ public class MCEntity implements IEntity
     }
 
     @Override
-    public LimbAnimator getLimbAnimator()
+    public WalkAnimationState getLimbAnimator()
     {
         if (this.mcEntity instanceof LivingEntity living)
         {
-            return living.limbAnimator;
+            return living.walkAnimation;
         }
 
         return null;
@@ -576,7 +576,7 @@ public class MCEntity implements IEntity
     {
         if (this.mcEntity instanceof LivingEntity living)
         {
-            return living.limbAnimator.getAnimationProgress(tickDelta);
+            return living.walkAnimation.position(tickDelta);
         }
 
         return 0F;
@@ -587,7 +587,7 @@ public class MCEntity implements IEntity
     {
         if (this.mcEntity instanceof LivingEntity living)
         {
-            return living.limbAnimator.getAmplitude(tickDelta);
+            return living.walkAnimation.speed(tickDelta);
         }
 
         return 0F;
@@ -603,7 +603,7 @@ public class MCEntity implements IEntity
 
         if (this.mcEntity instanceof LivingEntity living)
         {
-            return living.getLeaningPitch(tickDelta);
+            return living.getSwimAmount(tickDelta);
         }
 
         return 0F;
@@ -612,11 +612,11 @@ public class MCEntity implements IEntity
     @Override
     public boolean isTouchingWater()
     {
-        return this.recordedAnimation == null ? this.mcEntity.isTouchingWater() : this.recordedAnimation.has(PlayerAnimationState.TOUCHING_WATER);
+        return this.recordedAnimation == null ? this.mcEntity.isInWater() : this.recordedAnimation.has(PlayerAnimationState.TOUCHING_WATER);
     }
 
     @Override
-    public EntityPose getEntityPose()
+    public Pose getEntityPose()
     {
         return this.recordedAnimation == null ? this.mcEntity.getPose() : PlayerAnimationAdapter.getPose(this.recordedAnimation);
     }
@@ -624,13 +624,13 @@ public class MCEntity implements IEntity
     @Override
     public int getRoll()
     {
-        return this.recordedAnimation == null ? (this.mcEntity instanceof LivingEntity living ? living.getGlidingTicks() : 0) : this.recordedAnimation.flightTicks();
+        return this.recordedAnimation == null ? (this.mcEntity instanceof LivingEntity living ? living.getFallFlyingTicks() : 0) : this.recordedAnimation.flightTicks();
     }
 
     @Override
     public boolean isFallFlying()
     {
-        return this.recordedAnimation == null ? (this.mcEntity instanceof LivingEntity living && living.isGliding()) : this.recordedAnimation.isFlying();
+        return this.recordedAnimation == null ? (this.mcEntity instanceof LivingEntity living && living.isFallFlying()) : this.recordedAnimation.isFlying();
     }
 
     @Override
@@ -638,21 +638,21 @@ public class MCEntity implements IEntity
     {}
 
     @Override
-    public Vec3d getRotationVec(float transition)
+    public Vec3 getRotationVec(float transition)
     {
-        return this.mcEntity.getRotationVec(transition);
+        return this.mcEntity.getViewVector(transition);
     }
 
     @Override
-    public Vec3d lerpVelocity(float transition)
+    public Vec3 lerpVelocity(float transition)
     {
-        return this.lastVelocity.lerp(this.mcEntity.getVelocity(), transition);
+        return this.lastVelocity.lerp(this.mcEntity.getDeltaMovement(), transition);
     }
 
     @Override
     public boolean isUsingRiptide()
     {
-        return this.recordedAnimation == null ? (this.mcEntity instanceof LivingEntity living && living.isUsingRiptide()) : this.recordedAnimation.has(PlayerAnimationState.RIPTIDE);
+        return this.recordedAnimation == null ? (this.mcEntity instanceof LivingEntity living && living.isAutoSpinAttack()) : this.recordedAnimation.has(PlayerAnimationState.RIPTIDE);
     }
 
     private float interpolateAnimation(float previous, float current, float tickDelta)

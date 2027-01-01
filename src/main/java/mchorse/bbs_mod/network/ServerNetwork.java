@@ -26,18 +26,18 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.RegistryByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.network.packet.CustomPayload;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.Map;
 import java.util.function.Consumer;
@@ -48,59 +48,59 @@ public class ServerNetwork
     public static final int STATE_TRIGGER_MAIN_HAND_ITEM = 1;
     public static final int STATE_TRIGGER_OFF_HAND_ITEM = 2;
 
-    public static final Identifier CLIENT_CLICKED_MODEL_BLOCK_PACKET = Identifier.of(BBSMod.MOD_ID, "c1");
-    public static final Identifier CLIENT_PLAYER_FORM_PACKET = Identifier.of(BBSMod.MOD_ID, "c2");
-    public static final Identifier CLIENT_PLAY_FILM_PACKET = Identifier.of(BBSMod.MOD_ID, "c3");
-    public static final Identifier CLIENT_MANAGER_DATA_PACKET = Identifier.of(BBSMod.MOD_ID, "c4");
-    public static final Identifier CLIENT_STOP_FILM_PACKET = Identifier.of(BBSMod.MOD_ID, "c5");
-    public static final Identifier CLIENT_HANDSHAKE = Identifier.of(BBSMod.MOD_ID, "c6");
-    public static final Identifier CLIENT_RECORDED_ACTIONS = Identifier.of(BBSMod.MOD_ID, "c7");
-    public static final Identifier CLIENT_ANIMATION_STATE_TRIGGER = Identifier.of(BBSMod.MOD_ID, "c8");
-    public static final Identifier CLIENT_CHEATS_PERMISSION = Identifier.of(BBSMod.MOD_ID, "c9");
-    public static final Identifier CLIENT_SHARED_FORM = Identifier.of(BBSMod.MOD_ID, "c10");
-    public static final Identifier CLIENT_ENTITY_FORM = Identifier.of(BBSMod.MOD_ID, "c11");
-    public static final Identifier CLIENT_ACTORS = Identifier.of(BBSMod.MOD_ID, "c12");
-    public static final Identifier CLIENT_GUN_PROPERTIES = Identifier.of(BBSMod.MOD_ID, "c13");
-    public static final Identifier CLIENT_PAUSE_FILM = Identifier.of(BBSMod.MOD_ID, "c14");
-    public static final Identifier CLIENT_SELECTED_SLOT = Identifier.of(BBSMod.MOD_ID, "c15");
-    public static final Identifier CLIENT_ANIMATION_STATE_MODEL_BLOCK_TRIGGER = Identifier.of(BBSMod.MOD_ID, "c16");
-    public static final Identifier CLIENT_REFRESH_MODEL_BLOCKS = Identifier.of(BBSMod.MOD_ID, "c17");
-    public static final Identifier CLIENT_MOB_COMBAT_ACTION = Identifier.of(BBSMod.MOD_ID, "c18");
-    public static final Identifier CLIENT_MOB_CONVERSION = Identifier.of(BBSMod.MOD_ID, "c19");
-    public static final Identifier CLIENT_ITEM_COLLECTED = Identifier.of(BBSMod.MOD_ID, "c20");
-    public static final Identifier CLIENT_SKIN = Identifier.of(BBSMod.MOD_ID, "c21");
-    public static final Identifier CLIENT_ENTITY_SPAWNED = Identifier.of(BBSMod.MOD_ID, "c22");
-    public static final Identifier CLIENT_FILM_ENTITY = Identifier.of(BBSMod.MOD_ID, "c23");
+    public static final Identifier CLIENT_CLICKED_MODEL_BLOCK_PACKET = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c1");
+    public static final Identifier CLIENT_PLAYER_FORM_PACKET = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c2");
+    public static final Identifier CLIENT_PLAY_FILM_PACKET = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c3");
+    public static final Identifier CLIENT_MANAGER_DATA_PACKET = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c4");
+    public static final Identifier CLIENT_STOP_FILM_PACKET = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c5");
+    public static final Identifier CLIENT_HANDSHAKE = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c6");
+    public static final Identifier CLIENT_RECORDED_ACTIONS = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c7");
+    public static final Identifier CLIENT_ANIMATION_STATE_TRIGGER = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c8");
+    public static final Identifier CLIENT_CHEATS_PERMISSION = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c9");
+    public static final Identifier CLIENT_SHARED_FORM = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c10");
+    public static final Identifier CLIENT_ENTITY_FORM = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c11");
+    public static final Identifier CLIENT_ACTORS = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c12");
+    public static final Identifier CLIENT_GUN_PROPERTIES = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c13");
+    public static final Identifier CLIENT_PAUSE_FILM = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c14");
+    public static final Identifier CLIENT_SELECTED_SLOT = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c15");
+    public static final Identifier CLIENT_ANIMATION_STATE_MODEL_BLOCK_TRIGGER = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c16");
+    public static final Identifier CLIENT_REFRESH_MODEL_BLOCKS = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c17");
+    public static final Identifier CLIENT_MOB_COMBAT_ACTION = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c18");
+    public static final Identifier CLIENT_MOB_CONVERSION = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c19");
+    public static final Identifier CLIENT_ITEM_COLLECTED = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c20");
+    public static final Identifier CLIENT_SKIN = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c21");
+    public static final Identifier CLIENT_ENTITY_SPAWNED = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c22");
+    public static final Identifier CLIENT_FILM_ENTITY = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "c23");
 
     public static final byte MOB_COMBAT_KIND_MELEE = 0;
     public static final byte MOB_COMBAT_KIND_PROJECTILE = 1;
     public static final byte MOB_COMBAT_KIND_DAMAGE = 2;
 
-    public static final Identifier SERVER_MODEL_BLOCK_FORM_PACKET = Identifier.of(BBSMod.MOD_ID, "s1");
-    public static final Identifier SERVER_MODEL_BLOCK_TRANSFORMS_PACKET = Identifier.of(BBSMod.MOD_ID, "s2");
-    public static final Identifier SERVER_PLAYER_FORM_PACKET = Identifier.of(BBSMod.MOD_ID, "s3");
-    public static final Identifier SERVER_MANAGER_DATA_PACKET = Identifier.of(BBSMod.MOD_ID, "s4");
-    public static final Identifier SERVER_ACTION_RECORDING = Identifier.of(BBSMod.MOD_ID, "s5");
-    public static final Identifier SERVER_TOGGLE_FILM = Identifier.of(BBSMod.MOD_ID, "s6");
-    public static final Identifier SERVER_ACTION_CONTROL = Identifier.of(BBSMod.MOD_ID, "s7");
-    public static final Identifier SERVER_FILM_DATA_SYNC = Identifier.of(BBSMod.MOD_ID, "s8");
-    public static final Identifier SERVER_PLAYER_TP = Identifier.of(BBSMod.MOD_ID, "s9");
-    public static final Identifier SERVER_ANIMATION_STATE_TRIGGER = Identifier.of(BBSMod.MOD_ID, "s10");
-    public static final Identifier SERVER_SHARED_FORM = Identifier.of(BBSMod.MOD_ID, "s11");
-    public static final Identifier SERVER_ZOOM = Identifier.of(BBSMod.MOD_ID, "s12");
-    public static final Identifier SERVER_PAUSE_FILM = Identifier.of(BBSMod.MOD_ID, "s13");
-    public static final Identifier SERVER_APPLY_FILM_PLAYER_SETTINGS = Identifier.of(BBSMod.MOD_ID, "s14");
-    public static final Identifier SERVER_SET_GAME_MODE = Identifier.of(BBSMod.MOD_ID, "s15");
-    public static final Identifier SERVER_BLOCK_PICKER_MODE = Identifier.of(BBSMod.MOD_ID, "s16");
-    public static final Identifier SERVER_MOB_CAPTURE = Identifier.of(BBSMod.MOD_ID, "s17");
+    public static final Identifier SERVER_MODEL_BLOCK_FORM_PACKET = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s1");
+    public static final Identifier SERVER_MODEL_BLOCK_TRANSFORMS_PACKET = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s2");
+    public static final Identifier SERVER_PLAYER_FORM_PACKET = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s3");
+    public static final Identifier SERVER_MANAGER_DATA_PACKET = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s4");
+    public static final Identifier SERVER_ACTION_RECORDING = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s5");
+    public static final Identifier SERVER_TOGGLE_FILM = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s6");
+    public static final Identifier SERVER_ACTION_CONTROL = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s7");
+    public static final Identifier SERVER_FILM_DATA_SYNC = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s8");
+    public static final Identifier SERVER_PLAYER_TP = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s9");
+    public static final Identifier SERVER_ANIMATION_STATE_TRIGGER = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s10");
+    public static final Identifier SERVER_SHARED_FORM = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s11");
+    public static final Identifier SERVER_ZOOM = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s12");
+    public static final Identifier SERVER_PAUSE_FILM = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s13");
+    public static final Identifier SERVER_APPLY_FILM_PLAYER_SETTINGS = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s14");
+    public static final Identifier SERVER_SET_GAME_MODE = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s15");
+    public static final Identifier SERVER_BLOCK_PICKER_MODE = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s16");
+    public static final Identifier SERVER_MOB_CAPTURE = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "s17");
 
     private static ServerPacketCrusher crusher = new ServerPacketCrusher();
 
-    public static void sendCrushed(ServerPlayerEntity player, Identifier channel, BaseType data, Consumer<PacketByteBuf> header)
+    public static void sendCrushed(ServerPlayer player, Identifier channel, BaseType data, Consumer<FriendlyByteBuf> header)
     {
         if (player != null && data != null)
         {
-            ServerPacketCrusher pool = ServerCrusherPool.get(player.getUuid());
+            ServerPacketCrusher pool = ServerCrusherPool.get(player.getUUID());
 
             synchronized (pool)
             {
@@ -109,11 +109,11 @@ public class ServerNetwork
         }
     }
 
-    public static void sendCrushed(ServerPlayerEntity player, Identifier channel, byte[] bytes, Consumer<PacketByteBuf> header)
+    public static void sendCrushed(ServerPlayer player, Identifier channel, byte[] bytes, Consumer<FriendlyByteBuf> header)
     {
         if (player != null && bytes != null)
         {
-            ServerPacketCrusher pool = ServerCrusherPool.get(player.getUuid());
+            ServerPacketCrusher pool = ServerCrusherPool.get(player.getUUID());
 
             synchronized (pool)
             {
@@ -122,11 +122,11 @@ public class ServerNetwork
         }
     }
 
-    public static void receiveCrushed(ServerPlayerEntity player, PacketByteBuf buf, IBufferReceiver receiver)
+    public static void receiveCrushed(ServerPlayer player, FriendlyByteBuf buf, IBufferReceiver receiver)
     {
         if (player != null && buf != null && receiver != null)
         {
-            ServerCrusherPool.get(player.getUuid()).receive(buf, receiver);
+            ServerCrusherPool.get(player.getUUID()).receive(buf, receiver);
         }
     }
 
@@ -136,9 +136,9 @@ public class ServerNetwork
         ServerCrusherPool.reset();
     }
 
-    public static CustomPayload.Id<BufPayload> idFor(Identifier identifier)
+    public static CustomPacketPayload.Type<BufPayload> idFor(Identifier identifier)
     {
-        return new CustomPayload.Id<>(identifier);
+        return new CustomPacketPayload.Type<>(identifier);
     }
 
     public static void registerC2S(Identifier identifier)
@@ -222,9 +222,9 @@ public class ServerNetwork
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_SET_GAME_MODE), (payload, context) -> ServerPlayerPacketHandlers.handleSetGameModePacket(context.server(), context.player(), payload.asPacketByteBuf()));
     }
 
-    public record BufPayload(byte[] data, CustomPayload.Id<BufPayload> id) implements CustomPayload
+    public record BufPayload(byte[] data, CustomPacketPayload.Type<BufPayload> id) implements CustomPacketPayload
     {
-        public static BufPayload from(PacketByteBuf buf, CustomPayload.Id<BufPayload> id)
+        public static BufPayload from(FriendlyByteBuf buf, CustomPacketPayload.Type<BufPayload> id)
         {
             byte[] bytes = new byte[buf.readableBytes()];
 
@@ -234,9 +234,9 @@ public class ServerNetwork
             return new BufPayload(bytes, id);
         }
 
-        public PacketByteBuf asPacketByteBuf()
+        public FriendlyByteBuf asPacketByteBuf()
         {
-            PacketByteBuf out = PacketByteBufs.create();
+            FriendlyByteBuf out = PacketByteBufs.create();
 
             out.writeBytes(this.data);
 
@@ -244,17 +244,17 @@ public class ServerNetwork
         }
 
         @Override
-        public CustomPayload.Id<? extends CustomPayload> getId()
+        public CustomPacketPayload.Type<? extends CustomPacketPayload> type()
         {
             return this.id;
         }
 
-        public static PacketCodec<RegistryByteBuf, BufPayload> codecFor(CustomPayload.Id<BufPayload> id)
+        public static StreamCodec<RegistryFriendlyByteBuf, BufPayload> codecFor(CustomPacketPayload.Type<BufPayload> id)
         {
-            return new PacketCodec<>()
+            return new StreamCodec<>()
             {
                 @Override
-                public BufPayload decode(RegistryByteBuf byteBuf)
+                public BufPayload decode(RegistryFriendlyByteBuf byteBuf)
                 {
                     byte[] bytes = new byte[byteBuf.readableBytes()];
 
@@ -264,7 +264,7 @@ public class ServerNetwork
                 }
 
                 @Override
-                public void encode(RegistryByteBuf byteBuf, BufPayload payload)
+                public void encode(RegistryFriendlyByteBuf byteBuf, BufPayload payload)
                 {
                     byteBuf.writeBytes(payload.data);
                 }
@@ -274,7 +274,7 @@ public class ServerNetwork
 
     /* API */
 
-    public static void sendMorph(ServerPlayerEntity player, int playerId, Form form)
+    public static void sendMorph(ServerPlayer player, int playerId, Form form)
     {
         crusher.send(player, CLIENT_PLAYER_FORM_PACKET, FormUtils.toData(form), (packetByteBuf) ->
         {
@@ -282,26 +282,26 @@ public class ServerNetwork
         });
     }
 
-    public static void sendMorphToTracked(ServerPlayerEntity player, Form form)
+    public static void sendMorphToTracked(ServerPlayer player, Form form)
     {
         sendMorph(player, player.getId(), form);
 
-        for (ServerPlayerEntity otherPlayer : PlayerLookup.tracking(player))
+        for (ServerPlayer otherPlayer : PlayerLookup.tracking(player))
         {
             sendMorph(otherPlayer, player.getId(), form);
         }
     }
 
-    public static void sendClickedModelBlock(ServerPlayerEntity player, BlockPos pos)
+    public static void sendClickedModelBlock(ServerPlayer player, BlockPos pos)
     {
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeBlockPos(pos);
 
         ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_CLICKED_MODEL_BLOCK_PACKET)));
     }
 
-    public static void sendPlayFilm(ServerPlayerEntity player, ServerWorld world, String filmId, boolean withCamera)
+    public static void sendPlayFilm(ServerPlayer player, ServerLevel world, String filmId, boolean withCamera)
     {
         try
         {
@@ -313,9 +313,9 @@ public class ServerNetwork
 
                 BaseType data = film.toData();
 
-                crusher.send(world.getPlayers().stream().map((p) -> (PlayerEntity) p).toList(), CLIENT_PLAY_FILM_PACKET, data, (packetByteBuf) ->
+                crusher.send(world.players().stream().map((p) -> (Player) p).toList(), CLIENT_PLAY_FILM_PACKET, data, (packetByteBuf) ->
                 {
-                    packetByteBuf.writeString(filmId);
+                    packetByteBuf.writeUtf(filmId);
                     packetByteBuf.writeBoolean(withCamera);
                 });
             }
@@ -326,7 +326,7 @@ public class ServerNetwork
         }
     }
 
-    public static void sendPlayFilm(ServerPlayerEntity player, String filmId, boolean withCamera)
+    public static void sendPlayFilm(ServerPlayer player, String filmId, boolean withCamera)
     {
         try
         {
@@ -334,11 +334,11 @@ public class ServerNetwork
 
             if (film != null)
             {
-                BBSMod.getActions().play(player, (ServerWorld) player.getEntityWorld(), film, 0);
+                BBSMod.getActions().play(player, (ServerLevel) player.level(), film, 0);
 
                 crusher.send(player, CLIENT_PLAY_FILM_PACKET, film.toData(), (packetByteBuf) ->
                 {
-                    packetByteBuf.writeString(filmId);
+                    packetByteBuf.writeUtf(filmId);
                     packetByteBuf.writeBoolean(withCamera);
                 });
             }
@@ -349,16 +349,16 @@ public class ServerNetwork
         }
     }
 
-    public static void sendStopFilm(ServerPlayerEntity player, String filmId)
+    public static void sendStopFilm(ServerPlayer player, String filmId)
     {
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
-        buf.writeString(filmId);
+        buf.writeUtf(filmId);
 
         ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_STOP_FILM_PACKET)));
     }
 
-    public static void sendManagerData(ServerPlayerEntity player, int callbackId, RepositoryOperation op, BaseType data)
+    public static void sendManagerData(ServerPlayer player, int callbackId, RepositoryOperation op, BaseType data)
     {
         crusher.send(player, CLIENT_MANAGER_DATA_PACKET, data, (packetByteBuf) ->
         {
@@ -367,11 +367,11 @@ public class ServerNetwork
         });
     }
 
-    public static void sendRecordedActions(ServerPlayerEntity player, String filmId, int replayId, int tick, Clips clips)
+    public static void sendRecordedActions(ServerPlayer player, String filmId, int replayId, int tick, Clips clips)
     {
         crusher.send(player, CLIENT_RECORDED_ACTIONS, clips.toData(), (packetByteBuf) ->
         {
-            packetByteBuf.writeString(filmId);
+            packetByteBuf.writeUtf(filmId);
             packetByteBuf.writeInt(replayId);
             packetByteBuf.writeInt(tick);
         });
@@ -382,14 +382,14 @@ public class ServerNetwork
         packetSender.sendPacket(BufPayload.from(createHandshakeBuf(server), idFor(CLIENT_HANDSHAKE)));
     }
 
-    public static void sendHandshake(MinecraftServer server, ServerPlayerEntity player)
+    public static void sendHandshake(MinecraftServer server, ServerPlayer player)
     {
         ServerPlayNetworking.send(player, BufPayload.from(createHandshakeBuf(server), idFor(CLIENT_HANDSHAKE)));
     }
 
-    private static PacketByteBuf createHandshakeBuf(MinecraftServer server)
+    private static FriendlyByteBuf createHandshakeBuf(MinecraftServer server)
     {
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
         String id = "";
 
         if (server.isSingleplayer())
@@ -397,14 +397,14 @@ public class ServerNetwork
             id = "";
         }
 
-        buf.writeString(id);
+        buf.writeUtf(id);
 
         return buf;
     }
 
-    public static void sendCheatsPermission(ServerPlayerEntity player, boolean cheats)
+    public static void sendCheatsPermission(ServerPlayer player, boolean cheats)
     {
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeBoolean(cheats);
 
@@ -412,9 +412,9 @@ public class ServerNetwork
     }
 
     /** An item picked up by someone the client does not know, and where it flies to. */
-    public static void sendItemCollected(ServerPlayerEntity player, int itemId, Vec3d into)
+    public static void sendItemCollected(ServerPlayer player, int itemId, Vec3 into)
     {
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeInt(itemId);
         buf.writeDouble(into.x);
@@ -427,24 +427,24 @@ public class ServerNetwork
     /** A skin saved with the get skin command, for every player to keep with the name it was saved with. */
     public static void sendSkinToAll(MinecraftServer server, byte[] bytes, String playerName)
     {
-        for (ServerPlayerEntity player : PlayerLookup.all(server))
+        for (ServerPlayer player : PlayerLookup.all(server))
         {
-            PacketByteBuf buf = PacketByteBufs.create();
+            FriendlyByteBuf buf = PacketByteBufs.create();
 
-            buf.writeString(playerName);
+            buf.writeUtf(playerName);
             buf.writeByteArray(bytes);
 
             ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_SKIN)));
         }
     }
 
-    public static void sendSharedForm(ServerPlayerEntity player, MapType data)
+    public static void sendSharedForm(ServerPlayer player, MapType data)
     {
         crusher.send(player, CLIENT_SHARED_FORM, data, (packetByteBuf) ->
         {});
     }
 
-    public static void sendEntityForm(ServerPlayerEntity player, IEntityFormProvider actor)
+    public static void sendEntityForm(ServerPlayer player, IEntityFormProvider actor)
     {
         crusher.send(player, CLIENT_ENTITY_FORM, FormUtils.toData(actor.getForm()), (packetByteBuf) ->
         {
@@ -452,25 +452,25 @@ public class ServerNetwork
         });
     }
 
-    public static void sendActors(ServerPlayerEntity player, String filmId, Map<String, LivingEntity> actors)
+    public static void sendActors(ServerPlayer player, String filmId, Map<String, LivingEntity> actors)
     {
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
-        buf.writeString(filmId);
+        buf.writeUtf(filmId);
         buf.writeInt(actors.size());
 
         for (Map.Entry<String, LivingEntity> entry : actors.entrySet())
         {
-            buf.writeString(entry.getKey());
+            buf.writeUtf(entry.getKey());
             buf.writeInt(entry.getValue().getId());
         }
 
         ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_ACTORS)));
     }
 
-    public static void sendGunProperties(ServerPlayerEntity player, GunProjectileEntity projectile)
+    public static void sendGunProperties(ServerPlayer player, GunProjectileEntity projectile)
     {
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
         GunProperties properties = projectile.getProperties();
 
         buf.writeInt(projectile.getEntityId());
@@ -479,29 +479,29 @@ public class ServerNetwork
         ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_GUN_PROPERTIES)));
     }
 
-    public static void sendPauseFilm(ServerPlayerEntity player, String filmId)
+    public static void sendPauseFilm(ServerPlayer player, String filmId)
     {
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
-        buf.writeString(filmId);
+        buf.writeUtf(filmId);
 
         ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_PAUSE_FILM)));
     }
 
-    public static void sendSelectedSlot(ServerPlayerEntity player, int slot)
+    public static void sendSelectedSlot(ServerPlayer player, int slot)
     {
-        player.getInventory().selectedSlot = slot;
+        player.getInventory().selected = slot;
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeInt(slot);
 
         ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_SELECTED_SLOT)));
     }
 
-    public static void sendMobCombatAction(ServerPlayerEntity player, int victimEntityId, int sourceEntityId, int projectileEntityId, float amount, byte kind)
+    public static void sendMobCombatAction(ServerPlayer player, int victimEntityId, int sourceEntityId, int projectileEntityId, float amount, byte kind)
     {
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeInt(victimEntityId);
         buf.writeInt(sourceEntityId);
@@ -512,9 +512,9 @@ public class ServerNetwork
         ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_MOB_COMBAT_ACTION)));
     }
 
-    public static void sendMobConversion(ServerPlayerEntity player, int oldEntityId, int newEntityId)
+    public static void sendMobConversion(ServerPlayer player, int oldEntityId, int newEntityId)
     {
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeInt(oldEntityId);
         buf.writeInt(newEntityId);
@@ -523,9 +523,9 @@ public class ServerNetwork
     }
 
     /** An entity was born near a player that captures the ones that appear. */
-    public static void sendEntitySpawned(ServerPlayerEntity player, int entityId)
+    public static void sendEntitySpawned(ServerPlayer player, int entityId)
     {
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeInt(entityId);
 
@@ -533,11 +533,11 @@ public class ServerNetwork
     }
 
     /** A film made the entity: the clients can't tell it from the ones of the world. */
-    public static void sendFilmEntity(ServerWorld world, int entityId)
+    public static void sendFilmEntity(ServerLevel world, int entityId)
     {
-        for (ServerPlayerEntity player : PlayerLookup.world(world))
+        for (ServerPlayer player : PlayerLookup.world(world))
         {
-            PacketByteBuf buf = PacketByteBufs.create();
+            FriendlyByteBuf buf = PacketByteBufs.create();
 
             buf.writeInt(entityId);
 
@@ -545,19 +545,19 @@ public class ServerNetwork
         }
     }
 
-    public static void sendModelBlockState(ServerPlayerEntity player, BlockPos pos, String trigger)
+    public static void sendModelBlockState(ServerPlayer player, BlockPos pos, String trigger)
     {
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeBlockPos(pos);
-        buf.writeString(trigger);
+        buf.writeUtf(trigger);
 
         ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_ANIMATION_STATE_MODEL_BLOCK_TRIGGER)));
     }
 
-    public static void sendReloadModelBlocks(ServerPlayerEntity player, int tickRandom)
+    public static void sendReloadModelBlocks(ServerPlayer player, int tickRandom)
     {
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeInt(tickRandom);
 

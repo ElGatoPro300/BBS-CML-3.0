@@ -2,7 +2,7 @@ package mchorse.bbs_mod.modifiers.geometry;
 
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 
-import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 import org.joml.Vector3f;
 
@@ -17,7 +17,7 @@ import java.util.Map;
 public final class CutQuads
 {
     private static final int QUAD = 12;
-    private static final Map<RenderLayer, CutQuads> LAYERS = new IdentityHashMap<>();
+    private static final Map<RenderType, CutQuads> LAYERS = new IdentityHashMap<>();
 
     private float[] corners = new float[QUAD * 32];
     /** How many quads each one is now. */
@@ -26,13 +26,13 @@ public final class CutQuads
     private int total;
 
     /** @return where the quads that are written to a layer are noted until it is drawn, or {@code null} when nobody asks for them */
-    public static CutQuads of(RenderLayer layer)
+    public static CutQuads of(RenderType layer)
     {
         return ModelOutlineRenderer.get().isActive() ? LAYERS.computeIfAbsent(layer, (key) -> new CutQuads()) : null;
     }
 
     /** @return the quads of a layer that is being drawn, or {@code null} when none was cut */
-    public static CutQuads take(RenderLayer layer)
+    public static CutQuads take(RenderType layer)
     {
         return LAYERS.isEmpty() ? null : LAYERS.remove(layer);
     }

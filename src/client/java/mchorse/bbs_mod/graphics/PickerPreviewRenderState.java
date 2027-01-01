@@ -2,15 +2,15 @@ package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.client.BBSShaders;
 
-import net.minecraft.client.gui.ScreenRect;
-import net.minecraft.client.gui.render.state.SimpleGuiElementRenderState;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.texture.TextureSetup;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.render.TextureSetup;
+import net.minecraft.client.gui.render.state.GuiElementRenderState;
 
 import org.joml.Matrix3x2fStack;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import org.jspecify.annotations.Nullable;
 
@@ -25,9 +25,9 @@ public record PickerPreviewRenderState(
     float vMax,
     int index,
     int highlightColor,
-    @Nullable ScreenRect scissorArea,
-    @Nullable ScreenRect bounds
-) implements SimpleGuiElementRenderState
+    @Nullable ScreenRectangle scissorArea,
+    @Nullable ScreenRectangle bounds
+) implements GuiElementRenderState
 {
     public PickerPreviewRenderState(
         TextureSetup textureSetup,
@@ -38,7 +38,7 @@ public record PickerPreviewRenderState(
         int height,
         int index,
         int highlightColor,
-        @Nullable ScreenRect scissorArea
+        @Nullable ScreenRectangle scissorArea
     )
     {
         this(textureSetup, matrices, x, y, width, height, 1F, 1F, index, highlightColor, scissorArea);
@@ -55,7 +55,7 @@ public record PickerPreviewRenderState(
         float vMax,
         int index,
         int highlightColor,
-        @Nullable ScreenRect scissorArea
+        @Nullable ScreenRectangle scissorArea
     )
     {
         this(
@@ -79,14 +79,14 @@ public record PickerPreviewRenderState(
         );
     }
 
-    private static @Nullable ScreenRect computeBounds(Matrix3x2fStack matrices, int x, int y, int w, int h, @Nullable ScreenRect scissor)
+    private static @Nullable ScreenRectangle computeBounds(Matrix3x2fStack matrices, int x, int y, int w, int h, @Nullable ScreenRectangle scissor)
     {
         if (w <= 0 || h <= 0)
         {
             return null;
         }
 
-        ScreenRect rect = new ScreenRect(x, y, w, h).transformEachVertex(matrices);
+        ScreenRectangle rect = new ScreenRectangle(x, y, w, h).transformMaxBounds(matrices);
 
         return scissor != null ? scissor.intersection(rect) : rect;
     }
@@ -98,16 +98,16 @@ public record PickerPreviewRenderState(
     }
 
     @Override
-    public void setupVertices(VertexConsumer vertices)
+    public void buildVertices(VertexConsumer vertices)
     {
         float x1 = this.x;
         float y1 = this.y;
         float x2 = this.x + this.width;
         float y2 = this.y + this.height;
 
-        vertices.vertex(this.matrix, x1, y2, 0F).texture(0F, 0F).color(this.highlightColor).overlay(this.index & 65535, this.index >>> 16);
-        vertices.vertex(this.matrix, x2, y2, 0F).texture(this.uMax, 0F).color(this.highlightColor).overlay(this.index & 65535, this.index >>> 16);
-        vertices.vertex(this.matrix, x2, y1, 0F).texture(this.uMax, this.vMax).color(this.highlightColor).overlay(this.index & 65535, this.index >>> 16);
-        vertices.vertex(this.matrix, x1, y1, 0F).texture(0F, this.vMax).color(this.highlightColor).overlay(this.index & 65535, this.index >>> 16);
+        vertices.addVertex(this.matrix, x1, y2, 0F).setUv(0F, 0F).setColor(this.highlightColor).setUv1(this.index & 65535, this.index >>> 16);
+        vertices.addVertex(this.matrix, x2, y2, 0F).setUv(this.uMax, 0F).setColor(this.highlightColor).setUv1(this.index & 65535, this.index >>> 16);
+        vertices.addVertex(this.matrix, x2, y1, 0F).setUv(this.uMax, this.vMax).setColor(this.highlightColor).setUv1(this.index & 65535, this.index >>> 16);
+        vertices.addVertex(this.matrix, x1, y1, 0F).setUv(0F, this.vMax).setColor(this.highlightColor).setUv1(this.index & 65535, this.index >>> 16);
     }
 }

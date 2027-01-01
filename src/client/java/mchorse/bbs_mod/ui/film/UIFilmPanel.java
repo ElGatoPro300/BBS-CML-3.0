@@ -71,7 +71,7 @@ import mchorse.bbs_mod.utils.repos.FilmRepository;
 
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
 import org.joml.Vector2i;
@@ -1219,7 +1219,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     {
         this.presentation.capture(BBSRendering.getTexture());
         this.videoWindows.sync(context);
-        this.filmUserActivity.updateActiveTime(MinecraftClient.getInstance(), context, this.getData());
+        this.filmUserActivity.updateActiveTime(Minecraft.getInstance(), context, this.getData());
 
         if (this.controller.isControlling())
         {
@@ -1266,7 +1266,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             this.lastView.set(BBSRendering.getModelViewMatrix());
             if (context.matrices() != null)
             {
-                this.lastView.mul(context.matrices().peek().getPositionMatrix());
+                this.lastView.mul(context.matrices().last().pose());
             }
         }
 

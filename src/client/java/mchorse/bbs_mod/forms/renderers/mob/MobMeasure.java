@@ -10,12 +10,13 @@ import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.PaintedMatter;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.item.ItemRenderState;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -35,13 +36,13 @@ public final class MobMeasure
     interface Colors
     {
         /** @return packed RGB, or -1 when it cannot be told */
-        int of(RenderLayer layer, ModelPart.Cuboid cuboid, int tint);
+        int of(RenderType layer, ModelPart.Cube cuboid, int tint);
     }
 
     private final Colors colors;
     private final MatrixCache bones = new MatrixCache();
     private final Map<String, List<GeometryPiece.Part>> parts = new HashMap<>();
-    private RenderLayer layer;
+    private RenderType layer;
 
     /** @return whether what the mob draws now is only being measured */
     public static boolean isActive()
@@ -50,27 +51,27 @@ public final class MobMeasure
     }
 
     /** @param tint the color its layer gives it */
-    public static void cuboid(ModelPart part, ModelPart.Cuboid cuboid, MatrixStack.Entry entry, int tint)
+    public static void cuboid(ModelPart part, ModelPart.Cube cuboid, PoseStack.Pose entry, int tint)
     {
         String bone = MobPoseRenderContext.limbOf(part);
         MobMeasure measure = active;
-        RenderLayer layer = measure.layer;
+        RenderType layer = measure.layer;
 
-        DrawnParts.cuboid(measure.partsOf(bone), bone, cuboid, entry.getPositionMatrix(), new PaintedMatter(() -> measure.colors.of(layer, cuboid, tint)));
+        DrawnParts.cuboid(measure.partsOf(bone), bone, cuboid, entry.pose(), new PaintedMatter(() -> measure.colors.of(layer, cuboid, tint)));
     }
 
     /** @param item what the game is about to draw with the stack */
-    public static void item(ItemRenderState item, MatrixStack stack)
+    public static void item(ItemStackRenderState item, PoseStack stack)
     {
         item(item, stack, active.partsOf(MobPoseRenderContext.limbOf(null)));
     }
 
-    public static void item(ItemRenderState item, MatrixStack stack, List<GeometryPiece.Part> out)
+    public static void item(ItemStackRenderState item, PoseStack stack, List<GeometryPiece.Part> out)
     {
         ItemRenderStateAccessor state = (ItemRenderStateAccessor) (Object) item;
         List<ItemLayers.Layer> layers = ItemLayers.of(item);
 
-        DrawnParts.item(out, MobPoseRenderContext.limbOf(null), layers, state.bbs$mode(), state.bbs$mode().isLeftHand(), stack, new PaintedMatter(() -> AverageColors.item(layers, Color.white())));
+        DrawnParts.item(out, MobPoseRenderContext.limbOf(null), layers, state.bbs$mode(), state.bbs$mode().leftHand(), stack, new PaintedMatter(() -> AverageColors.item(layers, Color.white())));
     }
 
     MobMeasure(Colors colors)
@@ -79,7 +80,7 @@ public final class MobMeasure
     }
 
     /** What is drawn next goes in a layer. */
-    void setLayer(RenderLayer layer)
+    void setLayer(RenderType layer)
     {
         this.layer = layer;
     }

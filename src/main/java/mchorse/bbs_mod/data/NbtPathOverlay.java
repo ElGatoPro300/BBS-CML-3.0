@@ -3,9 +3,9 @@ package mchorse.bbs_mod.data;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.capture.nbt.FlatNbt;
 
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.StringNbtReader;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.TagParser;
 
 import java.util.Map;
 import java.util.Set;
@@ -24,13 +24,13 @@ public final class NbtPathOverlay
      * @param values the values by flat path; may be {@code null}
      * @param absent the flat paths that are taken out of the NBT before the values are written; may be {@code null}
      */
-    public static NbtCompound of(String base, Map<String, BaseType> values, Set<String> absent)
+    public static CompoundTag of(String base, Map<String, BaseType> values, Set<String> absent)
     {
-        NbtCompound compound = new NbtCompound();
+        CompoundTag compound = new CompoundTag();
 
         try
         {
-            compound = StringNbtReader.readCompound(base);
+            compound = TagParser.parseCompoundFully(base);
         }
         catch (Exception exception)
         {}
@@ -55,14 +55,14 @@ public final class NbtPathOverlay
     }
 
     /** Takes the value at the path out of the NBT, when it is there. */
-    public static void remove(NbtCompound root, String path)
+    public static void remove(CompoundTag root, String path)
     {
         String[] segments = path.split(FlatNbt.SEPARATOR);
-        NbtCompound current = root;
+        CompoundTag current = root;
 
         for (int i = 0; i < segments.length - 1; i++)
         {
-            if (!(current.get(segments[i]) instanceof NbtCompound next))
+            if (!(current.get(segments[i]) instanceof CompoundTag next))
             {
                 return;
             }
@@ -74,14 +74,14 @@ public final class NbtPathOverlay
     }
 
     /** Whether the NBT has a value at the path. */
-    public static boolean has(NbtCompound root, String path)
+    public static boolean has(CompoundTag root, String path)
     {
         String[] segments = path.split(FlatNbt.SEPARATOR);
-        NbtCompound current = root;
+        CompoundTag current = root;
 
         for (int i = 0; i < segments.length - 1; i++)
         {
-            if (!(current.get(segments[i]) instanceof NbtCompound next))
+            if (!(current.get(segments[i]) instanceof CompoundTag next))
             {
                 return false;
             }
@@ -93,22 +93,22 @@ public final class NbtPathOverlay
     }
 
     /** The keys of {@code wanted} that {@code written} does not have, inside compounds too; copies. */
-    public static NbtCompound missing(NbtCompound wanted, NbtCompound written)
+    public static CompoundTag missing(CompoundTag wanted, CompoundTag written)
     {
-        NbtCompound missing = new NbtCompound();
+        CompoundTag missing = new CompoundTag();
 
-        for (String key : wanted.getKeys())
+        for (String key : wanted.keySet())
         {
-            NbtElement value = wanted.get(key);
-            NbtElement present = written.get(key);
+            Tag value = wanted.get(key);
+            Tag present = written.get(key);
 
             if (present == null)
             {
                 missing.put(key, value.copy());
             }
-            else if (value instanceof NbtCompound inside && present instanceof NbtCompound other)
+            else if (value instanceof CompoundTag inside && present instanceof CompoundTag other)
             {
-                NbtCompound deeper = missing(inside, other);
+                CompoundTag deeper = missing(inside, other);
 
                 if (!deeper.isEmpty())
                 {
@@ -121,25 +121,25 @@ public final class NbtPathOverlay
     }
 
     /** Adds to {@code target} the keys of {@code extra} that it does not have, inside compounds too; nothing is replaced. */
-    public static void addMissing(NbtCompound target, NbtCompound extra)
+    public static void addMissing(CompoundTag target, CompoundTag extra)
     {
-        for (String key : extra.getKeys())
+        for (String key : extra.keySet())
         {
-            NbtElement value = extra.get(key);
-            NbtElement present = target.get(key);
+            Tag value = extra.get(key);
+            Tag present = target.get(key);
 
             if (present == null)
             {
                 target.put(key, value.copy());
             }
-            else if (value instanceof NbtCompound inside && present instanceof NbtCompound other)
+            else if (value instanceof CompoundTag inside && present instanceof CompoundTag other)
             {
                 addMissing(other, inside);
             }
         }
     }
 
-    private static void put(NbtCompound root, String path, NbtElement value)
+    private static void put(CompoundTag root, String path, Tag value)
     {
         if (value == null)
         {
@@ -147,20 +147,20 @@ public final class NbtPathOverlay
         }
 
         String[] segments = path.split(FlatNbt.SEPARATOR);
-        NbtCompound current = root;
+        CompoundTag current = root;
 
         for (int i = 0; i < segments.length - 1; i++)
         {
-            NbtElement next = current.get(segments[i]);
+            Tag next = current.get(segments[i]);
 
             /* A value that is not a compound is replaced by one when a longer path goes through it */
-            if (!(next instanceof NbtCompound))
+            if (!(next instanceof CompoundTag))
             {
-                next = new NbtCompound();
+                next = new CompoundTag();
                 current.put(segments[i], next);
             }
 
-            current = (NbtCompound) next;
+            current = (CompoundTag) next;
         }
 
         current.put(segments[segments.length - 1], value);

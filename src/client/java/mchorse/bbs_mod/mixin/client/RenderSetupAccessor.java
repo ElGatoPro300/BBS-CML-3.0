@@ -1,9 +1,9 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.client.render.LayeringTransform;
-import net.minecraft.client.render.OutputTarget;
-import net.minecraft.client.render.RenderSetup;
-import net.minecraft.client.render.TextureTransform;
+import net.minecraft.client.renderer.rendertype.LayeringTransform;
+import net.minecraft.client.renderer.rendertype.OutputTarget;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.TextureTransform;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
@@ -19,7 +19,7 @@ public interface RenderSetupAccessor
     @Invoker("<init>")
     static RenderSetup bbs$create(
         RenderPipeline pipeline, Map<String, ?> textures, boolean useLightmap, boolean useOverlay, LayeringTransform layering, OutputTarget target, TextureTransform textureTransform,
-        RenderSetup.OutlineMode outlineMode, boolean crumbling, boolean translucent, int expectedBufferSize
+        RenderSetup.OutlineProperty outlineMode, boolean crumbling, boolean translucent, int expectedBufferSize
     )
     {
         throw new AssertionError();
@@ -43,6 +43,6 @@ public interface RenderSetupAccessor
     @Accessor("textureTransform")
     TextureTransform bbs$getTextureTransform();
 
-    @Accessor("outlineMode")
-    RenderSetup.OutlineMode bbs$getOutlineMode();
+    @Accessor("outlineProperty")
+    RenderSetup.OutlineProperty bbs$getOutlineMode();
 }

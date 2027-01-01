@@ -25,20 +25,20 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.NbtComponent;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.TypedEntityData;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.GameMode;
-import net.minecraft.world.World;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.TypedEntityData;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 
 import java.util.UUID;
 
@@ -51,14 +51,14 @@ final class ServerPlayerPacketHandlers
     private ServerPlayerPacketHandlers()
     {}
 
-    static void handleModelBlockFormPacket(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    static void handleModelBlockFormPacket(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         if (!PermissionUtils.arePanelsAllowed(server, player) || !BbsOpManager.canEdit(player, BbsOpDomain.MODEL_BLOCKS))
         {
             return;
         }
 
-        ServerCrusherPool.get(player.getUuid()).receive(buf, (bytes, packetByteBuf) ->
+        ServerCrusherPool.get(player.getUUID()).receive(buf, (bytes, packetByteBuf) ->
         {
             BlockPos pos = packetByteBuf.readBlockPos();
 
@@ -68,7 +68,7 @@ final class ServerPlayerPacketHandlers
 
                 server.execute(() ->
                 {
-                    World world = player.getEntityWorld();
+                    Level world = player.level();
                     BlockEntity be = world.getBlockEntity(pos);
 
                     if (be instanceof ModelBlockEntity modelBlock)
@@ -82,7 +82,7 @@ final class ServerPlayerPacketHandlers
                             return;
                         }
 
-                        ModelBlockTracker.arm(pos, player.getUuid());
+                        ModelBlockTracker.arm(pos, player.getUUID());
                         modelBlock.updateForm(data, world);
                     }
                 });
@@ -92,14 +92,14 @@ final class ServerPlayerPacketHandlers
         });
     }
 
-    static void handleModelBlockTransformsPacket(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    static void handleModelBlockTransformsPacket(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         if (!PermissionUtils.arePanelsAllowed(server, player) || !BbsOpManager.canEdit(player, BbsOpDomain.MODEL_BLOCKS))
         {
             return;
         }
 
-        ServerCrusherPool.get(player.getUuid()).receive(buf, (bytes, packetByteBuf) ->
+        ServerCrusherPool.get(player.getUUID()).receive(buf, (bytes, packetByteBuf) ->
         {
             try
             {
@@ -107,26 +107,26 @@ final class ServerPlayerPacketHandlers
 
                 server.execute(() ->
                 {
-                    ItemStack stack = player.getEquippedStack(EquipmentSlot.MAINHAND).copy();
+                    ItemStack stack = player.getItemBySlot(EquipmentSlot.MAINHAND).copy();
 
                     if (stack.getItem() == BBSMod.MODEL_BLOCK_ITEM)
                     {
-                        TypedEntityData<BlockEntityType<?>> beComponent = stack.get(DataComponentTypes.BLOCK_ENTITY_DATA);
-                        NbtCompound beNbt = beComponent != null ? beComponent.copyNbtWithoutId() : new NbtCompound();
+                        TypedEntityData<BlockEntityType<?>> beComponent = stack.get(DataComponents.BLOCK_ENTITY_DATA);
+                        CompoundTag beNbt = beComponent != null ? beComponent.copyTagWithoutId() : new CompoundTag();
 
                         beNbt.put("Properties", DataStorageUtils.toNbt(data));
-                        stack.set(DataComponentTypes.BLOCK_ENTITY_DATA, TypedEntityData.create(BBSMod.MODEL_BLOCK_ENTITY, beNbt));
+                        stack.set(DataComponents.BLOCK_ENTITY_DATA, TypedEntityData.of(BBSMod.MODEL_BLOCK_ENTITY, beNbt));
                     }
                     else if (stack.getItem() == BBSMod.GUN_ITEM)
                     {
-                        NbtComponent customComponent = stack.get(DataComponentTypes.CUSTOM_DATA);
-                        NbtCompound customNbt = customComponent != null ? customComponent.copyNbt() : new NbtCompound();
+                        CustomData customComponent = stack.get(DataComponents.CUSTOM_DATA);
+                        CompoundTag customNbt = customComponent != null ? customComponent.copyTag() : new CompoundTag();
 
                         customNbt.put("GunData", DataStorageUtils.toNbt(data));
-                        stack.set(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(customNbt));
+                        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(customNbt));
                     }
 
-                    player.equipStack(EquipmentSlot.MAINHAND, stack);
+                    player.setItemSlot(EquipmentSlot.MAINHAND, stack);
                 });
             }
             catch (Exception e)
@@ -134,14 +134,14 @@ final class ServerPlayerPacketHandlers
         });
     }
 
-    static void handlePlayerFormPacket(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    static void handlePlayerFormPacket(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         if (!PermissionUtils.arePanelsAllowed(server, player) || !BbsOpManager.canEdit(player, BbsOpDomain.MORPH))
         {
             return;
         }
 
-        ServerCrusherPool.get(player.getUuid()).receive(buf, (bytes, packetByteBuf) ->
+        ServerCrusherPool.get(player.getUUID()).receive(buf, (bytes, packetByteBuf) ->
         {
             Form form = null;
 
@@ -166,7 +166,7 @@ final class ServerPlayerPacketHandlers
         });
     }
 
-    static void handleTeleportPlayer(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    static void handleTeleportPlayer(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         if (!PermissionUtils.arePanelsAllowed(server, player))
         {
@@ -182,26 +182,26 @@ final class ServerPlayerPacketHandlers
 
         server.execute(() ->
         {
-            player.requestTeleport(x, y, z);
+            player.teleportTo(x, y, z);
 
-            player.setYaw(yaw);
-            player.setHeadYaw(yaw);
-            player.setBodyYaw(bodyYaw);
-            player.setPitch(pitch);
+            player.setYRot(yaw);
+            player.setYHeadRot(yaw);
+            player.setYBodyRot(bodyYaw);
+            player.setXRot(pitch);
         });
     }
 
-    static void handleAnimationStateTriggerPacket(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    static void handleAnimationStateTriggerPacket(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
-        String string = buf.readString();
+        String string = buf.readUtf();
         int type = buf.readInt();
-        PacketByteBuf newBuf = PacketByteBufs.create();
+        FriendlyByteBuf newBuf = PacketByteBufs.create();
 
         newBuf.writeInt(player.getId());
-        newBuf.writeString(string);
+        newBuf.writeUtf(string);
         newBuf.writeInt(type);
 
-        for (ServerPlayerEntity otherPlayer : PlayerLookup.tracking(player))
+        for (ServerPlayer otherPlayer : PlayerLookup.tracking(player))
         {
             ServerPlayNetworking.send(otherPlayer, ServerNetwork.BufPayload.from(newBuf, ServerNetwork.idFor(ServerNetwork.CLIENT_ANIMATION_STATE_TRIGGER)));
         }
@@ -212,16 +212,16 @@ final class ServerPlayerPacketHandlers
         });
     }
 
-    static void handleSharedFormPacket(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    static void handleSharedFormPacket(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
-        ServerCrusherPool.get(player.getUuid()).receive(buf, (bytes, packetByteBuf) ->
+        ServerCrusherPool.get(player.getUUID()).receive(buf, (bytes, packetByteBuf) ->
         {
-            UUID playerUuid = packetByteBuf.readUuid();
+            UUID playerUuid = packetByteBuf.readUUID();
             MapType data = (MapType) DataStorageUtils.readFromBytes(bytes);
 
             server.execute(() ->
             {
-                ServerPlayerEntity otherPlayer = server.getPlayerManager().getPlayer(playerUuid);
+                ServerPlayer otherPlayer = server.getPlayerList().getPlayer(playerUuid);
 
                 if (otherPlayer != null)
                 {
@@ -231,15 +231,15 @@ final class ServerPlayerPacketHandlers
         });
     }
 
-    static void handleBlockPickerModePacket(ServerPlayerEntity player, PacketByteBuf buf)
+    static void handleBlockPickerModePacket(ServerPlayer player, FriendlyByteBuf buf)
     {
-        BlockPickerModes.set(player.getUuid(), BlockPickerMode.fromIndex(buf.readInt()));
+        BlockPickerModes.set(player.getUUID(), BlockPickerMode.fromIndex(buf.readInt()));
     }
 
-    static void handleZoomPacket(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    static void handleZoomPacket(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         boolean zoom = buf.readBoolean();
-        ItemStack main = player.getMainHandStack();
+        ItemStack main = player.getMainHandItem();
 
         if (main.getItem() == BBSMod.GUN_ITEM)
         {
@@ -248,12 +248,12 @@ final class ServerPlayerPacketHandlers
 
             if (!command.isEmpty())
             {
-                server.getCommandManager().parseAndExecute(player.getCommandSource(), command);
+                server.getCommands().performPrefixedCommand(player.createCommandSourceStack(), command);
             }
         }
     }
 
-    static void handleSetGameModePacket(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    static void handleSetGameModePacket(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         int modeId = buf.readVarInt();
         int flying = buf.isReadable() ? buf.readVarInt() : -1;
@@ -263,7 +263,7 @@ final class ServerPlayerPacketHandlers
             return;
         }
 
-        GameMode mode = GameMode.byIndex(modeId);
+        GameType mode = GameType.byId(modeId);
 
         if (mode == null)
         {
@@ -272,20 +272,20 @@ final class ServerPlayerPacketHandlers
 
         server.execute(() ->
         {
-            if (player.interactionManager.getGameMode() != mode)
+            if (player.gameMode.getGameModeForPlayer() != mode)
             {
-                player.changeGameMode(mode);
+                player.setGameMode(mode);
             }
 
             if (flying >= 0)
             {
-                player.getAbilities().flying = flying == 1 && player.getAbilities().allowFlying;
-                player.sendAbilitiesUpdate();
+                player.getAbilities().flying = flying == 1 && player.getAbilities().mayfly;
+                player.onUpdateAbilities();
             }
         });
     }
 
-    static void handleApplyFilmPlayerSettings(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    static void handleApplyFilmPlayerSettings(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         if (!PermissionUtils.arePanelsAllowed(server, player))
         {

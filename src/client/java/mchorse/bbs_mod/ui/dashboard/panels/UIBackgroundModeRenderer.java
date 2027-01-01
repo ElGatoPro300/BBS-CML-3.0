@@ -61,7 +61,7 @@ final class UIBackgroundModeRenderer
         int veilRgb = resolveVeilRgb(BBSSettings.backgroundColor.get());
         int veilAlpha = Math.round(dim * 255F);
 
-        Matrix3x2fc mat = context.batcher.getContext().getMatrices();
+        Matrix3x2fc mat = context.batcher.getContext().pose();
         GuiQuadMesh mesh = new GuiQuadMesh();
 
         if (veilAlpha > 0)
@@ -95,7 +95,7 @@ final class UIBackgroundModeRenderer
         int bl = Colors.A100 | BackgroundLayoutMath.blendRgb(bottomRgb, topRgb, 0.15F);
         int br = Colors.A100 | bottomRgb;
 
-        Matrix3x2fc mat = context.batcher.getContext().getMatrices();
+        Matrix3x2fc mat = context.batcher.getContext().pose();
         GuiQuadMesh mesh = new GuiQuadMesh();
 
         pushQuad(mesh, mat, area.x, area.y, area.ex(), area.ey(), tl, tr, bl, br);
@@ -203,7 +203,7 @@ final class UIBackgroundModeRenderer
         int scrimAlpha = Math.round(dim * 255F);
         int scrimRgb = resolveVeilRgb(BBSSettings.backgroundColor.get());
 
-        Matrix3x2fc mat = context.batcher.getContext().getMatrices();
+        Matrix3x2fc mat = context.batcher.getContext().pose();
         GuiQuadMesh mesh = new GuiQuadMesh();
 
         if (scrimAlpha > 0)
@@ -223,9 +223,9 @@ final class UIBackgroundModeRenderer
 
     private static void pushQuad(GuiQuadMesh mesh, Matrix3x2fc mat, float x1, float y1, float x2, float y2, int cTL, int cTR, int cBL, int cBR)
     {
-        mesh.vertex(mat, x1, y1).color(cTL);
-        mesh.vertex(mat, x1, y2).color(cBL);
-        mesh.vertex(mat, x2, y2).color(cBR);
-        mesh.vertex(mat, x2, y1).color(cTR);
+        mesh.addVertexWith2DPose(mat, x1, y1).setColor(cTL);
+        mesh.addVertexWith2DPose(mat, x1, y2).setColor(cBL);
+        mesh.addVertexWith2DPose(mat, x2, y2).setColor(cBR);
+        mesh.addVertexWith2DPose(mat, x2, y1).setColor(cTR);
     }
 }

@@ -3,31 +3,32 @@ package mchorse.bbs_mod.client.renderer;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.clips.misc.SkyCurves;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.renderer.RenderPipelines;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 /** A picture around the camera, instead of the sky. */
 public final class SkyPictureRenderer
 {
     /** The one of the sun: an image with nothing else. */
-    private static final RenderPipeline PIPELINE = RenderPipelines.POSITION_TEX_COLOR_CELESTIAL;
+    private static final RenderPipeline PIPELINE = RenderPipelines.CELESTIAL;
     private static final float RADIUS = 50F;
     private static final int DETAIL = 32;
     /**
@@ -55,7 +56,7 @@ public final class SkyPictureRenderer
     }
 
     /** @param target what the sky is drawn over */
-    public static void render(Framebuffer target, Matrix4f projection)
+    public static void render(RenderTarget target, Matrix4f projection)
     {
         Link link = BBSRendering.getSkyLink(SkyCurves.PICTURE);
         SkyCurves.Shape shape = getShape(link);
@@ -67,7 +68,7 @@ public final class SkyPictureRenderer
 
         Double rotation = BBSRendering.getSkyNumber(SkyCurves.PICTURE_ROTATION);
         Texture texture = BBSModClient.getTextures().getTexture(link);
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
         /* What is drawn here goes through the view of the camera, and a flat picture stays on the screen */
         Matrix4f model = shape == SkyCurves.Shape.FLAT ? new Matrix4f() : new Matrix4f(BBSRendering.camera).rotateY((float) Math.toRadians(rotation == null ? 0D : rotation));
         Matrix4f place = new Matrix4f(BBSRendering.getModelViewMatrix()).invert().mul(model);
@@ -84,7 +85,7 @@ public final class SkyPictureRenderer
 
         try (RenderPassState state = new RenderPassState())
         {
-            mchorse.bbs_mod.graphics.Framebuffer.bindMinecraft(target);
+            Framebuffer.bindMinecraft(target);
             BBSRendering.setProjectionMatrix(shape == SkyCurves.Shape.FLAT ? new Matrix4f() : projection, ProjectionType.PERSPECTIVE);
             GlStateManager._depthMask(false);
             GlStateManager._disableDepthTest();
@@ -92,7 +93,7 @@ public final class SkyPictureRenderer
             GlStateManager._disableBlend();
             ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
             ShaderDrawScope.setShaderTexture(0, texture.id);
-            ImmediateDraw.draw(builder.end(), PIPELINE, BBSRendering.getImmediateProgram(PIPELINE), true);
+            ImmediateDraw.draw(builder.buildOrThrow(), PIPELINE, BBSRendering.getImmediateProgram(PIPELINE), true);
         }
         finally
         {
@@ -102,10 +103,10 @@ public final class SkyPictureRenderer
 
     private static void addScreen(BufferBuilder builder, Matrix4f place)
     {
-        builder.vertex(place, -1F, 1F, 0F).texture(0F, 0F);
-        builder.vertex(place, -1F, -1F, 0F).texture(0F, 1F);
-        builder.vertex(place, 1F, -1F, 0F).texture(1F, 1F);
-        builder.vertex(place, 1F, 1F, 0F).texture(1F, 0F);
+        builder.addVertex(place, -1F, 1F, 0F).setUv(0F, 0F);
+        builder.addVertex(place, -1F, -1F, 0F).setUv(0F, 1F);
+        builder.addVertex(place, 1F, -1F, 0F).setUv(1F, 1F);
+        builder.addVertex(place, 1F, 1F, 0F).setUv(1F, 0F);
     }
 
     private static void addSphere(BufferBuilder builder, Matrix4f place)
@@ -130,7 +131,7 @@ public final class SkyPictureRenderer
         double down = y * Math.PI;
         double side = Math.sin(down) * RADIUS;
 
-        builder.vertex(place, (float) (Math.sin(around) * side), (float) (Math.cos(down) * RADIUS), (float) (Math.cos(around) * side)).texture(1F - x, y);
+        builder.addVertex(place, (float) (Math.sin(around) * side), (float) (Math.cos(down) * RADIUS), (float) (Math.cos(around) * side)).setUv(1F - x, y);
     }
 
     /** @param unfolded whether each side has its own part of the picture */
@@ -147,8 +148,8 @@ public final class SkyPictureRenderer
             {
                 int at = 2 + i * 3;
 
-                builder.vertex(place, side[at] * RADIUS, side[at + 1] * RADIUS, side[at + 2] * RADIUS)
-                    .texture(left + (i == 1 || i == 2 ? width : 0F), top + (i > 1 ? height : 0F));
+                builder.addVertex(place, side[at] * RADIUS, side[at + 1] * RADIUS, side[at + 2] * RADIUS)
+                    .setUv(left + (i == 1 || i == 2 ? width : 0F), top + (i > 1 ? height : 0F));
             }
         }
     }

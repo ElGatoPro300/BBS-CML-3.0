@@ -17,11 +17,12 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.modifiers.outlinepercube.OutlinePerCube;
 
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.opengl.GlProgram;
 
 import java.util.List;
 import java.util.function.Predicate;
@@ -31,7 +32,7 @@ import java.util.function.Supplier;
 final class OutlineGeometryPaint
 {
     /** A texture that is white everywhere: the vanilla program multiplies it by the color of the vertices. */
-    static final Identifier WHITE = Identifier.of(BBSMod.MOD_ID, "textures/block/white.png");
+    static final Identifier WHITE = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "textures/block/white.png");
 
     private OutlineGeometryPaint()
     {}
@@ -143,7 +144,7 @@ final class OutlineGeometryPaint
     }
 
     /** The program draws the color of its vertices: the depth pass. */
-    static void plain(ShaderProgram program)
+    static void plain(GlProgram program)
     {
         setInt(program, "Mode", 0);
     }
@@ -163,7 +164,7 @@ final class OutlineGeometryPaint
      * Inside a framebuffer form, a luminous layer (or one with a glow) whose color varies over the model writes its own colors as emission: the program of the outline gets the strength and
      * {@link FramebufferEmission#outlineEmits} tells {@code onProgram} to open the second attachment for it. Any other layer asks for none.
      */
-    static void emission(ShaderProgram program, OutlineGeometryStyle style)
+    static void emission(GlProgram program, OutlineGeometryStyle style)
     {
         float strength = EMISSION_STRENGTH * ((style.luminous() ? 1F : 0F) + Math.max(0F, style.glow()));
         /* Only the program of the outline that paints the buffer emits: the one that captures a halo writes into the target of the glow, and would leave the flag on for the draws after it */
@@ -183,7 +184,7 @@ final class OutlineGeometryPaint
      *
      * @return whether it was asked, to be taken back with {@link #modelEmissionOff} after the draw
      */
-    static boolean modelEmission(ShaderProgram program, OutlineGeometryStyle style)
+    static boolean modelEmission(GlProgram program, OutlineGeometryStyle style)
     {
         float strength = EMISSION_STRENGTH * ((style.luminous() ? 1F : 0F) + Math.max(0F, style.glow()));
 
@@ -198,20 +199,20 @@ final class OutlineGeometryPaint
         return true;
     }
 
-    static void modelEmissionOff(ShaderProgram program)
+    static void modelEmissionOff(GlProgram program)
     {
         setFloat(program, "OutlineEmission", 0F);
     }
 
     /** The own program writes no emission any more (see {@link #apply}): the layers that follow do not ask for it. */
-    static void emissionOff(ShaderProgram program)
+    static void emissionOff(GlProgram program)
     {
         FramebufferEmission.outlineEmits(false);
         setFloat(program, "EmissionOut", 0F);
     }
 
     /** Tells the own program to write the radiance of a halo instead of the color of the outline. */
-    static void capture(ShaderProgram program, boolean on)
+    static void capture(GlProgram program, boolean on)
     {
         setInt(program, "Capture", on ? 1 : 0);
     }
@@ -226,13 +227,13 @@ final class OutlineGeometryPaint
     }
 
     /** Tells the own program whether the outline is lit like the model. */
-    static void lit(ShaderProgram program, boolean lit)
+    static void lit(GlProgram program, boolean lit)
     {
         setInt(program, "Lit", lit ? 1 : 0);
     }
 
     /** Tells the own program whether to discard what the mask of the silhouette of the body covers. */
-    static void mask(ShaderProgram program, boolean on)
+    static void mask(GlProgram program, boolean on)
     {
         setInt(program, "UseMask", on ? 1 : 0);
         setFloat(program, "MaskedOpacity", 0F);
@@ -246,7 +247,7 @@ final class OutlineGeometryPaint
     {
         float over = style.perCube();
 
-        if (over <= OutlinePerCube.AROUND_FORM || over >= OutlinePerCube.AROUND_CUBES || !VanillaFormColorPass.usesPack() || PackBodyMask.supports(BBSShaders.program(RenderPipelines.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL)))
+        if (over <= OutlinePerCube.AROUND_FORM || over >= OutlinePerCube.AROUND_CUBES || !VanillaFormColorPass.usesPack() || PackBodyMask.supports(BBSShaders.program(RenderPipelines.ITEM_ENTITY_TRANSLUCENT_CULL)))
         {
             return over;
         }
@@ -291,7 +292,7 @@ final class OutlineGeometryPaint
      *
      * @return whether the mask was set, to be taken off with {@link #groupMaskOff} after the draw
      */
-    static boolean groupMask(ShaderProgram program)
+    static boolean groupMask(GlProgram program)
     {
         if (layerOver >= 1F)
         {
@@ -337,7 +338,7 @@ final class OutlineGeometryPaint
         return over >= 1F ? OutlineCut.NONE : OutlineCut.of(OutlineGroupShells.premask(), over);
     }
 
-    static void groupMaskOff(ShaderProgram program)
+    static void groupMaskOff(GlProgram program)
     {
         if (packMask != null)
         {
@@ -357,7 +358,7 @@ final class OutlineGeometryPaint
      */
     static void plainUv(boolean plain)
     {
-        for (ShaderProgram program : new ShaderProgram[] {BBSShaders.getOutlineGeometry(), BBSShaders.getOutlineGeometryCapture()})
+        for (GlProgram program : new GlProgram[] {BBSShaders.getOutlineGeometry(), BBSShaders.getOutlineGeometryCapture()})
         {
             if (program != null)
             {
@@ -367,7 +368,7 @@ final class OutlineGeometryPaint
     }
 
     /** The program reads no texture at all (a mob, whose shell is not textured yet). */
-    static void noTexture(ShaderProgram program)
+    static void noTexture(GlProgram program)
     {
         mask(program, false);
         setInt(program, "TextureMode", 0);
@@ -375,14 +376,14 @@ final class OutlineGeometryPaint
     }
 
     /** The program leaves out the transparent texels of the texture (and combines nothing). */
-    static void clip(ShaderProgram program)
+    static void clip(GlProgram program)
     {
         setInt(program, "TextureMode", 0);
         setInt(program, "TextureAlpha", 1);
     }
 
     /** The program reads the texture only to leave out its transparent texels: the silhouette of a flat form, grown by the width. */
-    static void silhouette(ShaderProgram program)
+    static void silhouette(GlProgram program)
     {
         mask(program, false);
         setInt(program, "TextureMode", 0);
@@ -393,7 +394,7 @@ final class OutlineGeometryPaint
      * The same for a textured outline: the texture carries the color of the image past its edge, and the program combines it with the color as the style
      * says (the transparent texels are left out in every mode).
      */
-    static void silhouette(ShaderProgram program, OutlineGeometryStyle style)
+    static void silhouette(GlProgram program, OutlineGeometryStyle style)
     {
         mask(program, false);
         setInt(program, "TextureMode", style.textureMode().ordinal());
@@ -407,7 +408,7 @@ final class OutlineGeometryPaint
      * @param available whether a texture is bound (the style names one, or the form has one)
      * @param depth     the depth pass only needs to leave out the transparent texels, it never combines colors
      */
-    static void texture(ShaderProgram program, OutlineGeometryStyle style, boolean available, boolean depth)
+    static void texture(GlProgram program, OutlineGeometryStyle style, boolean available, boolean depth)
     {
         boolean combine = available && !depth && style.textureMode() != OutlineTextureMode.REPLACE;
 
@@ -427,7 +428,7 @@ final class OutlineGeometryPaint
      * @param bounds        the box of the form, which the coordinate of the gradient is measured in; {@code null} like the matrix
      * @return the color (red, green, blue, alpha) the vertices of the layer carry, or {@code null} when the layer draws nothing
      */
-    static float[] apply(ShaderProgram program, OutlineGeometryStyle style, float opacity, Supplier<Matrix4f> groupToModel, ColorBounds bounds)
+    static float[] apply(GlProgram program, OutlineGeometryStyle style, float opacity, Supplier<Matrix4f> groupToModel, ColorBounds bounds)
     {
         boolean faces = style.mode() == OutlineGeometryColorMode.FACES;
         boolean rainbow = style.mode() == OutlineGeometryColorMode.RAINBOW;
@@ -502,11 +503,11 @@ final class OutlineGeometryPaint
      * (or when writing depth only), so packs with {@code gbuffers_entities_translucent} still discard transparent silhouette
      * texels instead of rendering the full cube; translucent only when a layer actually requires partial alpha.
      */
-    static ShaderProgram packProgram(boolean opaque)
+    static GlProgram packProgram(boolean opaque)
     {
         if (opaque)
         {
-            ShaderProgram cutout = BBSShaders.program(RenderPipelines.ENTITY_CUTOUT);
+            GlProgram cutout = BBSShaders.program(RenderPipelines.ENTITY_CUTOUT);
 
             if (cutout != null)
             {
@@ -514,7 +515,7 @@ final class OutlineGeometryPaint
             }
         }
 
-        return BBSShaders.program(RenderPipelines.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL);
+        return BBSShaders.program(RenderPipelines.ITEM_ENTITY_TRANSLUCENT_CULL);
     }
 
     /** @return whether a layer drawn at the given opacity is fully opaque on every visible part */
@@ -566,27 +567,27 @@ final class OutlineGeometryPaint
         return !table.hasStyle((style) -> (only == null || only.test(style)) && !isOpaque(style, opacity));
     }
 
-    private static void setInt(ShaderProgram program, String name, int value)
+    private static void setInt(GlProgram program, String name, int value)
     {
         BBSShaders.uniformInt(program, name, value);
     }
 
-    private static void setFloat(ShaderProgram program, String name, float value)
+    private static void setFloat(GlProgram program, String name, float value)
     {
         BBSShaders.uniform(program, name, value);
     }
 
-    private static void setQuad(ShaderProgram program, String name, float x, float y, float z, float w)
+    private static void setQuad(GlProgram program, String name, float x, float y, float z, float w)
     {
         BBSShaders.uniform(program, name, x, y, z, w);
     }
 
-    private static void setMatrix(ShaderProgram program, String name, Matrix4f matrix)
+    private static void setMatrix(GlProgram program, String name, Matrix4f matrix)
     {
         BBSShaders.uniformMatrix4(program, name, matrix);
     }
 
-    private static void setColor(ShaderProgram program, String name, float r, float g, float b, float a)
+    private static void setColor(GlProgram program, String name, float r, float g, float b, float a)
     {
         BBSShaders.uniform(program, name, r, g, b, a);
     }

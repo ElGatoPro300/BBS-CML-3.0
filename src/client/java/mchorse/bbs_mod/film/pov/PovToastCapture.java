@@ -13,18 +13,18 @@ import mchorse.bbs_mod.mixin.client.PovTutorialToastAccessor;
 import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.advancement.AdvancementDisplay;
-import net.minecraft.advancement.AdvancementFrame;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.toast.AdvancementToast;
-import net.minecraft.client.toast.RecipeToast;
-import net.minecraft.client.toast.SystemToast;
-import net.minecraft.client.toast.Toast;
-import net.minecraft.client.toast.TutorialToast;
-import net.minecraft.item.ItemStack;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.OrderedText;
-import net.minecraft.text.Text;
+import net.minecraft.advancements.AdvancementType;
+import net.minecraft.advancements.DisplayInfo;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.toasts.AdvancementToast;
+import net.minecraft.client.gui.components.toasts.RecipeToast;
+import net.minecraft.client.gui.components.toasts.SystemToast;
+import net.minecraft.client.gui.components.toasts.Toast;
+import net.minecraft.client.gui.components.toasts.TutorialToast;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -37,7 +37,7 @@ public final class PovToastCapture
     private final Clips data;
     private final Map<Toast, PovToastClip> captured = new IdentityHashMap<>();
 
-    private static void write(PovToastClip clip, int tick, Text title, Text message, ItemStack item)
+    private static void write(PovToastClip clip, int tick, Component title, Component message, ItemStack item)
     {
         PovRecording.write(clip.heading, tick, PovClientText.capture(title));
         PovRecording.write(clip.message, tick, PovClientText.capture(message));
@@ -49,7 +49,7 @@ public final class PovToastCapture
         this.data = data;
     }
 
-    public void capture(MinecraftClient client, int tick)
+    public void capture(Minecraft client, int tick)
     {
         PovToastManagerAccessor manager = (PovToastManagerAccessor) client.getToastManager();
         List<Toast> current = new ArrayList<>();
@@ -83,16 +83,16 @@ public final class PovToastCapture
         }
     }
 
-    private void sample(MinecraftClient client, Toast toast, PovToastClip clip, int tick)
+    private void sample(Minecraft client, Toast toast, PovToastClip clip, int tick)
     {
         if (toast instanceof AdvancementToast advancement)
         {
-            AdvancementDisplay display = ((PovAdvancementToastAccessor) advancement).bbs$getPovAdvancement().value().display().orElse(null);
+            DisplayInfo display = ((PovAdvancementToastAccessor) advancement).bbs$getPovAdvancement().value().display().orElse(null);
             if (display != null)
             {
                 clip.type.set("advancement");
-                write(clip, tick, display.getFrame().getToastText(), display.getTitle(), display.getIcon());
-                PovRecording.write(clip.headingColor, tick, Color.rgba(display.getFrame() == AdvancementFrame.CHALLENGE ? 0xFFFF88FF : 0xFFFFFF00));
+                write(clip, tick, display.getType().getDisplayName(), display.getTitle(), display.getIcon());
+                PovRecording.write(clip.headingColor, tick, Color.rgba(display.getType() == AdvancementType.CHALLENGE ? 0xFFFF88FF : 0xFFFFFF00));
             }
         }
         else if (toast instanceof RecipeToast recipe)
@@ -103,7 +103,7 @@ public final class PovToastCapture
             int index = access.bbs$getPovDisplayIndex();
             ItemStack icon = index >= 0 && index < items.size()
                 ? ((PovRecipeToastItemAccessor) items.get(index)).bbs$getPovUnlockedItem() : ItemStack.EMPTY;
-            write(clip, tick, Text.translatable("recipe.toast.title"), Text.translatable("recipe.toast.description"), icon);
+            write(clip, tick, Component.translatable("recipe.toast.title"), Component.translatable("recipe.toast.description"), icon);
         }
         else if (toast instanceof TutorialToast tutorial)
         {
@@ -119,14 +119,14 @@ public final class PovToastCapture
         {
             PovSystemToastAccessor access = (PovSystemToastAccessor) system;
             clip.type.set("system");
-            Text original = ((PovSystemToastText) system).bbs$povDescription();
+            Component original = ((PovSystemToastText) system).bbs$povDescription();
             if (original != null)
             {
                 write(clip, tick, access.bbs$getPovSystemTitle(), original, ItemStack.EMPTY);
                 return;
             }
-            MutableText message = Text.empty();
-            for (OrderedText line : access.bbs$getPovSystemLines())
+            MutableComponent message = Component.empty();
+            for (FormattedCharSequence line : access.bbs$getPovSystemLines())
             {
                 if (!message.getString().isEmpty())
                 {

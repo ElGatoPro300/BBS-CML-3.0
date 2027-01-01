@@ -75,28 +75,28 @@ import mchorse.bbs_mod.utils.joml.Vectors;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.LivingEntityRenderer;
-import net.minecraft.client.render.entity.model.EntityModel;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.SpawnReason;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.registry.Registries;
-import net.minecraft.storage.NbtReadView;
-import net.minecraft.storage.ReadView;
-import net.minecraft.util.ErrorReporter;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.RotationAxis;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.phys.Vec3;
 
 import org.joml.Matrix4f;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 import org.lwjgl.opengl.GL11;
 
@@ -209,7 +209,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     {
         this.ensureEntity();
 
-        if (this.entity != null && MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(this.entity) instanceof LivingEntityRenderer renderer)
+        if (this.entity != null && Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(this.entity) instanceof LivingEntityRenderer renderer)
         {
             EntityModel<?> model = renderer.getModel();
 
@@ -237,7 +237,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
     public Link getDefaultTexture()
     {
-        if (MinecraftClient.getInstance().world == null)
+        if (Minecraft.getInstance().level == null)
         {
             return null;
         }
@@ -250,7 +250,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     /** The main texture the mob has on its own, found without drawing it, or {@code null}. */
     public Link getPrimaryTexture()
     {
-        if (MinecraftClient.getInstance().world == null)
+        if (Minecraft.getInstance().level == null)
         {
             return null;
         }
@@ -277,7 +277,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     }
 
     @Override
-    public void collectMatrices(IEntity entity, MatrixStack stack, MatrixCache matrices, String prefix, float transition)
+    public void collectMatrices(IEntity entity, PoseStack stack, MatrixCache matrices, String prefix, float transition)
     {
         super.collectMatrices(entity, stack, matrices, prefix, transition);
 
@@ -288,7 +288,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             return;
         }
 
-        stack.push();
+        stack.pushPose();
         this.applyTransforms(stack, false, transition);
         MobPoseRenderContext.enter(skeleton, this.form.pose.get(), this.form.poseOverlay.get(), matrices, prefix);
 
@@ -303,7 +303,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 MobPoseRenderContext.animation(entity, transition);
             }
 
-            EntityPreviewRenderHelper.renderEntity(this.entity, stack, transition, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+            EntityPreviewRenderHelper.renderEntity(this.entity, stack, transition, LightTexture.FULL_BRIGHT);
         }
         finally
         {
@@ -313,7 +313,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             }
 
             MobPoseRenderContext.exit();
-            stack.pop();
+            stack.popPose();
 
             if (clock != null)
             {
@@ -370,7 +370,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             this.entity = null;
         }
 
-        if (this.entity != null && this.entity.getEntityWorld() == MinecraftClient.getInstance().world)
+        if (this.entity != null && this.entity.level() == Minecraft.getInstance().level)
         {
             this.followTracks();
 
@@ -417,7 +417,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         }
 
         if (values.nbtRevision() != this.lastRevision
-            || this.worldTimeClock.drifted(values.worldTimes(), this.entity.getEntityWorld().getTime()))
+            || this.worldTimeClock.drifted(values.worldTimes(), this.entity.level().getGameTime()))
         {
             Set<String> fresh = new HashSet<>(values.absent());
 
@@ -445,7 +445,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     {
         try
         {
-            NbtCompound written = MobExtraNbt.writeNbt(this.entity);
+            CompoundTag written = MobExtraNbt.writeNbt(this.entity);
 
             for (String path : paths)
             {
@@ -470,23 +470,23 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             return;
         }
 
-        NbtCompound compound = NbtPathOverlay.of(this.form.mobNBT.get(), this.worldTimeClock.nbt(this.form.trackValues.nbt(), this.form.trackValues.worldTimes(), target.getEntityWorld().getTime()), this.form.trackValues.absent());
-        Vec3d position = target.getEntityPos();
-        Vec3d velocity = target.getVelocity();
-        float yaw = target.getYaw();
-        float pitch = target.getPitch();
+        CompoundTag compound = NbtPathOverlay.of(this.form.mobNBT.get(), this.worldTimeClock.nbt(this.form.trackValues.nbt(), this.form.trackValues.worldTimes(), target.level().getGameTime()), this.form.trackValues.absent());
+        Vec3 position = target.position();
+        Vec3 velocity = target.getDeltaMovement();
+        float yaw = target.getYRot();
+        float pitch = target.getXRot();
 
         compound.putString("id", this.form.mobID.get());
         /* The extra keys of the last reading are taken off before reading; the new ones never hold a key said absent */
         MobExtraNbt.hide(target);
-        ReadView readView = NbtReadView.create(ErrorReporter.EMPTY, target.getRegistryManager(), compound);
-        target.readData(readView);
+        ValueInput readView = TagValueInput.create(ProblemReporter.DISCARDING, target.registryAccess(), compound);
+        target.load(readView);
         MobSaddle.apply(target, compound);
-        target.noClip = true;
-        target.setPosition(position);
-        target.setVelocity(velocity);
-        target.setYaw(yaw);
-        target.setPitch(pitch);
+        target.noPhysics = true;
+        target.setPos(position);
+        target.setDeltaMovement(velocity);
+        target.setYRot(yaw);
+        target.setXRot(pitch);
         MobExtraNbt.expose(target, compound);
         MobTextureRefresh.refresh(target);
     }
@@ -507,11 +507,11 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 continue;
             }
 
-            value = this.worldTimeClock.data(entry.name(), value, this.form.trackValues.worldTimes(), this.entity.getEntityWorld().getTime());
+            value = this.worldTimeClock.data(entry.name(), value, this.form.trackValues.worldTimes(), this.entity.level().getGameTime());
 
-            if (!MobDataEntries.same(entry.read(this.entity.getDataTracker()), value))
+            if (!MobDataEntries.same(entry.read(this.entity.getEntityData()), value))
             {
-                entry.write(this.entity.getDataTracker(), value);
+                entry.write(this.entity.getEntityData(), value);
                 MobTextureRefresh.refresh(this.entity);
             }
 
@@ -543,22 +543,22 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     {
         String id = form.mobID.get();
         boolean slim = form.slim.get();
-        NbtCompound compound = NbtPathOverlay.of(form.mobNBT.get(), form.trackValues.nbt(), form.trackValues.absent());
+        CompoundTag compound = NbtPathOverlay.of(form.mobNBT.get(), form.trackValues.nbt(), form.trackValues.absent());
 
-        Entity entity = Registries.ENTITY_TYPE.get(Identifier.of(id)).create(MinecraftClient.getInstance().world, SpawnReason.LOAD);
+        Entity entity = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(id)).create(Minecraft.getInstance().level, EntitySpawnReason.LOAD);
 
         if (entity == null && form.isPlayer())
         {
-            entity = new PlayerAnimationEntity(MinecraftClient.getInstance().world, playerProfile(form, slim));
+            entity = new PlayerAnimationEntity(Minecraft.getInstance().level, playerProfile(form, slim));
         }
 
         if (entity != null)
         {
             compound.putString("id", id);
-            ReadView readView = NbtReadView.create(ErrorReporter.EMPTY, entity.getRegistryManager(), compound);
-            entity.readData(readView);
+            ValueInput readView = TagValueInput.create(ProblemReporter.DISCARDING, entity.registryAccess(), compound);
+            entity.load(readView);
             MobSaddle.apply(entity, compound);
-            entity.noClip = true;
+            entity.noPhysics = true;
             MobExtraNbt.expose(entity, compound);
         }
 
@@ -585,13 +585,13 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             return;
         }
 
-        MatrixStack stack = new MatrixStack();
+        PoseStack stack = new PoseStack();
 
-        stack.push();
+        stack.pushPose();
 
         Matrix4f uiMatrix = ModelFormRenderer.getUIMatrix(context, x1, y1, x2, y2);
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-        float scale = this.form.uiScale.get() * Math.min(1.8F / Math.max(this.entity.getWidth(), this.entity.getHeight()), 1F);
+        float scale = this.form.uiScale.get() * Math.min(1.8F / Math.max(this.entity.getBbWidth(), this.entity.getBbHeight()), 1F);
 
         this.applyTransforms(uiMatrix, context.getTransition());
         MatrixStackUtils.multiply(stack, uiMatrix);
@@ -599,11 +599,11 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         if (!this.form.mobID.get().equals("minecraft:ender_dragon"))
         {
-            stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
+            stack.mulPose(Axis.YP.rotation(MathUtils.PI));
         }
 
-        stack.peek().getNormalMatrix().getScale(Vectors.EMPTY_3F);
-        stack.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
+        stack.last().normal().getScale(Vectors.EMPTY_3F);
+        stack.last().normal().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
 
         Link customTexture = this.form.texture.get();
         Link only = this.laidOver(customTexture);
@@ -627,10 +627,10 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
             try (MobAnimationRenderScope animation = new MobAnimationRenderScope(this.entity, this.form, context.getTransition()))
             {
-                VertexConsumerProvider uiConsumers = MobDefaultTextureResolver.filterProvider(consumers, customTexture, only);
+                MultiBufferSource uiConsumers = MobDefaultTextureResolver.filterProvider(consumers, customTexture, only);
 
-                this.withoutHitbox(() -> MobDispatch.draw(this.entity, MobVisualStateApplier.deathDelta(MobVisualStateApplier.Snapshot.of(this.form), context.getTransition()), stack, uiConsumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE));
-                consumers.draw();
+                this.withoutHitbox(() -> MobDispatch.draw(this.entity, MobVisualStateApplier.deathDelta(MobVisualStateApplier.Snapshot.of(this.form), context.getTransition()), stack, uiConsumers, LightTexture.FULL_BLOCK));
+                consumers.endBatch();
             }
             finally
             {
@@ -644,7 +644,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         {
             CustomVertexConsumerProvider.clearRunnables();
             BBSRendering.clearTextureUnit0();
-            stack.pop();
+            stack.popPose();
         }
 
         /* Entity UI fills depth; clear so later 2D UI in the same cell is not buried. */
@@ -990,7 +990,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         if (!picking && (this.form.noshadingOpacity.get() || noshadingBoneDraw) && BBSModClient.getSoftTransparency().getGate().canDeferPostComposite(context.ui, false))
         {
-            MatrixStack queued = SoftFlatDraw.copyOf(context.stack);
+            PoseStack queued = SoftFlatDraw.copyOf(context.stack);
             MobDrawSpec draw = new MobDrawSpec(
                 queued, context.light, context.overlay, context.entity, null, groupBaked, stepDelta, groupTint, false, context.ui,
                 MobAnimationValues.of(this.form), pose.copy(), this.form.poseOverlay.get().copy(), texture, only, dragon,
@@ -1009,7 +1009,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         if (!picking && BBSModClient.getSoftTransparency().getGate().shouldDefer(groupTint.a, context.ui, false))
         {
-            MatrixStack queued = SoftFlatDraw.copyOf(context.stack);
+            PoseStack queued = SoftFlatDraw.copyOf(context.stack);
             MobDrawSpec draw = new MobDrawSpec(
                 queued, context.light, context.overlay, context.entity, null, groupBaked, stepDelta, groupTint, SoftOpacityPolicy.writesDepth(groupTint.a), context.ui,
                 MobAnimationValues.of(this.form), pose.copy(), this.form.poseOverlay.get().copy(), texture, only, dragon,
@@ -1078,8 +1078,8 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
     private ColorBounds mobBounds()
     {
-        double half = this.entity == null ? 0.5D : this.entity.getWidth() / 2D;
-        double height = this.entity == null ? 1D : this.entity.getHeight();
+        double half = this.entity == null ? 0.5D : this.entity.getBbWidth() / 2D;
+        double height = this.entity == null ? 1D : this.entity.getBbHeight();
 
         return new ColorBounds(-half, 0D, -half, half, height, half);
     }
@@ -1087,7 +1087,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     @Override
     public void tick(IEntity entity)
     {
-        if (MinecraftClient.getInstance().world == null)
+        if (Minecraft.getInstance().level == null)
         {
             return;
         }

@@ -6,19 +6,20 @@ import mchorse.bbs_mod.film.replays.pov.PovTrackSampling;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.hud.InGameHud;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.ColorHelper;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 /** Draw-time sampling of replay overlays; never installs real player effects or boss bars. */
 public final class PovOverlayRenderer
 {
-    public static void render(MatrixStack matrices, Batcher2D batcher, PovPlaybackFrame frame)
+    public static void render(PoseStack matrices, Batcher2D batcher, PovPlaybackFrame frame)
     {
         PovOverlayTracks tracks = frame.replay().pov.overlays;
         float tick = frame.tick();
@@ -36,9 +37,9 @@ public final class PovOverlayRenderer
         }
     }
 
-    private static void effects(DrawContext context, PovOverlayTracks tracks, float tick)
+    private static void effects(GuiGraphics context, PovOverlayTracks tracks, float tick)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         int count = 0;
         for (PovOverlayTracks.Effect effect : tracks.effects.getList())
         {
@@ -48,23 +49,23 @@ public final class PovOverlayRenderer
                 continue;
             }
             int index = count++;
-            Registries.STATUS_EFFECT.getEntry(id).ifPresent(entry ->
+            BuiltInRegistries.MOB_EFFECT.get(id).ifPresent(entry ->
             {
                 int x = 225 - index % 10 * 25;
                 int y = index / 10 * 26;
-                context.drawGuiTexture(RenderPipelines.GUI_TEXTURED, Identifier.ofVanilla(PovTrackSampling.held(effect.ambient, tick, false)
+                context.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace(PovTrackSampling.held(effect.ambient, tick, false)
                     ? "hud/effect_background_ambient" : "hud/effect_background"), x, y, 24, 24);
                 float remaining = PovTrackSampling.timer(effect.duration, tick, true);
                 float alpha = PovTrackSampling.held(effect.duration, tick, 0) < 0 || remaining > 200F ? 1F
                     : (float) Math.min(1D, 0.25D + remaining / 200D + Math.cos(remaining * Math.PI / 5D) * 0.25D);
-                context.drawGuiTexture(RenderPipelines.GUI_TEXTURED,
-                    InGameHud.getEffectTexture(entry), x + 3, y + 3, 18, 18,
-                    ColorHelper.getWhite(Math.max(0F, alpha)));
+                context.blitSprite(RenderPipelines.GUI_TEXTURED,
+                    Gui.getMobEffectSprite(entry), x + 3, y + 3, 18, 18,
+                    ARGB.white(Math.max(0F, alpha)));
             });
         }
     }
 
-    private static void bosses(DrawContext context, PovOverlayTracks tracks, float tick)
+    private static void bosses(GuiGraphics context, PovOverlayTracks tracks, float tick)
     {
         int count = 0;
         for (PovOverlayTracks.Boss boss : tracks.bosses.getList())
@@ -73,15 +74,15 @@ public final class PovOverlayRenderer
             {
                 continue;
             }
-            context.getMatrices().pushMatrix();
+            context.pose().pushMatrix();
             try
             {
-                context.getMatrices().translate(0F, count++ * 24F);
+                context.pose().translate(0F, count++ * 24F);
                 BossBarRenderer.draw(context, boss.content.sample(tick, true));
             }
             finally
             {
-                context.getMatrices().popMatrix();
+                context.pose().popMatrix();
             }
         }
     }

@@ -5,9 +5,9 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.Clips;
 
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.StringNbtReader;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.TagParser;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
@@ -66,14 +66,14 @@ public final class CapturedSpawnClips
     }
 
     /** The riders that were not captured, each with the ones it carries, looking through the captured ones. */
-    private static List<NbtCompound> looseRiders(NbtCompound mount, Set<UUID> captured)
+    private static List<CompoundTag> looseRiders(CompoundTag mount, Set<UUID> captured)
     {
-        List<NbtCompound> loose = new ArrayList<>();
-        NbtList riders = mount.getListOrEmpty(PASSENGERS);
+        List<CompoundTag> loose = new ArrayList<>();
+        ListTag riders = mount.getListOrEmpty(PASSENGERS);
 
         for (int i = 0; i < riders.size(); i++)
         {
-            NbtCompound rider = riders.getCompound(i).orElse(null);
+            CompoundTag rider = riders.getCompound(i).orElse(null);
 
             if (rider == null)
             {
@@ -97,19 +97,19 @@ public final class CapturedSpawnClips
     }
 
     /** The clip that spawns a rider where it was, at the tick of its mount. */
-    private static SpawnEntityActionClip clipOf(NbtCompound rider, SpawnEntityActionClip mount)
+    private static SpawnEntityActionClip clipOf(CompoundTag rider, SpawnEntityActionClip mount)
     {
         SpawnEntityActionClip clip = (SpawnEntityActionClip) mount.copy();
-        NbtList position = rider.getListOrEmpty("Pos");
+        ListTag position = rider.getListOrEmpty("Pos");
 
         clip.recordedIdentity.set(CapturedMobs.uuidOf(rider).toString());
         clip.entityData.set(rider.toString());
 
         if (position.size() == 3)
         {
-            clip.posX.set(position.getDouble(0, 0D));
-            clip.posY.set(position.getDouble(1, 0D));
-            clip.posZ.set(position.getDouble(2, 0D));
+            clip.posX.set(position.getDoubleOr(0, 0D));
+            clip.posY.set(position.getDoubleOr(1, 0D));
+            clip.posZ.set(position.getDoubleOr(2, 0D));
         }
 
         return clip;
@@ -123,37 +123,37 @@ public final class CapturedSpawnClips
             return data;
         }
 
-        NbtCompound compound = parse(data);
+        CompoundTag compound = parse(data);
 
         return removeRiders(compound, captured) ? compound.toString() : data;
     }
 
     /** The NBT of a text, empty when it is not one. */
-    private static NbtCompound parse(String data)
+    private static CompoundTag parse(String data)
     {
         try
         {
-            return StringNbtReader.readCompound(data);
+            return TagParser.parseCompoundFully(data);
         }
         catch (CommandSyntaxException exception)
         {
-            return new NbtCompound();
+            return new CompoundTag();
         }
     }
 
-    private static boolean removeRiders(NbtCompound compound, Set<UUID> captured)
+    private static boolean removeRiders(CompoundTag compound, Set<UUID> captured)
     {
-        NbtList riders = compound.getListOrEmpty(PASSENGERS);
+        ListTag riders = compound.getListOrEmpty(PASSENGERS);
         boolean removed = riders.removeIf((rider) ->
         {
-            UUID id = rider instanceof NbtCompound riderCompound ? CapturedMobs.uuidOf(riderCompound) : null;
+            UUID id = rider instanceof CompoundTag riderCompound ? CapturedMobs.uuidOf(riderCompound) : null;
 
             return id != null && captured.contains(id);
         });
 
         for (int i = 0; i < riders.size(); i++)
         {
-            NbtCompound rider = riders.getCompound(i).orElse(null);
+            CompoundTag rider = riders.getCompound(i).orElse(null);
 
             if (rider != null)
             {

@@ -9,18 +9,19 @@ import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.rope.BobberSettings;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderLayers;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.Tesselator;
 
 /**
  * The bobber at an end of a fishing line: a square picture turned to the camera, as the one of the
@@ -29,7 +30,7 @@ import org.joml.Vector3f;
 final class RopeBobber
 {
     /** Bound through the manager of the game, so the resource packs that are on apply. */
-    private static final Identifier GAME_TEXTURE = Identifier.ofVanilla("textures/entity/fishing_hook.png");
+    private static final Identifier GAME_TEXTURE = Identifier.withDefaultNamespace("textures/entity/fishing_hook.png");
 
     private RopeBobber()
     {}
@@ -82,7 +83,7 @@ final class RopeBobber
         /* In the world, as the game: turned as the camera is, flat to the screen, and not towards the place of the camera */
         if (space.matrix() == null)
         {
-            Quaternionf turn = MinecraftClient.getInstance().gameRenderer.getCamera().getRotation();
+            Quaternionf turn = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
 
             turn.transform(right);
             turn.transform(up);
@@ -112,8 +113,8 @@ final class RopeBobber
             return;
         }
 
-        RenderLayer layer = RenderLayers.entityTranslucent(GAME_TEXTURE);
-        BufferBuilder builder = Tessellator.getInstance().begin(layer.getDrawMode(), layer.getVertexFormat());
+        RenderType layer = RenderTypes.entityTranslucent(GAME_TEXTURE);
+        BufferBuilder builder = Tesselator.getInstance().begin(layer.mode(), layer.format());
 
         corner(builder, space, center, right, up, -1F, -1F, color, light);
         corner(builder, space, center, right, up, 1F, -1F, color, light);
@@ -126,7 +127,7 @@ final class RopeBobber
     private static void corner(RenderStrip strip, Vector3f center, Vector3f right, Vector3f up, float x, float y, int color, int light)
     {
         strip.add(center.x + right.x * x + up.x * y, center.y + right.y * x + up.y * y, center.z + right.z * x + up.z * y,
-            (x + 1F) / 2F, (1F - y) / 2F, color, light == 0 ? LightmapTextureManager.pack(0, 0) : light);
+            (x + 1F) / 2F, (1F - y) / 2F, color, light == 0 ? LightTexture.pack(0, 0) : light);
     }
 
     /** @param x -1 for the left edge, 1 for the right one; {@code y} the same for the bottom and the top */
@@ -139,14 +140,14 @@ final class RopeBobber
 
         if (space.vertices() == null)
         {
-            builder.vertex(px, py, pz);
+            builder.addVertex(px, py, pz);
         }
         else
         {
-            builder.vertex(space.vertices(), px, py, pz);
+            builder.addVertex(space.vertices(), px, py, pz);
         }
 
-        builder.color(color).texture((x + 1F) / 2F, (1F - y) / 2F).overlay(OverlayTexture.DEFAULT_UV)
-            .light(light == 0 ? LightmapTextureManager.pack(0, 0) : light).normal(0F, 1F, 0F);
+        builder.setColor(color).setUv((x + 1F) / 2F, (1F - y) / 2F).setOverlay(OverlayTexture.NO_OVERLAY)
+            .setLight(light == 0 ? LightTexture.pack(0, 0) : light).setNormal(0F, 1F, 0F);
     }
 }

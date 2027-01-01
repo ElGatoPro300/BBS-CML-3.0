@@ -1,27 +1,27 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.client.gui.screen.ingame.BookEditScreen;
-import net.minecraft.client.gui.screen.ingame.BookSigningScreen;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.inventory.BookEditScreen;
+import net.minecraft.client.gui.screens.inventory.BookSignScreen;
+import net.minecraft.network.chat.Component;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(BookSigningScreen.class)
+@Mixin(BookSignScreen.class)
 public interface PovBookSigningAccessor
 {
-    @Accessor("editScreen")
+    @Accessor("bookEditScreen")
     BookEditScreen bbs$getPovEditor();
 
-    @Accessor("bookTitleTextField")
-    TextFieldWidget bbs$getPovTitleWidget();
+    @Accessor("titleBox")
+    EditBox bbs$getPovTitleWidget();
 
-    @Accessor("bylineText")
-    Text bbs$getPovSignedBy();
+    @Accessor("ownerText")
+    Component bbs$getPovSignedBy();
 
     @Mutable
-    @Accessor("bylineText")
-    void bbs$setPovSignedBy(Text text);
+    @Accessor("ownerText")
+    void bbs$setPovSignedBy(Component text);
 }

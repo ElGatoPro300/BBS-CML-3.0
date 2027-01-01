@@ -39,6 +39,6 @@ public final class RenderClock
             return videoMs(recorder.getCounter(), BBSRendering.getVideoFrameRate());
         }
 
-        return Util.getMeasuringTimeMs();
+        return Util.getMillis();
     }
 }

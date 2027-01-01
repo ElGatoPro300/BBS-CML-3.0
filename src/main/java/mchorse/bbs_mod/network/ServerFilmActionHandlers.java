@@ -22,10 +22,10 @@ import mchorse.bbs_mod.utils.EnumUtils;
 import mchorse.bbs_mod.utils.PermissionUtils;
 import mchorse.bbs_mod.utils.clips.Clips;
 
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,7 +39,7 @@ final class ServerFilmActionHandlers
     private ServerFilmActionHandlers()
     {}
 
-    static void handleActionRecording(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    static void handleActionRecording(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         if (!PermissionUtils.arePanelsAllowed(server, player) || !BbsOpManager.canEdit(player, BbsOpDomain.RECORD))
         {
@@ -48,7 +48,7 @@ final class ServerFilmActionHandlers
             return;
         }
 
-        String filmId = buf.readString();
+        String filmId = buf.readUtf();
         int replayId = buf.readInt();
         int tick = buf.readInt();
         int countdown = buf.readInt();
@@ -68,7 +68,7 @@ final class ServerFilmActionHandlers
 
             if (recording)
             {
-                Film film = CollabFilmServer.getWorkingFilm(filmId, CollabFilmBranchBridge.branchOf(filmId, player.getUuid()));
+                Film film = CollabFilmServer.getWorkingFilm(filmId, CollabFilmBranchBridge.branchOf(filmId, player.getUUID()));
 
                 if (film != null)
                 {
@@ -110,7 +110,7 @@ final class ServerFilmActionHandlers
     }
 
     /** A client started or ended a capture: from then on it is told what happens to the mobs around the player. */
-    static void handleMobCapture(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    static void handleMobCapture(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         boolean running = buf.readBoolean();
         boolean births = buf.readBoolean();
@@ -124,19 +124,19 @@ final class ServerFilmActionHandlers
             }
             else
             {
-                BBSMod.getActions().stopCapture(player.getUuid());
+                BBSMod.getActions().stopCapture(player.getUUID());
             }
         });
     }
 
-    static void handleToggleFilm(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    static void handleToggleFilm(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         if (!PermissionUtils.arePanelsAllowed(server, player) || !BbsOpManager.canEdit(player, BbsOpDomain.FILM))
         {
             return;
         }
 
-        String filmId = buf.readString();
+        String filmId = buf.readUtf();
         boolean withCamera = buf.readBoolean();
 
         server.execute(() ->
@@ -154,19 +154,19 @@ final class ServerFilmActionHandlers
             {
                 BBSMod.getActions().stop(filmId);
 
-                for (ServerPlayerEntity otherPlayer : server.getPlayerManager().getPlayerList())
+                for (ServerPlayer otherPlayer : server.getPlayerList().getPlayers())
                 {
                     ServerNetwork.sendStopFilm(otherPlayer, filmId);
                 }
             }
             else
             {
-                ServerNetwork.sendPlayFilm(player, (ServerWorld) player.getEntityWorld(), filmId, withCamera);
+                ServerNetwork.sendPlayFilm(player, (ServerLevel) player.level(), filmId, withCamera);
             }
         });
     }
 
-    static void handleActionControl(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    static void handleActionControl(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         if (!PermissionUtils.arePanelsAllowed(server, player) || !BbsOpManager.canEdit(player, BbsOpDomain.FILM))
         {
@@ -174,7 +174,7 @@ final class ServerFilmActionHandlers
         }
 
         ActionManager actions = BBSMod.getActions();
-        String filmId = buf.readString();
+        String filmId = buf.readUtf();
         ActionState state = EnumUtils.getValue(buf.readByte(), ActionState.values(), ActionState.STOP);
         int tick = buf.readInt();
 
@@ -218,7 +218,7 @@ final class ServerFilmActionHandlers
             }
             else if (state == ActionState.RESTORE)
             {
-                actions.restoreDamage((ServerWorld) player.getEntityWorld());
+                actions.restoreDamage((ServerLevel) player.level());
             }
             else if (state == ActionState.RESTART)
             {
@@ -230,14 +230,14 @@ final class ServerFilmActionHandlers
 
                     if (film != null)
                     {
-                        actionPlayer = actions.play(player, (ServerWorld) player.getEntityWorld(), film, tick, PlayerType.FILM_EDITOR);
+                        actionPlayer = actions.play(player, (ServerLevel) player.level(), film, tick, PlayerType.FILM_EDITOR);
                     }
                 }
                 else
                 {
                     actions.stop(filmId);
 
-                    actionPlayer = actions.play(player, (ServerWorld) player.getEntityWorld(), actionPlayer.film, tick, PlayerType.FILM_EDITOR);
+                    actionPlayer = actions.play(player, (ServerLevel) player.level(), actionPlayer.film, tick, PlayerType.FILM_EDITOR);
                 }
 
                 if (actionPlayer != null)
@@ -264,21 +264,21 @@ final class ServerFilmActionHandlers
         });
     }
 
-    static void handleSyncData(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    static void handleSyncData(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         if (!PermissionUtils.arePanelsAllowed(server, player) || !BbsOpManager.canEdit(player, BbsOpDomain.FILM))
         {
             return;
         }
 
-        ServerCrusherPool.get(player.getUuid()).receive(buf, (bytes, packetByteBuf) ->
+        ServerCrusherPool.get(player.getUUID()).receive(buf, (bytes, packetByteBuf) ->
         {
-            String filmId = packetByteBuf.readString();
+            String filmId = packetByteBuf.readUtf();
             List<String> path = new ArrayList<>();
 
             for (int i = 0, c = packetByteBuf.readInt(); i < c; i++)
             {
-                path.add(packetByteBuf.readString());
+                path.add(packetByteBuf.readUtf());
             }
 
             BaseType data = DataStorageUtils.readFromBytes(bytes);
@@ -297,14 +297,14 @@ final class ServerFilmActionHandlers
         });
     }
 
-    static void handlePauseFilmPacket(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    static void handlePauseFilmPacket(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         if (!PermissionUtils.arePanelsAllowed(server, player) || !BbsOpManager.canEdit(player, BbsOpDomain.FILM))
         {
             return;
         }
 
-        String filmId = buf.readString();
+        String filmId = buf.readUtf();
         ActionPlayer actionPlayer = BBSMod.getActions().getPlayer(filmId);
 
         if (actionPlayer != null)
@@ -312,7 +312,7 @@ final class ServerFilmActionHandlers
             actionPlayer.toggle();
         }
 
-        for (ServerPlayerEntity playerEntity : server.getPlayerManager().getPlayerList())
+        for (ServerPlayer playerEntity : server.getPlayerList().getPlayers())
         {
             ServerNetwork.sendPauseFilm(playerEntity, filmId);
         }

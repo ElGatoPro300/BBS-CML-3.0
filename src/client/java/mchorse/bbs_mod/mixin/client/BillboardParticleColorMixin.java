@@ -2,19 +2,19 @@ package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.forms.particles.ManagedVanillaParticle;
 
-import net.minecraft.client.particle.BillboardParticle;
+import net.minecraft.client.particle.SingleQuadParticle;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 
 /** Billboard colors moved out of the base particle in Minecraft 1.21.11. */
-@Mixin(BillboardParticle.class)
+@Mixin(SingleQuadParticle.class)
 public abstract class BillboardParticleColorMixin implements ManagedVanillaParticle
 {
-    @Shadow protected float red;
-    @Shadow protected float green;
-    @Shadow protected float blue;
+    @Shadow protected float rCol;
+    @Shadow protected float gCol;
+    @Shadow protected float bCol;
     @Shadow public float alpha;
     @Unique private float bbs$red;
     @Unique private float bbs$green;
@@ -24,27 +24,27 @@ public abstract class BillboardParticleColorMixin implements ManagedVanillaParti
     @Override
     public void bbs$saveColor()
     {
-        this.bbs$red = this.red;
-        this.bbs$green = this.green;
-        this.bbs$blue = this.blue;
+        this.bbs$red = this.rCol;
+        this.bbs$green = this.gCol;
+        this.bbs$blue = this.bCol;
         this.bbs$alpha = this.alpha;
     }
 
     @Override
     public void bbs$restoreColor()
     {
-        this.red = this.bbs$red;
-        this.green = this.bbs$green;
-        this.blue = this.bbs$blue;
+        this.rCol = this.bbs$red;
+        this.gCol = this.bbs$green;
+        this.bCol = this.bbs$blue;
         this.alpha = this.bbs$alpha;
     }
 
     @Override
     public void bbs$tint(float red, float green, float blue, float alpha)
     {
-        this.red = this.bbs$red * red;
-        this.green = this.bbs$green * green;
-        this.blue = this.bbs$blue * blue;
+        this.rCol = this.bbs$red * red;
+        this.gCol = this.bbs$green * green;
+        this.bCol = this.bbs$blue * blue;
         this.alpha = this.bbs$alpha * alpha;
     }
 
@@ -75,9 +75,9 @@ public abstract class BillboardParticleColorMixin implements ManagedVanillaParti
     @Override
     public void bbs$setColor(float red, float green, float blue, float alpha)
     {
-        this.red = red;
-        this.green = green;
-        this.blue = blue;
+        this.rCol = red;
+        this.gCol = green;
+        this.bCol = blue;
         this.alpha = alpha;
     }
 }

@@ -16,15 +16,15 @@ public final class GuiShadowMesh
 
         for (int i = 0; i < 4; i++)
         {
-            mesh.vertex(matrix, innerX[i], innerY[i]).color(innerColor);
+            mesh.addVertexWith2DPose(matrix, innerX[i], innerY[i]).setColor(innerColor);
         }
         for (int i = 0; i < 4; i++)
         {
             int next = (i + 1) % 4;
-            mesh.vertex(matrix, innerX[i], innerY[i]).color(innerColor);
-            mesh.vertex(matrix, outerX[i], outerY[i]).color(outerColor);
-            mesh.vertex(matrix, outerX[next], outerY[next]).color(outerColor);
-            mesh.vertex(matrix, innerX[next], innerY[next]).color(innerColor);
+            mesh.addVertexWith2DPose(matrix, innerX[i], innerY[i]).setColor(innerColor);
+            mesh.addVertexWith2DPose(matrix, outerX[i], outerY[i]).setColor(outerColor);
+            mesh.addVertexWith2DPose(matrix, outerX[next], outerY[next]).setColor(outerColor);
+            mesh.addVertexWith2DPose(matrix, innerX[next], innerY[next]).setColor(innerColor);
         }
         return mesh;
     }
@@ -47,17 +47,17 @@ public final class GuiShadowMesh
 
             if (inner > 0)
             {
-                mesh.vertex(matrix, x, y).color(innerColor);
-                mesh.vertex(matrix, x + ax * inner, y + ay * inner).color(innerColor);
-                mesh.vertex(matrix, x + bx * inner, y + by * inner).color(innerColor);
-                mesh.vertex(matrix, x, y).color(innerColor);
+                mesh.addVertexWith2DPose(matrix, x, y).setColor(innerColor);
+                mesh.addVertexWith2DPose(matrix, x + ax * inner, y + ay * inner).setColor(innerColor);
+                mesh.addVertexWith2DPose(matrix, x + bx * inner, y + by * inner).setColor(innerColor);
+                mesh.addVertexWith2DPose(matrix, x, y).setColor(innerColor);
             }
             if (inner < radius)
             {
-                mesh.vertex(matrix, x + ax * inner, y + ay * inner).color(innerColor);
-                mesh.vertex(matrix, x + ax * radius, y + ay * radius).color(outerColor);
-                mesh.vertex(matrix, x + bx * radius, y + by * radius).color(outerColor);
-                mesh.vertex(matrix, x + bx * inner, y + by * inner).color(innerColor);
+                mesh.addVertexWith2DPose(matrix, x + ax * inner, y + ay * inner).setColor(innerColor);
+                mesh.addVertexWith2DPose(matrix, x + ax * radius, y + ay * radius).setColor(outerColor);
+                mesh.addVertexWith2DPose(matrix, x + bx * radius, y + by * radius).setColor(outerColor);
+                mesh.addVertexWith2DPose(matrix, x + bx * inner, y + by * inner).setColor(innerColor);
             }
         }
         return mesh;

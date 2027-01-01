@@ -18,9 +18,9 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.client.world.ClientWorld;
 
 import org.joml.Vector3d;
 import org.joml.Vector3f;
@@ -64,7 +64,7 @@ final class ParticleGroupPlayback
 
     void collect(BaseFilmController controller, List<Particle> particles, float delta)
     {
-        ClientWorld world = MinecraftClient.getInstance().world;
+        ClientLevel world = Minecraft.getInstance().level;
 
         if (controller.film == null || world == null)
         {

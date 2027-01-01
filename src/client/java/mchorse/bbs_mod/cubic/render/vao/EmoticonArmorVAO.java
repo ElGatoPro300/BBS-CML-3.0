@@ -6,9 +6,10 @@ import mchorse.bbs_mod.bobj.BOBJLoader;
 import mchorse.bbs_mod.rendering.armor.ArmorTrimShells;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.texture.Sprite;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+
+import com.mojang.blaze3d.opengl.GlProgram;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.List;
 import java.util.function.Supplier;
@@ -62,14 +63,14 @@ public final class EmoticonArmorVAO extends BOBJModelVAO
     }
 
     /** Renders the armor template over the sidecar with the exact trim-atlas UV transform. */
-    public void renderTrim(Sprite sprite, MatrixStack stack, Supplier<ShaderProgram> shader, float red, float green, float blue, float alpha, int light, int overlay)
+    public void renderTrim(TextureAtlasSprite sprite, PoseStack stack, Supplier<GlProgram> shader, float red, float green, float blue, float alpha, int light, int overlay)
     {
         this.withTexCoords((uvs) ->
         {
             for (int index = 0; index < uvs.length; index += 2)
             {
-                uvs[index] = sprite.getFrameU(uvs[index]);
-                uvs[index + 1] = sprite.getFrameV(uvs[index + 1]);
+                uvs[index] = sprite.getU(uvs[index]);
+                uvs[index + 1] = sprite.getV(uvs[index + 1]);
             }
 
             return uvs;
@@ -77,7 +78,7 @@ public final class EmoticonArmorVAO extends BOBJModelVAO
         {
             for (float scale : ArmorTrimShells.scales())
             {
-                stack.push();
+                stack.pushPose();
 
                 try
                 {
@@ -86,7 +87,7 @@ public final class EmoticonArmorVAO extends BOBJModelVAO
                 }
                 finally
                 {
-                    stack.pop();
+                    stack.popPose();
                 }
             }
         });

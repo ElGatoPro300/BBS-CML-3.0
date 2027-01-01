@@ -18,12 +18,12 @@ import mchorse.bbs_mod.modifiers.motionlines.MotionLinesSettings;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.renderer.LightTexture;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
@@ -83,7 +83,7 @@ public final class MotionLinesRenderer
             MotionLinesSettings settings = group.settings();
             StripPaint.Limbs limbs = StripPaint.limbsOf(renderer.getForm(), group.entry().layers().included(), true);
             int average = settings.textured() ? renderer.averageColor() : -1;
-            int light = settings.luminous() ? LightmapTextureManager.MAX_LIGHT_COORDINATE : context.light;
+            int light = settings.luminous() ? LightTexture.FULL_BRIGHT : context.light;
             List<Painted> meshes = new ArrayList<>();
             ColorBounds bounds = null;
 
@@ -166,7 +166,7 @@ public final class MotionLinesRenderer
         }
     }
 
-    private static void draw(Mesh mesh, StripPaint paint, int light, ColorBounds bounds, Supplier<ShaderProgram> program)
+    private static void draw(Mesh mesh, StripPaint paint, int light, ColorBounds bounds, Supplier<GlProgram> program)
     {
         float opacity = mesh.least() >= SoftOpacityPolicy.LIVE_DEPTH_WRITE ? 1F : Math.min(MAX_SOFT, mesh.average());
 

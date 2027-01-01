@@ -5,10 +5,10 @@ import mchorse.bbs_mod.film.replays.pov.PovOverlayTracks;
 import mchorse.bbs_mod.film.replays.pov.PovRecording;
 import mchorse.bbs_mod.mixin.client.PovBossBarAccessor;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.hud.ClientBossBar;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.registry.Registries;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.LerpingBossEvent;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.effect.MobEffectInstance;
 
 import java.util.HashSet;
 import java.util.Map;
@@ -38,7 +38,7 @@ public final class PovOverlayCapture
         }
     }
 
-    public void capture(MinecraftClient client, int tick)
+    public void capture(Minecraft client, int tick)
     {
         if (this.target.pov.overlays.recordEffects.get())
         {
@@ -50,18 +50,18 @@ public final class PovOverlayCapture
         }
     }
 
-    private void effects(MinecraftClient client, int tick)
+    private void effects(Minecraft client, int tick)
     {
         Set<String> active = new HashSet<>();
-        for (StatusEffectInstance instance : client.player.getStatusEffects())
+        for (MobEffectInstance instance : client.player.getActiveEffects())
         {
-            String id = Registries.STATUS_EFFECT.getId(instance.getEffectType().value()).toString();
+            String id = BuiltInRegistries.MOB_EFFECT.getKey(instance.getEffect().value()).toString();
             active.add(id);
             PovOverlayTracks.Effect row = this.data.effects.getOrCreate(id);
-            PovRecording.write(row.duration, tick, instance.isInfinite() ? -1 : instance.getDuration());
+            PovRecording.write(row.duration, tick, instance.isInfiniteDuration() ? -1 : instance.getDuration());
             PovRecording.write(row.amplifier, tick, instance.getAmplifier());
             PovRecording.write(row.ambient, tick, instance.isAmbient());
-            PovRecording.write(row.icon, tick, instance.shouldShowIcon());
+            PovRecording.write(row.icon, tick, instance.showIcon());
         }
         for (PovOverlayTracks.Effect row : this.data.effects.getList())
         {
@@ -69,12 +69,12 @@ public final class PovOverlayCapture
         }
     }
 
-    private void bosses(MinecraftClient client, int tick)
+    private void bosses(Minecraft client, int tick)
     {
         Set<String> active = new HashSet<>();
-        Map<UUID, ClientBossBar> bars = ((PovBossBarAccessor) client.inGameHud.getBossBarHud()).bbs$getPovBossBars();
+        Map<UUID, LerpingBossEvent> bars = ((PovBossBarAccessor) client.gui.getBossOverlay()).bbs$getPovBossBars();
         int count = 0;
-        for (Map.Entry<UUID, ClientBossBar> entry : bars.entrySet())
+        for (Map.Entry<UUID, LerpingBossEvent> entry : bars.entrySet())
         {
             if (count++ >= 9)
             {
@@ -82,12 +82,12 @@ public final class PovOverlayCapture
             }
             String id = entry.getKey().toString();
             active.add(id);
-            ClientBossBar bar = entry.getValue();
+            LerpingBossEvent bar = entry.getValue();
             PovOverlayTracks.Boss row = this.data.bosses.getOrCreate(id);
             PovRecording.write(row.content.text.track, tick, bar.getName().getString());
-            PovRecording.write(row.content.progress.track, tick, (double) bar.getPercent());
+            PovRecording.write(row.content.progress.track, tick, (double) bar.getProgress());
             PovRecording.write(row.content.palette.track, tick, (double) bar.getColor().ordinal());
-            PovRecording.write(row.content.style.track, tick, (double) bar.getStyle().ordinal());
+            PovRecording.write(row.content.style.track, tick, (double) bar.getOverlay().ordinal());
         }
         for (PovOverlayTracks.Boss row : this.data.bosses.getList())
         {

@@ -8,8 +8,8 @@ import mchorse.bbs_mod.forms.particles.VanillaParticleEmitter;
 import mchorse.bbs_mod.forms.particles.VanillaParticleScope;
 import mchorse.bbs_mod.settings.values.ui.ValueVideoSettings;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * What stays of the world in a picture with no background. What is of the film is never hidden.
@@ -44,7 +44,7 @@ public record MatteWorld(boolean terrain, boolean entities, boolean players, boo
 
     public boolean hides(Entity entity)
     {
-        return !(entity instanceof PlayerEntity ? this.players : this.entities) && !BBSModClient.getFilms().getWorldEntities().contains(entity);
+        return !(entity instanceof Player ? this.players : this.entities) && !BBSModClient.getFilms().getWorldEntities().contains(entity);
     }
 
     public boolean hides(ModelBlockEntity block)

@@ -6,13 +6,13 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.items.StructurePickerRegion;
 import mchorse.bbs_mod.ui.structurepicker.UIStructurePickerMenu;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.Camera;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -35,8 +35,8 @@ public class StructurePickerInput
     private boolean undoDown;
     private boolean redoDown;
     private BlockPos target;
-    private Vec3d origin = Vec3d.ZERO;
-    private Vec3d direction = Vec3d.ZERO;
+    private Vec3 origin = Vec3.ZERO;
+    private Vec3 direction = Vec3.ZERO;
 
     public StructurePickerInput(StructurePickerSession session, StructurePickerHistory history)
     {
@@ -50,14 +50,14 @@ public class StructurePickerInput
         return this.target;
     }
 
-    public static boolean isHolding(MinecraftClient mc)
+    public static boolean isHolding(Minecraft mc)
     {
-        return mc.player != null && mc.player.getMainHandStack().isOf(BBSMod.STRUCTURE_PICKER_ITEM);
+        return mc.player != null && mc.player.getMainHandItem().is(BBSMod.STRUCTURE_PICKER_ITEM);
     }
 
-    public void tick(MinecraftClient mc)
+    public void tick(Minecraft mc)
     {
-        if (mc.world == null || mc.player == null)
+        if (mc.level == null || mc.player == null)
         {
             this.session.unrecorded(this.session::clearAll);
             this.history.clear();
@@ -65,7 +65,7 @@ public class StructurePickerInput
             return;
         }
 
-        long window = mc.getWindow().getHandle();
+        long window = mc.getWindow().handle();
         boolean left = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
         boolean right = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
         boolean middle = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_MIDDLE) == GLFW.GLFW_PRESS;
@@ -82,7 +82,7 @@ public class StructurePickerInput
         this.deleteDown = delete;
         this.tickHistoryKeys(mc);
 
-        if (!isHolding(mc) || mc.currentScreen != null || UIStructurePickerMenu.isOpened())
+        if (!isHolding(mc) || mc.screen != null || UIStructurePickerMenu.isOpened())
         {
             this.idle(UIStructurePickerMenu.isOpened());
 
@@ -97,7 +97,7 @@ public class StructurePickerInput
             this.session.deleteSelected();
         }
 
-        boolean sneaking = mc.player.isSneaking();
+        boolean sneaking = mc.player.isShiftKeyDown();
 
         if (this.session.getTool() == StructurePickerSession.Tool.BLOCK)
         {
@@ -110,9 +110,9 @@ public class StructurePickerInput
     }
 
     /** Ctrl+Z undoes and Ctrl+Y (or Ctrl+Shift+Z) redoes, while the tool is in hand and no screen is open. */
-    private void tickHistoryKeys(MinecraftClient mc)
+    private void tickHistoryKeys(Minecraft mc)
     {
-        boolean active = isHolding(mc) && mc.currentScreen == null && !UIStructurePickerMenu.isOpened() && Window.isCtrlPressed();
+        boolean active = isHolding(mc) && mc.screen == null && !UIStructurePickerMenu.isOpened() && Window.isCtrlPressed();
         boolean z = active && Window.isKeyPressed(GLFW.GLFW_KEY_Z);
         boolean undo = z && !Window.isShiftPressed();
         boolean redo = active && Window.isKeyPressed(GLFW.GLFW_KEY_Y) || z && Window.isShiftPressed();
@@ -143,16 +143,16 @@ public class StructurePickerInput
         this.target = null;
     }
 
-    private void aim(MinecraftClient mc)
+    private void aim(Minecraft mc)
     {
-        Camera camera = mc.gameRenderer.getCamera();
+        Camera camera = mc.gameRenderer.getMainCamera();
         int reach = Window.isCtrlPressed() ? BBSSettings.structurePickerReachExtended.get() : BBSSettings.structurePickerReach.get();
 
-        this.origin = camera.getCameraPos();
-        this.direction = Vec3d.fromPolar(camera.getPitch(), camera.getYaw());
+        this.origin = camera.position();
+        this.direction = Vec3.directionFromRotation(camera.xRot(), camera.yRot());
 
-        BlockHitResult hit = mc.world.raycast(new RaycastContext(this.origin, this.origin.add(this.direction.multiply(reach)),
-            RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, mc.player));
+        BlockHitResult hit = mc.level.clip(new ClipContext(this.origin, this.origin.add(this.direction.scale(reach)),
+            ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
 
         this.target = hit.getType() == HitResult.Type.BLOCK ? hit.getBlockPos() : null;
     }

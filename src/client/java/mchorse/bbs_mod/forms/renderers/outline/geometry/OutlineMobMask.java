@@ -6,17 +6,17 @@ import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.renderer.LightTexture;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.opengl.GlConst;
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 
@@ -73,7 +73,7 @@ final class OutlineMobMask
     /** @return the faces of a part kept for {@link #render(Mesh, int, Matrix4f)}, or {@code null} when it has none */
     static Mesh keep(Part part)
     {
-        BuiltBuffer built = build(part);
+        MeshData built = build(part);
 
         if (built == null)
         {
@@ -82,12 +82,12 @@ final class OutlineMobMask
 
         try (built)
         {
-            BuiltBuffer.DrawParameters params = built.getDrawParameters();
+            MeshData.DrawState params = built.drawState();
             int vbo = GL15.glGenBuffers();
             int prev = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
 
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vbo);
-            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, built.getBuffer(), GL15.GL_STATIC_DRAW);
+            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, built.vertexBuffer(), GL15.GL_STATIC_DRAW);
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, prev);
 
             return new Mesh(vbo, params.vertexCount(), params.format());
@@ -102,7 +102,7 @@ final class OutlineMobMask
      */
     static int render(Mesh mesh, int texture, Matrix4f model, boolean depth)
     {
-        ShaderProgram program = BBSShaders.getOutlineGeometry();
+        GlProgram program = BBSShaders.getOutlineGeometry();
 
         if (program == null)
         {
@@ -130,7 +130,7 @@ final class OutlineMobMask
      */
     static void drawInto(Mesh mesh, int texture, Matrix4f model)
     {
-        ShaderProgram program = BBSShaders.getOutlineGeometry();
+        GlProgram program = BBSShaders.getOutlineGeometry();
 
         if (program == null)
         {
@@ -155,7 +155,7 @@ final class OutlineMobMask
      */
     static void drawInto(List<Part> parts)
     {
-        ShaderProgram program = BBSShaders.getOutlineGeometry();
+        GlProgram program = BBSShaders.getOutlineGeometry();
 
         if (program == null || parts.isEmpty())
         {
@@ -183,7 +183,7 @@ final class OutlineMobMask
      */
     static int render(List<Part> parts, boolean depth)
     {
-        ShaderProgram program = BBSShaders.getOutlineGeometry();
+        GlProgram program = BBSShaders.getOutlineGeometry();
 
         if (program == null || parts.isEmpty())
         {
@@ -208,7 +208,7 @@ final class OutlineMobMask
         }, depth);
     }
 
-    private static void prepare(ShaderProgram program)
+    private static void prepare(GlProgram program)
     {
         BBSShaders.uniformMatrix3(program, "ViewRotationMat", InverseView.get());
         OutlineGeometryPaint.plain(program);
@@ -218,32 +218,32 @@ final class OutlineMobMask
         GlStateManager._disableCull();
     }
 
-    private static void finish(ShaderProgram program)
+    private static void finish(GlProgram program)
     {
         OutlineGeometryPaint.noTexture(program);
         ShaderDrawScope.setShaderTexture(0, OutlineGeometryPaint.WHITE);
     }
 
     /** @return the triangles of a part as a buffer, or {@code null} when it has none */
-    private static BuiltBuffer build(Part part)
+    private static MeshData build(Part part)
     {
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
 
         for (int i = 0; i < part.count(); i++)
         {
             /* Twice the side is added to the u: the own program reads the side from there */
-            builder.vertex(part.drawn()[i * 3], part.drawn()[i * 3 + 1], part.drawn()[i * 3 + 2])
-                .color(255, 255, 255, 255)
-                .texture(part.uvs()[i * 2] + 2F * part.faceOf()[i], part.uvs()[i * 2 + 1])
-                .overlay(ShellHoles.overlayOf(part.holes(), i))
-                .light(LightmapTextureManager.MAX_LIGHT_COORDINATE)
-                .normal(0F, 1F, 0F);
+            builder.addVertex(part.drawn()[i * 3], part.drawn()[i * 3 + 1], part.drawn()[i * 3 + 2])
+                .setColor(255, 255, 255, 255)
+                .setUv(part.uvs()[i * 2] + 2F * part.faceOf()[i], part.uvs()[i * 2 + 1])
+                .setOverlay(ShellHoles.overlayOf(part.holes(), i))
+                .setLight(LightTexture.FULL_BRIGHT)
+                .setNormal(0F, 1F, 0F);
         }
 
-        return builder.endNullable();
+        return builder.build();
     }
 
-    private static void draw(ShaderProgram program, Part part)
+    private static void draw(GlProgram program, Part part)
     {
         Mesh mesh = keep(part);
 
@@ -262,7 +262,7 @@ final class OutlineMobMask
         }
     }
 
-    private static void submit(ShaderProgram program, Mesh mesh, int texture, Matrix4f modelView)
+    private static void submit(GlProgram program, Mesh mesh, int texture, Matrix4f modelView)
     {
         OutlineGeometryPaint.noTexture(program);
 
@@ -294,7 +294,7 @@ final class OutlineMobMask
 
                 for (VertexFormatElement element : mesh.format.getElements())
                 {
-                    int index = GL20.glGetAttribLocation(program.getGlRef(), mesh.format.getElementName(element));
+                    int index = GL20.glGetAttribLocation(program.getProgramId(), mesh.format.getElementName(element));
 
                     if (index < 0)
                     {

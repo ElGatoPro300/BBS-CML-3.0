@@ -17,12 +17,13 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 import java.util.List;
 import java.util.Map;
@@ -31,7 +32,7 @@ public class FormRenderingContext
 {
     public FormRenderType type;
     public IEntity entity;
-    public MatrixStack stack;
+    public PoseStack stack;
     public int light;
     public int overlay;
     public float transition;
@@ -94,12 +95,12 @@ public class FormRenderingContext
      * every form on the way down. A framebuffer form reads it to know where it is and how it is turned (the stack of the draw is relative to the
      * camera and may carry its view).
      */
-    public MatrixStack world = new MatrixStack();
+    public PoseStack world = new PoseStack();
 
     public FormRenderingContext()
     {}
 
-    public FormRenderingContext set(FormRenderType type, IEntity entity, MatrixStack stack, int light, int overlay, float transition)
+    public FormRenderingContext set(FormRenderType type, IEntity entity, PoseStack stack, int light, int overlay, float transition)
     {
         this.type = type == null ? FormRenderType.ENTITY : type;
         this.entity = entity;
@@ -131,7 +132,7 @@ public class FormRenderingContext
         this.geometryAbove = GeometryAbove.NONE;
         this.motionLinesAbove = MotionLinesAbove.NONE;
         this.undeformed = null;
-        this.world = new MatrixStack();
+        this.world = new PoseStack();
 
         if (entity != null && (this.type == FormRenderType.ENTITY || this.type == FormRenderType.MODEL_BLOCK))
         {
@@ -141,27 +142,27 @@ public class FormRenderingContext
             float bodyYaw = Lerps.lerp(entity.getPrevBodyYaw(), entity.getBodyYaw(), transition);
 
             this.world.translate(x, y, z);
-            this.world.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
+            this.world.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
         }
 
         return this;
     }
 
-    private static void unwind(MatrixStack stack, MatrixStack.Entry at)
+    private static void unwind(PoseStack stack, PoseStack.Pose at)
     {
-        while (stack.peek() != at && !stack.isEmpty())
+        while (stack.last() != at && !stack.isEmpty())
         {
-            stack.pop();
+            stack.popPose();
         }
     }
 
     /** @return what puts the draw back where it is now, for when what is drawn next fails in the middle: the game stops when something is left in its stack */
     public Runnable keep()
     {
-        MatrixStack stack = this.stack;
-        MatrixStack world = this.world;
-        MatrixStack.Entry at = stack.peek();
-        MatrixStack.Entry worldAt = world.peek();
+        PoseStack stack = this.stack;
+        PoseStack world = this.world;
+        PoseStack.Pose at = stack.last();
+        PoseStack.Pose worldAt = world.last();
         Matrix4f undeformed = this.undeformed;
         int light = this.light;
 
@@ -223,12 +224,12 @@ public class FormRenderingContext
         return copy;
     }
 
-    private static MatrixStack copyOf(MatrixStack stack)
+    private static PoseStack copyOf(PoseStack stack)
     {
-        MatrixStack copy = new MatrixStack();
+        PoseStack copy = new PoseStack();
 
-        copy.peek().getPositionMatrix().set(stack.peek().getPositionMatrix());
-        copy.peek().getNormalMatrix().set(stack.peek().getNormalMatrix());
+        copy.last().pose().set(stack.last().pose());
+        copy.last().normal().set(stack.last().normal());
 
         return copy;
     }
@@ -245,7 +246,7 @@ public class FormRenderingContext
 
         if (matrix != null)
         {
-            Matrix4f at = this.stack.peek().getPositionMatrix();
+            Matrix4f at = this.stack.last().pose();
             Matrix4f back = new Matrix4f(at).mul(new Matrix4f(matrix).invert()).mul(new Matrix4f(at).invert());
 
             if (back.isFinite())
@@ -265,14 +266,14 @@ public class FormRenderingContext
      */
     public void straighten(Matrix4f before)
     {
-        MatrixStack.Entry at = this.stack.peek();
+        PoseStack.Pose at = this.stack.last();
         Matrix4f back = this.undeformed;
 
         if (back != null && back != before)
         {
             back = before == null ? back : new Matrix4f(before).invert().mul(back);
-            at.getPositionMatrix().mulLocal(back);
-            at.getNormalMatrix().mulLocal(back.normal(new Matrix3f()));
+            at.pose().mulLocal(back);
+            at.normal().mulLocal(back.normal(new Matrix3f()));
         }
 
         this.undeformed = before;
@@ -288,7 +289,7 @@ public class FormRenderingContext
     {
         Matrix4f stretch = this.undeformed == null ? null : new Matrix4f(this.undeformed).invert();
 
-        this.stack.peek().getPositionMatrix().set(this.posedMatrix());
+        this.stack.last().pose().set(this.posedMatrix());
         this.undeformed = null;
 
         return stretch;
@@ -309,12 +310,12 @@ public class FormRenderingContext
     public Matrix4f facing()
     {
         Matrix4f placed = this.posedMatrix();
-        MatrixStack stack = new MatrixStack();
+        PoseStack stack = new PoseStack();
 
-        stack.peek().getPositionMatrix().set(placed);
+        stack.last().pose().set(placed);
         MatrixStackUtils.billboard(stack);
 
-        return placed.invert().mul(stack.peek().getPositionMatrix());
+        return placed.invert().mul(stack.last().pose());
     }
 
     public Matrix4f getUndeformed()
@@ -330,7 +331,7 @@ public class FormRenderingContext
     /** Where the stack is without what the geometry modifiers of the forms above do: for what follows a place and not a face (the physics, the ropes). */
     public Matrix4f posedMatrix()
     {
-        Matrix4f at = this.stack.peek().getPositionMatrix();
+        Matrix4f at = this.stack.last().pose();
 
         return this.undeformed == null ? new Matrix4f(at) : new Matrix4f(this.undeformed).mul(at);
     }
@@ -370,12 +371,12 @@ public class FormRenderingContext
         return this;
     }
 
-    public FormRenderingContext camera(net.minecraft.client.render.Camera camera)
+    public FormRenderingContext camera(net.minecraft.client.Camera camera)
     {
-        this.camera.position.set(camera.getCameraPos().x, camera.getCameraPos().y, camera.getCameraPos().z);
-        this.camera.rotation.set(MathUtils.toRad(-camera.getPitch()), MathUtils.toRad(camera.getYaw()), 0F);
-        this.camera.fov = MathUtils.toRad(MinecraftClient.getInstance().options.getFov().getValue());
-        this.camera.view.identity().rotate(camera.getRotation());
+        this.camera.position.set(camera.position().x, camera.position().y, camera.position().z);
+        this.camera.rotation.set(MathUtils.toRad(-camera.xRot()), MathUtils.toRad(camera.yRot()), 0F);
+        this.camera.fov = MathUtils.toRad(Minecraft.getInstance().options.fov().get());
+        this.camera.view.identity().rotate(camera.rotation());
 
         return this;
     }

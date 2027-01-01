@@ -4,27 +4,27 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovGuiClip;
 import mchorse.bbs_mod.mixin.client.PovHorseInventoryAccessor;
 import mchorse.bbs_mod.mixin.client.PovHorseScreenAccessor;
 
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.ingame.HorseScreen;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.SpawnReason;
-import net.minecraft.entity.passive.AbstractHorseEntity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.screen.HorseScreenHandler;
-import net.minecraft.storage.NbtReadView;
-import net.minecraft.storage.NbtWriteView;
-import net.minecraft.util.ErrorReporter;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.HorseInventoryScreen;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
+import net.minecraft.world.inventory.HorseInventoryMenu;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 
 /** Mount previews own their entity, body equipment and storage; nothing is spawned or ticked. */
 public final class PovGuiMountAdapter
 {
     public static void preset(PovGuiClip clip)
     {
-        NbtCompound data = PovGuiMetadata.decode(clip.metadata.interpolate(0F, ""));
+        CompoundTag data = PovGuiMetadata.decode(clip.metadata.interpolate(0F, ""));
         if (!data.contains("mount"))
         {
-            NbtCompound mount = new NbtCompound();
+            CompoundTag mount = new CompoundTag();
             mount.putString("id", "minecraft:horse");
             mount.putBoolean("Tame", true);
             data.put("mount", mount);
@@ -36,40 +36,40 @@ public final class PovGuiMountAdapter
         }
     }
 
-    public static void capture(Screen screen, NbtCompound data)
+    public static void capture(Screen screen, CompoundTag data)
     {
-        if (screen instanceof HorseScreen)
+        if (screen instanceof HorseInventoryScreen)
         {
             PovHorseScreenAccessor source = (PovHorseScreenAccessor) screen;
-            AbstractHorseEntity horse = (AbstractHorseEntity) source.bbs$getPovMount();
-            NbtWriteView writeView = NbtWriteView.create(ErrorReporter.EMPTY, horse.getRegistryManager());
-            horse.writeData(writeView);
-            NbtCompound mount = writeView.getNbt();
-            mount.putString("id", EntityType.getId(horse.getType()).toString());
+            AbstractHorse horse = (AbstractHorse) source.bbs$getPovMount();
+            TagValueOutput writeView = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, horse.registryAccess());
+            horse.saveWithoutId(writeView);
+            CompoundTag mount = writeView.buildResult();
+            mount.putString("id", EntityType.getKey(horse.getType()).toString());
             data.put("mount", mount);
             data.putInt("mount_columns", source.bbs$getPovHorseColumns());
         }
     }
 
-    public static Screen create(PovGuiPlayer player, NbtCompound data)
+    public static Screen create(PovGuiPlayer player, CompoundTag data)
     {
-        NbtCompound mount = data.getCompound("mount").orElseGet(NbtCompound::new);
-        Entity entity = EntityType.get(mount.getString("id").orElse("")).map(type -> type.create(player.getEntityWorld(), SpawnReason.COMMAND)).orElse(null);
-        if (!(entity instanceof AbstractHorseEntity horse))
+        CompoundTag mount = data.getCompound("mount").orElseGet(CompoundTag::new);
+        Entity entity = EntityType.byString(mount.getString("id").orElse("")).map(type -> type.create(player.level(), EntitySpawnReason.COMMAND)).orElse(null);
+        if (!(entity instanceof AbstractHorse horse))
         {
             return null;
         }
-        horse.readData(NbtReadView.create(ErrorReporter.EMPTY, horse.getRegistryManager(), mount.copy()));
+        horse.load(TagValueInput.create(ProblemReporter.DISCARDING, horse.registryAccess(), mount.copy()));
         horse.setSilent(true);
         int columns = Math.max(0, Math.min(5, data.getInt("mount_columns").orElse(0)));
-        if (((PovHorseInventoryAccessor) horse).bbs$getPovHorseStorage().size() < 1 + columns * 3)
+        if (((PovHorseInventoryAccessor) horse).bbs$getPovHorseStorage().getContainerSize() < 1 + columns * 3)
         {
             return null;
         }
-        HorseScreenHandler handler = new HorseScreenHandler(0, player.getInventory(),
+        HorseInventoryMenu handler = new HorseInventoryMenu(0, player.getInventory(),
             ((PovHorseInventoryAccessor) horse).bbs$getPovHorseStorage(), horse, columns);
-        player.currentScreenHandler = handler;
-        return new HorseScreen(handler, player.getInventory(), horse, columns);
+        player.containerMenu = handler;
+        return new HorseInventoryScreen(handler, player.getInventory(), horse, columns);
     }
 
     private PovGuiMountAdapter()

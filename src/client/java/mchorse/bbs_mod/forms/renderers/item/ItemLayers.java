@@ -4,15 +4,15 @@ import mchorse.bbs_mod.mixin.client.ItemLayerRenderStateAccessor;
 import mchorse.bbs_mod.mixin.client.ItemRenderStateAccessor;
 import mchorse.bbs_mod.mixin.client.LayerRenderStateAccessor;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.item.ItemRenderState;
-import net.minecraft.client.render.model.BakedQuad;
-import net.minecraft.client.render.model.json.Transformation;
-import net.minecraft.client.texture.Sprite;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.ItemDisplayContext;
-import net.minecraft.item.ItemStack;
-import net.minecraft.world.World;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.ItemTransform;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,7 +27,7 @@ public final class ItemLayers
      * @param special whether the game draws the layer in its own way, and not with the quads of the model
      * @param tints   the colors of the layer by the index of its quads, -1 for none
      */
-    public record Layer(List<BakedQuad> quads, Transformation place, Sprite particle, boolean special, int[] tints)
+    public record Layer(List<BakedQuad> quads, ItemTransform place, TextureAtlasSprite particle, boolean special, int[] tints)
     {
         /** @return the color of the quads with an index, packed RGB */
         public int tint(int index)
@@ -39,17 +39,17 @@ public final class ItemLayers
     private ItemLayers()
     {}
 
-    public static List<Layer> of(ItemStack item, World world, LivingEntity holder, ItemDisplayContext mode)
+    public static List<Layer> of(ItemStack item, Level world, LivingEntity holder, ItemDisplayContext mode)
     {
-        ItemRenderState state = new ItemRenderState();
+        ItemStackRenderState state = new ItemStackRenderState();
 
-        MinecraftClient.getInstance().getItemModelManager().clearAndUpdate(state, item, mode, world, holder, 0);
+        Minecraft.getInstance().getItemModelResolver().updateForTopItem(state, item, mode, world, holder, 0);
 
         return of(state);
     }
 
     /** The layers as they are now: the game uses the same state again for other items. */
-    public static List<Layer> of(ItemRenderState state)
+    public static List<Layer> of(ItemStackRenderState state)
     {
         ItemRenderStateAccessor layers = (ItemRenderStateAccessor) (Object) state;
         List<Layer> out = new ArrayList<>(layers.bbs$layerCount());

@@ -4,8 +4,8 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.utils.iris.IrisFormPipelines;
 
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
@@ -40,7 +40,7 @@ public final class PipelineVariants
         return CACHE.computeIfAbsent(key, (entry) ->
         {
             RenderPipeline contract = program == null ? source : program;
-            RenderPipeline.Builder builder = copy(contract, Identifier.of(BBSMod.MOD_ID, "pipeline/scoped_" + CACHE.size()))
+            RenderPipeline.Builder builder = copy(contract, Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/scoped_" + CACHE.size()))
                 .withVertexFormat(source.getVertexFormat(), source.getVertexFormatMode())
                 .withDepthTestFunction(depthTest == null ? source.getDepthTestFunction()
                     : depthTest ? DepthTestFunction.LEQUAL_DEPTH_TEST : DepthTestFunction.NO_DEPTH_TEST)
