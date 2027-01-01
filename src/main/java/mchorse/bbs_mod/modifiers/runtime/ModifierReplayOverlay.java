@@ -18,6 +18,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.overlay.OverlayTextureLayers;
+import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierTargetOverrides;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -26,6 +27,7 @@ import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.utils.pose.Pose;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -362,19 +364,23 @@ public final class ModifierReplayOverlay
             return;
         }
 
-        ModifierRuleHost.prepareForInstance(
-            maps, context, tick, ModifierEvaluationOrder.merge(form.modifiers, contextModifiers), form.modifierPlayback.getInstance()
-        );
-        applyFormOverlays(form, contextModifiers, contextModifiers, context, maps, tick);
+        List<Modifier> ordered = ModifierEvaluationOrder.merge(form.modifiers, contextModifiers);
+
+        ModifierRuleHost.prepareForInstance(maps, context, tick, ordered, form.modifierPlayback.getInstance());
+        applyFormOverlays(form, ordered, ordered, form.modifierPlayback.getInstance(), contextModifiers, context, maps, tick);
     }
 
     /**
-     * @param contextModifiers the context stack when the form is the one it is walked with, or {@code null}
-     * @param host             the context stack of the whole tree: it decides the time in the nested forms too
+     * @param own      the modifiers of the form, with the context stack when it is the one it is walked with
+     * @param ruled    every modifier its rules are worked out with: the ones of what it hangs from, and its own. They are prepared already
+     * @param instance the one of the form the walk started at
+     * @param host     the context stack of the whole tree: it decides the time in the nested forms too
      */
     private static void applyFormOverlays(
         Form form,
-        ModifierStack contextModifiers,
+        List<Modifier> own,
+        List<Modifier> ruled,
+        InstanceContext instance,
         ModifierStack host,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
@@ -382,14 +388,37 @@ public final class ModifierReplayOverlay
     )
     {
         walkPropertyStack(
-            form, ModifierEvaluationOrder.merge(form.modifiers, contextModifiers), ModifierStackWalk.timeline(form, host, context, maps), context, maps, tick
+            form, own, ModifierStackWalk.timeline(form, host, context, maps), context, maps, tick
         );
 
         for (BodyPart part : form.parts.getAllTyped())
         {
-            if (part.getForm() != null)
+            Form child = part.getForm();
+
+            if (child == null)
             {
-                applyFormOverlays(part.getForm(), null, host, context, maps, tick);
+                continue;
+            }
+
+            List<Modifier> modifiers = child.modifiers.getAllTyped();
+
+            if (modifiers.isEmpty())
+            {
+                applyFormOverlays(child, modifiers, ruled, instance, host, context, maps, tick);
+
+                continue;
+            }
+
+            ModifierOverrides rules = maps == null ? null : maps.getEvaluationOverrides();
+            List<Modifier> all = new ArrayList<>(ruled);
+
+            all.addAll(modifiers);
+            ModifierRuleHost.prepareForInstance(maps, context, tick, all, instance);
+            applyFormOverlays(child, modifiers, all, instance, host, context, maps, tick);
+
+            if (maps != null)
+            {
+                maps.setEvaluationOverrides(rules);
             }
         }
     }

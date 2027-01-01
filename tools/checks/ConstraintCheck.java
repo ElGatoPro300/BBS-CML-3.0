@@ -1158,31 +1158,36 @@ public final class ConstraintCheck
         LiveModifierClock.clear();
     }
 
-    /** A Variables that was added to the constraints changes one of them, also with the modifiers off. */
+    /** A Variables that was added to the constraints changes one of them, also with the modifiers off: in the list of the form, and in the one of a body part. */
     private static void checkRules()
     {
-        Tree tree = new Tree();
-        FollowPathModifier follow = tree.follow(tree.root.modifiers, "2", tree.cart);
-        VariablesModifier variables = new VariablesModifier();
-        ModifierKeyframeMaps maps = new ModifierKeyframeMaps("maps");
-        DeclaredVariable variable = new DeclaredVariable();
-
-        variable.name.set("along");
-        variable.value.set(0.4F);
-        variables.configureForHost(ModifierFamily.CONSTRAINT, tree.root.modifiers.getAllTyped());
-        variables.variables.addVariable(variable);
-        variables.rules.addRule(RuleLink.create(follow.instanceId.get(), "progress", RuleShape.VALUE, variable));
-        tree.root.modifiers.addModifier(variables);
-
-        for (Form form : new Form[] {tree.root, tree.cart, tree.wagon, tree.flag, tree.path, tree.carried})
+        for (boolean part : new boolean[] {false, true})
         {
-            form.modifierPlayback.set(ModifierKeyframeContext.FILM_REPLAY, maps, 0F, null);
-        }
+            Tree tree = new Tree();
+            Form on = part ? tree.flag : tree.cart;
+            ModifierStack stack = part ? tree.flag.modifiers : tree.root.modifiers;
+            FollowPathModifier follow = part ? tree.follow(stack, ConstraintMember.fromRoot("0/0", "2")) : tree.follow(stack, "2", tree.cart);
+            VariablesModifier variables = new VariablesModifier();
+            ModifierKeyframeMaps maps = new ModifierKeyframeMaps("maps");
+            DeclaredVariable variable = new DeclaredVariable();
 
-        BBSSettings.modifiersEnabled.set(false);
-        tree.solve();
-        near(tree.place(tree.cart).getTranslation(new Vector3f()), tree.along(tree.path, 0.4F).getTranslation(new Vector3f()), "a rule of the constraints moves it along the path");
-        BBSSettings.modifiersEnabled.set(true);
+            variable.name.set("along");
+            variable.value.set(0.4F);
+            variables.configureForHost(ModifierFamily.CONSTRAINT, stack.getAllTyped());
+            variables.variables.addVariable(variable);
+            variables.rules.addRule(RuleLink.create(follow.instanceId.get(), "progress", RuleShape.VALUE, variable));
+            stack.addModifier(variables);
+
+            for (Form form : new Form[] {tree.root, tree.cart, tree.wagon, tree.flag, tree.path, tree.carried})
+            {
+                form.modifierPlayback.set(ModifierKeyframeContext.FILM_REPLAY, maps, 0F, null);
+            }
+
+            BBSSettings.modifiersEnabled.set(false);
+            tree.solve();
+            near(tree.place(on).getTranslation(new Vector3f()), tree.along(tree.path, 0.4F).getTranslation(new Vector3f()), "a rule of the constraints moves it along the path, in the list of a part: " + part);
+            BBSSettings.modifiersEnabled.set(true);
+        }
     }
 
     /** A bone of an arm, turned at rest and by its pose, on a path that is somewhere else. */

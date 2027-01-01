@@ -6,7 +6,6 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
-import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierFrameCache;
 import mchorse.bbs_mod.modifiers.runtime.ModifierFrameClock;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
@@ -68,6 +67,7 @@ public final class ModifierRuleHost
      *
      * @param owner        the stack of the form that owns the evaluation (the root of the tree)
      * @param contextStack the context stack of the host, or {@code null}
+     * @param ordered      every modifier the rules of the form are worked out with
      */
     public static void prepareForFrame(
         ModifierPlaybackFrame frame,
@@ -75,11 +75,10 @@ public final class ModifierRuleHost
         ModifierKeyframeContext keyContext,
         float copyTick,
         ModifierStack owner,
-        ModifierStack contextStack
+        ModifierStack contextStack,
+        List<Modifier> ordered
     )
     {
-        List<Modifier> ordered = ModifierEvaluationOrder.merge(owner, contextStack);
-
         if (!ModifierFrameCache.enabled())
         {
             prepareForInstance(maps, keyContext, copyTick, ordered, frame.getInstance());

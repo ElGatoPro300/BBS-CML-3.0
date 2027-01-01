@@ -43,7 +43,7 @@ public abstract class FormulaModifier extends AxisModifier
     @Override
     public void sync(List<Modifier> ordered)
     {
-        this.runtime.sync(null, ordered);
+        this.runtime.sync(this, ordered);
         this.synced = true;
     }
 
@@ -63,7 +63,7 @@ public abstract class FormulaModifier extends AxisModifier
             return new ModifierFormula.Error("too many values", 0, text.length());
         }
 
-        this.runtime.sync(null, host);
+        this.runtime.sync(this, host);
 
         for (String part : FormulaText.split(text))
         {

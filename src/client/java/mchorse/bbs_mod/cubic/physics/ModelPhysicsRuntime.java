@@ -216,6 +216,9 @@ public final class ModelPhysicsRuntime
 
         ModifierPlaybackFrame frame = form.modifierPlayback;
         boolean armed = frame.getContext() != ModifierKeyframeContext.FORM_DEFAULTS && frame.getMaps() != null;
+
+        ModifierStackWalk.prepare(form);
+
         ModifierTimeline timeline = armed
             ? ModifierStackWalk.timeline(form, frame.getContextModifiers(), frame.getContext(), frame.getMaps())
             : ModifierStackWalk.timeline(form, null, ModifierKeyframeContext.FORM_DEFAULTS, null);

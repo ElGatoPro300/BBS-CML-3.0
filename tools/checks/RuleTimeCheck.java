@@ -1,4 +1,12 @@
 import mchorse.bbs_mod.BBSSettings;
+
+import java.util.LinkedHashMap;
+import mchorse.bbs_mod.forms.forms.BodyPart;
+import mchorse.bbs_mod.modifiers.formula.MathModifier;
+import mchorse.bbs_mod.modifiers.runtime.ModifierFrameClock;
+import mchorse.bbs_mod.modifiers.trail.CopySource;
+import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
+import mchorse.bbs_mod.modifiers.types.variables.DeclaredVariable;
 import mchorse.bbs_mod.cubic.animation.ActionConfigPatch;
 import mchorse.bbs_mod.cubic.animation.ActionsConfig;
 import mchorse.bbs_mod.cubic.animation.ActionsOverlay;
@@ -56,7 +64,8 @@ import java.util.TreeMap;
  * and that two of them agree: the pose walk (a Transform Overlay on the transform of the form) and the stack walk of the visitors
  * (Color, Glint, Outline). The example is the one of the blueprint: each copy of a Trail plays a keyed track from its own age
  * (<code>var.tick - var.copy.time</code>), the original is left alone, and a Step before the overlay snaps the time the rule gave.
- * The last part asks every walk for the time of one modifier: they have to agree (SC1), and none calls one that is off (SC3).
+ * The last part asks every walk for the time of one modifier: they have to agree (SC1), and none calls one that is off (SC3);
+ * and how far the rules and the variables of a list go in a tree of body parts.
  */
 public class RuleTimeCheck
 {
@@ -345,6 +354,222 @@ public class RuleTimeCheck
         check(near(timeline.timeOf(arm, AT), 40D), "a limb of the body part is held when the Step chose it");
     }
 
+    /** A modifier that keeps how strong it was in each walk over the form it was asked for. */
+    private static class Mark extends ShakeModifier implements IColorModifier
+    {
+        private final Map<String, Float> strengths = new TreeMap<>();
+
+        /** It is asked for the form it is in and for the parts of it: it has to be the same for all of them. */
+        private void keep(String walk, ModifierEnv env)
+        {
+            this.strengths.merge(walk, this.strengthAt(env), (before, now) -> before.equals(now) ? now : Float.valueOf(Float.NaN));
+        }
+
+        @Override
+        public void applyPose(PoseTarget target, ModifierEnv env)
+        {
+            this.keep("pose", env);
+        }
+
+        @Override
+        public void contributeColor(ColorTarget target, ModifierEnv env)
+        {
+            this.keep("tables", env);
+        }
+
+        @Override
+        public void overlayFormProperties(Form form, ModifierEnv env)
+        {
+            this.keep("properties", env);
+        }
+    }
+
+    /** A form with an arm, which has a hand, and a leg, all armed as a film does. Each one has a modifier, and there is one in the film. */
+    private static class Body
+    {
+        private final ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
+        private final ModifierStack film = new ModifierStack(ModifiersConstants.CONTEXT_STACK_ID, ModifierStackKind.REPLAY);
+        private final Map<String, Form> forms = new LinkedHashMap<>();
+        private final Map<String, Mark> marks = new LinkedHashMap<>();
+
+        private Body()
+        {
+            this.add("root", null);
+            this.add("arm", "root");
+            this.add("hand", "arm");
+            this.add("leg", "root");
+        }
+
+        private void add(String name, String parent)
+        {
+            Form form = new LabelForm();
+            Mark mark = new Mark();
+
+            form.modifiers.addModifier(mark);
+            this.forms.put(name, form);
+            this.marks.put(name, mark);
+
+            if (parent != null)
+            {
+                BodyPart part = new BodyPart(name);
+
+                part.setForm(form);
+                this.forms.get(parent).parts.addBodyPart(part);
+            }
+        }
+
+        private ModifierStack stack(String name)
+        {
+            return name.equals("film") ? this.film : this.forms.get(name).modifiers;
+        }
+
+        private VariablesModifier variables(String in)
+        {
+            VariablesModifier variables = new VariablesModifier();
+
+            variables.name.set(in);
+            this.stack(in).addModifier(variables);
+
+            return variables;
+        }
+
+        private static void rule(VariablesModifier variables, Modifier target, String param, String expression)
+        {
+            VariableRule rule = timeRule(target, expression);
+
+            rule.targetParam.set(param);
+            variables.rules.addRule(rule);
+        }
+
+        private void arm()
+        {
+            this.forms.values().forEach((form) -> form.modifierPlayback.set(ModifierKeyframeContext.FILM_REPLAY, this.maps, AT, this.film));
+        }
+
+        /** The strengths of the modifiers in every walk over all the forms, in some order and back, so what one leaves ready is seen by the next. */
+        private String strengths()
+        {
+            ModifierKeyframeContext keys = ModifierKeyframeContext.FILM_REPLAY;
+            List<Form> order = new ArrayList<>(this.forms.values());
+
+            order.addAll(new ArrayList<>(this.forms.values()).reversed());
+            this.arm();
+            this.marks.values().forEach((mark) -> mark.strengths.clear());
+
+            StringBuilder out = new StringBuilder();
+
+            for (Form form : order)
+            {
+                ModifierPosePlayback.applyToFormTransform(new Transform(), form, keys, this.maps, AT, this.film);
+                ModifierStackWalk.walk(
+                    form, keys, this.maps, AT, this.film, (modifier) -> modifier instanceof IColorModifier,
+                    (modifier, place, env) -> ((IColorModifier) modifier).contributeColor(null, env)
+                );
+            }
+
+            ModifierReplayOverlay.applyPropertyOverlays(this.forms.get("root"), keys, this.maps, AT, this.film);
+            this.marks.forEach((name, mark) ->
+            {
+                check(mark.strengths.size() == 3 && mark.strengths.values().stream().distinct().count() == 1, "every walk of " + name + " gives the same: " + mark.strengths);
+                out.append(name).append(' ').append(mark.strengths.get("pose")).append(' ');
+            });
+
+            return out.toString().trim();
+        }
+    }
+
+    /** What a rule reaches: the form whose list it is in and its body parts, whichever of them is being worked out. */
+    private static void checkReach()
+    {
+        for (String in : List.of("film", "root", "arm", "hand", "leg"))
+        {
+            Body body = new Body();
+            VariablesModifier variables = body.variables(in);
+
+            body.marks.values().forEach((mark) -> Body.rule(variables, mark, "envelope", "0.5"));
+
+            String expected = switch (in)
+            {
+                case "arm" -> "root 1.0 arm 0.5 hand 0.5 leg 1.0";
+                case "hand" -> "root 1.0 arm 1.0 hand 0.5 leg 1.0";
+                case "leg" -> "root 1.0 arm 1.0 hand 1.0 leg 0.5";
+                default -> "root 0.5 arm 0.5 hand 0.5 leg 0.5";
+            };
+
+            check(body.strengths().equals(expected), "the rules of " + in + " reach " + expected + ", they gave " + body.strengths());
+        }
+
+        /* The closest one has the last word */
+        Body body = new Body();
+
+        Body.rule(body.variables("arm"), body.marks.get("arm"), "envelope", "0.25");
+        Body.rule(body.variables("root"), body.marks.get("arm"), "envelope", "0.5");
+        Body.rule(body.variables("film"), body.marks.get("arm"), "envelope", "0.75");
+        check(body.strengths().equals("root 1.0 arm 0.25 hand 1.0 leg 1.0"), "the rule of the arm is the last one: " + body.strengths());
+
+        /* What is left ready after the properties is for the actor, which the channels of the entity read next */
+        ModifierReplayOverlay.applyPropertyOverlays(body.forms.get("root"), ModifierKeyframeContext.FILM_REPLAY, body.maps, AT, body.film);
+        check(body.maps.getEvaluationOverrides() == null, "the properties of the parts leave the rules of the actor");
+
+        /* Values of a rule: the published ones of what is above, and not the ones of another part */
+        Body names = new Body();
+        VariablesModifier root = names.variables("root");
+        VariablesModifier arm = names.variables("arm");
+        VariablesModifier leg = names.variables("leg");
+        DeclaredVariable shared = declare(root, "shared", 0.5F);
+        MathModifier math = new MathModifier();
+
+        declare(leg, "other", 0.25F);
+        names.forms.get("arm").modifiers.addModifier(math);
+        Body.rule(arm, names.marks.get("arm"), "envelope", "var.shared");
+        Body.rule(arm, names.marks.get("hand"), "envelope", "var.root.shared / 2");
+        Body.rule(root, names.marks.get("leg"), "envelope", "var.shared");
+        check(names.strengths().equals("root 1.0 arm 0.5 hand 0.25 leg 0.5"), "a published variable goes down: " + names.strengths());
+        check(arm.validateFormula("var.other", every(names)) != null && arm.validateFormula("var.shared", every(names)) == null, "and not to another part");
+        check(root.validateFormula("var.other", every(names)) != null, "nor up");
+        check(math.runtime().formula("var.shared").getError() == null && math.validate("var.other", every(names)) != null, "a formula of the part sees the same ones");
+
+        /* The same names with other values, as after an undo */
+        VariablesModifier again = new VariablesModifier();
+
+        again.fromData(root.toData());
+        again.variables.getAllTyped().get(0).value.set(1F);
+        names.forms.get("root").modifiers.removeModifier(root);
+        names.forms.get("root").modifiers.addModifier(again);
+        check(shared.uid.get().equals(again.variables.getAllTyped().get(0).uid.get()) && names.strengths().equals("root 1.0 arm 1.0 hand 0.5 leg 1.0"), "the value is the one there is now: " + names.strengths());
+
+        /* A Trail of the part that a rule of the part switches on */
+        Body copies = new Body();
+        TrailModifier trail = new TrailModifier();
+
+        trail.enabled.set(false);
+        copies.forms.get("arm").modifiers.addModifier(trail);
+        check(CopySource.of(copies.forms.get("root"), copies.film, ModifierKeyframeContext.FILM_REPLAY, copies.maps, AT).isEmpty(), "a Trail that is off has no copies");
+        Body.rule(copies.variables("arm"), trail, "enabled", "1");
+        check(CopySource.of(copies.forms.get("root"), copies.film, ModifierKeyframeContext.FILM_REPLAY, copies.maps, AT).size() == 1, "a rule of its part switches it on");
+    }
+
+    private static List<Modifier> every(Body body)
+    {
+        List<Modifier> all = new ArrayList<>();
+
+        body.forms.values().forEach((form) -> all.addAll(form.modifiers.getAllTyped()));
+
+        return all;
+    }
+
+    private static DeclaredVariable declare(VariablesModifier owner, String name, float value)
+    {
+        DeclaredVariable variable = new DeclaredVariable();
+
+        variable.name.set(name);
+        variable.value.set(value);
+        variable.published.set(true);
+        owner.variables.addVariable(variable);
+
+        return variable;
+    }
+
     /** A modifier that is off is not called by any walk, whatever switches it off. */
     private static void checkSwitch()
     {
@@ -515,6 +740,11 @@ public class RuleTimeCheck
         checkGeneratorTime();
         checkSwitch();
         checkBodyPart();
+        checkReach();
+
+        /* The same with what a frame of the client keeps */
+        ModifierFrameClock.advance();
+        checkReach();
 
         if (failures > 0)
         {

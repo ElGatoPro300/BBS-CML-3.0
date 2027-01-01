@@ -12,6 +12,7 @@ import mchorse.bbs_mod.modifiers.runtime.ModifierPreviewClock;
 import mchorse.bbs_mod.modifiers.smear.SmearCopies;
 import mchorse.bbs_mod.modifiers.smear.SmearModifier;
 import mchorse.bbs_mod.modifiers.types.smear.SmearCopiesMenu;
+import mchorse.bbs_mod.modifiers.types.variables.RuleReach;
 import mchorse.bbs_mod.modifiers.ui.ModifierKeyframeUiCleanup;
 import mchorse.bbs_mod.modifiers.ui.ModifierOwnershipUi;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
@@ -373,7 +374,11 @@ public class UIModifierStackPanel extends UIElement
         Modifier created = ModifierRegistry.INSTANCE.create(type);
 
         created.configureForForm(this.form);
-        created.configureForHost(section.family, this.form.modifiers.getAllTyped());
+
+        List<Modifier> host = RuleReach.above(this.form);
+
+        host.addAll(this.form.modifiers.getAllTyped());
+        created.configureForHost(section.family, host);
 
         this.form.modifiers.addModifier(created);
         this.refresh(section);

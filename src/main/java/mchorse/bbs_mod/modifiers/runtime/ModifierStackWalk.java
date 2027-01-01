@@ -81,6 +81,19 @@ public final class ModifierStackWalk
         return ModifierHostStacks.of(form, contextModifiers).timeline(context, maps);
     }
 
+    /** Leaves the rules ready as they are for a form that is armed, for what reads its modifiers and may come before its walks. */
+    public static void prepare(Form form)
+    {
+        ModifierPlaybackFrame frame = form.modifierPlayback;
+
+        if (frame.isExplicit() && frame.getMaps() != null)
+        {
+            ModifierHostStacks stacks = ModifierHostStacks.of(form, frame.getContextModifiers());
+
+            ModifierRuleHost.prepareForFrame(frame, frame.getMaps(), frame.getContext(), frame.getTick(), stacks.owner().modifiers, frame.getContextModifiers(), stacks.ruled());
+        }
+    }
+
     /** The walk itself. It prepares the rules even when no modifier takes part: the pose walk leaves them ready for what reads them after it. */
     static void visit(
         Form form,
@@ -98,7 +111,7 @@ public final class ModifierStackWalk
 
         Predicate<Modifier> running = enabled(relevant);
 
-        ModifierRuleHost.prepareForFrame(form.modifierPlayback, maps, context, tick, stacks.owner().modifiers, contextModifiers);
+        ModifierRuleHost.prepareForFrame(form.modifierPlayback, maps, context, tick, stacks.owner().modifiers, contextModifiers, stacks.ruled());
 
         for (int i = 0; i < stacks.size(); i++)
         {

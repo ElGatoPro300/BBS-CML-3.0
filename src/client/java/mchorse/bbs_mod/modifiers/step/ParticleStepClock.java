@@ -36,6 +36,9 @@ public final class ParticleStepClock
         }
 
         boolean armed = frame.isExplicit();
+
+        ModifierStackWalk.prepare(form);
+
         float tick = armed ? frame.getTick() : LiveModifierClock.now();
         ModifierTimeline timeline = armed
             ? ModifierStackWalk.timeline(form, frame.getContextModifiers(), frame.getContext(), frame.getMaps())

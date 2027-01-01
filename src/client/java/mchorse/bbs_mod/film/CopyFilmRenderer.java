@@ -122,6 +122,9 @@ public final class CopyFilmRenderer
         {
             Replay replay = context.replay;
             ModifierKeyframeMaps maps = replay.modifierKeyframes;
+
+            source.prepare(ModifierKeyframeContext.FILM_REPLAY, maps, now);
+
             CopyTravels axes = new CopyTravels((t, distance) -> TrailFilmAxes.axis(replay, t, ModifierKeyframeContext.FILM_REPLAY, distance), source.generators(), maps);
             CopyEnvironment environment = new CopyEnvironment(
                 axes,
@@ -167,6 +170,7 @@ public final class CopyFilmRenderer
                 return this;
             }
 
+            this.source.prepare(ModifierKeyframeContext.FILM_REPLAY, maps, now);
             this.axes.measure(this.source, form, ModifierKeyframeContext.FILM_REPLAY, maps, now, (bones, frame, cut) -> motion.travel(this.travel(), bones, frame, cut));
 
             CopyMoves moves = CopyMoves.of(this.source, form, this.shown, CopyAdapters.BONES, motion.moves(), this.window, ModifierKeyframeContext.FILM_REPLAY, maps, now);

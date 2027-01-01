@@ -198,7 +198,7 @@ public abstract class UIMotionModifierPanel extends UIModifierPanel
     protected List<ModifierHeaderAction> createHeaderActions()
     {
         return this.stackEditor == null ? List.of() : List.of(new ModifierHeaderAction(
-            Icons.LIMB, this.limbValues().label(), this::openLimbs, () -> this.motion != null && !LimbRule.of(this.motion, this.hostModifiers()).isEmpty()
+            Icons.LIMB, this.limbValues().label(), this::openLimbs, () -> this.motion != null && !LimbRule.of(this.motion, this.ruleModifiers()).isEmpty()
         ));
     }
 
@@ -206,7 +206,7 @@ public abstract class UIMotionModifierPanel extends UIModifierPanel
     {
         if (this.motion != null)
         {
-            MotionLimbsMenu.open(context, this.limbValues(), this.form, this.motion, this.hostModifiers(), this.hostKeys(), this.stackEditor);
+            MotionLimbsMenu.open(context, this.limbValues(), this.form, this.motion, this.ruleModifiers(), this.hostKeys(), this.stackEditor);
         }
     }
 

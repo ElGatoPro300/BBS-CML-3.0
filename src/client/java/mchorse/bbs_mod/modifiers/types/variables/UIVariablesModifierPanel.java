@@ -69,7 +69,7 @@ public class UIVariablesModifierPanel extends UIModifierPanel
             @Override
             public List<Modifier> host()
             {
-                return UIVariablesModifierPanel.this.hostModifiers();
+                return UIVariablesModifierPanel.this.ruleModifiers();
             }
 
             @Override
@@ -198,7 +198,7 @@ public class UIVariablesModifierPanel extends UIModifierPanel
                 this.ruleRows.add(new UIVariableRuleBlock(
                     rule,
                     this.variablesModifier,
-                    this::hostModifiers,
+                    this::ruleModifiers,
                     this::formBones,
                     this::formSlots,
                     this::markStructural,
@@ -403,13 +403,21 @@ public class UIVariablesModifierPanel extends UIModifierPanel
         this.modifierName.setColor(valid ? Colors.WHITE : Colors.RED, true);
     }
 
+    /** The other modifiers that something can see at once with this one: in two body parts apart the same name is no problem. */
+    private List<Modifier> seenTogether()
+    {
+        VariablesModifier own = this.variablesModifier;
+
+        return this.ruleModifiers().stream().filter((other) -> other != own && (RuleReach.reaches(own, other) || RuleReach.reaches(other, own))).toList();
+    }
+
     private boolean modifierNameTaken()
     {
         String name = this.variablesModifier.name.get();
 
-        for (Modifier other : this.hostModifiers())
+        for (Modifier other : this.seenTogether())
         {
-            if (other != this.variablesModifier && other instanceof VariablesModifier variables && name.equals(variables.name.get()))
+            if (other instanceof VariablesModifier variables && name.equals(variables.name.get()))
             {
                 return true;
             }
@@ -446,9 +454,9 @@ public class UIVariablesModifierPanel extends UIModifierPanel
     {
         Set<String> names = new HashSet<>();
 
-        for (Modifier other : this.hostModifiers())
+        for (Modifier other : this.seenTogether())
         {
-            if (other == this.variablesModifier || !(other instanceof VariablesModifier variables))
+            if (!(other instanceof VariablesModifier variables))
             {
                 continue;
             }

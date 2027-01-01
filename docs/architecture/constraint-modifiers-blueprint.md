@@ -704,5 +704,13 @@ The rules of a Variables modifier could drive a constraint from the start, but i
 - What opens a Variables from another modifier (the values by limb of Smear Frames and Motion Lines) goes to the tab it is in.
 - **The switches do not stop the rules of one family.** The rules of an actor are worked out together, so a Variables of the constraints still works with "Enable constraints" off. They stop with both off.
 
-As in Modifiers: the rules are the ones of the root form, the film and the animation state, and not the ones in the list of a body part; the form editor shows no effect of them without a state; and a rule does not change the target,
-which is a text.
+As in Modifiers, the form editor shows no effect of the rules without a state, and a rule does not change the target, which is a text.
+
+**The list of a body part** (added after): its rules did nothing, for the modifiers either, as only the ones of the root form, the film and the animation state were worked out. Now they are too, in every walk over a form.
+
+- **What is in the list of a form reaches that form and the body parts that hang from it** (`RuleReach`), with its rules and with the variables it publishes. It does not reach what is over it nor another part: those are also worked out
+  without that part, and they would not get the same each time. What is in a film or an animation state reaches the whole tree.
+- **The closest rule has the last word**: the ones of the film and of the root go first, and the ones of the part after them (`ModifierHostStacks#ruled`, the order that the copies of a body part had already).
+- A Trail, an Array or a Smear Frames in the list of a part also reads its switch, its strength and its number of copies with the rules of the part (`CopySource#prepare`), which only its copies did.
+- The panel of a Variables lists only what its rules reach, and a part knows the published variables of what it hangs from.
+- The names that a formula sees can be others in each part, so what was made for each set of names is kept (`ModifierFormulaRuntime`): nothing is made again in every frame.
