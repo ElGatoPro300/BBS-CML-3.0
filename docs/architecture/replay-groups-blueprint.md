@@ -202,3 +202,16 @@ path, the list actions, and the way a group acts on its members. Not copied: `UI
 
 The mock-up of the list order (8.1) in RG2, and the exact property list of the common track set
 in RG4, which comes from the forms themselves; neither is a design question.
+
+## 9. The copies of an actor in a group (2027-01-01)
+
+The copies of a Trail or an Array were drawn where the actor would be without its groups. Now:
+
+- **Where a copy is** (`CopyGroups`): where the groups had the actor at the moment of the copy. One that goes with the actor goes with its groups as they are now, and one that only goes with its position keeps the turn
+  they gave it then. The groups are not held by a Step, as for the actor. A frozen copy of a body that a Step holds reads them at its own time, or it would shake.
+- **What they put on the form**: the other tracks of a group (a color, for one) are read at the moment of the copy, and a copy of a moment the group hid the actor is not drawn.
+- **What the separation is measured on** (`TrailFilmAxes`, `TrailCopyPath`): the way of the actor counts what its groups move, so one that stands still in a group that moves leaves copies that are set apart by distance.
+- **Edits of a group**: they measure that way again, and the motion that Smear Frames and Motion Lines remember. Moving the replay to another group does too.
+- **The offset object of an Array** (`FilmObjectOffsets`): measured between where both replays are drawn, with the groups of each one.
+
+Left as it is for the actor: the round shadow and the light are taken from where it would be without its groups, and so are the ones of its copies.

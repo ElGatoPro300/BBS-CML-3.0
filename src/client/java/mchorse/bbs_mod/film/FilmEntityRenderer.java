@@ -172,8 +172,9 @@ final class FilmEntityRenderer
             double copyX = cx;
             double copyY = cy;
             double copyZ = cz;
+            Matrix4f actor = target;
 
-            ColorReplayView.during(places, () -> CopyFilmRenderer.renderCopies(context, form, motion, copyX, copyY, copyZ, relative));
+            ColorReplayView.during(places, () -> CopyFilmRenderer.renderCopies(context, form, motion, actor, copyX, copyY, copyZ, relative));
         }
 
         stack.push();

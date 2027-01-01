@@ -6,11 +6,13 @@ import org.joml.Vector3d;
 
 /**
  * The offset object of an Array: where another replay stands relative to the replay that carries the Array, as the
- * step of every copy. Both places are a position and a body yaw, which is all a replay places a form with (the
- * form is drawn in a frame that turns by minus the body yaw). Zero-UI.
+ * step of every copy. A replay places a form with a position and a body yaw (the form is drawn in a frame that
+ * turns by minus the body yaw), and its groups go on top of that. Zero-UI.
  */
 public final class ArrayObjectOffset
 {
+    private static final double SINGULAR = 1.0E-12D;
+
     private ArrayObjectOffset()
     {
     }
@@ -21,12 +23,11 @@ public final class ArrayObjectOffset
     }
 
     /**
-     * @return the transform of the target in the local frame of the carrier: its position, and its turn about
-     *         Y; a replay that is the carrier gives no step
+     * @return the transform of the target in the local frame of the carrier; a replay that is the carrier gives no step, nor does one that has no size
      */
-    public static ArrayTransform relative(Place carrier, Place target)
+    public static ArrayTransform relative(Matrix4d carrier, Matrix4d target)
     {
-        return fromMatrix(frame(carrier).invert().mul(frame(target)));
+        return Math.abs(carrier.determinant()) < SINGULAR ? ArrayTransform.IDENTITY : fromMatrix(new Matrix4d(carrier).invert().mul(target));
     }
 
     /**

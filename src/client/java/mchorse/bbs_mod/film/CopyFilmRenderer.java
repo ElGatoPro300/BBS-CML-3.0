@@ -3,6 +3,7 @@ package mchorse.bbs_mod.film;
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
 import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
+import mchorse.bbs_mod.film.groups.ReplayGroups;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -28,6 +29,7 @@ import mchorse.bbs_mod.modifiers.runtime.ProceduralSplit;
 import mchorse.bbs_mod.modifiers.step.StepProperties;
 import mchorse.bbs_mod.modifiers.trail.CopyAdapters;
 import mchorse.bbs_mod.modifiers.trail.CopyEnvironment;
+import mchorse.bbs_mod.modifiers.trail.CopyGroups;
 import mchorse.bbs_mod.modifiers.trail.CopyInstance;
 import mchorse.bbs_mod.modifiers.trail.CopyLimbFilter;
 import mchorse.bbs_mod.modifiers.trail.CopyMoves;
@@ -199,9 +201,10 @@ public final class CopyFilmRenderer
     /**
      * @param form   the entity's form (the one the original is about to draw)
      * @param motion the motion of the original, which its copies have at their own moment; {@code null} when nothing asks for it
+     * @param actor  where the original is drawn, without its groups
      * @param cx     camera position the film matrices are relative to (or the relative-mode origin)
      */
-    static void renderCopies(FilmControllerContext context, Form form, FilmMotion motion, double cx, double cy, double cz, boolean relative)
+    static void renderCopies(FilmControllerContext context, Form form, FilmMotion motion, Matrix4f actor, double cx, double cy, double cz, boolean relative)
     {
         Replay replay = context.replay;
         IEntity entity = context.entity;
@@ -242,6 +245,7 @@ public final class CopyFilmRenderer
         Moments moments = Moments.of(replay, form, now);
         FilmEntityState saved = FilmEntityState.capture(entity);
         HeldState items = HeldState.capture(entity);
+        CopyGroups groups = CopyGroups.of(ReplayGroups.getTransform(replay), actor, now);
 
         if (motion != null)
         {
@@ -274,7 +278,7 @@ public final class CopyFilmRenderer
 
                     if (seen.reach() == null || !seen.reach().isEmpty())
                     {
-                        drawCopy(context, form, motion, saved, pass, sources, seen, moments, cx, cy, cz, relative, now);
+                        drawCopy(context, form, motion, saved, groups, pass, sources, seen, moments, cx, cy, cz, relative, now);
                     }
                 }
             }
@@ -325,6 +329,7 @@ public final class CopyFilmRenderer
         Form form,
         FilmMotion motion,
         FilmEntityState present,
+        CopyGroups groups,
         Pass pass,
         List<CopySource> sources,
         CopyMoves.Seen seen,
@@ -354,6 +359,16 @@ public final class CopyFilmRenderer
         float time = (float) instance.time();
         float poseT = (float) instance.poseTime(lead);
         int whole = (int) Math.floor(poseT);
+        /* A Step does not hold the groups, so they are read at the real time. A frozen copy of a body that is held has no other time than its own */
+        float elapsed = now - lead;
+        float groupT = time + (moments.held() && instance.frozen() ? 0F : elapsed);
+        float shownT = instance.livePose() ? poseT + elapsed : groupT;
+
+        /* A group that hid the actor then hides what is left of it */
+        if (!GroupApplication.isVisible(replay, shownT))
+        {
+            return;
+        }
 
         /* The items the copy holds, and how they animate (use, swing), are the ones of its own time, not of the form that is drawn now */
         replay.keyframes.applyHeld(whole, entity);
@@ -374,6 +389,7 @@ public final class CopyFilmRenderer
 
         /* Plain time: the copies are generated at the stepped now, each at its own lag, and hold until the body steps */
         replay.properties.applyProperties(form, poseT, 1F, (channel, pose, at) -> at + (StepProperties.isTransformChannel(channel) ? transformShift : propertiesShift));
+        GroupApplication.applyOverrides(replay, form, shownT);
         FilmModifierPlayback.apply(form, replay, poseT, source, ticks, instance.context());
         /* The wall clock of a glint is put back to the moment of the copy */
         FilmModifierPlayback.setRealTick(form, now);
@@ -431,8 +447,13 @@ public final class CopyFilmRenderer
                 target = anchored.a;
             }
 
+            target = groups.place(target, instance, groupT);
             /* What its body parts and bones follow is measured from where the copy is */
             FilmConstraintTargets.set(form, places, target);
+        }
+        else
+        {
+            target = groups.place(target, instance, groupT);
         }
 
         MatrixStack stack = context.stack;

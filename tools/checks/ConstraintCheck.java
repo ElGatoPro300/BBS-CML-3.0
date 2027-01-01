@@ -1,5 +1,13 @@
 import mchorse.bbs_mod.BBSSettings;
 
+import mchorse.bbs_mod.modifiers.trail.TrailCopyPath;
+import java.util.function.DoubleFunction;
+import mchorse.bbs_mod.modifiers.trail.CopyGroups;
+import mchorse.bbs_mod.modifiers.trail.TrailAnchor;
+import mchorse.bbs_mod.modifiers.trail.CopyEnvironment;
+import mchorse.bbs_mod.modifiers.trail.CopyInstance;
+import mchorse.bbs_mod.modifiers.trail.TrailAxis;
+import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.constraint.KeptTargets;
 import mchorse.bbs_mod.modifiers.constraint.SplineThickness;
 import mchorse.bbs_mod.modifiers.constraint.LimitRotationGoal;
@@ -1846,6 +1854,66 @@ public final class ConstraintCheck
         expect(SplineThickness.VOLUME.get(0F) == 1F && SplineThickness.of("?") == SplineThickness.SAME, "what has no length, and what is not known");
     }
 
+    private static CopyInstance copyAt(double time, TrailAnchor anchor)
+    {
+        return new CopyInstance(1, anchor != TrailAnchor.WORLD, time, true, 1D, false, anchor.ordinal(), 0D, 0D, 0D, 1D, 1D, 1D, InstanceContext.ROOT);
+    }
+
+    /** The copies of an actor are where its groups had it, and what sets them apart is measured there. */
+    private static void checkCopiesInGroups()
+    {
+        /* One goes along X and turns, and the other one is inside of it */
+        DoubleFunction<Matrix4f> group = (time) -> new Matrix4f().translation((float) time, 0F, 0F).rotateY((float) Math.toRadians(time * 4.5D)).translate(3F, 0F, 0F).scale(2F);
+        Matrix4f now = new Matrix4f().translation(5F, 1F, 2F).rotateY((float) Math.toRadians(-90D));
+        Matrix4f then = new Matrix4f().translation(4F, 1F, 2F).rotateY((float) Math.toRadians(-30D));
+        /* One that goes with the actor is already where the actor is, turned as it was then or as it is now */
+        Matrix4f turned = new Matrix4f(then).setTranslation(5F, 1F, 2F);
+        CopyGroups groups = CopyGroups.of(group, now, 20F);
+        Matrix4f actor = new Matrix4f(now).mul(group.apply(20D));
+        Matrix4f left = new Matrix4f(then).mul(group.apply(10D));
+
+        near(groups.place(then, copyAt(10D, TrailAnchor.WORLD), 10F), left, "a copy is where the groups had the actor at its moment");
+        near(groups.place(then, copyAt(10D, TrailAnchor.FOLLOW_ALL), 10F), left, "one that shows the form as it is now stays where it was left too");
+        near(groups.place(now, copyAt(10D, TrailAnchor.FOLLOW_ROTATION), 10F), actor, "a copy that goes with the actor is where the groups have it now");
+        near(
+            groups.place(turned, copyAt(10D, TrailAnchor.FOLLOW_POSITION), 10F), new Matrix4f(left).setTranslation(actor.getTranslation(new Vector3f())),
+            "one that only goes with its position keeps the turn the groups gave it then"
+        );
+        near(groups.place(now, copyAt(20D, TrailAnchor.WORLD), 20F), actor, "the one of now is on the actor");
+        expect(CopyGroups.of(null, now, 20F).place(then, copyAt(10D, TrailAnchor.WORLD), 10F) == then, "without groups nothing changes");
+
+        /* An actor that stands still and is only moved by its groups, with what its form has of its own */
+        Vector3f own = new Vector3f(0.5F, 1F, -2F);
+        DoubleFunction<Vector3f> drawn = (time) -> new Matrix4f(now).mul(group.apply(time)).transformPosition(new Vector3f(own));
+        /* The own one is not turned by the body where the way is measured, as before the groups were */
+        Vector3f apart = new Vector3f(own).sub(now.transformDirection(new Vector3f(own)));
+        CopyEnvironment.FormPath form = (time) -> CopyEnvironment.FormPlace.of(5D, 1D, 2D, own, 90D, group.apply(time));
+        CopyEnvironment.FormPlace place = form.at(20D);
+
+        near(new Vector3f((float) place.x(), (float) place.y(), (float) place.z()).sub(apart), drawn.apply(20D), "the way goes through where the actor is drawn");
+
+        TrailAxis way = TrailCopyPath.axis(form, List.of(), (time) -> true, 0D, 0D);
+        float length = 0F;
+
+        for (int i = 0; i < 80; i++)
+        {
+            length += drawn.apply(i / 4D).distance(drawn.apply((i + 1) / 4D));
+        }
+
+        expect(length > 10F, "the groups move it: " + length);
+        near((float) (way.value(20D) - way.value(0D)), length, "the way counts what the groups move");
+
+        double[] aside = place.toWorld(1D, 0D, 2D);
+
+        near(new Vector3f((float) aside[0], (float) aside[1], (float) aside[2]), actor.transformDirection(new Vector3f(1F, 0F, 2F)), "what is in the axes of the form turns and grows with the groups");
+
+        CopyEnvironment.FormPlace alone = CopyEnvironment.FormPlace.of(5D, 1D, 2D, own, 90D, null);
+
+        aside = alone.toWorld(1D, 2D, 0D);
+        near(new Vector3f((float) alone.x(), (float) alone.y(), (float) alone.z()), new Vector3f(5.5F, 2F, 0F), "without groups it is where it was");
+        near(new Vector3f((float) aside[0], (float) aside[1], (float) aside[2]), new Vector3f(0F, 2F, 1F), "and only the body turns it");
+    }
+
     /** What is hidden by having no size is still somewhere, for what looks at it or copies its place. */
     private static void checkHidden()
     {
@@ -2190,6 +2258,7 @@ public final class ConstraintCheck
         checkCopiesTogether();
         checkKeptTargets();
         checkHidden();
+        checkCopiesInGroups();
         System.out.println("The constraints take the actors where they have to.");
     }
 }

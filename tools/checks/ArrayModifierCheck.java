@@ -1,4 +1,6 @@
 import mchorse.bbs_mod.modifiers.array.ArrayFitType;
+
+import org.joml.Vector3d;
 import mchorse.bbs_mod.modifiers.array.ArrayHost;
 import mchorse.bbs_mod.modifiers.array.ArrayModifier;
 import mchorse.bbs_mod.modifiers.array.ArrayModifierType;
@@ -180,9 +182,9 @@ public class ArrayModifierCheck
         }
 
         @Override
-        public double[] position(double time)
+        public CopyEnvironment.FormPlace at(double time)
         {
-            return new double[] {time * this.speed, 0D, 0D, 0D};
+            return new CopyEnvironment.FormPlace(time * this.speed, 0D, 0D, 0D, null);
         }
 
         @Override
@@ -516,7 +518,7 @@ public class ArrayModifierCheck
         };
         TrailSettings byDistance = new TrailSettings(2, 0D, 0.1D, "linear", false, 0D, 0, false, 0D, true, 1D, 100D);
         CopyNesting.Retarget following = (places, earliest) -> TrailPlanner.of(byDistance, trailHost(
-            TrailCopyPath.axis((t) -> new double[3], places, (t) -> true, 0D, 0D)
+            TrailCopyPath.axis((t) -> new CopyEnvironment.FormPlace(0D, 0D, 0D, 0D, null), places, (t) -> true, 0D, 0D)
         ));
         CopyNesting.Level distanceTrail = new CopyNesting.Level(byDistance, trailHost(standing), following);
         CopyNesting.Level turning = new CopyNesting.Level(
@@ -727,17 +729,25 @@ public class ArrayModifierCheck
 
         /* The offset object: where another replay stands in the frame of the carrier */
         ArrayObjectOffset.Place origin = new ArrayObjectOffset.Place(0D, 0D, 0D, 0D);
-        ArrayTransform ahead = ArrayObjectOffset.relative(origin, new ArrayObjectOffset.Place(2D, 1D, 3D, 0D));
+        ArrayTransform ahead = ArrayObjectOffset.relative(ArrayObjectOffset.frame(origin), ArrayObjectOffset.frame(new ArrayObjectOffset.Place(2D, 1D, 3D, 0D)));
 
         check(near(ahead.tx(), 2D) && near(ahead.ty(), 1D) && near(ahead.tz(), 3D) && near(ahead.ry(), 0D), "a replay in front of a replay with no turn is just its position");
 
-        ArrayTransform turnedCarrier = ArrayObjectOffset.relative(new ArrayObjectOffset.Place(0D, 0D, 0D, 90D), new ArrayObjectOffset.Place(0D, 0D, 2D, 120D));
+        ArrayTransform turnedCarrier = ArrayObjectOffset.relative(ArrayObjectOffset.frame(new ArrayObjectOffset.Place(0D, 0D, 0D, 90D)), ArrayObjectOffset.frame(new ArrayObjectOffset.Place(0D, 0D, 2D, 120D)));
 
         check(near(turnedCarrier.tx(), 2D) && near(turnedCarrier.tz(), 0D), "the position is measured in the frame of the carrier (" + turnedCarrier.tx() + ", " + turnedCarrier.tz() + ")");
         check(near(turnedCarrier.ry(), -30D), "the turn is the difference of the body yaws (" + turnedCarrier.ry() + ")");
 
+        /* The object of an Array is where its groups have it, seen from where the ones of the carrier have that one */
+        Matrix4d carrier = new Matrix4d().translation(4D, 1D, 2D).rotateY(-1.1D).scale(2D);
+        Matrix4d target = new Matrix4d().translation(-3D, 2D, 8D).rotateY(0.4D).scale(3D);
+        ArrayTransform grouped = ArrayObjectOffset.relative(carrier, target);
+
+        check(near(new Matrix4d(carrier).translate(grouped.tx(), grouped.ty(), grouped.tz()).getTranslation(new Vector3d()).distance(-3D, 2D, 8D), 0D) && near(grouped.sx(), 1.5D), "one step from the carrier is the object");
+        check(ArrayObjectOffset.relative(new Matrix4d().scale(0D), target) == ArrayTransform.IDENTITY, "what has no size has no step");
+
         ArrayObjectOffset.Place same = new ArrayObjectOffset.Place(4D, 5D, 6D, 33D);
-        ArrayTransform none = ArrayObjectOffset.relative(same, same);
+        ArrayTransform none = ArrayObjectOffset.relative(ArrayObjectOffset.frame(same), ArrayObjectOffset.frame(same));
 
         check(near(none.tx(), 0D) && near(none.ty(), 0D) && near(none.tz(), 0D) && near(none.ry(), 0D), "a replay that is the carrier gives no step");
 

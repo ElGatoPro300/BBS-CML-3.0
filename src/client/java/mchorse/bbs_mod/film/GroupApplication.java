@@ -10,13 +10,13 @@ import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
-import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
 
 import java.util.List;
+import java.util.function.DoubleFunction;
 import java.util.function.Function;
 
 /**
@@ -64,38 +64,15 @@ public final class GroupApplication
     /** Puts the transforms of the groups on the stack, outermost first, as the parent of the form. */
     public static void applyTransforms(MatrixStack stack, Replay replay, float tick)
     {
-        for (Replay group : ancestors(replay))
-        {
-            float time = GroupCombine.groupTime(group.looping.get(), tick);
-
-            for (BaseValue value : group.properties.getAll())
-            {
-                if (!(value instanceof KeyframeChannel<?> channel) || channel.isEmpty() || !GroupCombine.isParentTransform(channel.getId()))
-                {
-                    continue;
-                }
-
-                if (channel.interpolate(time) instanceof Transform transform && !transform.isDefault())
-                {
-                    MatrixStackUtils.applyTransform(stack, transform);
-                }
-            }
-        }
+        ReplayGroups.eachTransform(ancestors(replay), tick, (transform) -> MatrixStackUtils.applyTransform(stack, transform));
     }
 
     /** The transforms of the groups as one matrix, or {@code null} for a replay at the root. */
     public static Matrix4f transform(Replay replay, float tick)
     {
-        if (ancestors(replay).isEmpty())
-        {
-            return null;
-        }
+        DoubleFunction<Matrix4f> transform = ReplayGroups.getTransform(replay);
 
-        MatrixStack stack = new MatrixStack();
-
-        applyTransforms(stack, replay, tick);
-
-        return stack.peek().getPositionMatrix();
+        return transform == null ? null : transform.apply(tick);
     }
 
     /** Combines ancestor group {@code shadow_size} keyframes onto a member's shadow radius along X. */

@@ -16,6 +16,7 @@ import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.trail.CopyEnvironment;
 
 import org.joml.Matrix4d;
+import org.joml.Matrix4f;
 
 import io.netty.util.collection.IntObjectMap;
 
@@ -60,14 +61,14 @@ public final class FilmObjectOffsets
                 context, maps, maps == null ? null : maps.getEvaluationOverrides(), id, "object_mode", tick, Math.round(array.objectMode.get()), ArrayObjectMode.OPTIONS.size()
             ));
 
-            DoubleFunction<ArrayTransform> from = object(carrier, carrierEntity, entities, transition, replays, replay.from(), member, mode);
+            DoubleFunction<ArrayTransform> from = object(carrier, carrierEntity, entities, tick, transition, replays, replay.from(), member, mode);
 
             if (replay.mix() <= 0F || replay.from().equals(replay.to()))
             {
                 return from;
             }
 
-            DoubleFunction<ArrayTransform> to = object(carrier, carrierEntity, entities, transition, replays, replay.to(), member, mode);
+            DoubleFunction<ArrayTransform> to = object(carrier, carrierEntity, entities, tick, transition, replays, replay.to(), member, mode);
 
             if (from == null && to == null)
             {
@@ -84,7 +85,7 @@ public final class FilmObjectOffsets
     }
 
     private static DoubleFunction<ArrayTransform> object(
-        Replay carrier, IEntity carrierEntity, IntObjectMap<IEntity> entities, float transition, Replays replays, String uid, String member, ArrayObjectMode mode
+        Replay carrier, IEntity carrierEntity, IntObjectMap<IEntity> entities, float tick, float transition, Replays replays, String uid, String member, ArrayObjectMode mode
     )
     {
         if (uid.isEmpty())
@@ -111,7 +112,7 @@ public final class FilmObjectOffsets
                 {
                     if (limb[0] == null)
                     {
-                        limb[0] = limb(carrierEntity, target, member, transition);
+                        limb[0] = limb(carrier, carrierEntity, replay, target, member, tick, transition);
                     }
 
                     return limb[0];
@@ -121,14 +122,14 @@ public final class FilmObjectOffsets
             /* The replays are drawn at the interpolation between the previous tick and the current one of their entities, one tick behind the film
              * time (see CopyFilmRenderer): the step has to be measured between them where they are drawn, or a copy would be set apart from the
              * form by where the object and the form will be one tick later, which shows when the form stops with a cut */
-            return (time) -> ArrayObjectOffset.relative(place(carrier, (float) time - 1F), place(replay, (float) time - 1F));
+            return (time) -> ArrayObjectOffset.relative(frame(carrier, (float) time), frame(replay, (float) time));
         }
 
         return null;
     }
 
     /** @return the transform of a limb of the form of the target in the frame of the carrier, or {@code null} when it is not there */
-    private static ArrayTransform limb(IEntity carrier, IEntity target, String path, float transition)
+    private static ArrayTransform limb(Replay carrierReplay, IEntity carrier, Replay replay, IEntity target, String path, float tick, float transition)
     {
         Form form = target == null ? null : target.getForm();
 
@@ -145,10 +146,23 @@ public final class FilmObjectOffsets
             return null;
         }
 
-        Matrix4d from = new Matrix4d(BaseFilmController.getMatrixForRenderWithRotation(carrier, 0D, 0D, 0D, transition)).invert();
-        Matrix4d to = new Matrix4d(BaseFilmController.getMatrixForRenderWithRotation(target, 0D, 0D, 0D, transition));
+        Matrix4d from = inGroups(new Matrix4d(BaseFilmController.getMatrixForRenderWithRotation(carrier, 0D, 0D, 0D, transition)), carrierReplay, tick);
+        Matrix4d to = inGroups(new Matrix4d(BaseFilmController.getMatrixForRenderWithRotation(target, 0D, 0D, 0D, transition)), replay, tick);
 
-        return ArrayObjectOffset.fromMatrix(from.mul(to).mul(new Matrix4d(entry.matrix())));
+        return ArrayObjectOffset.relative(from, to.mul(new Matrix4d(entry.matrix())));
+    }
+
+    /** Where a replay is drawn at a time of the film, with its groups, which are not a tick behind. */
+    private static Matrix4d frame(Replay replay, float time)
+    {
+        return inGroups(ArrayObjectOffset.frame(place(replay, time - 1F)), replay, time);
+    }
+
+    private static Matrix4d inGroups(Matrix4d matrix, Replay replay, float time)
+    {
+        Matrix4f group = GroupApplication.transform(replay, time);
+
+        return group == null ? matrix : matrix.mul(new Matrix4d(group));
     }
 
     private static ArrayObjectOffset.Place place(Replay replay, float tick)

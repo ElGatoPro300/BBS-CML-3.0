@@ -6,6 +6,11 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Vector3d;
+import org.joml.Vector3f;
+
 import java.util.function.DoubleFunction;
 import java.util.function.Supplier;
 
@@ -55,12 +60,52 @@ public record CopyEnvironment(TrailAxisProvider axes, double[] formSize, ObjectO
         return new CopyEnvironment(this.axes, this.formSize, this.objects, this.path, this.form, this.bones, pace);
     }
 
+    /**
+     * Where a form is: in the world, and how what is in its own axes is turned.
+     *
+     * @param bodyYaw in degrees
+     * @param group   what the groups of its replay do to its axes, inside of its turn; {@code null} for nothing
+     */
+    public record FormPlace(double x, double y, double z, double bodyYaw, Matrix3f group)
+    {
+        /**
+         * @param own   how far the form is from its replay
+         * @param group what the groups do, inside of the turn of the body, as where the actor is drawn; {@code null} for nothing
+         */
+        public static FormPlace of(double x, double y, double z, Vector3f own, double bodyYaw, Matrix4f group)
+        {
+            if (group == null)
+            {
+                return new FormPlace(x + own.x, y + own.y, z + own.z, bodyYaw, null);
+            }
+
+            Vector3f moved = group.transformPosition(new Vector3f(own)).sub(own).rotateY((float) Math.toRadians(-bodyYaw)).add(own);
+
+            return new FormPlace(x + moved.x, y + moved.y, z + moved.z, bodyYaw, group.get3x3(new Matrix3f()));
+        }
+
+        /** @return how far something of its own axes is, in the axes of the world */
+        public double[] toWorld(double x, double y, double z)
+        {
+            Vector3d way = new Vector3d(x, y, z);
+
+            if (this.group != null)
+            {
+                way.mul(this.group);
+            }
+
+            /* The rotation about Y the matrix of the entity applies */
+            way.rotateY(Math.toRadians(-this.bodyYaw));
+
+            return new double[] {way.x, way.y, way.z};
+        }
+    }
+
     /** Where the form has been. */
     @FunctionalInterface
     public interface FormPath
     {
-        /** @return the world position of the form at a time (X, Y, Z) and its body yaw in degrees */
-        double[] position(double time);
+        FormPlace at(double time);
 
         /** Whether a Trail was on at a time: it leaves nothing behind where it was off. */
         default boolean active(TrailModifier trail, double time)

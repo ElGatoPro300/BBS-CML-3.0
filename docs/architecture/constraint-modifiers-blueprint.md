@@ -664,4 +664,4 @@ And a second review, of what the first one did not look at:
 - **"Keyframes from its path"** was offered for a replay whose path is only followed by some of its limbs, and took that constraint away.
 - **A new film from the current moment** lost the ids of the replays, so nothing found its target, and the modifiers and constraints of the timeline.
 
-Seen and left: the copies of a Trail are drawn without the transform of the group of their actor. It is older than this series, and the constraints of a copy are measured from where it is drawn.
+Seen, and fixed right after: the copies of a Trail were drawn without the transform of the group of their actor (section 9 of `replay-groups-blueprint.md`). The constraints of a copy are measured from where it is drawn, with its groups.
