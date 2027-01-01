@@ -580,7 +580,7 @@ public final class ActorHoldCheck
 
     private static ConstraintRequest look(int actor)
     {
-        return request(actor, "", 1F, new LookAtGoal(LookAtWay.UP, ConstraintAxis.Z, ConstraintAxis.Y, ConstraintAxis.Y, 180F, new Vector3f(), null));
+        return request(actor, "", 1F, new LookAtGoal(LookAtWay.UP, false, ConstraintAxis.Z, ConstraintAxis.Y, ConstraintAxis.Y, 180F, new Vector3f(), null));
     }
 
     private static CopyGoal copy(CopyKind kind, CopyAxes axes, Vector3f offset)

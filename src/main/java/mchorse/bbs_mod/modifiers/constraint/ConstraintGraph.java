@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * What depends on what among the constraints of a tree whose targets are in the same tree: a target that hangs from something another one moves is only
@@ -17,7 +18,6 @@ public final class ConstraintGraph
 {
     private final Map<ConstraintNode, List<ConstraintNode>> before = new HashMap<>();
     private final Set<ConstraintNode> cycles = new HashSet<>();
-    private final int depth;
 
     /**
      * @param nodes   all the constraints of the tree
@@ -47,7 +47,6 @@ public final class ConstraintGraph
             }
         }
 
-        this.depth = nodes.stream().mapToInt(this::getDepth).max().orElse(0);
     }
 
     private boolean reaches(ConstraintNode from, ConstraintNode to, Set<ConstraintNode> seen)
@@ -63,14 +62,14 @@ public final class ConstraintGraph
         return false;
     }
 
-    private int getDepth(ConstraintNode node)
+    private int getDepth(ConstraintNode node, Predicate<ConstraintNode> posed)
     {
         if (!node.constraint().isOwn() || this.cycles.contains(node))
         {
             return 0;
         }
 
-        return 1 + this.before.get(node).stream().mapToInt(this::getDepth).max().orElse(0);
+        return (posed.test(node) ? 1 : 0) + this.before.get(node).stream().mapToInt((other) -> this.getDepth(other, posed)).max().orElse(0);
     }
 
     public boolean isCycle(ConstraintNode node)
@@ -78,9 +77,13 @@ public final class ConstraintGraph
         return this.cycles.contains(node);
     }
 
-    /** How many times the tree has to be posed until every target is where it ends. */
-    public int getDepth()
+    /**
+     * How many times the tree has to be posed until every target is where it ends.
+     *
+     * @param posed the ones whose target is only known once the tree is posed
+     */
+    public int getDepth(Predicate<ConstraintNode> posed)
     {
-        return this.depth;
+        return this.before.keySet().stream().mapToInt((node) -> this.getDepth(node, posed)).max().orElse(0);
     }
 }

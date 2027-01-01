@@ -57,6 +57,8 @@ public class UIModifierList extends UIList<ModifierListRow>
     private static final int DRAG_THRESHOLD = 4;
 
     private ModifierStack stack;
+    /** The modifiers the rows were made from. */
+    private List<Modifier> known = List.of();
     private ModifierFolders folders;
     private Runnable onReordered = () -> {};
     private Runnable beforeReorder = () -> {};
@@ -121,11 +123,26 @@ public class UIModifierList extends UIList<ModifierListRow>
         }
     }
 
+    /** Whether the stack has other modifiers than when the rows were made. */
+    public boolean isStale()
+    {
+        List<Modifier> modifiers = this.stack == null ? List.of() : this.stack.getAllTyped();
+        boolean stale = modifiers.size() != this.known.size();
+
+        for (int i = 0; !stale && i < modifiers.size(); i++)
+        {
+            stale = modifiers.get(i) != this.known.get(i);
+        }
+
+        return stale;
+    }
+
     /** Rebuilds the rows from the stack and the folders, keeping the scroll (an edit or a fold must not send the list to the top). */
     public void refreshFromStack()
     {
         double scrolled = this.scroll.getScroll();
 
+        this.known = this.stack == null ? List.of() : List.copyOf(this.stack.getAllTyped());
         this.clear();
         this.fill();
         this.scroll.setScroll(scrolled);

@@ -146,6 +146,8 @@ public class UIModifierStackPanel extends UIElement
         {
             section.setVisible(view.shows(section.family) && ModifiersFeatures.isEnabled(section.family));
 
+            this.readStack(section);
+
             if (view == ModifierView.ALL && section != this.active)
             {
                 this.deselect(section);
@@ -158,6 +160,25 @@ public class UIModifierStackPanel extends UIElement
         }
 
         this.relayout();
+    }
+
+    /** The other tabs change the stack too, as the controls of the IK do. What was picked and is gone is not picked any more. */
+    private void readStack(UIModifierSection section)
+    {
+        if (this.form == null || !section.list.isStale())
+        {
+            return;
+        }
+
+        int picked = this.form.modifiers.getAllTyped().indexOf(section.list.getSelectedModifier());
+
+        section.list.refreshFromStack();
+        this.deselect(section);
+
+        if (picked >= 0)
+        {
+            section.list.pickModifier(picked);
+        }
     }
 
     public void setPreviewClock(ModifierPreviewClock clock)

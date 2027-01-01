@@ -19,6 +19,7 @@ import mchorse.bbs_mod.modifiers.constraint.ConstraintTargets;
 import mchorse.bbs_mod.modifiers.constraint.LimbConstraint;
 import mchorse.bbs_mod.modifiers.constraint.LimbConstraints;
 import mchorse.bbs_mod.modifiers.constraint.LimitRotationGoal;
+import mchorse.bbs_mod.modifiers.constraint.LookAtGoal;
 import mchorse.bbs_mod.modifiers.constraint.SplineIkGoal;
 import mchorse.bbs_mod.utils.MathUtils;
 
@@ -29,15 +30,17 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
  * Puts the bones of a posed model where their constraints say: the ones above go first, as an eye goes with the head that looks too, and the ones of the
- * same bone in the order of the list.
+ * same bone in the order of the list. A bone that looks at another one of the model reads where that one is right here, so it goes after what moves it.
  */
 public final class BoneConstraintApplier
 {
@@ -71,11 +74,7 @@ public final class BoneConstraintApplier
             space = null;
         }
 
-        List<LimbConstraint> ordered = new ArrayList<>(constraints);
-
-        ordered.sort(Comparator.comparingInt((constraint) -> getDepth(model.getBone(constraint.bone()))));
-
-        for (LimbConstraint constraint : ordered)
+        for (LimbConstraint constraint : sort(model, constraints, path))
         {
             /* Those went with the IK */
             if (constraint.goal() instanceof SplineIkGoal)
@@ -90,11 +89,137 @@ public final class BoneConstraintApplier
             {
                 limit(bone, limits, constraint.influence());
             }
+            else if (isInside(model, constraint, path))
+            {
+                /* What is in the model does not need to know where that is */
+                if (!targets.isFailed(constraint, moved) && (space != null || placed == null))
+                {
+                    look(model, bone, constraint, path, space == null ? new Matrix4f().rotate(facing) : space, facing);
+                }
+            }
             else if (bone != null && space != null && targets.find(constraint, moved) != null)
             {
                 apply(model, bone, constraint, moved, targets, space, facing);
             }
         }
+    }
+
+    /** The bone of the same form that a constraint goes after, or {@code null} when its target is something else. */
+    private static RigBone getTarget(IModel model, LimbConstraint constraint, String path)
+    {
+        String prefix = path.isEmpty() ? "" : path + "/";
+
+        return constraint.isOwn() && constraint.member().startsWith(prefix) ? model.getBone(constraint.member().substring(prefix.length())) : null;
+    }
+
+    /**
+     * Whether a bone looks at another one of its model, which is read where the bones are posed. All the others have to be known before. What is attached to
+     * a limb that bends is not at the limb, so that one is asked for as it is attached.
+     */
+    public static boolean isInside(IModel model, LimbConstraint constraint, String path)
+    {
+        if (!(constraint.goal() instanceof LookAtGoal) || model.getBone(constraint.bone()) == null)
+        {
+            return false;
+        }
+
+        RigBone target = getTarget(model, constraint, path);
+
+        return target != null && !isCarried(target, constraint.bone()) && !(target instanceof ModelGroup group && group.joint != null);
+    }
+
+    private static boolean isCarried(RigBone bone, String above)
+    {
+        for (RigBone at = bone; at != null; at = at.getParentBone())
+        {
+            if (at.getBoneName().equals(above))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static List<LimbConstraint> sort(IModel model, List<LimbConstraint> constraints, String path)
+    {
+        List<LimbConstraint> ordered = new ArrayList<>(constraints);
+
+        ordered.sort(Comparator.comparingInt((constraint) -> getDepth(model.getBone(constraint.bone()))));
+
+        if (ordered.size() < 2 || ordered.stream().noneMatch((constraint) -> isInside(model, constraint, path)))
+        {
+            return ordered;
+        }
+
+        Set<LimbConstraint> sorted = Collections.newSetFromMap(new IdentityHashMap<>());
+        List<LimbConstraint> result = new ArrayList<>();
+
+        ordered.forEach((constraint) -> visit(model, constraint, ordered, path, sorted, result));
+
+        return result;
+    }
+
+    private static void visit(IModel model, LimbConstraint constraint, List<LimbConstraint> ordered, String path, Set<LimbConstraint> sorted, List<LimbConstraint> result)
+    {
+        if (!sorted.add(constraint))
+        {
+            return;
+        }
+
+        RigBone bone = model.getBone(constraint.bone());
+        RigBone target = isInside(model, constraint, path) ? getTarget(model, constraint, path) : null;
+        boolean before = true;
+
+        for (LimbConstraint other : ordered)
+        {
+            boolean same = other.bone().equals(constraint.bone());
+
+            before &= other != constraint;
+
+            if (other != constraint && (same ? before : isCarried(bone, other.bone()) || isCarried(target, other.bone())))
+            {
+                visit(model, other, ordered, path, sorted, result);
+            }
+        }
+
+        result.add(constraint);
+    }
+
+    /** Looks at another bone of the model, from where both are now. */
+    private static void look(IModel model, RigBone bone, LimbConstraint constraint, String path, Matrix4f space, Quaternionf facing)
+    {
+        RigBone target = getTarget(model, constraint, path);
+        LookAtGoal goal = (LookAtGoal) constraint.goal();
+        Map<String, PivotFrame> frames = new HashMap<>();
+
+        ModelPivotFrames.collect(model, Set.of(bone.getBoneName(), target.getBoneName()), frames, null, true);
+
+        PivotFrame frame = frames.get(bone.getBoneName());
+        PivotFrame seen = frames.get(target.getBoneName());
+
+        if (frame == null || seen == null)
+        {
+            return;
+        }
+
+        ConstraintPose own = getPose(bone, frame, space, facing);
+        ConstraintPose other = getPose(target, seen, space, facing);
+        /* In the axes of what is attached to it, as the targets that are somewhere else */
+        Matrix4f place = new Matrix4f().translation(other.place()).rotate(other.turn().mul(getAttachedFront(target, facing).conjugate()));
+        Vector3f ahead = goal.forward().get();
+
+        if (goal.rest())
+        {
+            Vector3f way = RestFrames.get(target).getTranslation(new Vector3f()).sub(RestFrames.get(bone).getTranslation(new Vector3f()));
+
+            if (way.lengthSquared() > SINGULAR)
+            {
+                ahead = facing.transform(way).normalize();
+            }
+        }
+
+        reach(bone, frame, own, goal.look(own, place, ahead), constraint.influence(), space, facing);
     }
 
     /**
@@ -143,17 +268,32 @@ public final class BoneConstraintApplier
             return;
         }
 
-        /* A bone is turned from how it is at rest: what looks ahead then is its front, whatever axes its rig has */
+        ConstraintPose own = getPose(bone, frame, space, facing);
+
+        reach(bone, frame, own, targets.solve(constraint, target, own, () -> getBase(bone, frame, own, space, facing)), constraint.influence(), space, facing);
+    }
+
+    /** A bone is turned from how it is at rest: what looks ahead then is its front, whatever axes its rig has. */
+    private static Quaternionf getFront(RigBone bone, Quaternionf facing)
+    {
         Quaternionf rest = RestFrames.get(bone).getUnnormalizedRotation(new Quaternionf()).mul(RestFrames.getRotation(bone));
-        Quaternionf front = new Quaternionf(rest).conjugate().mul(new Quaternionf(facing).conjugate());
-        Quaternionf turned = space.getUnnormalizedRotation(new Quaternionf());
-        ConstraintPose own = new ConstraintPose(
+
+        return rest.conjugate().mul(new Quaternionf(facing).conjugate());
+    }
+
+    private static ConstraintPose getPose(RigBone bone, PivotFrame frame, Matrix4f space, Quaternionf facing)
+    {
+        return new ConstraintPose(
             space.transformPosition(new Vector3f(frame.position())),
-            new Quaternionf(turned).mul(frame.worldRotation()).mul(front),
+            space.getUnnormalizedRotation(new Quaternionf()).mul(frame.worldRotation()).mul(getFront(bone, facing)),
             space.getScale(new Vector3f()).mul(frame.scale()).mul(bone.getBoneTransform().scale)
         );
-        ConstraintPose goal = targets.solve(constraint, target, own, () -> getBase(bone, frame, own, space, facing));
-        ConstraintPose reached = goal == null ? null : own.towards(goal, constraint.influence());
+    }
+
+    /** Takes a bone as much as the influence says to where all of a constraint would have it, or leaves it when that is nowhere. */
+    private static void reach(RigBone bone, PivotFrame frame, ConstraintPose own, ConstraintPose goal, float influence, Matrix4f space, Quaternionf facing)
+    {
+        ConstraintPose reached = goal == null ? null : own.towards(goal, influence);
 
         if (reached == null || !reached.isFinite())
         {
@@ -168,7 +308,7 @@ public final class BoneConstraintApplier
         /* One that is not turned keeps its angles, which the limits that go next read */
         if (Math.abs(own.turn().dot(reached.turn())) < 1F - SAME_TURN)
         {
-            Quaternionf world = turned.conjugate().mul(reached.turn()).mul(front.conjugate());
+            Quaternionf world = space.getUnnormalizedRotation(new Quaternionf()).conjugate().mul(reached.turn()).mul(getFront(bone, facing).conjugate());
 
             bone.setOrient(new Quaternionf(frame.parentRotation()).conjugate().mul(world).normalize());
         }
@@ -202,6 +342,12 @@ public final class BoneConstraintApplier
         return new Quaternionf(facing).mul(RestFrames.get(bone).getUnnormalizedRotation(new Quaternionf())).conjugate();
     }
 
+    /** The front of a bone in the axes of what is attached to it. */
+    private static Quaternionf getAttachedFront(RigBone bone, Quaternionf facing)
+    {
+        return new Quaternionf(facing).mul(new Quaternionf(RestFrames.getRotation(bone)).conjugate()).mul(getRestTurn(bone, facing));
+    }
+
     /**
      * What a bone says as a target.
      *
@@ -212,7 +358,7 @@ public final class BoneConstraintApplier
         Quaternionf facing = getFacing(model);
         /* What is attached to a bone is turned around with it in the models that look back */
         Quaternionf above = new Quaternionf(facing).mul(getRestTurn(bone, facing));
-        Quaternionf front = new Quaternionf(facing).mul(new Quaternionf(RestFrames.getRotation(bone)).conjugate()).mul(getRestTurn(bone, facing));
+        Quaternionf front = getAttachedFront(bone, facing);
         Quaternionf base = captured.origin().getUnnormalizedRotation(new Quaternionf()).mul(above);
         Quaternionf turn = captured.matrix().getUnnormalizedRotation(new Quaternionf()).mul(front);
         BoneMove move = captured.move();

@@ -56,8 +56,6 @@ public final class ModelIKApplier
         }
 
         List<ModelIKCache.CompiledChain> ordered = new ArrayList<>(chains);
-        /* Those go after the chains, see LookApplier */
-        ordered.removeIf((chain) -> chain.mode() == IKMode.LOOK);
         ordered.sort(Comparator.comparingInt((ModelIKCache.CompiledChain chain) -> rootDepth(model, chain)));
 
         /* Of the ones that are as deep, in the order of the list */
@@ -76,7 +74,6 @@ public final class ModelIKApplier
             {
                 wanted.add(chain.target());
                 wanted.addAll(chain.chainRootToEffector());
-                wanted.addAll(chain.points());
 
                 if (chain.poleTarget() != null && !chain.poleTarget().isEmpty())
                 {
@@ -86,19 +83,6 @@ public final class ModelIKApplier
 
             Map<String, PivotFrame> frames = new HashMap<>(wanted.size() * 2);
             ModelPivotFrames.collect(model, wanted, frames, null);
-
-            if (group.size() == 1 && group.get(0).mode() == IKMode.CURVE)
-            {
-                IKControl control = controls == null ? IKControl.DEFAULT : controls.getOrDefault(group.get(0).tip(), IKControl.DEFAULT);
-
-                ModelIKRuntime.moveTarget(frames, group.get(0).target(), controllerTargets, targetWeights);
-                ModelIKRuntime.moveTarget(frames, group.get(0).poleTarget(), poleTargets, poleWeights);
-
-                if (!control.enabled || control.weight <= 0F || CurveChainApplier.apply(model, group.get(0), frames, control))
-                {
-                    continue;
-                }
-            }
 
             if (group.size() == 1 && (group.get(0).bend() || group.get(0).classic()))
             {

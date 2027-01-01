@@ -878,6 +878,8 @@ Lines and whatever is anchored to the actor see the constraint, at any tick. Do 
 - **A replay is kept by its uid**, never by its index: ordering or deleting replays does not change who it is.
 - **What depends on itself does nothing**, and the panel says why (`ConstraintResolver#check`). Two actors can look at each other: each one sees the other
   without its constraints. What hangs from the constrained actor cannot be its target.
+- **A bone that looks at another one of its model** reads it where the bones are posed (`BoneConstraintApplier#isInside`), which poses nothing twice. The other goals ask `OwnConstraintTargets`,
+  which poses the tree before. The mod gives the faces with this, from the presets of the IK (`RigLooks`).
 - **A target steps** from one keyframe to the next. To go from one to another little by little, two constraints cross their influence.
 - **A form without constraints pays nothing**: `ConstraintTable.of` only looks at its lists.
 - **Older versions:** only Limit Rotation has something like it in 3.0. With the setting *Save as compatible* a film is saved also with that (`CompatibleLimits`).
@@ -888,6 +890,9 @@ change rails, put a keyframe in the track of the path, or use two Follow Path an
 
 **Example, a head that follows somebody (Look At):** in Constraints add **Look At**, change the scope to **Limb** and pick the head. Choose the replay to look at and
 raise the *Offset* in Y about 1.6, so it looks at the eyes and not at the feet. A *Largest turn* of 70 keeps the neck in one piece.
+
+**Example, two eyes that look (Look At):** in the model editor check the pupils in *Create eye and face controls*, and in the IK tab press **Turn on the controls** if the model has a preset. By hand: a
+**Look At** for each pupil with *How it turns: Sliding*, *From the rest* on, and `controller_look` as the target. Move `controller_look`, or put a **Copy Location** on it to follow somebody.
 
 **Example, a knee that does not bend forward (Limit Rotation):** in Constraints add **Limit Rotation**, pick the two knees, turn on the limit of X and set its two angles. Put it under the other constraints
 of the same bone, so it holds what they do too. **Limits of the model** takes the ones saved with the model, with their bones.

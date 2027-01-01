@@ -101,7 +101,7 @@ public final class SplineIkApplier
             FormBone tip = form.bones.getBone(chain.tip());
             IKControl control = tip == null ? IKControl.DEFAULT : tip.ik.get();
 
-            if (chain.mode() != IKMode.LOOK && control.enabled && control.weight > 0F && !Collections.disjoint(ids, chain.chainRootToEffector()))
+            if (control.enabled && control.weight > 0F && !Collections.disjoint(ids, chain.chainRootToEffector()))
             {
                 return true;
             }

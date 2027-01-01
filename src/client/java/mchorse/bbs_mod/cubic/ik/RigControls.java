@@ -31,7 +31,7 @@ public final class RigControls
 
     /**
      * @param presets the ones of the model, as {@code ModelIKManager} has them
-     * @return the controls in the format of {@link BoneIKIO}, only with bones the model has; empty when it can have none
+     * @return the controls in the format of {@link BoneIKIO}, with the ones of {@link RigLooks}, only with bones the model has; empty when it can have none
      */
     public static MapType find(IModel model, MapType presets)
     {
@@ -46,7 +46,7 @@ public final class RigControls
 
             if (fits(model, rig))
             {
-                return BoneIKIO.write(rig.bones);
+                return RigLooks.write(rig, BoneIKIO.write(rig.bones));
             }
         }
 
@@ -58,6 +58,8 @@ public final class RigControls
         ModelForm rig = new ModelForm();
 
         BoneIKIO.read(preset, rig.bones, false);
+        RigLooks.read(preset, rig);
+        RigLooks.keep(model, rig);
 
         for (FormBone bone : getBones(rig))
         {
@@ -76,21 +78,21 @@ public final class RigControls
     private static boolean fits(IModel model, ModelForm rig)
     {
         ModelIKCache.Compiled compiled = ModelIKCache.compile(model, rig);
+        boolean any = !RigLooks.getAll(rig).isEmpty();
 
         if (compiled == null)
         {
-            return false;
+            return any;
         }
 
         Set<String> used = new HashSet<>();
-        boolean any = !compiled.controls().isEmpty();
+
+        any |= !compiled.controls().isEmpty();
 
         for (ModelIKCache.CompiledChain chain : compiled.chains())
         {
-            if (!rig.bones.getBone(chain.tip()).ik.get().enabled || chain.mode() == IKMode.LOOK)
+            if (!rig.bones.getBone(chain.tip()).ik.get().enabled)
             {
-                any |= chain.mode() == IKMode.LOOK;
-
                 continue;
             }
 
@@ -148,7 +150,12 @@ public final class RigControls
     public static boolean isOn(ModelForm form, MapType rig)
     {
         MapType chains = rig.getMap("chains");
-        boolean any = false;
+        boolean any = RigLooks.hasEnabled(rig);
+
+        if (!RigLooks.isOn(form, rig))
+        {
+            return false;
+        }
 
         for (String tip : chains.keys())
         {
@@ -194,6 +201,7 @@ public final class RigControls
 
         root.put("chains", missing);
         BoneIKIO.read(root, form.bones, false);
+        RigLooks.turnOn(form, rig);
         editDrivers(form, rig, (drivers) ->
         {
             for (BoneDriver driver : drivers.wanted())
@@ -218,6 +226,7 @@ public final class RigControls
             }
         }
 
+        RigLooks.turnOff(form, rig);
         editDrivers(form, rig, (drivers) -> drivers.current().removeAll(drivers.wanted()));
     }
 
@@ -283,11 +292,6 @@ public final class RigControls
 
         for (ModelIKCache.CompiledChain chain : chains)
         {
-            if (chain.mode() == IKMode.LOOK)
-            {
-                continue;
-            }
-
             List<String> above = new ArrayList<>(ModelIKRuntime.chainBones(model, chain.chainRootToEffector().get(0), 0));
 
             above.remove(chain.chainRootToEffector().get(0));
@@ -312,7 +316,7 @@ public final class RigControls
 
         for (ModelIKCache.CompiledChain chain : chains)
         {
-            if (chain.mode() != IKMode.LOOK && ModelIKCache.isCarried(model, List.of(hips), chain.target()))
+            if (ModelIKCache.isCarried(model, List.of(hips), chain.target()))
             {
                 return null;
             }

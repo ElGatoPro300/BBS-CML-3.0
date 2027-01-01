@@ -1,5 +1,7 @@
 # Rig controls
 
+> **Since 2027-01-01 a bone that looks and a chain over a curve are constraints** (Look At and Spline IK), and not modes of the IK: see CN7b in [constraint-modifiers-blueprint.md](constraint-modifiers-blueprint.md). What this document says of the modes, `LookSolver`, `CurveChainApplier` and `ik_curves` is history. The eye controls of `ik_looks`, the drivers and the presets are as it says.
+
 Three ways to pose a model with a few controls instead of bone by bone. All are off by default and live in the form, next to its IK
 (`FormBone`), so a scene that does not use them does not change.
 

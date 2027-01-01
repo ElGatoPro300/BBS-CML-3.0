@@ -149,7 +149,7 @@ One phase, or one part of it, for each request. In-game checks are done by the a
 | CN6 | Limit Rotation, with the migration of the rotation limits | ✅ written, not checked in game |
 | CN7a | Remove what was replaced between actors: the links and the way along a path of the anchor. The Mine-imator import makes constraints | ✅ written, not checked in game |
 | CN7a+ | **Save as compatible**: a film can be saved with its limits also as 3.0 reads them (section 11) | ✅ written, not checked in game |
-| CN7b | Remove what was replaced in the bones: the look and curve modes of the IK, and the faces of the models with Look At | |
+| CN7b | Remove what was replaced in the bones: the look and curve modes of the IK, and the faces of the models with Look At | ✅ written, not checked in game |
 | CN8a | Bezier curves: handles of the points, in the form editor | |
 | CN8b | The handles in the keyframes of each point | |
 
@@ -473,6 +473,22 @@ All but the rotation limits was written by ElGatoPro300 in the last days, so it 
 - `ActorLink` and its factory stay for "IK: reach an actor".
 - No migration: the links and the progress were never released. A film of a 3.1 in development that has them opens without them.
 - `ActorHoldCheck` has the cases of the links as constraints, also with the view of a first person.
+
+**CN7b, as written:**
+
+- **Removed:** the modes of the chains (`IKMode`, `LookSettings`, `LookSolver`, `LookApplier`, `CurveChainApplier`, `FormBone.ikMode`, `ikLook` and `ikPoints`, their editors) and "Create curve points" of the
+  model editor with `ik_curves`. The IK panel has only chains that reach their target. `CurveChainSolver` stays, for Spline IK.
+- **Look At has "From the rest"** (`rest`): what looks is what points to the target when the model is at rest, and not a side. It is what the mode did, and why a face works: the control is between the two
+  eyes, and with a side each eye would look a little inwards. They still cross for what is near.
+- **A bone that looks at another one of its model** (`BoneConstraintApplier#isInside`) reads it where the bones are posed: nothing is posed twice for a face. It goes after whatever moves its target, wherever that
+  is in the list. It works also where the form is not in a scene, as an icon. A target that is a limb that bends is still asked for as it is attached.
+- **The presets of the IK bring constraints** (`RigLooks`), in `constraints`, as the data of each one without its id. "Turn on the controls" adds them, and turns off and on the ones that are there. The IK
+  presets of a user have them too, and loading one takes away the ones of the controls of the model.
+- The marks in the view, what can be clicked and "Move the controls to the pose" know the controls that are looked at.
+- **No migration:** the modes were never released. A bone that has one in a film of a 3.1 in development loses its chain, or it would pull the whole body; turning the controls on again makes the constraint.
+- "IK: reach an actor" has only chains. For eyes that look at an actor, pick the actor in the two Look At, or put a Copy Location on `controller_look`.
+- Before the old code was removed, 4,000 random faces were the same with both: 0.000004 px and 0.08 degrees at most, which is rounding. `ConstraintCheck` keeps the presets of `eyes` and `steve`, the eyes at rest,
+  their limits, a control that another constraint moves, and that reading the target inside of the model gives the same as posing the tree before.
 
 ## 13. CN8 — Handles
 

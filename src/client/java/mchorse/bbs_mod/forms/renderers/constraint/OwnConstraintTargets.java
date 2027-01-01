@@ -2,7 +2,9 @@ package mchorse.bbs_mod.forms.renderers.constraint;
 
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.RigBone;
+import mchorse.bbs_mod.cubic.constraints.BoneConstraintApplier;
 import mchorse.bbs_mod.cubic.ik.SplineIkApplier;
+import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -21,6 +23,7 @@ import mchorse.bbs_mod.modifiers.constraint.ConstraintTarget.Status;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintTargets;
 import mchorse.bbs_mod.modifiers.constraint.LimbConstraint;
 import mchorse.bbs_mod.modifiers.constraint.LimbConstraints;
+import mchorse.bbs_mod.modifiers.constraint.LookAtGoal;
 import mchorse.bbs_mod.modifiers.constraint.SplineIkGoal;
 import mchorse.bbs_mod.modifiers.runtime.ModifierFrameCache;
 import mchorse.bbs_mod.modifiers.runtime.ModifierFrameClock;
@@ -35,7 +38,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Finds the targets that are in the same tree as their constraints. They are asked for before the tree is drawn, or its matrices are collected: it is
+ * Finds the targets that are in the same tree as their constraints, but for the bones that look at another one of their model. They are asked for before the tree is drawn, or its matrices are collected: it is
  * posed without drawing it, as many times as targets there are that hang from what another constraint moves (one, nearly always).
  */
 public final class OwnConstraintTargets
@@ -89,7 +92,7 @@ public final class OwnConstraintTargets
             {
                 own.put(node.key(), ConstraintTarget.failure(problem));
             }
-            else if (node.constraint().isOwn())
+            else if (node.constraint().isOwn() && !isInside(node))
             {
                 open.add(node);
             }
@@ -97,7 +100,9 @@ public final class OwnConstraintTargets
 
         targets.setOwn(own);
 
-        for (int i = 0; i < graph.getDepth() && !open.isEmpty(); i++)
+        int depth = open.isEmpty() ? 0 : graph.getDepth((node) -> !isInside(node));
+
+        for (int i = 0; i < depth; i++)
         {
             MatrixCache matrices = new MatrixCache().hanging(new Matrix4f());
 
@@ -150,9 +155,22 @@ public final class OwnConstraintTargets
             return Status.WHOLE;
         }
 
-        ModelInstance model = FormUtilsClient.getRenderer(node.form()) instanceof ModelFormRenderer renderer ? renderer.getModel() : null;
+        ModelInstance model = getModel(node.form());
 
         return model != null && SplineIkApplier.isTaken(model.model, (ModelForm) node.form(), constraint.bone(), goal.chain()) ? Status.TAKEN : null;
+    }
+
+    private static ModelInstance getModel(Form form)
+    {
+        return FormUtilsClient.getRenderer(form) instanceof ModelFormRenderer renderer ? renderer.getModel() : null;
+    }
+
+    /** Whether its target is read where the bones of its model are posed, which needs no pose of the whole tree before. */
+    private static boolean isInside(ConstraintNode node)
+    {
+        ModelInstance model = node.constraint().goal() instanceof LookAtGoal ? getModel(node.form()) : null;
+
+        return model != null && model.model != null && BoneConstraintApplier.isInside(model.model, node.constraint(), FormUtils.getPath(node.form()));
     }
 
     /** @return the bone a bone of a form hangs from, or {@code null} for none */

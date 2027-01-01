@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
@@ -20,6 +21,7 @@ import java.util.function.Function;
 public class UILookAtModifierPanel extends UIConstraintPanel<UIMemberTarget>
 {
     private final UICirculate way;
+    private final UIToggle rest;
     private final UICirculate forward;
     private final UICirculate up;
     private final UICirculate axis;
@@ -37,6 +39,7 @@ public class UILookAtModifierPanel extends UIConstraintPanel<UIMemberTarget>
 
     private LookAtModifier look;
     private LookAtWay shown;
+    private boolean shownRest;
 
     public UILookAtModifierPanel()
     {
@@ -57,6 +60,15 @@ public class UILookAtModifierPanel extends UIConstraintPanel<UIMemberTarget>
         }
 
         this.way.tooltip(ConstraintLabels.lookTip("way"));
+        this.rest = new UIToggle(ConstraintLabels.look("rest"), (b) ->
+        {
+            if (this.look != null)
+            {
+                this.look.rest.set(b.getValue());
+                this.fillWay();
+            }
+        });
+        this.rest.tooltip(ConstraintLabels.lookTip("rest"));
         this.forward = ConstraintAxes.create(ConstraintLabels.lookTip("forward"), (axis) -> this.chooseAxis((look) -> look.forward, axis));
         this.up = ConstraintAxes.create(ConstraintLabels.lookTip("up"), (axis) -> this.chooseAxis((look) -> look.up, axis));
         this.axis = ConstraintAxes.createLines(ConstraintLabels.lookTip("axis"), (axis) -> this.chooseAxis((look) -> look.axis, axis));
@@ -89,7 +101,7 @@ public class UILookAtModifierPanel extends UIConstraintPanel<UIMemberTarget>
         this.addTypeControl(UIModifierSections.section(
             "look_at.way", ConstraintLabels.look("way"), true,
             this.way,
-            UI.labelRow(ConstraintLabels.look("forward"), this.forward),
+            this.rest,
             this.rows
         ));
         this.addTypeControl(UIModifierSections.section(
@@ -151,15 +163,25 @@ public class UILookAtModifierPanel extends UIConstraintPanel<UIMemberTarget>
     {
         LookAtWay way = this.look.getWay();
 
-        this.way.setValue(way.ordinal());
+        boolean rest = this.look.rest.get();
 
-        if (way == this.shown)
+        this.way.setValue(way.ordinal());
+        this.rest.setValue(rest);
+
+        if (way == this.shown && rest == this.shownRest)
         {
             return;
         }
 
         this.shown = way;
+        this.shownRest = rest;
         this.rows.removeAll();
+
+        /* What slides goes across a side, whatever is ahead at rest */
+        if (!rest || way == LookAtWay.SLIDE)
+        {
+            this.rows.add(UI.labelRow(ConstraintLabels.look("forward"), this.forward));
+        }
 
         if (way == LookAtWay.UP || way == LookAtWay.SLIDE)
         {

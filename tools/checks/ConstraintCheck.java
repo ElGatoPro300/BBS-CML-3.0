@@ -1,5 +1,12 @@
 import mchorse.bbs_mod.BBSSettings;
 
+import mchorse.bbs_mod.cubic.ik.RigBones;
+import mchorse.bbs_mod.cubic.ik.RigControls;
+import mchorse.bbs_mod.cubic.ik.RigLooks;
+import mchorse.bbs_mod.data.DataToString;
+import mchorse.bbs_mod.data.types.MapType;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintFrame;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintGoal;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintReading;
@@ -408,7 +415,7 @@ public final class ConstraintCheck
 
     private static LookAtGoal look(LookAtWay way, ConstraintAxis forward, ConstraintAxis up, float limit)
     {
-        return new LookAtGoal(way, forward, up, ConstraintAxis.Y, limit, new Vector3f(), new LookAtGoal.Slide(3F, -1F, 2F, -1F, 1F));
+        return new LookAtGoal(way, false, forward, up, ConstraintAxis.Y, limit, new Vector3f(), new LookAtGoal.Slide(3F, -1F, 2F, -1F, 1F));
     }
 
     private static void near(float value, float expected, String name)
@@ -460,7 +467,7 @@ public final class ConstraintCheck
 
         expect(look(LookAtWay.UP, ConstraintAxis.Z, ConstraintAxis.Y, 180F).solve(own, new Matrix4f().translation(own.place()), null) == null, "it is the target: there is no way to go");
 
-        LookAtGoal raised = new LookAtGoal(LookAtWay.UP, ConstraintAxis.Z, ConstraintAxis.Y, ConstraintAxis.Y, 180F, new Vector3f(1F, 0F, 0F), null);
+        LookAtGoal raised = new LookAtGoal(LookAtWay.UP, false, ConstraintAxis.Z, ConstraintAxis.Y, ConstraintAxis.Y, 180F, new Vector3f(1F, 0F, 0F), null);
         Matrix4f turned = new Matrix4f().translation(1F, 2F, 9F).rotateY((float) Math.PI / 2F).scale(3F);
 
         near(raised.solve(own, turned, null).turn().transform(new Vector3f(0F, 0F, 1F)), new Vector3f(1F, 2F, 8F).sub(own.place()).normalize(), "the offset is in the axes of the target and in blocks");
@@ -981,7 +988,7 @@ public final class ConstraintCheck
             this.root.modifierPlayback.setInstance(null);
             targets.setOwn(own);
 
-            for (int i = 0; i < graph.getDepth(); i++)
+            for (int i = 0; i < graph.getDepth((node) -> true); i++)
             {
                 for (ConstraintNode node : ConstraintNode.of(this.root, 0F))
                 {
@@ -996,7 +1003,7 @@ public final class ConstraintCheck
                 targets.setOwn(own);
             }
 
-            return graph.getDepth();
+            return graph.getDepth((node) -> true);
         }
     }
 
@@ -1151,6 +1158,165 @@ public final class ConstraintCheck
             near(new Matrix4f().rotation(moved.getUnnormalizedRotation(new Quaternionf())), new Matrix4f().rotation(expected), "turned from how it is at rest: " + inherits);
             near(moved.getScale(new Vector3f()), size.mul(2F), "twice as big: " + inherits);
         }
+    }
+
+    private static Model createFace(float turn)
+    {
+        Model model = new Model(new MolangParser());
+        ModelGroup head = createBone("head", 0F, 24F, 0F);
+
+        head.children.add(createBone("pupil_l", 2F, 28F, -4F));
+        head.children.add(createBone("pupil_r", -2F, 28F, -4F));
+        model.topGroups.add(head);
+        model.topGroups.add(createBone("controller_head", 0F, 26F, -20F));
+        model.initialize();
+        RigBones.create(model, List.of("pupil_l", "pupil_r"));
+        model.resetPose();
+        head.current.rotate.set(turn, turn * 2F, turn / 2F);
+
+        return model;
+    }
+
+    private static Vector3f getSlide(Model model, String bone)
+    {
+        ModelGroup group = model.getGroup(bone);
+
+        return new Vector3f(group.current.translate).sub(group.initial.translate);
+    }
+
+    private static MapType readPresets(String model) throws Exception
+    {
+        return DataToString.mapFromString(Files.readString(Path.of("src/client/resources/assets/bbs/assets/models/player/" + model + "/ik_presets.json")));
+    }
+
+    /** The controls of a face, as the mod gives them, and a bone that looks at another one of its model. */
+    private static void checkFaces() throws Exception
+    {
+        ModelForm form = new ModelForm();
+        MapType rig = RigControls.find(createFace(0F), readPresets("eyes"));
+
+        expect(!RigControls.isOn(form, rig), "off at first");
+        RigControls.turnOn(form, rig);
+        expect(RigControls.isOn(form, rig) && form.modifiers.size() == 2, "the two eyes look: " + form.modifiers.size());
+        RigControls.turnOn(form, rig);
+        RigControls.turnOff(form, rig);
+        expect(!RigControls.isOn(form, rig) && form.modifiers.size() == 2 && LimbConstraints.of(form, 0F).bones().isEmpty(), "off again, and not twice");
+
+        ModelForm other = new ModelForm();
+
+        RigControls.turnOn(form, rig);
+        RigLooks.load(other, rig, RigLooks.write(form, new MapType()));
+        RigLooks.load(other, rig, RigLooks.write(form, new MapType()));
+        expect(other.modifiers.size() == 2 && RigControls.isOn(other, rig), "they go with a preset: " + other.modifiers.size());
+        RigLooks.load(other, rig, new MapType());
+        expect(other.modifiers.size() == 0, "and another preset takes them away");
+
+        List<LimbConstraint> looks = LimbConstraints.of(other = copy(form), 0F).bones();
+
+        for (Matrix4f placed : new Matrix4f[] {null, new Matrix4f().translation(3F, 1F, 2F).rotateY(0.8F).scale(1.3F)})
+        {
+            Model model = createFace(25F);
+
+            BoneConstraintApplier.apply(model, looks, placed, "", new ConstraintTargets());
+            expect(getSlide(model, "pupil_l").length() < 1E-3F && getSlide(model, "pupil_r").length() < 1E-3F, "at rest both look ahead");
+
+            model = createFace(25F);
+            model.getGroup("controller_look").current.translate.z += 13F;
+            BoneConstraintApplier.apply(model, looks, placed, "", new ConstraintTargets());
+            near(getSlide(model, "pupil_l").x, -getSlide(model, "pupil_r").x, "they cross for what is near");
+            expect(Math.abs(getSlide(model, "pupil_l").x) > 0.9F, "and it is seen: " + getSlide(model, "pupil_l"));
+
+            model = createFace(25F);
+            model.getGroup("controller_look").current.translate.x += 300F;
+            BoneConstraintApplier.apply(model, looks, placed, "", new ConstraintTargets());
+            near(new Vector3f(getSlide(model, "pupil_l").x, getSlide(model, "pupil_r").x, 0F), new Vector3f(1F, 0.25F, 0F), "up to the limits of each one");
+        }
+
+        checkHead();
+        checkOrder(looks);
+        checkInside();
+    }
+
+    private static ModelForm copy(ModelForm form)
+    {
+        ModelForm copy = new ModelForm();
+
+        copy.modifiers.fromData(form.modifiers.toData());
+
+        return copy;
+    }
+
+    /** The head comes off, as its control would take it from the one who wears the model. */
+    private static void checkHead() throws Exception
+    {
+        ModelForm form = new ModelForm();
+        MapType rig = RigControls.find(createFace(0F), readPresets("steve"));
+
+        RigControls.turnOn(form, rig);
+
+        LookAtModifier look = (LookAtModifier) form.modifiers.getAllTyped().get(0);
+
+        expect(form.modifiers.size() == 1 && !look.enabled.get() && look.rest.get() && look.getWay() == LookAtWay.LEAST && look.limit.get() == 80F, "the head can look, and is off");
+        look.enabled.set(true);
+
+        Model model = createFace(0F);
+
+        model.getGroup("controller_head").current.translate.y += 20F;
+        BoneConstraintApplier.apply(model, LimbConstraints.of(form, 0F).bones(), null, "", new ConstraintTargets());
+
+        /* From 2 pixels up and 20 ahead to 22 up */
+        near((float) Math.toDegrees(angle(model.getGroup("head").evaluatedRotation(), new Quaternionf())), (float) Math.toDegrees(Math.atan2(22D, 20D) - Math.atan2(2D, 20D)), "as much as its control went");
+    }
+
+    /** What is looked at can be moved by another constraint, which is later in the list. */
+    private static void checkOrder(List<LimbConstraint> looks)
+    {
+        Matrix4f placed = new Matrix4f().translation(3F, 1F, 2F).rotateY(0.8F);
+        Matrix4f goal = new Matrix4f().translation(6F, 4F, 1F);
+        FollowPathModifier source = new FollowPathModifier();
+        LimbConstraint moving = new LimbConstraint(source, "controller_look", "", "0", 1F, (own, target, path) -> new ConstraintPose(target.getTranslation(new Vector3f()), own.turn(), own.size()));
+        ConstraintTargets targets = new ConstraintTargets();
+        List<LimbConstraint> all = new ArrayList<>(looks);
+        Model model = createFace(10F);
+        Model expected = createFace(10F);
+
+        targets.setOwn(Map.of(new ConstraintTargets.Key(source.instanceId.get(), ConstraintMember.moved("", "controller_look")), ConstraintTarget.found(goal, null)));
+        all.add(moving);
+        BoneConstraintApplier.apply(model, all, placed, "", targets);
+        BoneConstraintApplier.apply(expected, List.of(moving), placed, "", targets);
+        BoneConstraintApplier.apply(expected, looks, placed, "", targets);
+        expect(getSlide(model, "pupil_l").length() > 0.1F, "they look where it went");
+        near(getSlide(model, "pupil_l"), getSlide(expected, "pupil_l"), "after what moves their target");
+    }
+
+    /** Read where the bones are posed, a target is where it would be if the whole tree was posed before. */
+    private static void checkInside()
+    {
+        Matrix4f placed = new Matrix4f().translation(3F, 1F, 2F).rotateXYZ(0.3F, 0.8F, 0.1F).scale(0.7F);
+
+        for (LookAtWay way : LookAtWay.values())
+        {
+            LookAtGoal goal = new LookAtGoal(way, false, ConstraintAxis.Z, ConstraintAxis.Y, ConstraintAxis.Y, 180F, new Vector3f(0.5F, 0.3F, -0.4F), new LookAtGoal.Slide(3F, -2F, 2F, -2F, 2F));
+            LookAtModifier source = new LookAtModifier();
+            Model[] models = {createFace(20F), createFace(20F)};
+
+            for (Model model : models)
+            {
+                model.getGroup("controller_head").current.rotate.set(30F, -50F, 10F);
+                model.getGroup("controller_head").current.translate.add(9F, 4F, 2F);
+            }
+
+            ConstraintTargets targets = new ConstraintTargets();
+
+            targets.setOwn(Map.of(new ConstraintTargets.Key(source.instanceId.get(), ConstraintMember.moved("", "head")), ConstraintTarget.found(getBone(models[1], placed, "controller_head"), null)));
+            BoneConstraintApplier.apply(models[0], List.of(new LimbConstraint(source, "head", "", "controller_head", 1F, goal)), placed, "", new ConstraintTargets());
+            BoneConstraintApplier.apply(models[1], List.of(new LimbConstraint(source, "head", "", "controller_head", 1F, (own, target, path) -> goal.solve(own, target, path))), placed, "", targets);
+            near(getBone(models[0], placed, "head"), getBone(models[1], placed, "head"), "the same as with the tree posed before: " + way);
+        }
+
+        LimbConstraint carried = new LimbConstraint(new LookAtModifier(), "head", "", "pupil_l", 1F, look(LookAtWay.LEAST, ConstraintAxis.Z, ConstraintAxis.Y, 180F));
+
+        expect(!BoneConstraintApplier.isInside(createFace(0F), carried, ""), "a bone cannot look at what goes with it");
     }
 
     /** The same on a skinned model, whose bones have axes of their own. */
@@ -1544,7 +1710,7 @@ public final class ConstraintCheck
         }
     }
 
-    public static void main(String[] args)
+    public static void main(String[] args) throws Exception
     {
         BBSSettings.register(new SettingsBuilder(null, "bbs", new File(System.getProperty("java.io.tmpdir"), "constraint-check.json")));
         BBSSettings.modifiersEnabled.set(true);
@@ -1561,6 +1727,7 @@ public final class ConstraintCheck
         checkCycles();
         checkCollected();
         checkBones();
+        checkFaces();
         checkSkinnedBones();
         checkSplines();
         checkCreated();

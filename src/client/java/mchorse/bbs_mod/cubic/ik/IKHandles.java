@@ -23,6 +23,11 @@ public final class IKHandles
         ModelInstance model = form instanceof ModelForm modelForm ? ModelFormRenderer.getModel(modelForm) : null;
         ModelIKCache.Compiled compiled = model == null ? null : ModelIKCache.compile(model.model, (ModelForm) form);
 
+        if (model != null && RigLooks.getActive(model.model, (ModelForm) form).stream().anyMatch((look) -> look.target().equals(bone)))
+        {
+            return true;
+        }
+
         if (compiled == null)
         {
             return false;
@@ -30,7 +35,7 @@ public final class IKHandles
 
         for (ModelIKCache.CompiledChain chain : compiled.chains())
         {
-            if (bone.equals(chain.target()) || bone.equals(chain.poleTarget()) || chain.points().contains(bone))
+            if (bone.equals(chain.target()) || bone.equals(chain.poleTarget()))
             {
                 return true;
             }

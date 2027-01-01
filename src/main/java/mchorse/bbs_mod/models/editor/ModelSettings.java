@@ -51,8 +51,6 @@ public class ModelSettings extends ValueGroup
     public final ValueStringKeys ikBones = new ValueStringKeys("ik_bones");
     /** The eyes that get a control to look at, and one for the rest of the face. */
     public final ValueStringKeys ikLooks = new ValueStringKeys("ik_looks");
-    /** How many points the curve of a chain gets, by the bone that ends the chain. */
-    public final ValueMap ikCurves = new ValueMap("ik_curves");
     /** Whether the config keeps the keys it does not write from the config below it (see {@link ModelConfigInheritance}). */
     public final ValueBoolean inheritBase = new ValueBoolean(ModelConfigInheritance.KEY, false);
     public final ValueGroup lookAt = new ValueGroup("look_at");
@@ -107,7 +105,6 @@ public class ModelSettings extends ValueGroup
         this.add(this.bendGeometry);
         this.add(this.ikBones);
         this.add(this.ikLooks);
-        this.add(this.ikCurves);
         this.add(this.inheritBase);
         this.lookAt.add(this.head);
         this.lookAt.add(this.pitch);

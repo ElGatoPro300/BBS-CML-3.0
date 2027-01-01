@@ -3,8 +3,8 @@ package mchorse.bbs_mod.ui.forms.editors.panels.widgets;
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.ik.BoneDriver;
 import mchorse.bbs_mod.cubic.ik.IKControl;
-import mchorse.bbs_mod.cubic.ik.IKMode;
 import mchorse.bbs_mod.cubic.ik.ModelIKRuntime;
+import mchorse.bbs_mod.cubic.ik.RigLooks;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.FormBone;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
@@ -59,13 +59,8 @@ public final class ModelIKBoneMarkers
 
                 if (control.enabled)
                 {
-                    driven.addAll(ModelIKRuntime.chainBones(model, tip, bone.getChainLength()));
+                    driven.addAll(ModelIKRuntime.chainBones(model, tip, bone.ikChainLength.get()));
                     targets.add(bone.ikTarget.get());
-
-                    if (bone.getMode() == IKMode.CURVE)
-                    {
-                        targets.addAll(bone.ikPoints.get());
-                    }
 
                     if (control.pole && !bone.ikPoleTarget.get().isEmpty())
                     {
@@ -93,6 +88,12 @@ public final class ModelIKBoneMarkers
                 targets.add(driver.control());
                 driven.add(tip);
             }
+        }
+
+        for (RigLooks.Look look : RigLooks.getEnabled(form))
+        {
+            driven.add(look.bone());
+            targets.add(look.target());
         }
 
         touched.addAll(driven);
@@ -150,7 +151,7 @@ public final class ModelIKBoneMarkers
             return false;
         }
 
-        if (!ModelIKRuntime.isClassicShape(model, selectedBone, formBone.getChainLength(), formBone.ikTipRotation.get()))
+        if (!ModelIKRuntime.isClassicShape(model, selectedBone, formBone.ikChainLength.get(), formBone.ikTipRotation.get()))
         {
             return true;
         }
@@ -166,45 +167,12 @@ public final class ModelIKBoneMarkers
             return false;
         }
 
-        return !ModelIKRuntime.isBendShape(model, selectedBone, formBone.getChainLength()) || sharesBones(model, form, selectedBone, formBone);
-    }
-
-    /** Whether the chain cannot follow its curve: another one, or the physics, takes some of its bones. */
-    public static boolean curveFallsBack(IModel model, ModelForm form, String selectedBone, FormBone formBone)
-    {
-        if (model == null || form == null || formBone == null)
-        {
-            return false;
-        }
-
-        List<String> mine = ModelIKRuntime.chainBones(model, selectedBone, formBone.getChainLength());
-
-        for (BaseValue value : form.bones.getAll())
-        {
-            if (value instanceof FormBone other && !other.physicsEnd.get().isEmpty() && other.physics.get().enabled && model.getAllGroupKeys().contains(other.physicsEnd.get()))
-            {
-                /* The bones between the two ends of the chain of the physics */
-                for (String bone : model.getHierarchyGroups(other.physicsEnd.get()))
-                {
-                    if (mine.contains(bone))
-                    {
-                        return true;
-                    }
-
-                    if (bone.equals(other.getId()))
-                    {
-                        break;
-                    }
-                }
-            }
-        }
-
-        return sharesBones(model, form, selectedBone, formBone);
+        return !ModelIKRuntime.isBendShape(model, selectedBone, formBone.ikChainLength.get()) || sharesBones(model, form, selectedBone, formBone);
     }
 
     private static boolean sharesBones(IModel model, ModelForm form, String selectedBone, FormBone formBone)
     {
-        List<String> mine = ModelIKRuntime.chainBones(model, selectedBone, formBone.getChainLength());
+        List<String> mine = ModelIKRuntime.chainBones(model, selectedBone, formBone.ikChainLength.get());
 
         for (BaseValue value : form.bones.getAll())
         {
@@ -213,12 +181,12 @@ public final class ModelIKBoneMarkers
                 continue;
             }
 
-            if (!other.hasChain() || !other.ik.get().enabled || other.getMode() == IKMode.LOOK)
+            if (!other.hasChain() || !other.ik.get().enabled)
             {
                 continue;
             }
 
-            for (String bone : ModelIKRuntime.chainBones(model, other.getId(), other.getChainLength()))
+            for (String bone : ModelIKRuntime.chainBones(model, other.getId(), other.ikChainLength.get()))
             {
                 if (mine.contains(bone))
                 {

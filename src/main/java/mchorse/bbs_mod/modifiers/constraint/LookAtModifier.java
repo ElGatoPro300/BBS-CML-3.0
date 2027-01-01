@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.constraint;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueString;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 
 import org.joml.Vector3f;
@@ -14,6 +15,8 @@ public class LookAtModifier extends ConstraintModifier
 
     /** The id of a {@link LookAtWay}. */
     public final ValueString way = new ValueString("way", LookAtWay.UP.id);
+    /** Whether it looks with what points to its target at rest, and not with a side: nothing moves until the target does. For a bone of the same model. */
+    public final ValueBoolean rest = new ValueBoolean("rest", false);
     public final ValueFloat forward = axis("forward", ConstraintAxis.Z);
     public final ValueFloat up = axis("up", ConstraintAxis.Y);
     public final ValueFloat axis = axis("axis", ConstraintAxis.Y);
@@ -35,6 +38,7 @@ public class LookAtModifier extends ConstraintModifier
     public LookAtModifier()
     {
         this.add(this.way);
+        this.add(this.rest);
         this.add(this.forward);
         this.add(this.up);
         this.add(this.axis);
@@ -76,7 +80,7 @@ public class LookAtModifier extends ConstraintModifier
     protected ConstraintGoal goal(ModifierEnv env)
     {
         return new LookAtGoal(
-            this.getWay(),
+            this.getWay(), this.rest.get(),
             ConstraintAxis.at(this.forward.get()), ConstraintAxis.at(this.up.get()), ConstraintAxis.at(this.axis.get()),
             this.keyed(env, this.limit),
             new Vector3f(this.keyed(env, this.offsetX), this.keyed(env, this.offsetY), this.keyed(env, this.offsetZ)),

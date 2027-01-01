@@ -53,6 +53,14 @@ public final class ConstraintTargets
         return target == null || target.status() != Status.FOUND ? null : target;
     }
 
+    /** Whether it is known that a constraint cannot be followed. */
+    public boolean isFailed(LimbConstraint constraint, String moved)
+    {
+        ConstraintTarget target = this.own.get(new Key(constraint.source().instanceId.get(), moved));
+
+        return target != null && target.status() != Status.FOUND;
+    }
+
     /**
      * What all of a constraint would do with something, or {@code null} when it does nothing.
      *

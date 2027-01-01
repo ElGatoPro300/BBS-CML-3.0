@@ -133,12 +133,6 @@ public final class CurveChainSolver
         return this.length > EPS;
     }
 
-    /** The curve as straight pieces, to draw it. */
-    public List<Vector3f> getCurve()
-    {
-        return this.curve;
-    }
-
     /** @return the place of every joint when the bones keep their length */
     public List<Vector3f> solve(float[] lengths)
     {
@@ -185,12 +179,6 @@ public final class CurveChainSolver
     }
 
     /** @return the place of every joint when the bones change their length to end where the curve does: each takes the part of it that it is of the chain */
-    public List<Vector3f> stretch(float[] lengths)
-    {
-        return this.stretchJoints(lengths).places();
-    }
-
-    /** The same with how far along each joint is. */
     public Joints stretchJoints(float[] lengths)
     {
         Joints joints = new Joints();

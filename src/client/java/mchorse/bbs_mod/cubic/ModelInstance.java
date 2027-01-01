@@ -78,7 +78,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -109,7 +108,6 @@ public class ModelInstance implements IModelInstance
     public List<String> ikBones = new ArrayList<>();
     /** The eyes that get controls and the points of the curve of each chain ({@link RigBones}). */
     public List<String> ikLooks = new ArrayList<>();
-    public Map<String, Integer> ikCurves = new LinkedHashMap<>();
     public boolean culling = true;
     public boolean onCpu;
     public String anchorGroup = "";
@@ -361,9 +359,9 @@ public class ModelInstance implements IModelInstance
             this.applyBends();
         }
 
-        if ((!this.ikLooks.isEmpty() || !this.ikCurves.isEmpty()) && this.model instanceof Model model)
+        if (!this.ikLooks.isEmpty() && this.model instanceof Model model)
         {
-            RigBones.create(model, this.ikLooks, this.ikCurves);
+            RigBones.create(model, this.ikLooks);
             this.applyBends();
         }
     }
@@ -476,17 +474,6 @@ public class ModelInstance implements IModelInstance
             for (BaseType type : config.getList(RigBones.LOOKS_KEY))
             {
                 this.ikLooks.add(type.asString());
-            }
-        }
-        if (config.has(RigBones.CURVES_KEY))
-        {
-            MapType curves = config.getMap(RigBones.CURVES_KEY);
-
-            this.ikCurves.clear();
-
-            for (String tip : curves.keys())
-            {
-                this.ikCurves.put(tip, curves.getInt(tip));
             }
         }
         if (config.has("disabledBones"))

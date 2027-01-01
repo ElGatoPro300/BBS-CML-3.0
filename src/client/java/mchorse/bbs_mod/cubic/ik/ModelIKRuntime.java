@@ -2,7 +2,6 @@ package mchorse.bbs_mod.cubic.ik;
 
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.ModelInstance;
-import mchorse.bbs_mod.cubic.render.CubicRenderer.PivotFrame;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.FormBone;
 
@@ -64,21 +63,6 @@ public final class ModelIKRuntime
         }
 
         ModelIKApplier.apply(model, chains, compiled == null ? Map.of() : compiled.bones(), controllerTargets, poleTargets, form.ikTargetWeights, form.poleTargetWeights, controls, splines);
-        LookApplier.apply(model, chains, controllerTargets, form.ikTargetWeights, controls);
-    }
-
-    /** Takes a target to where the scene says it is ({@code ModelForm.ikTargetOverrides}), as much as its weight. */
-    static void moveTarget(Map<String, PivotFrame> frames, String bone, Map<String, Vector3f> targets, Map<String, Float> weights)
-    {
-        PivotFrame frame = frames.get(bone);
-        Vector3f target = targets == null ? null : targets.get(bone);
-
-        if (frame != null && target != null)
-        {
-            Float weight = weights == null ? null : weights.get(bone);
-
-            frames.put(bone, new PivotFrame(new Vector3f(frame.position()).lerp(target, weight == null ? 1F : weight), frame.parentRotation(), frame.worldRotation(), frame.scale()));
-        }
     }
 
     public static boolean isCyclicTarget(IModel model, String tip, int chainLength, String target)
@@ -120,7 +104,7 @@ public final class ModelIKRuntime
         return BendLimbApplier.getLimb(model, ModelIKCache.chainIdsFor(model, tip, chainLength)) != null;
     }
 
-    /** Whether a bone is one of the chain or goes with it, so it cannot be what a bone that looks or a curve goes after. */
+    /** Whether a bone is one of the chain or goes with it, so the chain would move it. */
     public static boolean isCarried(IModel model, String tip, int chainLength, String bone)
     {
         return model != null && model.getAllGroupKeys().contains(tip) && model.getAllGroupKeys().contains(bone)
@@ -171,7 +155,7 @@ public final class ModelIKRuntime
                 continue;
             }
 
-            if (chain.mode() == IKMode.LOOK ? !chain.look().slide() : !bone.equals(chain.tip()) || chain.tipRotation())
+            if (!bone.equals(chain.tip()) || chain.tipRotation())
             {
                 return true;
             }
