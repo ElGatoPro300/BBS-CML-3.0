@@ -45,7 +45,7 @@ public record CopyGoal(CopyKind kind, CopyMix mix, boolean targetLocal, boolean 
         {
             case LOCATION -> new ConstraintPose(frame.toPose(new ConstraintFrame(this.getPlace(before.place(), target.place()), before.turn(), before.size())).place(), own.turn(), own.size());
             case ROTATION -> new ConstraintPose(own.place(), frame.toPose(new ConstraintFrame(before.place(), this.getTurn(before.turn(), target.turn()), before.size())).turn(), own.size());
-            case SCALE -> new ConstraintPose(own.place(), own.turn(), this.getSize(before.size(), target.size()).mul(frame.size()));
+            case SCALE -> new ConstraintPose(own.place(), own.turn(), this.getSize(before.size().absolute(), target.size()).mul(frame.size().absolute(new Vector3f())).mul(ConstraintPose.getSides(own.size())));
         };
 
         return pose.isFinite() ? pose : null;
@@ -151,10 +151,10 @@ public record CopyGoal(CopyKind kind, CopyMix mix, boolean targetLocal, boolean 
         return size;
     }
 
-    /** The size of the target before the offset. The other way of twice as big is half. */
+    /** The size of the target before the offset, without what mirrors it: what copies it stays as it is there. The other way of twice as big is half. */
     private Vector3f getSize(Vector3f target)
     {
-        Vector3f size = this.even ? new Vector3f((float) Math.cbrt(Math.abs(target.x * target.y * target.z))) : new Vector3f(target);
+        Vector3f size = this.even ? new Vector3f((float) Math.cbrt(Math.abs(target.x * target.y * target.z))) : target.absolute(new Vector3f());
 
         for (int i = 0; i < 3; i++)
         {
@@ -188,7 +188,7 @@ public record CopyGoal(CopyKind kind, CopyMix mix, boolean targetLocal, boolean 
         {
             kept.setComponent(i, this.kind == CopyKind.LOCATION
                 ? (float) ((replaces ? before.place().get(i) : 0D) - this.getPlace(target.place(), i))
-                : (replaces ? before.size().get(i) : 1F) - size.get(i));
+                : (replaces ? Math.abs(before.size().get(i)) : 1F) - size.get(i));
         }
 
         return kept;

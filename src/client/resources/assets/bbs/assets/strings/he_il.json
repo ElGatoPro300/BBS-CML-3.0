@@ -2668,6 +2668,7 @@
     "bbs.ui.forms.editors.constraints.limit_rotation.min_x": "מינימום X",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_y": "מינימום Y",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_z": "מינימום Z",
+    "bbs.ui.forms.editors.constraints.limit_rotation.only_models": "אפשר להגביל רק עצמות של מודלים",
     "bbs.ui.forms.editors.constraints.limit_rotation.presets": "גבולות המודל...",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.angle": "כמה העצם יכולה להסתובב בציר הזה, במעלות.",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.limit": "שומר את העצם בין שתי הזוויות בציר הזה. ציר בלי גבול מסתובב בחופשיות.",

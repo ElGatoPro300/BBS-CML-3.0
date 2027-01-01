@@ -27,15 +27,16 @@ final class ConstraintProblem
      * What a form that is not in a film finds: only its body parts and its bones can be constrained there.
      *
      * @param root the one that is seen
+     * @param own  whether its target is in the same form
      * @return the message to show, or {@code null} when the constraint works or is turned off
      */
-    static IKey find(Form root, ConstraintModifier constraint)
+    static IKey find(Form root, ConstraintModifier constraint, boolean own)
     {
         ConstraintTarget.Status status = root == null ? null : root.modifierPlayback.getConstraintTargets().getProblem(constraint.instanceId.get());
 
         if (status == null)
         {
-            return isOnWholeForm(root, constraint) ? ConstraintLabels.target(constraint, "part_cycle") : null;
+            return own && isOnWholeForm(root, constraint) ? ConstraintLabels.target(constraint, "part_cycle") : null;
         }
 
         return switch (status)
@@ -55,7 +56,7 @@ final class ConstraintProblem
     /** One of the root that is on all of it has nothing in the same form that it does not carry. */
     private static boolean isOnWholeForm(Form root, ConstraintModifier constraint)
     {
-        return root != null && constraint.targetReplay.get().isEmpty() && constraint.targetFilter.getScope() == ModifierScope.FORM && !ConstraintMember.isBodyPart(TargetChoice.findOwner(root, constraint.instanceId.get()));
+        return root != null && constraint.targetFilter.getScope() == ModifierScope.FORM && !ConstraintMember.isBodyPart(TargetChoice.findOwner(root, constraint.instanceId.get()));
     }
 
     /**
@@ -75,7 +76,7 @@ final class ConstraintProblem
 
         if (target.own())
         {
-            return find(entity.getForm(), constraint);
+            return find(entity.getForm(), constraint, true);
         }
 
         FilmAnchorResolver source = new FilmAnchorResolver(entities, entity.getX(), entity.getY(), entity.getZ(), 0F);
@@ -85,7 +86,7 @@ final class ConstraintProblem
         /* It is on some of its body parts or its bones */
         if (status == null)
         {
-            return find(entity.getForm(), constraint);
+            return find(entity.getForm(), constraint, false);
         }
 
         return switch (status)

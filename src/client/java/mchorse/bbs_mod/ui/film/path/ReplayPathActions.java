@@ -14,10 +14,12 @@ import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.forms.path.PathPoints;
 import mchorse.bbs_mod.forms.path.PathTrail;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintModifier;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintRequest;
 import mchorse.bbs_mod.modifiers.constraint.FollowPathModifier;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.types.color.ReplayChoice;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -30,7 +32,9 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.TreeSet;
 
 /** Between the movement of an actor and a path: a path where it goes, or the movement that following one gives it. */
@@ -121,7 +125,7 @@ public final class ReplayPathActions
     }
 
     /** The tracks that say where a replay is while it goes along a path. */
-    private static List<KeyframeChannel<?>> getTracks(Replay replay, List<FollowPathModifier> constraints)
+    private static List<KeyframeChannel<?>> getTracks(Film film, Replay replay, List<FollowPathModifier> constraints)
     {
         List<KeyframeChannel<?>> tracks = new ArrayList<>();
 
@@ -133,6 +137,8 @@ public final class ReplayPathActions
             {
                 tracks.add(getChannel(replay, constraint, param));
             }
+
+            tracks.addAll(getPathTracks(film, replay, constraint));
         }
 
         /* With less than all of its influence, or without following the direction, a part of its own movement is seen */
@@ -141,6 +147,53 @@ public final class ReplayPathActions
         tracks.removeIf((track) -> track == null || track.isEmpty());
 
         return tracks;
+    }
+
+    /** What moves the paths of a constraint, or their points: who follows one goes with it, also once it is at the end of it. */
+    private static List<KeyframeChannel<?>> getPathTracks(Film film, Replay replay, FollowPathModifier constraint)
+    {
+        KeyframeChannel<?> targets = getChannel(replay, constraint, ConstraintModifier.TARGET_REPLAY);
+        Set<String> uids = new HashSet<>(Set.of(constraint.targetReplay.get()));
+        List<KeyframeChannel<?>> tracks = new ArrayList<>();
+
+        if (targets != null)
+        {
+            targets.getKeyframes().forEach((keyframe) -> uids.add(String.valueOf(keyframe.getValue())));
+        }
+
+        for (String uid : uids)
+        {
+            Replay path = ReplayChoice.find(film, uid);
+
+            if (path != null)
+            {
+                tracks.addAll(List.of(path.keyframes.x, path.keyframes.y, path.keyframes.z, path.keyframes.bodyYaw));
+                path.properties.properties.values().forEach(tracks::add);
+            }
+        }
+
+        /* What has one keyframe is always the same */
+        tracks.removeIf((track) -> track.getKeyframes().size() < 2);
+
+        return tracks;
+    }
+
+    /** What an actor does up to where the path takes it. The constraints that go after that stay on it, and they would do it twice. */
+    private static List<ConstraintRequest> getBaked(List<ConstraintRequest> requests, List<FollowPathModifier> constraints)
+    {
+        int count = 0;
+
+        for (int i = 0; i < requests.size(); i++)
+        {
+            String id = requests.get(i).source().instanceId.get();
+
+            if (constraints.stream().anyMatch((constraint) -> constraint.instanceId.get().equals(id)))
+            {
+                count = i + 1;
+            }
+        }
+
+        return requests.subList(0, count);
     }
 
     /** Gives an actor keyframes of its own for where the path takes it, and lets the path go. Only its place and its yaw can be kept. */
@@ -153,7 +206,7 @@ public final class ReplayPathActions
         float from = Float.MAX_VALUE;
         float to = 0F;
 
-        for (KeyframeChannel<?> track : getTracks(replay, constraints))
+        for (KeyframeChannel<?> track : getTracks(film, replay, constraints))
         {
             from = Math.min(from, track.get(0).getTick());
             to = Math.max(to, track.get(track.getKeyframes().size() - 1).getTick());
@@ -175,7 +228,7 @@ public final class ReplayPathActions
 
             ActorHold hold = posed.getHold();
 
-            matrices.add(AnchorResolver.resolve(source, new ActorHold(hold.anchor().copy(), hold.constraints()), still).matrix());
+            matrices.add(AnchorResolver.resolve(source, new ActorHold(hold.anchor().copy(), getBaked(hold.constraints(), constraints)), still).matrix());
             origins.add(source.origin());
         }
 

@@ -203,6 +203,8 @@ public final class SplineIkApplier
         Quaternionf parent = new Quaternionf(first.parentRotation());
         /* The same without the turns around the chain, which are of each bone: carried from one to the next they would change where the chain bends */
         Quaternionf plain = new Quaternionf(parent);
+        /* What the points turn is seen the other way around from a model that is mirrored */
+        float side = chain.target().determinant3x3() < 0F ? -1F : 1F;
         boolean shaped = chain.goal().stretch() || chain.goal().sized();
 
         BoneConstraintApplier.move(model.getBone(ids.get(0)), first, new Vector3f(joints.places().get(0)).sub(posed.get(0)).mul(amount));
@@ -224,7 +226,7 @@ public final class SplineIkApplier
             if (from.lengthSquared() > EPS * EPS && way.lengthSquared() > EPS * EPS)
             {
                 laid.premul(new Quaternionf().rotationTo(laid.transform(new Vector3f(from).mul(growth)), way));
-                world.rotationAxis((float) Math.toRadians(chain.goal().twist() + chain.curve().getRoll(along)), way.normalize());
+                world.rotationAxis((float) Math.toRadians(chain.goal().twist() + side * chain.curve().getRoll(along)), way.normalize());
             }
 
             world.mul(laid);

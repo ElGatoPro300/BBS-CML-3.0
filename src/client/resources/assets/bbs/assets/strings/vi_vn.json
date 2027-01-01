@@ -2668,6 +2668,7 @@
     "bbs.ui.forms.editors.constraints.limit_rotation.min_x": "Tối thiểu trên X",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_y": "Tối thiểu trên Y",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_z": "Tối thiểu trên Z",
+    "bbs.ui.forms.editors.constraints.limit_rotation.only_models": "Chỉ có thể giới hạn xương của mô hình",
     "bbs.ui.forms.editors.constraints.limit_rotation.presets": "Giới hạn của mô hình...",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.angle": "Xương có thể xoay bao xa trên trục này, tính bằng độ.",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.limit": "Giữ xương giữa hai góc trên trục này. Trục không có giới hạn xoay tự do.",

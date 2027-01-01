@@ -4,6 +4,7 @@ import mchorse.bbs_mod.modifiers.constraint.ConstraintAxis;
 import mchorse.bbs_mod.modifiers.constraint.LookAtModifier;
 import mchorse.bbs_mod.modifiers.constraint.LookAtWay;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierAxisFields;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
@@ -40,6 +41,7 @@ public class UILookAtModifierPanel extends UIConstraintPanel<UIMemberTarget>
     private LookAtModifier look;
     private LookAtWay shown;
     private boolean shownRest;
+    private boolean shownSwitch;
 
     public UILookAtModifierPanel()
     {
@@ -101,7 +103,6 @@ public class UILookAtModifierPanel extends UIConstraintPanel<UIMemberTarget>
         this.addTypeControl(UIModifierSections.section(
             "look_at.way", ConstraintLabels.look("way"), true,
             this.way,
-            this.rest,
             this.rows
         ));
         this.addTypeControl(UIModifierSections.section(
@@ -158,24 +159,57 @@ public class UILookAtModifierPanel extends UIConstraintPanel<UIMemberTarget>
         this.syncAxes();
     }
 
-    /** Each way has its own numbers, and only those are there. */
+    @Override
+    protected void onLimbTreeMounted()
+    {
+        this.refillWay();
+    }
+
+    @Override
+    protected void onLimbTreeRemoved()
+    {
+        this.refillWay();
+    }
+
+    @Override
+    protected void onTargetChosen()
+    {
+        this.refillWay();
+    }
+
+    private void refillWay()
+    {
+        if (this.look != null)
+        {
+            this.fillWay();
+        }
+    }
+
+    /** Each way has its own numbers, and only those are there. What is ahead at rest is only of a bone that looks at another one of its form. */
     private void fillWay()
     {
         LookAtWay way = this.look.getWay();
 
-        boolean rest = this.look.rest.get();
+        boolean resting = this.target.isOwnBone() && this.look.targetFilter.getScope() == ModifierScope.LIMB;
+        boolean rest = resting && this.look.rest.get();
 
         this.way.setValue(way.ordinal());
         this.rest.setValue(rest);
 
-        if (way == this.shown && rest == this.shownRest)
+        if (way == this.shown && rest == this.shownRest && resting == this.shownSwitch)
         {
             return;
         }
 
         this.shown = way;
         this.shownRest = rest;
+        this.shownSwitch = resting;
         this.rows.removeAll();
+
+        if (resting)
+        {
+            this.rows.add(this.rest);
+        }
 
         /* What slides goes across a side, whatever is ahead at rest */
         if (!rest || way == LookAtWay.SLIDE)

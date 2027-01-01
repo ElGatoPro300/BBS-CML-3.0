@@ -2668,6 +2668,7 @@
     "bbs.ui.forms.editors.constraints.limit_rotation.min_x": "X 최솟값",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_y": "Y 최솟값",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_z": "Z 최솟값",
+    "bbs.ui.forms.editors.constraints.limit_rotation.only_models": "모델의 뼈만 제한할 수 있습니다",
     "bbs.ui.forms.editors.constraints.limit_rotation.presets": "모델의 한계...",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.angle": "이 축에서 뼈가 얼마나 돌 수 있는지를 도 단위로 정합니다.",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.limit": "이 축에서 뼈를 두 각도 사이로 유지합니다. 한계가 없는 축은 자유롭게 돕니다.",

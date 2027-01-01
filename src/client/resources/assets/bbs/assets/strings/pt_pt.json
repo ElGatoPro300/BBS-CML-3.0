@@ -2668,6 +2668,7 @@
     "bbs.ui.forms.editors.constraints.limit_rotation.min_x": "Mínimo em X",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_y": "Mínimo em Y",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_z": "Mínimo em Z",
+    "bbs.ui.forms.editors.constraints.limit_rotation.only_models": "Só os ossos dos modelos podem ser limitados",
     "bbs.ui.forms.editors.constraints.limit_rotation.presets": "Limites do modelo...",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.angle": "Até onde o osso pode rodar neste eixo, em graus.",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.limit": "Mantém o osso entre os dois ângulos neste eixo. Um eixo sem limite roda livremente.",

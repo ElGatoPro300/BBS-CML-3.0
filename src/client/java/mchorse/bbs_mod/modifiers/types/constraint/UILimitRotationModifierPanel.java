@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.types.constraint;
 
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -17,6 +18,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -35,6 +37,8 @@ public class UILimitRotationModifierPanel extends UIModifierPanel
 
     private final List<Axis> axes = new ArrayList<>();
     private final UIButton presets;
+    /** The bones of a mob are posed by the game, which has no angles to limit. */
+    private final UIText problem = new UIText();
 
     private LimitRotationModifier limits;
     /** The model whose limits the button offers. */
@@ -61,6 +65,8 @@ public class UILimitRotationModifierPanel extends UIModifierPanel
 
         this.presets = new UIButton(ConstraintLabels.limit("presets"), (b) -> this.openPresets());
         this.presets.tooltip(ConstraintLabels.limitTip("presets"));
+        this.problem.text(ConstraintLabels.limit("only_models"));
+        this.problem.color(Colors.ORANGE, true);
 
         this.mountLayout();
         this.enabled.tooltip(ConstraintLabels.common("tip.enabled"));
@@ -88,7 +94,7 @@ public class UILimitRotationModifierPanel extends UIModifierPanel
             rows.add(axis.limit(), axis.angles());
         }
 
-        rows.add(this.presets);
+        rows.add(this.presets, this.problem);
         this.addTypeControl(UIModifierSections.section("limit_rotation.limits", UIKeys.FORMS_EDITORS_MODEL_CONSTRAINTS_LIMITS, true, rows));
     }
 
@@ -143,10 +149,12 @@ public class UILimitRotationModifierPanel extends UIModifierPanel
 
         /* They are bones of that model, and the constraint names them from the form that has it */
         boolean shown = this.model != null && this.selectedLimbPrefix().isEmpty() && !this.getSaved().isEmpty();
+        boolean useless = this.model == null && !FormUtilsClient.getBones(form == null ? this.form : form).isEmpty();
 
-        if (shown != this.presets.isVisible())
+        if (shown != this.presets.isVisible() || useless != this.problem.isVisible())
         {
             this.presets.setVisible(shown);
+            this.problem.setVisible(useless);
             this.relayoutInspector();
         }
     }

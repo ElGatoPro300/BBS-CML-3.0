@@ -2668,6 +2668,7 @@
     "bbs.ui.forms.editors.constraints.limit_rotation.min_x": "Minimum X",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_y": "Minimum Y",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_z": "Minimum Z",
+    "bbs.ui.forms.editors.constraints.limit_rotation.only_models": "Yalnızca modellerin kemikleri sınırlandırılabilir",
     "bbs.ui.forms.editors.constraints.limit_rotation.presets": "Modelin sınırları...",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.angle": "Kemiğin bu eksende ne kadar dönebileceği, derece cinsinden.",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.limit": "Kemiği bu eksende iki açı arasında tutar. Sınırı olmayan eksen serbestçe döner.",

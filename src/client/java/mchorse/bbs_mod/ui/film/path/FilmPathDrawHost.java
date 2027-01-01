@@ -348,6 +348,11 @@ public class FilmPathDrawHost implements PathDrawTool.Host
         this.startMove(id);
         this.side = side;
         this.getTimeline().pickHandle(id, side);
+
+        if (this.keyframe != null)
+        {
+            this.getTimeline().giveHandles(id);
+        }
     }
 
     /** The point that was just put has no keyframes. */

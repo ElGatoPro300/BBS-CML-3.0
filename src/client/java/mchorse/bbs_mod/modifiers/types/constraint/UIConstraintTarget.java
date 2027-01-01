@@ -217,7 +217,7 @@ public abstract class UIConstraintTarget extends UIElement
             return ConstraintLabels.target(this.constraint, "only_film");
         }
 
-        return panel == null ? ConstraintProblem.find(this.getOwnerRoot(), this.constraint) : ConstraintProblem.find(panel, this.constraint, this.target);
+        return panel == null ? ConstraintProblem.find(this.getOwnerRoot(), this.constraint, this.target.own()) : ConstraintProblem.find(panel, this.constraint, this.target);
     }
 
     @Override

@@ -2668,6 +2668,7 @@
     "bbs.ui.forms.editors.constraints.limit_rotation.min_x": "الحد الأدنى على X",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_y": "الحد الأدنى على Y",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_z": "الحد الأدنى على Z",
+    "bbs.ui.forms.editors.constraints.limit_rotation.only_models": "لا يمكن تقييد سوى عظام النماذج",
     "bbs.ui.forms.editors.constraints.limit_rotation.presets": "حدود النموذج...",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.angle": "إلى أي مدى يمكن للعظم أن يدور على هذا المحور، بالدرجات.",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.limit": "يُبقي العظم بين الزاويتين على هذا المحور. المحور بلا حد يدور بحرية.",

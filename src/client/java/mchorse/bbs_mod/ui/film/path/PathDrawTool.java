@@ -478,6 +478,9 @@ public class PathDrawTool
             else if (this.grabbed != null && !this.pulled)
             {
                 this.host.startHandle(this.grabbed, this.handle);
+
+                /* It moves from the next frame on: another kind of handles is then a step of undo of its own, and undoing the drag puts it back where it was */
+                return;
             }
         }
 

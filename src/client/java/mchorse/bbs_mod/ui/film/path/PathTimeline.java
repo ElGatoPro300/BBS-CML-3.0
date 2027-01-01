@@ -128,6 +128,25 @@ public final class PathTimeline
     }
 
     /**
+     * Makes the handles of a point ones that can be moved, when they are worked out. They stay where they are.
+     *
+     * @return whether they were
+     */
+    public boolean giveHandles(String point)
+    {
+        PathForm form = this.getForm();
+        ValuePathPoint value = form == null ? null : form.points.getPoint(point);
+        boolean derived = value != null && value.getHandles().isDerived();
+
+        if (derived)
+        {
+            this.setHandles(point, value.getHandles().toMoved());
+        }
+
+        return derived;
+    }
+
+    /**
      * Moves a handle of a point in some of its keyframes, all of them as much.
      *
      * @param shown the one that the place is of
@@ -142,11 +161,7 @@ public final class PathTimeline
             return;
         }
 
-        if (value.getHandles().isDerived())
-        {
-            this.setHandles(point, value.getHandles().toMoved());
-        }
-
+        this.giveHandles(point);
         this.getKeys(form).moveHandle(value, side, shown, others, place);
     }
 

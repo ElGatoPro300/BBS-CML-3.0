@@ -206,7 +206,9 @@ public final class BoneConstraintApplier
         ConstraintPose own = getPose(bone, frame, space, facing);
         ConstraintPose other = getPose(target, seen, space, facing);
         /* In the axes of what is attached to it, as the targets that are somewhere else */
-        Matrix4f place = new Matrix4f().translation(other.place()).rotate(other.turn().mul(getAttachedFront(target, facing).conjugate()));
+        Vector3f sides = ConstraintPose.getSides(ConstraintPose.of(space).size());
+        Matrix4f place = new Matrix4f().translation(other.place())
+            .rotate(other.turn().mul(ConstraintPose.mirror(getAttachedFront(target, facing).conjugate(), sides))).scale(sides);
         Vector3f ahead = goal.forward().get();
 
         if (goal.rest())
@@ -283,10 +285,12 @@ public final class BoneConstraintApplier
 
     private static ConstraintPose getPose(RigBone bone, PivotFrame frame, Matrix4f space, Quaternionf facing)
     {
+        ConstraintPose axes = ConstraintPose.of(space);
+
         return new ConstraintPose(
             space.transformPosition(new Vector3f(frame.position())),
-            space.getUnnormalizedRotation(new Quaternionf()).mul(frame.worldRotation()).mul(getFront(bone, facing)),
-            space.getScale(new Vector3f()).mul(frame.scale()).mul(bone.getBoneTransform().scale)
+            axes.turn().mul(ConstraintPose.mirror(new Quaternionf(frame.worldRotation()).mul(getFront(bone, facing)), axes.size())),
+            new Vector3f(axes.size()).mul(frame.scale()).mul(bone.getBoneTransform().scale)
         );
     }
 
@@ -308,7 +312,8 @@ public final class BoneConstraintApplier
         /* One that is not turned keeps its angles, which the limits that go next read */
         if (Math.abs(own.turn().dot(reached.turn())) < 1F - SAME_TURN)
         {
-            Quaternionf world = space.getUnnormalizedRotation(new Quaternionf()).conjugate().mul(reached.turn()).mul(getFront(bone, facing).conjugate());
+            ConstraintPose axes = ConstraintPose.of(space);
+            Quaternionf world = ConstraintPose.mirror(axes.turn().conjugate().mul(reached.turn()), axes.size()).mul(getFront(bone, facing).conjugate());
 
             bone.setOrient(new Quaternionf(frame.parentRotation()).conjugate().mul(world).normalize());
         }
@@ -327,11 +332,13 @@ public final class BoneConstraintApplier
             unscale.invert(new Matrix4f()).transformDirection(moved);
         }
 
+        ConstraintPose axes = ConstraintPose.of(space);
+
         new Quaternionf(frame.parentRotation()).transform(moved.mul(frame.scale()));
 
         return new ConstraintFrame(
             new Vector3d(own.place()).sub(new Vector3d(space.transformDirection(moved))),
-            space.getUnnormalizedRotation(new Quaternionf()).mul(frame.parentRotation()).mul(getRestTurn(bone, facing)),
+            axes.turn().mul(ConstraintPose.mirror(new Quaternionf(frame.parentRotation()).mul(getRestTurn(bone, facing)), axes.size())),
             new Vector3f(divide(own.size().x, grown.x), divide(own.size().y, grown.y), divide(own.size().z, grown.z))
         );
     }
@@ -359,12 +366,13 @@ public final class BoneConstraintApplier
         /* What is attached to a bone is turned around with it in the models that look back */
         Quaternionf above = new Quaternionf(facing).mul(getRestTurn(bone, facing));
         Quaternionf front = getAttachedFront(bone, facing);
-        Quaternionf base = captured.origin().getUnnormalizedRotation(new Quaternionf()).mul(above);
-        Quaternionf turn = captured.matrix().getUnnormalizedRotation(new Quaternionf()).mul(front);
+        ConstraintPose from = ConstraintPose.of(captured.origin());
+        Quaternionf base = from.turn().mul(ConstraintPose.mirror(above, from.size()));
+        Quaternionf turn = ConstraintPose.of(captured.matrix()).turn().mul(ConstraintPose.mirror(front, from.size()));
         BoneMove move = captured.move();
         Vector3d place = move == null ? new Vector3d() : new Quaternionf(above).conjugate().transform(new Vector3d(move.place()));
 
-        return new ConstraintReading(front, new ConstraintFrame(place, base.conjugate().mul(turn), move == null ? new Vector3f(1F) : move.size()));
+        return new ConstraintReading(front, new ConstraintFrame(place, ConstraintPose.mirror(base.conjugate().mul(turn), from.size()), move == null ? new Vector3f(1F) : move.size()));
     }
 
     /**

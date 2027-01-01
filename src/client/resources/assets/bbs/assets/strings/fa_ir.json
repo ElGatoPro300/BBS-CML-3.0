@@ -2668,6 +2668,7 @@
     "bbs.ui.forms.editors.constraints.limit_rotation.min_x": "حداقل X",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_y": "حداقل Y",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_z": "حداقل Z",
+    "bbs.ui.forms.editors.constraints.limit_rotation.only_models": "فقط استخوان‌های مدل‌ها را می‌توان محدود کرد",
     "bbs.ui.forms.editors.constraints.limit_rotation.presets": "حدهای مدل...",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.angle": "استخوان در این محور تا کجا می‌تواند بچرخد، به درجه.",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.limit": "استخوان را در این محور میان دو زاویه نگه می‌دارد. محور بدون حد آزادانه می‌چرخد.",

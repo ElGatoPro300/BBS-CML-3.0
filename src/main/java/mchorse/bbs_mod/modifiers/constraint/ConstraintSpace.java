@@ -19,7 +19,7 @@ public record ConstraintSpace(ConstraintFrame world, ConstraintFrame base, Const
 
         if (reading != null)
         {
-            seen.turn().mul(reading.front());
+            seen.turn().mul(ConstraintPose.mirror(reading.front(), seen.size()));
         }
 
         return new ConstraintSpace(world, base, seen, reading == null || reading.local() == null ? world.toLocal(seen) : reading.local());

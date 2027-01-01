@@ -2668,6 +2668,7 @@
     "bbs.ui.forms.editors.constraints.limit_rotation.min_x": "Minimum X",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_y": "Minimum Y",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_z": "Minimum Z",
+    "bbs.ui.forms.editors.constraints.limit_rotation.only_models": "Only the bones of models can be limited",
     "bbs.ui.forms.editors.constraints.limit_rotation.presets": "Limits of the model...",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.angle": "How far the bone can turn on this axis, in degrees.",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.limit": "Keeps the bone between the two angles on this axis. An axis without a limit turns freely.",

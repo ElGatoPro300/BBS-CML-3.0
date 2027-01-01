@@ -2668,6 +2668,7 @@
     "bbs.ui.forms.editors.constraints.limit_rotation.min_x": "Minimum X",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_y": "Minimum Y",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_z": "Minimum Z",
+    "bbs.ui.forms.editors.constraints.limit_rotation.only_models": "Hanya tulang model yang bisa dibatasi",
     "bbs.ui.forms.editors.constraints.limit_rotation.presets": "Batas model...",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.angle": "Seberapa jauh tulang bisa berputar pada sumbu ini, dalam derajat.",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.limit": "Menjaga tulang di antara dua sudut pada sumbu ini. Sumbu tanpa batas berputar bebas.",

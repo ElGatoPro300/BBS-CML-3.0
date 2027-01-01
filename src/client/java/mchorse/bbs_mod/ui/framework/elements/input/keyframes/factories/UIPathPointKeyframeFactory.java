@@ -161,6 +161,14 @@ public class UIPathPointKeyframeFactory extends UITransformKeyframeFactory imple
     @SuppressWarnings({"rawtypes", "unchecked"})
     private void moveHandle(PathHandles.Side side, Vector3f place)
     {
+        if (this.transform.isEditing() && this.point.getHandles().isDerived())
+        {
+            /* A drag goes on in the next frame: another kind of handles is then a step of undo of its own, and undoing the drag puts it back where it was */
+            this.edit((timeline) -> timeline.giveHandles(this.point.getId()));
+
+            return;
+        }
+
         UIKeyframeSheet sheet = this.editor.getGraph().getSheet(this.keyframe);
         List<Keyframe<Transform>> selected = sheet == null ? List.of() : (List) sheet.selection.getSelected();
 

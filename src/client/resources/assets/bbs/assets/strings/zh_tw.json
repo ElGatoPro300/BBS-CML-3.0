@@ -2668,6 +2668,7 @@
     "bbs.ui.forms.editors.constraints.limit_rotation.min_x": "最小 X",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_y": "最小 Y",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_z": "最小 Z",
+    "bbs.ui.forms.editors.constraints.limit_rotation.only_models": "只能限制模型的骨骼",
     "bbs.ui.forms.editors.constraints.limit_rotation.presets": "模型的限制...",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.angle": "骨骼在此軸上最多能轉多少，以度為單位。",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.limit": "讓骨骼在此軸上保持在兩個角度之間。沒有限制的軸可自由轉動。",

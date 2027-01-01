@@ -12,9 +12,34 @@ public record ConstraintPose(Vector3f place, Quaternionf turn, Vector3f size)
 {
     private static final float EPSILON = 1E-6F;
 
+    /** What is mirrored has a negative size along X, and a turn that is one: its top and its front are where the turn has them. */
     public static ConstraintPose of(Matrix4f matrix)
     {
-        return new ConstraintPose(matrix.getTranslation(new Vector3f()), matrix.getUnnormalizedRotation(new Quaternionf()), matrix.getScale(new Vector3f()));
+        Vector3f size = matrix.getScale(new Vector3f());
+        boolean mirrored = matrix.determinant3x3() < 0F;
+
+        if (mirrored)
+        {
+            size.x = -size.x;
+        }
+
+        return new ConstraintPose(
+            matrix.getTranslation(new Vector3f()), (mirrored ? new Matrix4f(matrix).scale(-1F, 1F, 1F) : matrix).getUnnormalizedRotation(new Quaternionf()), size
+        );
+    }
+
+    /** To which side each axis of something with a size goes: -1 for the ones that are mirrored. */
+    public static Vector3f getSides(Vector3f size)
+    {
+        return new Vector3f(size.x < 0F ? -1F : 1F, size.y < 0F ? -1F : 1F, size.z < 0F ? -1F : 1F);
+    }
+
+    /** A turn inside of something with a size, as it is seen from outside: the other way around where that is mirrored. The same takes it back. */
+    public static Quaternionf mirror(Quaternionf turn, Vector3f size)
+    {
+        Vector3f sides = getSides(size);
+
+        return new Quaternionf(turn.x * sides.y * sides.z, turn.y * sides.x * sides.z, turn.z * sides.x * sides.y, turn.w);
     }
 
     public boolean isFinite()

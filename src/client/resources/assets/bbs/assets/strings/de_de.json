@@ -2668,6 +2668,7 @@
     "bbs.ui.forms.editors.constraints.limit_rotation.min_x": "Minimum auf X",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_y": "Minimum auf Y",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_z": "Minimum auf Z",
+    "bbs.ui.forms.editors.constraints.limit_rotation.only_models": "Nur die Knochen von Modellen können begrenzt werden",
     "bbs.ui.forms.editors.constraints.limit_rotation.presets": "Grenzen des Modells...",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.angle": "Wie weit sich der Knochen auf dieser Achse drehen kann, in Grad.",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.limit": "Hält den Knochen auf dieser Achse zwischen den beiden Winkeln. Eine Achse ohne Grenze dreht sich frei.",

@@ -605,3 +605,42 @@ Bezier curves, for who wants more control than a curve that goes by itself throu
 | Q2 | Does an actor on a path keep its own movement? | **No**, as with the anchor today: the path says where it is, and the offset moves it. A lower influence mixes both |
 | Q3 | Right click in the tool: end it, or remove a point? | **End it.** Ctrl + click removes and inserts, as in Blender |
 | Q4 | Spanish names | Seguir recorrido, IK de curva (Spline IK), Mirar a, Copiar posición, Copiar rotación, Copiar escala, Limitar rotación |
+
+## 17. Review of the series (2027-01-01)
+
+The maths, the stages, the panels, the migration, the Mine-imator import and the drawing of every phase were read again, and the maths tried with random scenes. Nothing was tried in the game. What was found and fixed:
+
+- **What is mirrored** (a negative size on one axis, or on the three) was deformed or turned wrong by every constraint, on a replay, a part or a bone, and as a target too. The turn of a mirrored matrix is none that a
+  quaternion can have. `ConstraintPose#of` tells the mirror apart as a negative size along X, and `ConstraintPose#mirror` takes a turn through it. Copy Scale copies how big the target is, and what was mirrored stays so.
+- **A target that only its keyframes have:** while the constraint was off, the panel said that the target hangs from what it moves.
+- **"Whatever is ahead at rest"** of Look At was offered where it does nothing, and hid the side that looks. It is there only for a bone that looks at another one of its form.
+- **Limit Rotation on the bones of a mob** does nothing, and now the panel says so.
+- **"Keyframes from its path"** stopped with the last keyframe of the follower, though the path went on moving, and a constraint after Follow Path with a part of its influence (a Look At at the half) was done
+  twice. Now it goes on while the path moves, and only what goes up to the path is written. A constraint that goes **before** Follow Path in the list still acts on what was written.
+- **Dragging an automatic handle in a film** was undone in two steps, and the first one left the handle a little moved. Now the first one puts it back, and the second one gives back the kind of handles.
+
+`ConstraintCheck#checkMirrored` compares each constraint with the same scene seen in a mirror, on something loose and on a bone.
+
+### 17.1 Against Blender 5.3
+
+Read from its manual, option by option. What there has no match here; most of it was left out on purpose in section 14:
+
+| Constraint | Missing here | Worth it |
+|---|---|---|
+| Limit Rotation | It goes to the limit that is **closest around the circle**: with 0 to 90, 340 ends at 0. Here it is clamped as a number, as in 3.0, so 340 ends at 90. It is only seen past 180 degrees | As a choice: films of 3.0 need the one there is |
+| Follow Path, Look At, Copy | A point **along the bone** of the target, from its head to its tail | Yes, `BoneTail` knows the tail already |
+| Spline IK | **Even divisions**: every bone covers the same distance | Yes, it is small |
+| Spline IK | The thickness **from the stretch** (inverse, or keeping the volume) | Yes, with stretch a tail looks like rubber |
+| Copy Scale | **Power** of the target | Small |
+| Look At (Track To) | The up of the **target** in place of the one of the world | Small, for ships and cameras that roll |
+| All | Custom and pose spaces | No: world and local do nearly all of it |
+| Copy Rotation, Limit Rotation | The order of the angles | No: one order for the whole mod |
+| Duplicating | The copy of a constraint points to the copy of its target when both are duplicated together | Yes, ropes need it too |
+
+What is here and not there: distance in blocks, the limit of the angle and the slide of Look At, "Keep it where it is", "Create curve", and limits over an IK chain.
+
+Known and left as they are:
+
+- The distance in blocks is measured in the ones of the path: one that is twice as big makes them twice as long.
+- The transform of a group goes on top of the constraints of its replays, as it does with the anchor.
+- A replay that is turned off is not in the film for its followers, as for what is anchored to it.

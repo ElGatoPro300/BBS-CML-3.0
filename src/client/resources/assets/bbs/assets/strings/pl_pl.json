@@ -2668,6 +2668,7 @@
     "bbs.ui.forms.editors.constraints.limit_rotation.min_x": "Minimum na X",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_y": "Minimum na Y",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_z": "Minimum na Z",
+    "bbs.ui.forms.editors.constraints.limit_rotation.only_models": "Ograniczać można tylko kości modeli",
     "bbs.ui.forms.editors.constraints.limit_rotation.presets": "Granice modelu...",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.angle": "Jak daleko kość może się obrócić na tej osi, w stopniach.",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.limit": "Utrzymuje kość między dwoma kątami na tej osi. Oś bez granicy obraca się swobodnie.",

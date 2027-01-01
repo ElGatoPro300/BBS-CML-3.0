@@ -1,5 +1,7 @@
 import mchorse.bbs_mod.BBSSettings;
 
+import mchorse.bbs_mod.modifiers.constraint.FollowPathGoal;
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.forms.path.HandleKind;
 import mchorse.bbs_mod.forms.path.PathHandles;
 import mchorse.bbs_mod.forms.path.PathCurveKind;
@@ -1731,6 +1733,80 @@ public final class ConstraintCheck
 
         return worst;
     }
+    /**
+     * A scene that is seen in a mirror (a form with a negative size) ends as the same scene does, seen in the mirror. The turn of something that is mirrored
+     * is none that a quaternion can have, so it has to be told apart from it.
+     */
+    private static void checkMirrored()
+    {
+        Matrix4f mirror = new Matrix4f().scaling(-1F, 1F, 1F);
+        Matrix4f placed = new Matrix4f().translation(2F, 1F, 5F).rotateXYZ(0.2F, 0.6F, -0.3F).scale(0.5F);
+        Matrix4f target = new Matrix4f().translation(-3F, 4F, 9F).rotateXYZ(0.3F, 1.1F, -0.2F);
+        Matrix4f base = new Matrix4f().translation(1F, 2F, 0F).rotateXYZ(-0.4F, 0.9F, 0.5F);
+        PathForm path = createPath(false);
+        Map<String, ConstraintGoal> goals = new HashMap<>();
+
+        for (LookAtWay way : LookAtWay.values())
+        {
+            for (ConstraintAxis side : List.of(ConstraintAxis.Z, ConstraintAxis.X, ConstraintAxis.NEGATIVE_X))
+            {
+                goals.put(way + " " + side, new LookAtGoal(way, false, side, ConstraintAxis.Y, ConstraintAxis.Y, 180F, new Vector3f(1F, 0.5F, 0F), new LookAtGoal.Slide(3F, -1F, 2F, -1F, 1F)));
+            }
+        }
+
+        for (CopyKind kind : CopyKind.values())
+        {
+            goals.put("copy " + kind, new CopyGoal(kind, CopyMix.REPLACE, true, true, new CopyAxes(true, true, false), new CopyAxes(true, false, false), new Vector3f(0.5F, 0F, 1F), false));
+        }
+
+        goals.put("follow", new FollowPathGoal(0.4F, false, true, ConstraintAxis.getTurn(ConstraintAxis.X, ConstraintAxis.Y), true, new Vector3f(1F, 0F, 0F)));
+
+        goals.forEach((name, goal) ->
+        {
+            /* Something in the scene */
+            Matrix4f own = new Matrix4f().translation(0.5F, 1F, -2F).rotateXYZ(0.7F, -0.2F, 0.4F).scale(1.5F);
+            Matrix4f[] moved = new Matrix4f[2];
+
+            /* A bone of a model */
+            Matrix4f[] bones = new Matrix4f[2];
+
+            for (int i = 0; i < 2; i++)
+            {
+                Matrix4f seen = i == 0 ? new Matrix4f() : mirror;
+                Matrix4f there = new Matrix4f(seen).mul(target);
+                Matrix4f matrix = new Matrix4f(seen).mul(own);
+                ConstraintPose pose = ConstraintPose.of(matrix);
+                ConstraintFrame hung = ConstraintFrame.of(ConstraintPose.of(new Matrix4f(seen).mul(base)));
+                ConstraintFrame local = hung.toLocal(ConstraintPose.of(there));
+
+                moved[i] = pose.move(matrix, goal.readsSpace()
+                    ? goal.solve(pose, new ConstraintSpace(ConstraintFrame.none(), hung, ConstraintPose.of(there), local))
+                    : goal.solve(pose, there, path), 1F);
+
+                Model model = createArms();
+                FollowPathModifier source = new FollowPathModifier();
+                ConstraintTargets targets = new ConstraintTargets();
+                MatrixCache matrices = new MatrixCache();
+
+                new ModelInstance("check", model, null, null).captureMatrices(matrices);
+
+                MatrixCacheEntry entry = matrices.get("right");
+                MatrixCacheEntry captured = new MatrixCacheEntry(new Matrix4f(seen).mul(entry.matrix()), new Matrix4f(seen).mul(entry.origin()), null, null, entry.move());
+
+                targets.setOwn(Map.of(
+                    new ConstraintTargets.Key(source.instanceId.get(), ConstraintMember.moved("", "left")),
+                    ConstraintTarget.found(there, path, goal.readsSpace() ? BoneConstraintApplier.read(model, model.getBone("right"), captured) : null)
+                ));
+                BoneConstraintApplier.apply(model, List.of(new LimbConstraint(source, "left", "", "0", 0.7F, goal)), new Matrix4f(seen).mul(placed), "", targets);
+                bones[i] = capture(model, new Matrix4f(seen).mul(placed), "left");
+            }
+
+            near(moved[1], new Matrix4f(mirror).mul(moved[0]), "seen in a mirror: " + name);
+            near(bones[1], new Matrix4f(mirror).mul(bones[0]), "a bone seen in a mirror: " + name);
+            expect(!moved[0].equals(own, 1E-2F), "it does something: " + name);
+        });
+    }
+
     private static boolean hasCorner(PathForm form, int index)
     {
         Vector3f in = PathHandles.get(form.points.get(), index, form.closed.get(), PathHandles.Side.BEFORE);
@@ -1901,6 +1977,7 @@ public final class ConstraintCheck
         checkCopiedParts();
         checkCopiedBones();
         checkHandleKeyframes();
+        checkMirrored();
         System.out.println("The constraints take the actors where they have to.");
     }
 }

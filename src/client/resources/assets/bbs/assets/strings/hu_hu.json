@@ -2668,6 +2668,7 @@
     "bbs.ui.forms.editors.constraints.limit_rotation.min_x": "Minimum: X",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_y": "Minimum: Y",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_z": "Minimum: Z",
+    "bbs.ui.forms.editors.constraints.limit_rotation.only_models": "Csak a modellek csontjai korlátozhatók",
     "bbs.ui.forms.editors.constraints.limit_rotation.presets": "A modell határai...",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.angle": "Meddig fordulhat a csont ezen a tengelyen, fokban.",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.limit": "Ezen a tengelyen a két szög között tartja a csontot. A határ nélküli tengely szabadon fordul.",

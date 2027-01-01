@@ -35,7 +35,7 @@ public record ConstraintFrame(Vector3d place, Quaternionf turn, Vector3f size)
 
         return new ConstraintFrame(
             local.set(divide(local.x, this.size.x), divide(local.y, this.size.y), divide(local.z, this.size.z)),
-            new Quaternionf(this.turn).conjugate().mul(value.turn),
+            ConstraintPose.mirror(new Quaternionf(this.turn).conjugate().mul(value.turn), this.size),
             new Vector3f((float) divide(value.size.x, this.size.x), (float) divide(value.size.y, this.size.y), (float) divide(value.size.z, this.size.z))
         );
     }
@@ -52,7 +52,7 @@ public record ConstraintFrame(Vector3d place, Quaternionf turn, Vector3f size)
 
         return new ConstraintPose(
             this.turn.transform(place).add(this.place).get(new Vector3f()),
-            new Quaternionf(this.turn).mul(local.turn),
+            new Quaternionf(this.turn).mul(ConstraintPose.mirror(local.turn, this.size)),
             new Vector3f(local.size).mul(this.size)
         );
     }

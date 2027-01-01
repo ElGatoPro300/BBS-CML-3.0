@@ -2668,6 +2668,7 @@
     "bbs.ui.forms.editors.constraints.limit_rotation.min_x": "Minimum X",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_y": "Minimum Y",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_z": "Minimum Z",
+    "bbs.ui.forms.editors.constraints.limit_rotation.only_models": "Yalnız modellərin sümükləri məhdudlaşdırıla bilər",
     "bbs.ui.forms.editors.constraints.limit_rotation.presets": "Modelin hədləri...",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.angle": "Sümüyün bu oxda nə qədər dönə biləcəyi, dərəcə ilə.",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.limit": "Sümüyü bu oxda iki bucaq arasında saxlayır. Həddi olmayan ox sərbəst dönür.",

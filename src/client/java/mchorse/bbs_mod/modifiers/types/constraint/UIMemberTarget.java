@@ -1,7 +1,9 @@
 package mchorse.bbs_mod.modifiers.types.constraint;
 
+import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintMember;
 import mchorse.bbs_mod.modifiers.ui.limb.UIMemberSelector;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 
@@ -24,6 +26,14 @@ public class UIMemberTarget extends UIConstraintTarget
     public UIElement getMemberElement()
     {
         return this.member;
+    }
+
+    /** Whether the target is a bone of the same form, and not one of its body parts. */
+    public boolean isOwnBone()
+    {
+        TargetChoice target = this.getTarget();
+
+        return target.own() && target.form() != null && !FormUtils.getPath(ConstraintMember.findForm(target.form(), target.member())).equals(target.member());
     }
 
     @Override

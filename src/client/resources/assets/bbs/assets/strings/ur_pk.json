@@ -2668,6 +2668,7 @@
     "bbs.ui.forms.editors.constraints.limit_rotation.min_x": "X پر کم از کم",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_y": "Y پر کم از کم",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_z": "Z پر کم از کم",
+    "bbs.ui.forms.editors.constraints.limit_rotation.only_models": "صرف ماڈلز کی ہڈیاں محدود کی جا سکتی ہیں",
     "bbs.ui.forms.editors.constraints.limit_rotation.presets": "ماڈل کی حدیں...",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.angle": "اس محور پر ہڈی کتنا گھوم سکتی ہے، ڈگریوں میں۔",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.limit": "اس محور پر ہڈی کو دو زاویوں کے درمیان رکھتا ہے۔ بغیر حد کا محور آزادانہ گھومتا ہے۔",

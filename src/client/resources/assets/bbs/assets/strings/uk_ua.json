@@ -2668,6 +2668,7 @@
     "bbs.ui.forms.editors.constraints.limit_rotation.min_x": "Мінімум по X",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_y": "Мінімум по Y",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_z": "Мінімум по Z",
+    "bbs.ui.forms.editors.constraints.limit_rotation.only_models": "Обмежувати можна лише кістки моделей",
     "bbs.ui.forms.editors.constraints.limit_rotation.presets": "Межі моделі...",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.angle": "Наскільки кістка може повернутися за цією віссю, у градусах.",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.limit": "Тримає кістку між двома кутами за цією віссю. Вісь без межі повертається вільно.",

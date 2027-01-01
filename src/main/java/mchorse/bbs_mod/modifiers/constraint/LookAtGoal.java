@@ -43,7 +43,8 @@ public record LookAtGoal(LookAtWay way, boolean rest, ConstraintAxis forward, Co
     /** @param ahead what looks, in the axes of what is turned */
     public ConstraintPose look(ConstraintPose own, Matrix4f target, Vector3f ahead)
     {
-        Vector3f way = target.getUnnormalizedRotation(new Quaternionf()).transform(new Vector3f(this.offset)).add(target.getTranslation(new Vector3f())).sub(own.place());
+        ConstraintPose seen = ConstraintPose.of(target);
+        Vector3f way = seen.turn().transform(new Vector3f(this.offset).mul(ConstraintPose.getSides(seen.size()))).add(seen.place()).sub(own.place());
 
         if (way.lengthSquared() < EPSILON)
         {
@@ -52,9 +53,15 @@ public record LookAtGoal(LookAtWay way, boolean rest, ConstraintAxis forward, Co
 
         way.normalize();
 
-        ConstraintPose goal = this.way == LookAtWay.SLIDE ? this.slide(own, way, ahead) : this.turn(own, way, ahead);
+        ConstraintPose goal = this.way == LookAtWay.SLIDE ? this.slide(own, way, ahead) : this.turn(own, way, seenFrom(own, ahead));
 
         return goal == null || !goal.isFinite() ? null : goal;
+    }
+
+    /** A side of something in the axes of its turn, where the ones of what is mirrored go the other way. */
+    private static Vector3f seenFrom(ConstraintPose own, Vector3f side)
+    {
+        return new Vector3f(side).mul(ConstraintPose.getSides(own.size()));
     }
 
     private ConstraintPose turn(ConstraintPose own, Vector3f way, Vector3f ahead)
@@ -80,11 +87,12 @@ public record LookAtGoal(LookAtWay way, boolean rest, ConstraintAxis forward, Co
     private Quaternionf turnUp(ConstraintPose own, Vector3f way, Vector3f ahead)
     {
         Vector3f top = across(new Vector3f(0F, 1F, 0F), way);
+        Vector3f upper = seenFrom(own, this.getTop());
 
         if (top.length() < STEEP)
         {
             /* Straight up or down, its own top is the one that turns it the least */
-            top = across(own.turn().transform(this.getTop()), way);
+            top = across(own.turn().transform(new Vector3f(upper)), way);
         }
 
         if (top.length() < STEEP)
@@ -92,14 +100,14 @@ public record LookAtGoal(LookAtWay way, boolean rest, ConstraintAxis forward, Co
             return null;
         }
 
-        Vector3f side = across(this.getTop(), ahead);
+        Vector3f side = across(upper, ahead);
 
         return side.length() < STEEP ? null : getAxes(way, top).mul(getAxes(ahead, side).conjugate());
     }
 
     private Quaternionf turnAround(ConstraintPose own, Vector3f way, Vector3f ahead)
     {
-        Vector3f axis = own.turn().transform(this.axis.get());
+        Vector3f axis = own.turn().transform(seenFrom(own, this.axis.get()));
         Vector3f from = across(own.turn().transform(new Vector3f(ahead)), axis);
         Vector3f to = across(way, axis);
 
@@ -125,7 +133,7 @@ public record LookAtGoal(LookAtWay way, boolean rest, ConstraintAxis forward, Co
         Vector3f front = this.forward.get();
         Vector3f top = this.getTop();
         /* Two eyes that look ahead at rest are in the middle, though their target is between them */
-        Vector3f flat = flatten(new Quaternionf(own.turn()).conjugate().transform(new Vector3f(way)), front).sub(flatten(ahead, front)).mul(this.slide.travel);
+        Vector3f flat = flatten(seenFrom(own, new Quaternionf(own.turn()).conjugate().transform(new Vector3f(way))), front).sub(flatten(ahead, front)).mul(this.slide.travel);
 
         Vector3f side = top.cross(front, new Vector3f());
         float x = clamp(flat.dot(side), this.slide.minX, this.slide.maxX);

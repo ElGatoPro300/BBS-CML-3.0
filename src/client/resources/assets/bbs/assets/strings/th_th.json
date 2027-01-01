@@ -2668,6 +2668,7 @@
     "bbs.ui.forms.editors.constraints.limit_rotation.min_x": "ต่ำสุดบนแกน X",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_y": "ต่ำสุดบนแกน Y",
     "bbs.ui.forms.editors.constraints.limit_rotation.min_z": "ต่ำสุดบนแกน Z",
+    "bbs.ui.forms.editors.constraints.limit_rotation.only_models": "จำกัดได้เฉพาะกระดูกของโมเดลเท่านั้น",
     "bbs.ui.forms.editors.constraints.limit_rotation.presets": "ขีดจำกัดของโมเดล...",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.angle": "กระดูกหมุนได้ไกลแค่ไหนในแกนนี้ เป็นองศา",
     "bbs.ui.forms.editors.constraints.limit_rotation.tip.limit": "รักษากระดูกให้อยู่ระหว่างสองมุมในแกนนี้ แกนที่ไม่มีขีดจำกัดหมุนได้อย่างอิสระ",
