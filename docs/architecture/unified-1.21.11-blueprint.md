@@ -1,6 +1,6 @@
 # U5: 1.21.11 in the unified branch — blueprint
 
-> **Status:** approved by the project owner. **U5.1, U5.2 and U5.3 are done**, built and checked in the four versions. They wait for the test in the game before U5.4.
+> **Status:** approved by the project owner. **U5.1 to U5.4 are done**, built and checked in the four versions, and the server side compiles for 1.21.11. Nothing of 1.21.11 has run in the game yet.
 > Part of [unified-master-plan.md](unified-master-plan.md), phase U5. Measured on 2027-01-01 with `master-for-smart` at `729c426bf0` and the branch `1.21.11` at `788cc7f8c8`.
 
 ## 1. Goal
@@ -93,7 +93,9 @@ The interface of 1.21.11 is recorded first and drawn at the end, and its matrice
 
 ### D6 — The world and the data
 
-- `Tags` reads NBT: in 1.21.11 each read returns an `Optional`. Its entities and block entities save with `ValueInput` and `ValueOutput`, inside `PlatformBlockEntity`, `MobData` and the like.
+- `Tags` reads NBT: in 1.21.11 each read returns an `Optional`. Its entities and block entities save with `ValueInput` and `ValueOutput`, inside `PlatformBlockEntity`, `SavedLiving` and `SavedProjectile`, which give the shared code a compound as always.
+- `EntityData` saves and loads whole entities, `EntityLinks` has what ties them to others, `Players` and `Operators` have the profiles and the permissions, and `EditingRule` the game rule, which in 1.21.11 is `bbs:bbs_editing`.
+- The client reads NBT with the methods of the game in many places. They move to `Tags` in U5.5, as its side compiles.
 - Entities, items and block entities are sent to a queue and drawn later. `PlatformEntityRenderer`, `PlatformItemRenderer` and `EntityDraws` exist since U4, and get a third implementation with `FormRenderCommands`.
 - The events of the world of Fabric changed of package and of arguments: `WorldContexts` already hides them.
 
@@ -115,8 +117,12 @@ IRL CAL uses by name `BBSShaders`, `Draw`, `Framebuffer`, `ImmediateDraw`, `Shad
 |---|---|---|
 | `to1214` | 1.20.1, 1.20.4, 1.21.1, 1.21.4 | New. The old rendering: programs, buffers, immediate interface |
 | `mc12111` | 1.21.11 | New |
+| `from1214` | 1.21.4, 1.21.11 | New. What was in `mc1214` and did not change |
+| `mc1211to1214` | 1.21.1, 1.21.4 | New. What was in `mc121` and changed in 1.21.11 |
 | `from1204`, `mc121` | also 1.21.11, where they fit | A file that does not fit moves to `mc1211`, `mc1214` or `to1214` |
 | The others | as in U4 | |
+
+1.21.11 is in `gradle/minecraft-targets.json` as `unfinished` until U5.5: `buildAll` leaves it out, and its server side is compiled with `./gradlew compileJava -Pmc=1.21.11`.
 
 `mc12111` is not split for 26.x yet. That is done in U6, when it can be seen which files are equal.
 
