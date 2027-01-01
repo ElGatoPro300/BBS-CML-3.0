@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.ui.film.views.MatteWorld;
 
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -38,7 +39,8 @@ public class BlockEntityRenderDispatcherMixin
     @Inject(method = "renderEntity", at = @At("HEAD"), cancellable = true)
     public void onRenderEntity(BlockEntity blockEntity, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay, CallbackInfoReturnable<Boolean> info)
     {
-        if (BBSRendering.shouldHideChromaBlockEntity(blockEntity))
+        /* It is an item, like the chest that a replay holds: with no background, who has it is already hidden when it has to be */
+        if (MatteWorld.current() == null && BBSRendering.shouldHideChromaBlockEntity(blockEntity))
         {
             info.setReturnValue(false);
         }

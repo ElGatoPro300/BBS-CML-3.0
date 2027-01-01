@@ -66,6 +66,7 @@ public class ServerNetwork
     public static final Identifier CLIENT_ITEM_COLLECTED = new Identifier(BBSMod.MOD_ID, "c20");
     public static final Identifier CLIENT_SKIN = new Identifier(BBSMod.MOD_ID, "c21");
     public static final Identifier CLIENT_ENTITY_SPAWNED = new Identifier(BBSMod.MOD_ID, "c22");
+    public static final Identifier CLIENT_FILM_ENTITY = new Identifier(BBSMod.MOD_ID, "c23");
 
     public static final byte MOB_COMBAT_KIND_MELEE = 0;
     public static final byte MOB_COMBAT_KIND_PROJECTILE = 1;
@@ -437,5 +438,18 @@ public class ServerNetwork
         buf.writeInt(entityId);
 
         ServerPlayNetworking.send(player, CLIENT_ENTITY_SPAWNED, buf);
+    }
+
+    /** A film made the entity: the clients can't tell it from the ones of the world. */
+    public static void sendFilmEntity(ServerWorld world, int entityId)
+    {
+        for (ServerPlayerEntity player : PlayerLookup.world(world))
+        {
+            PacketByteBuf buf = PacketByteBufs.create();
+
+            buf.writeInt(entityId);
+
+            ServerPlayNetworking.send(player, CLIENT_FILM_ENTITY, buf);
+        }
     }
 }

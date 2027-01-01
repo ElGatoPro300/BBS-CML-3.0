@@ -43,6 +43,16 @@ public final class GameAudioExport
         this.output = this.directory.toPath().resolve(name).toAbsolutePath();
         String extension = name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
 
+        if (extension.equals("png"))
+        {
+            /* The images can't hold a sound: it goes in a file beside them */
+            Path folder = this.directory.toPath().resolve(name.replace('%', '_')).toAbsolutePath().getParent();
+
+            this.output = folder.resolve(folder.getFileName() + ".wav");
+
+            return;
+        }
+
         if (!List.of("mp4", "mov", "mkv", "webm", "avi").contains(extension) || Files.exists(this.output))
         {
             throw new IOException("Game audio requires a new MP4, MOV, MKV, WebM or AVI output file");
@@ -55,20 +65,35 @@ public final class GameAudioExport
 
     public void finish() throws IOException, InterruptedException
     {
-        List<String> arguments = new ArrayList<>(List.of(FFMpegUtils.getFFMPEG(), "-nostdin", "-i", this.video.toString(), "-i", this.gameAudio.toString()));
+        List<String> arguments = new ArrayList<>(List.of(FFMpegUtils.getFFMPEG(), "-nostdin", "-i", this.gameAudio.toString()));
 
         if (this.filmAudio != null)
         {
-            arguments.addAll(List.of("-i", this.filmAudio.getAbsolutePath(), "-filter_complex", "[1:a][2:a]amix=inputs=2:duration=longest:normalize=0[a]", "-map", "0:v:0", "-map", "[a]"));
+            arguments.addAll(List.of("-i", this.filmAudio.getAbsolutePath()));
+        }
+
+        if (this.video != null)
+        {
+            arguments.addAll(List.of("-i", this.video.toString()));
+        }
+
+        if (this.filmAudio != null)
+        {
+            arguments.addAll(List.of("-filter_complex", "[0:a][1:a]amix=inputs=2:duration=longest:normalize=0[a]", "-map", "[a]"));
         }
         else
         {
-            arguments.addAll(List.of("-map", "0:v:0", "-map", "1:a:0"));
+            arguments.addAll(List.of("-map", "0:a:0"));
+        }
+
+        if (this.video != null)
+        {
+            arguments.addAll(List.of("-map", this.filmAudio != null ? "2:v:0" : "1:v:0", "-c:v", "copy"));
         }
 
         String name = this.output.toString().toLowerCase(Locale.ROOT);
-        String codec = name.endsWith(".webm") ? "libopus" : name.endsWith(".avi") ? "pcm_s16le" : "aac";
-        arguments.addAll(List.of("-c:v", "copy", "-c:a", codec));
+        String codec = name.endsWith(".webm") ? "libopus" : name.endsWith(".avi") || name.endsWith(".wav") ? "pcm_s16le" : "aac";
+        arguments.addAll(List.of("-c:a", codec));
 
         /* PCM is not compressed */
         if (!codec.startsWith("pcm"))

@@ -41,6 +41,8 @@ public class BBSShaders
     private static ShaderProgram subtitles;
     private static ShaderProgram imageOverlay;
     private static ShaderProgram flatImage;
+    private static ShaderProgram fadedImage;
+    private static ShaderProgram fadedParticle;
     private static ShaderProgram outlineMask;
     private static ShaderProgram outlineGeometry;
     private static ShaderProgram outlineGeometryCapture;
@@ -92,6 +94,8 @@ public class BBSShaders
         if (subtitles != null) subtitles.close();
         if (imageOverlay != null) imageOverlay.close();
         if (flatImage != null) flatImage.close();
+        if (fadedImage != null) fadedImage.close();
+        if (fadedParticle != null) fadedParticle.close();
         if (outlineMask != null) outlineMask.close();
         if (outlineGeometry != null) outlineGeometry.close();
         if (outlineGeometryCapture != null) outlineGeometryCapture.close();
@@ -134,6 +138,8 @@ public class BBSShaders
             subtitles = new ShaderProgram(factory, "subtitles", VertexFormats.POSITION_TEXTURE_COLOR);
             imageOverlay = new ShaderProgram(factory, "image_overlay", VertexFormats.POSITION_TEXTURE_COLOR);
             flatImage = new ShaderProgram(factory, "flat_image", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+            fadedImage = new ShaderProgram(factory, "faded_image", VertexFormats.POSITION_TEXTURE_COLOR);
+            fadedParticle = new ShaderProgram(factory, "faded_particle", VertexFormats.POSITION_TEXTURE_COLOR_LIGHT);
             outlineMask = new ShaderProgram(factory, "outline_mask", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
             outlineGeometry = new ShaderProgram(factory, "outline_geometry", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
             outlineGeometryCapture = new ShaderProgram(factory, "outline_geometry_capture", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
@@ -314,6 +320,18 @@ public class BBSShaders
     public static ShaderProgram getFlatImage()
     {
         return flatImage;
+    }
+
+    /** {@code position_tex_color} of the game, that is seen until its opacity is 0. */
+    public static ShaderProgram getFadedImage()
+    {
+        return fadedImage;
+    }
+
+    /** {@code particle} of the game, that is seen until its opacity is 0. */
+    public static ShaderProgram getFadedParticle()
+    {
+        return fadedParticle;
     }
 
     public static ShaderProgram getImageOverlayProgram()

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.utils;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.soft.FadedPrograms;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
@@ -46,7 +47,7 @@ public record VaoPass(Supplier<ModelVAO> mesh, MatrixStack stack, int overlay, f
 
         if (!isShaded(shading))
         {
-            return GameRenderer::getPositionTexLightmapColorProgram;
+            return FadedPrograms::image;
         }
 
         return BBSRendering.useIrisWorldEntityShader(true) ? GameRenderer::getRenderTypeEntityTranslucentProgram : BBSShaders::getModel;
@@ -71,7 +72,7 @@ public record VaoPass(Supplier<ModelVAO> mesh, MatrixStack stack, int overlay, f
 
             Supplier<ShaderProgram> used = effect == null ? shader : () -> effect;
             /* The one of the game for an image with no light has no room for the holes */
-            Supplier<ShaderProgram> able = used.get() != null && used.get().getFormat() == VertexFormats.POSITION_TEXTURE_LIGHT_COLOR ? BBSShaders::getFlatImage : used;
+            Supplier<ShaderProgram> able = used.get() != null && used.get().getFormat() == VertexFormats.POSITION_TEXTURE_COLOR ? BBSShaders::getFlatImage : used;
             ModelVAO shown = this.mesh.get();
 
             this.draw(shown == null || shown.getHoles() == null ? used : able, shown, shade, illumination);

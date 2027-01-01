@@ -69,6 +69,12 @@ public record ExposedVariable(
         return instance(id, type, defaultValue, prefix + id, prefix + id + ".description");
     }
 
+    /** The envelope of a type that reads it ({@code IModifierType#supportsEnvelope}): how strong the modifier is, 0 to 1. */
+    public static ExposedVariable envelope()
+    {
+        return instance("envelope", ValueType.FLOAT, 1D, "bbs.ui.forms.editors.modifiers.envelope", "bbs.ui.forms.editors.modifiers.wind.tip.envelope");
+    }
+
     public static ExposedVariable instanceEnum(
         String id,
         List<String> options,

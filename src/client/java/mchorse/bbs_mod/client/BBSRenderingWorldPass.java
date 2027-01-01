@@ -21,6 +21,7 @@ import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.effects.UIEffectsRenderer;
 import mchorse.bbs_mod.ui.film.views.FilmSceneAdapter;
+import mchorse.bbs_mod.ui.film.views.MatteCapture;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
@@ -112,6 +113,17 @@ final class BBSRenderingWorldPass
 
         BBSModClient.getSoftTransparency().getScheduler().onWorldRenderEnd();
 
+        MatteCapture matte = BBSModClient.getVideoRecorder().getMatte();
+
+        if (matte.isOpen())
+        {
+            /* It puts the effects by itself, each one where it belongs */
+            matte.compose(() -> renderScreenOverlays(mc));
+            BBSRendering.renderingWorld = false;
+
+            return;
+        }
+
         if (BBSModClient.getCameraController().getCurrent() instanceof PlayCameraController controller)
         {
             DrawContext drawContext = new DrawContext(mc, mc.getBufferBuilders().getEntityVertexConsumers());
@@ -139,6 +151,24 @@ final class BBSRenderingWorldPass
 
         worldDiffuseView.identity();
         BBSRendering.renderingWorld = false;
+    }
+
+    /** The subtitles, the pictures and the HUD of the film that is being seen. */
+    private static void renderScreenOverlays(MinecraftClient mc)
+    {
+        Batcher2D batcher = new Batcher2D(new DrawContext(mc, mc.getBufferBuilders().getEntityVertexConsumers()));
+        MatrixStack matrices = batcher.getContext().getMatrices();
+
+        if (BBSModClient.getCameraController().getCurrent() instanceof PlayCameraController controller)
+        {
+            ScreenOverlayRenderer.render(matrices, batcher, controller.getContext(), HotbarRenderer.resolveFilm(controller.getContext()));
+        }
+        else if (UIScreen.getCurrentMenu() instanceof UIDashboard dashboard && dashboard.getPanels().panel instanceof UIFilmPanel panel)
+        {
+            ScreenOverlayRenderer.render(matrices, batcher, panel.getRunner().getContext(), panel.getData());
+        }
+
+        batcher.flush();
     }
 
     static ClipContext resolveActiveEffectsContext()

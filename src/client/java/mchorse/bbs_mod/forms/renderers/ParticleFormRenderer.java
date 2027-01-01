@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.soft.FadedPrograms;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.ColorLayerUniformScope;
@@ -49,6 +50,9 @@ import java.util.function.Supplier;
 
 public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements ITickable
 {
+    /** The opacity the program of a shader pack is told the particles have: each one fades by itself, so it is not known. */
+    private static final float FAINTEST = 0.2F;
+
     private static final double GLINT_PERIOD = 2048D;
 
     private ParticleEmitter emitter;
@@ -185,7 +189,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                 VertexFormat format = shadersEnabled ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_COLOR_LIGHT;
                 Supplier<ShaderProgram> shader = shadersEnabled
                     ? this.getShader(context, GameRenderer::getRenderTypeEntityTranslucentProgram, BBSShaders::getPickerBillboardProgram)
-                    : this.getShader(context, GameRenderer::getParticleProgram, BBSShaders::getPickerParticlesProgram);
+                    : this.getShader(context, FadedPrograms::particle, BBSShaders::getPickerParticlesProgram);
 
                 emitter.setupCameraProperties(context.camera);
 
@@ -336,7 +340,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
             try
             {
-                emitter.render(format, shader, stack, overlay, transition);
+                BBSModClient.getSoftTransparency().getFade().during(FAINTEST, () -> emitter.render(format, shader, stack, overlay, transition));
             }
             finally
             {
@@ -389,7 +393,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             this.colorPass.set(colors, bounds);
             this.colorPass.suppressRedraws(false);
             this.colorPass.skipVertexSteps(false);
-            this.colorPass.useShader(masked, GameRenderer::getParticleProgram, (plan) -> this.maskScope(masked, form, view, camera, bounds, plan));
+            this.colorPass.useShader(masked, FadedPrograms::particle, (plan) -> this.maskScope(masked, form, view, camera, bounds, plan));
 
             this.colorPass.setPost(1);
             emitter.postMode = 1;

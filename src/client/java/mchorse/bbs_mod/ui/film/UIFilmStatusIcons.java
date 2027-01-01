@@ -22,8 +22,6 @@ public class UIFilmStatusIcons extends UIElement
     public static final int ICON_SIZE = 20;
     public static final int WIDTH = ICON_SIZE * 3;
 
-    private static final long SAVE_FLASH_MS = 3000L;
-    private static final int SAVE_FLASH_COLOR = 0xCC1A5C1A;
     private static final int WARNING_PULSE_COLOR = 0xCC8C1A1A;
 
     private final UIDashboard dashboard;
@@ -103,18 +101,9 @@ public class UIFilmStatusIcons extends UIElement
             context.batcher.box(this.warningIcon.area.x, this.warningIcon.area.y, this.warningIcon.area.ex(), this.warningIcon.area.ey(), Colors.setA(WARNING_PULSE_COLOR, pulse));
         }
 
-        long flash = film == null ? -1L : film.getSaveFlashStart();
-
-        if (flash >= 0L)
+        if (film != null)
         {
-            long elapsed = System.currentTimeMillis() - flash;
-
-            if (elapsed < SAVE_FLASH_MS)
-            {
-                float fade = 1F - elapsed / (float) SAVE_FLASH_MS;
-
-                context.batcher.box(this.saveIcon.area.x, this.saveIcon.area.y, this.saveIcon.area.ex(), this.saveIcon.area.ey(), Colors.setA(SAVE_FLASH_COLOR, fade));
-            }
+            film.getSaveFlash().render(context, this.saveIcon.area);
         }
 
         super.render(context);

@@ -36,6 +36,7 @@ final class UIModelGecko
     private final UIToggle wheel;
     private final UICirculate wheelAxis;
     private final UITrackpad wheelSpeed;
+    private ModelSettings settings;
     private GeckoAnimationsConfig config;
     private String selected = "";
 
@@ -77,7 +78,13 @@ final class UIModelGecko
         previewWheel.limit(0D, GeckoAnimationValidator.MAX_PREVIEW_WHEEL_SPEED).values(0.1D, 0.05D, 0.25D);
         previewWheel.tooltip(UIKeys.MODELS_LOOK_AT_PREVIEW_WHEEL_SPEED_TOOLTIP);
         previewWheel.setValue(this.config.previewWheelSpeed);
-        this.selected = "";
+        /* An undo makes the section again, and the same bone stays picked */
+        if (this.settings != settings)
+        {
+            this.selected = "";
+        }
+
+        this.settings = settings;
         this.refreshLimb();
 
         return new UISection(UIKeys.MODELS_LOOK_AT_GECKO_ANIMATIONS, enabled,
