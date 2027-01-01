@@ -53,26 +53,33 @@ public class PathCurve
 
     public static PathCurve create(PathPoints points, boolean closed, PathCurveKind kind, int detail, boolean upright)
     {
-        return new PathCurve(points.toControl(), closed, kind, detail, upright);
+        return new PathCurve(points.toControl(), closed, kind, detail, upright, kind == PathCurveKind.BEZIER ? PathHandles.sample(points, closed, Math.max(1, detail)) : null);
+    }
+
+    /** A Bezier curve needs the handles of its points: without them it is the one through the points. */
+    public PathCurve(float[][] control, boolean closed, PathCurveKind kind, double detail, boolean upright)
+    {
+        this(control, closed, kind, detail, upright, null);
     }
 
     /**
      * @param control at least two points
      * @param detail how many samples each piece has
      * @param upright whether what goes along keeps its head up, instead of turning with the curve as little as it can
+     * @param sampled the samples of a curve that is known already, or {@code null}
      */
-    public PathCurve(float[][] control, boolean closed, PathCurveKind kind, double detail, boolean upright)
+    private PathCurve(float[][] control, boolean closed, PathCurveKind kind, double detail, boolean upright, float[][] sampled)
     {
         this.control = control;
         this.closed = closed;
         this.kind = kind;
         this.upright = upright;
 
-        if (kind == PathCurveKind.THROUGH)
+        if (kind == PathCurveKind.THROUGH || kind == PathCurveKind.BEZIER)
         {
             int samples = Math.max(1, (int) detail);
 
-            this.points = PathSpline.create(control, closed, samples);
+            this.points = sampled == null ? PathSpline.create(control, closed, samples) : sampled;
             this.marks = new float[this.points.length];
 
             for (int i = 0; i < this.marks.length; i++)

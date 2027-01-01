@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
@@ -106,7 +107,7 @@ public final class ValuePathPoints extends ValueGroup implements IDynamicTrackCo
 
         for (ValuePathPoint point : this.getList())
         {
-            points.add(new PathPoint(point.point.getOriginalValue()));
+            points.add(point.getOriginal());
         }
 
         return points;
@@ -124,7 +125,7 @@ public final class ValuePathPoints extends ValueGroup implements IDynamicTrackCo
 
         for (int i = 0; i < list.size(); i++)
         {
-            if (!list.get(i).point.get().equals(points.get(i).transform))
+            if (!list.get(i).matches(points.get(i)))
             {
                 return false;
             }
@@ -156,6 +157,7 @@ public final class ValuePathPoints extends ValueGroup implements IDynamicTrackCo
             if (same)
             {
                 list.get(i).point.setDirect(points.get(i).transform.copy());
+                list.get(i).setHandles(points.get(i));
             }
             else
             {
@@ -184,6 +186,41 @@ public final class ValuePathPoints extends ValueGroup implements IDynamicTrackCo
         this.arrange(list);
 
         return added.getId();
+    }
+
+    /** Changes the handles of the points, and nothing else of them. Who calls it tells the listeners. */
+    public void editHandles(Consumer<PathPoints> edit)
+    {
+        List<ValuePathPoint> list = this.getList();
+        PathPoints points = this.getOriginal();
+
+        edit.accept(points);
+
+        for (int i = 0; i < list.size(); i++)
+        {
+            list.get(i).setHandles(points.get(i));
+        }
+    }
+
+    /**
+     * Puts a point in the middle of a Bezier curve, which stays as it is. Who calls it tells the listeners.
+     *
+     * @param index the point the piece starts at
+     * @param x     where in the piece, from 0 to 1
+     * @return its id, or null when there is no room for more
+     */
+    public String split(int index, float x, boolean closed)
+    {
+        if (this.getAll().size() >= PathPoints.MAX)
+        {
+            return null;
+        }
+
+        PathPoint[] added = new PathPoint[1];
+
+        this.editHandles((points) -> added[0] = PathHandles.split(points, index, x, closed));
+
+        return this.insert(index + 1, added[0]);
     }
 
     /**
@@ -224,6 +261,10 @@ public final class ValuePathPoints extends ValueGroup implements IDynamicTrackCo
 
         for (ValuePathPoint point : this.getList())
         {
+            PathPoint turned = point.getOriginal();
+
+            turned.swapHandles();
+            point.setHandles(turned);
             list.add(0, point);
         }
 

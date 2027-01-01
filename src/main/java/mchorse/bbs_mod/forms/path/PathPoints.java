@@ -62,6 +62,9 @@ public final class PathPoints
         }
 
         PathPoint point = from.copy();
+
+        point.clearHandles();
+
         PathPoint next = this.get(closed ? (index + 1) % this.points.size() : index + 1);
 
         if (next != null)

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.forms.editors.utils;
 
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.PathForm;
+import mchorse.bbs_mod.forms.path.PathHandles;
 import mchorse.bbs_mod.forms.path.PathView;
 import mchorse.bbs_mod.forms.path.ValuePathPoints;
 import mchorse.bbs_mod.ui.film.path.PathDrawTool;
@@ -95,6 +96,31 @@ public class FormPathDrawHost implements PathDrawTool.Host
     {
         this.getPanel().points.transform.setT(null, place.x, place.y, place.z);
         this.getPanel().points.transform.refillTransform();
+    }
+
+    @Override
+    public boolean hasHandles()
+    {
+        return true;
+    }
+
+    @Override
+    public void startHandle(String id, PathHandles.Side side)
+    {
+        this.getPanel().points.pickHandle(id, side);
+        this.endMove();
+    }
+
+    @Override
+    public void pullHandles(PathHandles.Side side, Vector3f place)
+    {
+        this.getPanel().points.pullHandles(side, place);
+    }
+
+    @Override
+    public void changeHandles()
+    {
+        this.getPanel().points.setHandles(this.getPanel().points.getHandles().next());
     }
 
     @Override

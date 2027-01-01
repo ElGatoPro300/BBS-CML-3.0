@@ -3,7 +3,9 @@ package mchorse.bbs_mod.ui.film.path;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.path.PathCurve;
+import mchorse.bbs_mod.forms.path.PathCurveKind;
 import mchorse.bbs_mod.forms.path.PathDrawStep;
+import mchorse.bbs_mod.forms.path.PathHandles;
 import mchorse.bbs_mod.forms.path.PathHit;
 import mchorse.bbs_mod.forms.path.PathPoints;
 import mchorse.bbs_mod.forms.path.PathView;
@@ -20,6 +22,8 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Function;
 
 /**
@@ -64,6 +68,24 @@ public class PathDrawTool
         /** The point stays where it is, and what moves later is another undo step. */
         void endMove();
 
+        /** Whether the handles of the points of a Bezier path can be moved here. */
+        default boolean hasHandles()
+        {
+            return false;
+        }
+
+        /** Picks a handle of a point to move it, which {@link #move} does then from the point. */
+        default void startHandle(String id, PathHandles.Side side)
+        {}
+
+        /** Pulls the two handles out of the picked point. */
+        default void pullHandles(PathHandles.Side side, Vector3f place)
+        {}
+
+        /** Gives the picked point its next kind of handles. */
+        default void changeHandles()
+        {}
+
         /** The place in the path of what is solid under the pointer, or null when there is nothing or points go in the air. */
         default Vector3f getSurface(UIContext context)
         {
@@ -90,6 +112,9 @@ public class PathDrawTool
     private static final int DRAG = 3;
     private static final int MARGIN = 10;
     private static final int LINE = 14;
+    /** How near a handle the pointer has to be, in pixels, and how long two clicks are one double click, in milliseconds. */
+    private static final float HANDLE = 7F;
+    private static final long DOUBLE = 300L;
 
     private final Host host;
     private PathForm form;
@@ -101,6 +126,12 @@ public class PathDrawTool
     /** The point that was pressed, or null when it was something else, and how far from the pointer it is. */
     private String grabbed;
     private final Vector2f grabbedOffset = new Vector2f();
+    /** The handle that was pressed, or null, and whether both are being pulled out of a point that was just put. */
+    private PathHandles.Side handle;
+    private boolean pulled;
+
+    private String clicked;
+    private long clickedAt;
 
     public PathDrawTool(Host host)
     {
@@ -174,11 +205,56 @@ public class PathDrawTool
         if (this.pressed && this.dragged && this.grabbed != null && this.isAvailable())
         {
             this.host.endMove();
+
+            if (this.handle != null)
+            {
+                this.host.pickPoint(this.grabbed);
+            }
         }
 
         this.pressed = false;
         this.dragged = false;
         this.grabbed = null;
+        this.handle = null;
+        this.pulled = false;
+    }
+
+    /** Whether the path has handles that can be moved in this view. */
+    private boolean hasHandles()
+    {
+        return this.host.hasHandles() && this.form.getCurveKind() == PathCurveKind.BEZIER;
+    }
+
+    /** Where a handle of the picked point is, or null when it has none there. */
+    private Vector3f getHandle(PathHandles.Side side)
+    {
+        int picked = this.getPicked();
+        PathPoints points = this.form.getPoints();
+        boolean there = picked >= 0 && this.hasHandles() && PathHandles.exists(points.size(), picked, this.form.closed.get(), side);
+
+        return there ? PathHandles.get(points, picked, this.form.closed.get(), side).add(points.get(picked).getPlace()) : null;
+    }
+
+    /** The handle of the picked point that is under the pointer, or null. One that is over its point is behind it. */
+    private PathHandles.Side findHandle(UIContext context, PathView view)
+    {
+        PathHandles.Side found = null;
+        float best = HANDLE;
+
+        for (PathHandles.Side side : PathHandles.Side.values())
+        {
+            Vector3f place = Window.isCtrlPressed() ? null : this.getHandle(side);
+            Vector2f seen = place == null ? null : view.project(place);
+            Vector2f point = seen == null ? null : view.project(this.form.getPoints().get(this.getPicked()).getPlace());
+
+            if (seen != null && seen.distance(context.mouseX, context.mouseY) <= best && (point == null || point.distance(seen) > HANDLE))
+            {
+                best = seen.distance(context.mouseX, context.mouseY);
+                found = side;
+            }
+        }
+
+        return found;
     }
 
     private int getPicked()
@@ -244,6 +320,23 @@ public class PathDrawTool
         this.pressX = context.mouseX;
         this.pressY = context.mouseY;
         this.grabbed = null;
+        this.pulled = false;
+        this.handle = this.findHandle(context, view);
+
+        if (this.handle != null)
+        {
+            this.grabbed = this.host.getPoint();
+            this.grabbedOffset.set(view.project(this.getHandle(this.handle))).sub(context.mouseX, context.mouseY);
+
+            return true;
+        }
+
+        if (step.isNew() && this.hasHandles() && Window.isAltPressed())
+        {
+            this.startPull(step, context, view);
+
+            return true;
+        }
 
         if (hit != null && hit.isPoint() && !Window.isCtrlPressed())
         {
@@ -252,6 +345,33 @@ public class PathDrawTool
         }
 
         return step.kind() != PathDrawStep.Kind.NONE && !step.isNew();
+    }
+
+    /** Puts the point at once, so what the pointer does until the button is released pulls its handles. */
+    private void startPull(PathDrawStep step, UIContext context, PathView view)
+    {
+        Vector3f place = this.getPlace(context, view, step, null);
+
+        if (place == null)
+        {
+            this.pressed = false;
+
+            return;
+        }
+
+        this.host.edit((points) -> step.apply(points, place, this.form.getCurveKind(), this.form.closed.get()));
+
+        /* A path that starts is at both of its points, and the one that stays there is the first one */
+        if (step.kind() == PathDrawStep.Kind.START)
+        {
+            this.host.pickPoint(this.getId(0));
+        }
+
+        this.grabbed = this.host.getPoint();
+        this.grabbedOffset.set(0F);
+        /* The curve goes to where the pointer does: out of the path */
+        this.handle = step.kind() == PathDrawStep.Kind.ADD && step.index() == 0 ? PathHandles.Side.BEFORE : PathHandles.Side.AFTER;
+        this.pulled = true;
     }
 
     /** A click is done when the button is released, as until then it may be a drag. */
@@ -264,9 +384,15 @@ public class PathDrawTool
 
         this.update(context);
 
-        boolean click = !this.dragged;
+        boolean click = !this.dragged && this.handle == null;
+        boolean started = this.pulled && PathDrawStep.isStarted(this.form.getPoints());
 
         this.release();
+
+        if (started)
+        {
+            this.host.pickPoint(this.getId(1));
+        }
 
         PathView view = click ? this.host.getView(context) : null;
 
@@ -286,7 +412,7 @@ public class PathDrawTool
                 break;
 
             case PICK:
-                this.host.pickPoint(this.getId(step.index()));
+                this.pick(this.getId(step.index()));
                 break;
 
             case CLOSE:
@@ -298,8 +424,24 @@ public class PathDrawTool
 
                 if (place != null)
                 {
-                    this.host.edit((points) -> step.apply(points, place));
+                    this.host.edit((points) -> step.apply(points, place, this.form.getCurveKind(), this.form.closed.get()));
                 }
+        }
+    }
+
+    /** Two clicks on a point change how its handles work. */
+    private void pick(String id)
+    {
+        long now = System.currentTimeMillis();
+        boolean twice = id.equals(this.clicked) && now - this.clickedAt < DOUBLE;
+
+        this.clicked = twice ? null : id;
+        this.clickedAt = now;
+        this.host.pickPoint(id);
+
+        if (twice && this.hasHandles())
+        {
+            this.host.changeHandles();
         }
     }
 
@@ -314,13 +456,21 @@ public class PathDrawTool
         {
             this.dragged = true;
 
-            if (this.grabbed != null)
+            if (this.grabbed != null && this.handle == null)
             {
                 this.host.startMove(this.grabbed);
             }
+            else if (this.grabbed != null && !this.pulled)
+            {
+                this.host.startHandle(this.grabbed, this.handle);
+            }
         }
 
-        if (this.dragged && this.grabbed != null)
+        if (this.dragged && this.handle != null)
+        {
+            this.updateHandle(context);
+        }
+        else if (this.dragged && this.grabbed != null)
         {
             PathView view = this.host.getView(context);
             int index = this.form.points.indexOf(this.grabbed);
@@ -331,6 +481,31 @@ public class PathDrawTool
             {
                 this.host.move(place);
             }
+        }
+    }
+
+    private void updateHandle(UIContext context)
+    {
+        PathView view = this.host.getView(context);
+        int index = this.form.points.indexOf(this.grabbed);
+        Vector3f point = index < 0 || view == null ? null : this.form.getPoints().get(index).getPlace();
+        Vector3f from = point == null ? null : this.pulled ? point : this.getHandle(this.handle);
+        Vector3f place = from == null ? null : this.snap(view.getPlace(context.mouseX + this.grabbedOffset.x, context.mouseY + this.grabbedOffset.y, from));
+
+        if (place == null)
+        {
+            return;
+        }
+
+        place = new Vector3f(place).sub(point);
+
+        if (this.pulled)
+        {
+            this.host.pullHandles(this.handle, place);
+        }
+        else if (!place.equals(new Vector3f(from).sub(point), 1.0e-5F))
+        {
+            this.host.move(place);
         }
     }
 
@@ -360,7 +535,11 @@ public class PathDrawTool
 
         this.renderPicked(context, view);
 
-        if (area.isInside(context) && !this.dragged)
+        if (area.isInside(context) && !this.dragged && this.findHandle(context, view) != null)
+        {
+            this.renderMark(context, view, this.getHandle(this.findHandle(context, view)), Colors.ORANGE, null);
+        }
+        else if (area.isInside(context) && !this.dragged)
         {
             PathHit hit = this.getHit(context, view);
 
@@ -370,11 +549,16 @@ public class PathDrawTool
 
     private void renderHint(UIContext context, Area area)
     {
-        IKey[] lines = {UIKeys.FORMS_PATH_DRAW_HINT, UIKeys.FORMS_PATH_DRAW_HINT_KEYS};
+        List<IKey> lines = new ArrayList<>(List.of(UIKeys.FORMS_PATH_DRAW_HINT, UIKeys.FORMS_PATH_DRAW_HINT_KEYS));
 
-        for (int i = 0; i < lines.length; i++)
+        if (this.hasHandles())
         {
-            String line = lines[i].get();
+            lines.add(UIKeys.FORMS_PATH_DRAW_HINT_HANDLES);
+        }
+
+        for (int i = 0; i < lines.size(); i++)
+        {
+            String line = lines.get(i).get();
 
             context.batcher.textCard(line, area.mx(context.batcher.getFont().getWidth(line)), area.y + MARGIN + i * LINE);
         }

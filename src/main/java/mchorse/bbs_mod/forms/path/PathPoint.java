@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.path;
 
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.utils.pose.Transform;
 
@@ -11,6 +12,12 @@ public final class PathPoint
 {
     /** The same values as a transform, for the editors of transforms: the place, the turn around Z and an even scale. */
     public final Transform transform = new Transform();
+    /** How its handles work, which only a Bezier path looks at. */
+    public HandleKind handles = HandleKind.AUTOMATIC;
+
+    /** From the point. They mean something only when the kind does not work them out ({@link PathHandles#get}). */
+    private final Vector3f before = new Vector3f();
+    private final Vector3f after = new Vector3f();
 
     /**
      * The size that a change of some axes asks for. The axes it leaves can come as they are now, or as they were when the gesture
@@ -80,6 +87,40 @@ public final class PathPoint
         this.transform.scale.set(size);
     }
 
+    /** What is saved of a handle, which can be changed. */
+    public Vector3f getHandle(PathHandles.Side side)
+    {
+        return side == PathHandles.Side.BEFORE ? this.before : this.after;
+    }
+
+    public void clearHandles()
+    {
+        this.handles = HandleKind.AUTOMATIC;
+        this.before.set(0F);
+        this.after.set(0F);
+    }
+
+    public void copyHandles(PathPoint point)
+    {
+        this.handles = point.handles;
+        this.before.set(point.before);
+        this.after.set(point.after);
+    }
+
+    public boolean hasSameHandles(PathPoint point)
+    {
+        return this.handles == point.handles && this.before.equals(point.before) && this.after.equals(point.after);
+    }
+
+    /** With the two handles changed, as the path is turned around. */
+    public void swapHandles()
+    {
+        Vector3f before = new Vector3f(this.before);
+
+        this.before.set(this.after);
+        this.after.set(before);
+    }
+
     float[] toControl()
     {
         Vector3f place = this.getPlace();
@@ -92,6 +133,7 @@ public final class PathPoint
         PathPoint point = new PathPoint();
 
         point.transform.copy(this.transform);
+        point.copyHandles(this);
 
         return point;
     }
@@ -115,6 +157,17 @@ public final class PathPoint
             data.putFloat("size", this.getSize());
         }
 
+        if (this.handles != HandleKind.AUTOMATIC)
+        {
+            data.putString("handles", this.handles.id);
+        }
+
+        if (!this.handles.isDerived())
+        {
+            data.put("before", write(this.before));
+            data.put("after", write(this.after));
+        }
+
         return data;
     }
 
@@ -127,15 +180,38 @@ public final class PathPoint
             point.getPlace().set(map.getFloat("x"), map.getFloat("y"), map.getFloat("z"));
             point.setTurn(map.getFloat("turn"));
             point.setSize(map.getFloat("size", 1F));
+            point.handles = HandleKind.of(map.getString("handles"));
+
+            if (!point.handles.isDerived())
+            {
+                read(map.getList("before"), point.before);
+                read(map.getList("after"), point.after);
+            }
         }
 
         return point;
     }
 
+    private static ListType write(Vector3f vector)
+    {
+        ListType list = new ListType();
+
+        list.addFloat(vector.x);
+        list.addFloat(vector.y);
+        list.addFloat(vector.z);
+
+        return list;
+    }
+
+    private static void read(ListType list, Vector3f vector)
+    {
+        vector.set(list.getFloat(0), list.getFloat(1), list.getFloat(2));
+    }
+
     @Override
     public boolean equals(Object object)
     {
-        return object instanceof PathPoint point && this.transform.equals(point.transform);
+        return object instanceof PathPoint point && this.transform.equals(point.transform) && this.hasSameHandles(point);
     }
 
     @Override

@@ -2,7 +2,10 @@ package mchorse.bbs_mod.ui.forms.editors.panels;
 
 import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.path.PathCurveKind;
+import mchorse.bbs_mod.forms.path.PathHandles;
 import mchorse.bbs_mod.forms.path.PathPointTracks;
+import mchorse.bbs_mod.settings.values.IValueListener;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.path.PathDrawTool;
 import mchorse.bbs_mod.ui.film.path.UIPathPoints;
@@ -56,10 +59,11 @@ public class UIPathFormPanel extends UIFormPanel<PathForm>
         this.draw.tooltip(UIKeys.FORMS_PATH_DRAW_TOOLTIP);
         this.closed = new UIToggle(UIKeys.FORMS_PATH_CLOSED, (b) -> this.form.closed.set(b.getValue()));
         /* In the order of PathCurveKind */
-        this.curve = new UICirculate((b) -> this.form.curveKind.set(PathCurveKind.values()[b.getValue()].id));
+        this.curve = new UICirculate((b) -> this.setCurve(PathCurveKind.values()[b.getValue()]));
         this.curve.addLabel(UIKeys.FORMS_PATH_CURVE_THROUGH);
-        this.curve.addLabel(UIKeys.FORMS_PATH_CURVE_ATTRACTED);
+        this.curve.addLabel(UIKeys.FORMS_PATH_CURVE_BEZIER);
         this.curve.addLabel(UIKeys.FORMS_PATH_CURVE_STRAIGHT);
+        this.curve.addLabel(UIKeys.FORMS_PATH_CURVE_ATTRACTED);
         this.curve.tooltip(UIKeys.FORMS_PATH_CURVE_TOOLTIP);
         this.upright = new UIToggle(UIKeys.FORMS_PATH_UPRIGHT, (b) -> this.form.upright.set(b.getValue()));
         this.upright.tooltip(UIKeys.FORMS_PATH_UPRIGHT_TOOLTIP);
@@ -99,11 +103,28 @@ public class UIPathFormPanel extends UIFormPanel<PathForm>
             this.shading);
     }
 
+    /** The handles of a Bezier curve start as the curve there was, and all of it is one undo step. */
+    private void setCurve(PathCurveKind kind)
+    {
+        PathCurveKind from = this.form.getCurveKind();
+
+        BaseValue.edit(this.form, IValueListener.FLAG_UNMERGEABLE, (form) ->
+        {
+            if (kind == PathCurveKind.BEZIER)
+            {
+                form.points.editHandles((points) -> PathHandles.keepShape(points, from));
+            }
+
+            form.curveKind.set(kind.id);
+        });
+    }
+
     @Override
     public void startEdit(PathForm form)
     {
         /* An undo starts it again */
         String point = this.points == null ? "" : this.points.getPoint();
+        PathHandles.Side side = this.points == null ? null : this.points.getSide();
 
         super.startEdit(form);
 
@@ -123,7 +144,7 @@ public class UIPathFormPanel extends UIFormPanel<PathForm>
         this.offsetY.setValue(form.offsetY.get());
 
         this.points = new UIPathPoints(form);
-        this.points.pickPoint(point);
+        this.points.pickHandle(point, side);
         this.points.transform.enableHotkeys();
         this.points.transform.hotkeyDrag(() -> this.editor.editor == null ? null : this.editor.editor.buildHotkeyDrag(this.points.transform));
 
@@ -174,6 +195,10 @@ public class UIPathFormPanel extends UIFormPanel<PathForm>
         if (point != null)
         {
             this.points.pickPoint(point);
+        }
+        else if (PathPointTracks.getHandleSide(bone) != null)
+        {
+            this.points.pickHandle(PathPointTracks.getHandlePoint(bone), PathPointTracks.getHandleSide(bone));
         }
     }
 }

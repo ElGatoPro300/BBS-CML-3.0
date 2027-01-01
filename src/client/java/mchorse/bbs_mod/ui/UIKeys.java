@@ -3747,6 +3747,17 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_FLUID_TITLE = L10n.lang("bbs.ui.forms.editors.fluid.title");
     public static final IKey FORMS_PATH_TITLE = L10n.lang("bbs.ui.forms.editors.path.title");
     public static final IKey FORMS_PATH_POINT = L10n.lang("bbs.ui.forms.editors.path.point");
+    public static final IKey FORMS_PATH_CURVE_BEZIER = L10n.lang("bbs.ui.forms.editors.path.curve_bezier");
+    public static final IKey FORMS_PATH_HANDLES = L10n.lang("bbs.ui.forms.editors.path.handles");
+    public static final IKey FORMS_PATH_HANDLES_TOOLTIP = L10n.lang("bbs.ui.forms.editors.path.handles-tooltip");
+    public static final IKey FORMS_PATH_HANDLES_AUTOMATIC = L10n.lang("bbs.ui.forms.editors.path.handles_automatic");
+    public static final IKey FORMS_PATH_HANDLES_ALIGNED = L10n.lang("bbs.ui.forms.editors.path.handles_aligned");
+    public static final IKey FORMS_PATH_HANDLES_FREE = L10n.lang("bbs.ui.forms.editors.path.handles_free");
+    public static final IKey FORMS_PATH_HANDLES_VECTOR = L10n.lang("bbs.ui.forms.editors.path.handles_vector");
+    public static final IKey FORMS_PATH_HANDLE_BEFORE = L10n.lang("bbs.ui.forms.editors.path.handle_before");
+    public static final IKey FORMS_PATH_HANDLE_AFTER = L10n.lang("bbs.ui.forms.editors.path.handle_after");
+    public static final IKey FORMS_PATH_HANDLE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.path.handle-tooltip");
+    public static final IKey FORMS_PATH_DRAW_HINT_HANDLES = L10n.lang("bbs.ui.forms.editors.path.draw_hint_handles");
     public static final IKey FORMS_PATH_POINT_NUMBER = L10n.lang("bbs.ui.forms.editors.path.point_number");
     public static final IKey FORMS_PATH_POINTS = L10n.lang("bbs.ui.forms.editors.path.points");
     public static final IKey FORMS_PATH_PAGER = L10n.lang("bbs.ui.forms.editors.path.pager");

@@ -1,5 +1,8 @@
 import mchorse.bbs_mod.BBSSettings;
 
+import mchorse.bbs_mod.forms.path.HandleKind;
+import mchorse.bbs_mod.forms.path.PathHandles;
+import java.util.Random;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintAxis;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintGoal;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintRequest;
@@ -108,7 +111,7 @@ public final class ActorHoldCheck
             form.width.set(0.05F);
             form.shape.set(i % 2 == 0 ? PathForm.SHAPE_TUBE : PathForm.SHAPE_BAND);
             form.closed.set(i / 2 % 2 == 1);
-            form.curveKind.set(PathCurveKind.values()[i / 4 % 3].id);
+            form.curveKind.set(PathCurveKind.values()[i / 4 % PathCurveKind.values().length].id);
             form.upright.set(i / 12 % 2 == 1);
             form.smoothSides.set(i < 24);
 
@@ -265,7 +268,7 @@ public final class ActorHoldCheck
             if (upright)
             {
                 /* Between two samples it leans a bit, more where the curve is tighter */
-                float lean = kind == PathCurveKind.STRAIGHT ? 0.2F : kind == PathCurveKind.THROUGH ? 0.03F : 0.02F;
+                float lean = kind == PathCurveKind.STRAIGHT ? 0.2F : kind == PathCurveKind.THROUGH || kind == PathCurveKind.BEZIER ? 0.03F : 0.02F;
 
                 expect(matrix.m11() >= 0F && Math.abs(matrix.m01()) < lean, name + ": the head is up at " + i);
             }
@@ -319,6 +322,7 @@ public final class ActorHoldCheck
 
         checkEvenSize();
         checkDrawing();
+        checkHandles();
 
         PathForm read = new PathForm();
 
@@ -432,7 +436,7 @@ public final class ActorHoldCheck
                         Vector3f start = points.get().get(from).getPlace();
                         Vector3f end = points.get().get((from + 1) % 5).getPlace();
 
-                        expect(kind == PathCurveKind.THROUGH || new Vector3f(start).lerp(end, mark - from).distance(curve.getPoint(i)) < 1E-2F, "the place of a mark on a straight curve");
+                        expect(kind == PathCurveKind.THROUGH || kind == PathCurveKind.BEZIER || new Vector3f(start).lerp(end, mark - from).distance(curve.getPoint(i)) < 1E-2F, "the place of a mark on a straight curve");
                     }
                 }
 
@@ -459,13 +463,13 @@ public final class ActorHoldCheck
 
         expect(hit != null && !hit.isPoint() && hit.place().distance(middle) < 0.02F && Math.abs(hit.mark() - 1.5F) < 0.05F, "a place of the curve: " + hit);
         expect(PathDrawStep.get(form.getPoints(), false, false, 4, hit, false).kind() == PathDrawStep.Kind.ADD, "a click over the line goes on with the path");
-        PathDrawStep.get(form.getPoints(), false, false, 4, hit, true).apply(points, hit.place());
+        PathDrawStep.get(form.getPoints(), false, false, 4, hit, true).apply(points, hit.place(), form.getCurveKind(), form.closed.get());
         expect(getIds(points).equals("p5 p1 p6 p2 p3 p4"), "inserted: " + getIds(points));
 
         hit = new PathHit(0, 0F, new Vector3f());
         expect(PathDrawStep.get(form.getPoints(), false, false, 5, hit, false).kind() == PathDrawStep.Kind.CLOSE, "from the last one to the first one");
         expect(PathDrawStep.get(form.getPoints(), false, false, 3, hit, false).kind() == PathDrawStep.Kind.PICK, "picks a point");
-        expect("p1".equals(PathDrawStep.get(form.getPoints(), false, false, 5, hit, true).apply(points, null)) && getIds(points).equals("p1 p6 p2 p3 p4"), "removed");
+        expect("p1".equals(PathDrawStep.get(form.getPoints(), false, false, 5, hit, true).apply(points, null, form.getCurveKind(), form.closed.get())) && getIds(points).equals("p1 p6 p2 p3 p4"), "removed");
 
         while (points.remove(points.getList().get(0).getId())) {}
 
@@ -491,7 +495,7 @@ public final class ActorHoldCheck
 
         expect(step.kind() == kind && step.isNew(), "the click: " + step + " " + kind);
 
-        String id = step.apply(form.points, view.getPlace(x, y, form.getPoints().get(step.getFrom()).getPlace()));
+        String id = step.apply(form.points, view.getPlace(x, y, form.getPoints().get(step.getFrom()).getPlace()), form.getCurveKind(), form.closed.get());
 
         expect(view.project(form.points.getPoint(id).get().getPlace()).distance(x, y) < 0.05F, "the point is where the click was");
 
@@ -640,6 +644,155 @@ public final class ActorHoldCheck
             expect(ConstraintResolver.check(loop, loop.node(0).hold(), loop.node(0).hold().constraints().get(0).source()) == AnchorResolver.Status.CYCLE, "a loop is told");
             expect(ConstraintResolver.check(loop, loop.node(2).hold(), nobody.source()) == AnchorResolver.Status.MISSING_ACTOR, "nobody is told");
         }
+    }
+
+    private static float getGap(PathCurve a, PathCurve b)
+    {
+        float worst = 0F;
+
+        for (int i = 0; i <= 200; i++)
+        {
+            worst = Math.max(worst, a.getMatrix(i / 200F).getTranslation(new Vector3f()).distance(b.getMatrix(i / 200F).getTranslation(new Vector3f())));
+        }
+
+        return worst;
+    }
+
+    /** The same wherever each one starts: a closed path that is straight does between its last point and the first one. */
+    private static float getFarthest(PathCurve a, PathCurve b)
+    {
+        float worst = 0F;
+
+        for (int i = 0; i <= 200; i++)
+        {
+            Vector3f place = a.getMatrix(i / 200F).getTranslation(new Vector3f());
+
+            worst = Math.max(worst, place.distance(b.getMatrix(b.getClosest(place)).getTranslation(new Vector3f())));
+        }
+
+        return worst;
+    }
+
+    private static PathPoints createPoints(Random random, int size)
+    {
+        PathPoints points = new PathPoints();
+
+        for (int i = 0; i < size; i++)
+        {
+            PathPoint point = new PathPoint(random.nextFloat() * 9F, random.nextFloat() * 4F, random.nextFloat() * 9F);
+
+            point.setTurn(random.nextFloat() * 90F);
+            point.setSize(0.5F + random.nextFloat());
+            points.add(point);
+        }
+
+        return points;
+    }
+
+    private static PathPoints copy(PathPoints points)
+    {
+        PathPoints copy = new PathPoints();
+
+        points.getList().forEach((point) -> copy.add(point.copy()));
+
+        return copy;
+    }
+
+    /** The Bezier curve starts as the one there was, and a point more in the middle of it changes nothing. */
+    private static void checkHandles()
+    {
+        Random random = new Random(8);
+
+        for (int n = 0; n < 60; n++)
+        {
+            boolean closed = n % 2 == 0;
+            PathPoints points = createPoints(random, 2 + n % 6);
+
+            if (n % 10 == 9)
+            {
+                /* Two of them in the same place */
+                points.get(1).getPlace().set(points.get(0).getPlace());
+            }
+
+            for (PathCurveKind from : List.of(PathCurveKind.THROUGH, PathCurveKind.STRAIGHT))
+            {
+                PathPoints kept = copy(points);
+
+                PathHandles.keepShape(kept, from);
+
+                PathCurve before = PathCurve.create(points, closed, from, 64, true);
+                PathCurve after = PathCurve.create(kept, closed, PathCurveKind.BEZIER, 64, true);
+
+                /* The closest sample is up to half a step away */
+                float gap = from == PathCurveKind.STRAIGHT ? Math.max(getFarthest(before, after), getFarthest(after, before)) : getGap(before, after);
+
+                expect(gap < (from == PathCurveKind.STRAIGHT ? 0.15F : 2E-3F), "it keeps the shape of " + from + " with " + points.size() + ": " + gap);
+
+                /* Two points that are together have two turns in one place */
+                for (int i = 0; from == PathCurveKind.THROUGH && n % 10 != 9 && i <= 20; i++)
+                {
+                    expect(Math.abs(before.getSize(i / 20F) - after.getSize(i / 20F)) < 1E-2F && Math.abs(before.getRoll(i / 20F) - after.getRoll(i / 20F)) < 0.5F, "and the size and the turn");
+                }
+            }
+
+            /* Any kind of handles, and then a point in any place */
+            for (int i = 0; i < points.size(); i++)
+            {
+                PathHandles.change(points, i, closed, HandleKind.values()[random.nextInt(4)]);
+
+                if (random.nextBoolean())
+                {
+                    PathHandles.move(points, i, closed, PathHandles.Side.values()[random.nextInt(2)], new Vector3f(random.nextFloat() * 4F - 2F, random.nextFloat(), random.nextFloat() * 4F - 2F));
+                }
+
+                Vector3f in = PathHandles.get(points, i, closed, PathHandles.Side.BEFORE);
+                Vector3f out = PathHandles.get(points, i, closed, PathHandles.Side.AFTER);
+
+                expect(points.get(i).handles != HandleKind.ALIGNED || in.length() < 1E-4F || out.length() < 1E-4F || in.normalize().dot(out.normalize()) < -0.9999F, "aligned handles make no corner");
+            }
+
+            PathForm form = new PathForm();
+
+            form.points.set(copy(points));
+            form.closed.set(closed);
+            form.curveKind.set(PathCurveKind.BEZIER.id);
+
+            PathCurve whole = PathCurve.create(points, closed, PathCurveKind.BEZIER, 400, true);
+            int piece = random.nextInt(closed ? points.size() : points.size() - 1);
+            String added = form.points.split(piece, 0.1F + random.nextFloat() * 0.8F, closed);
+
+            expect(form.points.indexOf(added) == piece + 1, "the new point goes after the start of its piece");
+            expect(getGap(whole, PathCurve.create(form.points.get(), closed, PathCurveKind.BEZIER, 400, true)) < 0.02F, "a point more keeps the shape: "
+                + getGap(whole, PathCurve.create(form.points.get(), closed, PathCurveKind.BEZIER, 400, true)));
+
+            /* Saved, and turned around twice */
+            PathForm read = new PathForm();
+
+            read.points.fromData(form.points.toData());
+            expect(read.points.get().equals(form.points.get()), "the handles are saved");
+            read.points.reverse();
+
+            PathCurve turned = PathCurve.create(read.points.get(), false, PathCurveKind.BEZIER, 64, true);
+            PathCurve open = PathCurve.create(form.points.get(), false, PathCurveKind.BEZIER, 64, true);
+
+            expect(turned.getMatrix(0.3F).getTranslation(new Vector3f()).distance(open.getMatrix(0.7F).getTranslation(new Vector3f())) < 2E-3F, "turned around it is the same curve");
+            read.points.reverse();
+            expect(read.points.get().equals(form.points.get()), "and turned around again the same path");
+        }
+
+        PathForm form = new PathForm();
+
+        expect(!form.points.toData().toString().contains("handles"), "a path without handles is saved as before");
+        form.curveKind.set(PathCurveKind.BEZIER.id);
+
+        PathCurve curve = form.getCurve();
+
+        form.points.editHandles((points) -> PathHandles.move(points, 1, false, PathHandles.Side.AFTER, new Vector3f(0F, 2F, 0F)));
+        expect(form.getCurve() != curve && form.points.getList().get(1).getHandles() == HandleKind.ALIGNED, "a handle that is moved makes the curve again");
+        form.points.editHandles((points) -> PathHandles.keepShape(points, PathCurveKind.STRAIGHT));
+        expect(form.points.getList().get(1).getHandles() == HandleKind.ALIGNED, "and the handles somebody gave stay when the curve changes");
+        expect("p1".equals(PathPointTracks.getHandlePoint("handle_in_p1")) && PathPointTracks.getHandleSide("handle_out_p1") == PathHandles.Side.AFTER
+            && PathPointTracks.getHandleSide("point_p1") == null && PathPointTracks.getPoint("handle_in_p1") == null, "the names of the handles");
     }
 
     private static void expect(boolean value, String name)

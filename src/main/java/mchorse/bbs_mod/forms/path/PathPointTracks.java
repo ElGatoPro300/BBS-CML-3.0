@@ -10,6 +10,8 @@ public final class PathPointTracks
     public static final String CHANNEL = "point";
 
     private static final String BONE = "point_";
+    private static final String BEFORE = "handle_in_";
+    private static final String AFTER = "handle_out_";
 
     private PathPointTracks()
     {}
@@ -23,6 +25,26 @@ public final class PathPointTracks
     public static String getPoint(String bone)
     {
         return bone.startsWith(BONE) && bone.length() > BONE.length() ? bone.substring(BONE.length()) : null;
+    }
+
+    /** The name of a handle of a point, as {@code handle_in_p1}. Only the ones of the point that is edited are there. */
+    public static String getHandleBone(String point, PathHandles.Side side)
+    {
+        return (side == PathHandles.Side.BEFORE ? BEFORE : AFTER) + point;
+    }
+
+    /** Which handle has that name as a bone, or null. */
+    public static PathHandles.Side getHandleSide(String bone)
+    {
+        return bone.startsWith(BEFORE) ? PathHandles.Side.BEFORE : bone.startsWith(AFTER) ? PathHandles.Side.AFTER : null;
+    }
+
+    /** The id of the point whose handle has that name as a bone, or null. */
+    public static String getHandlePoint(String bone)
+    {
+        PathHandles.Side side = getHandleSide(bone);
+
+        return side == null ? null : bone.substring((side == PathHandles.Side.BEFORE ? BEFORE : AFTER).length());
     }
 
     /** @param form where the path is in the form of the replay */

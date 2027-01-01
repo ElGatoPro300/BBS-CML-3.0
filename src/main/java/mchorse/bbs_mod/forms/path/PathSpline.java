@@ -81,7 +81,8 @@ public final class PathSpline
         return samples;
     }
 
-    private static float[] sample(float[] a, float[] b, float[] c, float[] d, float x)
+    /** A place between two points, given the ones next to them, which can be {@code null}. */
+    static float[] sample(float[] a, float[] b, float[] c, float[] d, float x)
     {
         Vector3f from = getPlace(b);
         Vector3f to = getPlace(c);

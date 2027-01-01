@@ -150,7 +150,7 @@ One phase, or one part of it, for each request. In-game checks are done by the a
 | CN7a | Remove what was replaced between actors: the links and the way along a path of the anchor. The Mine-imator import makes constraints | ✅ written, not checked in game |
 | CN7a+ | **Save as compatible**: a film can be saved with its limits also as 3.0 reads them (section 11) | ✅ written, not checked in game |
 | CN7b | Remove what was replaced in the bones: the look and curve modes of the IK, and the faces of the models with Look At | ✅ written, not checked in game |
-| CN8a | Bezier curves: handles of the points, in the form editor | |
+| CN8a | Bezier curves: handles of the points, in the form editor | ✅ written, not checked in game |
 | CN8b | The handles in the keyframes of each point | |
 
 ## 6. CN1 — Draw a path in the view
@@ -513,9 +513,26 @@ Bezier curves, for who wants more control than a curve that goes by itself throu
 ### 13.2 CN8a: in the form editor
 
 - The handles of the **picked point** are drawn, and picked and dragged as a point is. All of them at once would cover the curve.
-- In "Draw path", pressing to add a point and dragging before letting go pulls its handles, as in the Curve Pen. In the form editor that drag turns the camera (CN1b), so it needs a key: to be decided at the start of the phase. Double click on a point goes to its next kind of handles.
+- In "Draw path", pressing to add a point and dragging before letting go pulls its handles, as in the Curve Pen. In the form editor that drag turns the camera (CN1b), so it needs a key: it is Alt. Double click on a point goes to its next kind of handles.
 - In the panel of the points: the kind of handles, and the place of each one from its point.
 - Reversing the path swaps the two handles of every point.
+
+**As written:**
+
+- **The key is Alt** (decided 2027-01-01): Ctrl inserts and removes, and Shift snaps. Alt and drag puts the point at once, and the drag pulls its two handles; the curve goes to where the pointer does, also when the path
+  grows from its start.
+- `PathHandles` has all the maths and `HandleKind` the four kinds. `PathPoint` has the two handles and their kind, and `ValuePathPoint` keeps them next to the transform, not inside of it. They have **no track yet**: a
+  point with keyframes takes the handles of the form along, and the automatic and vector ones are worked out at every tick from where the points are. CN8b gives them keyframes.
+- **Automatic** is exactly the curve through the points: its pieces are Bezier curves too. Between two points that are together there is no handle, or the curve would make a loop.
+- **The turn and the size** go as in the curve through the points, whatever the handles are; on a piece between two vector points, in a straight line.
+- **The order of the curves** is now Through, Bezier, Straight, Attracted: the button goes around them, and Bezier has to be next to the two that it keeps the shape of. They are saved by their name, so nothing changes.
+  A path whose points have handles that somebody gave keeps those when it goes to another curve and back.
+- **A closed path that is straight starts between its last point and its first one**, as it did before; the other curves that go through their points start at the first one. From Straight to Bezier the shape is the same,
+  and what follows a closed path moves by half of that piece.
+- **In the panel** one button says what the fields and the gizmo move: the point, the handle before or the handle after. Clicking a handle in the view does the same. A handle has no turn nor size.
+- The button to add a point after another one cuts the piece in two, as Ctrl and click on the line: both keep the shape.
+- Only the point that is edited in the form editor has its handles in the view and in the list of bones (`PathForm.editedPoint`).
+- `ActorHoldCheck`: 60 random paths, open and closed, with points that are together: the change from the two other curves, aligned handles, a point more anywhere, saving, and turning the path around.
 
 ### 13.3 CN8b: in the keyframes
 

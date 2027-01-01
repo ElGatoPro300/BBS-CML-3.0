@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.forms.editors.forms;
 
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.PathForm;
+import mchorse.bbs_mod.forms.path.PathHandles;
 import mchorse.bbs_mod.forms.path.PathPointTracks;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIPathFormPanel;
@@ -33,11 +34,31 @@ public class UIPathForm extends UIForm<PathForm>
     }
 
     @Override
+    public void finishEdit()
+    {
+        super.finishEdit();
+
+        if (this.form != null)
+        {
+            this.form.editedPoint = "";
+        }
+    }
+
+    @Override
     protected String bonePath()
     {
         String path = FormUtils.getPath(this.form);
 
-        return this.path.points == null ? path : StringUtils.combinePaths(path, PathPointTracks.getBone(this.path.points.getPoint()));
+        if (this.path.points == null)
+        {
+            return path;
+        }
+
+        String point = this.path.points.getPoint();
+        PathHandles.Side side = this.path.points.getSide();
+
+        /* The handles are there once the panel has told the form which point it edits */
+        return StringUtils.combinePaths(path, side == null || !this.form.editedPoint.equals(point) ? PathPointTracks.getBone(point) : PathPointTracks.getHandleBone(point, side));
     }
 
     @Override

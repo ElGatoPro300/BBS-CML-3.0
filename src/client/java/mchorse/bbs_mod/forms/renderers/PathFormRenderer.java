@@ -8,9 +8,11 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.path.PathCurve;
 import mchorse.bbs_mod.forms.path.PathCurveKind;
+import mchorse.bbs_mod.forms.path.PathHandles;
 import mchorse.bbs_mod.forms.path.PathMesh;
 import mchorse.bbs_mod.forms.path.PathPoint;
 import mchorse.bbs_mod.forms.path.PathPointTracks;
+import mchorse.bbs_mod.forms.path.PathPoints;
 import mchorse.bbs_mod.forms.path.ValuePathPoint;
 import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
@@ -40,6 +42,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /** Only the shape of a path is seen in a film: its curve and its points are drawn while editing. */
@@ -47,6 +50,8 @@ public class PathFormRenderer extends FormRenderer<PathForm>
 {
     private static final ValueDebugElement POINT = new ValueDebugElement("point", true, Colors.WHITE, 4F, 0F, 10F, ValueDebugElement.SHAPE_DIAMOND, true);
     private static final ValueDebugElement FIRST = new ValueDebugElement("first", true, Colors.GREEN, 5F, 0F, 10F, ValueDebugElement.SHAPE_SPHERE, true);
+    private static final ValueDebugElement HANDLE = new ValueDebugElement("handle", true, Colors.ORANGE, 3.5F, 0F, 10F, ValueDebugElement.SHAPE_SPHERE, true);
+    private static final float HANDLE_WIDTH = 1.5F;
     private static final float LIMIT = 0.2F;
     private static final float CURVE_WIDTH = 2F;
     private static final float HULL_WIDTH = 1F;
@@ -160,6 +165,13 @@ public class PathFormRenderer extends FormRenderer<PathForm>
             {
                 marks.mark(i == 0 ? FIRST : POINT, points.get(i).getPlace());
             }
+
+            /* All of them at once would cover the curve */
+            this.forHandles((side, place) ->
+            {
+                marks.lines(List.of(points.get(this.form.points.indexOf(this.form.editedPoint)).getPlace(), place), HANDLE_WIDTH, Colors.ORANGE);
+                marks.mark(HANDLE, place);
+            });
         });
     }
 
@@ -190,7 +202,28 @@ public class PathFormRenderer extends FormRenderer<PathForm>
                 marks.pick(points.get(i).getPlace(), PICK_SIZE, context.stencilMap.objectIndex);
                 context.stencilMap.addPicking(this.form, PathPointTracks.getBone(values.get(i).getId()));
             }
+
+            this.forHandles((side, place) ->
+            {
+                marks.pick(place, PICK_SIZE, context.stencilMap.objectIndex);
+                context.stencilMap.addPicking(this.form, PathPointTracks.getHandleBone(this.form.editedPoint, side));
+            });
         });
+    }
+
+    /** The handles of the point that is edited, with their places in the path. */
+    private void forHandles(BiConsumer<PathHandles.Side, Vector3f> consumer)
+    {
+        PathPoints points = this.form.getPoints();
+        int index = this.form.editedPoint.isEmpty() || this.form.getCurveKind() != PathCurveKind.BEZIER ? -1 : this.form.points.indexOf(this.form.editedPoint);
+
+        for (PathHandles.Side side : PathHandles.Side.values())
+        {
+            if (index >= 0 && PathHandles.exists(points.size(), index, this.form.closed.get(), side))
+            {
+                consumer.accept(side, PathHandles.get(points, index, this.form.closed.get(), side).add(points.get(index).getPlace()));
+            }
+        }
     }
 
     private List<Vector3f> getLine()
@@ -252,5 +285,12 @@ public class PathFormRenderer extends FormRenderer<PathForm>
 
             matrices.put(StringUtils.combinePaths(prefix, PathPointTracks.getBone(values.get(i).getId())), new Matrix4f(origin).mul(curve.getTurn(point)), origin);
         }
+
+        this.forHandles((side, place) ->
+        {
+            Matrix4f origin = new Matrix4f(base).translate(place);
+
+            matrices.put(StringUtils.combinePaths(prefix, PathPointTracks.getHandleBone(this.form.editedPoint, side)), origin, origin);
+        });
     }
 }
