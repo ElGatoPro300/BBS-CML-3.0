@@ -1,6 +1,6 @@
 # One branch for every Minecraft version — unification plan
 
-> **Status:** in progress on the branch `master-for-smart` since 2027-01-01, with the approval of the project owner. **U1 is done**, with the five Yarn versions tested in the game. **U2 is done** for 1.21.1. **U3 is done** (1.20.1 and 1.20.4). **U4 is built and checked** (1.21.4); it still needs the test in the game. Next: U5, whose [blueprint](unified-1.21.11-blueprint.md) waits for approval.
+> **Status:** in progress on the branch `master-for-smart` since 2027-01-01, with the approval of the project owner. **U1 is done**, with the five Yarn versions tested in the game. **U2 is done** for 1.21.1. **U3 is done** (1.20.1 and 1.20.4). **U4 is built and checked** (1.21.4); it still needs the test in the game. **U5 is in progress** with its [blueprint](unified-1.21.11-blueprint.md): U5.1 to U5.3 are done and wait for the test in the game.
 >
 > **Goal:** one branch holds the code of all nine Minecraft versions, and one command builds the nine jars. The version branches stop being used.
 
@@ -205,7 +205,7 @@ The folders are split again, as 1.21.4 is the first version without the old prog
 
 ### U5 — 1.21.11
 
-The new render pipeline. It defines the adapters between the old and the new rendering, which 26.x reuses, so it needs **its own blueprint** before any code. It is in [unified-1.21.11-blueprint.md](unified-1.21.11-blueprint.md), and waits for the approval of the owner.
+The new render pipeline. It defines the adapters between the old and the new rendering, which 26.x reuses, so it needs **its own blueprint** before any code. It is in [unified-1.21.11-blueprint.md](unified-1.21.11-blueprint.md), approved by the owner.
 
 ### U6 — 26.1, 26.2 and 26.3
 

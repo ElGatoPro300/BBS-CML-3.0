@@ -1,6 +1,6 @@
 # U5: 1.21.11 in the unified branch — blueprint
 
-> **Status:** blueprint, waiting for the approval of the project owner. No code yet.
+> **Status:** approved by the project owner. **U5.1, U5.2 and U5.3 are done**, built and checked in the four versions. They wait for the test in the game before U5.4.
 > Part of [unified-master-plan.md](unified-master-plan.md), phase U5. Measured on 2027-01-01 with `master-for-smart` at `729c426bf0` and the branch `1.21.11` at `788cc7f8c8`.
 
 ## 1. Goal
@@ -86,8 +86,9 @@ The 1.21.11 branch has no `.json` of programs, and its sources read blocks of un
 
 The interface of 1.21.11 is recorded first and drawn at the end, and its matrices are 2D (`Matrix3x2fStack`).
 
-- `GuiMatrices` (push, pop, translate, scale, rotate) hides the two kinds of matrix.
-- `Batcher2D` stays shared. What it fills goes to an adapter that receives the corners: the older versions draw them at once, and 1.21.11 keeps them in the meshes of its branch (`GuiQuadMesh`, `GuiTriangleMesh`, `GuiTextMesh`).
+- `GuiMatrices` (push, pop, translate, scale, rotate) hides the two kinds of matrix. `matrix` gives the place of what is flat, and `space` the matrices of what has depth, like the model of a form.
+- `Batcher2D` stays shared. What it fills goes to `GuiFill`, which receives the corners: the older versions draw them at once, and 1.21.11 keeps them in the meshes of its branch (`GuiQuadMesh`, `GuiTriangleMesh`, `GuiTextMesh`).
+- The backgrounds of the dashboard, the lines, the envelopes of the clips and the keyframes fill with `GuiFill` too. This changes what an addon writes for its own shape of a keyframe (`IKeyframeShapeRenderer`) or its own line (`ILineRenderer`): it receives a `GuiFill` instead of a builder and a matrix.
 - `GuiDraws.separate` and `restoreState` exist since U4, and already mark where the order matters.
 
 ### D6 — The world and the data

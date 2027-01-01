@@ -16,7 +16,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [../plans/shaders-and-photon-roadmap.md](../plans/shaders-and-photon-roadmap.md) | **Roadmap only**: order and dependencies of four lines of work: modifiers audit and refactor, material tracks in the Photon addon, the shader modifiers API (three deliveries, with a spike in game first), and a "Photon material" modifier |
 | [bbs-3.0-bootstrap-plan.md](bbs-3.0-bootstrap-plan.md) | Phases A–D, dependency order, DoD, anti-patterns |
 | [unified-master-plan.md](unified-master-plan.md) | **In progress** (1.20.1 to 1.21.4 done): the nine version branches in `master`, with one build for every Minecraft version; decisions, entry conditions, phases U0–U8 and what to test |
-| [unified-1.21.11-blueprint.md](unified-1.21.11-blueprint.md) | **Blueprint, waiting for approval**: phase U5, 1.21.11 in the unified branch; new names for the old versions, drawing adapters, steps U5.1–U5.6 |
+| [unified-1.21.11-blueprint.md](unified-1.21.11-blueprint.md) | **In progress (U5.1–U5.3 done)**: phase U5, 1.21.11 in the unified branch; new names for the old versions, drawing adapters, steps U5.1–U5.6 |
 | [code-organization.md](code-organization.md) | Orchestrators, unified dock, processors, pass pipelines |
 | [ui-shell-alignment-plan.md](ui-shell-alignment-plan.md) | Align post-`9d8dabc` dashboard/UI shell with 3.0 rules (Waves 0–8 landed) |
 | [film-shell-alignment-plan.md](film-shell-alignment-plan.md) | Align `UIFilmPanel` orchestrator (F0–F6 + F7a–F7d done) |
