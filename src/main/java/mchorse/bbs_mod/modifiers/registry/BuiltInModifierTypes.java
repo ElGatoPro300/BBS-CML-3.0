@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.color.ColorMaskModifierType;
 import mchorse.bbs_mod.modifiers.color.ColorPaintModifierType;
 import mchorse.bbs_mod.modifiers.color.ColorTintModifierType;
 import mchorse.bbs_mod.modifiers.constraint.FollowPathModifierType;
+import mchorse.bbs_mod.modifiers.constraint.LookAtModifierType;
 import mchorse.bbs_mod.modifiers.constraint.SplineIkModifierType;
 import mchorse.bbs_mod.modifiers.formula.MathModifierType;
 import mchorse.bbs_mod.modifiers.formula.ReplaceModifierType;
@@ -80,5 +81,6 @@ public final class BuiltInModifierTypes
         registry.register(new BevelModifierType());
         registry.register(new FollowPathModifierType());
         registry.register(new SplineIkModifierType());
+        registry.register(new LookAtModifierType());
     }
 }

@@ -21,14 +21,16 @@ public final class ConstraintResolver
     /** One that cannot be followed does nothing. */
     static Result apply(Source source, List<ConstraintRequest> constraints, Result held, Trace trace)
     {
-        Matrix4f matrix = held.matrix();
+        Matrix4f view = LinkResolver.getView(source);
+        /* In the axes of the world, as what is up is the one of the world */
+        Matrix4f matrix = LinkResolver.toWorld(view, held.matrix());
         float shadow = held.shadow();
 
         for (ConstraintRequest constraint : constraints)
         {
             Result target = getTarget(source, constraint, trace);
             ConstraintPose own = ConstraintPose.of(matrix);
-            ConstraintPose goal = target.valid() ? constraint.goal().solve(own, target.matrix(), source.path(constraint.actor(), constraint.member())) : null;
+            ConstraintPose goal = target.valid() ? constraint.goal().solve(own, LinkResolver.toWorld(view, target.matrix()), source.path(constraint.actor(), constraint.member())) : null;
             Matrix4f moved = goal == null ? null : own.move(matrix, goal, constraint.influence());
 
             if (moved != null && moved.isFinite())
@@ -38,7 +40,7 @@ public final class ConstraintResolver
             }
         }
 
-        return new Result(matrix, shadow, held.status());
+        return new Result(view == null ? matrix : new Matrix4f(view).mul(matrix), shadow, held.status());
     }
 
     private static Result getTarget(Source source, ConstraintRequest constraint, Trace trace)

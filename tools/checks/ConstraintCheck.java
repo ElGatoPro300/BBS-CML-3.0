@@ -1,5 +1,8 @@
 import mchorse.bbs_mod.BBSSettings;
 
+import mchorse.bbs_mod.modifiers.constraint.LookAtGoal;
+import mchorse.bbs_mod.modifiers.constraint.LookAtModifier;
+import mchorse.bbs_mod.modifiers.constraint.LookAtWay;
 import mchorse.bbs_mod.cubic.ik.SplineIkApplier;
 import mchorse.bbs_mod.cubic.ik.CurveFit;
 import mchorse.bbs_mod.modifiers.constraint.SplineIkGoal;
@@ -133,6 +136,12 @@ public final class ConstraintCheck
         private AnchorResolver.Result resolve(int index)
         {
             return AnchorResolver.resolve(this, this.hold(index), this.places.get(index));
+        }
+
+        /** The shadow it has without constraints. */
+        private float held()
+        {
+            return AnchorResolver.resolve(this, new ActorHold(new Anchor()), this.places.get(1)).shadow();
         }
 
         private Matrix4f actor()
@@ -365,6 +374,179 @@ public final class ConstraintCheck
         Modifier copy = ModifierRegistry.INSTANCE.fromData(ModifierRegistry.INSTANCE.toData(follow).asMap());
 
         expect(copy instanceof FollowPathModifier && copy.toData().equals(follow.toData()), "it is saved and loaded");
+    }
+
+    private static LookAtGoal look(LookAtWay way, ConstraintAxis forward, ConstraintAxis up, float limit)
+    {
+        return new LookAtGoal(way, forward, up, ConstraintAxis.Y, limit, new Vector3f(), new LookAtGoal.Slide(3F, -1F, 2F, -1F, 1F));
+    }
+
+    private static void near(float value, float expected, String name)
+    {
+        expect(Math.abs(value - expected) < 1E-3F, name + " " + value + " " + expected);
+    }
+
+    /** Every way of looking at something, with any side of it. */
+    private static void checkLook()
+    {
+        ConstraintPose own = new ConstraintPose(new Vector3f(1F, 2F, 3F), new Quaternionf().rotationYXZ(0.5F, 0.2F, 0.9F), new Vector3f(2F));
+
+        for (Vector3f place : List.of(new Vector3f(6F, 5F, 1F), new Vector3f(-4F, 2F, 3F), new Vector3f(0F, -7F, 4F), new Vector3f(1F, 9F, 3F), new Vector3f(1F, -9F, 3F)))
+        {
+            Matrix4f target = new Matrix4f().translation(place).rotateY(1F);
+            Vector3f way = new Vector3f(place).sub(own.place()).normalize();
+
+            for (ConstraintAxis forward : ConstraintAxis.values())
+            {
+                for (ConstraintAxis up : ConstraintAxis.values())
+                {
+                    ConstraintPose pose = look(LookAtWay.UP, forward, up, 180F).solve(own, target, null);
+                    Vector3f top = pose.turn().transform(ConstraintAxis.getTop(forward, up));
+
+                    near(pose.turn().transform(forward.get()), way, "the side goes to the target: " + forward + " " + up);
+                    near(pose.place(), own.place(), "it stays where it is");
+                    near(pose.size(), own.size(), "as big as it was");
+                    expect(Math.abs(way.y) > 0.999F || top.y > -1E-3F && Math.abs(top.cross(way, new Vector3f()).y) < 1E-3F, "the top is up: " + forward + " " + up);
+                }
+
+                ConstraintPose least = look(LookAtWay.LEAST, forward, ConstraintAxis.Y, 180F).solve(own, target, null);
+
+                near(least.turn().transform(forward.get()), way, "turned as little as it can it gets there: " + forward);
+                near(angle(own.turn(), least.turn()), own.turn().transform(forward.get()).angle(way), "and no more than that: " + forward);
+
+                if (!forward.isAlong(ConstraintAxis.Y))
+                {
+                    ConstraintPose around = look(LookAtWay.AXIS, forward, ConstraintAxis.Y, 180F).solve(own, target, null);
+                    Vector3f axis = own.turn().transform(new Vector3f(0F, 1F, 0F));
+
+                    near(around.turn().transform(new Vector3f(0F, 1F, 0F)), axis, "its axis stays: " + forward);
+                    expect(around.turn().transform(forward.get()).dot(way) >= own.turn().transform(forward.get()).dot(way) - 1E-3F, "and it goes as far to it as it can: " + forward);
+                }
+            }
+
+            near(Math.min(20F, (float) Math.toDegrees(angle(own.turn(), look(LookAtWay.LEAST, ConstraintAxis.Z, ConstraintAxis.Y, 180F).solve(own, target, null).turn()))),
+                (float) Math.toDegrees(angle(own.turn(), look(LookAtWay.LEAST, ConstraintAxis.Z, ConstraintAxis.Y, 20F).solve(own, target, null).turn())), "no further than its limit");
+        }
+
+        expect(look(LookAtWay.UP, ConstraintAxis.Z, ConstraintAxis.Y, 180F).solve(own, new Matrix4f().translation(own.place()), null) == null, "it is the target: there is no way to go");
+
+        LookAtGoal raised = new LookAtGoal(LookAtWay.UP, ConstraintAxis.Z, ConstraintAxis.Y, ConstraintAxis.Y, 180F, new Vector3f(1F, 0F, 0F), null);
+        Matrix4f turned = new Matrix4f().translation(1F, 2F, 9F).rotateY((float) Math.PI / 2F).scale(3F);
+
+        near(raised.solve(own, turned, null).turn().transform(new Vector3f(0F, 0F, 1F)), new Vector3f(1F, 2F, 8F).sub(own.place()).normalize(), "the offset is in the axes of the target and in blocks");
+        checkSlide();
+    }
+
+    private static float angle(Quaternionf a, Quaternionf b)
+    {
+        return 2F * (float) Math.acos(Math.min(1F, Math.abs(a.dot(b))));
+    }
+
+    /** A flat eye goes over the face to the side of the target, up to its limits. */
+    private static void checkSlide()
+    {
+        Quaternionf turn = new Quaternionf().rotationYXZ(0.7F, 0.3F, 0F);
+        ConstraintPose own = new ConstraintPose(new Vector3f(1F, 2F, 3F), turn, new Vector3f(2F));
+        LookAtGoal look = look(LookAtWay.SLIDE, ConstraintAxis.Z, ConstraintAxis.Y, 180F);
+        float[][] cases = {{0F, 0F, 5F, 0F, 0F}, {5F, 0F, 0F, 2F, 0F}, {-5F, 0F, 0F, -1F, 0F}, {0F, 5F, 0F, 0F, 1F}, {0.5F, 0F, 5F, 3F * 0.5F / (float) Math.sqrt(25.25F), 0F}, {0.01F, 0F, -5F, 2F, 0F}};
+
+        for (float[] value : cases)
+        {
+            Matrix4f target = new Matrix4f().translation(turn.transform(new Vector3f(value[0], value[1], value[2])).add(own.place()));
+            ConstraintPose pose = look.solve(own, target, null);
+            Vector3f moved = new Quaternionf(turn).conjugate().transform(new Vector3f(pose.place()).sub(own.place())).mul(16F / 2F);
+
+            near(moved, new Vector3f(value[3], value[4], 0F), "it slides to the side of the target: " + value[0] + " " + value[1] + " " + value[2]);
+            near(pose.turn().transform(new Vector3f(0F, 0F, 1F)), turn.transform(new Vector3f(0F, 0F, 1F)), "without turning");
+        }
+    }
+
+    /** Two replays that look at each other, and one that looks at a body part. */
+    private static void checkLookingReplays()
+    {
+        Scene scene = new Scene();
+        LookAtModifier look = new LookAtModifier();
+
+        look.targetReplay.set("replay-2");
+        look.offsetY.set(1.5F);
+        scene.context.addModifier(look);
+
+        Vector3f way = new Vector3f(-6F, 1.5F, 0F).sub(9F, 5F, 4F).normalize();
+
+        near(scene.actor().transformDirection(new Vector3f(0F, 0F, 1F)).normalize(), way, "a replay looks at another");
+        near(place(scene), new Vector3f(9F, 5F, 4F), "and stays where it is");
+        expect(scene.resolve(1).shadow() == scene.held(), "its shadow too");
+        look.envelope.set(0F);
+        near(scene.actor(), scene.places.get(1), "none of it");
+        look.envelope.set(1F);
+
+        LookAtModifier back = new LookAtModifier();
+
+        back.targetReplay.set("replay-1");
+        scene.forms.get(2).modifiers.addModifier(back);
+        /* It would turn with the other one, which looks back */
+        look.offsetY.set(0F);
+        way = new Vector3f(-6F, 0F, 0F).sub(9F, 5F, 4F).normalize();
+        near(scene.actor().transformDirection(new Vector3f(0F, 0F, 1F)).normalize(), way, "the other one can look back: it is where it was");
+        near(scene.resolve(2).matrix().transformDirection(new Vector3f(0F, 0F, 1F)).normalize(), new Vector3f(9F, 5F, 4F).sub(-6F, 0F, 0F).normalize(), "and sees this one");
+
+        look.targetMember.set("nowhere");
+        near(scene.actor(), scene.places.get(1), "a part that is not there");
+
+        Modifier copy = ModifierRegistry.INSTANCE.fromData(ModifierRegistry.INSTANCE.toData(look).asMap());
+
+        expect(copy instanceof LookAtModifier && copy.toData().equals(look.toData()), "it is saved and loaded");
+    }
+
+    /** On body parts, and on two bones where one carries the other. */
+    private static void checkLookingParts()
+    {
+        LiveModifierClock.set(0F);
+
+        Tree tree = new Tree();
+        LookAtModifier look = new LookAtModifier();
+
+        look.targetMember.set("2");
+        look.targetFilter.scope.set(ModifierScope.LIMB.id);
+        look.targetFilter.targets.set(Set.of(Tree.self(tree.cart)));
+        tree.root.modifiers.addModifier(look);
+
+        MatrixCache matrices = FormUtilsClient.collectMatrices(tree.root, null, 0F);
+        Matrix4f cart = matrices.get("0").matrix();
+        Vector3f way = matrices.get("2").matrix().getTranslation(new Vector3f()).sub(cart.getTranslation(new Vector3f())).normalize();
+
+        near(cart.transformDirection(new Vector3f(0F, 0F, 1F)).normalize(), way, "a body part looks at another one of its form, which is not a path for it");
+
+        look.targetMember.set("7/hand");
+        matrices = FormUtilsClient.collectMatrices(tree.root, null, 0F);
+        near(matrices.get("0").matrix(), Tree.partOf(tree.cart).transform.get().createMatrix(), "at nothing it stays");
+        expect(tree.root.modifierPlayback.getConstraintTargets().getProblem(look.instanceId.get()) == ConstraintTarget.Status.NO_MEMBER, "and it says why");
+        LiveModifierClock.clear();
+
+        Model model = createTail(true);
+        Matrix4f placed = new Matrix4f().translation(1F, 0F, 2F).rotateY(0.5F);
+        Matrix4f goal = new Matrix4f().translation(6F, 3F, -4F);
+        ConstraintTargets targets = new ConstraintTargets();
+        LookAtGoal turn = look(LookAtWay.UP, ConstraintAxis.Z, ConstraintAxis.Y, 180F);
+
+        targets.setOwn(Map.of(
+            new ConstraintTargets.Key(look.instanceId.get(), ConstraintMember.moved("", "tail0")), ConstraintTarget.found(goal, null),
+            new ConstraintTargets.Key(look.instanceId.get(), ConstraintMember.moved("", "tail3")), ConstraintTarget.found(goal, null)
+        ));
+        /* The one below comes first in the list */
+        BoneConstraintApplier.apply(model, List.of(new LimbConstraint(look, "tail3", "", "x", 1F, turn), new LimbConstraint(look, "tail0", "", "x", 1F, turn)), placed, "", targets);
+
+        for (String bone : List.of("tail0", "tail3"))
+        {
+            Matrix4f matrix = getBone(model, placed, bone);
+            Vector3f to = goal.getTranslation(new Vector3f()).sub(matrix.getTranslation(new Vector3f())).normalize();
+            Quaternionf rest = RestFrames.get(model.getGroup(bone)).getUnnormalizedRotation(new Quaternionf()).mul(RestFrames.getRotation(model.getGroup(bone)));
+            Quaternionf half = new Quaternionf().rotationY((float) Math.PI);
+            /* Without the turn it has at rest, what is attached to it looks ahead */
+            Quaternionf ahead = matrix.getUnnormalizedRotation(new Quaternionf()).mul(half).mul(rest.conjugate()).mul(half);
+
+            near(ahead.transform(new Vector3f(0F, 0F, 1F)), to, "the one above goes first, wherever it is in the list: " + bone);
+        }
     }
 
     /** A form with two body parts, turned and scaled, and a path; the first part has another one on it. */
@@ -1044,6 +1226,9 @@ public final class ConstraintCheck
         checkCreated();
         checkSkinnedSplines();
         checkSplineCycles();
+        checkLook();
+        checkLookingReplays();
+        checkLookingParts();
         System.out.println("The constraints take the actors where they have to.");
     }
 }

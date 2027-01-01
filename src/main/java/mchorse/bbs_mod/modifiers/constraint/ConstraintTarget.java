@@ -17,8 +17,10 @@ public record ConstraintTarget(Status status, Matrix4f place, PathForm path)
         FOUND,
         /** Its replay is not in the film. */
         MISSING,
-        /** There is nothing to follow there. */
+        /** There is no path there. */
         NO_PATH,
+        /** The bone or the body part is not there. */
+        NO_MEMBER,
         /** It goes wherever the constraint takes what it is on. */
         CYCLE,
         /** One of the two is in the image of a framebuffer. */

@@ -35,17 +35,18 @@ final class ConstraintProblem
 
         if (status == null)
         {
-            return isOnWholeForm(root, constraint) ? ConstraintLabels.common("problem.part_cycle") : null;
+            return isOnWholeForm(root, constraint) ? ConstraintLabels.target(constraint, "part_cycle") : null;
         }
 
         return switch (status)
         {
             case FOUND -> null;
-            case MISSING -> ConstraintLabels.common("problem.missing");
+            case MISSING -> ConstraintLabels.target(constraint, "missing");
             case NO_PATH -> ConstraintLabels.common("problem.path");
-            case CYCLE -> ConstraintLabels.common("problem.part_cycle");
-            case IMAGE -> ConstraintLabels.common("problem.image");
-            case BONE -> ConstraintLabels.common("problem.bone");
+            case NO_MEMBER -> ConstraintLabels.common("target.member");
+            case CYCLE -> ConstraintLabels.target(constraint, "part_cycle");
+            case IMAGE -> ConstraintLabels.target(constraint, "image");
+            case BONE -> ConstraintLabels.target(constraint, "bone");
             case WHOLE -> ConstraintLabels.common("problem.whole");
             case TAKEN -> ConstraintLabels.common("problem.taken");
         };
@@ -89,10 +90,10 @@ final class ConstraintProblem
 
         return switch (status)
         {
-            case RESOLVED, UNATTACHED -> hasPath(source, hold, constraint) ? null : ConstraintLabels.common("problem.path");
-            case MISSING_ACTOR -> ConstraintLabels.common("problem.missing");
-            case MISSING_ATTACHMENT -> ConstraintLabels.common("problem.path");
-            case CYCLE, SINGULAR -> ConstraintLabels.common("problem.cycle");
+            case RESOLVED, UNATTACHED -> !constraint.needsPath() || hasPath(source, hold, constraint) ? null : ConstraintLabels.common("problem.path");
+            case MISSING_ACTOR -> ConstraintLabels.target(constraint, "missing");
+            case MISSING_ATTACHMENT -> ConstraintLabels.common(constraint.needsPath() ? "problem.path" : "target.member");
+            case CYCLE, SINGULAR -> ConstraintLabels.target(constraint, "cycle");
         };
     }
 

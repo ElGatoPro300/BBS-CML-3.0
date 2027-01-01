@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.modifiers.types.constraint;
 
 import mchorse.bbs_mod.forms.forms.PathForm;
-import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintAxis;
 import mchorse.bbs_mod.modifiers.constraint.FollowPathModifier;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -23,10 +22,8 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import java.util.function.Function;
 
 /** The inspector of Follow Path: which path, how far along it, how it is turned and where from it. */
-public class UIFollowPathModifierPanel extends UIPathConstraintPanel
+public class UIFollowPathModifierPanel extends UIConstraintPanel<UIPathTarget>
 {
-    private static final String[] AXES = {"+X", "+Y", "+Z", "-X", "-Y", "-Z"};
-
     private final UIModifierChoiceStrip advance;
     private final UITrackpad progress;
     private final UITrackpad distance;
@@ -44,6 +41,8 @@ public class UIFollowPathModifierPanel extends UIPathConstraintPanel
 
     public UIFollowPathModifierPanel()
     {
+        super(UIPathTarget::new);
+
         this.advance = new UIModifierChoiceStrip((b) ->
         {
             if (this.path != null)
@@ -110,23 +109,14 @@ public class UIFollowPathModifierPanel extends UIPathConstraintPanel
 
     private UICirculate axis(Function<FollowPathModifier, ValueFloat> value, String tip)
     {
-        UICirculate axis = new UICirculate((b) ->
+        return ConstraintAxes.create(ConstraintLabels.pathTip(tip), (axis) ->
         {
             if (this.path != null)
             {
-                value.apply(this.path).set((float) b.getValue());
+                value.apply(this.path).set((float) axis);
                 this.syncAxes();
             }
         });
-
-        for (String label : AXES)
-        {
-            axis.addLabel(IKey.constant(label));
-        }
-
-        axis.tooltip(ConstraintLabels.pathTip(tip));
-
-        return axis;
     }
 
     @Override
@@ -176,14 +166,8 @@ public class UIFollowPathModifierPanel extends UIPathConstraintPanel
     /** The top cannot be on the line of the front: that side is skipped. */
     private void syncAxes()
     {
-        ConstraintAxis front = ConstraintAxis.at(this.path.forward.get());
-
-        if (front.isAlong(ConstraintAxis.at(this.path.up.get())))
-        {
-            this.path.up.set((float) (front == ConstraintAxis.Y || front == ConstraintAxis.NEGATIVE_Y ? ConstraintAxis.Z : ConstraintAxis.Y).ordinal());
-        }
-
-        this.forward.setValue(front.ordinal());
+        ConstraintAxes.keepApart(this.path.forward, this.path.up);
+        this.forward.setValue(ConstraintAxis.at(this.path.forward.get()).ordinal());
         this.up.setValue(ConstraintAxis.at(this.path.up.get()).ordinal());
     }
 

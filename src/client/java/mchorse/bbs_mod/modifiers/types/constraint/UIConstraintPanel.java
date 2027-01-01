@@ -7,18 +7,22 @@ import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 
-/** What the inspectors of the constraints that go by a path share: how it is chosen, and how their values are read. */
-public abstract class UIPathConstraintPanel extends UIModifierPanel
+import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
+
+/** What the inspectors of the constraints share: how the target is chosen, and how their values are read. */
+public abstract class UIConstraintPanel <T extends UIConstraintTarget> extends UIModifierPanel
 {
-    protected final UIPathTarget target;
+    protected final T target;
 
     private ConstraintModifier constraint;
 
-    protected UIPathConstraintPanel()
+    /** @param target makes the picker of the target, from who it tells and from what it calls when it takes another height */
+    protected UIConstraintPanel(BiFunction<BiConsumer<String, String>, Runnable, T> target)
     {
-        this.target = new UIPathTarget(this::choose, this::relayoutInspector);
+        this.target = target.apply(this::choose, this::relayoutInspector);
         this.keyedParams(this.target.getReplayPicker(), ConstraintModifier.TARGET_REPLAY);
-        this.keyedParams(this.target.getPathButton(), ConstraintModifier.TARGET_MEMBER);
+        this.keyedParams(this.target.getMemberElement(), ConstraintModifier.TARGET_MEMBER);
     }
 
     /** Puts everything in its place once the widgets are made. */
@@ -56,11 +60,11 @@ public abstract class UIPathConstraintPanel extends UIModifierPanel
         this.target.set(this.constraint, this.form, this.read(this.constraint.targetReplay), this.read(this.constraint.targetMember));
     }
 
-    /** Another path was chosen. */
+    /** Another target was chosen. */
     protected void onTargetChosen()
     {}
 
-    /** The replay and its path are one step of undo. */
+    /** The replay and the part of it are one step of undo. */
     protected final void choose(String uid, String member)
     {
         if (this.constraint == null)

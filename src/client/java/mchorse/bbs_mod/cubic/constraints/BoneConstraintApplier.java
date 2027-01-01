@@ -23,12 +23,17 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Puts the bones of a posed model where their constraints say, one after another in the order of the list. */
+/**
+ * Puts the bones of a posed model where their constraints say: the ones above go first, as an eye goes with the head that looks too, and the ones of the
+ * same bone in the order of the list.
+ */
 public final class BoneConstraintApplier
 {
     private static final float PIXELS = 16F;
@@ -61,7 +66,11 @@ public final class BoneConstraintApplier
             return;
         }
 
-        for (LimbConstraint constraint : constraints)
+        List<LimbConstraint> ordered = new ArrayList<>(constraints);
+
+        ordered.sort(Comparator.comparingInt((constraint) -> getDepth(model.getBone(constraint.bone()))));
+
+        for (LimbConstraint constraint : ordered)
         {
             /* Those went with the IK */
             if (constraint.goal() instanceof SplineIkGoal)
@@ -77,6 +86,18 @@ public final class BoneConstraintApplier
                 apply(model, bone, constraint, target, space, facing);
             }
         }
+    }
+
+    private static int getDepth(RigBone bone)
+    {
+        int depth = 0;
+
+        for (RigBone at = bone; at != null; at = at.getParentBone())
+        {
+            depth += 1;
+        }
+
+        return depth;
     }
 
     /** The bones of a model are posed looking back, but for the skinned ones, which are turned only when they are captured. */

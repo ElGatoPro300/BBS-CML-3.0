@@ -75,6 +75,11 @@ public record ConstraintNode(Form form, LimbConstraint constraint, String moved,
         return ConstraintMember.moved(FormUtils.getPath(this.form), bone);
     }
 
+    public boolean needsPath()
+    {
+        return this.constraint.source() instanceof ConstraintModifier modifier && modifier.needsPath();
+    }
+
     public ConstraintTargets.Key key()
     {
         return new ConstraintTargets.Key(this.constraint.source().instanceId.get(), this.moved);

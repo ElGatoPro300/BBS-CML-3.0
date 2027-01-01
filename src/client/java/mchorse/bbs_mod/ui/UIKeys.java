@@ -1770,6 +1770,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODEL_PHYSICS_CONTEXT_NAME = L10n.lang("bbs.ui.forms.editors.model.physics.context.name");
     public static final IKey FORMS_EDITORS_MODEL_POSE = L10n.lang("bbs.ui.forms.editors.model.pose");
     public static final IKey FORMS_EDITORS_MODEL_TITLE = L10n.lang("bbs.ui.forms.editors.model.title");
+    public static final IKey FORMS_EDITORS_CONSTRAINTS_TARGET_MEMBER = L10n.lang("bbs.ui.forms.editors.constraints.target_member");
     public static final IKey FORMS_EDITORS_CONSTRAINTS_ADD = L10n.lang("bbs.ui.forms.editors.constraints.add");
     public static final IKey FORMS_EDITORS_CONSTRAINTS_EMPTY = L10n.lang("bbs.ui.forms.editors.constraints.empty");
     public static final IKey FORMS_EDITORS_CONSTRAINTS_EMPTY_CATEGORY = L10n.lang("bbs.ui.forms.editors.constraints.empty_category");

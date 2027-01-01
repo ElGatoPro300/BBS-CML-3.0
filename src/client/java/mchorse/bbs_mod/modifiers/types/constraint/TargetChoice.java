@@ -6,8 +6,12 @@ import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintMember;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintModifier;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.types.color.ReplayChoice;
+
+import java.util.List;
 
 /**
  * The target of a constraint as it is chosen: a part of another replay, or one of the same form. The second one is kept without a replay and from the
@@ -52,6 +56,27 @@ public record TargetChoice(Replay replay, Form form, String member, boolean own)
         Form owner = root == null ? null : search(root, instance);
 
         return owner == null ? root : owner;
+    }
+
+    /** The constraint of a replay with an id, from the list of its form, of some of its body parts or of the film; {@code null} for none. */
+    public static ConstraintModifier findConstraint(Replay replay, String instance)
+    {
+        Form owner = replay == null ? null : findOwner(replay.form.get(), instance);
+
+        if (owner == null)
+        {
+            return null;
+        }
+
+        for (ModifierStack stack : List.of(owner.modifiers, replay.contextModifiers))
+        {
+            if (stack.findByInstanceId(instance) instanceof ConstraintModifier constraint)
+            {
+                return constraint;
+            }
+        }
+
+        return null;
     }
 
     private static Form search(Form form, String instance)

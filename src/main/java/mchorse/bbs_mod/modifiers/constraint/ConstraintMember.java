@@ -159,6 +159,26 @@ public final class ConstraintMember
         return carriers;
     }
 
+    /** The form of a tree that a member is, or that has it when it is a bone. */
+    public static Form findForm(Form root, String member)
+    {
+        Form form = root;
+
+        for (String segment : split(member))
+        {
+            BodyPart part = getPart(form, segment);
+
+            if (part == null)
+            {
+                break;
+            }
+
+            form = part.getForm();
+        }
+
+        return form;
+    }
+
     private static BodyPart getPart(Form form, String segment)
     {
         List<BodyPart> parts = form.parts.getAllTyped();

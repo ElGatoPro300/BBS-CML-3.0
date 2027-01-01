@@ -94,10 +94,10 @@ public final class FilmConstraintTargets
             {
                 PathForm path = source.path(target, constraint.member());
 
-                yield path == null ? ConstraintTarget.failure(Status.NO_PATH) : ConstraintTarget.found(new Matrix4f(inverse).mul(place.matrix()), path);
+                yield path == null && node.needsPath() ? ConstraintTarget.failure(Status.NO_PATH) : ConstraintTarget.found(new Matrix4f(inverse).mul(place.matrix()), path);
             }
             case MISSING_ACTOR -> ConstraintTarget.failure(Status.MISSING);
-            case MISSING_ATTACHMENT -> ConstraintTarget.failure(Status.NO_PATH);
+            case MISSING_ATTACHMENT -> ConstraintTarget.failure(node.needsPath() ? Status.NO_PATH : Status.NO_MEMBER);
             case CYCLE, SINGULAR -> ConstraintTarget.failure(Status.CYCLE);
         };
     }

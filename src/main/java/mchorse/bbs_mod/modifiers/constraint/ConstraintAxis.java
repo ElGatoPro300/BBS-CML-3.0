@@ -36,6 +36,12 @@ public enum ConstraintAxis
         return this.ordinal() % 3 == axis.ordinal() % 3;
     }
 
+    /** The side that is the top: another one when it is on the line of the front. */
+    public static Vector3f getTop(ConstraintAxis forward, ConstraintAxis up)
+    {
+        return (up.isAlong(forward) ? values()[(forward.ordinal() + 1) % 3] : up).get();
+    }
+
     /**
      * The turn that puts a side of the form where the front is (Z) and another one where the top is (Y).
      *
@@ -44,7 +50,7 @@ public enum ConstraintAxis
     public static Quaternionf getTurn(ConstraintAxis forward, ConstraintAxis up)
     {
         Vector3f front = forward.get();
-        Vector3f top = (up.isAlong(forward) ? values()[(forward.ordinal() + 1) % 3] : up).get();
+        Vector3f top = getTop(forward, up);
 
         return new Matrix3f(top.cross(front, new Vector3f()), top, front).transpose().getNormalizedRotation(new Quaternionf());
     }

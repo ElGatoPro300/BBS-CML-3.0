@@ -106,9 +106,9 @@ public final class OwnConstraintTargets
             for (ConstraintNode node : open)
             {
                 String member = node.constraint().member();
-                Matrix4f place = matrices.get(member).matrix();
+                Matrix4f place = matrices.get(member).attachment();
 
-                own.put(node.key(), place == null ? ConstraintTarget.failure(Status.NO_PATH) : ConstraintTarget.found(place, PathForm.find(root, member)));
+                own.put(node.key(), place == null ? ConstraintTarget.failure(node.needsPath() ? Status.NO_PATH : Status.NO_MEMBER) : ConstraintTarget.found(place, PathForm.find(root, member)));
             }
 
             targets.setOwn(own);
@@ -117,7 +117,7 @@ public final class OwnConstraintTargets
 
     private static Status getProblem(Form root, ConstraintGraph graph, ConstraintNode node)
     {
-        PathForm path = PathForm.find(root, node.constraint().member());
+        String member = node.constraint().member();
         Status problem = getProblem(node);
 
         if (problem != null)
@@ -125,12 +125,12 @@ public final class OwnConstraintTargets
             return problem;
         }
 
-        if (path == null)
+        if (node.needsPath() && PathForm.find(root, member) == null)
         {
             return Status.NO_PATH;
         }
 
-        return ConstraintMember.isInImage(path) ? Status.IMAGE : (graph.isCycle(node) ? Status.CYCLE : null);
+        return ConstraintMember.isInImage(ConstraintMember.findForm(root, member)) ? Status.IMAGE : (graph.isCycle(node) ? Status.CYCLE : null);
     }
 
     /** Why a constraint can do nothing where it is, whatever its target is, or {@code null}. */

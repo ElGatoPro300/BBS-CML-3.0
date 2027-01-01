@@ -230,14 +230,14 @@ public final class LinkResolver
     }
 
     /** How the matrices of the source are turned from the world (the first person has them in the view), or null when they are not. */
-    private static Matrix4f getView(Source source)
+    static Matrix4f getView(Source source)
     {
         Matrix4f view = source.worldToRender(new Matrix4f(), source.origin()).setTranslation(0F, 0F, 0F);
 
         return view.equals(new Matrix4f()) ? null : view;
     }
 
-    private static Matrix4f toWorld(Matrix4f view, Matrix4f matrix)
+    static Matrix4f toWorld(Matrix4f view, Matrix4f matrix)
     {
         return view == null ? new Matrix4f(matrix) : new Matrix4f(view).invert().mul(matrix);
     }

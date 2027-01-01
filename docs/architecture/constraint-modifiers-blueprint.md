@@ -144,7 +144,7 @@ One phase, or one part of it, for each request. In-game checks are done by the a
 | CN2b | The shared base and Follow Path on a replay | ✅ written 2026-12-31, not checked in game |
 | CN2c | Follow Path on body parts and bones | ✅ written, not checked in game |
 | CN3 | Spline IK, with "Create curve" | ✅ written, not checked in game |
-| CN4 | Look At | |
+| CN4 | Look At | ✅ written, not checked in game |
 | CN5 | Copy Location, Copy Rotation, Copy Scale | |
 | CN6 | Limit Rotation, with the migration of the rotation limits | |
 | CN7 | Remove what was replaced, guide for users | |
@@ -345,6 +345,19 @@ One constraint in place of the two there are.
 - Mode **Slide** for flat eyes, with its travel and limits: it is what the faces of the models use. **Turn is the default.**
 - The bones above go first, as now: an eye goes with a head that looks too.
 - The face controls of `steve`, `eyes` and `eyes_1px` are IK presets today. A preset of the mod has to be able to bring modifiers, or their look has to stay where it is until it can. **This is decided at the start of the phase**, after seeing how a model gives its controls.
+
+**The faces (decided at the start of CN4):** they stay on the IK look mode until CN7, and nothing of them changes here. A model gives its controls with `ik_presets.json`, which is data of `FormBone`, and its eyes look at bones that the mod makes (`controller_look`). Changing them now would mean two ways at once, and every actor with a face would pose its model twice in each frame to find a target that is in the same model. CN7 takes the mode away, so it has to: let a preset bring constraints, and read a target that is a bone of the same model where the bones are posed, without the extra pass. The mode **Slide** is here already with the numbers of today.
+
+**As written:**
+
+- `LookAtModifier` and `LookAtGoal`, with `LookAtWay` (up, least, axis, slide). It works on a replay, a body part and a bone with the same maths.
+- **What is up**: the up of the world for a replay, and the one of the actor for its parts and bones, so the head of someone who lies down does not roll. `ConstraintResolver` works in the axes of the world also when the matrices are turned with the view (first person).
+- **The limit** is measured from where it already points, pose included, and not from the rest. 180 is no limit, and the default.
+- **The offset** moves the point that is looked at, in blocks and in the axes of the target: an actor is where its feet are, and its eyes are about 1.6 above.
+- **The bones above go first**, for every constraint of a bone and wherever they are in the list; the order of the list is for the ones of the same bone.
+- **Targets that are not paths**: `UIConstraintTarget` is the picker, with `UIPathTarget` for paths and `UIMemberTarget` for anything (the tree of `UIMemberSelector`), and CN5 uses the second one. `ConstraintModifier#needsPath` says which one a type takes. `UIConstraintPanel` is the base of the panels. The editors of the keyframes of a target ask the constraint too.
+- The camera cannot be a target, as it is not in the film as a replay: for what always faces it there is the billboard.
+- `ConstraintCheck`: the four ways with every side, straight up and down, the limit, the offset, the slide, replays that look at each other, parts of the same form, a part that is not there, and a bone over another one.
 
 ## 10. CN5 — Copy Location, Copy Rotation, Copy Scale
 

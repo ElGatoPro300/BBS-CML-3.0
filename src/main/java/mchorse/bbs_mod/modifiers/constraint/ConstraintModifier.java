@@ -41,6 +41,12 @@ public abstract class ConstraintModifier extends Modifier implements IConstraint
         );
     }
 
+    /** Whether its target has to be a path. */
+    public boolean needsPath()
+    {
+        return true;
+    }
+
     /** Whether it changes where the actor is. */
     protected abstract boolean places();
 

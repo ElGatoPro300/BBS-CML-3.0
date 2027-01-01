@@ -67,6 +67,33 @@ public class UIStringKeyframeFactory extends UIKeyframeFactory<String>
         this.selector.set(this.memberForm, this.keyframe.getValue());
     }
 
+    /** Whether the constraint of a track has to have a path as its target. */
+    private static boolean needsPath(Keyframe<String> keyframe, UIKeyframes editor)
+    {
+        UIFilmPanel panel = editor.getParent(UIFilmPanel.class);
+        ConstraintModifier constraint = panel == null || !(keyframe.getParent() instanceof KeyframeChannel<?> channel)
+            ? null
+            : TargetChoice.findConstraint(panel.replayEditor.getReplay(), channel.getId().split("/")[1]);
+
+        return constraint == null || constraint.needsPath();
+    }
+
+    private void showTarget(UIContext context)
+    {
+        UIFilmPanel panel = ReplayChoice.panelOf(context);
+        boolean own = this.findReplay(panel).isEmpty();
+
+        this.selector.set(own ? ConstraintMember.getRoot(this.findOwner(panel)) : this.findForm(context), this.findTarget(context).member());
+    }
+
+    private void chooseTarget(String path)
+    {
+        UIFilmPanel panel = ReplayChoice.panelOf(this.getContext());
+        Form owner = this.findOwner(panel);
+
+        this.setValue(path.isEmpty() || owner == null || !this.findReplay(panel).isEmpty() ? path : TargetChoice.keep(owner, path));
+    }
+
     /** The target of the constraint of the track at this key. */
     private TargetChoice findTarget(UIContext context)
     {
@@ -123,6 +150,12 @@ public class UIStringKeyframeFactory extends UIKeyframeFactory<String>
 
             if (carrier != null && carrier.form.get() != null && segments.length > 1)
             {
+                /* A constraint can be in the list of a body part too */
+                if (TargetChoice.findConstraint(carrier, segments[1]) instanceof ConstraintModifier constraint)
+                {
+                    stored = constraint.targetReplay.get();
+                }
+
                 for (Modifier modifier : ModifierEvaluationOrder.merge(carrier.form.get().modifiers, carrier.contextModifiers))
                 {
                     /* The stored replay of the modifier that owns the track, read by the id of its parameter */
@@ -188,7 +221,7 @@ public class UIStringKeyframeFactory extends UIKeyframeFactory<String>
                 }
             };
 
-            if (isTrack(keyframe, ConstraintModifier.TARGET_REPLAY))
+            if (isTrack(keyframe, ConstraintModifier.TARGET_REPLAY) && needsPath(keyframe, editor))
             {
                 this.picker.filter(PathChoice::hasPath);
             }
@@ -199,7 +232,7 @@ public class UIStringKeyframeFactory extends UIKeyframeFactory<String>
         }
 
         /* Which path of that replay, when it has several */
-        if (isTrack(keyframe, ConstraintModifier.TARGET_MEMBER))
+        if (isTrack(keyframe, ConstraintModifier.TARGET_MEMBER) && needsPath(keyframe, editor))
         {
             this.scroll.add(new UIButton(UIKeys.FORMS_PATH_TITLE, (b) -> this.choosePath(b.getContext()))
             {
@@ -213,6 +246,25 @@ public class UIStringKeyframeFactory extends UIKeyframeFactory<String>
                     super.render(context);
                 }
             });
+
+            return;
+        }
+
+        /* Any part of the target, which can be one of the same form */
+        if (isTrack(keyframe, ConstraintModifier.TARGET_MEMBER))
+        {
+            this.selector = new UIMemberSelector(UIKeys.FORMS_EDITORS_CONSTRAINTS_TARGET_MEMBER, this::chooseTarget)
+            {
+                @Override
+                public void render(UIContext context)
+                {
+                    UIStringKeyframeFactory.this.showTarget(context);
+
+                    super.render(context);
+                }
+            };
+
+            this.scroll.add(this.selector);
 
             return;
         }

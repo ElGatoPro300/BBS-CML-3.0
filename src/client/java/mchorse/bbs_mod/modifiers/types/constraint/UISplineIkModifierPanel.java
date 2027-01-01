@@ -22,7 +22,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import java.util.List;
 
 /** The inspector of Spline IK: which path, how many bones go along it and how they do. */
-public class UISplineIkModifierPanel extends UIPathConstraintPanel
+public class UISplineIkModifierPanel extends UIConstraintPanel<UIPathTarget>
 {
     private final UIButton create;
     private final UITrackpad length;
@@ -36,6 +36,8 @@ public class UISplineIkModifierPanel extends UIPathConstraintPanel
 
     public UISplineIkModifierPanel()
     {
+        super(UIPathTarget::new);
+
         this.create = new UIButton(ConstraintLabels.spline("create"), (b) -> this.createCurve());
         this.create.tooltip(ConstraintLabels.splineTip("create"));
 

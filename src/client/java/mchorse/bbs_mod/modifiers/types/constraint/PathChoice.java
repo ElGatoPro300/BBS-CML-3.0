@@ -9,7 +9,6 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
-import java.util.List;
 import java.util.function.Consumer;
 
 /** The paths there are in the form of a replay: itself or some of its body parts. Nothing else can be chosen as a path. */
@@ -27,14 +26,6 @@ public final class PathChoice
     public static boolean hasPath(Replay replay)
     {
         return !PathForm.findAll(replay.form.get()).isEmpty();
-    }
-
-    /** The path that is chosen with a form: the only one it has, or the first one. */
-    public static String getFirst(Form root)
-    {
-        List<String> paths = PathForm.findAll(root);
-
-        return paths.isEmpty() ? "" : paths.get(0);
     }
 
     public static IKey getLabel(Form root, String path)

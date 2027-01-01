@@ -1,0 +1,53 @@
+package mchorse.bbs_mod.modifiers.types.constraint;
+
+import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.ui.limb.UIMemberSelector;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+
+import java.util.function.BiConsumer;
+
+/** Chooses any target: a replay, or a bone or a body part of it. */
+public class UIMemberTarget extends UIConstraintTarget
+{
+    private final UIMemberSelector member;
+
+    public UIMemberTarget(BiConsumer<String, String> chosen, Runnable relayout)
+    {
+        super(chosen, relayout);
+
+        this.replay.tooltip(ConstraintLabels.common("tip.target"));
+        this.member = new UIMemberSelector(ConstraintLabels.common("target_member"), this::chooseMember);
+    }
+
+    @Override
+    public UIElement getMemberElement()
+    {
+        return this.member;
+    }
+
+    @Override
+    protected boolean hasOwn(Form root)
+    {
+        return root != null && (!root.parts.getAllTyped().isEmpty() || !FormUtilsClient.getBones(root).isEmpty());
+    }
+
+    @Override
+    protected String getFirst(Form root, boolean own)
+    {
+        return "";
+    }
+
+    @Override
+    protected boolean fillMember(Form form, TargetChoice target)
+    {
+        boolean shown = form != null && (this.isInFilm() || this.hasOwn(form));
+
+        if (shown)
+        {
+            this.member.set(form, target.member());
+        }
+
+        return shown;
+    }
+}
