@@ -6,10 +6,10 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.resources.LinkPaths;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.textures.TextureProjectIO;
-import mchorse.bbs_mod.ui.dashboard.textures.UITextureCloseOverlayPanel;
 import mchorse.bbs_mod.ui.dashboard.textures.UITextureEditor;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UISaveChangesOverlayPanel;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
 import java.io.File;
@@ -88,7 +88,8 @@ public final class TextureBrowserDocuments
         if (tab.isEditor() && tab.getEditor().isDirty())
         {
             this.browser.switchTab(this.browser.getTabs().indexOf(tab));
-            UIOverlay.addOverlay(this.browser.getContext(), new UITextureCloseOverlayPanel(tab.getEditor(), next, onCancel), 360, 220);
+            UISaveChangesOverlayPanel.open(this.browser.getContext(), tab.getEditor().getTexture().toString(),
+                () -> tab.getEditor().saveCurrentTexture(next), next, onCancel);
         }
         else
         {

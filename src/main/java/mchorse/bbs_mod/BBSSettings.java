@@ -176,6 +176,10 @@ public class BBSSettings {
 	/** Floor for {@link #gizmoKeepScreenSize}; 0 = no floor (2.2 {@code gizmo_constant_size_min}). */
 	public static ValueFloat gizmoKeepScreenSizeMin;
 	public static ValueFloat gizmoHitbox;
+	/** The thickness saved before the gizmo was made thinner was already looked at. */
+	public static ValueBoolean gizmoThinned;
+	/** Dragging a bone that is not selected picks it and moves it with the same press. */
+	public static ValueBoolean gizmoDirectDrag;
 	public static ValueBoolean gizmoFlipAxes;
 	public static ValueBoolean disablePivotTransform;
 	public static ValueBoolean gizmoYAxisHorizontal;
@@ -474,6 +478,33 @@ public class BBSSettings {
 	/** How far an outline steps from its surface, and the brightness it turns around at. */
 	private static final int OUTLINE_STEP = 22;
 	private static final int OUTLINE_PIVOT = 128;
+
+	/** Makes the gizmo thinner for those who never changed its thickness, and as easy to grab as it was. */
+	public static void migrateGizmoThickness()
+	{
+		if (gizmoThinned.get())
+		{
+			return;
+		}
+
+		if (axesThickness.get() == 1.2F)
+		{
+			float before = gizmoHitbox.get() * 1.2F;
+
+			axesThickness.reset();
+
+			if (gizmoHitbox.get() == 1.5F)
+			{
+				gizmoHitbox.reset();
+			}
+			else
+			{
+				gizmoHitbox.set(Math.min(before / axesThickness.get(), 5F));
+			}
+		}
+
+		gizmoThinned.set(true);
+	}
 
 	public static void migrateLegacyStencilColor()
 	{
@@ -876,10 +907,12 @@ public class BBSSettings {
 		builder.register(physicsDebug = new ValuePhysicsDebug("physics_debug"));
 		gizmos = builder.getBoolean("gizmos", true);
 		gizmosWorldRendering = builder.getBoolean("gizmos_world_rendering", true);
-		/* Defaults match BBS CML 2.2 so translate arrows / rings read at intended weight. */
+		/* The scale is the one of BBS CML 2.2. The thickness is between BBS 2 and BBS FS, and the hitbox makes up for it. */
 		axesScale = builder.getFloat("axes_scale", 1.5F, 0F, 10F);
-		axesThickness = builder.getFloat("axes_thickness", 1.2F, 0.25F, 6F);
-		gizmoHitbox = builder.getFloat("gizmo_hitbox", 1.5F, 0.25F, 5F);
+		axesThickness = builder.getFloat("axes_thickness", 0.7F, 0.25F, 6F);
+		gizmoThinned = builder.getBoolean("gizmo_thinned", false);
+		gizmoThinned.invisible();
+		gizmoHitbox = builder.getFloat("gizmo_hitbox", 2.6F, 0.25F, 5F);
 		gizmoPlaneSize = builder.getFloat("gizmo_plane_size", 2F, 0.25F, 3F);
 		gizmoOpacity = builder.getFloat("gizmo_opacity", 1F, 0.05F, 1F);
 		gizmoHoverTolerance = builder.getInt("gizmo_hover_tolerance", 4, 0, 40);
@@ -901,6 +934,7 @@ public class BBSSettings {
 		gizmoGuideOpacity = builder.getFloat("gizmo_guide_opacity", 0.35F, 0.05F, 1F);
 		/* Default Combined (3) keeps pre-mode 3.0 all-handles UX; 2.2 used Translate (0). */
 		gizmoDefaultMode = builder.getInt("gizmo_default_mode", 3, 0, 4);
+		gizmoDirectDrag = builder.getBoolean("gizmo_direct_drag", true);
 		gizmoTranslateSpeed = builder.getInt("gizmo_translate_speed", 5, 1, 20);
 		builder.register(editorGizmoToolbar = new ValueGizmoToolbar("gizmo_toolbar"));
 		/* 2.2 starts horizontal; 3.0 keeps its column unless asked */

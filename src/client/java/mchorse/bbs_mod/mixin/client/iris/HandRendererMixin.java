@@ -5,6 +5,7 @@ import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
+import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -40,7 +41,7 @@ public class HandRendererMixin
     @Inject(method = "isActive", at = @At("HEAD"), cancellable = true, remap = false)
     private void onIsActive(CallbackInfoReturnable<Boolean> info)
     {
-        if (BBSRendering.isRenderingOffscreen())
+        if (SecondarySceneRenderer.get().isRendering() || BBSRendering.isRenderingOffscreen())
         {
             info.setReturnValue(false);
         }
@@ -49,7 +50,7 @@ public class HandRendererMixin
     @Inject(method = "canRender", at = @At("HEAD"), cancellable = true, remap = false)
     private void bbs$povCanRender(Camera camera, GameRenderer renderer, CallbackInfoReturnable<Boolean> info)
     {
-        if (BBSRendering.isRenderingOffscreen())
+        if (SecondarySceneRenderer.get().isRendering() || BBSRendering.isRenderingOffscreen())
         {
             info.setReturnValue(false);
             return;

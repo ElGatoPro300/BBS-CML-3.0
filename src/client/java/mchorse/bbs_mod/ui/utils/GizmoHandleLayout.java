@@ -34,11 +34,12 @@ public final class GizmoHandleLayout
 
     private static final float AXIS_OFFSET_BASE = 0.0075F;
     private static final float SCALE_CUBE_HALF_BASE = 0.016F;
-    private static final float SCREEN_CUBE_HALF = 0.03F;
+    /** The hollow circle in the centre: a bit bigger than the marks of the IK, which are seen inside. */
+    private static final float CENTRE_RADIUS = 0.046F;
 
     private static final float MOVE_TIP_LENGTH = 0.35F;
     private static final float MOVE_TIP_LENGTH_WITH_SCALE = 0.18F;
-    private static final float MOVE_TIP_RADIUS_FACTOR = 2.4F;
+    private static final float MOVE_TIP_RADIUS_FACTOR = 4F;
     private static final float TIP_CUBE_GAP_FACTOR = 1.35F;
     private static final int MOVE_TIP_SEGMENTS = 10;
 
@@ -58,13 +59,6 @@ public final class GizmoHandleLayout
     public static Layout layout(Gizmo.Handle active, Gizmo.HandleMask mask, float innerScale)
     {
         return layout(active, mask, innerScale, 1F, 1F, 1F, false);
-    }
-
-    public static float idleCentreHalf(Layout layout)
-    {
-        return layout.showsBoxes() || layout.showRotate
-            ? layout.axisOffset
-            : SCREEN_CUBE_HALF * layout.scale * layout.thickness;
     }
 
     public static float trackballRadius(Layout layout)
@@ -116,8 +110,6 @@ public final class GizmoHandleLayout
         boolean combined = layout.combined;
         float axisSize = layout.axisSize;
         float axisOffset = layout.axisOffset;
-        float scale = layout.scale;
-        float thickness = layout.thickness;
         float planeSize = layout.planeSize;
         float cubeHalf = layout.cubeHalf;
         float sx = layout.sx;
@@ -141,9 +133,15 @@ public final class GizmoHandleLayout
         float endY = axisSize * sy;
         float endZ = axisSize * sz;
 
+        /* The bars leave the circle clear */
+        float start = layout.centre == null ? 0F : layout.centreRadius;
+        float startX = start * sx;
+        float startY = start * sy;
+        float startZ = start * sz;
+
         if (active == null || active == barX)
         {
-            sink.box(barX, Math.min(0, endX), -axisOffset, -axisOffset, Math.max(0, endX), axisOffset, axisOffset, Colors.RED);
+            sink.box(barX, Math.min(startX, endX), -axisOffset, -axisOffset, Math.max(startX, endX), axisOffset, axisOffset, Colors.RED);
 
             if (showMove && !style3)
             {
@@ -155,7 +153,7 @@ public final class GizmoHandleLayout
 
         if (active == null || active == barY)
         {
-            sink.box(barY, -axisOffset, Math.min(0, endY), -axisOffset, axisOffset, Math.max(0, endY), axisOffset, Colors.GREEN);
+            sink.box(barY, -axisOffset, Math.min(startY, endY), -axisOffset, axisOffset, Math.max(startY, endY), axisOffset, Colors.GREEN);
 
             if (showMove && !style3)
             {
@@ -167,7 +165,7 @@ public final class GizmoHandleLayout
 
         if (active == null || active == barZ)
         {
-            sink.box(barZ, -axisOffset, -axisOffset, Math.min(0, endZ), axisOffset, axisOffset, Math.max(0, endZ), Colors.BLUE);
+            sink.box(barZ, -axisOffset, -axisOffset, Math.min(startZ, endZ), axisOffset, axisOffset, Math.max(startZ, endZ), Colors.BLUE);
 
             if (showMove && !style3)
             {
@@ -178,20 +176,6 @@ public final class GizmoHandleLayout
         }
 
         sink.centreMask(axisOffset);
-
-        if (showMove && layout.mask.allows(Gizmo.Op.SCREEN) && (active == null || active == Gizmo.Handle.SCREEN))
-        {
-            float screenHalf = SCREEN_CUBE_HALF * scale * thickness;
-
-            sink.box(Gizmo.Handle.SCREEN, -screenHalf, -screenHalf, -screenHalf, screenHalf, screenHalf, screenHalf, Colors.WHITE);
-        }
-
-        if (showScale && !showMove && layout.mask.allows(Gizmo.Op.SCALE_ALL) && (active == null || active == Gizmo.Handle.SCALE_ALL))
-        {
-            float scaleAllHalf = SCREEN_CUBE_HALF * scale * thickness;
-
-            sink.box(Gizmo.Handle.SCALE_ALL, -scaleAllHalf, -scaleAllHalf, -scaleAllHalf, scaleAllHalf, scaleAllHalf, scaleAllHalf, Colors.WHITE);
-        }
 
         float planeStart = Math.abs(axisSize) * 0.2F;
         float planeEnd = planeStart + Math.abs(axisSize) * 0.2F * planeSize;
@@ -305,6 +289,9 @@ public final class GizmoHandleLayout
         public final float axisSize;
         public final float axisOffset;
         public final float cubeHalf;
+        /** What the circle in the centre is for, or {@code null} when there is none. */
+        public final Gizmo.Handle centre;
+        public final float centreRadius;
         public final float sx;
         public final float sy;
         public final float sz;
@@ -371,6 +358,16 @@ public final class GizmoHandleLayout
 
             this.axisOffset = AXIS_OFFSET_BASE * this.scale * COMBINED_MOVE_SCALE * this.thickness;
             this.cubeHalf = SCALE_CUBE_HALF_BASE * this.scale;
+            this.centre = this.getCentre();
+            this.centreRadius = CENTRE_RADIUS * this.scale;
+        }
+
+        private Gizmo.Handle getCentre()
+        {
+            Gizmo.Handle handle = this.showMove && this.mask.allows(Gizmo.Op.SCREEN) ? Gizmo.Handle.SCREEN
+                : this.showScale && !this.showMove && this.mask.allows(Gizmo.Op.SCALE_ALL) ? Gizmo.Handle.SCALE_ALL : null;
+
+            return this.active == null || this.active == handle ? handle : null;
         }
 
         public boolean showsBoxes()

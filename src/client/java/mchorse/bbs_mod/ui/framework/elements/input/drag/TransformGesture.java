@@ -4,9 +4,11 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.film.views.SceneInteractionScope;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
+import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.GizmoDrag;
 import mchorse.bbs_mod.ui.utils.GizmoDrawMode;
@@ -100,6 +102,9 @@ public class TransformGesture implements DragContext
     private final TransformNumericInput numeric = new TransformNumericInput();
     private final FineCursor fineCursor = new FineCursor();
     private final UIElement overlay = new AcceptRejectOverlay();
+    /** The view of the editor and the window it is in, or {@code null} while no viewport told. */
+    private Area view;
+    private UIBaseMenu viewMenu;
 
     public TransformGesture(Host host)
     {
@@ -476,6 +481,7 @@ public class TransformGesture implements DragContext
         this.drag = null;
         this.fineCursor.forget();
         this.numeric.clear();
+        this.view = null;
 
         this.host.gestureStopped();
 
@@ -704,6 +710,13 @@ public class TransformGesture implements DragContext
         {
             this.pump(context);
         }
+    }
+
+    /** Tells where the message of what is being edited goes: each viewport does, for the time it lasts. */
+    public void showIn(UIContext context, Area view)
+    {
+        this.view = view;
+        this.viewMenu = context.menu;
     }
 
     public boolean isEditing()
@@ -937,8 +950,15 @@ public class TransformGesture implements DragContext
         this.host.setRQuat(quat);
     }
 
+    /** Over everything in the window while something is edited: it takes the clicks that end it, and shows what it is. */
     private class AcceptRejectOverlay extends UIElement
     {
+        private AcceptRejectOverlay()
+        {
+            /* It has no size, as it takes the clicks of the whole window */
+            this.culled = false;
+        }
+
         @Override
         protected boolean subMouseClicked(UIContext context)
         {
@@ -977,9 +997,11 @@ public class TransformGesture implements DragContext
         @Override
         public void render(UIContext context)
         {
-            TransformGesture.this.pump(context);
-
             super.render(context);
+
+            Area view = TransformGesture.this.view;
+
+            TransformGestureHud.render(context, TransformGesture.this, view == null || TransformGesture.this.viewMenu != context.menu ? context.menu.viewport : view);
         }
     }
 }

@@ -11,7 +11,7 @@ import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 public final class SoftArmorPolicy
 {
     /** Below this effective opacity the glint is not drawn at all. */
-    public static final float GLINT_MIN_VISIBLE = 0.05F;
+    public static final float GLINT_MIN_VISIBLE = 0.005F;
 
     private SoftArmorPolicy()
     {}

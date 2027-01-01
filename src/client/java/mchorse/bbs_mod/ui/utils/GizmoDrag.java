@@ -254,6 +254,30 @@ public class GizmoDrag
         return this;
     }
 
+    /**
+     * Turns what was measured on the pose alone to where the bone is drawn, when the IK turned what the bone hangs from.
+     *
+     * @param drawn the frame before the own rotation of what is edited, as it is drawn
+     * @param posed the same one as the pose leaves it
+     */
+    public void turnToDrawn(Matrix4f drawn, Matrix4f posed)
+    {
+        if (drawn == null || posed == null)
+        {
+            return;
+        }
+
+        Quaternionf turn = drawn.getUnnormalizedRotation(new Quaternionf()).mul(posed.getUnnormalizedRotation(new Quaternionf()).conjugate());
+
+        if (turn.isFinite())
+        {
+            Matrix3f matrix = turn.normalize().get(new Matrix3f());
+
+            matrix.mul(this.translateJacobian, this.translateJacobian);
+            matrix.mul(this.rotateAxes, this.rotateAxes);
+        }
+    }
+
     public GizmoDrag setRotateAxes(Matrix3f axes)
     {
         this.rotateAxes.set(axes);

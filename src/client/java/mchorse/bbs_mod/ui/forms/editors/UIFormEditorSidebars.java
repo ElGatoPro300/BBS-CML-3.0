@@ -260,6 +260,12 @@ public class UIFormEditorSidebars
                 this.editor.icons.relative(this.editor.forms).x(1F, 8).y(1F, -8).w(20).h(length).anchorY(1F);
             }
 
+            /* The settings of the model have panels of their own size */
+            if (this.editor.modelSettings.isOpen())
+            {
+                this.editor.icons.relative(this.editor.modelSettings.getView().preview()).x(0, 8);
+            }
+
             this.editor.icons.resize();
         }
 

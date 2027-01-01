@@ -204,7 +204,7 @@ public class ModelVAO implements IModelVAO
         GL30.glDisableVertexAttribArray(IrisVertexAttributes.TANGENTS);
         GL30.glDisableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
 
-        /* DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR */
+        /* DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR, and the ones that have less than it */
         GL30.glBindVertexArray(this.vao2);
 
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, vertexBuffer);

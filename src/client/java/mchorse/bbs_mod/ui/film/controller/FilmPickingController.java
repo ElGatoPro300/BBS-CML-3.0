@@ -7,6 +7,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.FilmControllerContext;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -42,6 +43,7 @@ import mchorse.bbs_mod.ui.windows.DetachedWindow;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
+import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -379,6 +381,26 @@ public class FilmPickingController implements GizmoViewport
     }
 
     @Override
+    public Grip getGrip(Form form, String bone)
+    {
+        if (this.hands().active() || this.host.panel().getController().isReplayGizmoActive() || this.rig().hasGizmo(this.isMainView())
+            || !MarkedBonePicking.allows(form, bone))
+        {
+            return Grip.NONE;
+        }
+
+        Pair<String, TransformSpace> current = this.host.getBone();
+
+        return current == null ? Grip.NONE : current.a.equals(StringUtils.combinePaths(FormUtils.getPath(form), bone)) ? Grip.CURRENT : Grip.OTHER;
+    }
+
+    /** Drags the bone that a press just picked, if the cursor moves before the release. */
+    public void grab(UIContext context, Pair<Form, String> pair)
+    {
+        this.gizmo.grab(context, pair.a, pair.b);
+    }
+
+    @Override
     public void pickGizmoForm(UIContext context, Form form, String bone)
     {
         if (this.hands().active())
@@ -557,6 +579,9 @@ public class FilmPickingController implements GizmoViewport
 
     private void renderPickingPreviewBody(UIContext context, Area area)
     {
+        /* Also with the gizmo hidden, as the keys move things too */
+        this.gizmo.placeMessage(context);
+
         if (!this.updatePickingStencil(context, area))
         {
             return;
@@ -598,7 +623,7 @@ public class FilmPickingController implements GizmoViewport
         {
             this.stencil.renderPreview(context, area, index, highlightColor);
             PovHandEditScene.Target picked = this.handTargets.get(index);
-            if (picked != null)
+            if (picked != null && !Gizmo.INSTANCE.isMoving())
             {
                 context.batcher.textCard(picked.label(), context.mouseX + 12, context.mouseY + 8);
             }
@@ -639,7 +664,7 @@ public class FilmPickingController implements GizmoViewport
                 context.batcher.textCard(label, context.mouseX + 12, context.mouseY + 8);
             }
         }
-        else if (pair != null && pair.a != null)
+        else if (pair != null && pair.a != null && !Gizmo.INSTANCE.isMoving())
         {
             String label = pair.a.getFormIdOrName();
 

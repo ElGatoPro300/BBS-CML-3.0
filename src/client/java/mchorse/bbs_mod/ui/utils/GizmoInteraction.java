@@ -1,6 +1,9 @@
 package mchorse.bbs_mod.ui.utils;
 
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.cubic.ik.IKHandles;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformGesture;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
@@ -16,8 +19,10 @@ import org.joml.Vector2f;
 public class GizmoInteraction
 {
     private static final int SPHERE_PICK_MIN_RADIUS_PX = 12;
-    /** Drag past this (px) arms trackball; a plain click keeps limb picking. */
-    private static final int BONE_VS_SPHERE_DRAG_THRESHOLD_PX = 6;
+    /** Drag past this (px) starts to move something; a plain click only picks. */
+    private static final int DRAG_THRESHOLD_PX = 4;
+    /** Frames the gizmo needs to be drawn on a bone that was just picked, before it can be dragged from there. */
+    private static final int PLACEMENT_FRAMES = 2;
 
     private final GizmoViewport viewport;
     private final Vector2f sphereScreenCenter = new Vector2f();
@@ -29,6 +34,10 @@ public class GizmoInteraction
     private int pendingDownY;
     private Form pendingPickForm;
     private String pendingPickBone;
+    /** A bone that was picked with the button that is still held: moving the cursor drags it. */
+    private Form grabbedForm;
+    private String grabbedBone;
+    private int grabbedFrames;
 
     public GizmoInteraction(GizmoViewport viewport)
     {
@@ -71,7 +80,7 @@ public class GizmoInteraction
 
         this.updateSphereHover(context);
 
-        if (!this.sphereHovered || !Gizmo.INSTANCE.isSphereInteractive())
+        if (!this.sphereHovered || !Gizmo.INSTANCE.isSphereInteractive() || this.isOtherBone(this.viewport.getGizmoStencil()))
         {
             return false;
         }
@@ -99,8 +108,42 @@ public class GizmoInteraction
         return true;
     }
 
+    /** Another bone than the one of the gizmo is under the cursor and can be dragged at once: the host picks it, and then {@link #grab}. */
+    private boolean isOtherBone(StencilFormFramebuffer stencil)
+    {
+        Pair<Form, String> pair = stencil.hasPicked() ? stencil.getPicked() : null;
+
+        return pair != null && this.canGrab(pair.a, pair.b) && this.viewport.getGrip(pair.a, pair.b) == GizmoViewport.Grip.OTHER;
+    }
+
+    private boolean canGrab(Form form, String bone)
+    {
+        return form != null && bone != null && !bone.isEmpty() && BBSSettings.gizmoDirectDrag.get()
+            && !Window.isCtrlPressed() && !Window.isShiftPressed() && !Window.isAltPressed();
+    }
+
+    /** Tells that a press just picked a bone: it is dragged if the cursor moves before the button is released. */
+    public void grab(UIContext context, Form form, String bone)
+    {
+        this.clearPending();
+
+        if (context.mouseButton == 0 && this.canGrab(form, bone))
+        {
+            this.pendingDownX = context.mouseX;
+            this.pendingDownY = context.mouseY;
+            this.grabbedForm = form;
+            this.grabbedBone = bone;
+            this.grabbedFrames = 0;
+        }
+    }
+
     public boolean mouseReleased(UIContext context)
     {
+        if (context.mouseButton == 0)
+        {
+            this.grabbedForm = null;
+        }
+
         if (!this.pendingSphere || context.mouseButton != 0)
         {
             return false;
@@ -125,6 +168,7 @@ public class GizmoInteraction
     {
         this.pumpDrag(context);
         this.promotePendingPick(context);
+        this.dragGrabbed(context);
         this.updateSphereHover(context);
     }
 
@@ -170,6 +214,20 @@ public class GizmoInteraction
         if (gesture != null)
         {
             gesture.pumpIfHidden(context);
+        }
+
+        this.placeMessage(context);
+    }
+
+    /** Puts the message of what is being moved in this viewport. */
+    public void placeMessage(UIContext context)
+    {
+        TransformGesture gesture = Gizmo.INSTANCE.getTrackedGesture();
+        Area area = this.viewport.getFreeArea();
+
+        if (gesture != null && area != null)
+        {
+            gesture.showIn(context, area);
         }
     }
 
@@ -238,14 +296,66 @@ public class GizmoInteraction
             return;
         }
 
+        if (this.isDragged(context))
+        {
+            Form form = this.pendingPickForm;
+            String bone = this.pendingPickBone;
+            boolean grab = this.canGrab(form, bone) && this.viewport.getGrip(form, bone) == GizmoViewport.Grip.CURRENT;
+
+            this.clearPending();
+            this.startGizmo(context, grab ? getHandle(form, bone) : Gizmo.STENCIL_TRACKBALL);
+        }
+    }
+
+    private boolean isDragged(UIContext context)
+    {
         int dx = context.mouseX - this.pendingDownX;
         int dy = context.mouseY - this.pendingDownY;
 
-        if (dx * dx + dy * dy > BONE_VS_SPHERE_DRAG_THRESHOLD_PX * BONE_VS_SPHERE_DRAG_THRESHOLD_PX)
+        return dx * dx + dy * dy > DRAG_THRESHOLD_PX * DRAG_THRESHOLD_PX;
+    }
+
+    private void dragGrabbed(UIContext context)
+    {
+        if (this.grabbedForm == null)
         {
-            this.clearPending();
-            this.startGizmo(context, Gizmo.STENCIL_TRACKBALL);
+            return;
         }
+
+        /* The release can be taken by something that is over the viewport */
+        if (!Window.isMouseButtonPressed(0))
+        {
+            this.grabbedForm = null;
+
+            return;
+        }
+
+        this.grabbedFrames += 1;
+
+        if (this.grabbedFrames >= PLACEMENT_FRAMES && this.isDragged(context))
+        {
+            Form form = this.grabbedForm;
+
+            this.grabbedForm = null;
+
+            if (this.viewport.getGrip(form, this.grabbedBone) == GizmoViewport.Grip.CURRENT)
+            {
+                this.startGizmo(context, getHandle(form, this.grabbedBone));
+            }
+        }
+    }
+
+    /** The handle that dragging a bone by itself stands for: what is there to be moved moves, and the rest does what the gizmo shows. */
+    private static int getHandle(Form form, String bone)
+    {
+        GizmoDrawMode mode = Gizmo.INSTANCE.getMode();
+
+        if (mode == GizmoDrawMode.TRANSLATE || IKHandles.isHandle(form, bone))
+        {
+            return Gizmo.STENCIL_SCREEN;
+        }
+
+        return mode == GizmoDrawMode.SCALE ? Gizmo.STENCIL_SCALE_ALL : Gizmo.STENCIL_TRACKBALL;
     }
 
     /**
@@ -284,5 +394,6 @@ public class GizmoInteraction
         this.pendingSphere = false;
         this.pendingPickForm = null;
         this.pendingPickBone = null;
+        this.grabbedForm = null;
     }
 }

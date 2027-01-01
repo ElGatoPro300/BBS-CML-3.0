@@ -202,9 +202,9 @@ public class UIFilmRecorder extends UIElement
         float delaySeconds = Math.max(0F, BBSSettings.videoSettings.delay.get());
         long delayMs = Math.max((long) (delaySeconds * 1000F), this.warmupMs);
 
-        recorder.preparePanorama(w);
+        recorder.prepareCapture(w);
 
-        if (delayMs > 0 || !recorder.isPanoramaReady())
+        if (delayMs > 0 || !recorder.isCaptureReady())
         {
             this.preparing = true;
             this.startRecordingAtMs = System.currentTimeMillis() + delayMs;
@@ -302,7 +302,7 @@ public class UIFilmRecorder extends UIElement
         }
 
         /* It can be given up before the video starts */
-        this.getRecorder().getPanorama().close();
+        this.getRecorder().closeCapture();
 
         if (this.pendingAudioFile != null)
         {
@@ -346,7 +346,7 @@ public class UIFilmRecorder extends UIElement
                 BBSRendering.renderRecordingTimerOverlay(context.batcher, TimeUtilsClient.formatTime(countdown), x, y);
             }
 
-            if (System.currentTimeMillis() >= this.startRecordingAtMs && this.getRecorder().isPanoramaReady())
+            if (System.currentTimeMillis() >= this.startRecordingAtMs && this.getRecorder().isCaptureReady())
             {
                 this.preparing = false;
                 this.beginRecording(context, this.getRecorder());

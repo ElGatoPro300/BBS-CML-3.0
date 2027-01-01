@@ -19,12 +19,13 @@ public final class PathMesh
      * @param band whether it is a band and not a tube
      * @param width from side to side, in blocks
      * @param sides how many a tube has
+     * @param smooth whether the light goes around a tube, or each of its sides is flat
      * @param repeatX how many times the image goes around
      * @param repeatY how many times the image is in a block of the curve
      * @param offsetX how much of the image it is turned
      * @param offsetY how much of the image it has moved along the curve
      */
-    public record Style(boolean band, float width, int sides, float repeatX, float repeatY, float offsetX, float offsetY)
+    public record Style(boolean band, float width, int sides, boolean smooth, float repeatX, float repeatY, float offsetX, float offsetY)
     {}
 
     /** One side of what goes along the curve: its two edges, to the side and up, with their normals and where they are in the image. */
@@ -33,7 +34,7 @@ public final class PathMesh
 
     public static PathMesh create(PathCurve curve, Style style)
     {
-        Side[] sides = style.band() ? createBand(style.width() / 2F) : createTube(style.width() / 2F, Math.max(3, style.sides()));
+        Side[] sides = style.band() ? createBand(style.width() / 2F) : createTube(style.width() / 2F, Math.max(3, style.sides()), style.smooth());
         int pieces = curve.getSize() - 1;
         PathMesh mesh = new PathMesh((pieces * sides.length * 2 + (curve.isClosed() ? 0 : sides.length * 2)) * 3);
 
@@ -57,7 +58,7 @@ public final class PathMesh
         return mesh;
     }
 
-    private static Side[] createTube(float radius, int count)
+    private static Side[] createTube(float radius, int count, boolean smooth)
     {
         Side[] sides = new Side[count];
 
@@ -69,8 +70,10 @@ public final class PathMesh
             float y1 = (float) Math.cos(from * Math.PI * 2D);
             float x2 = (float) Math.sin(to * Math.PI * 2D);
             float y2 = (float) Math.cos(to * Math.PI * 2D);
+            float x = (float) Math.sin((from + to) * Math.PI);
+            float y = (float) Math.cos((from + to) * Math.PI);
 
-            sides[i] = new Side(x1 * radius, y1 * radius, x2 * radius, y2 * radius, x1, y1, x2, y2, from, to);
+            sides[i] = new Side(x1 * radius, y1 * radius, x2 * radius, y2 * radius, smooth ? x1 : x, smooth ? y1 : y, smooth ? x2 : x, smooth ? y2 : y, from, to);
         }
 
         return sides;

@@ -102,6 +102,22 @@ public final class DepthConvention
         return result;
     }
 
+    /** Undoes {@link #fromClassic(Matrix4f)}, for what expects the planes of a classic GL projection. */
+    public static Matrix4f toClassic(Matrix4f projection)
+    {
+        Matrix4f result = new Matrix4f(projection);
+        boolean zeroToOne = isZeroToOne();
+        float scale = zeroToOne ? -2F : -1F;
+        float wScale = zeroToOne ? 1F : 0F;
+
+        result.m02(projection.m02() * scale + projection.m03() * wScale);
+        result.m12(projection.m12() * scale + projection.m13() * wScale);
+        result.m22(projection.m22() * scale + projection.m23() * wScale);
+        result.m32(projection.m32() * scale + projection.m33() * wScale);
+
+        return result;
+    }
+
     /**
      * The two terms of a projection with perspective that turn what a depth texture holds into the distance along
      * the look of the camera: {@code y / (depth + x)}. The farther something is, the closer to 0 the sum gets.

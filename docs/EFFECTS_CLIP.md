@@ -10,7 +10,7 @@ Static values and animated channels are stored separately. Turning animation off
 
 ## Timing and composition
 
-Time-driven effects use film time, not the system clock. The same time and seed produce the same grain pattern when paused, seeking or exporting. Clips combine in evaluation order: a partial envelope/intensity blends each authored parameter with the previous active value or its neutral default. At full intensity a later authored channel replaces the preceding value, matching the prior priority rule. Parameters absent from a clip remain untouched.
+Time-driven effects use film time, not the system clock. The same time and seed produce the same grain pattern when paused, seeking or exporting. Clips combine in evaluation order: a partial envelope/intensity fades the **strength** of each effect only, so its shape (sizes, angles, thresholds, colors) stays as authored down to nothing (`EffectsBlend`). Two clips with the same effect mix its shape by their strengths. Effects without a strength (grade, lens, colors) blend each authored parameter with the previous active value or its neutral default. At full intensity a later authored channel replaces the preceding value, matching the prior priority rule. Parameters absent from a clip remain untouched.
 
 ## Compatibility and architecture
 

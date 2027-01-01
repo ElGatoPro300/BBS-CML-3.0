@@ -324,11 +324,14 @@ public final class Bbs2ConversionCheck
 
     private static void solvers()
     {
-        Bbs2ConversionCheck check = replay("form:{id:\"bbs:model\",ik:{hand:{target:\"goal\",length:2,controller:1b,depenetrate:1b}}}");
+        Bbs2ConversionCheck check = replay("form:{id:\"bbs:model\",ik:{hand:{target:\"goal\",chain_length:2,depenetrate:1b,color:255},arm:{target:\"goal\",chain_length:3,depenetrate:1b},hip:{controller:1b,color:65280}}}");
         MapType form = check.replay(0).getMap("form");
 
         expect("the chain is in its bone", form.getMap("bones").has("hand") && !form.has("ik"));
-        expect("what the chain loses is reported", check.reported("ik.hand.controller") && check.reported("ik.hand.depenetrate"));
+        expect("depenetrate is squash", form.getMap("bones").getMap("hand").getBool("ik_squash") && !check.reported("ik.hand.depenetrate"));
+        expect("with more bones it is near", form.getMap("bones").getMap("arm").getBool("ik_squash") && check.reported("ik.arm.depenetrate"));
+        expect("the color of the target stays", form.getMap("bones").getMap("hand").getInt("ik_target_color") == 255);
+        expect("the controller stays", form.getMap("bones").getMap("hip").getBool("bone_controller") && form.getMap("bones").getMap("hip").getInt("bone_controller_color") == 65280);
     }
 
     private static Bbs2ConversionCheck replay(String fields)

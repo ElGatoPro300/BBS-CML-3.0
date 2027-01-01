@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.utils.iris;
 
+import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.mixin.client.GlProgramAccessor;
@@ -508,13 +510,19 @@ public final class IrisShaderBridge
         return buffers;
     }
 
+    /** @return the limit of alpha a program of the pack uses now: what fades has a lower one, and the shadow has rules of its own */
+    public static float getAlphaLimit(float limit)
+    {
+        return BBSRendering.isIrisShadowPass() ? limit : BBSModClient.getSoftTransparency().getFade().cut(limit);
+    }
+
     private static void updateCapturedState(ExtendedShaderAccessor accessor)
     {
         AlphaTest alpha = accessor.bbs$alpha();
 
         if (alpha != null)
         {
-            CapturedRenderingState.INSTANCE.setCurrentAlphaTest(alpha.reference());
+            CapturedRenderingState.INSTANCE.setCurrentAlphaTest(getAlphaLimit(alpha.reference()));
         }
 
         BlendModeOverride override = accessor.bbs$blendOverride();

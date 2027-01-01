@@ -150,13 +150,11 @@ public class OutlineModifier extends Modifier implements IOutlineModifier
     @Override
     public void contributeOutline(OutlineTarget target, ModifierEnv env)
     {
-        LimbReach reach = LimbReach.of(this, env, target.prefix());
+        OutlineStyle style = this.style(env.keyContext(), env.maps(), env.tick()).withOpacity(this.strengthAt(env));
 
-        if (reach.isNone())
+        for (LimbReach.Part part : LimbReach.parts(this, env, target.prefix()))
         {
-            return;
+            target.table().contribute(style.withOpacity(part.weight()), part.reach().limbs(), part.reach().whole(), this.renderLayers.reach(), this.renderLayers.output.get(), this.instanceId.get());
         }
-
-        target.table().contribute(this.style(env.keyContext(), env.maps(), env.tick()), reach.limbs(), reach.whole(), this.renderLayers.reach(), this.renderLayers.output.get(), this.instanceId.get());
     }
 }
