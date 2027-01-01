@@ -13,10 +13,12 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.mob.BoatMaskQueue;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
-import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.ModifierProfiler;
+import mchorse.bbs_mod.platform.FrameTime;
+import mchorse.bbs_mod.platform.WorldContexts;
+import mchorse.bbs_mod.platform.WorldLights;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -36,7 +38,6 @@ import mchorse.bbs_mod.utils.iris.ShaderCurves;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-import net.fabricmc.fabric.impl.client.rendering.WorldRenderContextImpl;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -45,11 +46,9 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.logging.LogUtils;
@@ -66,6 +65,7 @@ final class BBSRenderingWorldPass
 {
     private static final Vector3f WORLD_LEVEL_LIGHT_0 = new Vector3f(0.2F, 1.0F, -0.7F).normalize();
     private static final Vector3f WORLD_LEVEL_LIGHT_1 = new Vector3f(-0.2F, 1.0F, 0.7F).normalize();
+    private static final Matrix4f NO_VIEW = new Matrix4f();
     private static final Logger LOGGER = LogUtils.getLogger();
 
     private BBSRenderingWorldPass()
@@ -77,13 +77,13 @@ final class BBSRenderingWorldPass
 
         Minecraft mc = Minecraft.getInstance();
 
-        BBSModClient.getFilms().startRenderFrame(mc.getTimer().getGameTimeDeltaPartialTick(false));
+        BBSModClient.getFilms().startRenderFrame(FrameTime.partial());
 
         UIBaseMenu menu = UIScreen.getCurrentMenu();
 
         if (menu != null)
         {
-            menu.startRenderFrame(mc.getTimer().getGameTimeDeltaPartialTick(false));
+            menu.startRenderFrame(FrameTime.partial());
         }
 
         BBSModClient.getSoftTransparency().getScheduler().onWorldRenderBegin();
@@ -119,6 +119,7 @@ final class BBSRenderingWorldPass
         {
             /* It puts the effects by itself, each one where it belongs */
             matte.compose(() -> renderScreenOverlays(mc));
+            WorldContexts.end();
             BBSRendering.renderingWorld = false;
 
             return;
@@ -135,6 +136,7 @@ final class BBSRenderingWorldPass
 
         if (!fb.isCustomSize())
         {
+            WorldContexts.end();
             BBSRendering.renderingWorld = false;
 
             return;
@@ -148,6 +150,7 @@ final class BBSRenderingWorldPass
             ScreenOverlayRenderer.render(currentMenu.context.batcher.getContext().pose(), currentMenu.context.batcher, panel.getRunner().getContext(), panel.getData());
         }
 
+        WorldContexts.end();
         BBSRendering.renderingWorld = false;
     }
 
@@ -193,17 +196,8 @@ final class BBSRenderingWorldPass
         ModelOutlineRenderer.get().finishWorld();
     }
 
-    static void onRenderChunkLayer(Matrix4f positionMatrix, UIEffectsRenderer effectsRenderer)
+    static void onRenderChunkLayer(WorldRenderContext worldRenderContext, UIEffectsRenderer effectsRenderer)
     {
-        WorldRenderContextImpl worldRenderContext = new WorldRenderContextImpl();
-        Minecraft mc = Minecraft.getInstance();
-
-        worldRenderContext.prepare(
-            mc.levelRenderer, mc.getTimer(), false,
-            mc.gameRenderer.getMainCamera(), mc.gameRenderer, mc.gameRenderer.lightTexture(),
-            RenderSystem.getProjectionMatrix(), positionMatrix, mc.renderBuffers().bufferSource(), mc.getProfiler(), false, mc.level
-        );
-
         if (BBSRendering.isIrisShadersEnabled())
         {
             renderCoolStuff(worldRenderContext, effectsRenderer);
@@ -347,21 +341,37 @@ final class BBSRenderingWorldPass
 
     static void setupWorldLevelDiffuseLighting()
     {
-        RenderSystem.setupLevelDiffuseLighting(WORLD_LEVEL_LIGHT_0, WORLD_LEVEL_LIGHT_1);
+        WorldLights.level(WORLD_LEVEL_LIGHT_0, WORLD_LEVEL_LIGHT_1, getLightView());
     }
 
     static void setupMatchingWorldDiffuseLighting()
+    {
+        setupMatchingDiffuseLighting(getLightView());
+    }
+
+    static void setupMatchingLocalDiffuseLighting()
+    {
+        setupMatchingDiffuseLighting(NO_VIEW);
+    }
+
+    private static void setupMatchingDiffuseLighting(Matrix4f view)
     {
         Minecraft client = Minecraft.getInstance();
 
         if (client != null && client.level != null && client.level.effects().constantAmbientLight())
         {
-            Lighting.setupNetherLevel();
+            WorldLights.nether(view);
 
             return;
         }
 
-        setupWorldLevelDiffuseLighting();
+        WorldLights.level(WORLD_LEVEL_LIGHT_0, WORLD_LEVEL_LIGHT_1, view);
+    }
+
+    /** The view the lights of the world are turned with, in the versions of the game where they are. */
+    private static Matrix4f getLightView()
+    {
+        return BBSRendering.isRenderingOffscreen() ? NO_VIEW : BBSRendering.camera;
     }
 
     static int resolveEntityBlockLight(IEntity entity, int fallback)
@@ -397,17 +407,7 @@ final class BBSRenderingWorldPass
 
     private static void renderCoolStuffBody(WorldRenderContext worldRenderContext, UIEffectsRenderer effectsRenderer)
     {
-        if (worldRenderContext.matrixStack() == null && worldRenderContext instanceof WorldRenderContextImpl impl)
-        {
-            PoseStack matrices = new PoseStack();
-
-            matrices.mulPose(worldRenderContext.positionMatrix());
-            impl.setMatrixStack(matrices);
-        }
-
-        InverseView.set(new Matrix3f().rotation(worldRenderContext.camera().rotation()));
-        /* The shadow pass of a shader pack looks from elsewhere */
-        InverseView.setView(worldRenderContext.positionMatrix());
+        WorldContexts.begin(worldRenderContext);
 
         if (SecondarySceneRenderer.get().isRendering())
         {

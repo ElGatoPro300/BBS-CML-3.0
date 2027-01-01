@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.effects.glint.render;
 
+import mchorse.bbs_mod.platform.VertexSink;
+import mchorse.bbs_mod.platform.Vertices;
+
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -13,7 +16,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
  * the UV of the model, so the pattern is one mask over the whole form. Unlike the own program, which blends three projections,
  * each face takes the one of its dominant axis. Only for the glint layer, which has the format position and texture.
  */
-public final class GlintFormUvConsumer implements VertexConsumer
+public final class GlintFormUvConsumer extends VertexSink
 {
     /** One block of the form is two units of the pattern, as in the own program of the glint. */
     private static final float UNITS_PER_BLOCK = 2F;
@@ -37,40 +40,30 @@ public final class GlintFormUvConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer addVertex(float x, float y, float z)
+    protected void onPosition(float x, float y, float z)
     {
         this.position.set(x, y, z);
-
-        return this;
     }
 
     @Override
-    public VertexConsumer setColor(int red, int green, int blue, int alpha)
-    {
-        return this;
-    }
+    protected void onColor(int red, int green, int blue, int alpha)
+    {}
 
     @Override
-    public VertexConsumer setUv(float u, float v)
-    {
-        return this;
-    }
+    protected void onTexture(float u, float v)
+    {}
 
     @Override
-    public VertexConsumer setUv1(int u, int v)
-    {
-        return this;
-    }
+    protected void onOverlay(int u, int v)
+    {}
 
     @Override
-    public VertexConsumer setUv2(int u, int v)
-    {
-        return this;
-    }
+    protected void onLight(int u, int v)
+    {}
 
     /** The normal ends the vertex in the order the forms write it, so the vertex is written here, once its face is known. */
     @Override
-    public VertexConsumer setNormal(float x, float y, float z)
+    protected void onNormal(float x, float y, float z)
     {
         this.normal.set(x, y, z).mul(this.normalToForm);
         this.toForm.transformPosition(this.position, this.local);
@@ -97,8 +90,6 @@ public final class GlintFormUvConsumer implements VertexConsumer
             v = this.local.y;
         }
 
-        this.consumer.addVertex(this.position.x, this.position.y, this.position.z).setUv(u * UNITS_PER_BLOCK, v * UNITS_PER_BLOCK);
-
-        return this;
+        Vertices.positionTexture(this.consumer, this.position.x, this.position.y, this.position.z, u * UNITS_PER_BLOCK, v * UNITS_PER_BLOCK);
     }
 }

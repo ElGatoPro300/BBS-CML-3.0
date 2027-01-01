@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.ui.dashboard.panels;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.background.BackgroundLayoutMath;
@@ -13,9 +15,7 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.Random;
@@ -252,7 +252,7 @@ public class UIHomeBackground
         int baseRgb = UIBackgroundModeRenderer.resolveVeilRgb(BBSSettings.backgroundColor.get());
         int backdrop = Colors.A100 | baseRgb;
         Matrix4f mat = context.batcher.getContext().pose().last().pose();
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
         /* Base ground fill */
         pushQuad(builder, mat, area.x, area.y, area.w, area.h, backdrop, backdrop, backdrop, backdrop);
@@ -264,7 +264,7 @@ public class UIHomeBackground
 
         RenderSystem.enableBlend();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferUploader.drawWithShader(builder.buildOrThrow());
+        Meshes.draw(builder);
         context.batcher.getContext().flush();
     }
 
@@ -280,7 +280,7 @@ public class UIHomeBackground
         int veilColor = BackgroundLayoutMath.blendRgb(primaryColor, secondaryRgb, 0.35F);
 
         Matrix4f mat = context.batcher.getContext().pose().last().pose();
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
         /* Ribbon 1: Celestial Back Veil (slower, softer, ethereal, higher elevation) */
         this.pushRibbonVertices(builder, mat, area, veilColor,
@@ -323,7 +323,7 @@ public class UIHomeBackground
 
         RenderSystem.enableBlend();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferUploader.drawWithShader(builder.buildOrThrow());
+        Meshes.draw(builder);
         context.batcher.getContext().flush();
     }
 
@@ -417,7 +417,7 @@ public class UIHomeBackground
     {
         float clampedIntensity = Math.max(0F, Math.min(1.5F, intensity));
         Matrix4f mat = context.batcher.getContext().pose().last().pose();
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
         float wrapPad = 24F;
         float minX = area.x - wrapPad;
@@ -467,7 +467,7 @@ public class UIHomeBackground
 
         RenderSystem.enableBlend();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferUploader.drawWithShader(builder.buildOrThrow());
+        Meshes.draw(builder);
         context.batcher.getContext().flush();
     }
 
@@ -491,13 +491,13 @@ public class UIHomeBackground
 
         int haloColor = (haloAlpha << 24) | primaryColor;
         Matrix4f mat = context.batcher.getContext().pose().last().pose();
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
         pushSmoothRadialGlow(builder, mat, context.mouseX, context.mouseY, 80F, haloColor);
 
         RenderSystem.enableBlend();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferUploader.drawWithShader(builder.buildOrThrow());
+        Meshes.draw(builder);
         context.batcher.getContext().flush();
     }
 
@@ -557,18 +557,18 @@ public class UIHomeBackground
 
     private static void pushQuad(BufferBuilder builder, Matrix4f mat, float x, float y, float w, float h, int cTopLeft, int cTopRight, int cBotLeft, int cBotRight)
     {
-        builder.addVertex(mat, x, y, 0).setColor(cTopLeft);
-        builder.addVertex(mat, x, y + h, 0).setColor(cBotLeft);
-        builder.addVertex(mat, x + w, y + h, 0).setColor(cBotRight);
-        builder.addVertex(mat, x + w, y, 0).setColor(cTopRight);
+        Vertices.positionColor(builder, mat, x, y, 0, cTopLeft);
+        Vertices.positionColor(builder, mat, x, y + h, 0, cBotLeft);
+        Vertices.positionColor(builder, mat, x + w, y + h, 0, cBotRight);
+        Vertices.positionColor(builder, mat, x + w, y, 0, cTopRight);
     }
 
     private static void pushQuadPoints(BufferBuilder builder, Matrix4f mat, float x1, float y1, float x2, float y2, int cTopLeft, int cTopRight, int cBotLeft, int cBotRight)
     {
-        builder.addVertex(mat, x1, y1, 0).setColor(cTopLeft);
-        builder.addVertex(mat, x1, y2, 0).setColor(cBotLeft);
-        builder.addVertex(mat, x2, y2, 0).setColor(cBotRight);
-        builder.addVertex(mat, x2, y1, 0).setColor(cTopRight);
+        Vertices.positionColor(builder, mat, x1, y1, 0, cTopLeft);
+        Vertices.positionColor(builder, mat, x1, y2, 0, cBotLeft);
+        Vertices.positionColor(builder, mat, x2, y2, 0, cBotRight);
+        Vertices.positionColor(builder, mat, x2, y1, 0, cTopRight);
     }
 
     /**
@@ -657,7 +657,7 @@ public class UIHomeBackground
             }
 
             Matrix4f mat = context.batcher.getContext().pose().last().pose();
-            BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
             /* 1. Pure dark obsidian base ground (dominant dark tone, 100% opaque) */
             int baseColor = Colors.A100 | 0x111218;
@@ -750,7 +750,7 @@ public class UIHomeBackground
 
             RenderSystem.enableBlend();
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
-            BufferUploader.drawWithShader(builder.buildOrThrow());
+            Meshes.draw(builder);
             context.batcher.getContext().flush();
         }
     }

@@ -54,7 +54,7 @@ public final class UINewsReader extends UIWindowOverlayPanel
 
         if (!article.images().isEmpty())
         {
-            this.scroll.add(new UINewsImage(service, article.images().getFirst(), 180));
+            this.scroll.add(new UINewsImage(service, article.images().get(0), 180));
         }
 
         if (!article.summary().isBlank())

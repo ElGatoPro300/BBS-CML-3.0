@@ -7,6 +7,7 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovParticleClip;
 import mchorse.bbs_mod.forms.particles.VanillaParticlePreviewRenderer;
 import mchorse.bbs_mod.forms.particles.VanillaParticleScope;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.platform.ModelViews;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
@@ -16,7 +17,6 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
 
 import org.joml.Matrix4f;
-import org.joml.Matrix4fStack;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -72,10 +72,9 @@ public final class PovViewParticleRenderer
             return;
         }
         Minecraft client = Minecraft.getInstance();
-        Matrix4fStack modelView = RenderSystem.getModelViewStack();
         int light = LevelRenderer.getLightColor(client.level, BlockPos.containing(client.gameRenderer.getMainCamera().getPosition()));
         float fov = (float) Math.max(1D, Math.min(179D, BBSModClient.getCameraController().getFOV()));
-        modelView.pushMatrix().identity();
+        ModelViews.pushIdentity();
         RenderSystem.applyModelViewMatrix();
         try (VanillaParticleScope scope = VanillaParticleScope.lit(light, true))
         {
@@ -87,7 +86,7 @@ public final class PovViewParticleRenderer
         }
         finally
         {
-            modelView.popMatrix();
+            ModelViews.pop();
             RenderSystem.applyModelViewMatrix();
         }
     }

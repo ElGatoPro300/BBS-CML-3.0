@@ -4,10 +4,13 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.modifiers.runtime.ModifierFrameClock;
+import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.OrderedQuads;
+import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.rendering.soft.SoftRange;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -19,14 +22,8 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexBuffer;
-import com.mojang.blaze3d.vertex.VertexFormat;
-
-import org.lwjgl.system.MemoryUtil;
 
 import java.lang.ref.Cleaner;
 import java.nio.ByteBuffer;
@@ -185,7 +182,7 @@ public class StructureGpuBuffer
         }
 
         RenderType target = BakedStructure.getEntityLayer(false);
-        BufferBuilder builder = Tesselator.getInstance().begin(target.mode(), target.format());
+        BufferBuilder builder = Meshes.begin(target.mode(), target.format());
 
         for (int i = 0; i < baked.layers().size(); i++)
         {
@@ -197,7 +194,7 @@ public class StructureGpuBuffer
             }
         }
 
-        MeshData built = builder.build();
+        BuiltMesh built = Meshes.build(builder);
 
         if (built == null)
         {
@@ -207,7 +204,7 @@ public class StructureGpuBuffer
         VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
 
         buffer.bind();
-        buffer.upload(built);
+        Meshes.upload(buffer, built);
         VertexBuffer.unbind();
 
         return buffer;
@@ -226,52 +223,7 @@ public class StructureGpuBuffer
             int lightU = Math.max(bakedLight & 0xFFFF, contextBlock);
             int lightV = skyOccluded ? Math.min(bakedLight >>> 16 & 0xFFFF, contextSky) : contextSky;
 
-            builder.addVertex(buf.getFloat(base), buf.getFloat(base + 4), buf.getFloat(base + 8))
-                .setColor(buf.get(base + 12) & 0xFF, buf.get(base + 13) & 0xFF, buf.get(base + 14) & 0xFF, buf.get(base + 15) & 0xFF)
-                .setUv(buf.getFloat(base + 16), buf.getFloat(base + 20))
-                .setOverlay(spots == null ? OverlayTexture.NO_OVERLAY : spots[i])
-                .setUv2(lightU, lightV)
-                .setNormal(buf.get(base + 28) / 127F, buf.get(base + 29) / 127F, buf.get(base + 30) / 127F);
-        }
-    }
-
-    /**
-     * Changes the order the faces of a bound buffer are drawn in.
-     *
-     * @param runs     the first vertex of each group of faces and how many it has, one group after another
-     * @param indices  the ones of all of those faces
-     * @param vertices how many the buffer has
-     */
-    private static void order(VertexBuffer buffer, int[] runs, int indices, int vertices)
-    {
-        VertexFormat.IndexType type = VertexFormat.IndexType.least(vertices);
-        int bytes = indices * type.bytes;
-
-        try (ByteBufferBuilder allocator = new ByteBufferBuilder(bytes))
-        {
-            long at = allocator.reserve(bytes);
-
-            for (int run = 0; run < runs.length; run += 2)
-            {
-                for (int quad = runs[run]; quad < runs[run] + runs[run + 1]; quad += 4)
-                {
-                    for (int corner : QUAD)
-                    {
-                        if (type == VertexFormat.IndexType.SHORT)
-                        {
-                            MemoryUtil.memPutShort(at, (short) (quad + corner));
-                        }
-                        else
-                        {
-                            MemoryUtil.memPutInt(at, quad + corner);
-                        }
-
-                        at += type.bytes;
-                    }
-                }
-            }
-
-            buffer.uploadIndexBuffer(allocator.build());
+            Vertices.positionColorTextureOverlayLightNormal(builder, buf.getFloat(base), buf.getFloat(base + 4), buf.getFloat(base + 8), buf.get(base + 12) & 0xFF, buf.get(base + 13) & 0xFF, buf.get(base + 14) & 0xFF, buf.get(base + 15) & 0xFF, buf.getFloat(base + 16), buf.getFloat(base + 20), spots == null ? OverlayTexture.NO_OVERLAY : spots[i], lightU, lightV, buf.get(base + 28) / 127F, buf.get(base + 29) / 127F, buf.get(base + 30) / 127F);
         }
     }
 
@@ -445,12 +397,7 @@ public class StructureGpuBuffer
             }
             else
             {
-                /* As the buffer draws itself, with the faces that are asked for and not all it has */
-                order(buffer, runs, indices, this.baked.vertexCount());
-                shader.setDefaultUniforms(VertexFormat.Mode.QUADS, modelView, RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
-                shader.apply();
-                RenderSystem.drawElements(VertexFormat.Mode.QUADS.asGLMode, indices, VertexFormat.IndexType.least(this.baked.vertexCount()).asGLType);
-                shader.clear();
+                OrderedQuads.draw(buffer, runs, indices, this.baked.vertexCount(), modelView, shader);
             }
 
             VertexBuffer.unbind();

@@ -14,6 +14,7 @@ import mchorse.bbs_mod.forms.forms.IPosedForm;
 import mchorse.bbs_mod.forms.renderers.mob.MobBoneFrame;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
+import mchorse.bbs_mod.platform.FrameTime;
 import mchorse.bbs_mod.settings.values.core.ValuePose;
 import mchorse.bbs_mod.ui.film.views.SceneInteractionScope;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
@@ -56,7 +57,7 @@ final class FilmGizmoDrag
         this.entity = host.currentEntity();
         this.form = this.entity == null ? null : this.entity.getForm();
         this.bone = host.getBone();
-        this.transition = host.isPlaying() ? renderContext.tickCounter().getGameTimeDeltaPartialTick(false) : 0F;
+        this.transition = host.isPlaying() ? FrameTime.partial(renderContext) : 0F;
         this.tick = this.replay == null ? 0F : this.replay.getTick(host.panel().getCursor()) + this.transition;
     }
 

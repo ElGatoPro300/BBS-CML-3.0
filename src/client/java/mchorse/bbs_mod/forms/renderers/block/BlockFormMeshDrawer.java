@@ -10,6 +10,11 @@ import mchorse.bbs_mod.mixin.client.ChestBlockEntityAccessor;
 import mchorse.bbs_mod.mixin.client.ChestLidAnimatorAccessor;
 import mchorse.bbs_mod.mixin.client.EnderChestBlockEntityAccessor;
 import mchorse.bbs_mod.mixin.client.ShulkerBoxBlockEntityAccessor;
+import mchorse.bbs_mod.platform.BlockEntities;
+import mchorse.bbs_mod.platform.GameBlocks;
+import mchorse.bbs_mod.platform.ModelDraws;
+import mchorse.bbs_mod.platform.VertexSink;
+import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.utils.MathUtils;
 
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandler;
@@ -40,7 +45,6 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.ChestLidController;
-import net.minecraft.world.level.block.entity.EnchantingTableBlockEntity;
 import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -53,7 +57,6 @@ import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.SheetedDecalTextureGenerator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import java.util.Collections;
@@ -278,7 +281,7 @@ public class BlockFormMeshDrawer
                     matrices.pushPose();
                     matrices.translate(layout.cellOffset(x), layout.cellOffset(y), layout.cellOffset(z));
 
-                    VertexConsumer consumer = new SheetedDecalTextureGenerator(consumers.getBuffer(layer), matrices.last(), 1F);
+                    VertexConsumer consumer = ModelDraws.cracks(consumers.getBuffer(layer), matrices.last());
 
                     manager.renderBreakingTexture(state, BlockPos.ZERO, this.view, matrices, consumer);
                     matrices.popPose();
@@ -299,7 +302,7 @@ public class BlockFormMeshDrawer
 
         int stage = MathUtils.clamp((int) Math.ceil(stageValue) - 1, 0, ModelBakery.DESTROY_TYPES.size() - 1);
         RenderType layer = ModelBakery.DESTROY_TYPES.get(stage);
-        VertexConsumer consumer = new SheetedDecalTextureGenerator(consumers.getBuffer(layer), matrices.last(), 1F);
+        VertexConsumer consumer = ModelDraws.cracks(consumers.getBuffer(layer), matrices.last());
 
         manager.renderBreakingTexture(state, BlockPos.ZERO, this.view, matrices, consumer);
     }
@@ -388,10 +391,9 @@ public class BlockFormMeshDrawer
             ((ShulkerBoxBlockEntityAccessor) shulker).bbs$setAnimationProgress(progress);
             ((ShulkerBoxBlockEntityAccessor) shulker).bbs$setPrevAnimationProgress(progress);
         }
-        else if (entity instanceof EnchantingTableBlockEntity table)
+        else
         {
-            table.oOpen = progress;
-            table.open = progress;
+            GameBlocks.openBook(entity, progress);
         }
     }
 
@@ -436,7 +438,7 @@ public class BlockFormMeshDrawer
 
             if (parsedNbt != null && parsedNbt.contains("id"))
             {
-                created = BlockEntity.loadStatic(BlockPos.ZERO, state, parsedNbt, client.registryAccess());
+                created = BlockEntities.load(BlockPos.ZERO, state, parsedNbt, client.registryAccess());
             }
 
             if (created == null)
@@ -445,7 +447,7 @@ public class BlockFormMeshDrawer
 
                 if (created != null && parsedNbt != null)
                 {
-                    created.loadWithComponents(parsedNbt, client.registryAccess());
+                    BlockEntities.read(created, parsedNbt, client.registryAccess());
                 }
             }
 
@@ -525,7 +527,7 @@ public class BlockFormMeshDrawer
      * Transforms fluid vertices by the active matrix stack and supplies the overlay element
      * required by entity-format render layers.
      */
-    private static class FluidEntityConsumer implements VertexConsumer
+    private static class FluidEntityConsumer extends VertexSink
     {
         private final Vector4f position = new Vector4f();
         private final Vector3f normal = new Vector3f();
@@ -544,56 +546,50 @@ public class BlockFormMeshDrawer
         }
 
         @Override
-        public VertexConsumer addVertex(float x, float y, float z)
+        protected VertexConsumer forwardsTo()
+        {
+            return this.delegate;
+        }
+
+        @Override
+        protected void onPosition(float x, float y, float z)
         {
             this.position.set(x, y, z, 1F);
             this.positionMatrix.transform(this.position);
-            this.delegate.addVertex(this.position.x, this.position.y, this.position.z);
-
-            return this;
+            Vertices.position(this.delegate, this.position.x, this.position.y, this.position.z);
         }
 
         @Override
-        public VertexConsumer setColor(int red, int green, int blue, int alpha)
+        protected void onColor(int red, int green, int blue, int alpha)
         {
-            this.delegate.setColor(red, green, blue, alpha);
-
-            return this;
+            Vertices.color(this.delegate, red, green, blue, alpha);
         }
 
         @Override
-        public VertexConsumer setUv(float u, float v)
+        protected void onTexture(float u, float v)
         {
-            this.delegate.setUv(u, v);
-            this.delegate.setOverlay(this.overlay);
-
-            return this;
+            Vertices.texture(this.delegate, u, v);
+            Vertices.overlay(this.delegate, this.overlay);
         }
 
         @Override
-        public VertexConsumer setUv1(int u, int v)
+        protected void onOverlay(int u, int v)
         {
-            this.delegate.setUv1(u, v);
-
-            return this;
+            Vertices.overlay(this.delegate, u, v);
         }
 
         @Override
-        public VertexConsumer setUv2(int u, int v)
+        protected void onLight(int u, int v)
         {
-            this.delegate.setUv2(u, v);
-
-            return this;
+            Vertices.light(this.delegate, u, v);
         }
 
         @Override
-        public VertexConsumer setNormal(float x, float y, float z)
+        protected void onNormal(float x, float y, float z)
         {
             this.normal.set(x, y, z);
             this.normalMatrix.transform(this.normal);
-            this.delegate.setNormal(this.normal.x, this.normal.y, this.normal.z);
-
-            return this;
+            Vertices.normal(this.delegate, this.normal.x, this.normal.y, this.normal.z);
         }
     }
 }

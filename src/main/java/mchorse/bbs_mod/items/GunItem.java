@@ -37,7 +37,7 @@ public class GunItem extends Item
 
             if (properties.launchAdditive)
             {
-                owner.push(rotationVector);
+                owner.push(rotationVector.x, rotationVector.y, rotationVector.z);
             }
             else
             {

@@ -37,7 +37,6 @@
         "MinecraftClientWindowMixin",
         "MinecraftClientTextureTweenMixin",
         "ScreenWindowInputMixin",
-        "PovGuiScreenMixin",
         "PovScreenHandlerAccessor",
         "PovRecipeBookAccessor",
         "PovHandledScreensInvoker",

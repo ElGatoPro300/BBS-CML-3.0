@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes;
 
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
@@ -28,9 +29,9 @@ public class TriangleKeyframeShapeRenderer implements IKeyframeShapeRenderer
     {
         float fOffset = offset * 1.75F;
 
-        builder.addVertex(matrix, x, y - fOffset, 0).setColor(c);
-        builder.addVertex(matrix, x - fOffset, y + fOffset, 0).setColor(c);
-        builder.addVertex(matrix, x + fOffset, y + fOffset, 0).setColor(c);
-        builder.addVertex(matrix, x + fOffset, y + fOffset, 0).setColor(c);
+        Vertices.positionColor(builder, matrix, x, y - fOffset, 0, c);
+        Vertices.positionColor(builder, matrix, x - fOffset, y + fOffset, 0, c);
+        Vertices.positionColor(builder, matrix, x + fOffset, y + fOffset, 0, c);
+        Vertices.positionColor(builder, matrix, x + fOffset, y + fOffset, 0, c);
     }
 }

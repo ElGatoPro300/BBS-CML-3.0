@@ -7,6 +7,8 @@ import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.items.GunProperties;
 import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.Entities;
+import mchorse.bbs_mod.platform.PlatformProjectile;
 import mchorse.bbs_mod.utils.MathUtils;
 
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -15,9 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -27,7 +27,6 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -37,7 +36,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-public class GunProjectileEntity extends Projectile implements IEntityFormProvider
+public class GunProjectileEntity extends PlatformProjectile implements IEntityFormProvider
 {
     private boolean despawn;
     private GunProperties properties = new GunProperties();
@@ -91,10 +90,6 @@ public class GunProjectileEntity extends Projectile implements IEntityFormProvid
             this.getServer().getCommands().performPrefixedCommand(this.createCommandSourceStack(), command);
         }
     }
-
-    @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder)
-    {}
 
     public GunProperties getProperties()
     {
@@ -216,7 +211,7 @@ public class GunProjectileEntity extends Projectile implements IEntityFormProvid
 
             pos = oldPos.add(v);
 
-            HitResult hitResult = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity, ClipContext.Block.COLLIDER);
+            HitResult hitResult = this.findHit();
 
             if (hitResult.getType() != HitResult.Type.MISS)
             {
@@ -327,11 +322,11 @@ public class GunProjectileEntity extends Projectile implements IEntityFormProvid
         DamageSource source = this.damageSources().magic();
 
         int fireTicks = entity.getRemainingFireTicks();
-        boolean deflectsArrows = entity.getType().is(EntityTypeTags.DEFLECTS_PROJECTILES);
+        boolean deflectsArrows = deflects(entity);
 
         if (this.isOnFire() && !deflectsArrows)
         {
-            entity.igniteForSeconds(5);
+            Entities.ignite(entity, 5);
         }
 
         if (entity.hurt(source, (float) damage))
@@ -349,6 +344,7 @@ public class GunProjectileEntity extends Projectile implements IEntityFormProvid
                     }
                 }
 
+                afterDamage(livingEntity, owner);
                 this.onHit(livingEntity);
             }
         }

@@ -2,10 +2,10 @@ package mchorse.bbs_mod.client.hud;
 
 import mchorse.bbs_mod.camera.clips.hud.HotbarMotion;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.platform.HudSprites;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.function.BiConsumer;
@@ -89,7 +89,7 @@ public final class HotbarPainter
             int x = this.state.getBool("right_offhand") ? 9 : 217;
             this.sprite("hotbar_attack_indicator_background", x, 100, 18, 18);
             int progress = (int) (18D * this.unit("attack_cooldown"));
-            this.context.blitSprite(ResourceLocation.withDefaultNamespace("hud/hotbar_attack_indicator_progress"), 18, 18, 0, 18 - progress, x, 118 - progress, 18, progress);
+            HudSprites.attackIndicator(this.context, progress, x, 118 - progress);
         }
     }
 
@@ -97,7 +97,7 @@ public final class HotbarPainter
     {
         this.sprite("hotbar", 31, 98, 182, 22);
         int selected = Math.max(0, Math.min(8, (int) this.state.getDouble("selected_slot")));
-        this.sprite("hotbar_selection", 30 + selected * 20, 97, 24, 23);
+        this.sprite("hotbar_selection", 30 + selected * 20, 97, 24, HudSprites.HOTBAR_SELECTION_HEIGHT);
         for (int i = 0; i < 9; i++)
         {
             this.item(this.state.getString("slot_" + i), 34 + i * 20, 101, this.state.getDouble("slot_bob_" + i));
@@ -248,7 +248,7 @@ public final class HotbarPainter
         int width = (int) (182D * Math.max(0D, Math.min(1D, value)));
         if (width > 0)
         {
-            this.context.blitSprite(ResourceLocation.withDefaultNamespace("hud/" + name + "_progress"), 182, 5, 0, 0, 31, 91, width, 5);
+            HudSprites.bar(this.context, name, 31, 91, width);
         }
     }
 
@@ -259,6 +259,6 @@ public final class HotbarPainter
 
     private void sprite(String name, int x, int y, int width, int height)
     {
-        this.context.blitSprite(ResourceLocation.withDefaultNamespace("hud/" + name), x, y, width, height);
+        HudSprites.hud(this.context, name, x, y, width, height);
     }
 }

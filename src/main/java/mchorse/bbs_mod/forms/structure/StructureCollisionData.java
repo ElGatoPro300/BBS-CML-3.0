@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.structure;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.forms.forms.utils.BlockGridLayout;
+import mchorse.bbs_mod.platform.NbtFiles;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.StructureSaver;
 
@@ -10,8 +11,6 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtAccounter;
-import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.EmptyBlockGetter;
@@ -356,7 +355,7 @@ public final class StructureCollisionData
             {
                 if (stream != null)
                 {
-                    return NbtIo.readCompressed(stream, NbtAccounter.unlimitedHeap());
+                    return NbtFiles.read(stream);
                 }
             }
             catch (Exception ignored)
@@ -370,14 +369,14 @@ public final class StructureCollisionData
         {
             if (file != null && file.exists())
             {
-                return NbtIo.readCompressed(file.toPath(), NbtAccounter.unlimitedHeap());
+                return NbtFiles.read(file.toPath());
             }
 
             try (InputStream stream = BBSMod.getProvider().getAsset(link))
             {
                 if (stream != null)
                 {
-                    return NbtIo.readCompressed(stream, NbtAccounter.unlimitedHeap());
+                    return NbtFiles.read(stream);
                 }
             }
         }
@@ -395,7 +394,7 @@ public final class StructureCollisionData
         {
             try
             {
-                return NbtIo.readCompressed(worldFile.toPath(), NbtAccounter.unlimitedHeap());
+                return NbtFiles.read(worldFile.toPath());
             }
             catch (Exception ignored)
             {}

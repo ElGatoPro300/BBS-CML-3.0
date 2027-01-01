@@ -1,11 +1,11 @@
 package mchorse.bbs_mod.utils;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.platform.NbtFiles;
 import mchorse.bbs_mod.utils.resources.StructureIds;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
@@ -48,7 +48,7 @@ public class StructureSaver
             NbtUtils.addCurrentDataVersion(nbt);
 
             file.getParentFile().mkdirs();
-            NbtIo.writeCompressed(nbt, file.toPath());
+            NbtFiles.write(nbt, file.toPath());
 
             return true;
         }

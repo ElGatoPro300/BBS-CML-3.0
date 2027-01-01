@@ -3,6 +3,9 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySheet;
+import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Vertices;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
@@ -15,10 +18,7 @@ import org.joml.Vector4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
@@ -86,18 +86,13 @@ final class OutlineMobWalls
                 this.matrix.transformPosition(position.set(quad[at], quad[at + 1], quad[at + 2]));
                 this.normals.transformDirection(normal.set(quad[at + 3], quad[at + 4], quad[at + 5])).normalize();
 
-                builder.addVertex(position.x, position.y, position.z)
-                    .setColor(channel(from[first]), channel(from[first + 1]), channel(from[first + 2]), channel(from[first + 3]))
-                    .setUv((this.uv == null ? 0F : this.uv.u(x, y)) + (this.faces && this.sideColors == null ? 2F * side : 0F), this.uv == null ? 0F : this.uv.v(x, y))
-                    .setOverlay(this.sheet.spot(x, y, OverlayTexture.NO_OVERLAY))
-                    .setLight(this.light)
-                    .setNormal(this.upNormals ? 0F : normal.x, this.upNormals ? 1F : normal.y, this.upNormals ? 0F : normal.z);
+                Vertices.positionColorTextureOverlayLightNormal(builder, position.x, position.y, position.z, channel(from[first]), channel(from[first + 1]), channel(from[first + 2]), channel(from[first + 3]), (this.uv == null ? 0F : this.uv.u(x, y)) + (this.faces && this.sideColors == null ? 2F * side : 0F), this.uv == null ? 0F : this.uv.v(x, y), this.sheet.spot(x, y, OverlayTexture.NO_OVERLAY), this.light, this.upNormals ? 0F : normal.x, this.upNormals ? 1F : normal.y, this.upNormals ? 0F : normal.z);
             }
         }
     }
 
     /** The vertices of a mesh for the glint, where a matrix draws them. */
-    private static final class Vertices
+    private static final class WallVertices
     {
         private final Matrix4f matrix;
         private final GeometrySheet sheet;
@@ -108,7 +103,7 @@ final class OutlineMobWalls
         private int[] spots = new int[96];
         private int count;
 
-        private Vertices(Matrix4f matrix, GeometrySheet sheet)
+        private WallVertices(Matrix4f matrix, GeometrySheet sheet)
         {
             this.matrix = matrix;
             this.sheet = sheet;
@@ -421,7 +416,7 @@ final class OutlineMobWalls
             return;
         }
 
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
         Vector3f normal = new Vector3f();
         Paint paint = new Paint(sheet, matrix, normals == null ? matrix : normals, color, faces ? sideColors : null, faces, luminous ? LightTexture.FULL_BRIGHT : light, OutlineGeometryPaint.upNormals(luminous), uv);
         boolean mirrored = matrix.determinant() < 0F;
@@ -447,7 +442,7 @@ final class OutlineMobWalls
             }
         }
 
-        MeshData built = builder.build();
+        BuiltMesh built = Meshes.build(builder);
 
         if (built == null)
         {
@@ -478,7 +473,7 @@ final class OutlineMobWalls
         {
             /* A framebuffer form being filled: the effect programs write (or darken) its second attachment and keep the alpha of the buffer (see FramebufferEmission) */
             FramebufferEmission.onProgram(program);
-            ShellHoles.during(sheet, program, () -> BufferUploader.drawWithShader(built));
+            ShellHoles.during(sheet, program, () -> Meshes.draw(built));
             FramebufferEmission.afterDraw();
         }
         finally
@@ -516,7 +511,7 @@ final class OutlineMobWalls
      */
     static OutlineMobShells.Scope.Mesh sheetMesh(Matrix4f matrix, GeometrySheet sheet, float[] rects, float depth, float uvPerBlock, int only)
     {
-        Vertices vertices = new Vertices(matrix, sheet);
+        WallVertices vertices = new WallVertices(matrix, sheet);
         boolean mirrored = matrix.determinant() < 0F;
 
         for (int layer = 0; layer < 2; layer++)
@@ -562,7 +557,7 @@ final class OutlineMobWalls
      */
     static OutlineMobShells.Scope.Mesh wallMesh(Matrix4f matrix, GeometrySheet sheet, float[] segments, float depth, float uvPerBlock, boolean planar)
     {
-        Vertices vertices = new Vertices(matrix, sheet);
+        WallVertices vertices = new WallVertices(matrix, sheet);
         Vector3f normal = new Vector3f();
 
         for (int i = 0; i < segments.length; i += 4)
@@ -657,7 +652,7 @@ final class OutlineMobWalls
             return;
         }
 
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
         Paint paint = new Paint(sheet, matrix, normals == null ? matrix : normals, color, faces ? sideColors : null, faces, luminous ? LightTexture.FULL_BRIGHT : light, OutlineGeometryPaint.upNormals(luminous), uv);
         boolean mirrored = matrix.determinant() < 0F;
 
@@ -676,7 +671,7 @@ final class OutlineMobWalls
             }
         }
 
-        MeshData built = builder.build();
+        BuiltMesh built = Meshes.build(builder);
 
         if (built == null)
         {
@@ -699,7 +694,7 @@ final class OutlineMobWalls
         {
             /* A framebuffer form being filled: the effect programs write (or darken) its second attachment and keep the alpha of the buffer (see FramebufferEmission) */
             FramebufferEmission.onProgram(program);
-            ShellHoles.during(sheet, program, () -> BufferUploader.drawWithShader(built));
+            ShellHoles.during(sheet, program, () -> Meshes.draw(built));
             FramebufferEmission.afterDraw();
         }
         finally

@@ -3,6 +3,8 @@ package mchorse.bbs_mod.forms.renderers.label;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextQuads;
+import mchorse.bbs_mod.platform.VertexSink;
+import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.text.depth.GlyphSides;
 import mchorse.bbs_mod.text.render.GlyphSidesCache;
 import mchorse.bbs_mod.text.render.ITextArt;
@@ -149,62 +151,50 @@ public final class LabelSides
                     continue;
                 }
 
-                consumer.addVertex(matrix, wall.x1(), wall.y1(), 0F).setColor(color).setUv(wall.u(), wall.v()).setLight(light);
-                consumer.addVertex(matrix, wall.x2(), wall.y2(), 0F).setColor(color).setUv(wall.u(), wall.v()).setLight(light);
-                consumer.addVertex(matrix, wall.x2(), wall.y2(), -this.thickness).setColor(color).setUv(wall.u(), wall.v()).setLight(light);
-                consumer.addVertex(matrix, wall.x1(), wall.y1(), -this.thickness).setColor(color).setUv(wall.u(), wall.v()).setLight(light);
+                Vertices.positionColorTextureLight(consumer, matrix, wall.x1(), wall.y1(), 0F, color, wall.u(), wall.v(), light);
+                Vertices.positionColorTextureLight(consumer, matrix, wall.x2(), wall.y2(), 0F, color, wall.u(), wall.v(), light);
+                Vertices.positionColorTextureLight(consumer, matrix, wall.x2(), wall.y2(), -this.thickness, color, wall.u(), wall.v(), light);
+                Vertices.positionColorTextureLight(consumer, matrix, wall.x1(), wall.y1(), -this.thickness, color, wall.u(), wall.v(), light);
             }
         });
     }
 
     /** Takes the corners of the letters as they are drawn: x, y, u, v and alpha, four for each one. */
-    private static final class Letters implements VertexConsumer
+    private static final class Letters extends VertexSink
     {
         private final List<float[]> corners = new ArrayList<>();
         private float[] current;
 
         @Override
-        public VertexConsumer addVertex(float x, float y, float z)
+        protected void onPosition(float x, float y, float z)
         {
             this.current = new float[] {x, y, 0F, 0F, 255F};
             this.corners.add(this.current);
-
-            return this;
         }
 
         @Override
-        public VertexConsumer setColor(int red, int green, int blue, int alpha)
+        protected void onColor(int red, int green, int blue, int alpha)
         {
             this.current[4] = alpha;
-
-            return this;
         }
 
         @Override
-        public VertexConsumer setUv(float u, float v)
+        protected void onTexture(float u, float v)
         {
             this.current[2] = u;
             this.current[3] = v;
-
-            return this;
         }
 
         @Override
-        public VertexConsumer setUv1(int u, int v)
-        {
-            return this;
-        }
+        protected void onOverlay(int u, int v)
+        {}
 
         @Override
-        public VertexConsumer setUv2(int u, int v)
-        {
-            return this;
-        }
+        protected void onLight(int u, int v)
+        {}
 
         @Override
-        public VertexConsumer setNormal(float x, float y, float z)
-        {
-            return this;
-        }
+        protected void onNormal(float x, float y, float z)
+        {}
     }
 }

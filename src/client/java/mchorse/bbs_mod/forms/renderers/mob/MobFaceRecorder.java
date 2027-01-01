@@ -1,12 +1,12 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import mchorse.bbs_mod.platform.VertexSink;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /** Keeps the quads a model writes: the position and the texture coordinates of each corner. */
-public final class MobFaceRecorder implements VertexConsumer
+public final class MobFaceRecorder extends VertexSink
 {
     /** Five numbers per corner: x, y, z, u, v. */
     public static final int CORNER = 5;
@@ -56,7 +56,7 @@ public final class MobFaceRecorder implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer addVertex(float x, float y, float z)
+    protected void onPosition(float x, float y, float z)
     {
         if (this.corners == 4)
         {
@@ -74,12 +74,10 @@ public final class MobFaceRecorder implements VertexConsumer
         this.quad[at + 1] = y;
         this.quad[at + 2] = z;
         this.corners += 1;
-
-        return this;
     }
 
     @Override
-    public VertexConsumer setUv(float u, float v)
+    protected void onTexture(float u, float v)
     {
         if (this.corners > 0)
         {
@@ -88,33 +86,23 @@ public final class MobFaceRecorder implements VertexConsumer
             this.quad[at + 3] = u;
             this.quad[at + 4] = v;
         }
-
-        return this;
     }
 
     @Override
-    public VertexConsumer setColor(int red, int green, int blue, int alpha)
-    {
-        return this;
-    }
+    protected void onColor(int red, int green, int blue, int alpha)
+    {}
 
     @Override
-    public VertexConsumer setUv1(int u, int v)
-    {
-        return this;
-    }
+    protected void onOverlay(int u, int v)
+    {}
 
     @Override
-    public VertexConsumer setUv2(int u, int v)
-    {
-        return this;
-    }
+    protected void onLight(int u, int v)
+    {}
 
     @Override
-    public VertexConsumer setNormal(float x, float y, float z)
-    {
-        return this;
-    }
+    protected void onNormal(float x, float y, float z)
+    {}
 
     private void close()
     {

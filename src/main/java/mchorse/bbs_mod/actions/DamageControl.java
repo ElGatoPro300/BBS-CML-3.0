@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.actions;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.platform.BlockEntities;
+import mchorse.bbs_mod.platform.Leashes;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -11,13 +13,13 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.Leashable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.decoration.LeashFenceKnotEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.vehicle.VehicleEntity;
+import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -64,7 +66,7 @@ public class DamageControl
 
         for (Entity entity : this.world.getAllEntities())
         {
-            if (entity instanceof LivingEntity || entity instanceof VehicleEntity)
+            if (entity instanceof LivingEntity || entity instanceof Boat || entity instanceof AbstractMinecart)
             {
                 this.rememberPlace(entity);
             }
@@ -104,7 +106,7 @@ public class DamageControl
 
     public void addBlock(BlockPos pos, BlockState state, BlockEntity entity)
     {
-        this.addBlock(pos, state, entity == null ? null : entity.saveWithId(this.world.registryAccess()));
+        this.addBlock(pos, state, entity == null ? null : BlockEntities.save(entity, this.world.registryAccess()));
     }
 
     public void addEntity(Entity entity)
@@ -155,7 +157,7 @@ public class DamageControl
 
             if (block.blockEntity != null)
             {
-                BlockEntity blockEntity = BlockEntity.loadStatic(block.pos, block.lastState, block.blockEntity, this.world.registryAccess());
+                BlockEntity blockEntity = BlockEntities.load(block.pos, block.lastState, block.blockEntity, this.world.registryAccess());
 
                 this.world.setBlockEntity(blockEntity);
             }
@@ -234,11 +236,7 @@ public class DamageControl
                 }
 
                 /* Loading data changes a lead without telling the clients: it is taken off first, the saved one ties itself again */
-                if (existing instanceof Leashable leashable)
-                {
-                    leashable.dropLeash(true, false);
-                    leashable.setLeashData(null);
-                }
+                Leashes.untie(existing);
 
                 existing.load(this.withReachableLead(entry.getValue()));
 
@@ -282,7 +280,7 @@ public class DamageControl
 
     private void untie(LeashFenceKnotEntity knot)
     {
-        AABB around = knot.getBoundingBox().inflate(Leashable.LEASH_TOO_FAR_DIST + 2D);
+        AABB around = knot.getBoundingBox().inflate(Leashes.MAX_LENGTH + 2D);
 
         for (Mob mob : this.world.getEntitiesOfClass(Mob.class, around, (mob) -> mob.getLeashHolder() == knot))
         {
@@ -296,22 +294,22 @@ public class DamageControl
      */
     private CompoundTag withReachableLead(CompoundTag data)
     {
-        if (!data.contains("leash", Tag.TAG_COMPOUND))
+        if (!data.contains(Leashes.KEY, Tag.TAG_COMPOUND))
         {
             return data;
         }
 
-        Entity holder = this.world.getEntity(data.getCompound("leash").getUUID("UUID"));
+        Entity holder = this.world.getEntity(data.getCompound(Leashes.KEY).getUUID("UUID"));
         ListTag pos = data.getList("Pos", Tag.TAG_DOUBLE);
 
-        if (holder != null && holder.position().distanceTo(new Vec3(pos.getDouble(0), pos.getDouble(1), pos.getDouble(2))) <= Leashable.LEASH_TOO_FAR_DIST)
+        if (holder != null && holder.position().distanceTo(new Vec3(pos.getDouble(0), pos.getDouble(1), pos.getDouble(2))) <= Leashes.MAX_LENGTH)
         {
             return data;
         }
 
         CompoundTag copy = data.copy();
 
-        copy.remove("leash");
+        copy.remove(Leashes.KEY);
 
         return copy;
     }

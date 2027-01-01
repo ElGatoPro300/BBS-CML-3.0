@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.structure;
 
+import mchorse.bbs_mod.platform.GameClient;
 import mchorse.bbs_mod.utils.NaturalOrderComparator;
 
 import net.minecraft.client.Minecraft;
@@ -7,7 +8,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.VanillaPackResources;
-import net.minecraft.server.packs.repository.ServerPacksSource;
 import net.minecraft.server.packs.resources.IoSupplier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -254,7 +254,7 @@ public final class VanillaStructureSource
         {
             try
             {
-                fallbackPack = ServerPacksSource.createVanillaPackSource();
+                fallbackPack = GameClient.vanillaData();
             }
             catch (Exception e)
             {

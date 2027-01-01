@@ -3,8 +3,11 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.InverseView;
+import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.ShaderUniforms;
+import mchorse.bbs_mod.platform.Vertices;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.ShaderInstance;
 
@@ -14,8 +17,6 @@ import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
@@ -65,7 +66,7 @@ final class OutlineMobMask
     /** @return the faces of a part kept for {@link #render(Mesh, int, Matrix4f)}, or {@code null} when it has none */
     static Mesh keep(Part part)
     {
-        MeshData built = build(part);
+        BuiltMesh built = build(part);
 
         if (built == null)
         {
@@ -75,7 +76,7 @@ final class OutlineMobMask
         VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
 
         buffer.bind();
-        buffer.upload(built);
+        Meshes.upload(buffer, built);
         VertexBuffer.unbind();
 
         return new Mesh(buffer);
@@ -219,27 +220,22 @@ final class OutlineMobMask
     }
 
     /** @return the triangles of a part as a buffer, or {@code null} when it has none */
-    private static MeshData build(Part part)
+    private static BuiltMesh build(Part part)
     {
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
 
         for (int i = 0; i < part.count(); i++)
         {
             /* Twice the side is added to the u: the own program reads the side from there */
-            builder.addVertex(part.drawn()[i * 3], part.drawn()[i * 3 + 1], part.drawn()[i * 3 + 2])
-                .setColor(255, 255, 255, 255)
-                .setUv(part.uvs()[i * 2] + 2F * part.faceOf()[i], part.uvs()[i * 2 + 1])
-                .setOverlay(ShellHoles.overlayOf(part.holes(), i))
-                .setLight(LightTexture.FULL_BRIGHT)
-                .setNormal(0F, 1F, 0F);
+            Vertices.positionColorTextureOverlayLightNormal(builder, part.drawn()[i * 3], part.drawn()[i * 3 + 1], part.drawn()[i * 3 + 2], 255, 255, 255, 255, part.uvs()[i * 2] + 2F * part.faceOf()[i], part.uvs()[i * 2 + 1], ShellHoles.overlayOf(part.holes(), i), LightTexture.FULL_BRIGHT, 0F, 1F, 0F);
         }
 
-        return builder.build();
+        return Meshes.build(builder);
     }
 
     private static void draw(ShaderInstance program, Part part)
     {
-        MeshData built = build(part);
+        BuiltMesh built = build(part);
 
         if (built == null)
         {
@@ -251,7 +247,7 @@ final class OutlineMobMask
         try
         {
             buffer.bind();
-            buffer.upload(built);
+            Meshes.upload(buffer, built);
             ShellHoles.during(part.holes(), program, () -> submit(program, buffer, part.texture(), RenderSystem.getModelViewMatrix()));
         }
         finally
@@ -284,7 +280,7 @@ final class OutlineMobMask
         /* Binding the program is what leaves the GL with a color mask of nothing under a shader pack (a hook of the pack, as the comment of OutlineBodyMask#drawing says),
          * so the mask is set after it: the draw is made by hand (the buffer, the uniforms, the bind, the mask, the elements) instead of by the game, which binds inside it */
         buffer.bind();
-        program.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, modelView, RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
+        ShaderUniforms.setDefaults(program, VertexFormat.Mode.TRIANGLES, modelView, RenderSystem.getProjectionMatrix());
         program.apply();
         GL11.glColorMask(true, true, true, true);
         /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */

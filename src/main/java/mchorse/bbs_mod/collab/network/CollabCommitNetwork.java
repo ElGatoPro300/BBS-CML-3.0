@@ -14,7 +14,8 @@ import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
-import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.ServerPackets;
 
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
@@ -43,31 +44,31 @@ import java.util.function.Predicate;
  */
 public final class CollabCommitNetwork
 {
-    public static final ResourceLocation CLIENT_FILM_BRANCH_STATE = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_film_branch_state");
-    public static final ResourceLocation CLIENT_FILM_BRANCH = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_film_branch");
-    public static final ResourceLocation CLIENT_COMMITS = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_commits");
-    public static final ResourceLocation CLIENT_COMMIT_INDEX = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_commit_index");
-    public static final ResourceLocation CLIENT_COMMIT_ADDED = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_commit_added");
-    public static final ResourceLocation CLIENT_COMMIT_DIFF = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_commit_diff");
-    public static final ResourceLocation CLIENT_COMMIT_RENAMED = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_commit_renamed");
-    public static final ResourceLocation CLIENT_COMMIT_COLOR = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_commit_color");
-    public static final ResourceLocation CLIENT_COMMIT_SELECTIONS = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_commit_selections");
-    public static final ResourceLocation CLIENT_PLAYER_COMMIT_POSITIONS = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_player_commit_positions");
-    public static final ResourceLocation CLIENT_COMMIT_REJECTED = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_commit_rejected");
-    public static final ResourceLocation CLIENT_COMMIT_HEAD = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_commit_head");
+    public static final ResourceLocation CLIENT_FILM_BRANCH_STATE = Ids.of(BBSMod.MOD_ID, "collab_film_branch_state");
+    public static final ResourceLocation CLIENT_FILM_BRANCH = Ids.of(BBSMod.MOD_ID, "collab_film_branch");
+    public static final ResourceLocation CLIENT_COMMITS = Ids.of(BBSMod.MOD_ID, "collab_commits");
+    public static final ResourceLocation CLIENT_COMMIT_INDEX = Ids.of(BBSMod.MOD_ID, "collab_commit_index");
+    public static final ResourceLocation CLIENT_COMMIT_ADDED = Ids.of(BBSMod.MOD_ID, "collab_commit_added");
+    public static final ResourceLocation CLIENT_COMMIT_DIFF = Ids.of(BBSMod.MOD_ID, "collab_commit_diff");
+    public static final ResourceLocation CLIENT_COMMIT_RENAMED = Ids.of(BBSMod.MOD_ID, "collab_commit_renamed");
+    public static final ResourceLocation CLIENT_COMMIT_COLOR = Ids.of(BBSMod.MOD_ID, "collab_commit_color");
+    public static final ResourceLocation CLIENT_COMMIT_SELECTIONS = Ids.of(BBSMod.MOD_ID, "collab_commit_selections");
+    public static final ResourceLocation CLIENT_PLAYER_COMMIT_POSITIONS = Ids.of(BBSMod.MOD_ID, "collab_player_commit_positions");
+    public static final ResourceLocation CLIENT_COMMIT_REJECTED = Ids.of(BBSMod.MOD_ID, "collab_commit_rejected");
+    public static final ResourceLocation CLIENT_COMMIT_HEAD = Ids.of(BBSMod.MOD_ID, "collab_commit_head");
 
-    public static final ResourceLocation SERVER_COMMITS_QUERY = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_commits_query_c2s");
-    public static final ResourceLocation SERVER_COMMIT_INDEX = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_commit_index_c2s");
-    public static final ResourceLocation SERVER_COMMIT_DIFF = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_commit_diff_c2s");
-    public static final ResourceLocation SERVER_COMMIT_HEAD = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_commit_head_c2s");
-    public static final ResourceLocation SERVER_COMMIT_RENAME = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_commit_rename_c2s");
-    public static final ResourceLocation SERVER_COMMIT_SELECTION = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_commit_selection_c2s");
-    public static final ResourceLocation SERVER_COMMIT_COLOR = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_commit_color_c2s");
-    public static final ResourceLocation SERVER_COMMIT_REVERT = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_commit_revert_c2s");
-    public static final ResourceLocation SERVER_COMMIT_SQUASH = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_commit_squash_c2s");
-    public static final ResourceLocation SERVER_COMMIT_CREATE = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_commit_create_c2s");
-    public static final ResourceLocation SERVER_BRANCH_CREATE = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_branch_create_c2s");
-    public static final ResourceLocation SERVER_BRANCH_CHECKOUT = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_branch_checkout_c2s");
+    public static final ResourceLocation SERVER_COMMITS_QUERY = Ids.of(BBSMod.MOD_ID, "collab_commits_query_c2s");
+    public static final ResourceLocation SERVER_COMMIT_INDEX = Ids.of(BBSMod.MOD_ID, "collab_commit_index_c2s");
+    public static final ResourceLocation SERVER_COMMIT_DIFF = Ids.of(BBSMod.MOD_ID, "collab_commit_diff_c2s");
+    public static final ResourceLocation SERVER_COMMIT_HEAD = Ids.of(BBSMod.MOD_ID, "collab_commit_head_c2s");
+    public static final ResourceLocation SERVER_COMMIT_RENAME = Ids.of(BBSMod.MOD_ID, "collab_commit_rename_c2s");
+    public static final ResourceLocation SERVER_COMMIT_SELECTION = Ids.of(BBSMod.MOD_ID, "collab_commit_selection_c2s");
+    public static final ResourceLocation SERVER_COMMIT_COLOR = Ids.of(BBSMod.MOD_ID, "collab_commit_color_c2s");
+    public static final ResourceLocation SERVER_COMMIT_REVERT = Ids.of(BBSMod.MOD_ID, "collab_commit_revert_c2s");
+    public static final ResourceLocation SERVER_COMMIT_SQUASH = Ids.of(BBSMod.MOD_ID, "collab_commit_squash_c2s");
+    public static final ResourceLocation SERVER_COMMIT_CREATE = Ids.of(BBSMod.MOD_ID, "collab_commit_create_c2s");
+    public static final ResourceLocation SERVER_BRANCH_CREATE = Ids.of(BBSMod.MOD_ID, "collab_branch_create_c2s");
+    public static final ResourceLocation SERVER_BRANCH_CHECKOUT = Ids.of(BBSMod.MOD_ID, "collab_branch_checkout_c2s");
 
     private static final long BRANCH_DATA_FRESH_MS = 3000L;
 
@@ -89,31 +90,31 @@ public final class CollabCommitNetwork
     {
         FilmBranchStore.install();
 
-        ServerNetwork.registerS2C(CLIENT_FILM_BRANCH_STATE);
-        ServerNetwork.registerS2C(CLIENT_FILM_BRANCH);
-        ServerNetwork.registerS2C(CLIENT_COMMITS);
-        ServerNetwork.registerS2C(CLIENT_COMMIT_INDEX);
-        ServerNetwork.registerS2C(CLIENT_COMMIT_ADDED);
-        ServerNetwork.registerS2C(CLIENT_COMMIT_DIFF);
-        ServerNetwork.registerS2C(CLIENT_COMMIT_RENAMED);
-        ServerNetwork.registerS2C(CLIENT_COMMIT_COLOR);
-        ServerNetwork.registerS2C(CLIENT_COMMIT_SELECTIONS);
-        ServerNetwork.registerS2C(CLIENT_PLAYER_COMMIT_POSITIONS);
-        ServerNetwork.registerS2C(CLIENT_COMMIT_REJECTED);
-        ServerNetwork.registerS2C(CLIENT_COMMIT_HEAD);
+        ServerPackets.registerS2C(CLIENT_FILM_BRANCH_STATE);
+        ServerPackets.registerS2C(CLIENT_FILM_BRANCH);
+        ServerPackets.registerS2C(CLIENT_COMMITS);
+        ServerPackets.registerS2C(CLIENT_COMMIT_INDEX);
+        ServerPackets.registerS2C(CLIENT_COMMIT_ADDED);
+        ServerPackets.registerS2C(CLIENT_COMMIT_DIFF);
+        ServerPackets.registerS2C(CLIENT_COMMIT_RENAMED);
+        ServerPackets.registerS2C(CLIENT_COMMIT_COLOR);
+        ServerPackets.registerS2C(CLIENT_COMMIT_SELECTIONS);
+        ServerPackets.registerS2C(CLIENT_PLAYER_COMMIT_POSITIONS);
+        ServerPackets.registerS2C(CLIENT_COMMIT_REJECTED);
+        ServerPackets.registerS2C(CLIENT_COMMIT_HEAD);
 
-        ServerNetwork.registerC2S(SERVER_COMMITS_QUERY);
-        ServerNetwork.registerC2S(SERVER_COMMIT_INDEX);
-        ServerNetwork.registerC2S(SERVER_COMMIT_DIFF);
-        ServerNetwork.registerC2S(SERVER_COMMIT_HEAD);
-        ServerNetwork.registerC2S(SERVER_COMMIT_RENAME);
-        ServerNetwork.registerC2S(SERVER_COMMIT_SELECTION);
-        ServerNetwork.registerC2S(SERVER_COMMIT_COLOR);
-        ServerNetwork.registerC2S(SERVER_COMMIT_REVERT);
-        ServerNetwork.registerC2S(SERVER_COMMIT_SQUASH);
-        ServerNetwork.registerC2S(SERVER_COMMIT_CREATE);
-        ServerNetwork.registerC2S(SERVER_BRANCH_CREATE);
-        ServerNetwork.registerC2S(SERVER_BRANCH_CHECKOUT);
+        ServerPackets.registerC2S(SERVER_COMMITS_QUERY);
+        ServerPackets.registerC2S(SERVER_COMMIT_INDEX);
+        ServerPackets.registerC2S(SERVER_COMMIT_DIFF);
+        ServerPackets.registerC2S(SERVER_COMMIT_HEAD);
+        ServerPackets.registerC2S(SERVER_COMMIT_RENAME);
+        ServerPackets.registerC2S(SERVER_COMMIT_SELECTION);
+        ServerPackets.registerC2S(SERVER_COMMIT_COLOR);
+        ServerPackets.registerC2S(SERVER_COMMIT_REVERT);
+        ServerPackets.registerC2S(SERVER_COMMIT_SQUASH);
+        ServerPackets.registerC2S(SERVER_COMMIT_CREATE);
+        ServerPackets.registerC2S(SERVER_BRANCH_CREATE);
+        ServerPackets.registerC2S(SERVER_BRANCH_CHECKOUT);
 
         CollabCommitReceivers.register();
     }

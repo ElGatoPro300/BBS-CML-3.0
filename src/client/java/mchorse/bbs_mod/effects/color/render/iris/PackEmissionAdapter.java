@@ -55,7 +55,7 @@ public interface PackEmissionAdapter
                 return false;
             }
 
-            root.replaceExpressions(parser, Stream.of(emissionOf(calls.getFirst()).getFirst()), "(emission + bbsEmission)");
+            root.replaceExpressions(parser, Stream.of(emissionOf(calls.get(0)).get(0)), "(emission + bbsEmission)");
 
             return true;
         }

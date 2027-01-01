@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.actions;
 
 import mchorse.bbs_mod.entity.ActorEntity;
+import mchorse.bbs_mod.platform.Entities;
 
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.Entity;
@@ -9,7 +10,6 @@ import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.Interaction;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.Marker;
-import net.minecraft.world.entity.OminousItemSpawner;
 import net.minecraft.world.entity.decoration.LeashFenceKnotEntity;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -60,6 +60,6 @@ public final class CapturableSpawns
     private static boolean hasNoLook(Entity entity)
     {
         return entity instanceof AreaEffectCloud || entity instanceof Marker || entity instanceof Interaction
-            || entity instanceof OminousItemSpawner;
+            || Entities.isSpawner(entity);
     }
 }

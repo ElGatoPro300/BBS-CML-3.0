@@ -7,6 +7,7 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.window.MeshMode;
 import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
+import mchorse.bbs_mod.platform.Poses;
 
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -53,7 +54,7 @@ public final class FreeCameraMarker
             stack.translate(pose.point.x - SceneRenderBackend.cameraPosition(context.camera()).x,
                 pose.point.y - SceneRenderBackend.cameraPosition(context.camera()).y,
                 pose.point.z - SceneRenderBackend.cameraPosition(context.camera()).z);
-            stack.mulPose(camera.rotation());
+            stack.mulPose(Poses.turn(camera));
             stack.mulPose(Axis.ZN.rotationDegrees(pose.angle.roll));
             RenderBackend.enableDepthTest();
             RenderBackend.colorShader();
@@ -101,7 +102,7 @@ public final class FreeCameraMarker
             stack.translate(pose.point.x - SceneRenderBackend.cameraPosition(context.camera()).x,
                 pose.point.y - SceneRenderBackend.cameraPosition(context.camera()).y,
                 pose.point.z - SceneRenderBackend.cameraPosition(context.camera()).z);
-            stack.mulPose(camera.rotation());
+            stack.mulPose(Poses.turn(camera));
             stack.mulPose(Axis.ZN.rotationDegrees(pose.angle.roll));
             RenderBackend.enableDepthTest();
             RenderBackend.colorShader();

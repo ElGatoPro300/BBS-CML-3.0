@@ -2,9 +2,9 @@ package mchorse.bbs_mod.forms.renderers.item;
 
 import mchorse.bbs_mod.forms.forms.ItemForm;
 import mchorse.bbs_mod.mixin.client.LivingEntityItemAccessor;
+import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.utils.MathUtils;
 
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -13,7 +13,6 @@ import net.minecraft.world.item.BrushItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.level.Level;
 
 /**
@@ -50,16 +49,16 @@ public class ItemRenderStateAdapter
 
         if (cmd >= 0)
         {
-            copy.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(cmd));
+            Stacks.setCustomModel(copy, cmd);
         }
 
         if (glint == ItemForm.GLINT_ON)
         {
-            copy.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, Boolean.TRUE);
+            Stacks.setGlint(copy, true);
         }
         else if (glint == ItemForm.GLINT_OFF)
         {
-            copy.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, Boolean.FALSE);
+            Stacks.setGlint(copy, false);
         }
 
         return copy;
@@ -87,7 +86,7 @@ public class ItemRenderStateAdapter
         }
 
         LivingEntityItemAccessor accessor = (LivingEntityItemAccessor) this.user;
-        int maxUse = stack.getUseDuration(this.user);
+        int maxUse = Stacks.useDuration(stack, this.user);
         int remaining = this.computeRemainingTicks(stack, this.user, maxUse, progress);
 
         accessor.setActiveItemStack(stack);
@@ -108,7 +107,7 @@ public class ItemRenderStateAdapter
 
         if (item instanceof CrossbowItem)
         {
-            int pullTime = Math.max(1, CrossbowItem.getChargeDuration(stack, entity));
+            int pullTime = Math.max(1, Stacks.chargeDuration(stack, entity));
 
             return Math.max(0, maxUse - Math.round(progress * pullTime));
         }

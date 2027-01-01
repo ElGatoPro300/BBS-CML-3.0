@@ -8,6 +8,11 @@ import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
+import mchorse.bbs_mod.platform.Armors;
+import mchorse.bbs_mod.platform.GameClient;
+import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.Stacks;
+import mchorse.bbs_mod.platform.Trims;
 import mchorse.bbs_mod.rendering.armor.ArmorTrimShells;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -22,16 +27,12 @@ import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.ModelManager;
-import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.armortrim.ArmorTrim;
-import net.minecraft.world.item.component.DyedItemColor;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -98,10 +99,10 @@ public class ArmorRenderer
                     return;
                 }
 
-                DyedItemColor dyed = itemStack.get(DataComponents.DYED_COLOR);
+                Integer dyed = Stacks.armorColor(armorItem, itemStack);
                 if (dyed != null)
                 {
-                    int color = dyed.rgb();
+                    int color = dyed;
                     float r = (float)(color >> 16 & 255) / 255.0F;
                     float g = (float)(color >> 8 & 255) / 255.0F;
                     float b = (float)(color & 255) / 255.0F;
@@ -114,7 +115,7 @@ public class ArmorRenderer
                     this.renderArmorParts(piece, matrices, vertexConsumers, light, armorItem, innerModel, 1F, 1F, 1F, null);
                 }
 
-                ArmorTrim trim = itemStack.get(DataComponents.TRIM);
+                ArmorTrim trim = Trims.of(itemStack, entity.getWorld().registryAccess());
                 boolean hasGlint = itemStack.hasFoil();
 
                 if (trim != null)
@@ -122,7 +123,7 @@ public class ArmorRenderer
                     /* The trim glint rides on the trim shells (union) instead of a second scaled
                      * part draw, which would desync from them and z-fight. The base armor keeps
                      * its own glint at scale 1. */
-                    this.renderTrim(piece, armorItem.getMaterial(), matrices, vertexConsumers, light, trim, innerModel, hasGlint);
+                    this.renderTrim(piece, armorItem, matrices, vertexConsumers, light, trim, innerModel, hasGlint);
                 }
 
                 if (hasGlint)
@@ -136,13 +137,13 @@ public class ArmorRenderer
     private void renderSoft(ArmorPiece piece, PoseStack matrices, MultiBufferSource.BufferSource consumers, IEntity entity, int light, float alpha, boolean ui, List<SoftArmorPolicy.LimbPoint> limbs, ArmorItem armorItem, boolean innerModel, ItemStack itemStack)
     {
         List<SoftArmorPass.Surface> surfaces = new ArrayList<>();
-        DyedItemColor dyed = itemStack.get(DataComponents.DYED_COLOR);
-        ArmorTrim trim = itemStack.get(DataComponents.TRIM);
+        Integer dyed = Stacks.armorColor(armorItem, itemStack);
+        ArmorTrim trim = Trims.of(itemStack, entity.getWorld().registryAccess());
         TextureAtlasSprite sprite = null;
 
         if (dyed != null)
         {
-            int color = dyed.rgb();
+            int color = dyed;
 
             surfaces.add(new SoftArmorPass.Surface(this.getArmorTexture(armorItem, innerModel, null), (color >> 16 & 255) / 255F, (color >> 8 & 255) / 255F, (color & 255) / 255F));
             surfaces.add(new SoftArmorPass.Surface(this.getArmorTexture(armorItem, innerModel, "overlay"), 1F, 1F, 1F));
@@ -194,11 +195,11 @@ public class ArmorRenderer
     /** What is seen on a cube of a piece, without its trim. */
     private int colorOf(ItemStack stack, ArmorItem item, boolean leggings, ModelPart.Cube cuboid)
     {
-        DyedItemColor dyed = stack.get(DataComponents.DYED_COLOR);
+        Integer dyed = Stacks.armorColor(item, stack);
         ResourceLocation base = this.getArmorTexture(item, leggings, null);
 
         return dyed == null ? AverageColors.cuboid(base, cuboid, Colors.WHITE) : AverageColors.together(
-            new int[] {AverageColors.cuboid(base, cuboid, dyed.rgb()), AverageColors.cuboid(this.getArmorTexture(item, leggings, "overlay"), cuboid, Colors.WHITE)}, new float[] {1F, 1F}
+            new int[] {AverageColors.cuboid(base, cuboid, dyed), AverageColors.cuboid(this.getArmorTexture(item, leggings, "overlay"), cuboid, Colors.WHITE)}, new float[] {1F, 1F}
         );
     }
 
@@ -255,10 +256,10 @@ public class ArmorRenderer
         return this.armorTrimsAtlas.getSprite(leggings ? trim.innerTexture(item.getMaterial()) : trim.outerTexture(item.getMaterial()));
     }
 
-    private void renderTrim(ArmorPiece piece, Holder<ArmorMaterial> material, PoseStack matrices, MultiBufferSource vertexConsumers, int light, ArmorTrim trim, boolean leggings, boolean withGlint)
+    private void renderTrim(ArmorPiece piece, ArmorItem item, PoseStack matrices, MultiBufferSource vertexConsumers, int light, ArmorTrim trim, boolean leggings, boolean withGlint)
     {
-        TextureAtlasSprite sprite = this.armorTrimsAtlas.getSprite(leggings ? trim.innerTexture(material) : trim.outerTexture(material));
-        VertexConsumer trimConsumer = sprite.wrap(vertexConsumers.getBuffer(Sheets.armorTrimsSheet(trim.pattern().value().decal())));
+        TextureAtlasSprite sprite = this.getTrimSprite(item, trim, leggings);
+        VertexConsumer trimConsumer = GameClient.trim(sprite, vertexConsumers, trim);
         VertexConsumer vertexConsumer = withGlint
             ? VertexMultiConsumer.create(trimConsumer, vertexConsumers.getBuffer(RenderType.armorEntityGlint()))
             : trimConsumer;
@@ -295,15 +296,15 @@ public class ArmorRenderer
         return slot == EquipmentSlot.LEGS;
     }
 
-    private ResourceLocation getArmorTexture(ArmorItem item, boolean secondLayer, String overlay)
+    public ResourceLocation getArmorTexture(ArmorItem item, boolean secondLayer, String overlay)
     {
-        String materialName = item.getMaterial().unwrapKey().map(k -> k.location().getPath()).orElse("unknown");
+        String materialName = Armors.materialName(item);
         String id = "textures/models/armor/" + materialName + "_layer_" + (secondLayer ? 2 : 1) + (overlay == null ? "" : "_" + overlay) + ".png";
 
         ResourceLocation found = ARMOR_TEXTURE_CACHE.get(id);
         if (found == null)
         {
-            found = ResourceLocation.fromNamespaceAndPath("minecraft", id);
+            found = Ids.of("minecraft", id);
             ARMOR_TEXTURE_CACHE.put(id, found);
         }
 

@@ -4,9 +4,10 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.collab.sync.CollabAssetSyncServer;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.ServerPackets;
 
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -23,74 +24,74 @@ import java.util.function.Consumer;
  */
 public final class CollabAssetNetwork
 {
-    public static final ResourceLocation CLIENT_SERVER_LIMITS = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_server_limits");
-    public static final ResourceLocation CLIENT_ASSET_MANIFEST = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_asset_manifest");
-    public static final ResourceLocation CLIENT_ASSET_HINT = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_asset_hint");
-    public static final ResourceLocation CLIENT_ASSET_FILE = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_asset_file");
-    public static final ResourceLocation CLIENT_ASSETS_CHANGED = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_assets_changed");
-    public static final ResourceLocation CLIENT_MODEL_DELETED = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_model_deleted");
+    public static final ResourceLocation CLIENT_SERVER_LIMITS = Ids.of(BBSMod.MOD_ID, "collab_server_limits");
+    public static final ResourceLocation CLIENT_ASSET_MANIFEST = Ids.of(BBSMod.MOD_ID, "collab_asset_manifest");
+    public static final ResourceLocation CLIENT_ASSET_HINT = Ids.of(BBSMod.MOD_ID, "collab_asset_hint");
+    public static final ResourceLocation CLIENT_ASSET_FILE = Ids.of(BBSMod.MOD_ID, "collab_asset_file");
+    public static final ResourceLocation CLIENT_ASSETS_CHANGED = Ids.of(BBSMod.MOD_ID, "collab_assets_changed");
+    public static final ResourceLocation CLIENT_MODEL_DELETED = Ids.of(BBSMod.MOD_ID, "collab_model_deleted");
 
-    public static final ResourceLocation SERVER_ASSET_RESYNC = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_asset_resync");
-    public static final ResourceLocation SERVER_ASSET_REQUEST = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_asset_request");
-    public static final ResourceLocation SERVER_ASSET_UPLOAD = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_asset_upload");
-    public static final ResourceLocation SERVER_SYNC_PREF = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_sync_pref");
-    public static final ResourceLocation SERVER_ASSET_REPORT = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_asset_report");
-    public static final ResourceLocation SERVER_ASSET_REPORT_DELTA = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_asset_report_delta");
-    public static final ResourceLocation SERVER_MODEL_DELETE_REQUEST = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_model_delete_request");
-    public static final ResourceLocation SERVER_MODEL_DELETE_DECISION = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_model_delete_decision");
+    public static final ResourceLocation SERVER_ASSET_RESYNC = Ids.of(BBSMod.MOD_ID, "collab_asset_resync");
+    public static final ResourceLocation SERVER_ASSET_REQUEST = Ids.of(BBSMod.MOD_ID, "collab_asset_request");
+    public static final ResourceLocation SERVER_ASSET_UPLOAD = Ids.of(BBSMod.MOD_ID, "collab_asset_upload");
+    public static final ResourceLocation SERVER_SYNC_PREF = Ids.of(BBSMod.MOD_ID, "collab_sync_pref");
+    public static final ResourceLocation SERVER_ASSET_REPORT = Ids.of(BBSMod.MOD_ID, "collab_asset_report");
+    public static final ResourceLocation SERVER_ASSET_REPORT_DELTA = Ids.of(BBSMod.MOD_ID, "collab_asset_report_delta");
+    public static final ResourceLocation SERVER_MODEL_DELETE_REQUEST = Ids.of(BBSMod.MOD_ID, "collab_model_delete_request");
+    public static final ResourceLocation SERVER_MODEL_DELETE_DECISION = Ids.of(BBSMod.MOD_ID, "collab_model_delete_decision");
 
     private CollabAssetNetwork()
     {}
 
     public static void registerServer()
     {
-        ServerNetwork.registerS2C(CLIENT_SERVER_LIMITS);
-        ServerNetwork.registerS2C(CLIENT_ASSET_MANIFEST);
-        ServerNetwork.registerS2C(CLIENT_ASSET_HINT);
-        ServerNetwork.registerS2C(CLIENT_ASSET_FILE);
-        ServerNetwork.registerS2C(CLIENT_ASSETS_CHANGED);
-        ServerNetwork.registerS2C(CLIENT_MODEL_DELETED);
+        ServerPackets.registerS2C(CLIENT_SERVER_LIMITS);
+        ServerPackets.registerS2C(CLIENT_ASSET_MANIFEST);
+        ServerPackets.registerS2C(CLIENT_ASSET_HINT);
+        ServerPackets.registerS2C(CLIENT_ASSET_FILE);
+        ServerPackets.registerS2C(CLIENT_ASSETS_CHANGED);
+        ServerPackets.registerS2C(CLIENT_MODEL_DELETED);
 
-        ServerNetwork.registerC2S(SERVER_ASSET_RESYNC);
-        ServerNetwork.registerC2S(SERVER_ASSET_REQUEST);
-        ServerNetwork.registerC2S(SERVER_ASSET_UPLOAD);
-        ServerNetwork.registerC2S(SERVER_SYNC_PREF);
-        ServerNetwork.registerC2S(SERVER_ASSET_REPORT);
-        ServerNetwork.registerC2S(SERVER_ASSET_REPORT_DELTA);
-        ServerNetwork.registerC2S(SERVER_MODEL_DELETE_REQUEST);
-        ServerNetwork.registerC2S(SERVER_MODEL_DELETE_DECISION);
+        ServerPackets.registerC2S(SERVER_ASSET_RESYNC);
+        ServerPackets.registerC2S(SERVER_ASSET_REQUEST);
+        ServerPackets.registerC2S(SERVER_ASSET_UPLOAD);
+        ServerPackets.registerC2S(SERVER_SYNC_PREF);
+        ServerPackets.registerC2S(SERVER_ASSET_REPORT);
+        ServerPackets.registerC2S(SERVER_ASSET_REPORT_DELTA);
+        ServerPackets.registerC2S(SERVER_MODEL_DELETE_REQUEST);
+        ServerPackets.registerC2S(SERVER_MODEL_DELETE_DECISION);
 
-        ServerPlayNetworking.registerGlobalReceiver(
-            ServerNetwork.idFor(SERVER_ASSET_RESYNC),
-            (payload, context) -> handleAssetResync(context.server(), context.player(), payload.asPacketByteBuf())
+        ServerPackets.receive(
+            SERVER_ASSET_RESYNC,
+            (server, player, buf) -> handleAssetResync(server, player, buf)
         );
-        ServerPlayNetworking.registerGlobalReceiver(
-            ServerNetwork.idFor(SERVER_ASSET_REQUEST),
-            (payload, context) -> handleAssetRequest(context.server(), context.player(), payload.asPacketByteBuf())
+        ServerPackets.receive(
+            SERVER_ASSET_REQUEST,
+            (server, player, buf) -> handleAssetRequest(server, player, buf)
         );
-        ServerPlayNetworking.registerGlobalReceiver(
-            ServerNetwork.idFor(SERVER_ASSET_UPLOAD),
-            (payload, context) -> handleAssetUpload(context.server(), context.player(), payload.asPacketByteBuf())
+        ServerPackets.receive(
+            SERVER_ASSET_UPLOAD,
+            (server, player, buf) -> handleAssetUpload(server, player, buf)
         );
-        ServerPlayNetworking.registerGlobalReceiver(
-            ServerNetwork.idFor(SERVER_SYNC_PREF),
-            (payload, context) -> handleSyncPref(context.server(), context.player(), payload.asPacketByteBuf())
+        ServerPackets.receive(
+            SERVER_SYNC_PREF,
+            (server, player, buf) -> handleSyncPref(server, player, buf)
         );
-        ServerPlayNetworking.registerGlobalReceiver(
-            ServerNetwork.idFor(SERVER_ASSET_REPORT),
-            (payload, context) -> handleAssetReport(context.server(), context.player(), payload.asPacketByteBuf())
+        ServerPackets.receive(
+            SERVER_ASSET_REPORT,
+            (server, player, buf) -> handleAssetReport(server, player, buf)
         );
-        ServerPlayNetworking.registerGlobalReceiver(
-            ServerNetwork.idFor(SERVER_ASSET_REPORT_DELTA),
-            (payload, context) -> handleAssetReportDelta(context.server(), context.player(), payload.asPacketByteBuf())
+        ServerPackets.receive(
+            SERVER_ASSET_REPORT_DELTA,
+            (server, player, buf) -> handleAssetReportDelta(server, player, buf)
         );
-        ServerPlayNetworking.registerGlobalReceiver(
-            ServerNetwork.idFor(SERVER_MODEL_DELETE_REQUEST),
-            (payload, context) -> handleModelDeleteRequest(context.server(), context.player(), payload.asPacketByteBuf())
+        ServerPackets.receive(
+            SERVER_MODEL_DELETE_REQUEST,
+            (server, player, buf) -> handleModelDeleteRequest(server, player, buf)
         );
-        ServerPlayNetworking.registerGlobalReceiver(
-            ServerNetwork.idFor(SERVER_MODEL_DELETE_DECISION),
-            (payload, context) -> handleModelDeleteDecision(context.server(), context.player(), payload.asPacketByteBuf())
+        ServerPackets.receive(
+            SERVER_MODEL_DELETE_DECISION,
+            (server, player, buf) -> handleModelDeleteDecision(server, player, buf)
         );
     }
 
@@ -104,7 +105,7 @@ public final class CollabAssetNetwork
         FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeInt(assetMaxMb);
-        ServerPlayNetworking.send(player, ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(CLIENT_SERVER_LIMITS)));
+        ServerPackets.send(player, CLIENT_SERVER_LIMITS, buf);
     }
 
     public static void sendAssetManifest(ServerPlayer player, MapType payload, boolean unchanged, long version)
@@ -148,7 +149,7 @@ public final class CollabAssetNetwork
             return;
         }
 
-        ServerPlayNetworking.send(player, ServerNetwork.BufPayload.from(PacketByteBufs.create(), ServerNetwork.idFor(CLIENT_ASSETS_CHANGED)));
+        ServerPackets.send(player, CLIENT_ASSETS_CHANGED, PacketByteBufs.create());
     }
 
     public static void sendModelDeleted(ServerPlayer player, String modelId)
@@ -161,7 +162,7 @@ public final class CollabAssetNetwork
         FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeUtf(modelId);
-        ServerPlayNetworking.send(player, ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(CLIENT_MODEL_DELETED)));
+        ServerPackets.send(player, CLIENT_MODEL_DELETED, buf);
     }
 
     private static void handleAssetResync(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)

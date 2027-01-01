@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.selectors;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.selectors.EntitySelector;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.UIFormPalette;
@@ -20,7 +21,6 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.nbt.TagParser;
-import net.minecraft.resources.ResourceLocation;
 
 import com.mojang.brigadier.StringReader;
 
@@ -71,7 +71,7 @@ public class UISelectorsOverlayPanel extends UIOverlayPanel
 
             try
             {
-                this.current.entity = id.isEmpty() ? null : ResourceLocation.parse(id);
+                this.current.entity = id.isEmpty() ? null : Ids.parse(id);
             }
             catch (Exception e)
             {

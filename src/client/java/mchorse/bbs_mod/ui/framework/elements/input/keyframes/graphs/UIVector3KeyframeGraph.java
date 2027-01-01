@@ -3,6 +3,8 @@ package mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs;
 import mchorse.bbs_mod.graphics.line.LineBuilder;
 import mchorse.bbs_mod.graphics.line.SolidColorLineRenderer;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
@@ -23,10 +25,7 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.List;
@@ -112,20 +111,20 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
         /* Render track bars (horizontal lines) */
         Matrix4f matrix = context.batcher.getContext().pose().last().pose();
         
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
         for (int axis = 0; axis < 3; axis++)
         {
             this.renderGraphPoints(context, builder, matrix, axis);
         }
         
-        MeshData built = builder.build();
+        BuiltMesh built = Meshes.build(builder);
 
         if (built != null)
         {
             RenderSystem.enableBlend();
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
-            BufferUploader.drawWithShader(built);
+            Meshes.draw(built);
         }
     }
 

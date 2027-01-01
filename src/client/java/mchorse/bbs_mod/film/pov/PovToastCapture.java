@@ -3,16 +3,14 @@ package mchorse.bbs_mod.film.pov;
 import mchorse.bbs_mod.client.hud.HotbarClientItems;
 import mchorse.bbs_mod.film.replays.pov.PovRecording;
 import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
-import mchorse.bbs_mod.mixin.client.PovAdvancementToastAccessor;
-import mchorse.bbs_mod.mixin.client.PovRecipeToastAccessor;
 import mchorse.bbs_mod.mixin.client.PovSystemToastAccessor;
 import mchorse.bbs_mod.mixin.client.PovToastEntryAccessor;
 import mchorse.bbs_mod.mixin.client.PovToastManagerAccessor;
 import mchorse.bbs_mod.mixin.client.PovTutorialToastAccessor;
+import mchorse.bbs_mod.platform.Toasts;
 import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.advancements.AdvancementType;
 import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.AdvancementToast;
@@ -24,7 +22,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -87,20 +84,18 @@ public final class PovToastCapture
     {
         if (toast instanceof AdvancementToast advancement)
         {
-            DisplayInfo display = ((PovAdvancementToastAccessor) advancement).bbs$getPovAdvancement().value().display().orElse(null);
+            DisplayInfo display = Toasts.display(advancement);
             if (display != null)
             {
                 clip.type.set("advancement");
-                write(clip, tick, display.getType().getDisplayName(), display.getTitle(), display.getIcon());
-                PovRecording.write(clip.headingColor, tick, Color.rgba(display.getType() == AdvancementType.CHALLENGE ? 0xFFFF88FF : 0xFFFFFF00));
+                write(clip, tick, Toasts.heading(display), display.getTitle(), display.getIcon());
+                PovRecording.write(clip.headingColor, tick, Color.rgba(Toasts.isChallenge(display) ? 0xFFFF88FF : 0xFFFFFF00));
             }
         }
         else if (toast instanceof RecipeToast recipe)
         {
             clip.type.set("recipe");
-            List<RecipeHolder<?>> recipes = ((PovRecipeToastAccessor) recipe).bbs$getPovRecipes();
-            ItemStack icon = recipes.isEmpty() ? ItemStack.EMPTY : recipes.get(Math.floorMod(tick / 20, recipes.size())).value().getResultItem(client.level.registryAccess());
-            write(clip, tick, Component.translatable("recipe.toast.title"), Component.translatable("recipe.toast.description"), icon);
+            write(clip, tick, Component.translatable("recipe.toast.title"), Component.translatable("recipe.toast.description"), Toasts.recipe(recipe, tick, client.level.registryAccess()));
         }
         else if (toast instanceof TutorialToast tutorial)
         {

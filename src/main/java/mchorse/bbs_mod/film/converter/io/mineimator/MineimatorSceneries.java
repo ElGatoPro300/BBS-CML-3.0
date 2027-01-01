@@ -2,14 +2,13 @@ package mchorse.bbs_mod.film.converter.io.mineimator;
 
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProject;
 import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProjectReader;
+import mchorse.bbs_mod.platform.NbtFiles;
 import mchorse.bbs_mod.utils.resources.StructureIds;
 
 import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtAccounter;
-import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.util.datafix.DataFixers;
@@ -95,14 +94,14 @@ final class MineimatorSceneries
         {
             try
             {
-                CompoundTag root = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
+                CompoundTag root = NbtFiles.read(file);
                 boolean legacy = lower.endsWith(LEGACY);
                 CompoundTag structure = legacy ? flatten(root) : root;
                 String path = FOLDER + this.files.createName(FOLDER, file.getFileName().toString()) + (legacy ? StructureIds.DEFAULT_EXTENSION : lower.substring(lower.lastIndexOf('.')));
 
                 if (legacy)
                 {
-                    NbtIo.writeCompressed(structure, this.files.create(path));
+                    NbtFiles.write(structure, this.files.create(path));
                 }
                 else
                 {

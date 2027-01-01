@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
+import mchorse.bbs_mod.platform.MobData;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
@@ -171,7 +172,7 @@ public final class MobDataEntries
             field.setAccessible(true);
 
             EntityDataAccessor<?> data = (EntityDataAccessor<?>) field.get(null);
-            Kind kind = data == null ? null : kindOf(data.serializer());
+            Kind kind = data == null ? null : kindOf(MobData.serializer(data));
 
             if (kind == null)
             {
@@ -183,7 +184,7 @@ public final class MobDataEntries
             /* Two classes of a chain can have a field of the same name */
             if (!names.add(name))
             {
-                name = name + "_" + data.id();
+                name = name + "_" + MobData.id(data);
                 names.add(name);
             }
 

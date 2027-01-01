@@ -10,6 +10,7 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
+import mchorse.bbs_mod.platform.ModelDraws;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
@@ -270,7 +271,7 @@ final class SoftArmorDeferred
                         }
                     }
 
-                    cube.cuboid().compile(stack.last(), consumer, piece.light(), OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+                    ModelDraws.compile(cube.cuboid(), stack.last(), consumer, piece.light(), OverlayTexture.NO_OVERLAY);
                     consumers.endBatch();
                 }
             }

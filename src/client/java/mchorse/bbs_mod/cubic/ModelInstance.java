@@ -50,6 +50,8 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.graphics.texture.tween.PaintedFaces;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
+import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.AABB;
@@ -67,9 +69,7 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 
@@ -791,9 +791,9 @@ public class ModelInstance implements IModelInstance
                     return;
                 }
 
-                BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, formatOf(program));
+                BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, formatOf(program));
                 CubicRenderer.processRenderModel(renderProcessor, builder, stack, model);
-                MeshData built = builder.build();
+                BuiltMesh built = Meshes.build(builder);
 
                 if (built != null)
                 {

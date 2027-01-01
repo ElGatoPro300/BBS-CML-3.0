@@ -17,6 +17,7 @@ import mchorse.bbs_mod.forms.forms.LightForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.structure.ModelBlockSolidCollisions;
 import mchorse.bbs_mod.forms.utils.FormLightLevel;
+import mchorse.bbs_mod.platform.PlatformBlockEntity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup.Provider;
@@ -27,7 +28,6 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 import org.jetbrains.annotations.Nullable;
@@ -35,7 +35,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Collections;
 import java.util.UUID;
 
-public class ModelBlockEntity extends BlockEntity
+public class ModelBlockEntity extends PlatformBlockEntity
 {
     private ModelProperties properties = new ModelProperties();
     private IEntity entity = new StubEntity();
@@ -146,16 +146,8 @@ public class ModelBlockEntity extends BlockEntity
     }
 
     @Override
-    public CompoundTag getUpdateTag(Provider registryLookup)
+    protected void writeData(CompoundTag nbt, Provider registryLookup)
     {
-        return this.saveWithId(registryLookup);
-    }
-
-    @Override
-    protected void saveAdditional(CompoundTag nbt, Provider registryLookup)
-    {
-        super.saveAdditional(nbt, registryLookup);
-
         /* Chunk threads have no registries of their own: without the lookup the stacks of the slots encode as empty. */
         BBSMod.runWithRegistryManager(registryLookup, () ->
         {
@@ -166,10 +158,8 @@ public class ModelBlockEntity extends BlockEntity
     }
 
     @Override
-    public void loadAdditional(CompoundTag nbt, Provider registryLookup)
+    protected void readData(CompoundTag nbt, Provider registryLookup)
     {
-        super.loadAdditional(nbt, registryLookup);
-
         BaseType baseType = DataStorageUtils.readFromNbtCompound(nbt, "Properties");
 
         if (baseType instanceof MapType mapType)

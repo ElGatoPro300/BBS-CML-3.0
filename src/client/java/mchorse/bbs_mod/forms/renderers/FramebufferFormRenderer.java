@@ -33,6 +33,7 @@ import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.geometry.ShapedStack;
 import mchorse.bbs_mod.modifiers.motionlines.MotionLinesAbove;
 import mchorse.bbs_mod.modifiers.trail.CopyReach;
+import mchorse.bbs_mod.platform.ModelViews;
 import mchorse.bbs_mod.rendering.soft.SoftBatch;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -421,7 +422,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
         if (bakeWorldLighting)
         {
-            BBSRendering.setupMatchingWorldDiffuseLighting();
+            BBSRendering.setupMatchingLocalDiffuseLighting();
         }
         else
         {
@@ -596,6 +597,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         private final Vector3f light0;
         private final Vector3f light1;
         private final Matrix4f projectionMatrix;
+        private final Matrix4f modelViewMatrix;
         private final VertexSorting vertexSorter;
         private final int cullFace;
 
@@ -627,6 +629,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             this.light0 = RenderSystem.shaderLightDirections[0];
             this.light1 = RenderSystem.shaderLightDirections[1];
             this.projectionMatrix = new Matrix4f(RenderSystem.getProjectionMatrix());
+            this.modelViewMatrix = new Matrix4f(RenderSystem.getModelViewMatrix());
             this.vertexSorter = RenderSystem.getVertexSorting();
             this.cullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
 
@@ -634,7 +637,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
             if (bakeWorldLighting)
             {
-                BBSRendering.setupMatchingWorldDiffuseLighting();
+                BBSRendering.setupMatchingLocalDiffuseLighting();
             }
             else
             {
@@ -642,8 +645,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             }
 
             RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(-halfX, halfX, halfY, -halfY, -500F, 500F), VertexSorting.ORTHOGRAPHIC_Z);
-            RenderSystem.getModelViewStack().pushMatrix();
-            RenderSystem.getModelViewStack().identity();
+            ModelViews.push();
+            ModelViews.identity();
             RenderSystem.applyModelViewMatrix();
 
             framebuffer.apply();
@@ -702,8 +705,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             }
 
             RenderSystem.setShaderLights(this.light0, this.light1);
-            RenderSystem.getModelViewStack().popMatrix();
-            RenderSystem.applyModelViewMatrix();
+            ModelViews.popTo(this.modelViewMatrix);
             RenderSystem.setProjectionMatrix(this.projectionMatrix, this.vertexSorter);
             GL11.glCullFace(this.cullFace);
         }

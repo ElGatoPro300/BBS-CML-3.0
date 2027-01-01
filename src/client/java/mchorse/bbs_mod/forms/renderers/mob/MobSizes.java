@@ -1,9 +1,9 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
 import mchorse.bbs_mod.forms.forms.MobForm;
-import mchorse.bbs_mod.mixin.client.EntityShadowInvoker;
+import mchorse.bbs_mod.platform.Entities;
+import mchorse.bbs_mod.platform.MobData;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.Pose;
@@ -21,18 +21,18 @@ public final class MobSizes
     {
         EntityDimensions dimensions = entity.getDimensions(Pose.STANDING);
 
-        if (dimensions.height() <= 0F)
+        if (Entities.height(dimensions) <= 0F)
         {
             return;
         }
 
         /* Only players crouch */
-        float sneak = entity instanceof Player ? entity.getDimensions(Pose.CROUCHING).height() / dimensions.height() : 1F;
+        float sneak = entity instanceof Player ? Entities.height(entity.getDimensions(Pose.CROUCHING)) / Entities.height(dimensions) : 1F;
 
-        form.hitboxWidth.set(dimensions.width());
-        form.hitboxHeight.set(dimensions.height());
+        form.hitboxWidth.set(Entities.width(dimensions));
+        form.hitboxHeight.set(Entities.height(dimensions));
         form.hitboxSneakMultiplier.set(sneak);
-        form.hitboxEyeHeight.set(dimensions.eyeHeight() / dimensions.height());
+        form.hitboxEyeHeight.set(Entities.eyeHeight(entity, dimensions) / Entities.height(dimensions));
     }
 
     /** The radius of the shadow the game draws under the entity. */
@@ -44,6 +44,6 @@ public final class MobSizes
             return 0.25F * slime.getSize();
         }
 
-        return ((EntityShadowInvoker) Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity)).bbs$getShadowRadius(entity);
+        return MobData.shadowRadius(entity);
     }
 }

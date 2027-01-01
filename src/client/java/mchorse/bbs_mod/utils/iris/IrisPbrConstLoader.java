@@ -5,6 +5,7 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.pbr.LabPbrMath;
 import mchorse.bbs_mod.modifiers.pbr.PbrFormat;
 import mchorse.bbs_mod.modifiers.pbr.PbrValues;
+import mchorse.bbs_mod.platform.PbrTextures;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.resources.PbrLinks;
@@ -13,8 +14,6 @@ import mchorse.bbs_mod.utils.resources.Pixels;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.server.packs.resources.ResourceManager;
 
-import net.irisshaders.iris.pbr.loader.PBRTextureLoader;
-import net.irisshaders.iris.pbr.texture.PBRType;
 import net.irisshaders.iris.targets.backed.NativeImageBackedSingleColorTexture;
 
 import org.lwjgl.opengl.GL11;
@@ -30,7 +29,7 @@ import java.util.LinkedHashMap;
  *
  * <p>Adapted from BBS FS (https://github.com/Wemppy4/bbs-fs), Copyright (c) 2025 McHorse, Copyright (c) 2026 Wemppy, MIT; see licenses/bbs-fs.md.</p>
  */
-public class IrisPbrConstLoader implements PBRTextureLoader<AbstractTexture>
+public class IrisPbrConstLoader implements PbrTextures.Loader<IrisPbrConstWrapper>
 {
     private static final int MAX_NORMAL_CACHE = 16;
 
@@ -38,16 +37,11 @@ public class IrisPbrConstLoader implements PBRTextureLoader<AbstractTexture>
     private final LinkedHashMap<String, Texture> normalCache = new LinkedHashMap<>(16, 0.75F, true);
 
     @Override
-    public void load(AbstractTexture abstractTexture, ResourceManager resourceManager, PBRTextureLoader.PBRTextureConsumer pbrTextureConsumer)
+    public void load(IrisPbrConstWrapper wrapper, PbrTextures.Companions companions)
     {
-        if (!(abstractTexture instanceof IrisPbrConstWrapper wrapper))
-        {
-            return;
-        }
-
         PbrValues values = wrapper.values;
 
-        pbrTextureConsumer.acceptSpecularTexture(new StaticTexture(this.makeSpecular(values)));
+        companions.specular(new StaticTexture(this.makeSpecular(values)));
 
         if (values.relief() > 0F)
         {
@@ -67,7 +61,7 @@ public class IrisPbrConstLoader implements PBRTextureLoader<AbstractTexture>
 
             if (normal != null)
             {
-                pbrTextureConsumer.acceptNormalTexture(new SharedTexture(normal));
+                companions.normal(new SharedTexture(normal));
 
                 return;
             }
@@ -75,12 +69,12 @@ public class IrisPbrConstLoader implements PBRTextureLoader<AbstractTexture>
 
         if (this.defaultNormalTexture == null)
         {
-            this.defaultNormalTexture = new NativeImageBackedSingleColorTexture(PBRType.NORMAL.getDefaultValue());
+            this.defaultNormalTexture = PbrTextures.flatNormal();
         }
 
         Link normalKey = PbrLinks.suffixed(wrapper.albedo, PbrLinks.NORMAL);
 
-        pbrTextureConsumer.acceptNormalTexture(new IrisTextureWrapper(normalKey, this.defaultNormalTexture, -1));
+        companions.normal(new IrisTextureWrapper(normalKey, this.defaultNormalTexture, -1));
     }
 
     public void clearCache()

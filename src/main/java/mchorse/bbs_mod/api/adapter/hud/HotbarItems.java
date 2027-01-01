@@ -4,6 +4,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.world.item.ItemStack;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -22,7 +23,7 @@ public final class HotbarItems
 
     public static String encode(ItemStack stack, HolderLookup.Provider registries)
     {
-        return encode(stack, registries.createSerializationContext(NbtOps.INSTANCE));
+        return encode(stack, RegistryOps.create(NbtOps.INSTANCE, registries));
     }
 
     private static String encode(ItemStack stack, DynamicOps<Tag> operations)
@@ -41,7 +42,7 @@ public final class HotbarItems
 
     public static ItemStack decode(String data, HolderLookup.Provider registries)
     {
-        return decode(data, registries.createSerializationContext(NbtOps.INSTANCE));
+        return decode(data, RegistryOps.create(NbtOps.INSTANCE, registries));
     }
 
     private static ItemStack decode(String data, DynamicOps<Tag> operations)

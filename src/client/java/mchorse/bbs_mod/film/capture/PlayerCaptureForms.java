@@ -4,12 +4,12 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.platform.Skins;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.skin.SkinManager;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.world.entity.player.Player;
 
 import com.mojang.authlib.GameProfile;
@@ -61,7 +61,7 @@ public final class PlayerCaptureForms
 
         PlayerInfo entry = client.getConnection().getPlayerInfo(target.getUUID());
 
-        return entry != null && entry.getSkin().model() == PlayerSkin.Model.SLIM;
+        return entry != null && Skins.isSlim(entry);
     }
 
     private static MobForm createMobForm(Player target)

@@ -13,12 +13,11 @@ import mchorse.bbs_mod.modifiers.bevel.EdgeAmount;
 import mchorse.bbs_mod.modifiers.bevel.RoundingVertexConsumer;
 import mchorse.bbs_mod.modifiers.geometry.CutQuads;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
+import mchorse.bbs_mod.platform.LayerBuffers;
 
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
@@ -26,7 +25,6 @@ import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.SequencedMap;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -36,7 +34,7 @@ import java.util.function.Function;
  * <p>Layer hijack callbacks are thread-local so an aborted form draw cannot leave a
  * stale {@link RenderType} hook for later draws (Phase D4).</p>
  */
-public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
+public class CustomVertexConsumerProvider extends LayerBuffers
 {
     private static final ThreadLocal<Consumer<RenderType>> RUNNABLES = new ThreadLocal<>();
     private static RenderType lastLayer;
@@ -89,11 +87,6 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
     public static void clearRunnables()
     {
         RUNNABLES.remove();
-    }
-
-    public CustomVertexConsumerProvider(ByteBufferBuilder allocator, SequencedMap<RenderType, ByteBufferBuilder> layers)
-    {
-        super(allocator, layers);
     }
 
     public void setSubstitute(Function<VertexConsumer, VertexConsumer> substitute)

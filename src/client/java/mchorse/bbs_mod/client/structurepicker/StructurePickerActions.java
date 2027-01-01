@@ -76,8 +76,8 @@ public class StructurePickerActions
 
     private static BlockPos placement(List<BlockPos> blocks)
     {
-        BlockPos min = blocks.getFirst();
-        BlockPos max = blocks.getFirst();
+        BlockPos min = blocks.get(0);
+        BlockPos max = blocks.get(0);
 
         for (BlockPos pos : blocks)
         {

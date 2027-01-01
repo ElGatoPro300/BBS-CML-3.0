@@ -10,6 +10,8 @@ import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import mchorse.bbs_mod.modifiers.pbr.PbrFormat;
+import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
 import mchorse.bbs_mod.utils.iris.PackPbrFormat;
@@ -21,8 +23,6 @@ import org.joml.Matrix3f;
 
 import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.MeshData;
 
 import org.lwjgl.opengl.ARBDrawBuffersBlend;
 import org.lwjgl.opengl.GL;
@@ -545,7 +545,7 @@ public final class FramebufferEmission
      * Draws a mesh built on the CPU with the program set now (a model with shape keys, or one whose config keeps it off the VAOs: the parts of OBJ files often bring shape keys) with the hooks of the fill
      * around it, as {@code ModelVAORenderer} does for the VAOs: without them the attachments stayed closed and the model wrote no emission, roughness, reflectance or normal inside a framebuffer form.
      */
-    public static void drawCpuMesh(MeshData built)
+    public static void drawCpuMesh(BuiltMesh built)
     {
         ShaderInstance shader = RenderSystem.getShader();
 
@@ -568,7 +568,7 @@ public final class FramebufferEmission
 
         try
         {
-            BufferUploader.drawWithShader(built);
+            Meshes.draw(built);
         }
         finally
         {

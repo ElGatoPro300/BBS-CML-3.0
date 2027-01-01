@@ -15,6 +15,19 @@ ext.minecraft_version = selected
 ext.minecraftTarget = target
 layout.buildDirectory = file("build/targets/${selected}")
 
+/* The shared access widener, and after it the lines that each folder of the version has of its own */
+def widener = [file('src/main/resources/bbs.accesswidener')]
+widener.addAll(target.folders.collect { file("src/versions/${it}/bbs.accesswidener") }.findAll { it.isFile() })
+def widenerText = widener.collect { it.getText('UTF-8').replace('\r\n', '\n').trim() }.join('\n\n') + '\n'
+
+ext.versionAccessWidener = file("build/targets/${selected}/bbs.accesswidener")
+
+if (!versionAccessWidener.isFile() || versionAccessWidener.getText('UTF-8') != widenerText)
+{
+	versionAccessWidener.parentFile.mkdirs()
+	versionAccessWidener.setText(widenerText, 'UTF-8')
+}
+
 /* A file that is in two folders of the same version would be taken from one of them without a word */
 tasks.register('checkVersionFolders') {
 	group = 'verification'

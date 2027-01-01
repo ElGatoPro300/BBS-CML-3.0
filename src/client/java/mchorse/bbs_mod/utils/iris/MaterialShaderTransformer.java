@@ -47,7 +47,7 @@ public final class MaterialShaderTransformer
 
             for (FunctionCallExpression call : calls)
             {
-                String sampler = ((ReferenceExpression) call.getParameters().getFirst()).getIdentifier().getName();
+                String sampler = ((ReferenceExpression) call.getParameters().get(0)).getIdentifier().getName();
                 root.replaceExpressions(parser, Stream.of(call), (sampler.equals("normals") ? "bbsMaterialNormal(" : "bbsMaterialSpecular(") + ASTPrinter.printSimple(call) + ")");
             }
 
@@ -72,7 +72,7 @@ public final class MaterialShaderTransformer
     {
         if (call.getFunctionName() == null || call.getParameters().isEmpty()
             || !List.of("texture", "texture2D", "textureGrad", "textureLod").contains(call.getFunctionName().getName())
-            || !(call.getParameters().getFirst() instanceof ReferenceExpression sampler)) return false;
+            || !(call.getParameters().get(0) instanceof ReferenceExpression sampler)) return false;
         return sampler.getIdentifier().getName().equals("normals") || sampler.getIdentifier().getName().equals("specular");
     }
 

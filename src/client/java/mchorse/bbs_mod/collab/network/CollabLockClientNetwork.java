@@ -6,9 +6,8 @@ import mchorse.bbs_mod.collab.locks.AssetLockMode;
 import mchorse.bbs_mod.collab.locks.AssetLockStore;
 import mchorse.bbs_mod.collab.locks.AssetLockType;
 import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
-import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.ClientPackets;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
 import net.minecraft.client.Minecraft;
@@ -28,9 +27,9 @@ public final class CollabLockClientNetwork
 {
     public static void registerClient()
     {
-        ClientPlayNetworking.registerGlobalReceiver(
-            ServerNetwork.idFor(CollabLockNetwork.CLIENT_ASSET_LOCKS),
-            (payload, context) -> handleAssetLocks(context.client(), payload.asPacketByteBuf())
+        ClientPackets.receive(
+            CollabLockNetwork.CLIENT_ASSET_LOCKS,
+            (client, buf) -> handleAssetLocks(client, buf)
         );
     }
 
@@ -70,7 +69,7 @@ public final class CollabLockClientNetwork
             }
         }
 
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(CollabLockNetwork.SERVER_ASSET_LOCK)));
+        ClientPackets.send(CollabLockNetwork.SERVER_ASSET_LOCK, buf);
     }
 
     private static void handleAssetLocks(Minecraft client, FriendlyByteBuf buf)

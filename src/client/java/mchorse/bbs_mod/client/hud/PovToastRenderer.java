@@ -3,12 +3,12 @@ package mchorse.bbs_mod.client.hud;
 import mchorse.bbs_mod.film.pov.PovClientText;
 import mchorse.bbs_mod.film.replays.pov.actions.PovText;
 import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
+import mchorse.bbs_mod.platform.HudSprites;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.toasts.TutorialToast;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
@@ -53,7 +53,7 @@ public final class PovToastRenderer
         try
         {
             context.pose().translate(card.width() * (1F - slide), 0F, 0F);
-            context.blitSprite(ResourceLocation.withDefaultNamespace("toast/" + type), 0, 0, card.width(), card.height());
+            HudSprites.toast(context, type, card.width(), card.height());
             boolean dark = type.equals("recipe") || type.equals("tutorial");
             int color = clip.headingColor.interpolate(tick, Color.rgba(dark ? 0xFF500050 : 0xFFFFFF00)).getARGBColor();
             int y = 7;

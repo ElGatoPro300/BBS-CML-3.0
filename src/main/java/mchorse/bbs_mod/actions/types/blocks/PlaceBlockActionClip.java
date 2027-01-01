@@ -3,6 +3,7 @@ package mchorse.bbs_mod.actions.types.blocks;
 import mchorse.bbs_mod.actions.SuperFakePlayer;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.platform.BlockEntities;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.mc.ValueBlockState;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
@@ -45,7 +46,7 @@ public class PlaceBlockActionClip extends BlockActionClip
 
         if (entity != null)
         {
-            this.blockEntityData.set(entity.saveWithId(world.registryAccess()).toString());
+            this.blockEntityData.set(BlockEntities.save(entity, world.registryAccess()).toString());
         }
     }
 
@@ -67,7 +68,7 @@ public class PlaceBlockActionClip extends BlockActionClip
             {
                 try
                 {
-                    BlockEntity entity = BlockEntity.loadStatic(pos, this.state.get(), TagParser.parseTag(this.blockEntityData.get()), player.level().registryAccess());
+                    BlockEntity entity = BlockEntities.load(pos, this.state.get(), TagParser.parseTag(this.blockEntityData.get()), player.level().registryAccess());
 
                     if (entity != null)
                     {

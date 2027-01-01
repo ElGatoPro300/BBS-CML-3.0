@@ -12,6 +12,8 @@ import mchorse.bbs_mod.particles.components.IComponentParticleInitialize;
 import mchorse.bbs_mod.particles.components.IComponentParticleRender;
 import mchorse.bbs_mod.particles.components.IComponentParticleUpdate;
 import mchorse.bbs_mod.particles.components.appearance.ParticleComponentAppearanceTinting;
+import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
@@ -28,11 +30,8 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
@@ -482,20 +481,20 @@ public class ParticleEmitter
 
             Matrix4f matrix = stack.last().pose();
 
-            BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX_COLOR);
+            BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX_COLOR);
 
             for (IComponentParticleRender render : list)
             {
                 render.renderUI(this.uiParticle, builder, matrix, transition);
             }
 
-            MeshData built = builder.build();
+            BuiltMesh built = Meshes.build(builder);
 
             if (built != null)
             {
                 RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
                 RenderSystem.disableCull();
-                BufferUploader.drawWithShader(built);
+                Meshes.draw(built);
                 RenderSystem.enableCull();
             }
         }
@@ -596,7 +595,7 @@ public class ParticleEmitter
     /** Writes every particle into one buffer and draws it; {@code redraw} puts the state of the selected redraw of the colour adjust on it. */
     private void drawBatch(VertexFormat format, Supplier<ShaderInstance> program, List<Particle> drawn, ParticleStepHold hold, Matrix4f matrix, int overlay, float transition, List<IComponentParticleRender> renders, boolean adjustFirst, boolean redraw)
     {
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, format);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, format);
 
         for (int i = 0; i < drawn.size(); i++)
         {
@@ -647,7 +646,7 @@ public class ParticleEmitter
             }
         }
 
-        MeshData built = builder.build();
+        BuiltMesh built = Meshes.build(builder);
 
         if (built == null)
         {
@@ -680,7 +679,7 @@ public class ParticleEmitter
 
         try
         {
-            BufferUploader.drawWithShader(built);
+            Meshes.draw(built);
         }
         finally
         {

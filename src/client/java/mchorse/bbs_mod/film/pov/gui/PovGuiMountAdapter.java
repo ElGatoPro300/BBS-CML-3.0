@@ -3,6 +3,7 @@ package mchorse.bbs_mod.film.pov.gui;
 import mchorse.bbs_mod.film.replays.pov.actions.PovGuiClip;
 import mchorse.bbs_mod.mixin.client.PovHorseInventoryAccessor;
 import mchorse.bbs_mod.mixin.client.PovHorseScreenAccessor;
+import mchorse.bbs_mod.platform.Menus;
 
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.HorseInventoryScreen;
@@ -34,7 +35,7 @@ public final class PovGuiMountAdapter
 
     public static void capture(Screen screen, CompoundTag data)
     {
-        if (screen instanceof HorseInventoryScreen)
+        if (screen instanceof HorseInventoryScreen mounted)
         {
             PovHorseScreenAccessor source = (PovHorseScreenAccessor) screen;
             AbstractHorse horse = source.bbs$getPovHorse();
@@ -42,7 +43,7 @@ public final class PovGuiMountAdapter
             horse.addAdditionalSaveData(mount);
             mount.putString("id", EntityType.getKey(horse.getType()).toString());
             data.put("mount", mount);
-            data.putInt("mount_columns", source.bbs$getPovHorseColumns());
+            data.putInt("mount_columns", Menus.mountColumns(mounted, horse));
         }
     }
 
@@ -61,10 +62,9 @@ public final class PovGuiMountAdapter
         {
             return null;
         }
-        HorseInventoryMenu handler = new HorseInventoryMenu(0, player.getInventory(),
-            ((PovHorseInventoryAccessor) horse).bbs$getPovHorseStorage(), horse, columns);
+        HorseInventoryMenu handler = Menus.mountMenu(player.getInventory(), ((PovHorseInventoryAccessor) horse).bbs$getPovHorseStorage(), horse, columns);
         player.containerMenu = handler;
-        return new HorseInventoryScreen(handler, player.getInventory(), horse, columns);
+        return Menus.mountScreen(handler, player.getInventory(), horse, columns);
     }
 
     private PovGuiMountAdapter()

@@ -6,6 +6,8 @@ import mchorse.bbs_mod.mixin.client.PovHorseScreenAccessor;
 import mchorse.bbs_mod.mixin.client.PovMerchantScreenAccessor;
 import mchorse.bbs_mod.mixin.client.PovRecipeBookAccessor;
 import mchorse.bbs_mod.mixin.client.PovTextFieldAccessor;
+import mchorse.bbs_mod.platform.GameClient;
+import mchorse.bbs_mod.platform.Menus;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
@@ -20,17 +22,14 @@ import net.minecraft.client.gui.screens.inventory.MerchantScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.stats.RecipeBookSettings;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.trading.MerchantOffers;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -73,7 +72,7 @@ public final class PovGuiMetadata
         if (screen instanceof MerchantScreen merchant)
         {
             MerchantMenu handler = merchant.getMenu();
-            data.put("offers", MerchantOffers.CODEC.encodeStart(client.level.registryAccess().createSerializationContext(NbtOps.INSTANCE), handler.getOffers()).getOrThrow());
+            Menus.writeOffers(data, handler.getOffers(), client.level.registryAccess());
             data.putInt("experience", handler.getTraderXp());
             data.putInt("merchant_level", handler.getTraderLevel());
             data.putBoolean("leveled", handler.showProgressBar());
@@ -137,8 +136,7 @@ public final class PovGuiMetadata
         if (screen instanceof MerchantScreen merchant)
         {
             MerchantMenu handler = merchant.getMenu();
-            handler.setOffers(MerchantOffers.CODEC.parse(client.level.registryAccess().createSerializationContext(NbtOps.INSTANCE), data.getCompound("offers"))
-                .result().orElseGet(MerchantOffers::new));
+            handler.setOffers(Menus.readOffers(data, client.level.registryAccess()));
             handler.setXp(data.getInt("experience"));
             handler.setMerchantLevel(data.getInt("merchant_level"));
             handler.setShowProgressBar(data.getBoolean("leveled"));
@@ -163,7 +161,7 @@ public final class PovGuiMetadata
             {
                 field.setValue(entry.getString("text"));
             }
-            field.moveCursorTo(entry.getInt("cursor"), false);
+            GameClient.moveCursor(field, entry.getInt("cursor"));
             field.setHighlightPos(entry.getInt("selection"));
             field.setFocused(entry.getBoolean("focused"));
         }
@@ -182,8 +180,7 @@ public final class PovGuiMetadata
     public static String captureEffects(Minecraft client)
     {
         CompoundTag data = new CompoundTag();
-        data.put("values", MobEffectInstance.CODEC.listOf().encodeStart(client.level.registryAccess().createSerializationContext(NbtOps.INSTANCE),
-            List.copyOf(client.player.getActiveEffects())).getOrThrow());
+        Menus.writeEffects(data, client.player.getActiveEffects(), client.level.registryAccess());
         return data.toString();
     }
 
@@ -237,8 +234,7 @@ public final class PovGuiMetadata
     public static void applyEffects(PovGuiPlayer player, String text)
     {
         CompoundTag data = decode(text);
-        player.setEffects(data.contains("values") ? MobEffectInstance.CODEC.listOf()
-            .parse(player.level().registryAccess().createSerializationContext(NbtOps.INSTANCE), data.get("values")).result().orElseGet(List::of) : List.of());
+        player.setEffects(Menus.readEffects(data, player.level().registryAccess()));
     }
 
     private static List<EditBox> fields(ContainerEventHandler parent)

@@ -10,6 +10,9 @@ import mchorse.bbs_mod.modifiers.rope.RopeGeometry;
 import mchorse.bbs_mod.modifiers.rope.RopeModifier;
 import mchorse.bbs_mod.modifiers.rope.RopeSettings;
 import mchorse.bbs_mod.modifiers.rope.RopeStyle;
+import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Vertices;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -21,10 +24,7 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
@@ -158,14 +158,14 @@ final class RopeMesh
             return;
         }
 
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_COLOR_LIGHTMAP);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_COLOR_LIGHTMAP);
 
         for (int i = 0; i < strip.size(); i++)
         {
             vertex(builder, space, strip.x(i), strip.y(i), strip.z(i), strip.color(i), strip.light(i));
         }
 
-        MeshData built = builder.build();
+        BuiltMesh built = Meshes.build(builder);
 
         if (built == null)
         {
@@ -186,7 +186,7 @@ final class RopeMesh
         RenderSystem.disableCull();
         lightmap.turnOnLightLayer();
 
-        BufferUploader.drawWithShader(built);
+        Meshes.draw(built);
 
         lightmap.turnOffLightLayer();
 
@@ -206,7 +206,7 @@ final class RopeMesh
     {
         int segments = points.length / 3 - 1;
         int color = StripDraw.tinted(settings.color(), opacity, space.tint);
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.LINE_STRIP, DefaultVertexFormat.POSITION_COLOR_NORMAL);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.LINE_STRIP, DefaultVertexFormat.POSITION_COLOR_NORMAL);
         Vector3f point = new Vector3f();
         Vector3f along = new Vector3f();
 
@@ -228,10 +228,10 @@ final class RopeMesh
                 along.normalize();
             }
 
-            builder.addVertex(point.x, point.y, point.z).setColor(color).setNormal(along.x, along.y, along.z);
+            Vertices.positionColorNormal(builder, point.x, point.y, point.z, color, along.x, along.y, along.z);
         }
 
-        MeshData built = builder.build();
+        BuiltMesh built = Meshes.build(builder);
 
         if (built == null)
         {
@@ -248,7 +248,7 @@ final class RopeMesh
         RenderSystem.enableDepthTest();
         RenderSystem.disableCull();
 
-        BufferUploader.drawWithShader(built);
+        Meshes.draw(built);
 
         RenderSystem.lineWidth(width);
 
@@ -347,11 +347,11 @@ final class RopeMesh
     {
         if (space.vertices() == null)
         {
-            builder.addVertex(x, y, z).setColor(color).setLight(light);
+            Vertices.positionColorLight(builder, x, y, z, color, light);
         }
         else
         {
-            builder.addVertex(space.vertices(), x, y, z).setColor(color).setLight(light);
+            Vertices.positionColorLight(builder, space.vertices(), x, y, z, color, light);
         }
     }
 

@@ -4,12 +4,13 @@ import mchorse.bbs_mod.client.rendering.holes.HoleSourcePatch;
 import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.cubic.render.vao.Attributes;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
+import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.VertexElements;
 
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
@@ -31,7 +32,7 @@ final class OutlineLayerCapture implements AutoCloseable
     /** Two shorts a vertex: the marks of the buffer that is drawn. */
     private ByteBuffer markData;
 
-    void draw(MeshData buffer, ShaderInstance shader)
+    void draw(BuiltMesh buffer, ShaderInstance shader)
     {
         this.draw(buffer, shader, null, null);
     }
@@ -40,12 +41,11 @@ final class OutlineLayerCapture implements AutoCloseable
      * @param quads the mark of the cube of every quad of the buffer, or {@code null} when it has none
      * @param holes what is left out of it, which its vertices say in their overlay (in their light, for a text), or {@code null}
      */
-    void draw(MeshData buffer, ShaderInstance shader, int[] quads, Holes holes)
+    void draw(BuiltMesh buffer, ShaderInstance shader, int[] quads, Holes holes)
     {
-        MeshData.DrawState parameters = buffer.drawState();
-        VertexFormat format = parameters.format();
+        VertexFormat format = buffer.format();
 
-        if (!format.contains(VertexFormatElement.POSITION) || !format.contains(VertexFormatElement.UV0))
+        if (!VertexElements.has(format, VertexElements.POSITION) || !VertexElements.has(format, VertexElements.UV0))
         {
             return;
         }
@@ -60,12 +60,12 @@ final class OutlineLayerCapture implements AutoCloseable
         GL30.glBindVertexArray(this.vao);
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.vertices);
         GL15.glBufferData(GL15.GL_ARRAY_BUFFER, buffer.vertexBuffer(), GL15.GL_STREAM_DRAW);
-        this.attribute(format, VertexFormatElement.POSITION, 0, 3, GL11.GL_FLOAT, false);
-        this.attribute(format, VertexFormatElement.UV0, 2, 2, GL11.GL_FLOAT, false);
+        this.attribute(format, VertexElements.POSITION, 0, 3, GL11.GL_FLOAT, false);
+        this.attribute(format, VertexElements.UV0, 2, 2, GL11.GL_FLOAT, false);
 
-        if (format.contains(VertexFormatElement.COLOR))
+        if (VertexElements.has(format, VertexElements.COLOR))
         {
-            this.attribute(format, VertexFormatElement.COLOR, 1, 4, GL11.GL_UNSIGNED_BYTE, true);
+            this.attribute(format, VertexElements.COLOR, 1, 4, GL11.GL_UNSIGNED_BYTE, true);
         }
         else
         {
@@ -77,8 +77,8 @@ final class OutlineLayerCapture implements AutoCloseable
 
         this.marks(quads);
 
-        RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(parameters.mode());
-        indices.bind(parameters.indexCount());
+        RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(buffer.mode());
+        indices.bind(buffer.indexCount());
         ModelVAORenderer.setupUniforms(new PoseStack(), shader);
         if (holed)
         {
@@ -89,7 +89,7 @@ final class OutlineLayerCapture implements AutoCloseable
 
         try
         {
-            GL11.glDrawElements(parameters.mode().asGLMode, parameters.indexCount(), indices.type().asGLType, 0L);
+            GL11.glDrawElements(buffer.mode().asGLMode, buffer.indexCount(), indices.type().asGLType, 0L);
         }
         finally
         {
@@ -107,15 +107,15 @@ final class OutlineLayerCapture implements AutoCloseable
     /** Gives the places of the holes from where the vertices have them. @return whether they have them */
     private boolean places(VertexFormat format)
     {
-        VertexFormatElement element = format.contains(VertexFormatElement.UV1) ? VertexFormatElement.UV1 : VertexFormatElement.UV2;
+        VertexFormatElement element = VertexElements.has(format, VertexElements.UV1) ? VertexElements.UV1 : VertexElements.UV2;
 
-        if (!format.contains(element))
+        if (!VertexElements.has(format, element))
         {
             return false;
         }
 
         GL20.glEnableVertexAttribArray(HoleSourcePatch.PLACE_LOCATION);
-        GL30.glVertexAttribIPointer(HoleSourcePatch.PLACE_LOCATION, 2, GL11.GL_UNSIGNED_SHORT, format.getVertexSize(), format.getOffset(element));
+        GL30.glVertexAttribIPointer(HoleSourcePatch.PLACE_LOCATION, 2, GL11.GL_UNSIGNED_SHORT, format.getVertexSize(), VertexElements.offset(format, element));
 
         return true;
     }
@@ -157,7 +157,7 @@ final class OutlineLayerCapture implements AutoCloseable
     private void attribute(VertexFormat format, VertexFormatElement element, int index, int count, int type, boolean normalized)
     {
         GL20.glEnableVertexAttribArray(index);
-        GL20.glVertexAttribPointer(index, count, type, normalized, format.getVertexSize(), format.getOffset(element));
+        GL20.glVertexAttribPointer(index, count, type, normalized, format.getVertexSize(), VertexElements.offset(format, element));
     }
 
     @Override

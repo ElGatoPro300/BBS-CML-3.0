@@ -9,10 +9,9 @@ import mchorse.bbs_mod.collab.film.CollabFilmSyncClient;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.Film;
-import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.ClientPackets;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
 import net.minecraft.client.Minecraft;
@@ -67,79 +66,76 @@ public final class CollabCommitClientNetwork
 
     private static void registerStateReceivers()
     {
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCommitNetwork.CLIENT_FILM_BRANCH_STATE), (payload, context) ->
-            handleFilmBranchStatePacket(context.client(), payload.asPacketByteBuf())
+        ClientPackets.receive(CollabCommitNetwork.CLIENT_FILM_BRANCH_STATE, (client, buf) ->
+            handleFilmBranchStatePacket(client, buf)
         );
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCommitNetwork.CLIENT_FILM_BRANCH), (payload, context) ->
+        ClientPackets.receive(CollabCommitNetwork.CLIENT_FILM_BRANCH, (client, buf) ->
         {
-            FriendlyByteBuf buf = payload.asPacketByteBuf();
             String filmId = buf.readUtf();
             String branch = buf.readUtf(FilmCommit.MAX_BRANCH * 2);
 
-            context.client().execute(() -> CollabFilmSyncClient.handleFilmBranchLabel(filmId, branch));
+            client.execute(() -> CollabFilmSyncClient.handleFilmBranchLabel(filmId, branch));
         });
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCommitNetwork.CLIENT_COMMIT_INDEX), (payload, context) ->
-            handleCommitIndexPacket(context.client(), payload.asPacketByteBuf())
+        ClientPackets.receive(CollabCommitNetwork.CLIENT_COMMIT_INDEX, (client, buf) ->
+            handleCommitIndexPacket(client, buf)
         );
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCommitNetwork.CLIENT_COMMITS), (payload, context) ->
-            handleCommitsPacket(context.client(), payload.asPacketByteBuf())
+        ClientPackets.receive(CollabCommitNetwork.CLIENT_COMMITS, (client, buf) ->
+            handleCommitsPacket(client, buf)
         );
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCommitNetwork.CLIENT_COMMIT_ADDED), (payload, context) ->
-            handleCommitAddedPacket(context.client(), payload.asPacketByteBuf())
+        ClientPackets.receive(CollabCommitNetwork.CLIENT_COMMIT_ADDED, (client, buf) ->
+            handleCommitAddedPacket(client, buf)
         );
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCommitNetwork.CLIENT_COMMIT_DIFF), (payload, context) ->
-            handleCommitDiffPacket(context.client(), payload.asPacketByteBuf())
+        ClientPackets.receive(CollabCommitNetwork.CLIENT_COMMIT_DIFF, (client, buf) ->
+            handleCommitDiffPacket(client, buf)
         );
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCommitNetwork.CLIENT_COMMIT_HEAD), (payload, context) ->
-            handleCommitHeadPacket(context.client(), payload.asPacketByteBuf())
+        ClientPackets.receive(CollabCommitNetwork.CLIENT_COMMIT_HEAD, (client, buf) ->
+            handleCommitHeadPacket(client, buf)
         );
     }
 
     private static void registerMutationReceivers()
     {
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCommitNetwork.CLIENT_COMMIT_RENAMED), (payload, context) ->
+        ClientPackets.receive(CollabCommitNetwork.CLIENT_COMMIT_RENAMED, (client, buf) ->
         {
-            FriendlyByteBuf buf = payload.asPacketByteBuf();
             String filmId = buf.readUtf();
             String commitId = buf.readUtf();
             String message = buf.readUtf(1024);
 
-            context.client().execute(() -> FilmCommitClient.renameCommit(filmId, commitId, message));
+            client.execute(() -> FilmCommitClient.renameCommit(filmId, commitId, message));
         });
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCommitNetwork.CLIENT_COMMIT_COLOR), (payload, context) ->
+        ClientPackets.receive(CollabCommitNetwork.CLIENT_COMMIT_COLOR, (client, buf) ->
         {
-            FriendlyByteBuf buf = payload.asPacketByteBuf();
             String filmId = buf.readUtf(512);
             String commitId = buf.readUtf(64);
             int color = buf.readInt();
 
-            context.client().execute(() ->
+            client.execute(() ->
             {
                 FilmCommitClient.setColor(filmId, commitId, color);
                 CommitColors.set(filmId, commitId, color);
             });
         });
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCommitNetwork.CLIENT_COMMIT_SELECTIONS), (payload, context) ->
-            handleCommitSelectionsPacket(context.client(), payload.asPacketByteBuf())
+        ClientPackets.receive(CollabCommitNetwork.CLIENT_COMMIT_SELECTIONS, (client, buf) ->
+            handleCommitSelectionsPacket(client, buf)
         );
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCommitNetwork.CLIENT_PLAYER_COMMIT_POSITIONS), (payload, context) ->
-            handlePlayerCommitPositionsPacket(context.client(), payload.asPacketByteBuf())
+        ClientPackets.receive(CollabCommitNetwork.CLIENT_PLAYER_COMMIT_POSITIONS, (client, buf) ->
+            handlePlayerCommitPositionsPacket(client, buf)
         );
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCommitNetwork.CLIENT_COMMIT_REJECTED), (payload, context) ->
+        ClientPackets.receive(CollabCommitNetwork.CLIENT_COMMIT_REJECTED, (client, buf) ->
         {
-            int reason = payload.asPacketByteBuf().readByte();
+            int reason = buf.readByte();
 
-            context.client().execute(() -> CommitUi.showRejected(reason));
+            client.execute(() -> CommitUi.showRejected(reason));
         });
     }
 

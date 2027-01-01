@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.structure;
 
+import mchorse.bbs_mod.platform.PlatformStructureLevel;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -7,11 +9,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.TickRateManager;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlagSet;
-import net.minecraft.world.item.alchemy.PotionBrewing;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
@@ -21,13 +21,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkSource;
 import net.minecraft.world.level.entity.LevelEntityGetter;
-import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.saveddata.maps.MapId;
-import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
-import net.minecraft.world.level.storage.WritableLevelData;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.ticks.LevelTickAccess;
 
@@ -46,30 +41,18 @@ import java.util.Map;
  * Mock World backing block entity renderers (chests, signs, skulls, etc.) of a structure form,
  * redirecting state queries to StructureRenderData so neighboring connections resolve accurately.
  */
-public class StructureWorld extends Level
+public class StructureWorld extends PlatformStructureLevel
 {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static boolean reportedFailure;
 
-    private final ClientLevel delegate;
     private final StructureRenderData data;
     private final Map<BlockPos, BlockEntity> blockEntities;
 
     private StructureWorld(ClientLevel delegate, StructureRenderData data, Map<BlockPos, BlockEntity> blockEntities)
     {
-        super(
-            (WritableLevelData) delegate.getLevelData(),
-            delegate.dimension(),
-            delegate.registryAccess(),
-            delegate.dimensionTypeRegistration(),
-            delegate.getProfilerSupplier(),
-            true,
-            false,
-            0L,
-            0
-        );
+        super(delegate);
 
-        this.delegate = delegate;
         this.data = data;
         this.blockEntities = blockEntities;
     }
@@ -138,12 +121,6 @@ public class StructureWorld extends Level
     }
 
     @Override
-    public TickRateManager tickRateManager()
-    {
-        return this.delegate.tickRateManager();
-    }
-
-    @Override
     public RecipeManager getRecipeManager()
     {
         return this.delegate.getRecipeManager();
@@ -198,29 +175,6 @@ public class StructureWorld extends Level
         return null;
     }
 
-    @Nullable
-    @Override
-    public MapItemSavedData getMapData(MapId id)
-    {
-        return null;
-    }
-
-    @Override
-    public void setMapData(MapId id, MapItemSavedData state)
-    {}
-
-    @Override
-    public MapId getFreeMapId()
-    {
-        return new MapId(0);
-    }
-
-    @Override
-    public PotionBrewing potionBrewing()
-    {
-        return this.delegate.potionBrewing();
-    }
-
     @Override
     public void sendBlockUpdated(BlockPos pos, BlockState oldState, BlockState newState, int flags)
     {}
@@ -239,10 +193,6 @@ public class StructureWorld extends Level
 
     @Override
     public void levelEvent(@Nullable Player player, int eventId, BlockPos pos, int data)
-    {}
-
-    @Override
-    public void gameEvent(Holder<GameEvent> event, Vec3 emitterPos, GameEvent.Context emitter)
     {}
 
     @Override

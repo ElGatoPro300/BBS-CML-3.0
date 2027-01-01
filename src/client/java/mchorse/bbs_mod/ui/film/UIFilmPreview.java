@@ -14,6 +14,7 @@ import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.platform.ModelViews;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanels;
@@ -45,7 +46,7 @@ import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.Minecraft;
 
-import org.joml.Matrix4fStack;
+import org.joml.Matrix4f;
 import org.joml.Vector2i;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -657,19 +658,16 @@ public class UIFilmPreview extends UIElement
     private void renderCursor(UIContext context, Area area)
     {
         net.minecraft.client.Camera mcCamera = Minecraft.getInstance().gameRenderer.getMainCamera();
-        Matrix4fStack stack = RenderSystem.getModelViewStack();
-
-        stack.pushMatrix();
-
-        stack.mul(context.batcher.getContext().pose().last().pose());
-        stack.translate(area.x + 16, area.ey() - 12, 0F);
-        stack.rotate(Axis.XN.rotationDegrees(mcCamera.getXRot()));
-        stack.rotate(Axis.YP.rotationDegrees(mcCamera.getYRot()));
-        stack.scale(-1F, -1F, -1F);
+        ModelViews.push();
+        ModelViews.mul(new Matrix4f(context.batcher.getContext().pose().last().pose())
+            .translate(area.x + 16, area.ey() - 12, 0F)
+            .rotate(Axis.XN.rotationDegrees(mcCamera.getXRot()))
+            .rotate(Axis.YP.rotationDegrees(mcCamera.getYRot()))
+            .scale(-1F, -1F, -1F));
         RenderSystem.applyModelViewMatrix();
         RenderSystem.renderCrosshair(10);
 
-        stack.popMatrix();
+        ModelViews.pop();
         RenderSystem.applyModelViewMatrix();
     }
 

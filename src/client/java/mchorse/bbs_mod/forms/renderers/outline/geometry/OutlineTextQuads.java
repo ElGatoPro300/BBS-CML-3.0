@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGrid.Quad;
+import mchorse.bbs_mod.platform.VertexSink;
 
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -131,7 +132,7 @@ public final class OutlineTextQuads
     }
 
     /** The vertices of one layer: x, y, u, v of each. */
-    private static final class Collector implements VertexConsumer
+    private static final class Collector extends VertexSink
     {
         private final List<float[]> vertices = new ArrayList<>();
         private float[] current;
@@ -146,49 +147,37 @@ public final class OutlineTextQuads
         }
 
         @Override
-        public VertexConsumer addVertex(float x, float y, float z)
+        protected void onPosition(float x, float y, float z)
         {
             this.finish();
             this.current = new float[] {x, y, 0F, 0F};
-
-            return this;
         }
 
         @Override
-        public VertexConsumer setColor(int red, int green, int blue, int alpha)
-        {
-            return this;
-        }
+        protected void onColor(int red, int green, int blue, int alpha)
+        {}
 
         @Override
-        public VertexConsumer setUv(float u, float v)
+        protected void onTexture(float u, float v)
         {
             if (this.current != null)
             {
                 this.current[2] = u;
                 this.current[3] = v;
             }
-
-            return this;
         }
 
         @Override
-        public VertexConsumer setUv1(int u, int v)
-        {
-            return this;
-        }
+        protected void onOverlay(int u, int v)
+        {}
 
         @Override
-        public VertexConsumer setUv2(int u, int v)
-        {
-            return this;
-        }
+        protected void onLight(int u, int v)
+        {}
 
         @Override
-        public VertexConsumer setNormal(float x, float y, float z)
-        {
-            return this;
-        }
+        protected void onNormal(float x, float y, float z)
+        {}
     }
 
     /** The alpha of the atlas textures of the game, read from the GPU once each for one grid (the atlas takes new glyphs as they are used, so nothing is kept). */

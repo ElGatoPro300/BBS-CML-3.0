@@ -145,7 +145,7 @@ public class UITextureInfoPanel extends UIElement
     {
         this.selectionCount = selected.size();
         this.selectionBytes = selected.stream().map(entry -> this.browser.listing.metadata(entry.link())).mapToLong(TextureBrowserListing.Metadata::size).sum();
-        this.set(selected.size() == 1 && selected.getFirst().isFile() ? selected.getFirst().link() : null);
+        this.set(selected.size() == 1 && selected.get(0).isFile() ? selected.get(0).link() : null);
     }
 
     @Override

@@ -7,6 +7,7 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.items.GunProperties;
 import mchorse.bbs_mod.modifiers.motion.LiveMotion;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
+import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
@@ -34,7 +35,7 @@ public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEnt
     @Override
     public ResourceLocation getTextureLocation(GunProjectileEntity entity)
     {
-        return ResourceLocation.parse("minecraft:textures/entity/player/wide/steve.png");
+        return Ids.parse("minecraft:textures/entity/player/wide/steve.png");
     }
 
     @Override

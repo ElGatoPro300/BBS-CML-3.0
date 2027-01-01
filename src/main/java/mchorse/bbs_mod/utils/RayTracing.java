@@ -3,17 +3,16 @@ package mchorse.bbs_mod.utils;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.entity.ActorEntity;
+import mchorse.bbs_mod.platform.GameWorld;
 
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.CollisionContext;
 
 import org.joml.Vector3d;
 import org.joml.Vector3f;
@@ -37,13 +36,7 @@ public class RayTracing
 
     public static BlockHitResult rayTrace(Level world, Vec3 pos, Vec3 direction, double d)
     {
-        return world.clip(new ClipContext(
-            pos,
-            pos.add(direction.normalize().scale(d)),
-            ClipContext.Block.COLLIDER,
-            ClipContext.Fluid.NONE,
-            CollisionContext.empty()
-        ));
+        return world.clip(GameWorld.ray(world, pos, pos.add(direction.normalize().scale(d))));
     }
 
     public static HitResult rayTraceEntity(Level world, Camera camera, double d)

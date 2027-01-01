@@ -8,6 +8,8 @@ import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.UIUtils;
@@ -28,10 +30,8 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
 
@@ -264,7 +264,7 @@ public abstract class UIModelRenderer extends UIElement
                 Matrix3f lightingNormals = new Matrix3f();
                 this.transform.normal(lightingNormals);
                 stack.last().normal().set(lightingNormals);
-                BBSRendering.setupMatchingWorldDiffuseLighting();
+                BBSRendering.setupMatchingLocalDiffuseLighting();
                 if (this.grid)
                 {
                     this.renderGrid(context);
@@ -381,19 +381,19 @@ public abstract class UIModelRenderer extends UIElement
         Matrix4f matrix4f = context.batcher.getContext().pose().last().pose();
 
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
 
         for (int x = 0; x <= 10; x ++)
         {
             if (x == 0)
             {
-                builder.addVertex(matrix4f, x - 5, 0, -5).setColor(0F, 0F, 1F, 1F);
-                builder.addVertex(matrix4f, x - 5, 0, 5).setColor(0F, 0F, 1F, 1F);
+                Vertices.positionColor(builder, matrix4f, x - 5, 0, -5, 0F, 0F, 1F, 1F);
+                Vertices.positionColor(builder, matrix4f, x - 5, 0, 5, 0F, 0F, 1F, 1F);
             }
             else
             {
-                builder.addVertex(matrix4f, x - 5, 0, -5).setColor(0.25F, 0.25F, 0.25F, 1F);
-                builder.addVertex(matrix4f, x - 5, 0, 5).setColor(0.25F, 0.25F, 0.25F, 1F);
+                Vertices.positionColor(builder, matrix4f, x - 5, 0, -5, 0.25F, 0.25F, 0.25F, 1F);
+                Vertices.positionColor(builder, matrix4f, x - 5, 0, 5, 0.25F, 0.25F, 0.25F, 1F);
             }
         }
 
@@ -401,16 +401,16 @@ public abstract class UIModelRenderer extends UIElement
         {
             if (x == 0)
             {
-                builder.addVertex(matrix4f, -5, 0, x - 5).setColor(1F, 0F, 0F, 1F);
-                builder.addVertex(matrix4f, 5, 0, x - 5).setColor(1F, 0F, 0F, 1F);
+                Vertices.positionColor(builder, matrix4f, -5, 0, x - 5, 1F, 0F, 0F, 1F);
+                Vertices.positionColor(builder, matrix4f, 5, 0, x - 5, 1F, 0F, 0F, 1F);
             }
             else
             {
-                builder.addVertex(matrix4f, -5, 0, x - 5).setColor(0.25F, 0.25F, 0.25F, 1F);
-                builder.addVertex(matrix4f, 5, 0, x - 5).setColor(0.25F, 0.25F, 0.25F, 1F);
+                Vertices.positionColor(builder, matrix4f, -5, 0, x - 5, 0.25F, 0.25F, 0.25F, 1F);
+                Vertices.positionColor(builder, matrix4f, 5, 0, x - 5, 0.25F, 0.25F, 0.25F, 1F);
             }
         }
 
-        BufferUploader.drawWithShader(builder.buildOrThrow());
+        Meshes.draw(builder);
     }
 }

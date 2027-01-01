@@ -2,14 +2,15 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGrid.Quad;
+import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Vertices;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.ArrayList;
@@ -53,21 +54,16 @@ public final class OutlineTextContour
         }
     }
 
-    private static MeshData buffer(List<Quad> quads, Matrix4f matrix)
+    private static BuiltMesh buffer(List<Quad> quads, Matrix4f matrix)
     {
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
         OutlineTextMesh mesh = OutlineTextMesh.of(quads, matrix);
 
         for (int i = 0; i < mesh.count; i++)
         {
-            builder.addVertex(mesh.positions[i * 3], mesh.positions[i * 3 + 1], mesh.positions[i * 3 + 2])
-                .setColor(255, 255, 255, 255)
-                .setUv(mesh.uvs[i * 2], mesh.uvs[i * 2 + 1])
-                .setOverlay(OutlineImmediateLayers.OVERLAY)
-                .setLight(0)
-                .setNormal(0F, 0F, 1F);
+            Vertices.positionColorTextureOverlayLightNormal(builder, mesh.positions[i * 3], mesh.positions[i * 3 + 1], mesh.positions[i * 3 + 2], 255, 255, 255, 255, mesh.uvs[i * 2], mesh.uvs[i * 2 + 1], OutlineImmediateLayers.OVERLAY, 0, 0F, 0F, 1F);
         }
 
-        return builder.build();
+        return Meshes.build(builder);
     }
 }

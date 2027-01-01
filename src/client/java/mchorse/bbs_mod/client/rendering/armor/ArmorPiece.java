@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.client.rendering.armor;
 
 import mchorse.bbs_mod.cubic.bend.BendStrips;
+import mchorse.bbs_mod.platform.ModelDraws;
 
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -38,7 +39,7 @@ public final class ArmorPiece
     {
         if (this.strips != null)
         {
-            this.forEachCuboid(matrices, scale, (entry, path, index, cuboid) -> cuboid.compile(entry, consumer, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF));
+            this.forEachCuboid(matrices, scale, (entry, path, index, cuboid) -> ModelDraws.compile(cuboid, entry, consumer, light, OverlayTexture.NO_OVERLAY));
 
             return;
         }

@@ -3,6 +3,8 @@ package mchorse.bbs_mod.text.render;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.PlatformGlyph;
 import mchorse.bbs_mod.text.style.GlyphMask;
 
 import net.minecraft.client.Minecraft;
@@ -17,7 +19,6 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
 
-import com.mojang.blaze3d.font.SheetGlyphInfo;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -95,7 +96,7 @@ final class GlyphEffectAtlas implements AutoCloseable
             }
         }
 
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "text_effect/" + this.name + "/" + this.textures.size());
+        ResourceLocation id = Ids.of(BBSMod.MOD_ID, "text_effect/" + this.name + "/" + this.textures.size());
         RenderType layer = createLayer(id, this.blur > 0F);
         FontTexture texture = new FontTexture(new GlyphRenderTypes(layer, layer, layer), true);
 
@@ -138,7 +139,7 @@ final class GlyphEffectAtlas implements AutoCloseable
     }
 
     /** White, with the coverage as its alpha. */
-    private record Picture(GlyphMask mask, float detail, float x, float y) implements SheetGlyphInfo
+    private record Picture(GlyphMask mask, float detail, float x, float y) implements PlatformGlyph
     {
         @Override
         public int getPixelWidth()
@@ -179,15 +180,15 @@ final class GlyphEffectAtlas implements AutoCloseable
         }
 
         @Override
-        public float getBearingLeft()
+        public float left()
         {
             return this.x;
         }
 
         @Override
-        public float getBearingTop()
+        public float top()
         {
-            return 7F - this.y;
+            return this.y;
         }
     }
 }

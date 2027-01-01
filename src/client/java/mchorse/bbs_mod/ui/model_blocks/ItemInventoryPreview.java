@@ -1,8 +1,10 @@
 package mchorse.bbs_mod.ui.model_blocks;
 
+import mchorse.bbs_mod.platform.GameClient;
+import mchorse.bbs_mod.platform.Ids;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
@@ -13,7 +15,7 @@ public final class ItemInventoryPreview
 {
     public static final int WIDTH = 176;
     public static final int HEIGHT = 166;
-    private static final ResourceLocation BACKGROUND = ResourceLocation.withDefaultNamespace("textures/gui/container/inventory.png");
+    private static final ResourceLocation BACKGROUND = Ids.of("minecraft", "textures/gui/container/inventory.png");
 
     private ItemInventoryPreview()
     {}
@@ -35,7 +37,7 @@ public final class ItemInventoryPreview
 
         Inventory inventory = client.player.getInventory();
 
-        InventoryScreen.renderEntityInInventoryFollowsMouse(draw, 26, 8, 75, 78, 30, 0.0625F, 51F, 40F, client.player);
+        GameClient.drawInventoryPlayer(draw, client.player);
 
         for (int slot = 0; slot < 36; slot++)
         {

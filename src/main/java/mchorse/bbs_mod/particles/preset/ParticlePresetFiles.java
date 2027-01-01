@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.particles.preset;
 
+import mchorse.bbs_mod.platform.Results;
+
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 
@@ -80,7 +82,7 @@ public final class ParticlePresetFiles
     /** @return the text of a preset, written as the game writes its own JSON files, in the order of its fields */
     public static String write(ParticlePreset preset)
     {
-        return PRETTY.toJson(ParticlePresetCodecs.PRESET.encodeStart(JsonOps.INSTANCE, preset).getOrThrow(IllegalStateException::new)) + "\n";
+        return PRETTY.toJson(Results.orThrow(ParticlePresetCodecs.PRESET.encodeStart(JsonOps.INSTANCE, preset))) + "\n";
     }
 
     /** @return the id of a file under a folder: its path without the extension, in lower case, with {@code /} */

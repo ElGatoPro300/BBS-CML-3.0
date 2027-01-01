@@ -212,13 +212,13 @@ public final class BrowserFileOperations
             {
                 for (String suffix : SIDECARS)
                 {
-                    Path sidecar = Path.of(this.sources.getFirst() + suffix);
+                    Path sidecar = Path.of(this.sources.get(0) + suffix);
 
                     if (Files.exists(sidecar, LinkOption.NOFOLLOW_LINKS))
                     {
                         validate(this.root, sidecar);
                         this.sources.add(sidecar);
-                        this.targets.add(Path.of(this.targets.getFirst() + suffix));
+                        this.targets.add(Path.of(this.targets.get(0) + suffix));
                     }
                 }
             }
@@ -254,7 +254,7 @@ public final class BrowserFileOperations
             {
                 for (String suffix : SIDECARS)
                 {
-                    Path sidecar = Path.of(this.targets.getFirst() + suffix);
+                    Path sidecar = Path.of(this.targets.get(0) + suffix);
 
                     if (!occupied.contains(sidecar))
                     {

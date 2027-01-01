@@ -33,6 +33,7 @@ import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.items.GunProperties;
 import mchorse.bbs_mod.morphing.Morph;
+import mchorse.bbs_mod.platform.ClientPackets;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.storage.ClientServerFilmStorage;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -47,7 +48,6 @@ import mchorse.bbs_mod.utils.repos.RepositoryOperation;
 import mchorse.bbs_mod.utils.skin.SkinDownloader;
 import mchorse.bbs_mod.utils.skin.SkinManager;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
 import net.minecraft.client.Minecraft;
@@ -144,29 +144,29 @@ public class ClientNetwork
 
     public static void setup()
     {
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_CLICKED_MODEL_BLOCK_PACKET), (payload, context) -> handleClientModelBlockPacket(context.client(), payload.asPacketByteBuf()));
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_PLAYER_FORM_PACKET), (payload, context) -> handlePlayerFormPacket(context.client(), payload.asPacketByteBuf()));
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_PLAY_FILM_PACKET), (payload, context) -> handlePlayFilmPacket(context.client(), payload.asPacketByteBuf()));
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_MANAGER_DATA_PACKET), (payload, context) -> handleManagerDataPacket(context.client(), payload.asPacketByteBuf()));
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_STOP_FILM_PACKET), (payload, context) -> handleStopFilmPacket(context.client(), payload.asPacketByteBuf()));
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_HANDSHAKE), (payload, context) -> handleHandshakePacket(context.client(), payload.asPacketByteBuf()));
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_RECORDED_ACTIONS), (payload, context) -> handleRecordedActionsPacket(context.client(), payload.asPacketByteBuf()));
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_ANIMATION_STATE_TRIGGER), (payload, context) -> handleFormTriggerPacket(context.client(), payload.asPacketByteBuf()));
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_ITEM_COLLECTED), (payload, context) -> handleItemCollectedPacket(context.client(), payload.asPacketByteBuf()));
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_SKIN), (payload, context) -> handleSkinPacket(context.client(), payload.asPacketByteBuf()));
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_CHEATS_PERMISSION), (payload, context) -> handleCheatsPermissionPacket(context.client(), payload.asPacketByteBuf()));
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_SHARED_FORM), (payload, context) -> handleShareFormPacket(context.client(), payload.asPacketByteBuf()));
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_ENTITY_FORM), (payload, context) -> handleEntityFormPacket(context.client(), payload.asPacketByteBuf()));
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_ACTORS), (payload, context) -> handleActorsPacket(context.client(), payload.asPacketByteBuf()));
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_GUN_PROPERTIES), (payload, context) -> handleGunPropertiesPacket(context.client(), payload.asPacketByteBuf()));
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_PAUSE_FILM), (payload, context) -> handlePauseFilmPacket(context.client(), payload.asPacketByteBuf()));
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_SELECTED_SLOT), (payload, context) -> handleSelectedSlotPacket(context.client(), payload.asPacketByteBuf()));
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_ANIMATION_STATE_MODEL_BLOCK_TRIGGER), (payload, context) -> handleAnimationStateModelBlockPacket(context.client(), payload.asPacketByteBuf()));
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_REFRESH_MODEL_BLOCKS), (payload, context) -> handleRefreshModelBlocksPacket(context.client(), payload.asPacketByteBuf()));
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_MOB_COMBAT_ACTION), (payload, context) -> handleMobCombatPacket(context.client(), payload.asPacketByteBuf()));
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_MOB_CONVERSION), (payload, context) -> handleMobConversionPacket(context.client(), payload.asPacketByteBuf()));
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_ENTITY_SPAWNED), (payload, context) -> handleEntitySpawnedPacket(context.client(), payload.asPacketByteBuf()));
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_FILM_ENTITY), (payload, context) -> handleFilmEntityPacket(context.client(), payload.asPacketByteBuf()));
+        ClientPackets.receive(ServerNetwork.CLIENT_CLICKED_MODEL_BLOCK_PACKET, (client, buf) -> handleClientModelBlockPacket(client, buf));
+        ClientPackets.receive(ServerNetwork.CLIENT_PLAYER_FORM_PACKET, (client, buf) -> handlePlayerFormPacket(client, buf));
+        ClientPackets.receive(ServerNetwork.CLIENT_PLAY_FILM_PACKET, (client, buf) -> handlePlayFilmPacket(client, buf));
+        ClientPackets.receive(ServerNetwork.CLIENT_MANAGER_DATA_PACKET, (client, buf) -> handleManagerDataPacket(client, buf));
+        ClientPackets.receive(ServerNetwork.CLIENT_STOP_FILM_PACKET, (client, buf) -> handleStopFilmPacket(client, buf));
+        ClientPackets.receive(ServerNetwork.CLIENT_HANDSHAKE, (client, buf) -> handleHandshakePacket(client, buf));
+        ClientPackets.receive(ServerNetwork.CLIENT_RECORDED_ACTIONS, (client, buf) -> handleRecordedActionsPacket(client, buf));
+        ClientPackets.receive(ServerNetwork.CLIENT_ANIMATION_STATE_TRIGGER, (client, buf) -> handleFormTriggerPacket(client, buf));
+        ClientPackets.receive(ServerNetwork.CLIENT_ITEM_COLLECTED, (client, buf) -> handleItemCollectedPacket(client, buf));
+        ClientPackets.receive(ServerNetwork.CLIENT_SKIN, (client, buf) -> handleSkinPacket(client, buf));
+        ClientPackets.receive(ServerNetwork.CLIENT_CHEATS_PERMISSION, (client, buf) -> handleCheatsPermissionPacket(client, buf));
+        ClientPackets.receive(ServerNetwork.CLIENT_SHARED_FORM, (client, buf) -> handleShareFormPacket(client, buf));
+        ClientPackets.receive(ServerNetwork.CLIENT_ENTITY_FORM, (client, buf) -> handleEntityFormPacket(client, buf));
+        ClientPackets.receive(ServerNetwork.CLIENT_ACTORS, (client, buf) -> handleActorsPacket(client, buf));
+        ClientPackets.receive(ServerNetwork.CLIENT_GUN_PROPERTIES, (client, buf) -> handleGunPropertiesPacket(client, buf));
+        ClientPackets.receive(ServerNetwork.CLIENT_PAUSE_FILM, (client, buf) -> handlePauseFilmPacket(client, buf));
+        ClientPackets.receive(ServerNetwork.CLIENT_SELECTED_SLOT, (client, buf) -> handleSelectedSlotPacket(client, buf));
+        ClientPackets.receive(ServerNetwork.CLIENT_ANIMATION_STATE_MODEL_BLOCK_TRIGGER, (client, buf) -> handleAnimationStateModelBlockPacket(client, buf));
+        ClientPackets.receive(ServerNetwork.CLIENT_REFRESH_MODEL_BLOCKS, (client, buf) -> handleRefreshModelBlocksPacket(client, buf));
+        ClientPackets.receive(ServerNetwork.CLIENT_MOB_COMBAT_ACTION, (client, buf) -> handleMobCombatPacket(client, buf));
+        ClientPackets.receive(ServerNetwork.CLIENT_MOB_CONVERSION, (client, buf) -> handleMobConversionPacket(client, buf));
+        ClientPackets.receive(ServerNetwork.CLIENT_ENTITY_SPAWNED, (client, buf) -> handleEntitySpawnedPacket(client, buf));
+        ClientPackets.receive(ServerNetwork.CLIENT_FILM_ENTITY, (client, buf) -> handleFilmEntityPacket(client, buf));
         CollabPermissionClientNetwork.registerClient();
         CollabLockClientNetwork.registerClient();
         CollabBehaviorClientNetwork.registerClient();
@@ -567,7 +567,7 @@ public class ClientNetwork
             return;
         }
 
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(channel)));
+        ClientPackets.send(channel, buf);
     }
 
     public static void sendModelBlockForm(BlockPos pos, ModelBlockEntity modelBlock)
@@ -675,7 +675,7 @@ public class ClientNetwork
     /** Whether the server can tell what happens to the mobs around: it needs the mod, in a version that knows how. */
     public static boolean isMobCaptureOnServer()
     {
-        return isBBSModOnServer && ClientPlayNetworking.canSend(ServerNetwork.idFor(ServerNetwork.SERVER_MOB_CAPTURE));
+        return isBBSModOnServer && ClientPackets.canSend(ServerNetwork.SERVER_MOB_CAPTURE);
     }
 
     /**

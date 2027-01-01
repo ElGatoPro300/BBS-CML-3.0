@@ -2,6 +2,9 @@ package mchorse.bbs_mod.ui.film.clips.renderer;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.clips.ClipFactoryData;
+import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIClips;
@@ -21,10 +24,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector2f;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
@@ -121,7 +121,7 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
     {
         Matrix4f matrix = context.batcher.getContext().pose().last().pose();
 
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         if (envelope.keyframes.get())
         {
@@ -135,11 +135,11 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
             this.renderSimpleEnvelope(builder, matrix, envelope, duration, x1, y1, x2, y2);
         }
 
-        MeshData built = builder.build();
+        BuiltMesh built = Meshes.build(builder);
 
         if (built != null)
         {
-            BufferUploader.drawWithShader(built);
+            Meshes.draw(built);
         }
     }
 
@@ -158,13 +158,13 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
                 Vector2f point = this.calculateEnvelopePoint(vector, (int) keyframe.getTick(), keyframe.getValue().floatValue(), duration, x1, y1, x2, y2);
                 Vector2f prevPoint = this.calculateEnvelopePoint(previous, (int) prevKeyframe.getTick(), prevKeyframe.getValue().floatValue(), duration, x1, y1, x2, y2);
 
-                builder.addVertex(matrix, prevPoint.x, y2, 0F).setColor(c);
-                builder.addVertex(matrix, point.x, point.y, 0F).setColor(c);
-                builder.addVertex(matrix, prevPoint.x, prevPoint.y, 0F).setColor(c);
+                Vertices.positionColor(builder, matrix, prevPoint.x, y2, 0F, c);
+                Vertices.positionColor(builder, matrix, point.x, point.y, 0F, c);
+                Vertices.positionColor(builder, matrix, prevPoint.x, prevPoint.y, 0F, c);
 
-                builder.addVertex(matrix, point.x, y2, 0F).setColor(c);
-                builder.addVertex(matrix, point.x, point.y, 0F).setColor(c);
-                builder.addVertex(matrix, prevPoint.x, y2, 0F).setColor(c);
+                Vertices.positionColor(builder, matrix, point.x, y2, 0F, c);
+                Vertices.positionColor(builder, matrix, point.x, point.y, 0F, c);
+                Vertices.positionColor(builder, matrix, prevPoint.x, y2, 0F, c);
             }
 
             prevKeyframe = keyframe;
@@ -175,13 +175,13 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
         {
             Vector2f point = this.calculateEnvelopePoint(vector, (int) prevKeyframe.getTick(), prevKeyframe.getValue().floatValue(), duration, x1, y1, x2, y2);
 
-            builder.addVertex(matrix, point.x, y2, 0F).setColor(c);
-            builder.addVertex(matrix, x2, point.y, 0F).setColor(c);
-            builder.addVertex(matrix, point.x, point.y, 0F).setColor(c);
+            Vertices.positionColor(builder, matrix, point.x, y2, 0F, c);
+            Vertices.positionColor(builder, matrix, x2, point.y, 0F, c);
+            Vertices.positionColor(builder, matrix, point.x, point.y, 0F, c);
 
-            builder.addVertex(matrix, x2, y2, 0F).setColor(c);
-            builder.addVertex(matrix, x2, point.y, 0F).setColor(c);
-            builder.addVertex(matrix, point.x, y2, 0F).setColor(c);
+            Vertices.positionColor(builder, matrix, x2, y2, 0F, c);
+            Vertices.positionColor(builder, matrix, x2, point.y, 0F, c);
+            Vertices.positionColor(builder, matrix, point.x, y2, 0F, c);
         }
     }
 
@@ -193,31 +193,31 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
         /* First triangle */
         int c = ENVELOPE_COLOR.getARGBColor();
         Vector2f point = this.calculateEnvelopePoint(vector, (int) envelope.getStartX(duration), 0, duration, x1, y1, x2, y2);
-        builder.addVertex(matrix, point.x, point.y, 0F).setColor(c);
+        Vertices.positionColor(builder, matrix, point.x, point.y, 0F, c);
 
         previous.set(point);
         point = this.calculateEnvelopePoint(vector, (int) envelope.getStartDuration(duration), 1, duration, x1, y1, x2, y2);
-        builder.addVertex(matrix, point.x, y2, 0F).setColor(c);
-        builder.addVertex(matrix, point.x, point.y, 0F).setColor(c);
+        Vertices.positionColor(builder, matrix, point.x, y2, 0F, c);
+        Vertices.positionColor(builder, matrix, point.x, point.y, 0F, c);
 
         /* Second triangle */
         previous.set(point);
         point = this.calculateEnvelopePoint(vector, (int) envelope.getEndDuration(duration), 1, duration, x1, y1, x2, y2);
-        builder.addVertex(matrix, point.x, point.y, 0F).setColor(c);
-        builder.addVertex(matrix, previous.x, y2, 0F).setColor(c);
-        builder.addVertex(matrix, point.x, y2, 0F).setColor(c);
+        Vertices.positionColor(builder, matrix, point.x, point.y, 0F, c);
+        Vertices.positionColor(builder, matrix, previous.x, y2, 0F, c);
+        Vertices.positionColor(builder, matrix, point.x, y2, 0F, c);
 
         /* Third triangle */
-        builder.addVertex(matrix, point.x, point.y, 0F).setColor(c);
-        builder.addVertex(matrix, previous.x, previous.y, 0F).setColor(c);
-        builder.addVertex(matrix, previous.x, y2, 0F).setColor(c);
+        Vertices.positionColor(builder, matrix, point.x, point.y, 0F, c);
+        Vertices.positionColor(builder, matrix, previous.x, previous.y, 0F, c);
+        Vertices.positionColor(builder, matrix, previous.x, y2, 0F, c);
 
         /* Fourth triangle */
         previous.set(point);
         point = this.calculateEnvelopePoint(vector, (int) envelope.getEndX(duration), 0, duration, x1, y1, x2, y2);
-        builder.addVertex(matrix, previous.x, previous.y, 0F).setColor(c);
-        builder.addVertex(matrix, previous.x, y2, 0F).setColor(c);
-        builder.addVertex(matrix, point.x, point.y, 0F).setColor(c);
+        Vertices.positionColor(builder, matrix, previous.x, previous.y, 0F, c);
+        Vertices.positionColor(builder, matrix, previous.x, y2, 0F, c);
+        Vertices.positionColor(builder, matrix, point.x, point.y, 0F, c);
     }
 
     protected Vector2f calculateEnvelopePoint(Vector2f vector, int tick, float value, int duration, int x1, int y1, int x2, int y2)

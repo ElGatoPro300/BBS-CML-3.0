@@ -33,9 +33,9 @@ public final class HotbarReplayCapture
         for (int i = 0; i < 9; i++)
         {
             state.putDouble("slot_bob_" + i, player.getInventory().getItem(i).getPopTime());
-            state.putString("slot_" + i, HotbarItems.encode(player.getInventory().getItem(i), player.registryAccess()));
+            state.putString("slot_" + i, HotbarItems.encode(player.getInventory().getItem(i), player.level().registryAccess()));
         }
-        state.putString("offhand", HotbarItems.encode(player.getOffhandItem(), player.registryAccess()));
+        state.putString("offhand", HotbarItems.encode(player.getOffhandItem(), player.level().registryAccess()));
         state.putDouble("offhand_bob", player.getOffhandItem().getPopTime());
         state.putDouble("saturation", player.getFoodData().getSaturationLevel());
         state.putDouble("selected_slot", player.getInventory().selected);

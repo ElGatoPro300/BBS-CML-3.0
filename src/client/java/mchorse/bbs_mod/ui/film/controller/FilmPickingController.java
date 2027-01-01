@@ -15,6 +15,7 @@ import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.platform.FrameTime;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -758,7 +759,7 @@ public class FilmPickingController implements GizmoViewport
                     BaseFilmController.renderEntity(FilmControllerContext.instance
                         .setup(entities, entry.getValue(), replay, renderContext)
                         .animationTick(replay.getTick(this.host.panel().getCursor()))
-                        .transition(isPlaying ? renderContext.tickCounter().getGameTimeDeltaPartialTick(false) : 0)
+                        .transition(isPlaying ? FrameTime.partial(renderContext) : 0)
                         .stencil(this.stencilMap)
                         .relative(replay.isCameraRelative()));
                 }
@@ -771,7 +772,7 @@ public class FilmPickingController implements GizmoViewport
                 BaseFilmController.renderEntity(FilmControllerContext.instance
                     .setup(entities, entity, replay, renderContext)
                     .animationTick(replay.getTick(this.host.panel().getCursor()))
-                    .transition(isPlaying ? renderContext.tickCounter().getGameTimeDeltaPartialTick(false) : 0)
+                    .transition(isPlaying ? FrameTime.partial(renderContext) : 0)
                     .stencil(this.stencilMap)
                     .relative(replay.isCameraRelative())
                     .replayGizmo(this.host.panel().getController().isReplayGizmoActive())

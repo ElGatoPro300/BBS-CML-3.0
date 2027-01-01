@@ -4,10 +4,10 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.pov.PovOverlayTracks;
 import mchorse.bbs_mod.film.replays.pov.PovRecording;
 import mchorse.bbs_mod.mixin.client.PovBossBarAccessor;
+import mchorse.bbs_mod.platform.Effects;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.LerpingBossEvent;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.effect.MobEffectInstance;
 
 import java.util.HashSet;
@@ -55,7 +55,7 @@ public final class PovOverlayCapture
         Set<String> active = new HashSet<>();
         for (MobEffectInstance instance : client.player.getActiveEffects())
         {
-            String id = BuiltInRegistries.MOB_EFFECT.getKey(instance.getEffect().value()).toString();
+            String id = Effects.id(instance).toString();
             active.add(id);
             PovOverlayTracks.Effect row = this.data.effects.getOrCreate(id);
             PovRecording.write(row.duration, tick, instance.isInfiniteDuration() ? -1 : instance.getDuration());

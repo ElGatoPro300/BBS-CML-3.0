@@ -1,10 +1,8 @@
 package mchorse.bbs_mod.utils.sodium;
 
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexSodiumConsumer;
+import mchorse.bbs_mod.platform.SodiumOptions;
 import mchorse.bbs_mod.utils.colors.Color;
-
-import net.caffeinemc.mods.sodium.client.SodiumClientMod;
-import net.caffeinemc.mods.sodium.client.gui.SodiumGameOptions;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
@@ -22,11 +20,6 @@ public class SodiumUtils
      */
     public static boolean setBlockFaceCulling(boolean enabled)
     {
-        SodiumGameOptions.PerformanceSettings options = SodiumClientMod.options().performance;
-        boolean previous = options.useBlockFaceCulling;
-
-        options.useBlockFaceCulling = enabled;
-
-        return previous;
+        return SodiumOptions.setBlockFaceCulling(enabled);
     }
 }

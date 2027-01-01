@@ -24,6 +24,7 @@ import mchorse.bbs_mod.modifiers.step.ParticleStepClock;
 import mchorse.bbs_mod.particles.ParticleScheme;
 import mchorse.bbs_mod.particles.emitter.ParticleEmitter;
 import mchorse.bbs_mod.particles.emitter.ParticleStepHold;
+import mchorse.bbs_mod.platform.Poses;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -162,9 +163,8 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
             this.updateTexture(context.getTransition());
 
-            Matrix4f matrix = new Matrix4f(InverseView.get());
+            Matrix4f matrix = Poses.inverseView();
 
-            matrix.mul(RenderSystem.getModelViewMatrix());
             matrix.mul(context.posedMatrix());
 
             Vector3d translation = new Vector3d(matrix.getTranslation(Vectors.TEMP_3F));
@@ -178,7 +178,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             context.stack.pushPose();
             context.stack.setIdentity();
             Matrix4f particleView = new Matrix4f(InverseView.get()).invert();
-            context.stack.mulPose(new Matrix4f(RenderSystem.getModelViewMatrix()).invert().mul(particleView));
+            Poses.mul(context.stack, new Matrix4f(RenderSystem.getModelViewMatrix()).invert().mul(particleView));
 
             emitter.lastGlobal.set(translation);
             emitter.rotation.set(matrix);

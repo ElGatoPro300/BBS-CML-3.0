@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.network;
 
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import mchorse.bbs_mod.platform.ServerPackets;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -12,6 +12,6 @@ public class ServerPacketCrusher extends PacketCrusher
     @Override
     protected void sendBuffer(Player entity, ResourceLocation identifier, FriendlyByteBuf buf)
     {
-        ServerPlayNetworking.send((ServerPlayer) entity, ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(identifier)));
+        ServerPackets.send((ServerPlayer) entity, identifier, buf);
     }
 }

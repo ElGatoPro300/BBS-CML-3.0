@@ -2,6 +2,8 @@ package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.DragStrategy;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformGesture;
 import mchorse.bbs_mod.utils.Axis;
@@ -15,11 +17,8 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
@@ -114,7 +113,7 @@ final class GizmoGeometryPass
 
         if (layout.showsBoxes())
         {
-            builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+            builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
             building = true;
 
             final BufferBuilder b = builder;
@@ -141,7 +140,7 @@ final class GizmoGeometryPass
 
             if (!building)
             {
-                builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+                builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
                 building = true;
             }
 
@@ -150,13 +149,13 @@ final class GizmoGeometryPass
 
         if (building && builder != null)
         {
-            MeshData built = builder.build();
+            BuiltMesh built = Meshes.build(builder);
 
             if (built != null)
             {
                 RenderSystem.setShaderColor(1F, 1F, 1F, BBSSettings.gizmoOpacity.get());
                 RenderSystem.setShader(GameRenderer::getPositionColorShader);
-                BufferUploader.drawWithShader(built);
+                Meshes.draw(built);
             }
         }
 
@@ -193,7 +192,7 @@ final class GizmoGeometryPass
 
         if (layout.showsBoxes())
         {
-            BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+            BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
             GizmoHandleLayout.collectHandles(layout, new GizmoHandleLayout.HandleSink()
             {
@@ -210,12 +209,12 @@ final class GizmoGeometryPass
                 }
             });
 
-            MeshData built = builder.build();
+            BuiltMesh built = Meshes.build(builder);
 
             if (built != null)
             {
                 RenderSystem.setShader(GameRenderer::getPositionColorShader);
-                BufferUploader.drawWithShader(built);
+                Meshes.draw(built);
             }
         }
 
@@ -248,7 +247,7 @@ final class GizmoGeometryPass
         stack.pushPose();
         orientGuide(stack, currentGesture, hasLastCameraView, lastCameraView);
 
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
         float size = 50F * lengthMul;
         float t = 0.0025F * thicknessMul;
 
@@ -267,7 +266,7 @@ final class GizmoGeometryPass
             Draw.fillBox(builder, stack, -t, -t, -size, t, t, size, Colors.setA(Colors.BLUE, alpha));
         }
 
-        MeshData built = builder.build();
+        BuiltMesh built = Meshes.build(builder);
 
         if (built != null)
         {
@@ -276,7 +275,7 @@ final class GizmoGeometryPass
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
             RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
             RenderSystem.depthFunc(GL11.GL_ALWAYS);
-            BufferUploader.drawWithShader(built);
+            Meshes.draw(built);
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
         }
 

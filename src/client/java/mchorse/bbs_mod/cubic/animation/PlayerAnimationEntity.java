@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.cubic.animation;
 
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.platform.Stacks;
 
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -123,7 +124,7 @@ public final class PlayerAnimationEntity extends RemotePlayer
 
         ItemStack stack = this.getItemInHand(this.getUsedItemHand());
 
-        return Math.max(0, stack.getUseDuration(this) - this.state.useTicks());
+        return Math.max(0, Stacks.useDuration(stack, this) - this.state.useTicks());
     }
 
     @Override

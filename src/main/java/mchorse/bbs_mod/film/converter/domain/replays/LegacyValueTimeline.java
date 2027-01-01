@@ -68,7 +68,7 @@ public final class LegacyValueTimeline
         int index = 0;
         while (index + 1 < this.keys.size() && this.keys.get(index + 1).getDouble("tick") <= tick) index++;
         MapType a = this.keys.get(index);
-        if (tick <= this.keys.getFirst().getDouble("tick")) return this.keys.getFirst().get("value").copy();
+        if (tick <= this.keys.get(0).getDouble("tick")) return this.keys.get(0).get("value").copy();
         if (index + 1 == this.keys.size()) return a.get("value").copy();
         MapType b = this.keys.get(index + 1);
         MapType pre = this.keys.get(Math.max(0, index - 1));

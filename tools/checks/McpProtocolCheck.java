@@ -160,7 +160,7 @@ public final class McpProtocolCheck
         expect("a handshake", result.get("protocolVersion").getAsString().equals("2025-06-18") && result.getAsJsonObject("serverInfo").get("name").getAsString().equals("bbs") && !result.has("resultType"));
         expect("the newest one with a handshake", result(post(dispatcher, initialize.formatted("2099-01-01"), null, null, null)).get("protocolVersion").getAsString().equals("2025-11-25"));
         expect("a notification", post(dispatcher, "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}", "2025-11-25", null, null).equals(McpResponse.empty(202)));
-        expect("a ping", result(post(dispatcher, "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"ping\"}", "2025-11-25", null, null)).isEmpty());
+        expect("a ping", result(post(dispatcher, "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"ping\"}", "2025-11-25", null, null)).size() == 0);
         expect("a list without a version", result(post(dispatcher, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}", null, null, null)).getAsJsonArray("tools").size() == 1);
         expect("an unknown version", code(post(dispatcher, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}", "1900-01-01", null, null)) == -32022);
 

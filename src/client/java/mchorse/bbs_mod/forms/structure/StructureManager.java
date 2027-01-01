@@ -2,14 +2,13 @@ package mchorse.bbs_mod.forms.structure;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.forms.structure.io.StructureFormatParsers;
+import mchorse.bbs_mod.platform.NbtFiles;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.StructureSaver;
 import mchorse.bbs_mod.utils.resources.StructureIds;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtAccounter;
-import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 
@@ -283,7 +282,7 @@ public class StructureManager
                     return null;
                 }
 
-                CompoundTag nbt = NbtIo.readCompressed(stream, NbtAccounter.unlimitedHeap());
+                CompoundTag nbt = NbtFiles.read(stream);
 
                 return StructureFormatParsers.parseAny(id, nbt);
             }
@@ -294,7 +293,7 @@ public class StructureManager
 
         if (file != null)
         {
-            CompoundTag nbt = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
+            CompoundTag nbt = NbtFiles.read(file);
 
             return StructureFormatParsers.parseAny(id, nbt);
         }
@@ -304,7 +303,7 @@ public class StructureManager
         {
             if (stream != null)
             {
-                CompoundTag nbt = NbtIo.readCompressed(stream, NbtAccounter.unlimitedHeap());
+                CompoundTag nbt = NbtFiles.read(stream);
 
                 return StructureFormatParsers.parseAny(id, nbt);
             }

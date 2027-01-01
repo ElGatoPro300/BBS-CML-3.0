@@ -5,9 +5,8 @@ import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.network.ClientNetwork;
-import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.ClientPackets;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
 import net.minecraft.client.Minecraft;
@@ -26,33 +25,33 @@ public final class CollabAssetClientNetwork
 
     public static void registerClient()
     {
-        ClientPlayNetworking.registerGlobalReceiver(
-            ServerNetwork.idFor(CollabAssetNetwork.CLIENT_SERVER_LIMITS),
-            (payload, context) -> handleServerLimits(context.client(), payload.asPacketByteBuf())
+        ClientPackets.receive(
+            CollabAssetNetwork.CLIENT_SERVER_LIMITS,
+            (client, buf) -> handleServerLimits(client, buf)
         );
-        ClientPlayNetworking.registerGlobalReceiver(
-            ServerNetwork.idFor(CollabAssetNetwork.CLIENT_ASSET_MANIFEST),
-            (payload, context) -> handleAssetManifest(context.client(), payload.asPacketByteBuf())
+        ClientPackets.receive(
+            CollabAssetNetwork.CLIENT_ASSET_MANIFEST,
+            (client, buf) -> handleAssetManifest(client, buf)
         );
-        ClientPlayNetworking.registerGlobalReceiver(
-            ServerNetwork.idFor(CollabAssetNetwork.CLIENT_ASSET_HINT),
-            (payload, context) -> handleAssetHint(context.client(), payload.asPacketByteBuf())
+        ClientPackets.receive(
+            CollabAssetNetwork.CLIENT_ASSET_HINT,
+            (client, buf) -> handleAssetHint(client, buf)
         );
-        ClientPlayNetworking.registerGlobalReceiver(
-            ServerNetwork.idFor(CollabAssetNetwork.CLIENT_ASSET_FILE),
-            (payload, context) -> handleAssetFile(context.client(), payload.asPacketByteBuf())
+        ClientPackets.receive(
+            CollabAssetNetwork.CLIENT_ASSET_FILE,
+            (client, buf) -> handleAssetFile(client, buf)
         );
-        ClientPlayNetworking.registerGlobalReceiver(
-            ServerNetwork.idFor(CollabAssetNetwork.CLIENT_ASSETS_CHANGED),
-            (payload, context) -> CollabAssetSyncClient.handleAssetsChanged(context.client())
+        ClientPackets.receive(
+            CollabAssetNetwork.CLIENT_ASSETS_CHANGED,
+            (client, buf) -> CollabAssetSyncClient.handleAssetsChanged(client)
         );
-        ClientPlayNetworking.registerGlobalReceiver(
-            ServerNetwork.idFor(CollabAssetNetwork.CLIENT_MODEL_DELETED),
-            (payload, context) ->
+        ClientPackets.receive(
+            CollabAssetNetwork.CLIENT_MODEL_DELETED,
+            (client, buf) ->
             {
-                String modelId = payload.asPacketByteBuf().readUtf();
+                String modelId = buf.readUtf();
 
-                CollabAssetSyncClient.handleModelDeleted(context.client(), modelId);
+                CollabAssetSyncClient.handleModelDeleted(client, modelId);
             }
         );
     }
@@ -67,7 +66,7 @@ public final class CollabAssetClientNetwork
         FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeLong(version);
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(CollabAssetNetwork.SERVER_ASSET_RESYNC)));
+        ClientPackets.send(CollabAssetNetwork.SERVER_ASSET_RESYNC, buf);
     }
 
     public static void sendSyncPref(boolean receive)
@@ -80,7 +79,7 @@ public final class CollabAssetClientNetwork
         FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeBoolean(receive);
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(CollabAssetNetwork.SERVER_SYNC_PREF)));
+        ClientPackets.send(CollabAssetNetwork.SERVER_SYNC_PREF, buf);
     }
 
     public static void sendAssetRequest(List<String> paths)
@@ -99,7 +98,7 @@ public final class CollabAssetClientNetwork
             buf.writeUtf(path);
         }
 
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(CollabAssetNetwork.SERVER_ASSET_REQUEST)));
+        ClientPackets.send(CollabAssetNetwork.SERVER_ASSET_REQUEST, buf);
     }
 
     public static void sendAssetUploadSlice(String relPath, int seq, int totalSlices, long totalSize, String sha1, long mtime, long baseMtime, byte[] slice)
@@ -143,7 +142,7 @@ public final class CollabAssetClientNetwork
         FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeUtf(modelId == null ? "" : modelId);
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(CollabAssetNetwork.SERVER_MODEL_DELETE_REQUEST)));
+        ClientPackets.send(CollabAssetNetwork.SERVER_MODEL_DELETE_REQUEST, buf);
     }
 
     public static void sendModelDeleteDecision(long entryId, boolean approve)
@@ -157,14 +156,14 @@ public final class CollabAssetClientNetwork
 
         buf.writeLong(entryId);
         buf.writeBoolean(approve);
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(CollabAssetNetwork.SERVER_MODEL_DELETE_DECISION)));
+        ClientPackets.send(CollabAssetNetwork.SERVER_MODEL_DELETE_DECISION, buf);
     }
 
     private static boolean canSend(ResourceLocation channel)
     {
         return CollabAssetSyncClient.isConnected()
             && Minecraft.getInstance().player != null
-            && ClientPlayNetworking.canSend(ServerNetwork.idFor(channel));
+            && ClientPackets.canSend(channel);
     }
 
     private static void handleServerLimits(Minecraft client, FriendlyByteBuf buf)

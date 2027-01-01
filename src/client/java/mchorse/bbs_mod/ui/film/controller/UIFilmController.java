@@ -17,6 +17,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.network.ClientNetwork;
+import mchorse.bbs_mod.platform.FrameTime;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.ui.ValueOnionSkin;
 import mchorse.bbs_mod.ui.Keys;
@@ -692,7 +693,7 @@ public class UIFilmController extends UIElement
                 RunnerCameraController runner = this.panel.getRunner();
                 int duration = runner.getContext().clips == null ? 0 : runner.getContext().clips.calculateDuration();
 
-                CameraPreviewTimeline.render(runner.getContext().clips, runner.ticks, context.tickCounter().getGameTimeDeltaPartialTick(true), duration, runner.getPosition(), context.camera(), context.matrixStack());
+                CameraPreviewTimeline.render(runner.getContext().clips, runner.ticks, FrameTime.partialUnfrozen(context), duration, runner.getPosition(), context.camera(), context.matrixStack());
             }
         }
 

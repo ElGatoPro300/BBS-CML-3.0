@@ -1,6 +1,9 @@
 package mchorse.bbs_mod.client.rendering.armor;
 
 import mchorse.bbs_mod.cubic.bend.BendStrips;
+import mchorse.bbs_mod.platform.PlatformCube;
+import mchorse.bbs_mod.platform.Poses;
+import mchorse.bbs_mod.platform.Vertices;
 
 import net.minecraft.client.model.geom.ModelPart;
 
@@ -10,10 +13,8 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import java.util.Set;
-
 /** A cube of an armor bent with the limb that wears it. Its box, which the soft armor is sorted by, is the one of the bent quads. */
-final class BentCuboid extends ModelPart.Cube
+final class BentCuboid extends PlatformCube
 {
     private static final float NO_AREA = 1.0E-12F;
 
@@ -112,7 +113,7 @@ final class BentCuboid extends ModelPart.Cube
 
     private BentCuboid(ModelPart.Cube source, Matrix4f matrix, BendStrips strips, float[] quads, float[] normals, Vector3f min, Vector3f size)
     {
-        super(0, 0, min.x, min.y, min.z, size.x, size.y, size.z, 0F, 0F, 0F, false, 64F, 32F, Set.of());
+        super(min.x, min.y, min.z, size.x, size.y, size.z);
 
         this.source = source;
         this.matrix = matrix;
@@ -134,7 +135,7 @@ final class BentCuboid extends ModelPart.Cube
     }
 
     @Override
-    public void compile(PoseStack.Pose entry, VertexConsumer consumer, int light, int overlay, int color)
+    protected void write(PoseStack.Pose entry, VertexConsumer consumer, int light, int overlay, int color)
     {
         Vector3f point = new Vector3f();
         Vector3f normal = new Vector3f();
@@ -145,11 +146,11 @@ final class BentCuboid extends ModelPart.Cube
 
             if (i % BendStrips.QUAD == 0)
             {
-                entry.transformNormal(this.normals[index], this.normals[index + 1], this.normals[index + 2], normal);
+                Poses.normal(entry, this.normals[index], this.normals[index + 1], this.normals[index + 2], normal);
             }
 
             entry.pose().transformPosition(this.quads[i], this.quads[i + 1], this.quads[i + 2], point);
-            consumer.addVertex(point.x, point.y, point.z, color, this.quads[i + 3], this.quads[i + 4], overlay, light, normal.x, normal.y, normal.z);
+            Vertices.entity(consumer, point.x, point.y, point.z, color, this.quads[i + 3], this.quads[i + 4], overlay, light, normal.x, normal.y, normal.z);
         }
     }
 }

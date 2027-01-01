@@ -9,14 +9,15 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySheet;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
+import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.ArrayList;
@@ -50,10 +51,10 @@ public final class OutlineFlatContour
      *
      * @param color the colour of the vertices; its alpha is what the mask cuts by, unless the contour has an opacity of its own
      */
-    private static MeshData quad(PoseStack drawStack, FlatMesh whole, Color color)
+    private static BuiltMesh quad(PoseStack drawStack, FlatMesh whole, Color color)
     {
         FlatMesh surface = whole.outlined();
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
         PoseStack.Pose entry = drawStack.last();
 
         for (int side = 0; side < 2; side++)
@@ -66,17 +67,12 @@ public final class OutlineFlatContour
                 {
                     int at = corner * GeometrySheet.CORNER;
 
-                    builder.addVertex(entry.pose(), quad[at], quad[at + 1], quad[at + 2])
-                        .setColor(color.r, color.g, color.b, color.a)
-                        .setUv(surface.u(quad[at + 6], quad[at + 7]), surface.v(quad[at + 6], quad[at + 7]))
-                        .setOverlay(surface.sheet().spot(quad[at + 6], quad[at + 7], OVERLAY))
-                        .setLight(0)
-                        .setNormal(entry, quad[at + 3], quad[at + 4], quad[at + 5]);
+                    Vertices.positionColorTextureOverlayLightNormal(builder, entry.pose(), quad[at], quad[at + 1], quad[at + 2], color.r, color.g, color.b, color.a, surface.u(quad[at + 6], quad[at + 7]), surface.v(quad[at + 6], quad[at + 7]), surface.sheet().spot(quad[at + 6], quad[at + 7], OVERLAY), 0, entry, quad[at + 3], quad[at + 4], quad[at + 5]);
                 }
             });
         }
 
-        return builder.build();
+        return Meshes.build(builder);
     }
 
     /**
@@ -151,7 +147,7 @@ public final class OutlineFlatContour
     }
 
     /** The ring of the outermost shell, and the texture the mask reads (the silhouette of the image grown by the width) bound for the draw that follows. */
-    private static MeshData ringBuffer(PoseStack drawStack, FlatMesh surface, OutlineFlatImage image, boolean still, float grow)
+    private static BuiltMesh ringBuffer(PoseStack drawStack, FlatMesh surface, OutlineFlatImage image, boolean still, float grow)
     {
         /* The same mesh the shell is drawn with: hollow, with the UV that read the silhouette; the program reads its texture alpha, so no colour is asked of it */
         OutlineFlatPass.Prepared prepared = OutlineFlatPass.prepare(null, true, false, true, null, surface, image, still, grow, 1, false, null);

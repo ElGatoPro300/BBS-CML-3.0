@@ -33,7 +33,9 @@ public final class OverlayActionsTrack
             return null;
         }
 
-        return maps.get(pathOf(instanceId)) instanceof KeyframeChannel<?> channel ? (KeyframeChannel<ActionsOverlay>) channel : null;
+        KeyframeChannel<?> channel = maps.get(pathOf(instanceId));
+
+        return channel != null ? (KeyframeChannel<ActionsOverlay>) channel : null;
     }
 
     /**

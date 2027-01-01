@@ -6,6 +6,7 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovScreenEffectClip;
 import mchorse.bbs_mod.mixin.client.PovEffectCaptureAccessor;
 import mchorse.bbs_mod.mixin.client.PovHudEffectAccessor;
 import mchorse.bbs_mod.mixin.client.PovOverlayCaptureInvoker;
+import mchorse.bbs_mod.platform.Effects;
 import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -75,7 +76,7 @@ public final class PovScreenEffectCapture
         MobEffectInstance blind = player.getEffect(MobEffects.BLINDNESS);
         this.write(client, "blindness", blind == null ? 0F : blind.isInfiniteDuration() ? 1F : Math.min(1F, blind.getDuration() / 20F), phase, tick, clip -> {});
         MobEffectInstance darkness = player.getEffect(MobEffects.DARKNESS);
-        this.write(client, "darkness", darkness == null ? 0F : darkness.getBlendFactor(player, 0F), player.tickCount, tick, clip -> {});
+        this.write(client, "darkness", darkness == null ? 0F : Effects.strength(darkness, player), player.tickCount, tick, clip -> {});
         this.vignette(client, phase, tick);
         this.floating(client, tick);
         this.active.keySet().retainAll(this.sampled);

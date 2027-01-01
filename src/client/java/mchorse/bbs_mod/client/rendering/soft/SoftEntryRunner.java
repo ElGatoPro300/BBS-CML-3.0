@@ -1,12 +1,12 @@
 package mchorse.bbs_mod.client.rendering.soft;
 
 import mchorse.bbs_mod.api.client.events.SoftTransparencyEvents;
+import mchorse.bbs_mod.platform.ModelViews;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
 
 import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
-import org.joml.Matrix4fStack;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -38,8 +38,7 @@ public class SoftEntryRunner
     {
         boolean savedDepthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         Matrix4f savedProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
-        Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
-        Matrix4f savedModelView = new Matrix4f(modelViewStack);
+        Matrix4f savedModelView = new Matrix4f(ModelViews.get());
         boolean savedDepthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         SoftFogSnapshot savedFog = SoftFogSnapshot.capture();
         Vector3f savedLight0 = new Vector3f(RenderSystem.shaderLightDirections[0]);
@@ -55,7 +54,7 @@ public class SoftEntryRunner
             /* The matrices of the moment of the submit reproduce the live draw in both the Iris and the BBS
              * model shader. The model-view stack is only set, never pushed or popped: an unbalanced pose
              * stack trips the world renderer. */
-            modelViewStack.set(entry.modelView());
+            ModelViews.set(entry.modelView());
             RenderSystem.applyModelViewMatrix();
             entry.fog().apply();
             if (depthTest && spec.depthTest())
@@ -79,7 +78,7 @@ public class SoftEntryRunner
         {
             try
             {
-                this.restore(savedProjection, modelViewStack, savedModelView, savedDepthMask, savedFog);
+                this.restore(savedProjection, savedModelView, savedDepthMask, savedFog);
                 RenderSystem.setShaderLights(savedLight0, savedLight1);
 
                 if (savedDepthTest)
@@ -98,7 +97,7 @@ public class SoftEntryRunner
         }
     }
 
-    private void restore(Matrix4f projection, Matrix4fStack modelViewStack, Matrix4f modelView, boolean depthMask, SoftFogSnapshot fog)
+    private void restore(Matrix4f projection, Matrix4f modelView, boolean depthMask, SoftFogSnapshot fog)
     {
         RenderSystem.colorMask(true, true, true, true);
         RenderSystem.enableBlend();
@@ -117,7 +116,7 @@ public class SoftEntryRunner
         }
 
         RenderSystem.setProjectionMatrix(projection, VertexSorting.ORTHOGRAPHIC_Z);
-        modelViewStack.set(modelView);
+        ModelViews.set(modelView);
         RenderSystem.applyModelViewMatrix();
     }
 }

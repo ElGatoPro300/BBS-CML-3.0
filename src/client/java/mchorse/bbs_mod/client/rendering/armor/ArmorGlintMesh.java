@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.client.rendering.armor;
 
+import mchorse.bbs_mod.platform.ModelDraws;
+import mchorse.bbs_mod.platform.VertexSink;
+import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.rendering.armor.GlintTexelRects;
 
 import net.minecraft.client.Minecraft;
@@ -71,8 +74,9 @@ public final class ArmorGlintMesh
         {
             matrix.transformPosition(mesh[i], mesh[i + 1], mesh[i + 2], position);
 
-            out.addVertex(position.x, position.y, position.z);
-            out.setUv(mesh[i + 3], mesh[i + 4]);
+            Vertices.position(out, position.x, position.y, position.z);
+            Vertices.texture(out, mesh[i + 3], mesh[i + 4]);
+            Vertices.end(out);
         }
 
         return true;
@@ -144,7 +148,7 @@ public final class ArmorGlintMesh
     {
         Recorder recorder = new Recorder();
 
-        cuboid.compile(new PoseStack().last(), recorder, 0, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+        ModelDraws.compile(cuboid, new PoseStack().last(), recorder, 0, OverlayTexture.NO_OVERLAY);
 
         return recorder;
     }
@@ -223,63 +227,58 @@ public final class ArmorGlintMesh
     }
 
     /** Collects the vertices a model part cuboid writes. */
-    static final class Recorder implements VertexConsumer
+    static final class Recorder extends VertexSink
     {
         final List<float[]> quads = new ArrayList<>();
         final List<Vector3f> normals = new ArrayList<>();
         private final float[] quad = new float[20];
+        private final Vector3f normal = new Vector3f();
         private int count;
 
         @Override
-        public VertexConsumer addVertex(float x, float y, float z)
+        protected void onPosition(float x, float y, float z)
         {
             this.quad[this.count * 5] = x;
             this.quad[this.count * 5 + 1] = y;
             this.quad[this.count * 5 + 2] = z;
-
-            return this;
         }
 
         @Override
-        public VertexConsumer setColor(int red, int green, int blue, int alpha)
-        {
-            return this;
-        }
+        protected void onColor(int red, int green, int blue, int alpha)
+        {}
 
         @Override
-        public VertexConsumer setUv(float u, float v)
+        protected void onTexture(float u, float v)
         {
             this.quad[this.count * 5 + 3] = u;
             this.quad[this.count * 5 + 4] = v;
-
-            return this;
         }
 
         @Override
-        public VertexConsumer setUv1(int u, int v)
+        protected void onOverlay(int u, int v)
+        {}
+
+        @Override
+        protected void onLight(int u, int v)
+        {}
+
+        @Override
+        protected void onNormal(float x, float y, float z)
         {
-            return this;
+            this.normal.set(x, y, z);
         }
 
         @Override
-        public VertexConsumer setUv2(int u, int v)
-        {
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setNormal(float x, float y, float z)
+        protected void onEnd()
         {
             this.count += 1;
 
             if (this.count == 4)
             {
                 this.quads.add(this.quad.clone());
-                this.normals.add(new Vector3f(x, y, z));
+                this.normals.add(new Vector3f(this.normal));
                 this.count = 0;
             }
-
-            return this;
         }
     }
 }

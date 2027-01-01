@@ -3,22 +3,19 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.LightForm;
+import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.ui.framework.UIContext;
 
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.BlockItemStateProperties;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import java.util.Map;
 
 /** The form has no geometry: the form picker shows the light item at the level, and nothing is drawn in the world. */
 public class LightFormRenderer extends FormRenderer<LightForm>
 {
-    private final ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("minecraft", "light")));
+    private final ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(Ids.of("minecraft", "light")));
 
     public LightFormRenderer(LightForm form)
     {
@@ -37,7 +34,7 @@ public class LightFormRenderer extends FormRenderer<LightForm>
             return;
         }
 
-        stack.set(DataComponents.BLOCK_STATE, new BlockItemStateProperties(Map.of("level", Integer.toString(Math.max(0, Math.min(15, this.form.level.get()))))));
+        Stacks.setBlockProperty(stack, "level", Integer.toString(Math.max(0, Math.min(15, this.form.level.get()))));
 
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         PoseStack matrices = context.batcher.getContext().pose();

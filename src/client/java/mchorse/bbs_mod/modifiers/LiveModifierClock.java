@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.modifiers;
 
+import mchorse.bbs_mod.platform.FrameTime;
+
 import net.minecraft.client.Minecraft;
 
 /**
@@ -35,6 +37,6 @@ public final class LiveModifierClock
 
         Minecraft client = Minecraft.getInstance();
 
-        return client.player != null ? client.player.tickCount + client.getTimer().getGameTimeDeltaPartialTick(false) : 0F;
+        return client.player != null ? client.player.tickCount + FrameTime.partial() : 0F;
     }
 }

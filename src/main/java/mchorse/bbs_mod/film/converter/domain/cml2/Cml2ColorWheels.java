@@ -149,7 +149,7 @@ public final class Cml2ColorWheels
 
         if (isAligned(components))
         {
-            for (BaseType data : components.getFirst().getList("keyframes"))
+            for (BaseType data : components.get(0).getList("keyframes"))
             {
                 MapType key = data.copy().asMap();
 
@@ -171,7 +171,7 @@ public final class Cml2ColorWheels
     /** Whether the components change at the same ticks in the same way, without handles, which are of each value. */
     private static boolean isAligned(List<MapType> components)
     {
-        ListType first = components.getFirst().getList("keyframes");
+        ListType first = components.get(0).getList("keyframes");
 
         for (MapType component : components)
         {

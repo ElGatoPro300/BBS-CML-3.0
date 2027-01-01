@@ -12,6 +12,8 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.model.BobjPoseSnapshot;
 import mchorse.bbs_mod.forms.renderers.model.SoftFaceReplay;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.platform.Armors;
+import mchorse.bbs_mod.platform.Trims;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import mchorse.bbs_mod.resources.Link;
@@ -22,13 +24,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.armortrim.ArmorTrim;
-import net.minecraft.world.item.component.DyedItemColor;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -215,16 +214,16 @@ public final class EmoticonArmor
 
         try (IrisArmorHooks.Scope scope = IrisArmorHooks.beginEquippedItem(target, equipped))
         {
-            for (ArmorMaterial.Layer layer : item.getMaterial().value().layers())
+            for (Armors.Layer layer : Armors.layers(item, equipped, leggings))
             {
-                int tint = layer.dyeable() ? DyedItemColor.getOrDefault(equipped, -6265536) : -1;
+                int tint = layer.tint();
 
-                RenderSystem.setShaderTexture(0, layer.texture(leggings));
+                RenderSystem.setShaderTexture(0, layer.texture());
                 vao.render(shader.get(), stack, color.r * ((tint >> 16) & 255) / 255F, color.g * ((tint >> 8) & 255) / 255F,
                     color.b * (tint & 255) / 255F, alpha, null, light, overlay, Map.of());
             }
 
-            ArmorTrim trim = equipped.get(DataComponents.TRIM);
+            ArmorTrim trim = Trims.of(equipped, target.getWorld().registryAccess());
 
             if (trim != null && ActorEntityRenderer.armorRenderer != null)
             {

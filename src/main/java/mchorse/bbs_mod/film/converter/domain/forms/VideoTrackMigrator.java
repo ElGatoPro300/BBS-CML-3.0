@@ -148,7 +148,7 @@ public final class VideoTrackMigrator
     private static boolean pausedAt(List<MapType> keys, double tick, boolean fallback)
     {
         if (keys.isEmpty()) return fallback;
-        boolean paused = keys.getFirst().getBool("value");
+        boolean paused = keys.get(0).getBool("value");
         for (MapType key : keys)
         {
             if (key.getDouble("tick") > tick) break;

@@ -2,11 +2,11 @@ package mchorse.bbs_mod.film.pov;
 
 import mchorse.bbs_mod.client.hud.HotbarClientItems;
 import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
+import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
@@ -81,7 +81,7 @@ public final class PovToastPresets
 
     private static ItemStack item(Entry entry)
     {
-        return entry.item().isEmpty() ? ItemStack.EMPTY : new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(entry.item())));
+        return entry.item().isEmpty() ? ItemStack.EMPTY : new ItemStack(BuiltInRegistries.ITEM.get(Ids.of("minecraft", entry.item())));
     }
 
     private static Component heading(Entry entry)

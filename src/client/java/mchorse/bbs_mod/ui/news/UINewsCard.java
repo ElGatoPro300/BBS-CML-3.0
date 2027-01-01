@@ -47,7 +47,7 @@ public final class UINewsCard extends UIElement
 
         if (this.imageHeight > 0)
         {
-            UINewsImage image = new UINewsImage(service, article.images().getFirst(), this.imageHeight);
+            UINewsImage image = new UINewsImage(service, article.images().get(0), this.imageHeight);
             image.relative(this).xy(1, 1).w(1F, -2);
             this.add(image);
         }
@@ -104,7 +104,7 @@ public final class UINewsCard extends UIElement
         }
         else if (!this.tagLines.isEmpty())
         {
-            context.batcher.text(this.tagLines.getFirst(), x, this.area.ey() - 15, Colors.GRAY);
+            context.batcher.text(this.tagLines.get(0), x, this.area.ey() - 15, Colors.GRAY);
         }
 
         super.render(context);

@@ -14,6 +14,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.platform.FrameTime;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.ui.ValueOnionSkin;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
@@ -357,7 +358,7 @@ public class FilmEditorController extends BaseFilmController
         if (this.controller.getPovMode() == UIFilmController.CAMERA_MODE_FIRST_PERSON && current
             && !this.controller.isControlling() && !BBSRendering.isIrisShadowPass())
         {
-            PovPlaybackFrame pov = PovPlaybackFrame.current(context.tickCounter().getGameTimeDeltaPartialTick(false));
+            PovPlaybackFrame pov = PovPlaybackFrame.current(FrameTime.partial(context));
 
             if (pov == null ? replay.pov.ropes.get() : pov.ropes())
             {
@@ -406,7 +407,7 @@ public class FilmEditorController extends BaseFilmController
 
                     replay.keyframes.apply(ticks, entity);
                     FilmModifierPlayback.applyEntityChannels(entity, replay, ticks);
-                    float tick = ticks + this.getTransition(entity, context.tickCounter().getGameTimeDeltaPartialTick(false));
+                    float tick = ticks + this.getTransition(entity, FrameTime.partial(context));
                     Form form = entity.getForm();
                     replay.properties.applyProperties(form, tick);
 
@@ -484,7 +485,7 @@ public class FilmEditorController extends BaseFilmController
         }
 
         return super.getFilmControllerContext(context, replay, entity)
-            .transition(this.getTransition(entity, context.tickCounter().getGameTimeDeltaPartialTick(false)))
+            .transition(this.getTransition(entity, FrameTime.partial(context)))
             .bone(aBone, local)
             .replayGizmo(this.isCurrent(entity) && this.controller.isReplayGizmoActive())
             .space(bone == null ? TransformSpace.LOCAL : bone.b)

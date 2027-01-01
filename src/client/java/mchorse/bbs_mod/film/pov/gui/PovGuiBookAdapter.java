@@ -6,6 +6,7 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovGuiBooks;
 import mchorse.bbs_mod.film.replays.pov.actions.PovText;
 import mchorse.bbs_mod.mixin.client.PovBookEditAccessor;
 import mchorse.bbs_mod.mixin.client.PovBookScreenAccessor;
+import mchorse.bbs_mod.platform.Menus;
 
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.BookEditScreen;
@@ -26,7 +27,7 @@ public final class PovGuiBookAdapter
         if (screen instanceof BookViewScreen reader)
         {
             PovBookScreenAccessor source = (PovBookScreenAccessor) reader;
-            List<Component> pages = source.bbs$getPovBookContents().pages();
+            List<Component> pages = Menus.pages(source.bbs$getPovBookContents());
             for (int i = 0; i < pages.size(); i++)
             {
                 PovRecording.write(book.page(i).text, tick, PovClientText.capture(pages.get(i)));
@@ -65,7 +66,7 @@ public final class PovGuiBookAdapter
         {
             pages.add(PovClientText.resolve(page));
         }
-        return new BookViewScreen(new BookViewScreen.BookAccess(pages));
+        return new BookViewScreen(Menus.book(pages));
     }
 
     public static void apply(Screen screen, PovGuiBooks.State book)
@@ -77,7 +78,7 @@ public final class PovGuiBookAdapter
             {
                 pages.add(PovClientText.resolve(page));
             }
-            reader.setBookAccess(new BookViewScreen.BookAccess(pages));
+            reader.setBookAccess(Menus.book(pages));
             reader.setPage(book.page());
         }
         else if (screen instanceof BookEditScreen editor)

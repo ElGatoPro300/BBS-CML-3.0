@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.forms.editors.panels.widgets;
 
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.settings.values.ui.KeyFavorites;
 import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
 import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIUnifiedPickOverlayPanel.PickerMode;
@@ -81,7 +82,7 @@ final class UIRegistryIdList extends UIStringList
         {
             try
             {
-                Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
+                Item item = BuiltInRegistries.ITEM.get(Ids.parse(id));
 
                 return new ItemStack(item).getHoverName().getString();
             }
@@ -100,7 +101,7 @@ final class UIRegistryIdList extends UIStringList
         {
             try
             {
-                return BuiltInRegistries.BLOCK.get(ResourceLocation.parse(id)).getName().getString();
+                return BuiltInRegistries.BLOCK.get(Ids.parse(id)).getName().getString();
             }
             catch (Exception e)
             {
@@ -115,7 +116,7 @@ final class UIRegistryIdList extends UIStringList
         {
             try
             {
-                ResourceLocation rid = ResourceLocation.parse(id);
+                ResourceLocation rid = Ids.parse(id);
 
                 if (mode == PickerMode.ITEM)
                 {

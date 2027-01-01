@@ -5,8 +5,8 @@ import mchorse.bbs_mod.collab.behaviors.BehaviorLogManager;
 import mchorse.bbs_mod.collab.permissions.BbsOpManager;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.network.ServerNetwork;
-
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.ServerPackets;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -21,29 +21,29 @@ import java.util.UUID;
  */
 public final class CollabBehaviorNetwork
 {
-    public static final ResourceLocation CLIENT_BEHAVIOR_SNAPSHOT = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_behavior_snapshot");
-    public static final ResourceLocation SERVER_BEHAVIOR_QUERY = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_behavior_query");
-    public static final ResourceLocation SERVER_SET_OPERATOR = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_set_operator");
-    public static final ResourceLocation SERVER_REMOVE_PLAYER_LOGS = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_remove_player_logs");
+    public static final ResourceLocation CLIENT_BEHAVIOR_SNAPSHOT = Ids.of(BBSMod.MOD_ID, "collab_behavior_snapshot");
+    public static final ResourceLocation SERVER_BEHAVIOR_QUERY = Ids.of(BBSMod.MOD_ID, "collab_behavior_query");
+    public static final ResourceLocation SERVER_SET_OPERATOR = Ids.of(BBSMod.MOD_ID, "collab_set_operator");
+    public static final ResourceLocation SERVER_REMOVE_PLAYER_LOGS = Ids.of(BBSMod.MOD_ID, "collab_remove_player_logs");
 
     public static void registerServer()
     {
-        ServerNetwork.registerS2C(CLIENT_BEHAVIOR_SNAPSHOT);
-        ServerNetwork.registerC2S(SERVER_BEHAVIOR_QUERY);
-        ServerNetwork.registerC2S(SERVER_SET_OPERATOR);
-        ServerNetwork.registerC2S(SERVER_REMOVE_PLAYER_LOGS);
+        ServerPackets.registerS2C(CLIENT_BEHAVIOR_SNAPSHOT);
+        ServerPackets.registerC2S(SERVER_BEHAVIOR_QUERY);
+        ServerPackets.registerC2S(SERVER_SET_OPERATOR);
+        ServerPackets.registerC2S(SERVER_REMOVE_PLAYER_LOGS);
 
-        ServerPlayNetworking.registerGlobalReceiver(
-            ServerNetwork.idFor(SERVER_BEHAVIOR_QUERY),
-            (payload, context) -> handleBehaviorQuery(context.server(), context.player(), payload.asPacketByteBuf())
+        ServerPackets.receive(
+            SERVER_BEHAVIOR_QUERY,
+            (server, player, buf) -> handleBehaviorQuery(server, player, buf)
         );
-        ServerPlayNetworking.registerGlobalReceiver(
-            ServerNetwork.idFor(SERVER_SET_OPERATOR),
-            (payload, context) -> handleSetOperator(context.server(), context.player(), payload.asPacketByteBuf())
+        ServerPackets.receive(
+            SERVER_SET_OPERATOR,
+            (server, player, buf) -> handleSetOperator(server, player, buf)
         );
-        ServerPlayNetworking.registerGlobalReceiver(
-            ServerNetwork.idFor(SERVER_REMOVE_PLAYER_LOGS),
-            (payload, context) -> handleRemovePlayerLogs(context.server(), context.player(), payload.asPacketByteBuf())
+        ServerPackets.receive(
+            SERVER_REMOVE_PLAYER_LOGS,
+            (server, player, buf) -> handleRemovePlayerLogs(server, player, buf)
         );
     }
 

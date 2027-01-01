@@ -129,6 +129,9 @@ import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.PlatformBlock;
+import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.resources.AssetProvider;
 import mchorse.bbs_mod.resources.ISourcePack;
 import mchorse.bbs_mod.resources.Link;
@@ -170,7 +173,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -184,7 +186,6 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -288,7 +289,7 @@ public class BBSMod implements ModInitializer
 
     public static final EntityType<ActorEntity> ACTOR_ENTITY = Registry.register(
         BuiltInRegistries.ENTITY_TYPE,
-        ResourceLocation.fromNamespaceAndPath(MOD_ID, "actor"),
+        Ids.of(MOD_ID, "actor"),
         FabricEntityTypeBuilder.create(MobCategory.CREATURE, ActorEntity::new)
             .dimensions(EntityDimensions.fixed(0.6F, 1.8F))
             .trackRangeBlocks(256)
@@ -297,15 +298,14 @@ public class BBSMod implements ModInitializer
 
     public static final EntityType<GunProjectileEntity> GUN_PROJECTILE_ENTITY = Registry.register(
         BuiltInRegistries.ENTITY_TYPE,
-        ResourceLocation.fromNamespaceAndPath(MOD_ID, "gun_projectile"),
+        Ids.of(MOD_ID, "gun_projectile"),
         FabricEntityTypeBuilder.create(MobCategory.MISC, GunProjectileEntity::new)
             .dimensions(EntityDimensions.fixed(0.25F, 0.25F))
             .trackRangeChunks(24)
             .trackedUpdateRate(1)
             .build());
 
-    public static final Block MODEL_BLOCK = new ModelBlock(BlockBehaviour.Properties.of()
-        .noTerrainParticles()
+    public static final Block MODEL_BLOCK = new ModelBlock(PlatformBlock.withoutParticles(BlockBehaviour.Properties.of())
         .noLootTable()
         .noOcclusion()
         .forceSolidOff()
@@ -338,7 +338,7 @@ public class BBSMod implements ModInitializer
 
     public static final BlockEntityType<ModelBlockEntity> MODEL_BLOCK_ENTITY = Registry.register(
         BuiltInRegistries.BLOCK_ENTITY_TYPE,
-        ResourceLocation.fromNamespaceAndPath(MOD_ID, "model_block_entity"),
+        Ids.of(MOD_ID, "model_block_entity"),
         FabricBlockEntityTypeBuilder.create(ModelBlockEntity::new, MODEL_BLOCK).build()
     );
 
@@ -367,7 +367,7 @@ public class BBSMod implements ModInitializer
 
     private static SoundEvent registerSound(String path)
     {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+        ResourceLocation id = Ids.of(MOD_ID, path);
 
         return Registry.register(BuiltInRegistries.SOUND_EVENT, id, SoundEvent.createVariableRangeEvent(id));
     }
@@ -376,8 +376,7 @@ public class BBSMod implements ModInitializer
 
     private static Block createChromaBlock()
     {
-        return new Block(BlockBehaviour.Properties.of()
-            .noTerrainParticles()
+        return new Block(PlatformBlock.withoutParticles(BlockBehaviour.Properties.of())
             .noLootTable()
             .requiresCorrectToolForDrops()
             .strength(-1F, 3600000F));
@@ -399,7 +398,7 @@ public class BBSMod implements ModInitializer
         compound.putString("id", BlockEntityType.getKey(MODEL_BLOCK_ENTITY).toString());
         DataStorageUtils.writeToNbtCompound(compound, "Properties", properties.toData());
 
-        stack.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(compound));
+        Stacks.setBlockEntity(stack, compound);
 
         return stack;
     }
@@ -730,32 +729,32 @@ public class BBSMod implements ModInitializer
         FabricDefaultAttributeRegistry.register(ACTOR_ENTITY, ActorEntity.createActorAttributes());
 
         /* Blocks */
-        Registry.register(BuiltInRegistries.BLOCK, ResourceLocation.fromNamespaceAndPath(MOD_ID, "model"), MODEL_BLOCK);
-        Registry.register(BuiltInRegistries.BLOCK, ResourceLocation.fromNamespaceAndPath(MOD_ID, "chroma_red"), CHROMA_RED_BLOCK);
-        Registry.register(BuiltInRegistries.BLOCK, ResourceLocation.fromNamespaceAndPath(MOD_ID, "chroma_green"), CHROMA_GREEN_BLOCK);
-        Registry.register(BuiltInRegistries.BLOCK, ResourceLocation.fromNamespaceAndPath(MOD_ID, "chroma_blue"), CHROMA_BLUE_BLOCK);
-        Registry.register(BuiltInRegistries.BLOCK, ResourceLocation.fromNamespaceAndPath(MOD_ID, "chroma_cyan"), CHROMA_CYAN_BLOCK);
-        Registry.register(BuiltInRegistries.BLOCK, ResourceLocation.fromNamespaceAndPath(MOD_ID, "chroma_magenta"), CHROMA_MAGENTA_BLOCK);
-        Registry.register(BuiltInRegistries.BLOCK, ResourceLocation.fromNamespaceAndPath(MOD_ID, "chroma_yellow"), CHROMA_YELLOW_BLOCK);
-        Registry.register(BuiltInRegistries.BLOCK, ResourceLocation.fromNamespaceAndPath(MOD_ID, "chroma_black"), CHROMA_BLACK_BLOCK);
-        Registry.register(BuiltInRegistries.BLOCK, ResourceLocation.fromNamespaceAndPath(MOD_ID, "chroma_white"), CHROMA_WHITE_BLOCK);
+        Registry.register(BuiltInRegistries.BLOCK, Ids.of(MOD_ID, "model"), MODEL_BLOCK);
+        Registry.register(BuiltInRegistries.BLOCK, Ids.of(MOD_ID, "chroma_red"), CHROMA_RED_BLOCK);
+        Registry.register(BuiltInRegistries.BLOCK, Ids.of(MOD_ID, "chroma_green"), CHROMA_GREEN_BLOCK);
+        Registry.register(BuiltInRegistries.BLOCK, Ids.of(MOD_ID, "chroma_blue"), CHROMA_BLUE_BLOCK);
+        Registry.register(BuiltInRegistries.BLOCK, Ids.of(MOD_ID, "chroma_cyan"), CHROMA_CYAN_BLOCK);
+        Registry.register(BuiltInRegistries.BLOCK, Ids.of(MOD_ID, "chroma_magenta"), CHROMA_MAGENTA_BLOCK);
+        Registry.register(BuiltInRegistries.BLOCK, Ids.of(MOD_ID, "chroma_yellow"), CHROMA_YELLOW_BLOCK);
+        Registry.register(BuiltInRegistries.BLOCK, Ids.of(MOD_ID, "chroma_black"), CHROMA_BLACK_BLOCK);
+        Registry.register(BuiltInRegistries.BLOCK, Ids.of(MOD_ID, "chroma_white"), CHROMA_WHITE_BLOCK);
 
-        Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath(MOD_ID, "model"), MODEL_BLOCK_ITEM);
-        Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath(MOD_ID, "gun"), GUN_ITEM);
-        Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath(MOD_ID, "mob_killer"), MOB_KILLER_ITEM);
-        Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath(MOD_ID, "block_picker"), BLOCK_PICKER_ITEM);
-        Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath(MOD_ID, "structure_picker"), STRUCTURE_PICKER_ITEM);
+        Registry.register(BuiltInRegistries.ITEM, Ids.of(MOD_ID, "model"), MODEL_BLOCK_ITEM);
+        Registry.register(BuiltInRegistries.ITEM, Ids.of(MOD_ID, "gun"), GUN_ITEM);
+        Registry.register(BuiltInRegistries.ITEM, Ids.of(MOD_ID, "mob_killer"), MOB_KILLER_ITEM);
+        Registry.register(BuiltInRegistries.ITEM, Ids.of(MOD_ID, "block_picker"), BLOCK_PICKER_ITEM);
+        Registry.register(BuiltInRegistries.ITEM, Ids.of(MOD_ID, "structure_picker"), STRUCTURE_PICKER_ITEM);
         StructurePickerItem.registerEvents();
-        Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath(MOD_ID, "chroma_red"), CHROMA_RED_BLOCK_ITEM);
-        Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath(MOD_ID, "chroma_green"), CHROMA_GREEN_BLOCK_ITEM);
-        Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath(MOD_ID, "chroma_blue"), CHROMA_BLUE_BLOCK_ITEM);
-        Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath(MOD_ID, "chroma_cyan"), CHROMA_CYAN_BLOCK_ITEM);
-        Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath(MOD_ID, "chroma_magenta"), CHROMA_MAGENTA_BLOCK_ITEM);
-        Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath(MOD_ID, "chroma_yellow"), CHROMA_YELLOW_BLOCK_ITEM);
-        Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath(MOD_ID, "chroma_black"), CHROMA_BLACK_BLOCK_ITEM);
-        Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath(MOD_ID, "chroma_white"), CHROMA_WHITE_BLOCK_ITEM);
+        Registry.register(BuiltInRegistries.ITEM, Ids.of(MOD_ID, "chroma_red"), CHROMA_RED_BLOCK_ITEM);
+        Registry.register(BuiltInRegistries.ITEM, Ids.of(MOD_ID, "chroma_green"), CHROMA_GREEN_BLOCK_ITEM);
+        Registry.register(BuiltInRegistries.ITEM, Ids.of(MOD_ID, "chroma_blue"), CHROMA_BLUE_BLOCK_ITEM);
+        Registry.register(BuiltInRegistries.ITEM, Ids.of(MOD_ID, "chroma_cyan"), CHROMA_CYAN_BLOCK_ITEM);
+        Registry.register(BuiltInRegistries.ITEM, Ids.of(MOD_ID, "chroma_magenta"), CHROMA_MAGENTA_BLOCK_ITEM);
+        Registry.register(BuiltInRegistries.ITEM, Ids.of(MOD_ID, "chroma_yellow"), CHROMA_YELLOW_BLOCK_ITEM);
+        Registry.register(BuiltInRegistries.ITEM, Ids.of(MOD_ID, "chroma_black"), CHROMA_BLACK_BLOCK_ITEM);
+        Registry.register(BuiltInRegistries.ITEM, Ids.of(MOD_ID, "chroma_white"), CHROMA_WHITE_BLOCK_ITEM);
 
-        Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, ResourceLocation.fromNamespaceAndPath(MOD_ID, "main"), ITEM_GROUP);
+        Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, Ids.of(MOD_ID, "main"), ITEM_GROUP);
 
         if (FabricLoader.getInstance().getEnvironmentType() == EnvType.SERVER)
         {

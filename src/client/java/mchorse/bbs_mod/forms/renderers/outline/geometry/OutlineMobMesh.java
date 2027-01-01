@@ -11,6 +11,9 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.ShellSpace;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
+import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Vertices;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
@@ -22,10 +25,7 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
@@ -289,21 +289,16 @@ final class OutlineMobMesh
         run.write(sink);
     }
 
-    static MeshData maskBuffer(OutlineMobShells.Scope.Mesh mesh)
+    static BuiltMesh maskBuffer(OutlineMobShells.Scope.Mesh mesh)
     {
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
 
         for (int i = 0; i < mesh.at(); i++)
         {
-            builder.addVertex(mesh.drawn()[i * 3], mesh.drawn()[i * 3 + 1], mesh.drawn()[i * 3 + 2])
-                .setColor(255, 255, 255, 255)
-                .setUv(mesh.uvs()[i * 2], mesh.uvs()[i * 2 + 1])
-                .setOverlay(ShellHoles.overlayOf(mesh.holes(), i))
-                .setLight(0)
-                .setNormal(mesh.normals()[i * 3], mesh.normals()[i * 3 + 1], mesh.normals()[i * 3 + 2]);
+            Vertices.positionColorTextureOverlayLightNormal(builder, mesh.drawn()[i * 3], mesh.drawn()[i * 3 + 1], mesh.drawn()[i * 3 + 2], 255, 255, 255, 255, mesh.uvs()[i * 2], mesh.uvs()[i * 2 + 1], ShellHoles.overlayOf(mesh.holes(), i), 0, mesh.normals()[i * 3], mesh.normals()[i * 3 + 1], mesh.normals()[i * 3 + 2]);
         }
 
-        return builder.build();
+        return Meshes.build(builder);
     }
 
     static void drawTwoPass(ShaderInstance program, OutlineGeometryStyle style, int image, int white, float[] drawn, float[] imageUv, float[] gradientUv, OutlineGradient spread, int[] faceOf, int at, byte[] sides, float[] solid, float[] normals, int light, float alpha, ShellHoles holes)
@@ -371,24 +366,14 @@ final class OutlineMobMesh
 
     static void submit(ShaderInstance program, boolean pack, float[] drawn, float[] uvs, int[] faceOf, int at, byte[] colors, float[] color, float[] normals, int light, ShellHoles holes)
     {
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
 
         for (int i = 0; i < at; i++)
         {
-            builder.addVertex(drawn[i * 3], drawn[i * 3 + 1], drawn[i * 3 + 2])
-                .setColor(
-                    colors == null ? channel(color[0]) : colors[i * 4] & 255,
-                    colors == null ? channel(color[1]) : colors[i * 4 + 1] & 255,
-                    colors == null ? channel(color[2]) : colors[i * 4 + 2] & 255,
-                    colors == null ? channel(color[3]) : colors[i * 4 + 3] & 255
-                )
-                .setUv(uvs[i * 2] + (pack ? 0F : 2F * faceOf[i]), uvs[i * 2 + 1])
-                .setOverlay(ShellHoles.overlayOf(holes, i))
-                .setLight(light)
-                .setNormal(normals[i * 3], normals[i * 3 + 1], normals[i * 3 + 2]);
+            Vertices.positionColorTextureOverlayLightNormal(builder, drawn[i * 3], drawn[i * 3 + 1], drawn[i * 3 + 2], colors == null ? channel(color[0]) : colors[i * 4] & 255, colors == null ? channel(color[1]) : colors[i * 4 + 1] & 255, colors == null ? channel(color[2]) : colors[i * 4 + 2] & 255, colors == null ? channel(color[3]) : colors[i * 4 + 3] & 255, uvs[i * 2] + (pack ? 0F : 2F * faceOf[i]), uvs[i * 2 + 1], ShellHoles.overlayOf(holes, i), light, normals[i * 3], normals[i * 3 + 1], normals[i * 3 + 2]);
         }
 
-        MeshData built = builder.build();
+        BuiltMesh built = Meshes.build(builder);
 
         if (built != null)
         {
@@ -406,7 +391,7 @@ final class OutlineMobMesh
             {
                 /* A framebuffer form being filled: the effect programs write (or darken) its second attachment and keep the alpha of the buffer (see FramebufferEmission) */
                 FramebufferEmission.onProgram(program);
-                ShellHoles.during(holes, program, () -> BufferUploader.drawWithShader(built));
+                ShellHoles.during(holes, program, () -> Meshes.draw(built));
                 FramebufferEmission.afterDraw();
             }
             finally

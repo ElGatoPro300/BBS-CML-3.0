@@ -17,6 +17,8 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
+import mchorse.bbs_mod.platform.FrameTime;
+import mchorse.bbs_mod.platform.Skulls;
 import mchorse.bbs_mod.rendering.armor.HeadItemSpace;
 import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -26,7 +28,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.SkullModelBase;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.SkullBlockRenderer;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -37,7 +38,6 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.UseAnim;
-import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.level.block.AbstractSkullBlock;
 import net.minecraft.world.level.block.SkullBlock;
 
@@ -180,7 +180,7 @@ public final class HeadSlotRenderer
 
     private void placeSpyglass(PoseStack stack, String head, IEntity target, EquipmentSlot slot)
     {
-        float transition = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+        float transition = FrameTime.partialUnfrozen();
         float pitch = Mth.lerp(transition, target.getPrevPitch(), target.getPitch());
         boolean leftArm = target.getPlayerAnimationState().has(PlayerAnimationState.LEFT_HANDED) != (slot == EquipmentSlot.OFFHAND);
 
@@ -309,9 +309,8 @@ public final class HeadSlotRenderer
             return;
         }
 
-        float transition = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
-        ResolvableProfile profile = itemStack.get(DataComponents.PROFILE);
-        RenderType layer = SkullBlockRenderer.getRenderType(type, profile);
+        float transition = FrameTime.partialUnfrozen();
+        RenderType layer = Skulls.layer(type, itemStack);
 
         this.placeSkull(stack);
 

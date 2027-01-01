@@ -19,21 +19,20 @@ import mchorse.bbs_mod.items.BlockPickerMode;
 import mchorse.bbs_mod.items.BlockPickerModes;
 import mchorse.bbs_mod.items.GunProperties;
 import mchorse.bbs_mod.morphing.Morph;
+import mchorse.bbs_mod.platform.ServerPackets;
+import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.utils.PermissionUtils;
 
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -109,19 +108,19 @@ final class ServerPlayerPacketHandlers
 
                     if (stack.getItem() == BBSMod.MODEL_BLOCK_ITEM)
                     {
-                        CustomData beComponent = stack.get(DataComponents.BLOCK_ENTITY_DATA);
-                        CompoundTag beNbt = beComponent != null ? beComponent.getUnsafe() : new CompoundTag();
+                        CompoundTag present = Stacks.blockEntity(stack);
+                        CompoundTag beNbt = present != null ? present : new CompoundTag();
 
                         beNbt.put("Properties", DataStorageUtils.toNbt(data));
-                        stack.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(beNbt));
+                        Stacks.setBlockEntity(stack, beNbt);
                     }
                     else if (stack.getItem() == BBSMod.GUN_ITEM)
                     {
-                        CustomData customComponent = stack.get(DataComponents.CUSTOM_DATA);
-                        CompoundTag customNbt = customComponent != null ? customComponent.getUnsafe() : new CompoundTag();
+                        CompoundTag present = Stacks.customData(stack);
+                        CompoundTag customNbt = present != null ? present : new CompoundTag();
 
                         customNbt.put("GunData", DataStorageUtils.toNbt(data));
-                        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(customNbt));
+                        Stacks.setCustomData(stack, customNbt);
                     }
 
                     player.setItemSlot(EquipmentSlot.MAINHAND, stack);
@@ -201,7 +200,7 @@ final class ServerPlayerPacketHandlers
 
         for (ServerPlayer otherPlayer : PlayerLookup.tracking(player))
         {
-            ServerPlayNetworking.send(otherPlayer, ServerNetwork.BufPayload.from(newBuf, ServerNetwork.idFor(ServerNetwork.CLIENT_ANIMATION_STATE_TRIGGER)));
+            ServerPackets.send(otherPlayer, ServerNetwork.CLIENT_ANIMATION_STATE_TRIGGER, newBuf);
         }
 
         server.execute(() ->

@@ -6,6 +6,7 @@ import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
 import mchorse.bbs_mod.mixin.client.CreeperAnimationAccessor;
 import mchorse.bbs_mod.mixin.client.EntityWaterAccessor;
 import mchorse.bbs_mod.mixin.client.SheepAnimationAccessor;
+import mchorse.bbs_mod.platform.GameWorld;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
@@ -76,7 +77,7 @@ public final class MobAnimationRenderScope implements AutoCloseable
             Vec3 own = entity.position();
 
             this.restore.add(() -> entity.setPos(own));
-            entity.setPos(vehicle.getPassengerRidingPosition(entity));
+            GameWorld.seat(entity, vehicle);
         }
 
         /* Always-active visual states and non-empty equipment overrides */

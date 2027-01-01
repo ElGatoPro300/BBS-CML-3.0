@@ -3,6 +3,7 @@ package mchorse.bbs_mod.client;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.mixin.client.LivingEntityItemAccessor;
+import mchorse.bbs_mod.platform.Stacks;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -74,7 +75,7 @@ public final class ItemUseRenderState
          * identity based equip pose of the held item renderer */
         ItemStack active = player.getItemInHand(hand);
 
-        if (active.isEmpty() || !ItemStack.isSameItemSameComponents(active, stack))
+        if (active.isEmpty() || !Stacks.same(active, stack))
         {
             active = stack.copy();
         }
@@ -82,7 +83,7 @@ public final class ItemUseRenderState
         LivingEntityItemAccessor accessor = (LivingEntityItemAccessor) player;
 
         accessor.setActiveItemStack(active);
-        accessor.setItemUseTimeLeft(Math.max(0, stack.getUseDuration(player) - state.useTicks()));
+        accessor.setItemUseTimeLeft(Math.max(0, Stacks.useDuration(stack, player) - state.useTicks()));
         accessor.bbs$setLivingFlag(USING_ITEM_FLAG, true);
         accessor.bbs$setLivingFlag(OFF_HAND_ACTIVE_FLAG, hand == InteractionHand.OFF_HAND);
     }

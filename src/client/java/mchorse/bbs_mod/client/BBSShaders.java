@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.rendering.holes.HoleScope;
 import mchorse.bbs_mod.modifiers.color.ColorLimits;
+import mchorse.bbs_mod.platform.Ids;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -394,7 +395,7 @@ public class BBSShaders
         {
             if (id.getPath().contains("/core/"))
             {
-                return this.manager.getResource(ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, id.getPath()));
+                return this.manager.getResource(Ids.of(BBSMod.MOD_ID, id.getPath()));
             }
 
             /* The colour include is written with the limits the shader is compiled with */

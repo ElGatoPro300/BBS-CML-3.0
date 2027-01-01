@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.cubic.render;
 
+import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.settings.values.ui.ValueDebugElement;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -237,6 +238,6 @@ public final class ScreenMarks
 
     private void vertex(Vector3f place, int color)
     {
-        this.builder.addVertex(this.matrix, place.x, place.y, place.z).setColor(Colors.getR(color), Colors.getG(color), Colors.getB(color), this.alpha);
+        Vertices.positionColor(this.builder, this.matrix, place.x, place.y, place.z, Colors.getR(color), Colors.getG(color), Colors.getB(color), this.alpha);
     }
 }

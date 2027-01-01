@@ -6,6 +6,9 @@ import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.forms.renderers.strip.RenderStrip;
 import mchorse.bbs_mod.forms.renderers.strip.StripPaint;
 import mchorse.bbs_mod.modifiers.rope.BobberSettings;
+import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Vertices;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -19,9 +22,7 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
@@ -33,7 +34,7 @@ import org.lwjgl.opengl.GL11;
 final class RopeBobber
 {
     /** Bound through the manager of the game, so the resource packs that are on apply. */
-    private static final ResourceLocation GAME_TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/fishing_hook.png");
+    private static final ResourceLocation GAME_TEXTURE = Ids.of("minecraft", "textures/entity/fishing_hook.png");
 
     private RopeBobber()
     {}
@@ -115,7 +116,7 @@ final class RopeBobber
             return;
         }
 
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
 
         corner(builder, space, center, right, up, -1F, -1F, color, light);
         corner(builder, space, center, right, up, 1F, -1F, color, light);
@@ -145,7 +146,7 @@ final class RopeBobber
         renderer.lightTexture().turnOnLightLayer();
         renderer.overlayTexture().setupOverlayColor();
 
-        BufferUploader.drawWithShader(builder.buildOrThrow());
+        Meshes.draw(builder);
 
         renderer.overlayTexture().teardownOverlayColor();
         renderer.lightTexture().turnOffLightLayer();
@@ -177,14 +178,18 @@ final class RopeBobber
 
         if (space.vertices() == null)
         {
-            builder.addVertex(px, py, pz);
+            Vertices.position(builder, px, py, pz);
         }
         else
         {
-            builder.addVertex(space.vertices(), px, py, pz);
+            Vertices.position(builder, space.vertices(), px, py, pz);
         }
 
-        builder.setColor(color).setUv((x + 1F) / 2F, (1F - y) / 2F).setOverlay(OverlayTexture.NO_OVERLAY)
-            .setLight(light == 0 ? LightTexture.pack(0, 0) : light).setNormal(0F, 1F, 0F);
+        Vertices.color(builder, color);
+        Vertices.texture(builder, (x + 1F) / 2F, (1F - y) / 2F);
+        Vertices.overlay(builder, OverlayTexture.NO_OVERLAY);
+        Vertices.light(builder, light == 0 ? LightTexture.pack(0, 0) : light);
+        Vertices.normal(builder, 0F, 1F, 0F);
+        Vertices.end(builder);
     }
 }

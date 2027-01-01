@@ -7,6 +7,9 @@ import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
+import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.ModelDraws;
+import mchorse.bbs_mod.platform.Skins;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -15,7 +18,6 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -31,7 +33,7 @@ import java.util.List;
 /** Scoped vanilla wing pass, attached to the model's existing chest armor slot. */
 public final class ElytraRenderer
 {
-    private static final ResourceLocation TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/elytra.png");
+    private static final ResourceLocation TEXTURE = Ids.of("minecraft", "textures/entity/elytra.png");
 
     /** How far behind the body they hang, in blocks. */
     private static final double BACK = 0.125D;
@@ -86,9 +88,9 @@ public final class ElytraRenderer
                 return;
             }
 
-            VertexConsumer vertices = ItemRenderer.getArmorFoilBuffer(consumers, RenderType.armorCutoutNoCull(this.getTexture(target)), stack.hasFoil());
+            VertexConsumer vertices = ModelDraws.armorBuffer(consumers, RenderType.armorCutoutNoCull(this.getTexture(target)), stack.hasFoil());
 
-            this.model.renderToBuffer(matrices, vertices, light, OverlayTexture.NO_OVERLAY);
+            ModelDraws.render(this.model, matrices, vertices, light, OverlayTexture.NO_OVERLAY);
         }
         finally
         {
@@ -109,8 +111,8 @@ public final class ElytraRenderer
     {
         if (target instanceof MCEntity entity && entity.getMcEntity() instanceof AbstractClientPlayer player)
         {
-            ResourceLocation wings = player.getSkin().elytraTexture();
-            ResourceLocation cape = player.getSkin().capeTexture();
+            ResourceLocation wings = Skins.elytra(player);
+            ResourceLocation cape = Skins.cape(player);
 
             if (wings != null)
             {

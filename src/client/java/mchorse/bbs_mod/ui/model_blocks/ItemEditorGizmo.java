@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.platform.ModelViews;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -162,7 +163,7 @@ public final class ItemEditorGizmo implements GizmoViewport
         Gizmo.INSTANCE.reorientForSpace(matrices, this.editor.getSpace(), this.camera.view, new Matrix3f());
         Gizmo.INSTANCE.setViewportHeight(this.corner ? area.h * (4F / 3F) : area.h);
         context.batcher.flush();
-        RenderSystem.getModelViewStack().pushMatrix().identity();
+        ModelViews.pushIdentity();
         RenderSystem.applyModelViewMatrix();
 
         try
@@ -194,7 +195,7 @@ public final class ItemEditorGizmo implements GizmoViewport
             Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
             UIUtils.restoreViewport(viewport);
             RenderSystem.setProjectionMatrix(projection, VertexSorting.ORTHOGRAPHIC_Z);
-            RenderSystem.getModelViewStack().popMatrix();
+            ModelViews.pop();
             RenderSystem.applyModelViewMatrix();
             if (scissor)
             {

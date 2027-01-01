@@ -1,12 +1,13 @@
 package mchorse.bbs_mod.utils;
 
 import mchorse.bbs_mod.graphics.InverseView;
+import mchorse.bbs_mod.platform.ModelViews;
+import mchorse.bbs_mod.platform.Poses;
 import mchorse.bbs_mod.utils.joml.Vectors;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
-import org.joml.Matrix4fStack;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -54,10 +55,7 @@ public class MatrixStackUtils
         oldMV.set(RenderSystem.getModelViewMatrix());
         oldInverse.set(InverseView.get());
 
-        Matrix4fStack renderStack = RenderSystem.getModelViewStack();
-
-        renderStack.pushMatrix();
-        renderStack.identity();
+        ModelViews.pushIdentity();
         RenderSystem.applyModelViewMatrix();
     }
 
@@ -67,10 +65,7 @@ public class MatrixStackUtils
         RenderSystem.setProjectionMatrix(oldProjection, VertexSorting.ORTHOGRAPHIC_Z);
         InverseView.set(oldInverse);
 
-        Matrix4fStack renderStack = RenderSystem.getModelViewStack();
-
-        renderStack.popMatrix();
-        RenderSystem.applyModelViewMatrix();
+        ModelViews.popTo(oldMV);
     }
 
     public static void applyTransform(PoseStack stack, Transform transform)
@@ -96,7 +91,7 @@ public class MatrixStackUtils
     {
         Matrix3f normals = new Matrix3f(stack.last().normal()).mul(matrix.normal(new Matrix3f()));
 
-        stack.mulPose(matrix);
+        Poses.mul(stack, matrix);
         /* The stack makes them again from all its matrix, without the turns that are only in the ones of the normals */
         stack.last().normal().set(normals);
     }
@@ -114,7 +109,7 @@ public class MatrixStackUtils
             Matrix3f normals = matrix.normal(new Matrix3f()).mul(stack.last().normal());
 
             /* The stack has to know that its normals do not keep their length any more */
-            stack.mulPose(matrix);
+            Poses.mul(stack, matrix);
             stack.last().pose().set(position);
             stack.last().normal().set(normals);
         }

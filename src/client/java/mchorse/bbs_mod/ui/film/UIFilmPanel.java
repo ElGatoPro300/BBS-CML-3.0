@@ -25,6 +25,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierClipBindingPickSession;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingPickSession;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickInteraction;
+import mchorse.bbs_mod.platform.WorldContexts;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
 import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
@@ -1265,7 +1266,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         if (!BBSRendering.isIrisShadowPass())
         {
             this.lastProjection.set(RenderSystem.getProjectionMatrix());
-            this.lastView.set(context.positionMatrix());
+            this.lastView.set(WorldContexts.view(context));
         }
 
         this.controller.renderFrame(context);

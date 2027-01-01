@@ -5,10 +5,10 @@ import mchorse.bbs_mod.collab.behaviors.BehaviorLogManager;
 import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
 import mchorse.bbs_mod.collab.permissions.BbsOpManager;
 import mchorse.bbs_mod.collab.permissions.BbsOpStore;
-import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.ServerPackets;
 
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -24,23 +24,23 @@ import java.util.UUID;
  */
 public final class CollabPermissionNetwork
 {
-    public static final ResourceLocation CLIENT_BBSOP_SYNC = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_bbsop_sync");
-    public static final ResourceLocation SERVER_SET_BBSOP = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_bbsop_set");
-    public static final ResourceLocation SERVER_SET_BBSOP_GRANT = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_bbsop_grant");
+    public static final ResourceLocation CLIENT_BBSOP_SYNC = Ids.of(BBSMod.MOD_ID, "collab_bbsop_sync");
+    public static final ResourceLocation SERVER_SET_BBSOP = Ids.of(BBSMod.MOD_ID, "collab_bbsop_set");
+    public static final ResourceLocation SERVER_SET_BBSOP_GRANT = Ids.of(BBSMod.MOD_ID, "collab_bbsop_grant");
 
     public static void registerServer()
     {
-        ServerNetwork.registerS2C(CLIENT_BBSOP_SYNC);
-        ServerNetwork.registerC2S(SERVER_SET_BBSOP);
-        ServerNetwork.registerC2S(SERVER_SET_BBSOP_GRANT);
+        ServerPackets.registerS2C(CLIENT_BBSOP_SYNC);
+        ServerPackets.registerC2S(SERVER_SET_BBSOP);
+        ServerPackets.registerC2S(SERVER_SET_BBSOP_GRANT);
 
-        ServerPlayNetworking.registerGlobalReceiver(
-            ServerNetwork.idFor(SERVER_SET_BBSOP),
-            (payload, context) -> handleSetBbsOp(context.server(), context.player(), payload.asPacketByteBuf())
+        ServerPackets.receive(
+            SERVER_SET_BBSOP,
+            (server, player, buf) -> handleSetBbsOp(server, player, buf)
         );
-        ServerPlayNetworking.registerGlobalReceiver(
-            ServerNetwork.idFor(SERVER_SET_BBSOP_GRANT),
-            (payload, context) -> handleSetBbsOpGrant(context.server(), context.player(), payload.asPacketByteBuf())
+        ServerPackets.receive(
+            SERVER_SET_BBSOP_GRANT,
+            (server, player, buf) -> handleSetBbsOpGrant(server, player, buf)
         );
     }
 
@@ -66,7 +66,7 @@ public final class CollabPermissionNetwork
             }
         }
 
-        ServerPlayNetworking.send(player, ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(CLIENT_BBSOP_SYNC)));
+        ServerPackets.send(player, CLIENT_BBSOP_SYNC, buf);
     }
 
     private static void handleSetBbsOp(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)

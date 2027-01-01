@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.ui.film.controller;
 
+import mchorse.bbs_mod.platform.Reach;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.LocalPlayer;
@@ -216,8 +218,8 @@ public class FilmControlInteraction
      */
     private HitResult raycast(LocalPlayer player, boolean forAttack)
     {
-        double entityRange = player.entityInteractionRange();
-        double blockRange = player.blockInteractionRange();
+        double entityRange = Reach.entities(player);
+        double blockRange = Reach.blocks(player);
         double maxRange = Math.max(entityRange, blockRange);
         Vec3 origin = player.getEyePosition(1F);
         Vec3 rotation = player.getViewVector(1F);

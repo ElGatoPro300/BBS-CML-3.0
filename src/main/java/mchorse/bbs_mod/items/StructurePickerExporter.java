@@ -3,12 +3,13 @@ package mchorse.bbs_mod.items;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.forms.forms.StructureForm;
+import mchorse.bbs_mod.platform.BlockEntities;
+import mchorse.bbs_mod.platform.NbtFiles;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
@@ -45,7 +46,7 @@ public final class StructurePickerExporter
         BlockPos fixed = pos.immutable();
         BlockEntity entity = world.getBlockEntity(fixed);
 
-        return new BlockSnapshot(fixed, world.getBlockState(fixed), entity == null ? null : entity.saveWithId(world.registryAccess()));
+        return new BlockSnapshot(fixed, world.getBlockState(fixed), entity == null ? null : BlockEntities.save(entity, world.registryAccess()));
     }
 
     /** The blocks as they are, but not the model blocks, which breaking leaves alone. */
@@ -72,7 +73,7 @@ public final class StructurePickerExporter
 
             if (snapshot.nbt() != null)
             {
-                BlockEntity entity = BlockEntity.loadStatic(snapshot.pos(), snapshot.state(), snapshot.nbt(), world.registryAccess());
+                BlockEntity entity = BlockEntities.load(snapshot.pos(), snapshot.state(), snapshot.nbt(), world.registryAccess());
 
                 if (entity != null)
                 {
@@ -113,7 +114,7 @@ public final class StructurePickerExporter
 
         try
         {
-            NbtIo.writeCompressed(nbt, new File(folder, name + ".nbt").toPath());
+            NbtFiles.write(nbt, new File(folder, name + ".nbt").toPath());
         }
         catch (IOException e)
         {

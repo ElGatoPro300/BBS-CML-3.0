@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.film.pov;
 
+import mchorse.bbs_mod.platform.Results;
+
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.TagParser;
@@ -11,7 +13,7 @@ public final class PovClientBlocks
 {
     public static String capture(BlockState block)
     {
-        return BlockState.CODEC.encodeStart(NbtOps.INSTANCE, block).getOrThrow().toString();
+        return Results.orThrow(BlockState.CODEC.encodeStart(NbtOps.INSTANCE, block)).toString();
     }
 
     public static BlockState resolve(String snapshot)

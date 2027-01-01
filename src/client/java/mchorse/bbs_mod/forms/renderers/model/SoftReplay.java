@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.soft.SoftTextureState;
 import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.platform.ModelViews;
 import mchorse.bbs_mod.rendering.soft.SoftFaceMode;
 import mchorse.bbs_mod.rendering.soft.SoftFacePolicy;
 
@@ -228,7 +229,7 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
 
         void restore()
         {
-            RenderSystem.getModelViewStack().set(this.modelView);
+            ModelViews.set(this.modelView);
             RenderSystem.applyModelViewMatrix();
             RenderSystem.setProjectionMatrix(this.projection, VertexSorting.ORTHOGRAPHIC_Z);
             RenderSystem.depthMask(this.depthMask);

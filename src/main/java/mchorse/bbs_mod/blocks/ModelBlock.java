@@ -1,28 +1,27 @@
 package mchorse.bbs_mod.blocks;
 
 import mchorse.bbs_mod.BBSMod;
-import mchorse.bbs_mod.api.events.ModelBlockPickCallback;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.collab.locks.AssetLockManager;
 import mchorse.bbs_mod.collab.locks.AssetLockType;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.structure.ModelBlockSolidCollisions;
 import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.BlockEntities;
+import mchorse.bbs_mod.platform.PlatformBlock;
+import mchorse.bbs_mod.platform.Stacks;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.RenderShape;
@@ -43,7 +42,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import org.jetbrains.annotations.Nullable;
 
-public class ModelBlock extends Block implements EntityBlock, SimpleWaterloggedBlock
+public class ModelBlock extends PlatformBlock implements EntityBlock, SimpleWaterloggedBlock
 {
     public static final IntegerProperty LIGHT_LEVEL = IntegerProperty.create("light_level", 0, 15);
 
@@ -76,24 +75,19 @@ public class ModelBlock extends Block implements EntityBlock, SimpleWaterloggedB
     }
 
     @Override
-    public ItemStack getCloneItemStack(LevelReader world, BlockPos pos, BlockState state)
+    protected ItemStack onPick(BlockGetter world, BlockPos pos)
     {
-        if (!ModelBlockPickCallback.EVENT.invoker().allowPick(world, pos))
-        {
-            return ItemStack.EMPTY;
-        }
-
         BlockEntity entity = world.getBlockEntity(pos);
 
         if (entity instanceof ModelBlockEntity modelBlock)
         {
             ItemStack stack = new ItemStack(this);
-            stack.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(modelBlock.saveWithId(world.registryAccess())));
+            Stacks.setBlockEntity(stack, BlockEntities.save(modelBlock, modelBlock.getLevel().registryAccess()));
 
             return stack;
         }
 
-        return super.getCloneItemStack(world, pos, state);
+        return null;
     }
 
     @Override
@@ -178,7 +172,7 @@ public class ModelBlock extends Block implements EntityBlock, SimpleWaterloggedB
     }
 
     @Override
-    public InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hit)
+    protected InteractionResult onUse(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hit)
     {
         if (player instanceof ServerPlayer serverPlayer)
         {
@@ -204,7 +198,7 @@ public class ModelBlock extends Block implements EntityBlock, SimpleWaterloggedB
             if (be instanceof ModelBlockEntity model)
             {
                 ItemStack stack = new ItemStack(this);
-                stack.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(model.saveWithId(world.registryAccess())));
+                Stacks.setBlockEntity(stack, BlockEntities.save(model, world.registryAccess()));
 
                 Containers.dropContents(world, pos, NonNullList.withSize(1, stack));
             }

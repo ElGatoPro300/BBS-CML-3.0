@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.film.converter.domain.mineimator;
 
+import mchorse.bbs_mod.utils.MathUtils;
+
 /** The colors of the sky, the clouds and the fog of a project at the frame its scene is at, as it mixes them with the night. */
 public final class MineimatorAir
 {
@@ -17,7 +19,7 @@ public final class MineimatorAir
     public MineimatorAir(MineimatorScene scene)
     {
         double height = Math.max(0D, Math.cos(Math.toRadians(scene.getSky(MineimatorValue.BG_SKY_TIME))));
-        double dark = Math.clamp((1D - height - 0.85D) / 0.15D, 0D, 1D);
+        double dark = MathUtils.clamp((1D - height - 0.85D) / 0.15D, 0D, 1D);
 
         this.scene = scene;
         this.night = smooth(dark);
@@ -78,7 +80,7 @@ public final class MineimatorAir
     private int mixTwilight(int color, double yaw)
     {
         double time = Math.toRadians(this.scene.getSky(MineimatorValue.BG_SKY_TIME));
-        double height = Math.clamp((Math.cos(time) + 0.175D) / 0.5D, 0D, 1D);
+        double height = MathUtils.clamp((Math.cos(time) + 0.175D) / 0.5D, 0D, 1D);
         double low = smooth(1D - Math.abs(height * 2D - 1D));
         /* The sun rises in the south, sets in the north, where a camera has no turn, and goes with the sky */
         double sun = Math.sin(time) < 0D ? 180D : 0D;

@@ -36,7 +36,7 @@ final class FilmLayoutPresetTooltip implements ITooltip
     @Override
     public IKey getLabel()
     {
-        return this.lines.getFirst();
+        return this.lines.get(0);
     }
 
     @Override

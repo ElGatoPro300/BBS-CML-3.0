@@ -30,9 +30,9 @@ public final class BoneTextureRanges
                     dominant = bones[slot];
                 }
             }
-            if (!ranges.isEmpty() && ranges.getLast().bone() == dominant)
+            if (!ranges.isEmpty() && ranges.get(ranges.size() - 1).bone() == dominant)
             {
-                Range previous = ranges.removeLast();
+                Range previous = ranges.remove(ranges.size() - 1);
                 ranges.add(new Range(previous.first(), previous.count() + 3, dominant));
             }
             else ranges.add(new Range(vertex, 3, dominant));

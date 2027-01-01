@@ -6,11 +6,10 @@ import mchorse.bbs_mod.collab.film.CollabFilmCache;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
-import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.ClientPackets;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
 import net.minecraft.client.Minecraft;
@@ -35,9 +34,8 @@ public final class CollabCoopClientNetwork
 
     public static void registerClient()
     {
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCoopNetwork.CLIENT_COOP_REQUEST), (payload, context) ->
+        ClientPackets.receive(CollabCoopNetwork.CLIENT_COOP_REQUEST, (client, buf) ->
         {
-            FriendlyByteBuf buf = payload.asPacketByteBuf();
             long id = buf.readLong();
             UUID host = buf.readUUID();
             String hostName = buf.readUtf(256);
@@ -45,19 +43,18 @@ public final class CollabCoopClientNetwork
             long durationMs = buf.readLong();
             String hostBranch = buf.isReadable() ? buf.readUtf(256) : "";
 
-            context.client().execute(() -> CoopSessionClient.handleRequest(id, host, hostName, filmId, durationMs, hostBranch));
+            client.execute(() -> CoopSessionClient.handleRequest(id, host, hostName, filmId, durationMs, hostBranch));
         });
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCoopNetwork.CLIENT_COOP_REQUEST_CLOSED), (payload, context) ->
+        ClientPackets.receive(CollabCoopNetwork.CLIENT_COOP_REQUEST_CLOSED, (client, buf) ->
         {
-            long id = payload.asPacketByteBuf().readLong();
+            long id = buf.readLong();
 
-            context.client().execute(() -> CoopSessionClient.handleRequestClosed(id));
+            client.execute(() -> CoopSessionClient.handleRequestClosed(id));
         });
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCoopNetwork.CLIENT_COOP_ROOM), (payload, context) ->
+        ClientPackets.receive(CollabCoopNetwork.CLIENT_COOP_ROOM, (client, buf) ->
         {
-            FriendlyByteBuf buf = payload.asPacketByteBuf();
             long id = buf.readLong();
             int phase = buf.readByte();
             String filmId = buf.readUtf(256);
@@ -78,37 +75,34 @@ public final class CollabCoopClientNetwork
                 members.add(new CoopSessionClient.RoomMember(buf.readUUID(), buf.readUtf(256), buf.readInt()));
             }
 
-            context.client().execute(() -> CoopSessionClient.handleRoom(id, phase, filmId, host, labels, members));
+            client.execute(() -> CoopSessionClient.handleRoom(id, phase, filmId, host, labels, members));
         });
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCoopNetwork.CLIENT_COOP_END), (payload, context) ->
+        ClientPackets.receive(CollabCoopNetwork.CLIENT_COOP_END, (client, buf) ->
         {
-            FriendlyByteBuf buf = payload.asPacketByteBuf();
             long id = buf.readLong();
             int reason = buf.readByte();
 
-            context.client().execute(() -> CoopSessionClient.handleEnd(id, reason));
+            client.execute(() -> CoopSessionClient.handleEnd(id, reason));
         });
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCoopNetwork.CLIENT_COOP_MOUSE), (payload, context) ->
+        ClientPackets.receive(CollabCoopNetwork.CLIENT_COOP_MOUSE, (client, buf) ->
         {
-            FriendlyByteBuf buf = payload.asPacketByteBuf();
             long id = buf.readLong();
             UUID uuid = buf.readUUID();
             float nx = buf.readFloat();
             float ny = buf.readFloat();
 
-            context.client().execute(() -> CoopSessionClient.handleMouse(id, uuid, nx, ny));
+            client.execute(() -> CoopSessionClient.handleMouse(id, uuid, nx, ny));
         });
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCoopNetwork.CLIENT_COOP_BEGIN), (payload, context) ->
+        ClientPackets.receive(CollabCoopNetwork.CLIENT_COOP_BEGIN, (client, buf) ->
         {
-            FriendlyByteBuf buf = payload.asPacketByteBuf();
             long id = buf.readLong();
             String filmId = buf.readUtf(256);
             int replayIndex = buf.readInt();
 
-            context.client().execute(() -> CoopSessionClient.handleBegin(id, filmId, replayIndex));
+            client.execute(() -> CoopSessionClient.handleBegin(id, filmId, replayIndex));
         });
     }
 

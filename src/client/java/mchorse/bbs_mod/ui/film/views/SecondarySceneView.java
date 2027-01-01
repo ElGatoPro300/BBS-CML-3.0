@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film.views;
 
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.graphics.window.SceneContext;
+import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.window.SceneViewBudget;
 
 import com.mojang.blaze3d.pipeline.TextureTarget;
@@ -53,8 +54,8 @@ public final class SecondarySceneView implements AutoCloseable
         }
 
         this.pose.set(pose);
-        this.width = Math.clamp(width, ViewSize.MIN_WIDTH, ViewSize.MAX);
-        this.height = Math.clamp(height, ViewSize.MIN_HEIGHT, ViewSize.MAX);
+        this.width = MathUtils.clamp(width, ViewSize.MIN_WIDTH, ViewSize.MAX);
+        this.height = MathUtils.clamp(height, ViewSize.MIN_HEIGHT, ViewSize.MAX);
         this.fps = Math.max(1, Math.min(60, fps));
         this.scene = scene;
         this.requestedAt = System.nanoTime();

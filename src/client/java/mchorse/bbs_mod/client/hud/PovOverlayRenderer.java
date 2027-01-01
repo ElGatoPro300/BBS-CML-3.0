@@ -3,12 +3,14 @@ package mchorse.bbs_mod.client.hud;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.pov.PovOverlayTracks;
 import mchorse.bbs_mod.film.replays.pov.PovTrackSampling;
+import mchorse.bbs_mod.platform.Effects;
+import mchorse.bbs_mod.platform.HudSprites;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -46,20 +48,23 @@ public final class PovOverlayRenderer
                 continue;
             }
             int index = count++;
-            BuiltInRegistries.MOB_EFFECT.getHolder(id).ifPresent(entry ->
+            TextureAtlasSprite icon = Effects.icon(id);
+
+            if (icon == null)
             {
-                int x = 225 - index % 10 * 25;
-                int y = index / 10 * 26;
-                context.blitSprite(ResourceLocation.withDefaultNamespace(PovTrackSampling.held(effect.ambient, tick, false)
-                    ? "hud/effect_background_ambient" : "hud/effect_background"), x, y, 24, 24);
-                float remaining = PovTrackSampling.timer(effect.duration, tick, true);
-                float alpha = PovTrackSampling.held(effect.duration, tick, 0) < 0 || remaining > 200F ? 1F
-                    : (float) Math.min(1D, 0.25D + remaining / 200D + Math.cos(remaining * Math.PI / 5D) * 0.25D);
-                context.setColor(1F, 1F, 1F, Math.max(0F, alpha));
-                context.blit(x + 3, y + 3, 0, 18, 18, client.getMobEffectTextures().get(entry));
-                context.flush();
-                context.setColor(1F, 1F, 1F, 1F);
-            });
+                continue;
+            }
+
+            int x = 225 - index % 10 * 25;
+            int y = index / 10 * 26;
+            HudSprites.effectBackground(context, PovTrackSampling.held(effect.ambient, tick, false), x, y);
+            float remaining = PovTrackSampling.timer(effect.duration, tick, true);
+            float alpha = PovTrackSampling.held(effect.duration, tick, 0) < 0 || remaining > 200F ? 1F
+                : (float) Math.min(1D, 0.25D + remaining / 200D + Math.cos(remaining * Math.PI / 5D) * 0.25D);
+            context.setColor(1F, 1F, 1F, Math.max(0F, alpha));
+            context.blit(x + 3, y + 3, 0, 18, 18, icon);
+            context.flush();
+            context.setColor(1F, 1F, 1F, 1F);
         }
     }
 

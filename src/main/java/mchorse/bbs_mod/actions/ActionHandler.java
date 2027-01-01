@@ -2,6 +2,7 @@ package mchorse.bbs_mod.actions;
 
 import mchorse.bbs_mod.actions.types.blocks.PlaceBlockActionClip;
 import mchorse.bbs_mod.actions.types.chat.ChatActionClip;
+import mchorse.bbs_mod.platform.GameWorld;
 
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
@@ -24,7 +25,7 @@ public class ActionHandler
     {
         ServerMessageEvents.CHAT_MESSAGE.register((PlayerChatMessage message, ServerPlayer sender, ChatType.Bound params) ->
         {
-            String literalString = message.decoratedContent().tryCollapseToString();
+            String literalString = GameWorld.plain(message.decoratedContent());
 
             if (literalString != null)
             {

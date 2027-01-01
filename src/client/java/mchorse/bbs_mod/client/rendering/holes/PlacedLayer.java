@@ -31,6 +31,6 @@ public final class PlacedLayer extends RenderType
 
     private PlacedLayer(RenderType layer)
     {
-        super("bbs_placed_" + layer, PlacedFormats.of(layer.format()), layer.mode(), layer.bufferSize(), layer.affectsCrumbling(), layer.sortOnUpload(), layer::setupRenderState, layer::clearRenderState);
+        super("bbs_placed_" + layer, PlacedFormats.of(layer.format()), layer.mode(), layer.bufferSize(), layer.affectsCrumbling(), PlacedFormats.isSorted(layer), layer::setupRenderState, layer::clearRenderState);
     }
 }

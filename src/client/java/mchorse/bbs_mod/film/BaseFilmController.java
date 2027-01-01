@@ -21,6 +21,7 @@ import mchorse.bbs_mod.forms.renderers.rope.RopeRenderer;
 import mchorse.bbs_mod.mixin.client.ClientPlayerEntityAccessor;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.morphing.Morph;
+import mchorse.bbs_mod.platform.FrameTime;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.Pair;
@@ -700,7 +701,7 @@ public abstract class BaseFilmController
 
     protected void renderEntity(WorldRenderContext context, Replay replay, IEntity entity)
     {
-        PovPlaybackFrame pov = PovPlaybackFrame.current(context.tickCounter().getGameTimeDeltaPartialTick(false));
+        PovPlaybackFrame pov = PovPlaybackFrame.current(FrameTime.partial(context));
 
         if (pov != null && pov.film() == this.film && !BBSRendering.isIrisShadowPass())
         {
@@ -724,7 +725,7 @@ public abstract class BaseFilmController
         {
             FilmControllerContext filmContext = getFilmControllerContext(context, replay, entity);
 
-            filmContext.transition = getTransition(entity, context.tickCounter().getGameTimeDeltaPartialTick(false));
+            filmContext.transition = getTransition(entity, FrameTime.partial(context));
 
             renderEntity(filmContext);
         }
@@ -733,7 +734,7 @@ public abstract class BaseFilmController
     /** The replay whose eyes the film is seen with is not drawn, its ropes are. */
     protected void renderFirstPersonRopes(WorldRenderContext context, Replay replay, IEntity entity)
     {
-        float transition = getTransition(entity, context.tickCounter().getGameTimeDeltaPartialTick(false));
+        float transition = getTransition(entity, FrameTime.partial(context));
 
         RopeRenderer.renderFirstPerson(this.film.replays.getList(), this.entities, replay, entity,
             replay.getTick(this.getTick()) + transition, context.camera(), transition);

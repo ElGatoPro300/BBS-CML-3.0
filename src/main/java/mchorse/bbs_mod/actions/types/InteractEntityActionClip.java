@@ -6,13 +6,13 @@ import mchorse.bbs_mod.actions.types.item.ItemActionClip;
 import mchorse.bbs_mod.actions.values.EntityActionTarget;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.platform.Leashes;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 import mchorse.bbs_mod.utils.clips.Clip;
 
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.Leashable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
@@ -62,7 +62,7 @@ public final class InteractEntityActionClip extends ItemActionClip
         Player user = actor instanceof Player actual ? actual : player;
 
         /* A lead tied to the stand-in would hang from nobody and drop on its own later: the ropes of the film show it */
-        if (user == player && this.itemStack.get().is(Items.LEAD) && entity instanceof Leashable leashable && leashable.canHaveALeashAttachedToIt())
+        if (user == player && this.itemStack.get().is(Items.LEAD) && Leashes.canTie(entity, player))
         {
             return;
         }

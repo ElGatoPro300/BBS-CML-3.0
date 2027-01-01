@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.text.render;
 
+import mchorse.bbs_mod.platform.VertexSink;
+import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.text.style.TextGlyph;
 import mchorse.bbs_mod.text.style.TextGradient;
 
@@ -8,7 +10,7 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /** Gives each corner of a letter the color its place in the text has. */
-final class GradientConsumer implements VertexConsumer
+final class GradientConsumer extends VertexSink
 {
     private final VertexConsumer target;
     private final TextGradient gradient;
@@ -27,28 +29,28 @@ final class GradientConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer addVertex(Matrix4f matrix, float x, float y, float z)
+    protected VertexConsumer forwardsTo()
+    {
+        return this.target;
+    }
+
+    @Override
+    protected void onPosition(Matrix4f matrix, float x, float y, float z)
     {
         this.amount = this.gradient.at(this.glyph.x() + x * this.glyph.scale(), this.glyph.y() + y * this.glyph.scale());
-        this.target.addVertex(matrix, x, y, z);
-
-        return this;
+        Vertices.position(this.target, matrix, x, y, z);
     }
 
     @Override
-    public VertexConsumer addVertex(float x, float y, float z)
+    protected void onPosition(float x, float y, float z)
     {
-        this.target.addVertex(x, y, z);
-
-        return this;
+        Vertices.position(this.target, x, y, z);
     }
 
     @Override
-    public VertexConsumer setColor(int red, int green, int blue, int alpha)
+    protected void onColor(int red, int green, int blue, int alpha)
     {
-        this.target.setColor(this.mix(16), this.mix(8), this.mix(0), this.mix(24));
-
-        return this;
+        Vertices.color(this.target, this.mix(16), this.mix(8), this.mix(0), this.mix(24));
     }
 
     private int mix(int shift)
@@ -60,34 +62,26 @@ final class GradientConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer setUv(float u, float v)
+    protected void onTexture(float u, float v)
     {
-        this.target.setUv(u, v);
-
-        return this;
+        Vertices.texture(this.target, u, v);
     }
 
     @Override
-    public VertexConsumer setUv1(int u, int v)
+    protected void onOverlay(int u, int v)
     {
-        this.target.setUv1(u, v);
-
-        return this;
+        Vertices.overlay(this.target, u, v);
     }
 
     @Override
-    public VertexConsumer setUv2(int u, int v)
+    protected void onLight(int u, int v)
     {
-        this.target.setUv2(u, v);
-
-        return this;
+        Vertices.light(this.target, u, v);
     }
 
     @Override
-    public VertexConsumer setNormal(float x, float y, float z)
+    protected void onNormal(float x, float y, float z)
     {
-        this.target.setNormal(x, y, z);
-
-        return this;
+        Vertices.normal(this.target, x, y, z);
     }
 }

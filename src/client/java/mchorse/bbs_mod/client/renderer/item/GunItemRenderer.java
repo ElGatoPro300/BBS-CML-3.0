@@ -9,6 +9,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.items.GunProperties;
+import mchorse.bbs_mod.platform.FrameTime;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.model_blocks.ItemEditorGizmo;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockEditorMenu;
@@ -88,7 +89,7 @@ public class GunItemRenderer implements BuiltinItemRendererRegistry.DynamicItemR
 
                 RenderSystem.enableDepthTest();
                 FormUtilsClient.render(form, new FormRenderingContext()
-                    .set(FormRenderType.fromModelMode(mode), item.formEntity, matrices, light, overlay, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false))
+                    .set(FormRenderType.fromModelMode(mode), item.formEntity, matrices, light, overlay, FrameTime.partial())
                     .camera(Minecraft.getInstance().gameRenderer.getMainCamera()));
                 RenderSystem.disableDepthTest();
 

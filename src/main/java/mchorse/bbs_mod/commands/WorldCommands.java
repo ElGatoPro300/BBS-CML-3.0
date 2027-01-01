@@ -5,6 +5,7 @@ import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.Ids;
 
 import net.minecraft.ResourceLocationException;
 import net.minecraft.commands.CommandSourceStack;
@@ -13,7 +14,6 @@ import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.commands.arguments.coordinates.Coordinates;
 import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -153,7 +153,7 @@ public final class WorldCommands
 
         try
         {
-            structureTemplate = structureTemplateManager.getOrCreate(ResourceLocation.parse(name));
+            structureTemplate = structureTemplateManager.getOrCreate(Ids.parse(name));
         }
         catch (ResourceLocationException e)
         {
@@ -168,7 +168,7 @@ public final class WorldCommands
 
         try
         {
-            if (structureTemplateManager.save(ResourceLocation.parse(name)))
+            if (structureTemplateManager.save(Ids.parse(name)))
             {
                 return 1;
             }

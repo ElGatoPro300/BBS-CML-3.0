@@ -165,7 +165,7 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
 
         if (this.getFlex().getW() > 240)
         {
-            int headerHeight = this.scroll.getChildren(UIElement.class).getFirst().getFlex().getH();
+            int headerHeight = this.scroll.getChildren(UIElement.class).get(0).getFlex().getH();
             int padding = Math.max(UIConstants.SCROLL_PADDING, 4);
             int availableHeight = this.getFlex().getH() - headerHeight - UIConstants.MARGIN - padding * 2;
 

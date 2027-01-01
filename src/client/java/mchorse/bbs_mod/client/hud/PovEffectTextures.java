@@ -2,6 +2,8 @@ package mchorse.bbs_mod.client.hud;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -12,9 +14,7 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 /** Existing resource/animation ownership, explicitly sampled by film time. */
@@ -42,12 +42,12 @@ public final class PovEffectTextures
             GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         RenderSystem.disableDepthTest();
         RenderSystem.disableCull();
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        builder.addVertex(matrix, x, y + height, z).setUv(u, v + vh).setColor(1F, 1F, 1F, 1F);
-        builder.addVertex(matrix, x + width, y + height, z).setUv(u + uw, v + vh).setColor(1F, 1F, 1F, 1F);
-        builder.addVertex(matrix, x + width, y, z).setUv(u + uw, v).setColor(1F, 1F, 1F, 1F);
-        builder.addVertex(matrix, x, y, z).setUv(u, v).setColor(1F, 1F, 1F, 1F);
-        BufferUploader.drawWithShader(builder.buildOrThrow());
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        Vertices.positionTextureColor(builder, matrix, x, y + height, z, u, v + vh, 1F, 1F, 1F, 1F);
+        Vertices.positionTextureColor(builder, matrix, x + width, y + height, z, u + uw, v + vh, 1F, 1F, 1F, 1F);
+        Vertices.positionTextureColor(builder, matrix, x + width, y, z, u + uw, v, 1F, 1F, 1F, 1F);
+        Vertices.positionTextureColor(builder, matrix, x, y, z, u, v, 1F, 1F, 1F, 1F);
+        Meshes.draw(builder);
         RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
     }
 

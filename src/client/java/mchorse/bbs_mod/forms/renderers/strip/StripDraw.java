@@ -1,5 +1,9 @@
 package mchorse.bbs_mod.forms.renderers.strip;
 
+import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -13,10 +17,7 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
@@ -26,7 +27,7 @@ import org.lwjgl.opengl.GL11;
 public final class StripDraw
 {
     /** What a strip without a picture takes of one: the programs of the entities need it. */
-    private static final ResourceLocation WHITE = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
+    private static final ResourceLocation WHITE = Ids.of("minecraft", "textures/misc/white.png");
     /** A side shorter than this (squared) has no direction: the strip is seen from its end. */
     private static final float NO_SIDE = 1.0E-12F;
 
@@ -111,7 +112,7 @@ public final class StripDraw
      */
     public static void emit(RenderStrip strip, VertexFormat format, Matrix4f matrix, Color shade, int light, boolean smooth)
     {
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, format);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, format);
         Matrix4f place = matrix == null ? new Matrix4f() : matrix;
 
         for (int i = 2; i < strip.size(); i++)
@@ -126,30 +127,39 @@ public final class StripDraw
             }
         }
 
-        MeshData built = builder.build();
+        BuiltMesh built = Meshes.build(builder);
 
         if (built != null)
         {
-            BufferUploader.drawWithShader(built);
+            Meshes.draw(built);
         }
     }
 
     private static void vertex(VertexConsumer builder, VertexFormat format, Matrix4f matrix, RenderStrip strip, int i, int color, int light)
     {
-        VertexConsumer vertex = builder.addVertex(matrix, strip.x(i), strip.y(i), strip.z(i));
+        VertexConsumer vertex = Vertices.position(builder, matrix, strip.x(i), strip.y(i), strip.z(i));
 
         if (format == DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR)
         {
-            vertex.setUv(strip.u(i), strip.v(i)).setLight(light).setColor(color);
+            Vertices.texture(vertex, strip.u(i), strip.v(i));
+            Vertices.light(vertex, light);
+            Vertices.color(vertex, color);
         }
         else if (format == DefaultVertexFormat.POSITION_TEX_COLOR)
         {
-            vertex.setUv(strip.u(i), strip.v(i)).setColor(color);
+            Vertices.texture(vertex, strip.u(i), strip.v(i));
+            Vertices.color(vertex, color);
         }
         else
         {
-            vertex.setColor(color).setUv(strip.u(i), strip.v(i)).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0F, 1F, 0F);
+            Vertices.color(vertex, color);
+            Vertices.texture(vertex, strip.u(i), strip.v(i));
+            Vertices.overlay(vertex, OverlayTexture.NO_OVERLAY);
+            Vertices.light(vertex, light);
+            Vertices.normal(vertex, 0F, 1F, 0F);
         }
+
+        Vertices.end(vertex);
     }
 
     private static int shaded(int argb, Color shade)

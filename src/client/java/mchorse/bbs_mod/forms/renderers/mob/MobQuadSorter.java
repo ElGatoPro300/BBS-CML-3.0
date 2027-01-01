@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
+import mchorse.bbs_mod.platform.VertexSink;
+import mchorse.bbs_mod.platform.Vertices;
+
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
@@ -145,7 +148,7 @@ public final class MobQuadSorter implements AutoCloseable
     }
 
     /** The vertices a model part wrote, in order; four to a quad. */
-    private static final class Recorder implements VertexConsumer
+    private static final class Recorder extends VertexSink
     {
         private static final int FLOATS = 8;
         private static final int INTS = 8;
@@ -161,7 +164,7 @@ public final class MobQuadSorter implements AutoCloseable
         }
 
         @Override
-        public VertexConsumer addVertex(float x, float y, float z)
+        protected void onPosition(float x, float y, float z)
         {
             this.count += 1;
 
@@ -176,12 +179,10 @@ public final class MobQuadSorter implements AutoCloseable
             this.floats[f] = x;
             this.floats[f + 1] = y;
             this.floats[f + 2] = z;
-
-            return this;
         }
 
         @Override
-        public VertexConsumer setColor(int red, int green, int blue, int alpha)
+        protected void onColor(int red, int green, int blue, int alpha)
         {
             int i = this.count * INTS;
 
@@ -189,47 +190,37 @@ public final class MobQuadSorter implements AutoCloseable
             this.ints[i + 1] = green;
             this.ints[i + 2] = blue;
             this.ints[i + 3] = alpha;
-
-            return this;
         }
 
         @Override
-        public VertexConsumer setUv(float u, float v)
+        protected void onTexture(float u, float v)
         {
             this.floats[this.count * FLOATS + 3] = u;
             this.floats[this.count * FLOATS + 4] = v;
-
-            return this;
         }
 
         @Override
-        public VertexConsumer setUv1(int u, int v)
+        protected void onOverlay(int u, int v)
         {
             this.ints[this.count * INTS + 4] = u;
             this.ints[this.count * INTS + 5] = v;
-
-            return this;
         }
 
         @Override
-        public VertexConsumer setUv2(int u, int v)
+        protected void onLight(int u, int v)
         {
             this.ints[this.count * INTS + 6] = u;
             this.ints[this.count * INTS + 7] = v;
-
-            return this;
         }
 
         @Override
-        public VertexConsumer setNormal(float x, float y, float z)
+        protected void onNormal(float x, float y, float z)
         {
             int f = this.count * FLOATS;
 
             this.floats[f + 5] = x;
             this.floats[f + 6] = y;
             this.floats[f + 7] = z;
-
-            return this;
         }
 
         private void replay(VertexConsumer target, Matrix4f modelView, Vector3f center)
@@ -291,12 +282,20 @@ public final class MobQuadSorter implements AutoCloseable
             int f = vertex * FLOATS;
             int i = vertex * INTS;
 
-            target.addVertex(this.floats[f], this.floats[f + 1], this.floats[f + 2]);
-            target.setColor(this.ints[i], this.ints[i + 1], this.ints[i + 2], this.ints[i + 3]);
-            target.setUv(this.floats[f + 3], this.floats[f + 4]);
-            target.setUv1(this.ints[i + 4], this.ints[i + 5]);
-            target.setUv2(this.ints[i + 6], this.ints[i + 7]);
-            target.setNormal(this.floats[f + 5], this.floats[f + 6], this.floats[f + 7]);
+            Vertices.position(target, this.floats[f], this.floats[f + 1], this.floats[f + 2]);
+            Vertices.color(target, this.ints[i], this.ints[i + 1], this.ints[i + 2], this.ints[i + 3]);
+            Vertices.texture(target, this.floats[f + 3], this.floats[f + 4]);
+            Vertices.overlay(target, this.ints[i + 4], this.ints[i + 5]);
+            Vertices.light(target, this.ints[i + 6], this.ints[i + 7]);
+            Vertices.normal(target, this.floats[f + 5], this.floats[f + 6], this.floats[f + 7]);
+
+            if (Vertices.ORDERED)
+            {
+                /* The formats with room for the place of the holes have it after all the rest (PlacedFormats); a buffer whose vertex is whole already ignores it */
+                Vertices.overlay(target, this.ints[i + 4], this.ints[i + 5]);
+            }
+
+            Vertices.end(target);
         }
     }
 }

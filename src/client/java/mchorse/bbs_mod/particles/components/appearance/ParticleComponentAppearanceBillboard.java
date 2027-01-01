@@ -11,6 +11,7 @@ import mchorse.bbs_mod.particles.components.IComponentParticleRender;
 import mchorse.bbs_mod.particles.components.ParticleComponentBase;
 import mchorse.bbs_mod.particles.emitter.Particle;
 import mchorse.bbs_mod.particles.emitter.ParticleEmitter;
+import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.joml.Matrices;
@@ -602,28 +603,28 @@ public class ParticleComponentAppearanceBillboard extends ParticleComponentBase 
         if (format == DefaultVertexFormat.PARTICLE)
         {
             /* VertexFormats.POSITION_TEXTURE_COLOR_LIGHT */
-            builder.addVertex(matrix, vertex.x, vertex.y, vertex.z)
-                .setUv(u, v)
-                .setColor(particle.r, particle.g, particle.b, particle.a)
-                .setLight(this.light);
+            Vertices.positionTextureColorLight(builder, matrix, vertex.x, vertex.y, vertex.z, u, v, particle.r, particle.g, particle.b, particle.a, this.light);
         }
         else
         {
             /* VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL */
-            VertexConsumer written = builder.addVertex(matrix, vertex.x, vertex.y, vertex.z)
-                .setColor(particle.r, particle.g, particle.b, particle.a)
-                .setUv(u, v);
+            VertexConsumer written = Vertices.position(builder, matrix, vertex.x, vertex.y, vertex.z);
+
+            Vertices.color(written, particle.r, particle.g, particle.b, particle.a);
+            Vertices.texture(written, u, v);
 
             if (GlintModelPass.isOwnExplicitUv())
             {
-                written.setUv1(maskU, maskV);
+                Vertices.overlay(written, maskU, maskV);
             }
             else
             {
-                written.setOverlay(overlay);
+                Vertices.overlay(written, overlay);
             }
 
-            written.setLight(this.light).setNormal(this.n.x, this.n.y, this.n.z);
+            Vertices.light(written, this.light);
+            Vertices.normal(written, this.n.x, this.n.y, this.n.z);
+            Vertices.end(written);
         }
     }
 
@@ -712,9 +713,7 @@ public class ParticleComponentAppearanceBillboard extends ParticleComponentBase 
 
     private void writeVertexUI(BufferBuilder builder, Matrix4f matrix, Vector4f vertex, float u, float v, Particle particle)
     {
-        builder.addVertex(matrix, vertex.x, vertex.y, 0F)
-            .setUv(u, v)
-            .setColor(particle.r, particle.g, particle.b, particle.a);
+        Vertices.positionTextureColor(builder, matrix, vertex.x, vertex.y, 0F, u, v, particle.r, particle.g, particle.b, particle.a);
     }
 
     public void calculateUVs(Particle particle, ParticleEmitter emitter, float transition)

@@ -4,6 +4,7 @@ import mchorse.bbs_mod.film.replays.pov.PovRecording;
 import mchorse.bbs_mod.film.replays.pov.actions.PovMenuButton;
 import mchorse.bbs_mod.film.replays.pov.actions.PovMenuClip;
 import mchorse.bbs_mod.mixin.client.PovDeathScreenAccessor;
+import mchorse.bbs_mod.platform.GameClient;
 import mchorse.bbs_mod.utils.clips.Clips;
 
 import net.minecraft.client.Minecraft;
@@ -12,7 +13,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.InBedChatScreen;
-import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 
 /** Capture only the reference's supported menus. The editor/options screens are excluded. */
@@ -50,7 +50,7 @@ public final class PovMenuCapture
         int sleep = client.player.getSleepTimer();
         String type = screen instanceof DeathScreen ? "death"
             : screen instanceof InBedChatScreen || sleep > 0 ? "sleep"
-            : screen instanceof PauseScreen menu && menu.showsPauseMenu() ? "game_menu" : null;
+            : GameClient.isPauseMenu(screen) ? "game_menu" : null;
         if (type == null)
         {
             if (this.clip != null && this.clip.type.get().equals("sleep"))

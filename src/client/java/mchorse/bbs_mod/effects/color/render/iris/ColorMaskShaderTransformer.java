@@ -116,16 +116,16 @@ public final class ColorMaskShaderTransformer
                     && member.hasAncestor(unit.getOneMainDefinitionBody())).toList();
 
             if (candidates.size() != 1
-                || !(candidates.getFirst().getInitializer() instanceof ExpressionInitializer initializer)
+                || !(candidates.get(0).getInitializer() instanceof ExpressionInitializer initializer)
                 || initializer.getExpression() == null)
             {
                 throw new IllegalArgumentException("Unrecognized entity albedo expression");
             }
 
             List<FunctionCallExpression> samples = root.nodeIndex.getStream(FunctionCallExpression.class)
-                .filter(sample -> sample.hasAncestor(candidates.getFirst()) && isAlbedoSample(sample, albedoLayout, false)).toList();
+                .filter(sample -> sample.hasAncestor(candidates.get(0)) && isAlbedoSample(sample, albedoLayout, false)).toList();
             if (samples.size() != 1) throw new IllegalArgumentException("Ambiguous entity albedo sample");
-            FunctionCallExpression call = samples.getFirst();
+            FunctionCallExpression call = samples.get(0);
 
             String original = ASTPrinter.printSimple(call);
             String whole = ASTPrinter.printSimple(initializer.getExpression());
@@ -253,7 +253,7 @@ public final class ColorMaskShaderTransformer
     {
         if (sample.getFunctionName() == null || sample.getParameters().size() != (gradient ? 4 : 2)
             || !sample.getFunctionName().getName().equals(gradient ? "textureGrad" : "texture")
-            || !(sample.getParameters().getFirst() instanceof ReferenceExpression sampler)) return false;
+            || !(sample.getParameters().get(0) instanceof ReferenceExpression sampler)) return false;
         String name = sampler.getIdentifier().getName();
         boolean supportedSampler = albedoLayout ? name.equals("gtexture") || name.equals("texture") : name.equals("tex");
         return supportedSampler && (gradient || sample.getParameters().get(1) instanceof ReferenceExpression uv

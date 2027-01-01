@@ -8,10 +8,10 @@ import mchorse.bbs_mod.cubic.animation.controller.ControllerContext;
 import mchorse.bbs_mod.cubic.animation.controller.ControllerHeldItems;
 import mchorse.bbs_mod.cubic.animation.controller.ControllerView;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -293,8 +293,8 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
         ItemStack main = this.entity.getEquipmentStack(EquipmentSlot.MAINHAND);
         if (main.isEmpty()) return 0D;
         /* Legacy main-hand queries use ticks; item_in_use_duration uses seconds. */
-        if (main.getItem() instanceof CrossbowItem) return this.living == null ? 25D : CrossbowItem.getChargeDuration(main, this.living);
-        return this.living == null ? 32D : Math.max(1D, main.getUseDuration(this.living));
+        if (main.getItem() instanceof CrossbowItem) return this.living == null ? 25D : Stacks.chargeDuration(main, this.living);
+        return this.living == null ? 32D : Math.max(1D, Stacks.useDuration(main, this.living));
     }
 
     /** Seconds the held item always takes to be ready again, as Bedrock's cooldown component. */
@@ -349,7 +349,7 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
             if (id != null && item.is(TagKey.create(Registries.ITEM, id))) return 1D;
             String kind = tag.substring(tag.indexOf(':') + 1).replaceFirst("^is_", "");
             if (path.equals(kind) || path.endsWith("_" + kind)) return 1D;
-            if (kind.equals("food") && item.has(DataComponents.FOOD)) return 1D;
+            if (kind.equals("food") && Stacks.isFood(item)) return 1D;
             if (kind.equals("armor") && item.getItem() instanceof ArmorItem) return 1D;
             if (kind.equals("music_disc") && path.startsWith("music_disc_")) return 1D;
             if (kind.endsWith("_tier") && path.startsWith(kind.substring(0, kind.length() - 4)) && item.isDamageableItem()) return 1D;

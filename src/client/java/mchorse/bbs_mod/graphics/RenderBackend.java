@@ -4,6 +4,9 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.window.MeshMode;
 import mchorse.bbs_mod.mixin.client.ShaderProgramWindowAccessor;
+import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.ModelViews;
+import mchorse.bbs_mod.platform.Vertices;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -16,9 +19,7 @@ import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.shaders.FogShape;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
 
@@ -30,22 +31,22 @@ public final class RenderBackend
 {
     public static BufferBuilder begin(MeshMode mode, VertexFormat format)
     {
-        return Tesselator.getInstance().begin(VertexFormat.Mode.valueOf(mode.name()), format);
+        return Meshes.begin(VertexFormat.Mode.valueOf(mode.name()), format);
     }
 
     public static void pushModelView()
     {
-        RenderSystem.getModelViewStack().pushMatrix();
+        ModelViews.push();
     }
 
     public static void popModelView()
     {
-        RenderSystem.getModelViewStack().popMatrix();
+        ModelViews.pop();
     }
 
     public static void modelView(Matrix4f matrix)
     {
-        RenderSystem.getModelViewStack().set(matrix);
+        ModelViews.set(matrix);
     }
 
     public static TextureTarget framebuffer(int width, int height)
@@ -227,12 +228,12 @@ public final class RenderBackend
 
     public static void drawColorBuffer(BufferBuilder builder, MeshMode mode)
     {
-        BufferUploader.drawWithShader(builder.buildOrThrow());
+        Meshes.draw(builder);
     }
 
     public static void drawFluidBuffer(BufferBuilder builder, ShaderInstance shader, boolean picking)
     {
-        BufferUploader.drawWithShader(builder.buildOrThrow());
+        Meshes.draw(builder);
     }
 
     public static void bindFramebuffer(RenderTarget target)
@@ -277,17 +278,17 @@ public final class RenderBackend
 
     public static void drawBuffer(BufferBuilder builder)
     {
-        BufferUploader.drawWithShader(builder.buildOrThrow());
+        Meshes.draw(builder);
     }
 
     public static void vertexPosTexColor(BufferBuilder builder, float x, float y, float z, float u, float v, int r, int g, int b, int a)
     {
-        builder.addVertex(x, y, z).setUv(u, v).setColor(r, g, b, a);
+        Vertices.positionTextureColor(builder, x, y, z, u, v, r, g, b, a);
     }
 
     public static void vertexPosColor(BufferBuilder builder, float x, float y, float z, float r, float g, float b, float a)
     {
-        builder.addVertex(x, y, z).setColor(r, g, b, a);
+        Vertices.positionColor(builder, x, y, z, r, g, b, a);
     }
 
     private RenderBackend()

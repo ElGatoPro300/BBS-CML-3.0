@@ -6,6 +6,7 @@ import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.settings.values.ui.ValueDebugElement;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -94,8 +95,8 @@ public final class DebugOverlay
 
     public static void line(BufferBuilder builder, Matrix4f matrix, Vector3f p1, Vector3f p2, float[] col, float a)
     {
-        builder.addVertex(matrix, p1.x, p1.y, p1.z).setColor(col[0], col[1], col[2], a);
-        builder.addVertex(matrix, p2.x, p2.y, p2.z).setColor(col[0], col[1], col[2], a);
+        Vertices.positionColor(builder, matrix, p1.x, p1.y, p1.z, col[0], col[1], col[2], a);
+        Vertices.positionColor(builder, matrix, p2.x, p2.y, p2.z, col[0], col[1], col[2], a);
     }
 
     private static void solid(BufferBuilder builder, Matrix4f matrix, float thickness, Vector3f p1, Vector3f p2, float[] col, float a)
@@ -230,18 +231,18 @@ public final class DebugOverlay
 
     private static void quad(BufferBuilder builder, Matrix4f matrix, Vector3f p1, Vector3f p2, Vector3f p3, Vector3f p4, float[] col, float a)
     {
-        builder.addVertex(matrix, p1.x, p1.y, p1.z).setColor(col[0], col[1], col[2], a);
-        builder.addVertex(matrix, p2.x, p2.y, p2.z).setColor(col[0], col[1], col[2], a);
-        builder.addVertex(matrix, p3.x, p3.y, p3.z).setColor(col[0], col[1], col[2], a);
-        builder.addVertex(matrix, p1.x, p1.y, p1.z).setColor(col[0], col[1], col[2], a);
-        builder.addVertex(matrix, p3.x, p3.y, p3.z).setColor(col[0], col[1], col[2], a);
-        builder.addVertex(matrix, p4.x, p4.y, p4.z).setColor(col[0], col[1], col[2], a);
+        Vertices.positionColor(builder, matrix, p1.x, p1.y, p1.z, col[0], col[1], col[2], a);
+        Vertices.positionColor(builder, matrix, p2.x, p2.y, p2.z, col[0], col[1], col[2], a);
+        Vertices.positionColor(builder, matrix, p3.x, p3.y, p3.z, col[0], col[1], col[2], a);
+        Vertices.positionColor(builder, matrix, p1.x, p1.y, p1.z, col[0], col[1], col[2], a);
+        Vertices.positionColor(builder, matrix, p3.x, p3.y, p3.z, col[0], col[1], col[2], a);
+        Vertices.positionColor(builder, matrix, p4.x, p4.y, p4.z, col[0], col[1], col[2], a);
     }
 
     private static void tri(BufferBuilder builder, Matrix4f matrix, float x1, float y1, float z1, float x2, float y2, float z2, float x3, float y3, float z3, float[] col, float a)
     {
-        builder.addVertex(matrix, x1, y1, z1).setColor(col[0], col[1], col[2], a);
-        builder.addVertex(matrix, x2, y2, z2).setColor(col[0], col[1], col[2], a);
-        builder.addVertex(matrix, x3, y3, z3).setColor(col[0], col[1], col[2], a);
+        Vertices.positionColor(builder, matrix, x1, y1, z1, col[0], col[1], col[2], a);
+        Vertices.positionColor(builder, matrix, x2, y2, z2, col[0], col[1], col[2], a);
+        Vertices.positionColor(builder, matrix, x3, y3, z3, col[0], col[1], col[2], a);
     }
 }

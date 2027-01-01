@@ -62,6 +62,7 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.modifiers.trail.CopyReach;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
 import mchorse.bbs_mod.modifiers.trail.MobStateBake;
+import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.resources.Link;
@@ -82,7 +83,6 @@ import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -531,7 +531,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         boolean slim = form.slim.get();
         CompoundTag compound = NbtPathOverlay.of(form.mobNBT.get(), form.trackValues.nbt(), form.trackValues.absent());
 
-        Entity entity = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(id)).create(Minecraft.getInstance().level);
+        Entity entity = BuiltInRegistries.ENTITY_TYPE.get(Ids.parse(id)).create(Minecraft.getInstance().level);
 
         if (entity == null && form.isPlayer())
         {

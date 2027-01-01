@@ -1,9 +1,9 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import mchorse.bbs_mod.platform.VertexSink;
 
 /** Evaluates vanilla hierarchy transforms for gizmos without submitting geometry. */
-public final class DiscardingVertexConsumer implements VertexConsumer
+public final class DiscardingVertexConsumer extends VertexSink
 {
     /** @return another one each time: the game joins the buffers of two layers of something enchanted, and it does not take the same one twice */
     public static DiscardingVertexConsumer create()
@@ -15,38 +15,26 @@ public final class DiscardingVertexConsumer implements VertexConsumer
     {}
 
     @Override
-    public VertexConsumer addVertex(float x, float y, float z)
-    {
-        return this;
-    }
+    protected void onPosition(float x, float y, float z)
+    {}
 
     @Override
-    public VertexConsumer setColor(int r, int g, int b, int a)
-    {
-        return this;
-    }
+    protected void onColor(int r, int g, int b, int a)
+    {}
 
     @Override
-    public VertexConsumer setUv(float u, float v)
-    {
-        return this;
-    }
+    protected void onTexture(float u, float v)
+    {}
 
     @Override
-    public VertexConsumer setUv1(int u, int v)
-    {
-        return this;
-    }
+    protected void onOverlay(int u, int v)
+    {}
 
     @Override
-    public VertexConsumer setUv2(int u, int v)
-    {
-        return this;
-    }
+    protected void onLight(int u, int v)
+    {}
 
     @Override
-    public VertexConsumer setNormal(float x, float y, float z)
-    {
-        return this;
-    }
+    protected void onNormal(float x, float y, float z)
+    {}
 }

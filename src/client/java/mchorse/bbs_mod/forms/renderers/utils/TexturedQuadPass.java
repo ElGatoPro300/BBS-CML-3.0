@@ -31,6 +31,9 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySheet;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
+import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -48,11 +51,8 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
@@ -271,12 +271,12 @@ public final class TexturedQuadPass
 
         FlatMesh shown = surface.with(program.get());
         VertexFormat format = shown.holes() == null ? program.get().getVertexFormat() : PlacedFormats.of(program.get().getVertexFormat());
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, format);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, format);
         boolean formUv = GlintModelPass.isFormUv();
 
         fill(format, builder, matrix, shown, color, formUv, overlay, light, entry, 1F);
 
-        draw(builder.build(), shown, overlay);
+        draw(Meshes.build(builder), shown, overlay);
         gameRenderer.lightTexture().turnOffLightLayer();
     }
 
@@ -533,7 +533,7 @@ public final class TexturedQuadPass
     }
 
     /** @param surface what the buffer was written from; the program takes the holes if it has them */
-    private static void draw(MeshData built, FlatMesh surface, int overlay)
+    private static void draw(BuiltMesh built, FlatMesh surface, int overlay)
     {
         if (built == null)
         {
@@ -542,7 +542,7 @@ public final class TexturedQuadPass
 
         if (surface.holes() == null)
         {
-            BufferUploader.drawWithShader(built);
+            Meshes.draw(built);
 
             return;
         }
@@ -551,7 +551,7 @@ public final class TexturedQuadPass
 
         try
         {
-            BufferUploader.drawWithShader(built);
+            Meshes.draw(built);
         }
         finally
         {
@@ -560,14 +560,14 @@ public final class TexturedQuadPass
     }
 
     /** @return the buffer, or {@code null} when all of it is dissolved */
-    private static MeshData buildQuad(VertexFormat format, PoseStack matrices, Color color, FlatMesh surface, int overlay, int light, float frontNz)
+    private static BuiltMesh buildQuad(VertexFormat format, PoseStack matrices, Color color, FlatMesh surface, int overlay, int light, float frontNz)
     {
         PoseStack.Pose entry = matrices.last();
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, format);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, format);
 
         fill(format, builder, entry.pose(), surface, color, false, overlay, light, entry, frontNz);
 
-        return builder.build();
+        return Meshes.build(builder);
     }
 
     /** Both sides of the surface. */
@@ -593,20 +593,36 @@ public final class TexturedQuadPass
 
     private static void fill(VertexFormat format, VertexConsumer consumer, Matrix4f matrix, float[] quad, int at, Color color, float u, float v, int overlay, int light, PoseStack.Pose entry)
     {
-        VertexConsumer vertex = consumer.addVertex(matrix, quad[at], quad[at + 1], quad[at + 2]);
+        VertexConsumer vertex = Vertices.position(consumer, matrix, quad[at], quad[at + 1], quad[at + 2]);
+        VertexFormat source = PlacedFormats.sourceOf(format);
 
-        if (format == DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR)
+        if (source == DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR)
         {
-            vertex.setUv(u, v).setLight(light).setColor(color.r, color.g, color.b, color.a);
+            Vertices.texture(vertex, u, v);
+            Vertices.light(vertex, light);
+            Vertices.color(vertex, color.r, color.g, color.b, color.a);
         }
-        else if (format == DefaultVertexFormat.POSITION_TEX_COLOR)
+        else if (source == DefaultVertexFormat.POSITION_TEX_COLOR)
         {
-            vertex.setUv(u, v).setColor(color.r, color.g, color.b, color.a);
+            Vertices.texture(vertex, u, v);
+            Vertices.color(vertex, color.r, color.g, color.b, color.a);
         }
         else
         {
-            vertex.setColor(color.r, color.g, color.b, color.a).setUv(u, v).setOverlay(overlay).setLight(light).setNormal(entry, quad[at + 3], quad[at + 4], quad[at + 5]);
+            Vertices.color(vertex, color.r, color.g, color.b, color.a);
+            Vertices.texture(vertex, u, v);
+            Vertices.overlay(vertex, overlay);
+            Vertices.light(vertex, light);
+            Vertices.normal(vertex, entry, quad[at + 3], quad[at + 4], quad[at + 5]);
         }
+
+        /* Where a vertex is written in the order of its format, the place of the holes is after all the rest */
+        if (source != format)
+        {
+            Vertices.overlay(vertex, overlay);
+        }
+
+        Vertices.end(vertex);
     }
 
     private TexturedQuadPass()

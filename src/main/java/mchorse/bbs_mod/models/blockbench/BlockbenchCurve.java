@@ -2,6 +2,7 @@ package mchorse.bbs_mod.models.blockbench;
 
 import mchorse.bbs_mod.cubic.CubicModelAnimator;
 import mchorse.bbs_mod.math.molang.expressions.MolangExpression;
+import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
@@ -180,8 +181,8 @@ final class BlockbenchCurve
         }
         else if (interp == Interpolations.BEZIER)
         {
-            times[1] = a.getTick() + Math.clamp(a.rx, 0D, gap);
-            times[2] = b.getTick() - Math.clamp(b.lx, 0D, gap);
+            times[1] = a.getTick() + MathUtils.clamp(a.rx, 0D, gap);
+            times[2] = b.getTick() - MathUtils.clamp(b.lx, 0D, gap);
             values[1] = start + a.ry;
             values[2] = end + b.ly;
         }
@@ -197,7 +198,7 @@ final class BlockbenchCurve
     /** An interpolation Blockbench does not have is made of short lines, one for each tick or shorter. */
     private void addSamples(double from, double to, double start, double end)
     {
-        int count = (int) Math.clamp(Math.ceil(to - from), FEWEST_SAMPLES, MOST_SAMPLES);
+        int count = (int) MathUtils.clamp(Math.ceil(to - from), FEWEST_SAMPLES, MOST_SAMPLES);
         double before = start;
 
         for (int i = 1; i <= count; i++)

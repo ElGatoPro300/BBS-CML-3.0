@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.actions.types.ActionClip;
 import mchorse.bbs_mod.actions.types.item.ItemDropActionClip;
 import mchorse.bbs_mod.entity.ActorEntity;
+import mchorse.bbs_mod.platform.Stacks;
 
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -51,7 +52,7 @@ public final class ActionExecution
 
                         for (ItemStack consumed : removed)
                         {
-                            if (ItemStack.isSameItemSameComponents(stack, consumed))
+                            if (Stacks.same(stack, consumed))
                             {
                                 amount -= consumed.getCount();
                             }
@@ -61,7 +62,7 @@ public final class ActionExecution
                         {
                             ItemStack owned = actual.getInventory().getItem(i);
 
-                            if (ItemStack.isSameItemSameComponents(stack, owned))
+                            if (Stacks.same(stack, owned))
                             {
                                 int taken = Math.min(amount, owned.getCount());
                                 owned.shrink(taken);

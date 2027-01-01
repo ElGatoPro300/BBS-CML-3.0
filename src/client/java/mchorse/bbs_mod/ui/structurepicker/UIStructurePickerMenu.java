@@ -12,6 +12,7 @@ import mchorse.bbs_mod.client.structurepicker.StructurePickerSession.Tool;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.items.StructurePickerRegion;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.WorldContexts;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
@@ -562,7 +563,7 @@ public class UIStructurePickerMenu extends UIBaseMenu
             this.preview.getGizmo().captureWorld(
                 context.camera().getPosition(),
                 context.projectionMatrix(),
-                context.positionMatrix()
+                WorldContexts.view(context)
             );
         }
     }

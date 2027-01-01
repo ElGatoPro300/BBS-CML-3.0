@@ -9,6 +9,7 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovParticleClip;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.utils.MathUtils;
 
 import net.minecraft.client.Minecraft;
@@ -74,7 +75,7 @@ final class FilmReplayMotionFx
             return;
         }
 
-        int remaining = stack.getUseDuration(Minecraft.getInstance().player) - state.useTicks();
+        int remaining = Stacks.useDuration(stack, Minecraft.getInstance().player) - state.useTicks();
 
         if (remaining < 0 || remaining % 4 != 0)
         {

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.text.render;
 
+import mchorse.bbs_mod.platform.PlatformGlyph;
 import mchorse.bbs_mod.text.style.GlyphMask;
 
 import net.minecraft.client.gui.font.glyphs.EmptyGlyph;
@@ -71,7 +72,7 @@ record GlyphPixels(GlyphMask mask, float oversample, float x, float y)
                 values[i] = (buffer.get(i * 4 + (color ? 3 : 0)) & 0xFF) / 255F;
             }
 
-            return new GlyphPixels(new GlyphMask(w, h, values), shape.getOversample(), shape.getLeft(), shape.getTop());
+            return new GlyphPixels(new GlyphMask(w, h, values), shape.getOversample(), shape.getLeft(), PlatformGlyph.top(shape));
         }
         finally
         {

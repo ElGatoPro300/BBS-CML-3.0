@@ -17,6 +17,8 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ClientNetwork;
+import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Poses;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.PlayerUtils;
@@ -34,10 +36,8 @@ import org.joml.Vector4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.List;
@@ -91,7 +91,7 @@ public class Recorder extends WorldFilmController
             .rotateZ(MathUtils.toRad(-position.angle.roll));
 
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         appendCameraBodyAndFrame(builder, stack, position, x, y, z, fov, aspect, r, g, b, a, drawForward);
 
@@ -113,7 +113,7 @@ public class Recorder extends WorldFilmController
             Draw.fillBoxTo(builder, stack, x, y, z, x + vector.x, y + vector.y, z + vector.z, thickness, 0F, 0.5F, 1F, 1F);
         }
 
-        BufferUploader.drawWithShader(builder.buildOrThrow());
+        Meshes.draw(builder);
 
         RenderSystem.disableDepthTest();
     }
@@ -147,7 +147,7 @@ public class Recorder extends WorldFilmController
 
         stack.pushPose();
         stack.translate(x, y, z);
-        stack.mulPose(cameraRotation);
+        Poses.mul(stack, cameraRotation);
 
         /* Camera body (shaded) + lens in the forward blue tint when active, or camera tint otherwise */
         float bodyR = drawForward ? 0F : r * 0.72F;

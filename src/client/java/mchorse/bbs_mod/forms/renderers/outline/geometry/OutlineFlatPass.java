@@ -20,6 +20,9 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
+import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -34,11 +37,8 @@ import org.joml.Vector4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
@@ -562,7 +562,7 @@ public final class OutlineFlatPass
     /** Draws the mesh in the space of the stack, with the colors of the vertices (or the one color), the light and, when it is lit, its normals. */
     private static void emit(ShaderInstance program, PoseStack drawStack, Matrix4f matrix, GeometrySheet sheet, OutlineFlatShell.Mesh mesh, byte[] colors, float[] color, int vertexLight, boolean luminous)
     {
-        MeshData built = buffer(drawStack, matrix, sheet, mesh, colors, color, vertexLight, luminous);
+        BuiltMesh built = buffer(drawStack, matrix, sheet, mesh, colors, color, vertexLight, luminous);
 
         if (built != null)
         {
@@ -575,12 +575,12 @@ public final class OutlineFlatPass
      *
      * @param sheet the one the mesh was put on, whose holes the vertices say their place in
      */
-    static MeshData buffer(PoseStack drawStack, Matrix4f matrix, GeometrySheet sheet, OutlineFlatShell.Mesh mesh, byte[] colors, float[] color, int vertexLight, boolean luminous)
+    static BuiltMesh buffer(PoseStack drawStack, Matrix4f matrix, GeometrySheet sheet, OutlineFlatShell.Mesh mesh, byte[] colors, float[] color, int vertexLight, boolean luminous)
     {
         /* A mirrored matrix turns the winding the other way: the shell turns with it */
         boolean mirrored = matrix.determinant() < 0F;
         boolean upNormals = OutlineGeometryPaint.upNormals(luminous);
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
         Vector3f position = new Vector3f();
 
         for (int triangle = 0; triangle < mesh.count() / 3; triangle++)
@@ -592,20 +592,14 @@ public final class OutlineFlatPass
                 position.set(mesh.vertices()[at * 3], mesh.vertices()[at * 3 + 1], mesh.vertices()[at * 3 + 2]);
                 matrix.transformPosition(position);
 
-                builder.addVertex(position.x, position.y, position.z)
-                    .setColor(colors == null ? channel(color[0]) : colors[at * 4] & 255, colors == null ? channel(color[1]) : colors[at * 4 + 1] & 255,
-                        colors == null ? channel(color[2]) : colors[at * 4 + 2] & 255, colors == null ? channel(color[3]) : colors[at * 4 + 3] & 255)
-                    .setUv(mesh.texCoords()[at * 2], mesh.texCoords()[at * 2 + 1])
-                    .setOverlay(sheet.spot(mesh.rest()[at * 3], mesh.rest()[at * 3 + 1], OutlineImmediateLayers.OVERLAY))
-                    .setLight(vertexLight)
-                    .setNormal(drawStack.last(), upNormals ? 0F : mesh.normals()[at * 3], upNormals ? 1F : mesh.normals()[at * 3 + 1], upNormals ? 0F : mesh.normals()[at * 3 + 2]);
+                Vertices.positionColorTextureOverlayLightNormal(builder, position.x, position.y, position.z, colors == null ? channel(color[0]) : colors[at * 4] & 255, colors == null ? channel(color[1]) : colors[at * 4 + 1] & 255, colors == null ? channel(color[2]) : colors[at * 4 + 2] & 255, colors == null ? channel(color[3]) : colors[at * 4 + 3] & 255, mesh.texCoords()[at * 2], mesh.texCoords()[at * 2 + 1], sheet.spot(mesh.rest()[at * 3], mesh.rest()[at * 3 + 1], OutlineImmediateLayers.OVERLAY), vertexLight, drawStack.last(), upNormals ? 0F : mesh.normals()[at * 3], upNormals ? 1F : mesh.normals()[at * 3 + 1], upNormals ? 0F : mesh.normals()[at * 3 + 2]);
             }
         }
 
-        return builder.build();
+        return Meshes.build(builder);
     }
 
-    private static void draw(ShaderInstance program, GeometrySheet sheet, MeshData built, boolean luminous)
+    private static void draw(ShaderInstance program, GeometrySheet sheet, BuiltMesh built, boolean luminous)
     {
         RenderSystem.setShader(() -> program);
 
@@ -627,7 +621,7 @@ public final class OutlineFlatPass
         {
             /* A framebuffer form being filled: the effect programs write (or darken) its second attachment and keep the alpha of the buffer (see FramebufferEmission) */
             FramebufferEmission.onProgram(program);
-            ShellHoles.during(sheet, program, () -> BufferUploader.drawWithShader(built));
+            ShellHoles.during(sheet, program, () -> Meshes.draw(built));
             FramebufferEmission.afterDraw();
         }
         finally

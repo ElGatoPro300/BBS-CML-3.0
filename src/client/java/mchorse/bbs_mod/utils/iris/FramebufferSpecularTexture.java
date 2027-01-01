@@ -1,10 +1,10 @@
 package mchorse.bbs_mod.utils.iris;
 
+import mchorse.bbs_mod.platform.PbrTextures;
+
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.server.packs.resources.ResourceManager;
 
-import net.irisshaders.iris.pbr.loader.PBRTextureLoader;
-import net.irisshaders.iris.pbr.texture.PBRType;
 import net.irisshaders.iris.targets.backed.NativeImageBackedSingleColorTexture;
 
 /**
@@ -43,7 +43,7 @@ public final class FramebufferSpecularTexture extends AbstractTexture
     /** The specular texture of the holder: the attachment while it is valid, the default of Iris otherwise. */
     private final class Specular extends AbstractTexture
     {
-        private final NativeImageBackedSingleColorTexture fallback = new NativeImageBackedSingleColorTexture(PBRType.SPECULAR.getDefaultValue());
+        private final NativeImageBackedSingleColorTexture fallback = PbrTextures.flatSpecular();
 
         @Override
         public void load(ResourceManager manager)
@@ -65,7 +65,7 @@ public final class FramebufferSpecularTexture extends AbstractTexture
     /** The normal texture of the holder: the attachment while it is valid, the default of Iris otherwise. */
     private final class Normal extends AbstractTexture
     {
-        private final NativeImageBackedSingleColorTexture fallback = new NativeImageBackedSingleColorTexture(PBRType.NORMAL.getDefaultValue());
+        private final NativeImageBackedSingleColorTexture fallback = PbrTextures.flatNormal();
 
         @Override
         public void load(ResourceManager manager)
@@ -84,13 +84,13 @@ public final class FramebufferSpecularTexture extends AbstractTexture
         }
     }
 
-    public static final class Loader implements PBRTextureLoader<FramebufferSpecularTexture>
+    public static final class Loader implements PbrTextures.Loader<FramebufferSpecularTexture>
     {
         @Override
-        public void load(FramebufferSpecularTexture texture, ResourceManager manager, PBRTextureConsumer consumer)
+        public void load(FramebufferSpecularTexture texture, PbrTextures.Companions companions)
         {
-            consumer.acceptNormalTexture(texture.new Normal());
-            consumer.acceptSpecularTexture(texture.new Specular());
+            companions.normal(texture.new Normal());
+            companions.specular(texture.new Specular());
         }
     }
 }

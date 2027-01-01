@@ -14,6 +14,7 @@ import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
+import mchorse.bbs_mod.platform.QuadPrograms;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 
@@ -45,7 +46,7 @@ public record VaoPass(Supplier<ModelVAO> mesh, PoseStack stack, int overlay, flo
             return BBSShaders::getModel;
         }
 
-        return isShaded(shading) ? GameRenderer::getRendertypeEntityTranslucentShader : FadedPrograms::image;
+        return isShaded(shading) ? QuadPrograms.lit() : FadedPrograms::image;
     }
 
     public static Supplier<ShaderInstance> getPicker(boolean shading)

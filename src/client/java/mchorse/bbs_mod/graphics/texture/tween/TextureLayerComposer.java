@@ -158,7 +158,7 @@ final class TextureLayerComposer
 
         for (TextureComposition.Source source : all)
         {
-            scale = Math.max(scale, Math.max(Math.ceilDiv(source.albedo().width, bottom.width), Math.ceilDiv(source.albedo().height, bottom.height)));
+            scale = Math.max(scale, Math.max((source.albedo().width + bottom.width - 1) / bottom.width, (source.albedo().height + bottom.height - 1) / bottom.height));
             normal |= source.normal() != null;
             specular |= source.specular() != null;
         }

@@ -18,7 +18,7 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.mob.MobDataEntries;
 import mchorse.bbs_mod.forms.renderers.mob.MobSaddle;
-import mchorse.bbs_mod.mixin.client.DataTrackerEntriesAccessor;
+import mchorse.bbs_mod.platform.MobData;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -27,7 +27,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.HashMap;
@@ -88,9 +87,11 @@ final class MobNbtCapture
         List<String> dataChanged = data == null ? List.of() : MobDataCapture.changed(state.data, data);
         boolean changed = trackerChanged(state, entity) || !dataChanged.isEmpty();
 
-        if (entity instanceof Mob mob && !ItemStack.matches(state.bodyArmor, mob.getBodyArmorItem()))
+        ItemStack bodyArmor = MobData.bodyArmor(entity);
+
+        if (!ItemStack.matches(state.bodyArmor, bodyArmor))
         {
-            state.bodyArmor = mob.getBodyArmorItem().copy();
+            state.bodyArmor = bodyArmor.copy();
             changed = true;
         }
 
@@ -156,7 +157,7 @@ final class MobNbtCapture
     /** Whether any entry of the data tracker holds another value than at the last reading; keeps the new values. */
     private static boolean trackerChanged(State state, Entity entity)
     {
-        SynchedEntityData.DataItem<?>[] entries = ((DataTrackerEntriesAccessor) entity.getEntityData()).bbs$getEntries();
+        SynchedEntityData.DataItem<?>[] entries = MobData.entries(entity);
         boolean changed = state.tracker.length != entries.length;
 
         if (changed)

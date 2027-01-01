@@ -27,6 +27,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
+import mchorse.bbs_mod.platform.Entities;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueOpaque;
@@ -351,7 +352,7 @@ public abstract class Form extends ValueGroup
             entity.setHealth(hp);
         }
         if (speed != 0.1F) entity.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(speed);
-        if (stepHeight != 0.5F) entity.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(stepHeight);
+        if (stepHeight != 0.5F) Entities.setStepHeight(entity, stepHeight);
     }
 
     public void onDemorph(LivingEntity entity)
@@ -359,7 +360,7 @@ public abstract class Form extends ValueGroup
         entity.getAttribute(Attributes.MAX_HEALTH).setBaseValue(20F);
         entity.setHealth(20F);
         entity.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.1F);
-        entity.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(0.5F);
+        Entities.setStepHeight(entity, 0.5F);
     }
 
     /* ID and display name */

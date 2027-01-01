@@ -2,12 +2,12 @@ package mchorse.bbs_mod.client.hud;
 
 import mchorse.bbs_mod.camera.clips.hud.BossBarClip;
 import mchorse.bbs_mod.camera.clips.hud.BossBarContent;
+import mchorse.bbs_mod.platform.HudSprites;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -92,7 +92,7 @@ public final class BossBarRenderer
             RenderSystem.enableBlend();
             RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
                 GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-            context.blitSprite(ResourceLocation.withDefaultNamespace("boss_bar/" + name), BossBarClip.WIDTH, 5, 0, 0, 0, y, width, 5);
+            HudSprites.bossBar(context, name, y, width);
         }
     }
 }

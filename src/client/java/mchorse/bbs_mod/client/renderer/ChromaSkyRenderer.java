@@ -3,6 +3,7 @@ package mchorse.bbs_mod.client.renderer;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.renderer.GameRenderer;
@@ -11,10 +12,8 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
@@ -39,11 +38,11 @@ public final class ChromaSkyRenderer
         try
         {
             RenderSystem.enableDepthTest();
-            BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+            BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
             Draw.fillQuad(builder, stack, -width, -height, 0F, width, -height, 0F,
                 width, height, 0F, -width, height, 0F, color.r, color.g, color.b, 1F);
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
-            BufferUploader.drawWithShader(builder.buildOrThrow());
+            Meshes.draw(builder);
         }
         finally
         {

@@ -46,7 +46,7 @@ public abstract class BaseValueGroup extends BaseValue
         {
             index = prefix.size();
         }
-        else if (path.size() > 0 && path.strings.getFirst().equals(this.getId())) index = 1;
+        else if (path.size() > 0 && path.strings.get(0).equals(this.getId())) index = 1;
         BaseValue current = this;
         while (current instanceof BaseValueGroup group && index < path.size())
         {

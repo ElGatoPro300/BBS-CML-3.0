@@ -9,6 +9,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelMesh;
 import mchorse.bbs_mod.cubic.data.model.ModelQuad;
 import mchorse.bbs_mod.cubic.data.model.ModelVertex;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
+import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
@@ -293,23 +294,24 @@ public class CubicCubeRenderer implements ICubicRenderer
         this.vertex.set(vertex.vertex.x, vertex.vertex.y, vertex.vertex.z, 1);
         stack.last().pose().transform(this.vertex);
 
-        builder.addVertex(this.vertex.x, this.vertex.y, this.vertex.z)
-            .setColor(this.r * group.color.r, this.g * group.color.g, this.b * group.color.b, this.a * group.color.a)
-            .setUv(vertex.uv.x, vertex.uv.y)
-            .setOverlay(this.spots == null ? this.overlay : this.spots[this.corner]);
+        Vertices.position(builder, this.vertex.x, this.vertex.y, this.vertex.z);
+        Vertices.color(builder, this.r * group.color.r, this.g * group.color.g, this.b * group.color.b, this.a * group.color.a);
+        Vertices.texture(builder, vertex.uv.x, vertex.uv.y);
+        Vertices.overlay(builder, this.spots == null ? this.overlay : this.spots[this.corner]);
 
         if (this.stencilMap != null)
         {
-            builder.setUv2(stencilMap.increment ? group.index : 0, 0);
+            Vertices.light(builder, stencilMap.increment ? group.index : 0, 0);
         }
         else
         {
             int u = (int) Lerps.lerp(this.light & '\uffff', LightTexture.FULL_BLOCK, MathUtils.clamp(group.lighting, 0F, 1F));
             int v = this.light >> 16 & '\uffff';
 
-            builder.setUv2(u, v);
+            Vertices.light(builder, u, v);
         }
 
-        builder.setNormal(normal.x, normal.y, normal.z);
+        Vertices.normal(builder, normal.x, normal.y, normal.z);
+        Vertices.end(builder);
     }
 }

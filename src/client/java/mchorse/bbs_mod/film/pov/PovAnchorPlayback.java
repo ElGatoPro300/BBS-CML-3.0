@@ -27,6 +27,7 @@ import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.model.ArmBoneVisibilityScope;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
@@ -180,7 +181,7 @@ public final class PovAnchorPlayback
         double camX = camera.getPosition().x;
         double camY = camera.getPosition().y;
         double camZ = camera.getPosition().z;
-        Matrix4f viewRotation = new Matrix4f().rotation(camera.rotation()).invert();
+        Matrix4f viewRotation = SceneRenderBackend.cameraView(camera, 0F);
         float tickDelta = frame.tick() - (float) Math.floor(frame.tick());
         FilmReplayPlaces places = new FilmReplayPlaces(replays, entities, tickDelta);
 

@@ -3,7 +3,6 @@ package mchorse.bbs_mod.forms;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.client.events.FormRenderEvents;
-import mchorse.bbs_mod.client.rendering.armor.SoftArmorLayers;
 import mchorse.bbs_mod.collab.locks.AssetLockUi;
 import mchorse.bbs_mod.collab.sync.OversizedRowPainter;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -53,12 +52,7 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.ui.framework.UIContext;
 
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.resources.model.ModelBakery;
-
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
@@ -66,13 +60,10 @@ import org.lwjgl.opengl.GL11;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
-
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.SequencedMap;
 import java.util.Set;
 import java.util.Stack;
 import java.util.concurrent.ConcurrentHashMap;
@@ -118,40 +109,10 @@ public class FormUtilsClient
     {
         if (customVertexConsumerProvider == null)
         {
-            SequencedMap<RenderType, ByteBufferBuilder> layers = new Object2ObjectLinkedOpenHashMap<>();
-
-            assignAllocator(layers, Sheets.solidBlockSheet());
-            assignAllocator(layers, Sheets.cutoutBlockSheet());
-            assignAllocator(layers, Sheets.bannerSheet());
-            assignAllocator(layers, Sheets.translucentCullBlockSheet());
-            assignAllocator(layers, Sheets.shieldSheet());
-            assignAllocator(layers, Sheets.bedSheet());
-            assignAllocator(layers, Sheets.shulkerBoxSheet());
-            assignAllocator(layers, Sheets.signSheet());
-            assignAllocator(layers, Sheets.hangingSignSheet());
-            assignAllocator(layers, Sheets.chestSheet());
-            assignAllocator(layers, RenderType.armorEntityGlint());
-            assignAllocator(layers, SoftArmorLayers.irisGlint());
-            assignAllocator(layers, RenderType.glint());
-            assignAllocator(layers, RenderType.glintTranslucent());
-            assignAllocator(layers, RenderType.entityGlint());
-            assignAllocator(layers, RenderType.entityGlintDirect());
-            assignAllocator(layers, RenderType.waterMask());
-
-            for (RenderType layer : ModelBakery.DESTROY_TYPES)
-            {
-                assignAllocator(layers, layer);
-            }
-
-            customVertexConsumerProvider = new CustomVertexConsumerProvider(new ByteBufferBuilder(1536), layers);
+            customVertexConsumerProvider = new CustomVertexConsumerProvider();
         }
 
         return customVertexConsumerProvider;
-    }
-
-    private static void assignAllocator(SequencedMap<RenderType, ByteBufferBuilder> layers, RenderType layer)
-    {
-        layers.put(layer, new ByteBufferBuilder(layer.bufferSize()));
     }
 
     public static <T extends Form> void register(Class<? extends T> clazz, IFormRendererFactory<T> function)

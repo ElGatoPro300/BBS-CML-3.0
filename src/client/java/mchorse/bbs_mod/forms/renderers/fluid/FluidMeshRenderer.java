@@ -13,6 +13,9 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySheet;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySurface;
 import mchorse.bbs_mod.modifiers.geometry.mesh.HoleOrder;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SheetPicture;
+import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -23,11 +26,8 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.function.Supplier;
@@ -50,12 +50,7 @@ public final class FluidMeshRenderer
             float shade = this.plain ? 1F : Math.max(0.3F, Math.min(1.5F, 0.82F + 0.18F * Math.abs(rest.y) + 1.1F * rest.x + 0.7F * rest.z));
 
             normal.mul(this.entry.normal()).normalize();
-            builder.addVertex(this.entry.pose(), point.x, point.y, point.z)
-                .setColor(Math.min(1F, this.red * shade), Math.min(1F, this.green * shade), Math.min(1F, this.blue * shade), this.alpha)
-                .setUv(u, v)
-                .setOverlay(overlay)
-                .setLight(this.light)
-                .setNormal(normal.x, normal.y, normal.z);
+            Vertices.positionColorTextureOverlayLightNormal(builder, this.entry.pose(), point.x, point.y, point.z, Math.min(1F, this.red * shade), Math.min(1F, this.green * shade), Math.min(1F, this.blue * shade), this.alpha, u, v, overlay, this.light, normal.x, normal.y, normal.z);
         }
     }
 
@@ -185,7 +180,7 @@ public final class FluidMeshRenderer
             float blue = FluidParameters.finite(color.b, 1F, 0F, 1F);
             float alpha = FluidParameters.finite(color.a, 1F, 0F, 1F);
 
-            BufferBuilder builder = Tesselator.getInstance().begin(
+            BufferBuilder builder = Meshes.begin(
                 VertexFormat.Mode.TRIANGLES,
                 DefaultVertexFormat.NEW_ENTITY
             );
@@ -216,7 +211,7 @@ public final class FluidMeshRenderer
                 deformed(builder, paint, surface.sheet(), deform, sphere, picture);
             }
 
-            MeshData built = builder.build();
+            BuiltMesh built = Meshes.build(builder);
 
             Holes holes = built == null || picture == null ? null : new Holes(HoleTextures.of(picture.picture()), picture.amounts());
 
@@ -227,7 +222,7 @@ public final class FluidMeshRenderer
 
             if (built != null)
             {
-                BufferUploader.drawWithShader(built);
+                Meshes.draw(built);
             }
 
             if (holes != null)

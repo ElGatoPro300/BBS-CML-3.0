@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.world.ServerCommandGuard;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -14,11 +15,10 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -147,11 +147,11 @@ public class UIItemStack extends UIElement
 
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         StringBuilder command = new StringBuilder("give @s ").append(id);
-        CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
+        CompoundTag customData = Stacks.customData(stack);
 
         if (customData != null && !customData.isEmpty())
         {
-            command.append(customData.copyTag());
+            command.append(customData);
         }
 
         command.append(' ').append(stack.getCount());

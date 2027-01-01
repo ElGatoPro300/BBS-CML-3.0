@@ -208,7 +208,7 @@ public final class ScreenEffectsConsolidator
 
         KeyframeChannel<Color> colors = FsChannels.read(color, KeyframeFactories.COLOR);
         MapType joined = FsChannels.create("color");
-        int last = (int) Math.ceil(Math.max(FsChannels.lastTick(color), alpha.getKeyframes().getLast().getTick()));
+        int last = (int) Math.ceil(Math.max(FsChannels.lastTick(color), alpha.getKeyframes().get(alpha.getKeyframes().size() - 1).getTick()));
 
         for (float tick : FsChannels.ticks(0, last, List.of(colors, alpha)))
         {

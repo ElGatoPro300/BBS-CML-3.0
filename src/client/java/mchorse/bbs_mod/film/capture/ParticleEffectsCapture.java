@@ -7,6 +7,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
 import mchorse.bbs_mod.mixin.LivingEntityAccessor;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsModifier;
+import mchorse.bbs_mod.platform.MobData;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.CollectionUtils;
 
@@ -97,8 +98,8 @@ final class ParticleEffectsCapture
         Map<String, Run> known = this.runs.computeIfAbsent(entity.getId(), (id) -> new HashMap<>());
         Map<String, ParticleSettings> settings = new LinkedHashMap<>();
         Map<String, Integer> counts = new HashMap<>();
-        List<ParticleOptions> swirls = entity.getEntityData().get(LivingEntityAccessor.bbs$getPotionSwirls());
         boolean ambient = entity.getEntityData().get(LivingEntityAccessor.bbs$getPotionSwirlsAmbient());
+        List<ParticleOptions> swirls = MobData.swirls(entity, ambient);
 
         for (ParticleOptions effect : swirls)
         {

@@ -57,10 +57,12 @@ public final class HudDrawContext extends GuiGraphics
         this.applyScissor();
     }
 
-    @Override
+    /** An override in the versions of the game that ask for it. */
     public boolean containsPointInScissor(int x, int y)
     {
-        return this.scissors.isEmpty() || this.scissors.peekLast().containsPoint(x, y);
+        ScreenRectangle rect = this.scissors.peekLast();
+
+        return rect == null || x >= rect.left() && x < rect.right() && y >= rect.top() && y < rect.bottom();
     }
 
     private void applyScissor()

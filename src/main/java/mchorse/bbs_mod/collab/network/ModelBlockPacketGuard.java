@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.collab.network;
 
+import mchorse.bbs_mod.platform.BlockEntities;
+
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
 import net.minecraft.network.FriendlyByteBuf;
@@ -35,7 +37,7 @@ public final class ModelBlockPacketGuard
 
         try
         {
-            buffer.writeNbt(entity.getUpdateTag(entity.getLevel().registryAccess()));
+            buffer.writeNbt(BlockEntities.update(entity, entity.getLevel().registryAccess()));
 
             return buffer.readableBytes();
         }

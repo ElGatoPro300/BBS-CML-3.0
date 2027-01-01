@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.graphics.line;
 
+import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import org.joml.Matrix4f;
@@ -39,6 +40,6 @@ public class SolidColorLineRenderer implements ILineRenderer
     @Override
     public void render(BufferBuilder builder, Matrix4f matrix, LinePoint point)
     {
-        builder.addVertex(matrix, point.x, point.y, 0F).setColor(this.color.r, this.color.g, this.color.b, this.color.a);
+        Vertices.positionColor(builder, matrix, point.x, point.y, 0F, this.color.r, this.color.g, this.color.b, this.color.a);
     }
 }

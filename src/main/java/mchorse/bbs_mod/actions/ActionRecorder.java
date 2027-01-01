@@ -230,7 +230,7 @@ public class ActionRecorder
 
             if (accepted.test(result) && !current.nestedAction)
             {
-                current.outcomes.addFirst(action);
+                current.outcomes.add(0, action);
             }
 
             if (previous == null)

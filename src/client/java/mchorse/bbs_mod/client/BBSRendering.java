@@ -291,9 +291,10 @@ public class BBSRendering
         framebufferController.scheduleAfterNextExportFrame(action);
     }
 
-    public static void onRenderChunkLayer(Matrix4f positionMatrix)
+    /** @param context what is known of the world when one of the layers of its chunks was drawn */
+    public static void onRenderChunkLayer(WorldRenderContext context)
     {
-        BBSRenderingWorldPass.onRenderChunkLayer(positionMatrix, effectsRenderer);
+        BBSRenderingWorldPass.onRenderChunkLayer(context, effectsRenderer);
     }
 
     public static void renderHud(GuiGraphics drawContext, float tickDelta)
@@ -416,6 +417,12 @@ public class BBSRendering
     public static void setupMatchingWorldDiffuseLighting()
     {
         BBSRenderingWorldPass.setupMatchingWorldDiffuseLighting();
+    }
+
+    /** The same for what is drawn in a space of its own, without the camera. */
+    public static void setupMatchingLocalDiffuseLighting()
+    {
+        BBSRenderingWorldPass.setupMatchingLocalDiffuseLighting();
     }
 
     public static int resolveEntityBlockLight(IEntity entity, int fallback)

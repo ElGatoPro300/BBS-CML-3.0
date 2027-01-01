@@ -1,0 +1,15 @@
+{
+    "required": true,
+    "package": "mchorse.bbs_mod.mixin.client",
+    "plugin": "mchorse.bbs_mod.mixin.client.BBSClientMixinPlugin",
+    "compatibilityLevel": "JAVA_${java}",
+    "client": [
+        "sodium.SodiumBufferBuilderAccessor",
+        "sodium.MobFeaturePoseMixin",
+        "ShaderProgramBlendMixin",
+        "iris.IrisSecondaryTerrainProgramsMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}

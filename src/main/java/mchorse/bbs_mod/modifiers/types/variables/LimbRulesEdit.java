@@ -162,7 +162,8 @@ public final class LimbRulesEdit
     /** A variable that starts as the modifier is, with its keys too, so nothing changes until it does. */
     private DeclaredVariable declare(VariablesModifier owner, String wanted, String param)
     {
-        float value = this.target.get(param) instanceof BaseValue stored && stored.toData().isNumeric() ? stored.toData().asNumeric().floatValue() : 0F;
+        BaseValue stored = this.target.get(param);
+        float value = stored != null && stored.toData().isNumeric() ? stored.toData().asNumeric().floatValue() : 0F;
 
         return this.variables.declare(owner, wanted, value, ModifierKeyframePaths.path(this.target.instanceId.get(), param));
     }

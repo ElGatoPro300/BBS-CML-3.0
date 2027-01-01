@@ -2,6 +2,8 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
+import mchorse.bbs_mod.platform.VertexSink;
+import mchorse.bbs_mod.platform.Vertices;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -24,7 +26,7 @@ final class OutlineTextMesh
     final int count;
 
     /** Keeps the corners of the quads that are written to it. */
-    private static final class Corners implements VertexConsumer
+    private static final class Corners extends VertexSink
     {
         /** The place, the normal and the texture of each one. */
         private static final int SIZE = 8;
@@ -39,7 +41,7 @@ final class OutlineTextMesh
         }
 
         @Override
-        public VertexConsumer addVertex(float x, float y, float z)
+        protected void onPosition(float x, float y, float z)
         {
             this.count += 1;
 
@@ -50,43 +52,31 @@ final class OutlineTextMesh
 
             this.put(0, x, y);
             this.put(2, z, 0F);
-
-            return this;
         }
 
         @Override
-        public VertexConsumer setColor(int red, int green, int blue, int alpha)
-        {
-            return this;
-        }
+        protected void onColor(int red, int green, int blue, int alpha)
+        {}
 
         @Override
-        public VertexConsumer setUv(float u, float v)
+        protected void onTexture(float u, float v)
         {
             this.put(6, u, v);
-
-            return this;
         }
 
         @Override
-        public VertexConsumer setUv1(int u, int v)
-        {
-            return this;
-        }
+        protected void onOverlay(int u, int v)
+        {}
 
         @Override
-        public VertexConsumer setUv2(int u, int v)
-        {
-            return this;
-        }
+        protected void onLight(int u, int v)
+        {}
 
         @Override
-        public VertexConsumer setNormal(float x, float y, float z)
+        protected void onNormal(float x, float y, float z)
         {
             this.put(3, x, y);
             this.values[(this.count - 1) * SIZE + 5] = z;
-
-            return this;
         }
     }
 
@@ -107,9 +97,10 @@ final class OutlineTextMesh
             for (int corner = 0; corner < 4; corner++)
             {
                 matrix.transformPosition(position.set(quad.x()[corner], quad.y()[corner], 0F));
-                consumer.addVertex(position.x, position.y, position.z);
-                consumer.setUv(quad.u()[corner], quad.v()[corner]);
-                consumer.setNormal(normal.x, normal.y, normal.z);
+                Vertices.position(consumer, position.x, position.y, position.z);
+                Vertices.texture(consumer, quad.u()[corner], quad.v()[corner]);
+                Vertices.normal(consumer, normal.x, normal.y, normal.z);
+                Vertices.end(consumer);
             }
         }
 

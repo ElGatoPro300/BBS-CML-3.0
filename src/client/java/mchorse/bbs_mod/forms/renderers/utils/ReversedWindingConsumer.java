@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.forms.renderers.utils;
 
+import mchorse.bbs_mod.platform.VertexSink;
+import mchorse.bbs_mod.platform.Vertices;
+
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /**
@@ -9,9 +12,9 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
  *
  * <p>Vertices arrive as the chain vertex, color, texture, overlay, light,
  * normal (the vanilla {@code ModelPart} order); a quad is held until its
- * fourth normal and then written backwards.</p>
+ * fourth completed vertex and then written backwards.</p>
  */
-public class ReversedWindingConsumer implements VertexConsumer
+public class ReversedWindingConsumer extends VertexSink
 {
     private final VertexConsumer consumer;
     private final Vertex[] quad = new Vertex[4];
@@ -33,19 +36,17 @@ public class ReversedWindingConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer addVertex(float x, float y, float z)
+    protected void onPosition(float x, float y, float z)
     {
         Vertex vertex = this.current();
 
         vertex.x = x;
         vertex.y = y;
         vertex.z = z;
-
-        return this;
     }
 
     @Override
-    public VertexConsumer setColor(int red, int green, int blue, int alpha)
+    protected void onColor(int red, int green, int blue, int alpha)
     {
         Vertex vertex = this.current();
 
@@ -53,59 +54,66 @@ public class ReversedWindingConsumer implements VertexConsumer
         vertex.green = green;
         vertex.blue = blue;
         vertex.alpha = alpha;
-
-        return this;
     }
 
     @Override
-    public VertexConsumer setUv(float u, float v)
+    protected void onTexture(float u, float v)
     {
         Vertex vertex = this.current();
 
         vertex.u = u;
         vertex.v = v;
-
-        return this;
     }
 
     @Override
-    public VertexConsumer setUv1(int u, int v)
+    protected void onOverlay(int u, int v)
     {
         Vertex vertex = this.current();
 
         vertex.overlayU = u;
         vertex.overlayV = v;
-
-        return this;
     }
 
     @Override
-    public VertexConsumer setUv2(int u, int v)
+    protected void onLight(int u, int v)
     {
         Vertex vertex = this.current();
 
         vertex.lightU = u;
         vertex.lightV = v;
-
-        return this;
     }
 
     @Override
-    public VertexConsumer setNormal(float x, float y, float z)
+    protected void onNormal(float x, float y, float z)
     {
         Vertex vertex = this.current();
 
         vertex.nx = x;
         vertex.ny = y;
         vertex.nz = z;
+    }
+
+    @Override
+    protected void onEnd()
+    {
         this.count += 1;
 
         if (this.count == this.quad.length)
         {
             this.flush();
         }
+    }
 
-        return this;
+    @Override
+    protected void onFixedColor(int red, int green, int blue, int alpha)
+    {
+        for (Vertex vertex : this.quad)
+        {
+            vertex.red = red;
+            vertex.green = green;
+            vertex.blue = blue;
+            vertex.alpha = alpha;
+        }
     }
 
     private void flush()
@@ -116,12 +124,13 @@ public class ReversedWindingConsumer implements VertexConsumer
 
             /* One statement per call, never a chain: the consumers this wraps (the color consumer, the sprite consumer of the
              * trim atlas) return their delegate from vertex(), so a chain would skip them (no alpha, no atlas mapping). */
-            this.consumer.addVertex(v.x, v.y, v.z);
-            this.consumer.setColor(v.red, v.green, v.blue, v.alpha);
-            this.consumer.setUv(v.u, v.v);
-            this.consumer.setUv1(v.overlayU, v.overlayV);
-            this.consumer.setUv2(v.lightU, v.lightV);
-            this.consumer.setNormal(-v.nx, -v.ny, -v.nz);
+            Vertices.position(this.consumer, v.x, v.y, v.z);
+            Vertices.color(this.consumer, v.red, v.green, v.blue, v.alpha);
+            Vertices.texture(this.consumer, v.u, v.v);
+            Vertices.overlay(this.consumer, v.overlayU, v.overlayV);
+            Vertices.light(this.consumer, v.lightU, v.lightV);
+            Vertices.normal(this.consumer, -v.nx, -v.ny, -v.nz);
+            Vertices.end(this.consumer);
         }
 
         this.count = 0;

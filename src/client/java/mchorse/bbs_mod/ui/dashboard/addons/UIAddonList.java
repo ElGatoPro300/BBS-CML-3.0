@@ -59,7 +59,7 @@ public final class UIAddonList extends UIList<AddonCatalog.Entry>
 
         boolean failed = entry.entrypoints().stream().anyMatch(point -> point.state() == AddonCatalog.State.FAILED);
         String name = context.batcher.getFont().limitToWidth(entry.metadata().name(), this.area.w - 44);
-        AddonCatalog.State state = failed ? AddonCatalog.State.FAILED : entry.entrypoints().getFirst().state();
+        AddonCatalog.State state = failed ? AddonCatalog.State.FAILED : entry.entrypoints().get(0).state();
         String version = context.batcher.getFont().limitToWidth(
             UIKeys.ADDONS_ENTRY.format(entry.metadata().version(), stateLabel(state).get()).get(), this.area.w - 44);
         context.batcher.textShadow(name, x + 38, y + 5, hover ? Colors.HIGHLIGHT : Colors.WHITE);

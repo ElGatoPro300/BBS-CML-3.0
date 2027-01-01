@@ -195,7 +195,7 @@ public class UITextureGrid extends UIScrollView implements IFocusedUIElement
 
         if (tab != null && !tab.isEditor())
         {
-            tab.setSelected(selected.isEmpty() ? null : selected.getLast().link());
+            tab.setSelected(selected.isEmpty() ? null : selected.get(selected.size() - 1).link());
         }
 
         this.browser.info.setSelection(selected);
@@ -214,12 +214,12 @@ public class UITextureGrid extends UIScrollView implements IFocusedUIElement
     {
         List<TextureEntry> selected = this.getSelected();
 
-        if (selected.size() != 1 || !TextureFiles.canModify(selected.getFirst().link()) || this.browser.transfers.isBusy())
+        if (selected.size() != 1 || !TextureFiles.canModify(selected.get(0).link()) || this.browser.transfers.isBusy())
         {
             return;
         }
 
-        TextureEntry entry = selected.getFirst();
+        TextureEntry entry = selected.get(0);
         this.renaming = entry.link();
         this.rename.setText(entry.name());
         this.rename.setVisible(true);

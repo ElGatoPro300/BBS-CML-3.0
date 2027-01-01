@@ -2,9 +2,8 @@ package mchorse.bbs_mod.collab.network;
 
 import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
-import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.ClientPackets;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
 import net.minecraft.client.Minecraft;
@@ -21,15 +20,15 @@ public final class CollabPermissionClientNetwork
 {
     public static void registerClient()
     {
-        ClientPlayNetworking.registerGlobalReceiver(
-            ServerNetwork.idFor(CollabPermissionNetwork.CLIENT_BBSOP_SYNC),
-            (payload, context) -> handleBbsOpSync(context.client(), payload.asPacketByteBuf())
+        ClientPackets.receive(
+            CollabPermissionNetwork.CLIENT_BBSOP_SYNC,
+            (client, buf) -> handleBbsOpSync(client, buf)
         );
     }
 
     public static void sendSetBbsOp(UUID targetId, int level)
     {
-        if (targetId == null || !ClientPlayNetworking.canSend(ServerNetwork.idFor(CollabPermissionNetwork.SERVER_SET_BBSOP)))
+        if (targetId == null || !ClientPackets.canSend(CollabPermissionNetwork.SERVER_SET_BBSOP))
         {
             return;
         }
@@ -39,13 +38,13 @@ public final class CollabPermissionClientNetwork
         buf.writeUUID(targetId);
         buf.writeInt(level);
 
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(CollabPermissionNetwork.SERVER_SET_BBSOP)));
+        ClientPackets.send(CollabPermissionNetwork.SERVER_SET_BBSOP, buf);
     }
 
     public static void sendSetBbsOpGrant(UUID targetId, String domainId, boolean allow)
     {
         if (targetId == null || domainId == null
-            || !ClientPlayNetworking.canSend(ServerNetwork.idFor(CollabPermissionNetwork.SERVER_SET_BBSOP_GRANT)))
+            || !ClientPackets.canSend(CollabPermissionNetwork.SERVER_SET_BBSOP_GRANT))
         {
             return;
         }
@@ -56,7 +55,7 @@ public final class CollabPermissionClientNetwork
         buf.writeUtf(domainId);
         buf.writeBoolean(allow);
 
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(CollabPermissionNetwork.SERVER_SET_BBSOP_GRANT)));
+        ClientPackets.send(CollabPermissionNetwork.SERVER_SET_BBSOP_GRANT, buf);
     }
 
     private static void handleBbsOpSync(Minecraft client, FriendlyByteBuf buf)

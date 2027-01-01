@@ -455,7 +455,7 @@ public final class CoopSessionClient
     {
         UIFilmPanel panel = CommitUi.filmPanel();
 
-        if (panel == null || !(panel.getData() instanceof Film film))
+        if (panel == null || !((Object) panel.getData() instanceof Film film))
         {
             return null;
         }

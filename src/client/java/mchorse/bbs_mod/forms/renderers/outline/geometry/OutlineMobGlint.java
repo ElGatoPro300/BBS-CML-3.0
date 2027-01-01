@@ -12,6 +12,9 @@ import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
+import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Vertices;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -20,10 +23,7 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.ArrayList;
@@ -274,26 +274,21 @@ final class OutlineMobGlint
         boolean positionOnly = program.getVertexFormat() == DefaultVertexFormat.POSITION_TEX;
         ShellHoles holes = Holes.areSupportedBy(program) ? mesh.holes() : null;
         VertexFormat position = holes == null ? DefaultVertexFormat.POSITION_TEX : PlacedFormats.of(DefaultVertexFormat.POSITION_TEX);
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, positionOnly ? position : DefaultVertexFormat.NEW_ENTITY);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, positionOnly ? position : DefaultVertexFormat.NEW_ENTITY);
 
         for (int i = 0; i < mesh.at(); i++)
         {
             if (positionOnly)
             {
-                builder.addVertex(mesh.drawn()[i * 3], mesh.drawn()[i * 3 + 1], mesh.drawn()[i * 3 + 2]).setUv(mesh.uvs()[i * 2], mesh.uvs()[i * 2 + 1]).setOverlay(ShellHoles.overlayOf(holes, i));
+                Vertices.positionTextureOverlay(builder, mesh.drawn()[i * 3], mesh.drawn()[i * 3 + 1], mesh.drawn()[i * 3 + 2], mesh.uvs()[i * 2], mesh.uvs()[i * 2 + 1], ShellHoles.overlayOf(holes, i));
             }
             else
             {
-                builder.addVertex(mesh.drawn()[i * 3], mesh.drawn()[i * 3 + 1], mesh.drawn()[i * 3 + 2])
-                    .setColor(r, g, b, a)
-                    .setUv(mesh.uvs()[i * 2], mesh.uvs()[i * 2 + 1])
-                    .setOverlay(ShellHoles.overlayOf(holes, i))
-                    .setLight(light)
-                    .setNormal(mesh.normals()[i * 3], mesh.normals()[i * 3 + 1], mesh.normals()[i * 3 + 2]);
+                Vertices.positionColorTextureOverlayLightNormal(builder, mesh.drawn()[i * 3], mesh.drawn()[i * 3 + 1], mesh.drawn()[i * 3 + 2], r, g, b, a, mesh.uvs()[i * 2], mesh.uvs()[i * 2 + 1], ShellHoles.overlayOf(holes, i), light, mesh.normals()[i * 3], mesh.normals()[i * 3 + 1], mesh.normals()[i * 3 + 2]);
             }
         }
 
-        MeshData built = builder.build();
+        BuiltMesh built = Meshes.build(builder);
 
         if (built == null)
         {
@@ -311,7 +306,7 @@ final class OutlineMobGlint
         {
             /* A framebuffer form being filled: the effect programs write (or darken) its second attachment and keep the alpha of the buffer (see FramebufferEmission) */
             FramebufferEmission.onProgram(program);
-            ShellHoles.during(holes, program, () -> BufferUploader.drawWithShader(built));
+            ShellHoles.during(holes, program, () -> Meshes.draw(built));
             FramebufferEmission.afterDraw();
         }
         finally

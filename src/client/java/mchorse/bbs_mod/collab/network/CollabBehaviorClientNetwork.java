@@ -4,9 +4,8 @@ import mchorse.bbs_mod.collab.behaviors.CollabBehaviorClient;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.network.ClientNetwork;
-import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.ClientPackets;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
 import net.minecraft.client.Minecraft;
@@ -21,15 +20,15 @@ public final class CollabBehaviorClientNetwork
 {
     public static void registerClient()
     {
-        ClientPlayNetworking.registerGlobalReceiver(
-            ServerNetwork.idFor(CollabBehaviorNetwork.CLIENT_BEHAVIOR_SNAPSHOT),
-            (payload, context) -> handleSnapshot(context.client(), payload.asPacketByteBuf())
+        ClientPackets.receive(
+            CollabBehaviorNetwork.CLIENT_BEHAVIOR_SNAPSHOT,
+            (client, buf) -> handleSnapshot(client, buf)
         );
     }
 
     public static void sendBehaviorQuery(long afterId, long version)
     {
-        if (!ClientPlayNetworking.canSend(ServerNetwork.idFor(CollabBehaviorNetwork.SERVER_BEHAVIOR_QUERY)))
+        if (!ClientPackets.canSend(CollabBehaviorNetwork.SERVER_BEHAVIOR_QUERY))
         {
             return;
         }
@@ -39,12 +38,12 @@ public final class CollabBehaviorClientNetwork
         buf.writeLong(afterId);
         buf.writeLong(version);
 
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(CollabBehaviorNetwork.SERVER_BEHAVIOR_QUERY)));
+        ClientPackets.send(CollabBehaviorNetwork.SERVER_BEHAVIOR_QUERY, buf);
     }
 
     public static void sendSetOperator(UUID targetId, boolean op)
     {
-        if (targetId == null || !ClientPlayNetworking.canSend(ServerNetwork.idFor(CollabBehaviorNetwork.SERVER_SET_OPERATOR)))
+        if (targetId == null || !ClientPackets.canSend(CollabBehaviorNetwork.SERVER_SET_OPERATOR))
         {
             return;
         }
@@ -54,12 +53,12 @@ public final class CollabBehaviorClientNetwork
         buf.writeUUID(targetId);
         buf.writeBoolean(op);
 
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(CollabBehaviorNetwork.SERVER_SET_OPERATOR)));
+        ClientPackets.send(CollabBehaviorNetwork.SERVER_SET_OPERATOR, buf);
     }
 
     public static void sendRemovePlayerLogs(UUID targetId)
     {
-        if (targetId == null || !ClientPlayNetworking.canSend(ServerNetwork.idFor(CollabBehaviorNetwork.SERVER_REMOVE_PLAYER_LOGS)))
+        if (targetId == null || !ClientPackets.canSend(CollabBehaviorNetwork.SERVER_REMOVE_PLAYER_LOGS))
         {
             return;
         }
@@ -68,7 +67,7 @@ public final class CollabBehaviorClientNetwork
 
         buf.writeUUID(targetId);
 
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(CollabBehaviorNetwork.SERVER_REMOVE_PLAYER_LOGS)));
+        ClientPackets.send(CollabBehaviorNetwork.SERVER_REMOVE_PLAYER_LOGS, buf);
     }
 
     private static void handleSnapshot(Minecraft client, FriendlyByteBuf buf)

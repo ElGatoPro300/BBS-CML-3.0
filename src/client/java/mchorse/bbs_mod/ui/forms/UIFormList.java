@@ -15,6 +15,7 @@ import mchorse.bbs_mod.forms.library.LibraryOrder;
 import mchorse.bbs_mod.forms.sections.FormSection;
 import mchorse.bbs_mod.forms.sections.UserFormSection;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.WorldLights;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
@@ -560,7 +561,7 @@ public class UIFormList extends UIElement
             this.setSelected(selected);
         }
 
-        Lighting.setupForEntityInInventory();
+        WorldLights.slot();
 
         this.drag.update(context);
         this.categoryDrag.update(context);

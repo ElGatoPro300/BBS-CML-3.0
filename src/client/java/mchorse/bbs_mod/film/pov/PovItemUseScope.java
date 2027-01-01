@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.hud.HotbarClientItems;
 import mchorse.bbs_mod.film.replays.pov.PovHandTracks;
 import mchorse.bbs_mod.mixin.client.ClientPlayerEntityAccessor;
 import mchorse.bbs_mod.mixin.client.LivingEntityItemAccessor;
+import mchorse.bbs_mod.platform.Stacks;
 
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
@@ -60,7 +61,7 @@ final class PovItemUseScope implements AutoCloseable
         this.client.bbs$setPovUsingItem(using);
         this.client.bbs$setPovActiveHand(active == 2 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
         this.living.setActiveItemStack(item);
-        this.living.setItemUseTimeLeft(using ? Math.max(1, item.getUseDuration(this.player) - tracks.useTime.interpolate(tick, 0)) : 0);
+        this.living.setItemUseTimeLeft(using ? Math.max(1, Stacks.useDuration(item, this.player) - tracks.useTime.interpolate(tick, 0)) : 0);
     }
 
     @Override

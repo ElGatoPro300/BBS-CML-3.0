@@ -3,13 +3,13 @@ package mchorse.bbs_mod.items;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.forms.forms.BlockForm;
+import mchorse.bbs_mod.platform.BlockEntities;
+import mchorse.bbs_mod.platform.ToolItems;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -21,11 +21,11 @@ import net.minecraft.world.level.material.Fluids;
  * Turns the block it is used on into a model block that shows that block as a form. The other mode, importing the block to the open
  * film, is done by the client before the use reaches the server.
  */
-public class BlockPickerItem extends HoeItem
+public class BlockPickerItem extends ToolItems.Hoe
 {
     public BlockPickerItem(Properties settings)
     {
-        super(Tiers.WOOD, settings);
+        super(settings);
     }
 
     /** The form of the block, with the data of its block entity when it has one, placed at the origin. */
@@ -39,7 +39,7 @@ public class BlockPickerItem extends HoeItem
 
         if (sourceEntity != null)
         {
-            CompoundTag nbt = sourceEntity.saveWithId(world.registryAccess());
+            CompoundTag nbt = BlockEntities.save(sourceEntity, world.registryAccess());
 
             nbt.putInt("x", 0);
             nbt.putInt("y", 0);

@@ -13,6 +13,8 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.modifiers.motion.LiveMotion;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
+import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.PlatformEntityRenderer;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidArmorModel;
@@ -20,7 +22,6 @@ import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.culling.Frustum;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.resources.ResourceLocation;
@@ -34,8 +35,10 @@ import com.mojang.math.Axis;
 
 import org.lwjgl.opengl.GL11;
 
-public class ActorEntityRenderer extends EntityRenderer<ActorEntity>
+public class ActorEntityRenderer extends PlatformEntityRenderer<ActorEntity>
 {
+    private static final float SHADOW = 0.5F;
+
     public static ArmorRenderer armorRenderer;
 
     public ActorEntityRenderer(EntityRendererProvider.Context ctx)
@@ -49,18 +52,20 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity>
             ctx.getModelManager()
         );
 
-        this.shadowRadius = 0.5F;
+        this.shadowRadius = SHADOW;
     }
 
     @Override
     public ResourceLocation getTextureLocation(ActorEntity entity)
     {
-        return ResourceLocation.parse("minecraft:textures/entity/player/wide/steve.png");
+        return Ids.parse("minecraft:textures/entity/player/wide/steve.png");
     }
 
     @Override
     public void render(ActorEntity livingEntity, float yaw, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light)
     {
+        this.updateShadow(livingEntity);
+
         boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
 
         try
@@ -148,9 +153,9 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity>
     }
 
     @Override
-    protected float getShadowRadius(ActorEntity entity)
+    protected float shadowOf(ActorEntity entity)
     {
-        return ActorReplayPresentation.find(entity, 0F) == null ? super.getShadowRadius(entity) : 0F;
+        return ActorReplayPresentation.find(entity, 0F) == null ? SHADOW : 0F;
     }
 
     /** The animation controller of a rig plays its own fall. */

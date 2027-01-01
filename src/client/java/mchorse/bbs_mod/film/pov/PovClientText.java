@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film.pov;
 
 import mchorse.bbs_mod.film.replays.pov.actions.PovText;
+import mchorse.bbs_mod.platform.Texts;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.HolderLookup;
@@ -54,7 +55,7 @@ public final class PovClientText
             return PovText.empty();
         }
         HolderLookup.Provider registries = client.level == null ? HolderLookup.Provider.create(Stream.empty()) : client.level.registryAccess();
-        return new PovText(Component.Serializer.toJson(text, registries), text.getString());
+        return new PovText(Texts.toJson(text, registries), text.getString());
     }
 
     public static Component resolve(PovText text)
@@ -70,7 +71,7 @@ public final class PovClientText
             try
             {
                 HolderLookup.Provider registries = client.level == null ? HolderLookup.Provider.create(Stream.empty()) : client.level.registryAccess();
-                Component component = Component.Serializer.fromJson(rich, registries);
+                Component component = Texts.fromJson(rich, registries);
                 if (component != null)
                 {
                     return component;

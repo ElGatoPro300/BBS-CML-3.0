@@ -56,8 +56,13 @@
     },
     "mixins": [
         "bbs.mixins.json",
+        "bbs.version.mixins.json",
         {
             "config": "bbs.client.mixins.json",
+            "environment": "client"
+        },
+        {
+            "config": "bbs.version.client.mixins.json",
             "environment": "client"
         }
     ],

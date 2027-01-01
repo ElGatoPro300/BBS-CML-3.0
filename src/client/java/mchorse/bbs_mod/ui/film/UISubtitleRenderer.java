@@ -9,6 +9,7 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.hud.HudRenderScope;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.platform.Poses;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.text.style.TextLayer;
 import mchorse.bbs_mod.ui.film.views.FilmPreviewCanvas;
@@ -278,7 +279,7 @@ public final class UISubtitleRenderer
         stack.pushPose();
         try
         {
-            stack.mulPose(matrix);
+            Poses.mul(stack, matrix);
             batcher.texturedBox(() -> program, texture.id, Colors.setA(Colors.WHITE, overlay.opacity),
                 fw * ((1F - contentWidthRatio) / 2F - overlay.anchorX),
                 fh * ((1F - contentHeightRatio) / 2F - overlay.anchorY),

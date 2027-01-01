@@ -5,9 +5,9 @@ import mchorse.bbs_mod.mixin.client.CatCollarInvoker;
 import mchorse.bbs_mod.mixin.client.CreeperAnimationAccessor;
 import mchorse.bbs_mod.mixin.client.LivingEntityLeaningAccessor;
 import mchorse.bbs_mod.mixin.client.WolfCollarInvoker;
+import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.utils.MathUtils;
 
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -23,7 +23,6 @@ import net.minecraft.world.entity.monster.Shulker;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
@@ -240,10 +239,9 @@ public final class MobVisualStateApplier
         }
 
         BlockState previous = enderman.getCarriedBlock();
-        BlockItemStateProperties state = stack.getOrDefault(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY);
 
         restore.add(() -> enderman.setCarriedBlock(previous));
-        enderman.setCarriedBlock(state.apply(item.getBlock().defaultBlockState()));
+        enderman.setCarriedBlock(Stacks.withBlockProperties(item.getBlock().defaultBlockState(), stack));
     }
 
     private static void applySlot(LivingEntity living, EquipmentSlot slot, ItemStack stack, List<Runnable> restore)

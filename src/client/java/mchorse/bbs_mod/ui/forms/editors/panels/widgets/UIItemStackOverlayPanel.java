@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.ui.forms.editors.panels.widgets;
 
 import mchorse.bbs_mod.data.DataStorageUtils;
+import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
@@ -12,13 +14,11 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -60,7 +60,7 @@ public class UIItemStackOverlayPanel extends UIOverlayPanel
         this.stack = stack.copy();
         this.name = new UITextbox(1000, (v) ->
         {
-            this.stack.set(DataComponents.CUSTOM_NAME, Component.literal(v));
+            Stacks.setName(this.stack, Component.literal(v));
             this.pickItemStack(this.stack);
             this.updateNbt();
         });
@@ -120,7 +120,7 @@ public class UIItemStackOverlayPanel extends UIOverlayPanel
 
     private void setItem(String s)
     {
-        this.stack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(s)));
+        this.stack = new ItemStack(BuiltInRegistries.ITEM.get(Ids.parse(s)));
 
         this.pickItemStack(this.stack);
         this.updateNbt();

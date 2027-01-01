@@ -8,6 +8,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
+import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.utils.MathUtils;
 
 import net.minecraft.util.Mth;
@@ -117,7 +118,7 @@ public final class ItemUseArms
 
         if (target instanceof MCEntity mc && mc.getMcEntity() instanceof LivingEntity living)
         {
-            pullTime = Math.max(1F, CrossbowItem.getChargeDuration(stack, living));
+            pullTime = Math.max(1F, Stacks.chargeDuration(stack, living));
         }
 
         return Mth.clamp((state.useTicks() + transition) / pullTime, 0F, 1F);

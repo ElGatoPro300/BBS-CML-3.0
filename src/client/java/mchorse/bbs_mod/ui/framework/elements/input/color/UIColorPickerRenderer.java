@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.ui.framework.elements.input.color;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
@@ -15,9 +17,7 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 /**
@@ -58,16 +58,16 @@ public final class UIColorPickerRenderer
 
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         RenderSystem.enableBlend();
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
-        builder.addVertex(matrix4f, x1, y1, 0F).setColor(color.r, color.g, color.b, 1F);
-        builder.addVertex(matrix4f, x1, y2, 0F).setColor(color.r, color.g, color.b, 1F);
-        builder.addVertex(matrix4f, x2, y1, 0F).setColor(color.r, color.g, color.b, 1F);
-        builder.addVertex(matrix4f, x2, y1, 0F).setColor(color.r, color.g, color.b, color.a);
-        builder.addVertex(matrix4f, x1, y2, 0F).setColor(color.r, color.g, color.b, color.a);
-        builder.addVertex(matrix4f, x2, y2, 0F).setColor(color.r, color.g, color.b, color.a);
+        Vertices.positionColor(builder, matrix4f, x1, y1, 0F, color.r, color.g, color.b, 1F);
+        Vertices.positionColor(builder, matrix4f, x1, y2, 0F, color.r, color.g, color.b, 1F);
+        Vertices.positionColor(builder, matrix4f, x2, y1, 0F, color.r, color.g, color.b, 1F);
+        Vertices.positionColor(builder, matrix4f, x2, y1, 0F, color.r, color.g, color.b, color.a);
+        Vertices.positionColor(builder, matrix4f, x1, y2, 0F, color.r, color.g, color.b, color.a);
+        Vertices.positionColor(builder, matrix4f, x2, y2, 0F, color.r, color.g, color.b, color.a);
 
-        BufferUploader.drawWithShader(builder.buildOrThrow());
+        Meshes.draw(builder);
     }
 
     public static void renderRect(Batcher2D batcher, Color color, boolean editAlpha, int x1, int y1, int x2, int y2)

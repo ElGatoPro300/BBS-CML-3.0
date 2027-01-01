@@ -11,6 +11,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UIProgressBarRenderer;
+import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.TimeUtilsClient;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -61,7 +62,7 @@ public class UIExportMovieOverlay extends UIElement
     private ExportMovieLayout updateLayout(FontRenderer font)
     {
         int totalTicks = Math.max(1, this.recorder.getEnd() - this.recorder.getStart());
-        int currentTick = Math.clamp(this.recorder.editor.getCursor() - this.recorder.getStart(), 0, totalTicks);
+        int currentTick = MathUtils.clamp(this.recorder.editor.getCursor() - this.recorder.getStart(), 0, totalTicks);
         String remaining = UIKeys.FILM_EXPORTING_REMAINING.format(
             TimeUtilsClient.formatTime(this.getRemainingSeconds(currentTick, totalTicks) * 20D)).get();
         String progress = UIKeys.FILM_EXPORTING_PROGRESS.format(TimeUtils.formatTime(currentTick),
@@ -121,7 +122,7 @@ public class UIExportMovieOverlay extends UIElement
         int totalTicks = Math.max(1, this.recorder.getEnd() - this.recorder.getStart());
         float progress = this.recorder.isPreparing()
             ? -1F
-            : Math.clamp((this.recorder.editor.getCursor() - this.recorder.getStart()) / (float) totalTicks, 0F, 1F);
+            : MathUtils.clamp((this.recorder.editor.getCursor() - this.recorder.getStart()) / (float) totalTicks, 0F, 1F);
         UIProgressBarRenderer.render(context, bar.x, bar.y, bar.w, bar.h, progress);
 
         super.render(context);

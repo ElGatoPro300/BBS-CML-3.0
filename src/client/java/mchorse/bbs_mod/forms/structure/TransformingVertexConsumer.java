@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.forms.structure;
 
+import mchorse.bbs_mod.platform.VertexSink;
+import mchorse.bbs_mod.platform.Vertices;
+
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -13,7 +16,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
  * Applies position and normal matrix transformations along with per-block chunk offsets
  * to incoming vertices for vanilla fluid rendering.
  */
-public class TransformingVertexConsumer implements VertexConsumer
+public class TransformingVertexConsumer extends VertexSink
 {
     private final Matrix4f positionMatrix;
     private final Matrix3f normalMatrix;
@@ -42,54 +45,48 @@ public class TransformingVertexConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer addVertex(float x, float y, float z)
+    protected VertexConsumer forwardsTo()
+    {
+        return this.delegate;
+    }
+
+    @Override
+    protected void onPosition(float x, float y, float z)
     {
         this.position.set(x + this.offsetX, y + this.offsetY, z + this.offsetZ, 1F);
         this.positionMatrix.transform(this.position);
-        this.delegate.addVertex(this.position.x, this.position.y, this.position.z);
-
-        return this;
+        Vertices.position(this.delegate, this.position.x, this.position.y, this.position.z);
     }
 
     @Override
-    public VertexConsumer setColor(int red, int green, int blue, int alpha)
+    protected void onColor(int red, int green, int blue, int alpha)
     {
-        this.delegate.setColor(red, green, blue, alpha);
-
-        return this;
+        Vertices.color(this.delegate, red, green, blue, alpha);
     }
 
     @Override
-    public VertexConsumer setUv(float u, float v)
+    protected void onTexture(float u, float v)
     {
-        this.delegate.setUv(u, v);
-
-        return this;
+        Vertices.texture(this.delegate, u, v);
     }
 
     @Override
-    public VertexConsumer setUv1(int u, int v)
+    protected void onOverlay(int u, int v)
     {
-        this.delegate.setUv1(u, v);
-
-        return this;
+        Vertices.overlay(this.delegate, u, v);
     }
 
     @Override
-    public VertexConsumer setUv2(int u, int v)
+    protected void onLight(int u, int v)
     {
-        this.delegate.setUv2(u, v);
-
-        return this;
+        Vertices.light(this.delegate, u, v);
     }
 
     @Override
-    public VertexConsumer setNormal(float x, float y, float z)
+    protected void onNormal(float x, float y, float z)
     {
         this.normal.set(x, y, z);
         this.normalMatrix.transform(this.normal);
-        this.delegate.setNormal(this.normal.x, this.normal.y, this.normal.z);
-
-        return this;
+        Vertices.normal(this.delegate, this.normal.x, this.normal.y, this.normal.z);
     }
 }

@@ -76,6 +76,11 @@ One branch builds every version (the plan and its status are in [`docs/architect
 
 - `gradle/minecraft-targets.json` has the versions, and for each one its libraries, its Java and its `folders`.
 - `src/main` and `src/client` are for all the versions. What only some have goes in `src/versions/<folder>/main` and `src/versions/<folder>/client`, and only the versions that list the folder take it. The build fails when a version has the same file twice (`checkVersionFolders`).
+- What changes between versions goes in a small adapter of the package `mchorse.bbs_mod.platform`, with a class of the same name in each folder. The shared code calls the adapter and never asks for the version. Look there before using a class of the game that is not the same in all of them.
+- Shared code is Java 17: no `List.getFirst()` or anything newer.
+- Vertices are written with `Vertices`, in the order of their format, and each one ends with `Vertices.end`. Without it 1.21.1 still draws and 1.20.x breaks.
+- A mixin or a line of access that only some versions need goes in the `bbs.version.mixins.json`, `bbs.version.client.mixins.json` or `bbs.accesswidener` of their folder.
+- After a change, build and check every version, not only 1.21.1.
 - Each version builds in `build/targets/<version>`. The jars are left together in `build/libs`.
 - `bbs-tools --mc <version> check ...` runs the checks on another version, which has to be built before.
 

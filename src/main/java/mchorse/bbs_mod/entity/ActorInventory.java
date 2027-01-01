@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.entity;
 
 import mchorse.bbs_mod.actions.ItemTransfer;
+import mchorse.bbs_mod.platform.GameWorld;
+import mchorse.bbs_mod.platform.Stacks;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -99,7 +101,7 @@ public final class ActorInventory
         for (AbstractArrow arrow : world.getEntitiesOfClass(AbstractArrow.class, actor.getBoundingBox().inflate(1D, 0.5D, 1D),
             entity -> !entity.isRemoved() && entity.pickup != AbstractArrow.Pickup.DISALLOWED && isStuck(entity)))
         {
-            ItemStack stack = arrow.getPickupItemStackOrigin().copy();
+            ItemStack stack = GameWorld.pickup(arrow).copy();
             int count = stack.getCount();
             ItemStack rest = this.collected.addItem(stack);
 
@@ -136,7 +138,7 @@ public final class ActorInventory
             this.consume(original.copyWithCount(count));
         }
 
-        if (!result.isEmpty() && !ItemStack.isSameItemSameComponents(original, result))
+        if (!result.isEmpty() && !Stacks.same(original, result))
         {
             ItemStack overflow = this.collected.addItem(result.copy());
 
@@ -166,7 +168,7 @@ public final class ActorInventory
 
     private int consume(ItemStack stack, ItemStack requested, int amount)
     {
-        if (amount <= 0 || !ItemStack.isSameItemSameComponents(stack, requested))
+        if (amount <= 0 || !Stacks.same(stack, requested))
         {
             return 0;
         }

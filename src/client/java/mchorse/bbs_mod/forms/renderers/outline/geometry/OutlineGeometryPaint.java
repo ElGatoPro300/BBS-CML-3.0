@@ -14,6 +14,7 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.modifiers.outlinepercube.OutlinePerCube;
+import mchorse.bbs_mod.platform.Ids;
 
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -32,7 +33,7 @@ import java.util.function.Supplier;
 final class OutlineGeometryPaint
 {
     /** A texture that is white everywhere: the vanilla program multiplies it by the color of the vertices. */
-    static final ResourceLocation WHITE = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
+    static final ResourceLocation WHITE = Ids.of("minecraft", "textures/misc/white.png");
 
     private OutlineGeometryPaint()
     {}

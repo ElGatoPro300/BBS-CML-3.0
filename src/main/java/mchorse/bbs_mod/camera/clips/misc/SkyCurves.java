@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.camera.clips.misc;
 
+import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
@@ -73,7 +74,7 @@ public final class SkyCurves
         /** @param value {@code null} without a curve */
         public static Shape of(Double value)
         {
-            return value == null || !Double.isFinite(value) ? FLAT : values()[(int) Math.clamp(Math.round(value), 0L, values().length - 1L)];
+            return value == null || !Double.isFinite(value) ? FLAT : values()[(int) MathUtils.clamp(Math.round(value), 0L, values().length - 1L)];
         }
     }
 

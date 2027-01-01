@@ -4,6 +4,8 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.mixin.client.FontManagerAccessor;
 import mchorse.bbs_mod.mixin.client.MinecraftClientFontAccessor;
 import mchorse.bbs_mod.mixin.client.TextRendererInvoker;
+import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.TrueTypeFonts;
 import mchorse.bbs_mod.text.render.GlyphEffects;
 import mchorse.bbs_mod.text.render.GlyphSidesCache;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
@@ -11,21 +13,14 @@ import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.font.FontManager;
-import net.minecraft.client.gui.font.FontOption;
 import net.minecraft.client.gui.font.FontSet;
-import net.minecraft.client.gui.font.providers.FreeTypeUtil;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 
 import com.mojang.blaze3d.font.GlyphProvider;
-import com.mojang.blaze3d.font.TrueTypeGlyphProvider;
 import com.mojang.blaze3d.platform.TextureUtil;
 
-import org.lwjgl.PointerBuffer;
-import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
-import org.lwjgl.util.freetype.FT_Face;
-import org.lwjgl.util.freetype.FreeType;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -324,7 +319,7 @@ public class BBSFontManager
 
         try
         {
-            ResourceLocation storageId = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "custom_font/" + this.sanitizeIdentifierPath(key));
+            ResourceLocation storageId = Ids.of(BBSMod.MOD_ID, "custom_font/" + this.sanitizeIdentifierPath(key));
             FontSet storage = this.createTrueTypeStorage(file, storageId, TTF_SIZE * size);
             Font renderer = new Font((ignored) -> storage, false);
 
@@ -401,48 +396,18 @@ public class BBSFontManager
     private FontSet createTrueTypeStorage(File file, ResourceLocation storageId, float size) throws IOException
     {
         ByteBuffer buffer = null;
-        FT_Face face = null;
-        TrueTypeGlyphProvider trueTypeFont = null;
+        GlyphProvider trueTypeFont = null;
 
         try (InputStream stream = new FileInputStream(file))
         {
             buffer = TextureUtil.readResource(stream);
             buffer.flip();
 
-            synchronized (FreeTypeUtil.LIBRARY_LOCK)
-            {
-                try (MemoryStack stack = MemoryStack.stackPush())
-                {
-                    PointerBuffer pointer = stack.mallocPointer(1);
-
-                    FreeTypeUtil.assertError(
-                        FreeType.FT_New_Memory_Face(FreeTypeUtil.getLibrary(), buffer, 0L, pointer),
-                        "Initializing font face"
-                    );
-                    face = FT_Face.create(pointer.get());
-                }
-
-                String format = FreeType.FT_Get_Font_Format(face);
-
-                if (!"TrueType".equals(format) && !"CFF".equals(format))
-                {
-                    throw new IOException("Font is not in TrueType or OpenType format, was " + format);
-                }
-
-                FreeTypeUtil.assertError(
-                    FreeType.FT_Select_Charmap(face, FreeType.FT_ENCODING_UNICODE),
-                    "Find unicode charmap"
-                );
-
-                trueTypeFont = new TrueTypeGlyphProvider(buffer, face, size, TTF_OVERSAMPLE, 0F, 0F, "");
-                /* Ownership of buffer and face is now transferred to TrueTypeFont. */
-                buffer = null;
-                face = null;
-            }
+            trueTypeFont = TrueTypeFonts.load(buffer, size, TTF_OVERSAMPLE);
 
             FontSet storage = new FontSet(Minecraft.getInstance().getTextureManager(), storageId);
 
-            storage.reload(List.of(new GlyphProvider.Conditional(trueTypeFont, FontOption.Filter.ALWAYS_PASS)), Set.of());
+            TrueTypeFonts.use(storage, trueTypeFont);
 
             return storage;
         }
@@ -454,14 +419,6 @@ public class BBSFontManager
             }
             else
             {
-                synchronized (FreeTypeUtil.LIBRARY_LOCK)
-                {
-                    if (face != null)
-                    {
-                        FreeType.FT_Done_Face(face);
-                    }
-                }
-
                 MemoryUtil.memFree(buffer);
             }
 

@@ -113,7 +113,7 @@ public final class UIAddonsOverlayPanel extends UIWindowOverlayPanel
         {
             if (!selected.isEmpty())
             {
-                this.showInstalled(selected.getFirst());
+                this.showInstalled(selected.get(0));
             }
         })).label(UIKeys.GENERAL_SEARCH);
         this.addons.list.add(this.installedEntries);
@@ -134,8 +134,8 @@ public final class UIAddonsOverlayPanel extends UIWindowOverlayPanel
         }
         else
         {
-            this.addons.list.setCurrentScroll(this.installedEntries.getFirst());
-            this.showInstalled(this.installedEntries.getFirst());
+            this.addons.list.setCurrentScroll(this.installedEntries.get(0));
+            this.showInstalled(this.installedEntries.get(0));
         }
 
         /* Discover view */

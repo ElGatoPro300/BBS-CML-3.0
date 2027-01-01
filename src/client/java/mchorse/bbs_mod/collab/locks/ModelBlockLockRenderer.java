@@ -5,6 +5,9 @@ import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.platform.GameClient;
+import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
@@ -16,10 +19,8 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
@@ -35,7 +36,7 @@ public final class ModelBlockLockRenderer
     {
         Minecraft mc = Minecraft.getInstance();
 
-        if (entity == null || !mc.getDebugOverlay().showDebugScreen() || !BbsOpClientState.isConnected())
+        if (entity == null || !GameClient.isDebugShown() || !BbsOpClientState.isConnected())
         {
             return;
         }
@@ -73,7 +74,7 @@ public final class ModelBlockLockRenderer
         try (RenderPassState ignored = new RenderPassState())
         {
             Matrix4f matrix = matrices.last().pose();
-            BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+            BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
 
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
@@ -82,12 +83,12 @@ public final class ModelBlockLockRenderer
             RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
             BBSModClient.getTextures().bindTexture(texture);
 
-            builder.addVertex(matrix, -QUAD_HALF_SIZE, -QUAD_HALF_SIZE, 0F).setUv(u0, v1).setColor(1F, 1F, 1F, 1F);
-            builder.addVertex(matrix, QUAD_HALF_SIZE, -QUAD_HALF_SIZE, 0F).setUv(u1, v1).setColor(1F, 1F, 1F, 1F);
-            builder.addVertex(matrix, QUAD_HALF_SIZE, QUAD_HALF_SIZE, 0F).setUv(u1, v0).setColor(1F, 1F, 1F, 1F);
-            builder.addVertex(matrix, -QUAD_HALF_SIZE, QUAD_HALF_SIZE, 0F).setUv(u0, v0).setColor(1F, 1F, 1F, 1F);
+            Vertices.positionTextureColor(builder, matrix, -QUAD_HALF_SIZE, -QUAD_HALF_SIZE, 0F, u0, v1, 1F, 1F, 1F, 1F);
+            Vertices.positionTextureColor(builder, matrix, QUAD_HALF_SIZE, -QUAD_HALF_SIZE, 0F, u1, v1, 1F, 1F, 1F, 1F);
+            Vertices.positionTextureColor(builder, matrix, QUAD_HALF_SIZE, QUAD_HALF_SIZE, 0F, u1, v0, 1F, 1F, 1F, 1F);
+            Vertices.positionTextureColor(builder, matrix, -QUAD_HALF_SIZE, QUAD_HALF_SIZE, 0F, u0, v0, 1F, 1F, 1F, 1F);
 
-            BufferUploader.drawWithShader(builder.buildOrThrow());
+            Meshes.draw(builder);
         }
         finally
         {

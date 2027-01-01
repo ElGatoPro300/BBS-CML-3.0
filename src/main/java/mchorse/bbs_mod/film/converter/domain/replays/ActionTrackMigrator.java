@@ -222,7 +222,7 @@ public final class ActionTrackMigrator
 
         for (KeyframeChannel<Double> channel : channels)
         {
-            last = channel.isEmpty() ? last : Math.max(last, channel.getKeyframes().getLast().getTick());
+            last = channel.isEmpty() ? last : Math.max(last, channel.getKeyframes().get(channel.getKeyframes().size() - 1).getTick());
         }
 
         return (int) Math.ceil(last);

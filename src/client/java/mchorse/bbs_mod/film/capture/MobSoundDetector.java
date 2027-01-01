@@ -2,12 +2,12 @@ package mchorse.bbs_mod.film.capture;
 
 import mchorse.bbs_mod.actions.ClientSoundBridge;
 import mchorse.bbs_mod.mixin.client.EntityTrackingSoundInstanceAccessor;
+import mchorse.bbs_mod.platform.PlatformSoundListener;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.EntityBoundSoundInstance;
 import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.resources.sounds.SoundInstance;
-import net.minecraft.client.sounds.SoundEventListener;
 import net.minecraft.client.sounds.WeighedSoundEvents;
 import net.minecraft.util.RandomSource;
 
@@ -23,7 +23,7 @@ import java.util.List;
  * makes the same sound event pick that variant again is searched, so the clip made from it
  * always plays the same variant.</p>
  */
-final class MobSoundDetector implements SoundEventListener
+final class MobSoundDetector implements PlatformSoundListener
 {
     /** How many seeds are tried to find the one that gives back the variant that was heard. */
     private static final int SEED_SEARCH = 4096;
@@ -71,7 +71,7 @@ final class MobSoundDetector implements SoundEventListener
     }
 
     @Override
-    public void onPlaySound(SoundInstance sound, WeighedSoundEvents set, float range)
+    public void onSound(SoundInstance sound, WeighedSoundEvents set)
     {
         String id = sound.getLocation().toString();
         String category = sound.getSource().name();

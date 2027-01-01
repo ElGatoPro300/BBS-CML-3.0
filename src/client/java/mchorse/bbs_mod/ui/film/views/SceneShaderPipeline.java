@@ -1,26 +1,21 @@
 package mchorse.bbs_mod.ui.film.views;
 
 import mchorse.bbs_mod.mixin.client.iris.IrisPipelineManagerAccessor;
-
-import net.minecraft.world.level.block.Block;
+import mchorse.bbs_mod.platform.IrisTerrain;
 
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.pipeline.PipelineManager;
 import net.irisshaders.iris.pipeline.VanillaRenderingPipeline;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
-import net.irisshaders.iris.shaderpack.materialmap.BlockRenderType;
 import net.irisshaders.iris.shaderpack.materialmap.NamespacedId;
 import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
-
-import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexType;
-
-import java.util.Map;
 
 /**
  * Per-view shader buffers and histories; the primary's pipeline stays owned by Iris.
  */
 final class SceneShaderPipeline implements AutoCloseable
 {
+    final IrisTerrain terrain = IrisTerrain.create();
     private final boolean plain;
     private WorldRenderingPipeline pipeline;
     private WorldRenderingPipeline primary;
@@ -80,8 +75,7 @@ final class SceneShaderPipeline implements AutoCloseable
         boolean entities = settings.shouldSeparateEntityDraws();
         boolean lights = settings.shouldVoxelizeLightBlocks();
         float level = settings.getAmbientOcclusionLevel();
-        ChunkVertexType format = settings.getVertexFormat();
-        Map<Block, BlockRenderType> types = settings.getBlockTypeIds();
+        IrisTerrain.Settings terrain = IrisTerrain.Settings.of(settings);
 
         try
         {
@@ -94,8 +88,7 @@ final class SceneShaderPipeline implements AutoCloseable
             settings.setSeparateEntityDraws(entities);
             settings.setVoxelizeLightBlocks(lights);
             settings.setAmbientOcclusionLevel(level);
-            settings.setVertexFormat(format);
-            settings.setBlockTypeIds(types);
+            terrain.restore(settings);
 
             if (!reload)
             {
@@ -120,6 +113,7 @@ final class SceneShaderPipeline implements AutoCloseable
     {
         if (this.pipeline != null)
         {
+            this.terrain.delete();
             this.pipeline.destroy();
             this.pipeline = null;
         }

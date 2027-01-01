@@ -5,6 +5,8 @@ import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.settings.values.ui.KeyFavorites;
 import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -30,12 +32,10 @@ import mchorse.bbs_mod.utils.RegistryNamespaceCatalog;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -197,7 +197,7 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
                 return;
             }
 
-            this.itemStack.set(DataComponents.CUSTOM_NAME, value.isEmpty() ? null : Component.literal(value));
+            Stacks.setName(this.itemStack, value.isEmpty() ? null : Component.literal(value));
             this.acceptItem(this.itemStack.copy());
             this.updateItemNbt();
             this.updateSelectionHeader();
@@ -588,7 +588,7 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
 
         if (this.mode == PickerMode.ITEM)
         {
-            Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
+            Item item = BuiltInRegistries.ITEM.get(Ids.parse(id));
             ItemStack selected;
 
             if (!this.itemStack.isEmpty() && this.itemStack.getItem() == item)
@@ -600,9 +600,9 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
                 selected = new ItemStack(item);
                 selected.setCount(Math.max(1, this.itemStack.getCount()));
 
-                if (this.itemStack.has(DataComponents.CUSTOM_NAME))
+                if (Stacks.hasName(this.itemStack))
                 {
-                    selected.set(DataComponents.CUSTOM_NAME, this.itemStack.get(DataComponents.CUSTOM_NAME));
+                    Stacks.copyName(this.itemStack, selected);
                 }
             }
 
@@ -613,7 +613,7 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
         }
         else
         {
-            Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(id));
+            Block block = BuiltInRegistries.BLOCK.get(Ids.parse(id));
             BlockState selectedState = block.defaultBlockState();
 
             if (this.blockState != null && this.blockState.getBlock() == block)

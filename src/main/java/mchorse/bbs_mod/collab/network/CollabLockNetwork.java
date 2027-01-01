@@ -6,10 +6,10 @@ import mchorse.bbs_mod.collab.locks.AssetLockManager;
 import mchorse.bbs_mod.collab.locks.AssetLockMode;
 import mchorse.bbs_mod.collab.locks.AssetLockStore;
 import mchorse.bbs_mod.collab.locks.AssetLockType;
-import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.ServerPackets;
 
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -26,17 +26,17 @@ import java.util.UUID;
  */
 public final class CollabLockNetwork
 {
-    public static final ResourceLocation CLIENT_ASSET_LOCKS = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_asset_locks_sync");
-    public static final ResourceLocation SERVER_ASSET_LOCK = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_asset_lock_set");
+    public static final ResourceLocation CLIENT_ASSET_LOCKS = Ids.of(BBSMod.MOD_ID, "collab_asset_locks_sync");
+    public static final ResourceLocation SERVER_ASSET_LOCK = Ids.of(BBSMod.MOD_ID, "collab_asset_lock_set");
 
     public static void registerServer()
     {
-        ServerNetwork.registerS2C(CLIENT_ASSET_LOCKS);
-        ServerNetwork.registerC2S(SERVER_ASSET_LOCK);
+        ServerPackets.registerS2C(CLIENT_ASSET_LOCKS);
+        ServerPackets.registerC2S(SERVER_ASSET_LOCK);
 
-        ServerPlayNetworking.registerGlobalReceiver(
-            ServerNetwork.idFor(SERVER_ASSET_LOCK),
-            (payload, context) -> handleSetAssetLock(context.server(), context.player(), payload.asPacketByteBuf())
+        ServerPackets.receive(
+            SERVER_ASSET_LOCK,
+            (server, player, buf) -> handleSetAssetLock(server, player, buf)
         );
     }
 
@@ -66,7 +66,7 @@ public final class CollabLockNetwork
 
         writeMembers(out, knownPlayers);
 
-        ServerPlayNetworking.send(player, ServerNetwork.BufPayload.from(out, ServerNetwork.idFor(CLIENT_ASSET_LOCKS)));
+        ServerPackets.send(player, CLIENT_ASSET_LOCKS, out);
     }
 
     public static void broadcastAssetLocks(MinecraftServer server)

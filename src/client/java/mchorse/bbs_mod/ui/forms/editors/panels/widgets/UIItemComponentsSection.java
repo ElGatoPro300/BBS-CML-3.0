@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.ui.forms.editors.panels.widgets;
 
+import mchorse.bbs_mod.platform.Stacks;
+import mchorse.bbs_mod.platform.Trims;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.utils.UITrimOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -10,19 +12,16 @@ import mchorse.bbs_mod.ui.utils.UI;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.TippedArrowItem;
-import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.armortrim.ArmorTrim;
 import net.minecraft.world.item.armortrim.TrimMaterial;
 import net.minecraft.world.item.armortrim.TrimPattern;
-import net.minecraft.world.item.component.DyedItemColor;
 
-import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
@@ -67,16 +66,11 @@ public class UIItemComponentsSection extends UIElement
 
         if (this.isPotionColored(this.stack))
         {
-            PotionContents contents = this.stack.get(DataComponents.POTION_CONTENTS);
-            int rgb = contents != null ? contents.getColor() : 0x385DC6;
-
-            this.dyeColor.setColor(rgb & 0xFFFFFF);
+            this.dyeColor.setColor(Stacks.potionColor(this.stack) & 0xFFFFFF);
         }
         else
         {
-            DyedItemColor dyed = this.stack.get(DataComponents.DYED_COLOR);
-
-            this.dyeColor.setColor(dyed != null ? (dyed.rgb() & 0xFFFFFF) : DyedItemColor.LEATHER_COLOR);
+            this.dyeColor.setColor(Stacks.dye(this.stack) & 0xFFFFFF);
         }
     }
 
@@ -97,13 +91,11 @@ public class UIItemComponentsSection extends UIElement
 
         if (this.isPotionColored(updated))
         {
-            PotionContents existing = updated.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
-
-            updated.set(DataComponents.POTION_CONTENTS, new PotionContents(existing.potion(), Optional.of(rgb), existing.customEffects()));
+            Stacks.setPotionColor(updated, rgb);
         }
         else
         {
-            updated.set(DataComponents.DYED_COLOR, new DyedItemColor(rgb, true));
+            Stacks.setDye(updated, rgb);
         }
 
         this.commit(updated);
@@ -120,16 +112,11 @@ public class UIItemComponentsSection extends UIElement
 
         if (this.isPotionColored(updated))
         {
-            PotionContents existing = updated.get(DataComponents.POTION_CONTENTS);
-
-            if (existing != null)
-            {
-                updated.set(DataComponents.POTION_CONTENTS, new PotionContents(existing.potion(), Optional.empty(), existing.customEffects()));
-            }
+            Stacks.removePotionColor(updated);
         }
         else
         {
-            updated.remove(DataComponents.DYED_COLOR);
+            Stacks.removeDye(updated);
         }
 
         this.commit(updated);
@@ -146,7 +133,7 @@ public class UIItemComponentsSection extends UIElement
 
         Registry<TrimPattern> patterns = mc.level.registryAccess().registryOrThrow(Registries.TRIM_PATTERN);
         Registry<TrimMaterial> materials = mc.level.registryAccess().registryOrThrow(Registries.TRIM_MATERIAL);
-        ArmorTrim existing = this.stack.get(DataComponents.TRIM);
+        ArmorTrim existing = Trims.of(this.stack, mc.level.registryAccess());
         String currentId = existing != null && existing.pattern().unwrapKey().isPresent()
             ? existing.pattern().unwrapKey().get().location().toString()
             : "";
@@ -154,14 +141,14 @@ public class UIItemComponentsSection extends UIElement
         UITrimOverlayPanel.openPattern(this.getContext(), patterns, currentId, (value) ->
         {
             ResourceLocation id = ResourceLocation.tryParse(value);
-            Holder<TrimPattern> patternEntry = id == null ? null : patterns.getHolder(id).orElse(null);
+            Holder<TrimPattern> patternEntry = id == null ? null : patterns.getHolder(ResourceKey.create(Registries.TRIM_PATTERN, id)).orElse(null);
 
             if (patternEntry == null)
             {
                 return;
             }
 
-            ArmorTrim currentTrim = this.stack.get(DataComponents.TRIM);
+            ArmorTrim currentTrim = Trims.of(this.stack, mc.level.registryAccess());
             Holder<TrimMaterial> materialEntry = currentTrim != null
                 ? currentTrim.material()
                 : materials.holders().findFirst().orElse(null);
@@ -170,7 +157,7 @@ public class UIItemComponentsSection extends UIElement
             {
                 ItemStack updated = this.stack.copy();
 
-                updated.set(DataComponents.TRIM, new ArmorTrim(materialEntry, patternEntry));
+                Trims.set(updated, new ArmorTrim(materialEntry, patternEntry), mc.level.registryAccess());
                 this.commit(updated);
             }
         });
@@ -187,7 +174,7 @@ public class UIItemComponentsSection extends UIElement
 
         Registry<TrimPattern> patterns = mc.level.registryAccess().registryOrThrow(Registries.TRIM_PATTERN);
         Registry<TrimMaterial> materials = mc.level.registryAccess().registryOrThrow(Registries.TRIM_MATERIAL);
-        ArmorTrim existing = this.stack.get(DataComponents.TRIM);
+        ArmorTrim existing = Trims.of(this.stack, mc.level.registryAccess());
         String currentId = existing != null && existing.material().unwrapKey().isPresent()
             ? existing.material().unwrapKey().get().location().toString()
             : "";
@@ -195,14 +182,14 @@ public class UIItemComponentsSection extends UIElement
         UITrimOverlayPanel.openMaterial(this.getContext(), materials, currentId, (value) ->
         {
             ResourceLocation id = ResourceLocation.tryParse(value);
-            Holder<TrimMaterial> materialEntry = id == null ? null : materials.getHolder(id).orElse(null);
+            Holder<TrimMaterial> materialEntry = id == null ? null : materials.getHolder(ResourceKey.create(Registries.TRIM_MATERIAL, id)).orElse(null);
 
             if (materialEntry == null)
             {
                 return;
             }
 
-            ArmorTrim currentTrim = this.stack.get(DataComponents.TRIM);
+            ArmorTrim currentTrim = Trims.of(this.stack, mc.level.registryAccess());
             Holder<TrimPattern> patternEntry = currentTrim != null
                 ? currentTrim.pattern()
                 : patterns.holders().findFirst().orElse(null);
@@ -211,7 +198,7 @@ public class UIItemComponentsSection extends UIElement
             {
                 ItemStack updated = this.stack.copy();
 
-                updated.set(DataComponents.TRIM, new ArmorTrim(materialEntry, patternEntry));
+                Trims.set(updated, new ArmorTrim(materialEntry, patternEntry), mc.level.registryAccess());
                 this.commit(updated);
             }
         });
@@ -226,7 +213,7 @@ public class UIItemComponentsSection extends UIElement
 
         ItemStack updated = this.stack.copy();
 
-        updated.remove(DataComponents.TRIM);
+        Trims.remove(updated);
         this.commit(updated);
     }
 

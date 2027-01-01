@@ -130,12 +130,12 @@ final class OutlineHullSource
         List<BOBJMeshPart> parts = model.getMeshParts();
 
         this.model = model;
-        this.joined = parts.size() > 1 || parts.getFirst().rest() != null;
+        this.joined = parts.size() > 1 || parts.get(0).rest() != null;
         this.nodes = !this.joined ? null : model.getArmature().orderedBones.stream().map((bone) -> new Matrix4f()).toArray(Matrix4f[]::new);
 
         if (!this.joined)
         {
-            BOBJMeshPart part = parts.getFirst();
+            BOBJMeshPart part = parts.get(0);
             /* The normals of a mesh are usually hard, and the hull is lit as one piece */
             float[] smooth = OutlineWeld.smooth(part.positions(), part.normals());
 
@@ -244,7 +244,7 @@ final class OutlineHullSource
 
         if (!this.joined)
         {
-            return new Posed(posed.getFirst().positions(), posed.getFirst().normals(), holes, counts, cuts);
+            return new Posed(posed.get(0).positions(), posed.get(0).normals(), holes, counts, cuts);
         }
 
         return new Posed(join(posed.stream().map(SkinnedMesh.Shape::positions).toList()), join(posed.stream().map(SkinnedMesh.Shape::normals).toList()), holes, counts, cuts);

@@ -53,6 +53,7 @@ import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.mcp.server.McpServerManager;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.particles.ParticleManager;
+import mchorse.bbs_mod.platform.FrameTime;
 import mchorse.bbs_mod.resources.AssetProvider;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.resources.packs.URLError;
@@ -758,11 +759,11 @@ public class BBSModClient implements ClientModInitializer
 
         HudRenderCallback.EVENT.register((drawContext, tickDelta) ->
         {
-            BBSRendering.renderHud(drawContext, tickDelta.getGameTimeDeltaPartialTick(false));
+            BBSRendering.renderHud(drawContext, FrameTime.partial(tickDelta));
 
             if (gunZoom != null)
             {
-                gunZoom.update(keyZoom.isDown(), Minecraft.getInstance().getTimer().getGameTimeDeltaTicks());
+                gunZoom.update(keyZoom.isDown(), FrameTime.ticks());
 
                 if (gunZoom.canBeRemoved())
                 {

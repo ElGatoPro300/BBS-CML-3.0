@@ -13,6 +13,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineStructureNotices;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.platform.BlockEntities;
 import mchorse.bbs_mod.ui.film.views.MatteWorld;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -343,7 +344,7 @@ public class StructureBlockEntities
         {
             try
             {
-                BlockEntity blockEntity = BlockEntity.loadStatic(
+                BlockEntity blockEntity = BlockEntities.load(
                     entry.getKey(),
                     data.getBlockState(entry.getKey()),
                     entry.getValue(),

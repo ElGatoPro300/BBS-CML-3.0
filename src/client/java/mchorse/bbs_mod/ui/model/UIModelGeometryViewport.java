@@ -16,6 +16,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.Poses;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -279,7 +280,7 @@ final class UIModelGeometryViewport implements GizmoViewport
         }
         this.updateParent();
         stack.pushPose();
-        stack.mulPose(this.placement());
+        Poses.mul(stack, this.placement());
         Gizmo.INSTANCE.setViewportHeight(this.getGizmoArea().h);
         RenderSystem.disableDepthTest();
         Gizmo.INSTANCE.render(stack);
@@ -452,7 +453,7 @@ final class UIModelGeometryViewport implements GizmoViewport
             for (ModelCube cube : group.cubes)
             {
                 stack.pushPose();
-                stack.mulPose(this.cubeFrame(group, cube));
+                Poses.mul(stack, this.cubeFrame(group, cube));
 
                 Vector3f from = new Vector3f(cube.origin).sub(cube.inflate, cube.inflate, cube.inflate).div(16F);
                 Vector3f size = new Vector3f(cube.size).add(2F * cube.inflate, 2F * cube.inflate, 2F * cube.inflate).div(16F);
@@ -479,7 +480,7 @@ final class UIModelGeometryViewport implements GizmoViewport
             }
             ModelCube cube = group.cubes.get(i);
             stack.pushPose();
-            stack.mulPose(this.cubeFrame(group, cube));
+            Poses.mul(stack, this.cubeFrame(group, cube));
             Vector3f from = new Vector3f(cube.origin).sub(cube.inflate, cube.inflate, cube.inflate).div(16F);
             Vector3f size = new Vector3f(cube.size).add(2F * cube.inflate, 2F * cube.inflate, 2F * cube.inflate).div(16F);
             Draw.renderBox(stack, from.x, from.y, from.z, size.x, size.y, size.z, 0.2F, 0.65F, 1F);

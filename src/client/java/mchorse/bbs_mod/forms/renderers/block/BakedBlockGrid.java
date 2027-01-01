@@ -7,12 +7,16 @@ import mchorse.bbs_mod.forms.forms.utils.BlockGridLayout;
 import mchorse.bbs_mod.forms.structure.BakedBuffer;
 import mchorse.bbs_mod.forms.structure.BakedFaces;
 import mchorse.bbs_mod.forms.structure.BakedRounding;
+import mchorse.bbs_mod.forms.structure.StructureBaker;
 import mchorse.bbs_mod.forms.structure.StructureLighting;
 import mchorse.bbs_mod.forms.structure.StructureRenderWorld;
 import mchorse.bbs_mod.forms.structure.TransformingVertexConsumer;
 import mchorse.bbs_mod.modifiers.bevel.EdgeAmount;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
+import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Vertices;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
@@ -46,17 +50,13 @@ import org.joml.Vector4f;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormatElement;
 
 import org.jetbrains.annotations.Nullable;
 
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -241,7 +241,7 @@ public class BakedBlockGrid
     )
     {
         BakedModel model = manager.getBlockModel(state);
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
         PoseStack stack = new PoseStack();
         RandomSource random = RandomSource.create();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -287,7 +287,7 @@ public class BakedBlockGrid
         boolean cull
     )
     {
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
         TransformingVertexConsumer consumer = new TransformingVertexConsumer(new Matrix4f(), new Matrix3f());
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
@@ -353,67 +353,25 @@ public class BakedBlockGrid
             normal.set(buf.get(base + 28) / 127F, buf.get(base + 29) / 127F, buf.get(base + 30) / 127F);
             normalMatrix.transform(normal);
 
-            out.addVertex(position.x, position.y, position.z)
-                .setColor(r, g, b, a)
-                .setUv(u, v)
-                .setOverlay(spots == null ? overlay : spots[i])
-                .setUv2(blockLight, skyLight)
-                .setNormal(normal.x, normal.y, normal.z);
+            Vertices.positionColorTextureOverlayLightNormal(out, position.x, position.y, position.z, r, g, b, a, u, v, spots == null ? overlay : spots[i], blockLight, skyLight, normal.x, normal.y, normal.z);
         }
     }
 
     private static BakedBuffer endAndNormalize(BufferBuilder builder)
     {
-        MeshData built = builder.build();
+        BuiltMesh built = Meshes.build(builder);
 
         if (built == null)
         {
             return null;
         }
 
-        MeshData.DrawState params = built.drawState();
-        int count = params.vertexCount();
-        VertexFormat format = params.format();
-        int stride = format.getVertexSize();
-        ByteBuffer source = built.vertexBuffer();
-        int base = source.position();
-        ByteBuffer copy = ByteBuffer.allocate(count * BakedBuffer.STRIDE).order(ByteOrder.nativeOrder());
-
-        if (stride == BakedBuffer.STRIDE && DefaultVertexFormat.BLOCK.equals(format))
-        {
-            copy.put(0, source, base, count * BakedBuffer.STRIDE);
-        }
-        else
-        {
-            int posOff = format.getOffset(VertexFormatElement.POSITION);
-            int colOff = format.getOffset(VertexFormatElement.COLOR);
-            int uvOff = format.getOffset(VertexFormatElement.UV0);
-            int lightOff = format.getOffset(VertexFormatElement.UV2);
-            int normOff = format.getOffset(VertexFormatElement.NORMAL);
-
-            if (posOff < 0 || colOff < 0 || uvOff < 0 || lightOff < 0 || normOff < 0)
-            {
-                built.close();
-
-                return null;
-            }
-
-            for (int i = 0; i < count; i++)
-            {
-                int src = base + i * stride;
-                int dst = i * BakedBuffer.STRIDE;
-
-                copy.put(dst, source, src + posOff, 12);
-                copy.put(dst + 12, source, src + colOff, 4);
-                copy.put(dst + 16, source, src + uvOff, 8);
-                copy.put(dst + 24, source, src + lightOff, 4);
-                copy.put(dst + 28, source, src + normOff, 3);
-            }
-        }
+        int count = built.vertexCount();
+        ByteBuffer copy = StructureBaker.normalize(built.vertexBuffer(), built.format(), count);
 
         built.close();
 
-        return new BakedBuffer(copy, count);
+        return copy == null ? null : new BakedBuffer(copy, count);
     }
 
     /**

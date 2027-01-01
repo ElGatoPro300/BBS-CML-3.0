@@ -1,6 +1,6 @@
 # One branch for every Minecraft version — unification plan
 
-> **Status:** in progress on the branch `master-for-smart` since 2027-01-01, with the approval of the project owner. **U1 is done**, with the five Yarn versions tested in the game. **U2 is done** for 1.21.1. Next: U3.
+> **Status:** in progress on the branch `master-for-smart` since 2027-01-01, with the approval of the project owner. **U1 is done**, with the five Yarn versions tested in the game. **U2 is done** for 1.21.1. **U3 is built and checked** (1.20.1 and 1.20.4); it still needs the test in the game. Next: U4.
 >
 > **Goal:** one branch holds the code of all nine Minecraft versions, and one command builds the nine jars. The version branches stop being used.
 
@@ -157,6 +157,23 @@ Done in the current branches, with the usual merges. It can start before the fre
 ### U3 — 1.20.4 and 1.20.1
 
 The smallest step, and the first that uses Java 17 and `src/versions`. The rules of D2 are adjusted here if needed. 1.20.1 also needs its fixed LWJGL version.
+
+**Done outside of the game on 2027-01-01.** `buildAll` builds the three versions, and the 41 checks pass on each one.
+
+| Folder | Versions | Files |
+|---|---|---|
+| `from1204` | 1.20.4, 1.21.1 | 20 |
+| `mc121` | 1.21.1 | 115 |
+| `mc120` | 1.20.1, 1.20.4 | 106 |
+| `mc1204` | 1.20.4 | 12 |
+| `mc1201` | 1.20.1 | 33 |
+
+- **Adapters** are in the package `mchorse.bbs_mod.platform`, one class of the same name in each folder.
+- **Access widener:** the shared one, and after it the `bbs.accesswidener` of each folder.
+- **Mixins:** the shared lists, and a `bbs.version.mixins.json` and `bbs.version.client.mixins.json` for each version.
+- **Resources against the references:** same mixins and same access in 1.20.1 and 1.20.4. 1.21.1 has one more line of access (the sorting of a layer), which its adapter reads.
+- **Classes against the references:** the sources were compared with their branches, hunk by hunk. Left different on purpose: `MobPickingVertexConsumer` is gone from 1.20.x, where nothing used it, and a model block in a slot is drawn without its data when there is no world, as in 1.21.1.
+- **What the compiler and the checks did not see** in 1.20.x, only that comparison did: vertices without their end (the cubes of the models, the box of a label), the camera turned the other way (its rotation looks backwards before 1.21), the program and the lights of some forms, and mobs that the version does not have. Compare the sources like this in U4 to U7 too.
 
 ### U4 — 1.21.4
 

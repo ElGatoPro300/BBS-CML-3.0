@@ -154,6 +154,6 @@ public final class CapturedEntityHider
     /** The distance to where the server has the entity, or to where it is drawn when that is closer (a rider only has the second). */
     private static double distance(Entity entity, Vec3 place)
     {
-        return Math.min(entity.getPositionCodec().getBase().distanceTo(place), entity.position().distanceTo(place));
+        return Math.min(entity.getPositionCodec().decode(0L, 0L, 0L).distanceTo(place), entity.position().distanceTo(place));
     }
 }

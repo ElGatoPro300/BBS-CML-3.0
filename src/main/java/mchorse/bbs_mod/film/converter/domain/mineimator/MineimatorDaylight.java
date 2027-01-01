@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.film.converter.domain.mineimator;
 
+import mchorse.bbs_mod.utils.MathUtils;
+
 /** The time of the sky of a project, which is the angle of its sun, as the time of the game. */
 public final class MineimatorDaylight
 {
@@ -50,7 +52,7 @@ public final class MineimatorDaylight
     /** How much of the sun is seen (0 to 1): under the horizon it fades. The moon is on the other side. */
     public static double getOpacity(double degrees)
     {
-        return Math.clamp(1D + Math.cos(Math.toRadians(degrees)) / FADE, 0D, 1D);
+        return MathUtils.clamp(1D + Math.cos(Math.toRadians(degrees)) / FADE, 0D, 1D);
     }
 
     /** How many ticks later a time has a phase of the moon (0 is full). */

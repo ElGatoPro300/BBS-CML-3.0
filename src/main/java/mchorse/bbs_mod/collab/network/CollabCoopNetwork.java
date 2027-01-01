@@ -4,14 +4,13 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.collab.coop.CoopSession;
 import mchorse.bbs_mod.collab.coop.CoopSessionManager;
 import mchorse.bbs_mod.data.types.MapType;
-import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.ServerPackets;
 
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
@@ -26,48 +25,47 @@ import java.util.UUID;
  */
 public final class CollabCoopNetwork
 {
-    public static final ResourceLocation SERVER_COOP_INVITE = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_coop_invite_c2s");
-    public static final ResourceLocation SERVER_COOP_RESPOND = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_coop_respond_c2s");
-    public static final ResourceLocation SERVER_COOP_PICK = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_coop_pick_c2s");
-    public static final ResourceLocation SERVER_COOP_LEAVE = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_coop_leave_c2s");
-    public static final ResourceLocation SERVER_COOP_START = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_coop_start_c2s");
-    public static final ResourceLocation SERVER_COOP_CANCEL = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_coop_cancel_c2s");
-    public static final ResourceLocation SERVER_COOP_MOUSE = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_coop_mouse_c2s");
+    public static final ResourceLocation SERVER_COOP_INVITE = Ids.of(BBSMod.MOD_ID, "collab_coop_invite_c2s");
+    public static final ResourceLocation SERVER_COOP_RESPOND = Ids.of(BBSMod.MOD_ID, "collab_coop_respond_c2s");
+    public static final ResourceLocation SERVER_COOP_PICK = Ids.of(BBSMod.MOD_ID, "collab_coop_pick_c2s");
+    public static final ResourceLocation SERVER_COOP_LEAVE = Ids.of(BBSMod.MOD_ID, "collab_coop_leave_c2s");
+    public static final ResourceLocation SERVER_COOP_START = Ids.of(BBSMod.MOD_ID, "collab_coop_start_c2s");
+    public static final ResourceLocation SERVER_COOP_CANCEL = Ids.of(BBSMod.MOD_ID, "collab_coop_cancel_c2s");
+    public static final ResourceLocation SERVER_COOP_MOUSE = Ids.of(BBSMod.MOD_ID, "collab_coop_mouse_c2s");
 
-    public static final ResourceLocation CLIENT_COOP_REQUEST = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_coop_request");
-    public static final ResourceLocation CLIENT_COOP_REQUEST_CLOSED = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_coop_request_closed");
-    public static final ResourceLocation CLIENT_COOP_ROOM = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_coop_room");
-    public static final ResourceLocation CLIENT_COOP_END = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_coop_end");
-    public static final ResourceLocation CLIENT_COOP_BEGIN = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_coop_begin");
-    public static final ResourceLocation CLIENT_COOP_MOUSE = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "collab_coop_mouse");
+    public static final ResourceLocation CLIENT_COOP_REQUEST = Ids.of(BBSMod.MOD_ID, "collab_coop_request");
+    public static final ResourceLocation CLIENT_COOP_REQUEST_CLOSED = Ids.of(BBSMod.MOD_ID, "collab_coop_request_closed");
+    public static final ResourceLocation CLIENT_COOP_ROOM = Ids.of(BBSMod.MOD_ID, "collab_coop_room");
+    public static final ResourceLocation CLIENT_COOP_END = Ids.of(BBSMod.MOD_ID, "collab_coop_end");
+    public static final ResourceLocation CLIENT_COOP_BEGIN = Ids.of(BBSMod.MOD_ID, "collab_coop_begin");
+    public static final ResourceLocation CLIENT_COOP_MOUSE = Ids.of(BBSMod.MOD_ID, "collab_coop_mouse");
 
     private static final int MAX_TARGETS = 32;
 
     public static void registerServer()
     {
-        ServerNetwork.registerS2C(CLIENT_COOP_REQUEST);
-        ServerNetwork.registerS2C(CLIENT_COOP_REQUEST_CLOSED);
-        ServerNetwork.registerS2C(CLIENT_COOP_ROOM);
-        ServerNetwork.registerS2C(CLIENT_COOP_END);
-        ServerNetwork.registerS2C(CLIENT_COOP_BEGIN);
-        ServerNetwork.registerS2C(CLIENT_COOP_MOUSE);
+        ServerPackets.registerS2C(CLIENT_COOP_REQUEST);
+        ServerPackets.registerS2C(CLIENT_COOP_REQUEST_CLOSED);
+        ServerPackets.registerS2C(CLIENT_COOP_ROOM);
+        ServerPackets.registerS2C(CLIENT_COOP_END);
+        ServerPackets.registerS2C(CLIENT_COOP_BEGIN);
+        ServerPackets.registerS2C(CLIENT_COOP_MOUSE);
 
-        ServerNetwork.registerC2S(SERVER_COOP_INVITE);
-        ServerNetwork.registerC2S(SERVER_COOP_RESPOND);
-        ServerNetwork.registerC2S(SERVER_COOP_PICK);
-        ServerNetwork.registerC2S(SERVER_COOP_LEAVE);
-        ServerNetwork.registerC2S(SERVER_COOP_START);
-        ServerNetwork.registerC2S(SERVER_COOP_CANCEL);
-        ServerNetwork.registerC2S(SERVER_COOP_MOUSE);
+        ServerPackets.registerC2S(SERVER_COOP_INVITE);
+        ServerPackets.registerC2S(SERVER_COOP_RESPOND);
+        ServerPackets.registerC2S(SERVER_COOP_PICK);
+        ServerPackets.registerC2S(SERVER_COOP_LEAVE);
+        ServerPackets.registerC2S(SERVER_COOP_START);
+        ServerPackets.registerC2S(SERVER_COOP_CANCEL);
+        ServerPackets.registerC2S(SERVER_COOP_MOUSE);
 
         registerReceivers();
     }
 
     private static void registerReceivers()
     {
-        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_COOP_INVITE), (payload, context) ->
+        ServerPackets.receive(SERVER_COOP_INVITE, (server, player, buf) ->
         {
-            FriendlyByteBuf buf = payload.asPacketByteBuf();
             String filmId = buf.readUtf(256);
             int count = buf.readInt();
 
@@ -83,18 +81,14 @@ public final class CollabCoopNetwork
                 targets.add(buf.readUUID());
             }
 
-            ServerPlayer host = context.player();
-            MinecraftServer server = context.server();
+            ServerPlayer host = player;
 
             server.execute(() -> CoopSessionManager.invite(server, host, filmId, targets));
         });
 
-        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_COOP_RESPOND), (payload, context) ->
+        ServerPackets.receive(SERVER_COOP_RESPOND, (server, player, buf) ->
         {
-            ServerPlayer player = context.player();
-            MinecraftServer server = context.server();
-
-            CollabFilmNetwork.crusher(player).receive(payload.asPacketByteBuf(), (bytes, header) ->
+            CollabFilmNetwork.crusher(player).receive(buf, (bytes, header) ->
             {
                 long sessionId = header.readLong();
                 boolean accept = header.readBoolean();
@@ -105,55 +99,40 @@ public final class CollabCoopNetwork
             });
         });
 
-        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_COOP_PICK), (payload, context) ->
+        ServerPackets.receive(SERVER_COOP_PICK, (server, player, buf) ->
         {
-            FriendlyByteBuf buf = payload.asPacketByteBuf();
             long sessionId = buf.readLong();
             int index = buf.readInt();
-            ServerPlayer player = context.player();
-            MinecraftServer server = context.server();
 
             server.execute(() -> CoopSessionManager.pick(server, player, sessionId, index));
         });
 
-        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_COOP_LEAVE), (payload, context) ->
+        ServerPackets.receive(SERVER_COOP_LEAVE, (server, player, buf) ->
         {
-            FriendlyByteBuf buf = payload.asPacketByteBuf();
             long sessionId = buf.readLong();
-            ServerPlayer player = context.player();
-            MinecraftServer server = context.server();
 
             server.execute(() -> CoopSessionManager.leave(server, player, sessionId));
         });
 
-        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_COOP_START), (payload, context) ->
+        ServerPackets.receive(SERVER_COOP_START, (server, player, buf) ->
         {
-            FriendlyByteBuf buf = payload.asPacketByteBuf();
             long sessionId = buf.readLong();
-            ServerPlayer player = context.player();
-            MinecraftServer server = context.server();
 
             server.execute(() -> CoopSessionManager.start(server, player, sessionId));
         });
 
-        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_COOP_CANCEL), (payload, context) ->
+        ServerPackets.receive(SERVER_COOP_CANCEL, (server, player, buf) ->
         {
-            FriendlyByteBuf buf = payload.asPacketByteBuf();
             long sessionId = buf.readLong();
-            ServerPlayer player = context.player();
-            MinecraftServer server = context.server();
 
             server.execute(() -> CoopSessionManager.hostCancel(server, player, sessionId));
         });
 
-        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_COOP_MOUSE), (payload, context) ->
+        ServerPackets.receive(SERVER_COOP_MOUSE, (server, player, buf) ->
         {
-            FriendlyByteBuf buf = payload.asPacketByteBuf();
             long sessionId = buf.readLong();
             float nx = buf.readFloat();
             float ny = buf.readFloat();
-            ServerPlayer player = context.player();
-            MinecraftServer server = context.server();
 
             server.execute(() -> CoopSessionManager.relayMouse(server, player, sessionId, nx, ny));
         });

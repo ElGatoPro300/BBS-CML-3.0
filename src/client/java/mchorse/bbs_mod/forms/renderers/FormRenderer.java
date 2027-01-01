@@ -43,6 +43,7 @@ import mchorse.bbs_mod.modifiers.trail.CopyPhases;
 import mchorse.bbs_mod.modifiers.trail.CopyReach;
 import mchorse.bbs_mod.modifiers.trail.CopyRenderer;
 import mchorse.bbs_mod.modifiers.trail.TrailLiveState;
+import mchorse.bbs_mod.platform.WorldLights;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
@@ -64,7 +65,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.shaders.Uniform;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayList;
@@ -111,7 +111,7 @@ public abstract class FormRenderer <T extends Form>
         Vector3f lightA = new Vector3f(0F, 1F, -0.2F).normalize();
         Vector3f lightB = new Vector3f(-0.85F, 0.85F, 1F).normalize();
 
-        RenderSystem.setupLevelDiffuseLighting(lightA, lightB);
+        WorldLights.level(lightA, lightB, new Matrix4f());
 
         this.renderInUI(context, x1, y1, x2, y2);
     }

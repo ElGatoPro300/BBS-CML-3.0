@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.actions;
 
+import mchorse.bbs_mod.platform.Stacks;
+
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -71,7 +73,7 @@ final class ActionInventoryCapture
 
         for (ItemStack stack : stacks)
         {
-            if (ItemStack.isSameItemSameComponents(stack, requested))
+            if (Stacks.same(stack, requested))
             {
                 count += stack.getCount();
             }

@@ -1,11 +1,10 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
+import mchorse.bbs_mod.platform.HeldLayer;
+
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /**
@@ -18,9 +17,7 @@ public final class BoatMaskQueue
     private static final int SIZE = 4096;
 
     private static boolean active;
-    private static ByteBufferBuilder allocator;
-    private static BufferBuilder builder;
-    private static RenderType layer;
+    private static HeldLayer held;
 
     private BoatMaskQueue()
     {}
@@ -36,24 +33,15 @@ public final class BoatMaskQueue
     {
         active = false;
 
-        if (builder == null)
+        if (held == null)
         {
             return;
         }
 
-        MeshData built = builder.build();
-        RenderType held = layer;
+        HeldLayer mask = held;
 
-        builder = null;
-        layer = null;
-
-        if (built != null)
-        {
-            held.draw(built);
-        }
-
-        allocator.close();
-        allocator = null;
+        held = null;
+        mask.draw();
     }
 
     /** Where the mask of a boat goes: held when a film is drawing its forms, the buffer of the provider otherwise. */
@@ -64,13 +52,11 @@ public final class BoatMaskQueue
             return base.getBuffer(maskLayer);
         }
 
-        if (builder == null)
+        if (held == null)
         {
-            allocator = new ByteBufferBuilder(SIZE);
-            layer = maskLayer;
-            builder = new BufferBuilder(allocator, maskLayer.mode(), maskLayer.format());
+            held = new HeldLayer(maskLayer, SIZE);
         }
 
-        return builder;
+        return held.getBuffer();
     }
 }

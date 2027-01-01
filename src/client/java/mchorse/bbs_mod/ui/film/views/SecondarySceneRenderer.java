@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
+import mchorse.bbs_mod.platform.Poses;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 
@@ -97,6 +98,12 @@ public final class SecondarySceneRenderer implements AutoCloseable
         this.views.add(view);
 
         return view;
+    }
+
+    /** The programs the chunks are drawn with in the view of this moment, or {@code null} when they are the ones of its pipeline. */
+    public Object getActiveTerrainPrograms()
+    {
+        return this.shaderPipeline == null ? null : this.active.shaders.terrain.getPrograms();
     }
 
     public boolean isRendering()
@@ -326,7 +333,7 @@ public final class SecondarySceneRenderer implements AutoCloseable
         try (SceneViewState state = new SceneViewState())
         {
             /* Editor guides stay outside shader post-processing and temporal history. */
-            frame.matrixStack().mulPose(frame.positionMatrix());
+            Poses.mul(frame.matrixStack(), frame.positionMatrix());
             RenderBackend.bindFramebuffer(target);
             RenderBackend.projection(frame.projectionMatrix(), false);
             RenderBackend.modelView(new Matrix4f());

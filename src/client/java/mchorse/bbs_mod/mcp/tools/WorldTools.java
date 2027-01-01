@@ -62,7 +62,7 @@ public final class WorldTools
         info.addProperty("yaw", player.getYRot());
         info.addProperty("pitch", player.getXRot());
         info.addProperty("block_below", BuiltInRegistries.BLOCK.getKey(world.getBlockState(player.blockPosition().below()).getBlock()).toString());
-        info.addProperty("biome", world.getBiome(player.blockPosition()).getRegisteredName());
+        info.addProperty("biome", world.getBiome(player.blockPosition()).unwrapKey().map((key) -> key.location().toString()).orElse(""));
         info.addProperty("time_of_day", world.getDayTime() % 24000L);
         info.addProperty("raining", world.isRaining());
         info.addProperty("thundering", world.isThundering());

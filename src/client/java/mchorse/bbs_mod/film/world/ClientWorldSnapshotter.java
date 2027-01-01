@@ -6,7 +6,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunkSection;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -85,7 +84,7 @@ public final class ClientWorldSnapshotter
             int sx = PackedBlockSet.unpackX(key);
             int sy = PackedBlockSet.unpackY(key);
             int sz = PackedBlockSet.unpackZ(key);
-            ChunkAccess chunk = world.getChunk(sx, sz, ChunkStatus.FULL, false);
+            ChunkAccess chunk = world.getChunkSource().getChunk(sx, sz, false);
 
             if (chunk == null)
             {

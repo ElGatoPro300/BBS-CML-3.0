@@ -2,6 +2,7 @@ package mchorse.bbs_mod.items;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.blocks.ModelBlock;
+import mchorse.bbs_mod.platform.ToolItems;
 
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -10,16 +11,14 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ShovelItem;
-import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.context.UseOnContext;
 
 /** The tool to select areas of the world; the item itself does nothing, the client does the selecting. */
-public class StructurePickerItem extends ShovelItem
+public class StructurePickerItem extends ToolItems.Shovel
 {
     public StructurePickerItem(Properties settings)
     {
-        super(Tiers.WOOD, settings);
+        super(settings);
     }
 
     /** Using or attacking a block with the tool must not place, break or open anything, but a model block can still be opened. */

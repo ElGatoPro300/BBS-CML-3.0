@@ -5,12 +5,12 @@ import mchorse.bbs_mod.actions.SuperFakePlayer;
 import mchorse.bbs_mod.actions.values.EntityActionTarget;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.utils.clips.Clip;
 
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 public final class ItemPickupActionClip extends ItemActionClip
@@ -42,9 +42,9 @@ public final class ItemPickupActionClip extends ItemActionClip
             return;
         }
         Entity entity = this.target.find(player, film, value -> value instanceof ItemEntity item
-            && ItemStack.isSameItemSameComponents(item.getItem(), this.itemStack.get()));
+            && Stacks.same(item.getItem(), this.itemStack.get()));
 
-        if (!(entity instanceof ItemEntity item) || !ItemStack.isSameItemSameComponents(item.getItem(), this.itemStack.get())
+        if (!(entity instanceof ItemEntity item) || !Stacks.same(item.getItem(), this.itemStack.get())
             || item.hasPickUpDelay() || this.itemStack.get().isEmpty())
         {
             return;

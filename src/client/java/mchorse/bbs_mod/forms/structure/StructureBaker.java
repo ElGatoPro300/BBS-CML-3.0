@@ -1,5 +1,9 @@
 package mchorse.bbs_mod.forms.structure;
 
+import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.VertexElements;
+
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandler;
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry;
 
@@ -22,11 +26,8 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormatElement;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -158,28 +159,28 @@ public final class StructureBaker
 
     private static BufferBuilder beginBuffer(VertexFormat.Mode mode, VertexFormat format)
     {
-        return Tesselator.getInstance().begin(mode, format);
+        return Meshes.begin(mode, format);
     }
 
     private static BakedBuffer endAndNormalize(BufferBuilder builder)
     {
-        MeshData built = builder.build();
+        BuiltMesh built = Meshes.build(builder);
 
         if (built == null)
         {
             return null;
         }
 
-        MeshData.DrawState parameters = built.drawState();
-        int count = parameters.vertexCount();
-        ByteBuffer copy = normalize(built.vertexBuffer(), parameters.format(), count);
+        int count = built.vertexCount();
+        ByteBuffer copy = normalize(built.vertexBuffer(), built.format(), count);
 
         built.close();
 
         return new BakedBuffer(copy, count);
     }
 
-    private static ByteBuffer normalize(ByteBuffer source, VertexFormat format, int count)
+    /** The vertices in the format of the baked buffers, or {@code null} when the one they are in lacks something of it. */
+    public static ByteBuffer normalize(ByteBuffer source, VertexFormat format, int count)
     {
         int stride = format.getVertexSize();
         int base = source.position();
@@ -192,11 +193,11 @@ public final class StructureBaker
             return copy;
         }
 
-        int posOffset = format.getOffset(VertexFormatElement.POSITION);
-        int colorOffset = format.getOffset(VertexFormatElement.COLOR);
-        int uvOffset = format.getOffset(VertexFormatElement.UV0);
-        int lightOffset = format.getOffset(VertexFormatElement.UV2);
-        int normalOffset = format.getOffset(VertexFormatElement.NORMAL);
+        int posOffset = VertexElements.offset(format, VertexElements.POSITION);
+        int colorOffset = VertexElements.offset(format, VertexElements.COLOR);
+        int uvOffset = VertexElements.offset(format, VertexElements.UV0);
+        int lightOffset = VertexElements.offset(format, VertexElements.UV2);
+        int normalOffset = VertexElements.offset(format, VertexElements.NORMAL);
 
         if (posOffset < 0 || colorOffset < 0 || uvOffset < 0 || lightOffset < 0 || normalOffset < 0)
         {

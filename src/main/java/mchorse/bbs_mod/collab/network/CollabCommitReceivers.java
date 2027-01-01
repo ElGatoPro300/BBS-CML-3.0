@@ -16,10 +16,8 @@ import mchorse.bbs_mod.collab.presence.CollabPresenceServer;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
-import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.ServerPackets;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.FriendlyByteBuf;
@@ -46,34 +44,34 @@ final class CollabCommitReceivers
 
     private static void registerQueryReceivers()
     {
-        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCommitNetwork.SERVER_COMMITS_QUERY),
-            (payload, context) -> handleCommitsQuery(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCommitNetwork.SERVER_COMMIT_INDEX),
-            (payload, context) -> handleCommitIndex(context.server(), context.player()));
-        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCommitNetwork.SERVER_COMMIT_DIFF),
-            (payload, context) -> handleCommitDiff(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCommitNetwork.SERVER_COMMIT_HEAD),
-            (payload, context) -> handleCommitHead(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCommitNetwork.SERVER_COMMIT_SELECTION),
-            (payload, context) -> handleCommitSelection(context.server(), context.player(), payload.asPacketByteBuf()));
+        ServerPackets.receive(CollabCommitNetwork.SERVER_COMMITS_QUERY,
+            (server, player, buf) -> handleCommitsQuery(server, player, buf));
+        ServerPackets.receive(CollabCommitNetwork.SERVER_COMMIT_INDEX,
+            (server, player, buf) -> handleCommitIndex(server, player));
+        ServerPackets.receive(CollabCommitNetwork.SERVER_COMMIT_DIFF,
+            (server, player, buf) -> handleCommitDiff(server, player, buf));
+        ServerPackets.receive(CollabCommitNetwork.SERVER_COMMIT_HEAD,
+            (server, player, buf) -> handleCommitHead(server, player, buf));
+        ServerPackets.receive(CollabCommitNetwork.SERVER_COMMIT_SELECTION,
+            (server, player, buf) -> handleCommitSelection(server, player, buf));
     }
 
     private static void registerMutationReceivers()
     {
-        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCommitNetwork.SERVER_COMMIT_RENAME),
-            (payload, context) -> handleCommitRename(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCommitNetwork.SERVER_COMMIT_COLOR),
-            (payload, context) -> handleCommitColor(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCommitNetwork.SERVER_COMMIT_REVERT),
-            (payload, context) -> handleCommitRevert(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCommitNetwork.SERVER_COMMIT_SQUASH),
-            (payload, context) -> handleCommitSquash(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCommitNetwork.SERVER_COMMIT_CREATE),
-            (payload, context) -> handleCommitCreate(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCommitNetwork.SERVER_BRANCH_CREATE),
-            (payload, context) -> handleBranchCreate(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabCommitNetwork.SERVER_BRANCH_CHECKOUT),
-            (payload, context) -> handleBranchCheckout(context.server(), context.player(), payload.asPacketByteBuf()));
+        ServerPackets.receive(CollabCommitNetwork.SERVER_COMMIT_RENAME,
+            (server, player, buf) -> handleCommitRename(server, player, buf));
+        ServerPackets.receive(CollabCommitNetwork.SERVER_COMMIT_COLOR,
+            (server, player, buf) -> handleCommitColor(server, player, buf));
+        ServerPackets.receive(CollabCommitNetwork.SERVER_COMMIT_REVERT,
+            (server, player, buf) -> handleCommitRevert(server, player, buf));
+        ServerPackets.receive(CollabCommitNetwork.SERVER_COMMIT_SQUASH,
+            (server, player, buf) -> handleCommitSquash(server, player, buf));
+        ServerPackets.receive(CollabCommitNetwork.SERVER_COMMIT_CREATE,
+            (server, player, buf) -> handleCommitCreate(server, player, buf));
+        ServerPackets.receive(CollabCommitNetwork.SERVER_BRANCH_CREATE,
+            (server, player, buf) -> handleBranchCreate(server, player, buf));
+        ServerPackets.receive(CollabCommitNetwork.SERVER_BRANCH_CHECKOUT,
+            (server, player, buf) -> handleBranchCheckout(server, player, buf));
     }
 
     private static void handleCommitIndex(MinecraftServer server, ServerPlayer player)

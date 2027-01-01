@@ -7,6 +7,8 @@ import mchorse.bbs_mod.importers.IImportPathProvider;
 import mchorse.bbs_mod.importers.ImporterContext;
 import mchorse.bbs_mod.importers.Importers;
 import mchorse.bbs_mod.importers.types.IImporter;
+import mchorse.bbs_mod.platform.FrameTime;
+import mchorse.bbs_mod.platform.PlatformScreen;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.utils.IFileDropListener;
 import mchorse.bbs_mod.ui.utils.UIUtils;
@@ -26,7 +28,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-public class UIScreen extends Screen implements IFileDropListener
+public class UIScreen extends PlatformScreen implements IFileDropListener
 {
     private UIBaseMenu menu;
     private UIRenderingContext context;
@@ -168,7 +170,7 @@ public class UIScreen extends Screen implements IFileDropListener
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount)
+    protected boolean onScroll(double mouseX, double mouseY, double horizontalAmount, double verticalAmount)
     {
         return this.menu.mouseScrolled((int) mouseX, (int) mouseY, horizontalAmount, verticalAmount);
     }
@@ -200,10 +202,6 @@ public class UIScreen extends Screen implements IFileDropListener
     }
 
     @Override
-    public void renderBackground(GuiGraphics context, int mouseX, int mouseY, float delta)
-    {}
-
-    @Override
     public void render(GuiGraphics context, int mouseX, int mouseY, float delta)
     {
         if (BBSModClient.getWindows().inputHandle() != 0L)
@@ -216,7 +214,7 @@ public class UIScreen extends Screen implements IFileDropListener
 
         BBSModClient.getTextures().getModelPreviews().beginFrame();
 
-        this.menu.context.setTransition(this.minecraft.getTimer().getGameTimeDeltaPartialTick(false));
+        this.menu.context.setTransition(FrameTime.partial());
         this.menu.renderMenu(this.context, mouseX, mouseY);
         this.menu.context.render.executeRunnables();
     }

@@ -9,6 +9,7 @@ import mchorse.bbs_mod.client.structurepicker.StructurePickerSession;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.items.StructurePickerRegion;
+import mchorse.bbs_mod.platform.ModelViews;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -208,7 +209,7 @@ public final class StructurePickerWorldGizmo implements GizmoViewport
         Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
 
         context.batcher.flush();
-        RenderSystem.getModelViewStack().pushMatrix().identity();
+        ModelViews.pushIdentity();
         RenderSystem.applyModelViewMatrix();
 
         try
@@ -227,7 +228,7 @@ public final class StructurePickerWorldGizmo implements GizmoViewport
             Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
             UIUtils.restoreViewport(viewport);
             RenderSystem.setProjectionMatrix(projection, VertexSorting.ORTHOGRAPHIC_Z);
-            RenderSystem.getModelViewStack().popMatrix();
+            ModelViews.pop();
             RenderSystem.applyModelViewMatrix();
 
             if (scissor)

@@ -4,6 +4,8 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureManager;
 import mchorse.bbs_mod.modifiers.pbr.PbrValues;
+import mchorse.bbs_mod.platform.IrisTargets;
+import mchorse.bbs_mod.platform.PbrTextures;
 import mchorse.bbs_mod.rendering.panorama.PackLensPatches;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.CollectionUtils;
@@ -16,11 +18,6 @@ import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.api.v0.IrisApi;
 import net.irisshaders.iris.api.v0.IrisApiConfig;
 import net.irisshaders.iris.gl.uniform.UniformUpdateFrequency;
-import net.irisshaders.iris.pbr.TextureTracker;
-import net.irisshaders.iris.pbr.loader.PBRTextureLoaderRegistry;
-import net.irisshaders.iris.pbr.texture.PBRAtlasTexture;
-import net.irisshaders.iris.pbr.texture.PBRTextureHolder;
-import net.irisshaders.iris.pbr.texture.PBRTextureManager;
 import net.irisshaders.iris.pipeline.ShaderRenderingPipeline;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
 import net.irisshaders.iris.shaderpack.LanguageMap;
@@ -293,9 +290,9 @@ public class IrisUtils
     {
         pbrConstLoader = new IrisPbrConstLoader();
 
-        PBRTextureLoaderRegistry.INSTANCE.register(IrisTextureWrapper.class, new IrisTextureWrapperLoader());
-        PBRTextureLoaderRegistry.INSTANCE.register(IrisPbrConstWrapper.class, pbrConstLoader);
-        PBRTextureLoaderRegistry.INSTANCE.register(FramebufferSpecularTexture.class, new FramebufferSpecularTexture.Loader());
+        PbrTextures.register(IrisTextureWrapper.class, new IrisTextureWrapperLoader());
+        PbrTextures.register(IrisPbrConstWrapper.class, pbrConstLoader);
+        PbrTextures.register(FramebufferSpecularTexture.class, new FramebufferSpecularTexture.Loader());
     }
 
     /**
@@ -306,11 +303,10 @@ public class IrisUtils
      */
     public static int[] atlasCompanions(int albedoId)
     {
-        PBRTextureHolder holder = PBRTextureManager.INSTANCE.getOrLoadHolder(albedoId);
-        AbstractTexture specular = holder.specularTexture();
-        AbstractTexture normal = holder.normalTexture();
-        boolean hasSpecular = specular instanceof PBRAtlasTexture || specular != null && !(specular instanceof NativeImageBackedSingleColorTexture);
-        boolean hasNormal = normal instanceof PBRAtlasTexture || normal != null && !(normal instanceof NativeImageBackedSingleColorTexture);
+        AbstractTexture specular = PbrTextures.specularOf(albedoId);
+        AbstractTexture normal = PbrTextures.normalOf(albedoId);
+        boolean hasSpecular = specular != null && !(specular instanceof NativeImageBackedSingleColorTexture);
+        boolean hasNormal = normal != null && !(normal instanceof NativeImageBackedSingleColorTexture);
 
         if (!hasSpecular && !hasNormal)
         {
@@ -326,11 +322,11 @@ public class IrisUtils
         FramebufferSpecularTexture texture = new FramebufferSpecularTexture(colorId, specularId, normalId);
 
         FRAMEBUFFER_SPECULARS.put(colorId, texture);
-        TextureTracker.INSTANCE.trackTexture(colorId, texture);
+        PbrTextures.track(colorId, texture);
         /* Iris keeps the holder of a texture once it asked for it: the quad of the buffer may have been drawn before (a fill without the attachments, the first frames, the probe), and then it got the
          * default holder, which it kept, so the pack never read the specular attachment (seen in game: the metal of a form worked in one world and not in another). The holder is made again from the
          * tracker the next time the pack asks */
-        PBRTextureManager.INSTANCE.onDeleteTexture(colorId);
+        PbrTextures.forget(colorId);
     }
 
     /** Says whether the specular attachment of the buffer holds what the last fill wrote (otherwise the pack gets the default specular texture). */
@@ -367,7 +363,7 @@ public class IrisUtils
                     index = texture.getParent().textures.indexOf(texture);
                 }
 
-                TextureTracker.INSTANCE.trackTexture(texture.id, new IrisTextureWrapper(key, index));
+                PbrTextures.track(texture.id, new IrisTextureWrapper(key, index));
             }
 
             textureSet.add(texture);
@@ -387,12 +383,12 @@ public class IrisUtils
         if (!snapshot.equals(last))
         {
             textureSet.add(variant);
-            TextureTracker.INSTANCE.trackTexture(variant.id, new IrisPbrConstWrapper(albedo, variant.id, values));
+            PbrTextures.track(variant.id, new IrisPbrConstWrapper(albedo, variant.id, values));
 
             if (last != null)
             {
-                PBRTextureManager.INSTANCE.onDeleteTexture(variant.id);
-                PBRTextureManager.notifyPBRTexturesChanged();
+                PbrTextures.forget(variant.id);
+                PbrTextures.notifyChanged();
             }
         }
     }
@@ -406,8 +402,8 @@ public class IrisUtils
 
             if (texture.id >= 0)
             {
-                PBRTextureManager.INSTANCE.onDeleteTexture(texture.id);
-                TextureTracker.INSTANCE.onDeleteTexture(texture.id);
+                PbrTextures.forget(texture.id);
+                PbrTextures.untrack(texture.id);
             }
         }
     }
@@ -536,7 +532,7 @@ public class IrisUtils
 
         if (pipeline != null)
         {
-            pipeline.setIsMainBound(bound);
+            IrisTargets.setMain(pipeline, bound);
         }
     }
 
@@ -557,7 +553,7 @@ public class IrisUtils
         {
             if (override)
             {
-                pipeline.setIsMainBound(false);
+                IrisTargets.setMain(pipeline, false);
             }
 
             offscreenDepth += 1;
@@ -572,7 +568,7 @@ public class IrisUtils
 
             if (override)
             {
-                pipeline.setIsMainBound(true);
+                IrisTargets.setMain(pipeline, true);
             }
         }
     }

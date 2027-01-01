@@ -1,9 +1,9 @@
 package mchorse.bbs_mod.actions;
 
+import mchorse.bbs_mod.platform.PlatformFakePlayer;
+
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stat;
@@ -29,7 +29,7 @@ import java.util.Objects;
 import java.util.OptionalInt;
 import java.util.UUID;
 
-public class SuperFakePlayer extends ServerPlayer
+public class SuperFakePlayer extends PlatformFakePlayer
 {
     private static final GameProfile PROFILE = new GameProfile(UUID.fromString("12345678-9ABC-DEF1-2345-6789ABCDEF69"), "[BBS Player]");
     private static final Map<SuperFakePlayer.FakePlayerKey, SuperFakePlayer> FAKE_PLAYER_MAP = new MapMaker().weakValues().makeMap();
@@ -60,7 +60,7 @@ public class SuperFakePlayer extends ServerPlayer
 
     protected SuperFakePlayer(ServerLevel world, GameProfile profile)
     {
-        super(world.getServer(), world, profile, ClientInformation.createDefault());
+        super(world, profile);
 
         this.connection = new SuperFakePlayerNetworkHandler(this);
     }
@@ -106,10 +106,6 @@ public class SuperFakePlayer extends ServerPlayer
 
     @Override
     public void tick()
-    {}
-
-    @Override
-    public void updateOptions(ClientInformation settings)
     {}
 
     @Override

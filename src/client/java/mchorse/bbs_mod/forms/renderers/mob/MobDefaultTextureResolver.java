@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers.mob;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.effects.glint.render.GlintLayers;
 import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.platform.VertexSink;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.resources.FilteredLink;
@@ -17,7 +18,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -232,7 +232,7 @@ public final class MobDefaultTextureResolver
         }
     }
 
-    private static final class ColorCaptureConsumer implements VertexConsumer
+    private static final class ColorCaptureConsumer extends VertexSink
     {
         private final Link link;
         private final Map<Link, Integer> captured;
@@ -245,16 +245,14 @@ public final class MobDefaultTextureResolver
         }
 
         @Override
-        public VertexConsumer addVertex(float x, float y, float z)
+        protected void onPosition(float x, float y, float z)
         {
             this.hasVertex = true;
             this.captured.putIfAbsent(this.link, Colors.WHITE);
-
-            return this;
         }
 
         @Override
-        public VertexConsumer setColor(int r, int g, int b, int a)
+        protected void onColor(int r, int g, int b, int a)
         {
             if (this.hasVertex)
             {
@@ -265,32 +263,28 @@ public final class MobDefaultTextureResolver
                     this.captured.put(this.link, argb);
                 }
             }
-
-            return this;
         }
 
         @Override
-        public VertexConsumer setUv(float u, float v)
-        {
-            return this;
-        }
+        protected void onTexture(float u, float v)
+        {}
 
         @Override
-        public VertexConsumer setUv1(int u, int v)
-        {
-            return this;
-        }
+        protected void onOverlay(int u, int v)
+        {}
 
         @Override
-        public VertexConsumer setUv2(int u, int v)
-        {
-            return this;
-        }
+        protected void onLight(int u, int v)
+        {}
 
         @Override
-        public VertexConsumer setNormal(float x, float y, float z)
+        protected void onNormal(float x, float y, float z)
+        {}
+
+        @Override
+        protected void onFixedColor(int red, int green, int blue, int alpha)
         {
-            return this;
+            this.onColor(red, green, blue, alpha);
         }
     }
 }

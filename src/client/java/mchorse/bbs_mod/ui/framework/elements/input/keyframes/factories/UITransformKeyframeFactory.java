@@ -79,7 +79,7 @@ public class UITransformKeyframeFactory extends UIKeyframeFactory<Transform>
         /** @return the values the setters measure their change against: the ones of the keyframe the controls show, which {@link #apply} edits */
         private Transform reference()
         {
-            return this.editor.keyframe.getValue() instanceof Transform value ? value : this.getTransform();
+            return (Object) this.editor.keyframe.getValue() instanceof Transform value ? value : this.getTransform();
         }
 
         @Override

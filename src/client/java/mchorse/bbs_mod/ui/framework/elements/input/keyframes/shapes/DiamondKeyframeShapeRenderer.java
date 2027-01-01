@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes;
 
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
@@ -29,9 +30,9 @@ public class DiamondKeyframeShapeRenderer implements IKeyframeShapeRenderer
     {
         float fOffset = offset * 1.5F;
 
-        builder.addVertex(matrix, x, y - fOffset, 0F).setColor(c);
-        builder.addVertex(matrix, x - fOffset, y, 0F).setColor(c);
-        builder.addVertex(matrix, x, y + fOffset, 0F).setColor(c);
-        builder.addVertex(matrix, x + fOffset, y, 0F).setColor(c);
+        Vertices.positionColor(builder, matrix, x, y - fOffset, 0F, c);
+        Vertices.positionColor(builder, matrix, x - fOffset, y, 0F, c);
+        Vertices.positionColor(builder, matrix, x, y + fOffset, 0F, c);
+        Vertices.positionColor(builder, matrix, x + fOffset, y, 0F, c);
     }
 }

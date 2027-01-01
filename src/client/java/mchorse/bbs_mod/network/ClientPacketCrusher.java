@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.network;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import mchorse.bbs_mod.platform.ClientPackets;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -16,6 +16,6 @@ public class ClientPacketCrusher extends PacketCrusher
             return;
         }
 
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(identifier)));
+        ClientPackets.send(identifier, buf);
     }
 }

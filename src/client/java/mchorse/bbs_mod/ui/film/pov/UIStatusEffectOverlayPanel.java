@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film.pov;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.Effects;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -16,10 +17,9 @@ import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.utils.NaturalOrderComparator;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 
@@ -57,8 +57,7 @@ public final class UIStatusEffectOverlayPanel extends UIOverlayPanel
         String id,
         String displayName,
         int color,
-        MobEffectCategory category,
-        Holder<MobEffect> registryEntry
+        MobEffectCategory category
     )
     {}
 
@@ -125,7 +124,7 @@ public final class UIStatusEffectOverlayPanel extends UIOverlayPanel
             String name = effect.getDisplayName().getString();
             int color = Colors.A100 | (effect.getColor() & 0xFFFFFF);
 
-            entries.add(new EffectEntry(id, name, color, effect.getCategory(), entry));
+            entries.add(new EffectEntry(id, name, color, effect.getCategory()));
         });
 
         entries.sort((a, b) -> NaturalOrderComparator.compare(true, a.displayName(), b.displayName()));
@@ -230,8 +229,7 @@ public final class UIStatusEffectOverlayPanel extends UIOverlayPanel
 
             context.batcher.box(x + 2, y + 3, x + 5, y + ROW_HEIGHT - 3, element.color());
 
-            Minecraft client = Minecraft.getInstance();
-            TextureAtlasSprite sprite = client.getMobEffectTextures().get(element.registryEntry());
+            TextureAtlasSprite sprite = Effects.icon(ResourceLocation.tryParse(element.id()));
 
             if (sprite != null)
             {

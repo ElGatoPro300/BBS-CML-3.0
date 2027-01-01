@@ -8,6 +8,8 @@ import mchorse.bbs_mod.cubic.render.ModelPivotFrames;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.FormBone;
+import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.settings.values.ui.ValueDebugElement;
 import mchorse.bbs_mod.settings.values.ui.ValuePhysicsDebug;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
@@ -21,11 +23,8 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 
@@ -166,7 +165,7 @@ public final class ModelPhysicsDebug
             stack.mulPose(Axis.YP.rotation(MathUtils.PI));
         }
 
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         float unit = DebugOverlay.modelUnit(model);
 
@@ -192,11 +191,11 @@ public final class ModelPhysicsDebug
             }
         }
 
-        MeshData built = builder.build();
+        BuiltMesh built = Meshes.build(builder);
 
         if (built != null)
         {
-            BufferUploader.drawWithShader(built);
+            Meshes.draw(built);
         }
 
         stack.popPose();
@@ -281,15 +280,15 @@ public final class ModelPhysicsDebug
 
         if (anyLine && !boxes)
         {
-            BufferBuilder lines = Tesselator.getInstance().begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
+            BufferBuilder lines = Meshes.begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
 
             emitLines(lines, matrix, 0F, dash, pts, target, a, config);
 
-            MeshData built = lines.build();
+            BuiltMesh built = Meshes.build(lines);
 
             if (built != null)
             {
-                BufferUploader.drawWithShader(built);
+                Meshes.draw(built);
             }
         }
 
@@ -298,7 +297,7 @@ public final class ModelPhysicsDebug
             return;
         }
 
-        BufferBuilder dots = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder dots = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         if (boxes)
         {
@@ -332,11 +331,11 @@ public final class ModelPhysicsDebug
             DebugOverlay.marker(dots, stack, config.attach.shape.get(), target, unit * config.attach.size.get(), DebugOverlay.rgb(config.attach.color.get()), a);
         }
 
-        MeshData built = dots.build();
+        BuiltMesh built = Meshes.build(dots);
 
         if (built != null)
         {
-            BufferUploader.drawWithShader(built);
+            Meshes.draw(built);
         }
     }
 
@@ -376,7 +375,7 @@ public final class ModelPhysicsDebug
         Vector3f force = new Vector3f();
         List<Vector3f> tips = new ArrayList<>(pts.size());
 
-        BufferBuilder lines = Tesselator.getInstance().begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder lines = Meshes.begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
 
         for (int i = 1; i < pts.size(); i++)
         {
@@ -398,25 +397,25 @@ public final class ModelPhysicsDebug
             tips.add(end);
         }
 
-        MeshData builtLines = lines.build();
+        BuiltMesh builtLines = Meshes.build(lines);
 
         if (builtLines != null)
         {
-            BufferUploader.drawWithShader(builtLines);
+            Meshes.draw(builtLines);
         }
 
-        BufferBuilder dots = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder dots = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         for (Vector3f end : tips)
         {
             DebugOverlay.marker(dots, stack, ValueDebugElement.SHAPE_SPHERE, end, unit * 0.05F, color, a);
         }
 
-        MeshData builtDots = dots.build();
+        BuiltMesh builtDots = Meshes.build(dots);
 
         if (builtDots != null)
         {
-            BufferUploader.drawWithShader(builtDots);
+            Meshes.draw(builtDots);
         }
     }
 

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.client.structurepicker;
 
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.items.StructurePickerRegion;
+import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.ui.structurepicker.UIStructurePickerMenu;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -13,10 +14,8 @@ import net.minecraft.world.phys.Vec3;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
@@ -156,7 +155,7 @@ public class StructurePickerRenderer
 
         if (!region.isBox() && region.getVolume() <= MAX_LOOSE_BLOCKS)
         {
-            BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+            BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
             for (BlockPos pos : region.getBlocks())
             {
@@ -164,7 +163,7 @@ public class StructurePickerRenderer
                     (float) (pos.getX() + 1D + EXPAND), (float) (pos.getY() + 1D + EXPAND), (float) (pos.getZ() + 1D + EXPAND), r, g, b, fillAlpha);
             }
 
-            BufferUploader.drawWithShader(builder.buildOrThrow());
+            Meshes.draw(builder);
         }
         else if (region.isBox())
         {
@@ -177,11 +176,11 @@ public class StructurePickerRenderer
 
     private void fill(PoseStack stack, BlockPos min, BlockPos max, float r, float g, float b, float fillAlpha)
     {
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         Draw.fillBox(builder, stack, (float) (min.getX() - EXPAND), (float) (min.getY() - EXPAND), (float) (min.getZ() - EXPAND),
             (float) (max.getX() + 1D + EXPAND), (float) (max.getY() + 1D + EXPAND), (float) (max.getZ() + 1D + EXPAND), r, g, b, fillAlpha);
-        BufferUploader.drawWithShader(builder.buildOrThrow());
+        Meshes.draw(builder);
     }
 
     /** The target block or subtract box follows the crosshair; with subtract on it is red. */

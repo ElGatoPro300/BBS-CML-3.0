@@ -9,6 +9,7 @@ import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.WorldFilmController;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.film.views.MatteBackdrop;
+import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.VideoRecorder;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.iris.ShaderCurves;
@@ -132,7 +133,7 @@ final class BBSRenderingCurves
 
         Double value = getFiniteCurveValue(CurveClip.CHROMA_SKY_BILLBOARD);
 
-        return value == null ? BBSSettings.chromaSkyBillboard.get() : (float) Math.clamp(value, 0D, 256D);
+        return value == null ? BBSSettings.chromaSkyBillboard.get() : (float) MathUtils.clamp(value, 0D, 256D);
     }
 
     static Integer getChromaSkyColorArgb()

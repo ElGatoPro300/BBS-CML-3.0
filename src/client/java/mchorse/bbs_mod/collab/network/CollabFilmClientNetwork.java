@@ -16,11 +16,10 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.network.ClientNetwork;
-import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.ClientPackets;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.DataPath;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
 import net.minecraft.client.Minecraft;
@@ -53,18 +52,16 @@ public final class CollabFilmClientNetwork
     {
         CollabUndoGuard.registerPreApplyHook();
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabFilmNetwork.CLIENT_PLAYER_COLOR), (payload, context) ->
+        ClientPackets.receive(CollabFilmNetwork.CLIENT_PLAYER_COLOR, (client, buf) ->
         {
-            FriendlyByteBuf buf = payload.asPacketByteBuf();
             UUID playerId = buf.readUUID();
             int color = buf.readInt();
 
-            context.client().execute(() -> CollabPresenceClient.setPlayerColor(playerId, color));
+            client.execute(() -> CollabPresenceClient.setPlayerColor(playerId, color));
         });
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabFilmNetwork.CLIENT_CURSOR_POSITION), (payload, context) ->
+        ClientPackets.receive(CollabFilmNetwork.CLIENT_CURSOR_POSITION, (client, buf) ->
         {
-            FriendlyByteBuf buf = payload.asPacketByteBuf();
             boolean full = buf.readBoolean();
             int count = Math.max(0, Math.min(buf.readInt(), 256));
             Map<UUID, CollabPresenceTypes.CursorPosition> incoming = new HashMap<>(count);
@@ -88,12 +85,11 @@ public final class CollabFilmClientNetwork
                 incoming.put(uuid, new CollabPresenceTypes.CursorPosition(editorType, tick, row, selected, playheadTick));
             }
 
-            context.client().execute(() -> CollabPresenceClient.applyCursorPacket(full, incoming));
+            client.execute(() -> CollabPresenceClient.applyCursorPacket(full, incoming));
         });
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabFilmNetwork.CLIENT_FILM_SELECTIONS), (payload, context) ->
+        ClientPackets.receive(CollabFilmNetwork.CLIENT_FILM_SELECTIONS, (client, buf) ->
         {
-            FriendlyByteBuf buf = payload.asPacketByteBuf();
             int count = Math.max(0, Math.min(buf.readInt(), 256));
             Map<UUID, String> selections = new HashMap<>(count);
 
@@ -102,12 +98,11 @@ public final class CollabFilmClientNetwork
                 selections.put(buf.readUUID(), buf.readUtf());
             }
 
-            context.client().execute(() -> CollabPresenceClient.replaceFilmSelections(selections));
+            client.execute(() -> CollabPresenceClient.replaceFilmSelections(selections));
         });
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabFilmNetwork.CLIENT_REPLAY_SELECTIONS), (payload, context) ->
+        ClientPackets.receive(CollabFilmNetwork.CLIENT_REPLAY_SELECTIONS, (client, buf) ->
         {
-            FriendlyByteBuf buf = payload.asPacketByteBuf();
             int count = Math.max(0, Math.min(buf.readInt(), 256));
             Map<UUID, Integer> selections = new HashMap<>(count);
 
@@ -116,12 +111,11 @@ public final class CollabFilmClientNetwork
                 selections.put(buf.readUUID(), buf.readInt());
             }
 
-            context.client().execute(() -> CollabPresenceClient.replaceReplaySelections(selections));
+            client.execute(() -> CollabPresenceClient.replaceReplaySelections(selections));
         });
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabFilmNetwork.CLIENT_REPLAY_FORM_LOCK), (payload, context) ->
+        ClientPackets.receive(CollabFilmNetwork.CLIENT_REPLAY_FORM_LOCK, (client, buf) ->
         {
-            FriendlyByteBuf buf = payload.asPacketByteBuf();
             int count = Math.max(0, Math.min(buf.readInt(), 256));
             Map<UUID, String> locks = new HashMap<>(count);
 
@@ -130,21 +124,20 @@ public final class CollabFilmClientNetwork
                 locks.put(buf.readUUID(), buf.readUtf());
             }
 
-            context.client().execute(() -> CollabPresenceClient.replaceReplayFormLocks(locks));
+            client.execute(() -> CollabPresenceClient.replaceReplayFormLocks(locks));
         });
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabFilmNetwork.CLIENT_REPLAY_SWAP), (payload, context) ->
+        ClientPackets.receive(CollabFilmNetwork.CLIENT_REPLAY_SWAP, (client, buf) ->
         {
-            FriendlyByteBuf buf = payload.asPacketByteBuf();
             String filmId = buf.readUtf();
             int from = buf.readInt();
             int to = buf.readInt();
 
-            context.client().execute(() -> CollabFilmSyncClient.applyReplaySwap(filmId, from, to));
+            client.execute(() -> CollabFilmSyncClient.applyReplaySwap(filmId, from, to));
         });
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabFilmNetwork.CLIENT_FILM_SAVED_SYNC), (payload, context) ->
-            CRUSHER.receive(payload.asPacketByteBuf(), (bytes, header) ->
+        ClientPackets.receive(CollabFilmNetwork.CLIENT_FILM_SAVED_SYNC, (client, buf) ->
+            CRUSHER.receive(buf, (bytes, header) ->
             {
                 if (bytes == null)
                 {
@@ -157,13 +150,13 @@ public final class CollabFilmClientNetwork
 
                 if (data != null && data.isMap())
                 {
-                    context.client().execute(() -> CollabFilmSyncClient.handleFilmSavedSync(filmId, branch, data));
+                    client.execute(() -> CollabFilmSyncClient.handleFilmSavedSync(filmId, branch, data));
                 }
             })
         );
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabFilmNetwork.CLIENT_FILM_DATA_SYNC), (payload, context) ->
-            CRUSHER.receive(payload.asPacketByteBuf(), (bytes, header) ->
+        ClientPackets.receive(CollabFilmNetwork.CLIENT_FILM_DATA_SYNC, (client, buf) ->
+            CRUSHER.receive(buf, (bytes, header) ->
             {
                 if (bytes == null)
                 {
@@ -184,42 +177,40 @@ public final class CollabFilmClientNetwork
 
                 if (data != null)
                 {
-                    context.client().execute(() -> CollabFilmSyncClient.handleFilmDataSync(filmId, branch, path, data));
+                    client.execute(() -> CollabFilmSyncClient.handleFilmDataSync(filmId, branch, path, data));
                 }
             })
         );
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabFilmNetwork.CLIENT_UNDO_REJECTED), (payload, context) ->
-            CRUSHER.receive(payload.asPacketByteBuf(), (bytes, header) -> CollabFilmSyncClient.handleUndoRejected(bytes))
+        ClientPackets.receive(CollabFilmNetwork.CLIENT_UNDO_REJECTED, (client, buf) ->
+            CRUSHER.receive(buf, (bytes, header) -> CollabFilmSyncClient.handleUndoRejected(bytes))
         );
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabFilmNetwork.CLIENT_FILM_DELETED), (payload, context) ->
+        ClientPackets.receive(CollabFilmNetwork.CLIENT_FILM_DELETED, (client, buf) ->
         {
-            String filmId = payload.asPacketByteBuf().readUtf();
+            String filmId = buf.readUtf();
 
-            context.client().execute(() -> CollabFilmSyncClient.handleFilmDeleted(filmId));
+            client.execute(() -> CollabFilmSyncClient.handleFilmDeleted(filmId));
         });
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabFilmNetwork.CLIENT_FILM_RENAMED), (payload, context) ->
+        ClientPackets.receive(CollabFilmNetwork.CLIENT_FILM_RENAMED, (client, buf) ->
         {
-            FriendlyByteBuf buf = payload.asPacketByteBuf();
             String oldId = buf.readUtf();
             String newId = buf.readUtf();
 
-            context.client().execute(() -> CollabFilmSyncClient.handleFilmRenamed(oldId, newId));
+            client.execute(() -> CollabFilmSyncClient.handleFilmRenamed(oldId, newId));
         });
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabFilmNetwork.CLIENT_FILM_LIST_CHANGED), (payload, context) ->
-            context.client().execute(CollabFilmSyncClient::handleFilmListChanged)
+        ClientPackets.receive(CollabFilmNetwork.CLIENT_FILM_LIST_CHANGED, (client, buf) ->
+            client.execute(CollabFilmSyncClient::handleFilmListChanged)
         );
 
-        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(CollabFilmNetwork.CLIENT_FILM_JOIN_SOURCE_REQUEST), (payload, context) ->
+        ClientPackets.receive(CollabFilmNetwork.CLIENT_FILM_JOIN_SOURCE_REQUEST, (client, buf) ->
         {
-            FriendlyByteBuf buf = payload.asPacketByteBuf();
             UUID requesterId = buf.readUUID();
             String filmId = buf.readUtf();
 
-            context.client().execute(() -> CollabFilmSnapshotClient.handleJoinSourceRequest(requesterId, filmId));
+            client.execute(() -> CollabFilmSnapshotClient.handleJoinSourceRequest(requesterId, filmId));
         });
     }
 
@@ -565,7 +556,7 @@ public final class CollabFilmClientNetwork
             return;
         }
 
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(channel)));
+        ClientPackets.send(channel, buf);
     }
 
     private CollabFilmClientNetwork()

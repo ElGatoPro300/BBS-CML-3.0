@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.utils;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.CameraUtils;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MathUtils;
 
@@ -18,7 +19,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
@@ -80,11 +80,11 @@ public class GizmoRings
             this.sphereVbo = new VertexBuffer(VertexBuffer.Usage.STATIC);
 
             float radius = SPHERE_RADIUS * scale;
-            BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+            BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
             Draw.sphere(builder, new PoseStack(), radius, 24, 24, 1F, 1F, 1F, 1F);
             this.sphereVbo.bind();
-            this.sphereVbo.upload(builder.buildOrThrow());
+            Meshes.upload(this.sphereVbo, builder);
             VertexBuffer.unbind();
 
             this.lastScale = scale;
@@ -108,11 +108,11 @@ public class GizmoRings
 
         circle.vbo = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
 
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         Draw.arc3D(builder, IDENTITY, Axis.Y, radius, thickness, 1F, 1F, 1F, 0F, 360F);
         circle.vbo.bind();
-        circle.vbo.upload(builder.buildOrThrow());
+        Meshes.upload(circle.vbo, builder);
         VertexBuffer.unbind();
 
         circle.radius = radius;
@@ -171,11 +171,11 @@ public class GizmoRings
                 slot.vbo = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
             }
 
-            BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+            BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
             Draw.arc3D(builder, IDENTITY, Axis.Y, radius, thickness, 1F, 1F, 1F, arc.x, arc.y,
                 64, 12, arc.y < 360F ? RING_TAPER_DEGREES : 0F);
             slot.vbo.bind();
-            slot.vbo.upload(builder.buildOrThrow());
+            Meshes.upload(slot.vbo, builder);
             VertexBuffer.unbind();
 
             slot.radius = radius;

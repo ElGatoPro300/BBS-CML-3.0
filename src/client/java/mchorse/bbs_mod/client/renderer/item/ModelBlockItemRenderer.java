@@ -11,6 +11,9 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.modifiers.trail.ItemTimeShift;
+import mchorse.bbs_mod.platform.BlockEntities;
+import mchorse.bbs_mod.platform.FrameTime;
+import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.ui.model_blocks.ItemEditorGizmo;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -20,10 +23,9 @@ import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -95,7 +97,7 @@ public class ModelBlockItemRenderer implements BuiltinItemRendererRegistry.Dynam
                 ItemEditorGizmo.capture(stack, mode, transform, matrices);
                 MatrixStackUtils.applyTransform(matrices, transform);
 
-                float partial = freeze == ItemTimeShift.NOT_FROZEN ? Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false) : 0F;
+                float partial = freeze == ItemTimeShift.NOT_FROZEN ? FrameTime.partial() : 0F;
                 int age = item.formEntity.getAge();
                 float delay = freeze == ItemTimeShift.NOT_FROZEN ? ItemTimeShift.delay() : 0F;
 
@@ -209,9 +211,9 @@ public class ModelBlockItemRenderer implements BuiltinItemRendererRegistry.Dynam
         ModelBlockEntity entity = new ModelBlockEntity(BlockPos.ZERO, BBSMod.MODEL_BLOCK.defaultBlockState());
         Item item = new Item(entity);
 
-        CustomData nbtComponent = stack.get(DataComponents.BLOCK_ENTITY_DATA);
-        
-        if (nbtComponent == null)
+        CompoundTag data = Stacks.blockEntity(stack);
+
+        if (data == null)
         {
             return item;
         }
@@ -220,7 +222,7 @@ public class ModelBlockItemRenderer implements BuiltinItemRendererRegistry.Dynam
 
         if (world != null)
         {
-            entity.loadAdditional(nbtComponent.getUnsafe(), world.registryAccess());
+            BlockEntities.read(entity, data, world.registryAccess());
         }
 
         /* The equipment is copied to the form entity now, not at the next tick: the first frame already wears it. */

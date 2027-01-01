@@ -4,6 +4,7 @@ import mchorse.bbs_mod.data.IMapSerializable;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.utils.StringUtils;
 
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -90,7 +91,7 @@ public class EntitySelector implements IMapSerializable
 
         if (data.has("enabled")) this.enabled = data.getBool("enabled");
         if (data.has("form")) this.form = FormUtils.fromData(data.getMap("form"));
-        if (data.has("entity")) this.entity = ResourceLocation.parse(data.getString("entity"));
+        if (data.has("entity")) this.entity = Ids.parse(data.getString("entity"));
         if (data.has("name")) this.name = data.getString("name");
         if (data.has("nbt"))
         {

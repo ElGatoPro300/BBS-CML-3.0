@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.graphics.InverseView;
+import mchorse.bbs_mod.platform.ShaderUniforms;
 
 import net.minecraft.client.renderer.ShaderInstance;
 
@@ -121,7 +122,7 @@ public class ModelVAORenderer
             normalUniform.set(stack.last().normal());
         }
 
-        Uniform viewRotationUniform = shader.getUniform("ViewRotationMat");
+        Uniform viewRotationUniform = ShaderUniforms.viewRotation(shader);
 
         if (viewRotationUniform != null)
         {

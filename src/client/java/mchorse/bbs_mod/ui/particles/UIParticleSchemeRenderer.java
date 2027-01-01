@@ -5,6 +5,9 @@ import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.particles.ParticleScheme;
 import mchorse.bbs_mod.particles.components.expiration.ParticleComponentKillPlane;
 import mchorse.bbs_mod.particles.emitter.ParticleEmitter;
+import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Poses;
+import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -20,10 +23,8 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 public class UIParticleSchemeRenderer extends UIModelRenderer
@@ -79,7 +80,7 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
 
         stack.pushPose();
         stack.setIdentity();
-        stack.mulPose(new Matrix4f(InverseView.get()).invert());
+        Poses.mul(stack, new Matrix4f(InverseView.get()).invert());
 
         RenderSystem.enableBlend();
         RenderSystem.enableDepthTest();
@@ -102,25 +103,25 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
         Matrix4f matrix = context.batcher.getContext().pose().last().pose();
         final float alpha = 0.5F;
 
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         this.calculate(0, 0, a, b, c, d);
-        builder.addVertex(matrix, this.vector.x, this.vector.y, this.vector.z).setColor(0, 1, 0, alpha);
+        Vertices.positionColor(builder, matrix, this.vector.x, this.vector.y, this.vector.z, 0, 1, 0, alpha);
         this.calculate(0, 1, a, b, c, d);
-        builder.addVertex(matrix, this.vector.x, this.vector.y, this.vector.z).setColor(0, 1, 0, alpha);
+        Vertices.positionColor(builder, matrix, this.vector.x, this.vector.y, this.vector.z, 0, 1, 0, alpha);
         this.calculate(1, 0, a, b, c, d);
-        builder.addVertex(matrix, this.vector.x, this.vector.y, this.vector.z).setColor(0, 1, 0, alpha);
+        Vertices.positionColor(builder, matrix, this.vector.x, this.vector.y, this.vector.z, 0, 1, 0, alpha);
 
         this.calculate(1, 0, a, b, c, d);
-        builder.addVertex(matrix, this.vector.x, this.vector.y, this.vector.z).setColor(0, 1, 0, alpha);
+        Vertices.positionColor(builder, matrix, this.vector.x, this.vector.y, this.vector.z, 0, 1, 0, alpha);
         this.calculate(0, 1, a, b, c, d);
-        builder.addVertex(matrix, this.vector.x, this.vector.y, this.vector.z).setColor(0, 1, 0, alpha);
+        Vertices.positionColor(builder, matrix, this.vector.x, this.vector.y, this.vector.z, 0, 1, 0, alpha);
         this.calculate(1, 1, a, b, c, d);
-        builder.addVertex(matrix, this.vector.x, this.vector.y, this.vector.z).setColor(0, 1, 0, alpha);
+        Vertices.positionColor(builder, matrix, this.vector.x, this.vector.y, this.vector.z, 0, 1, 0, alpha);
 
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         RenderSystem.disableCull();
-        BufferUploader.drawWithShader(builder.buildOrThrow());
+        Meshes.draw(builder);
         RenderSystem.enableCull();
     }
 

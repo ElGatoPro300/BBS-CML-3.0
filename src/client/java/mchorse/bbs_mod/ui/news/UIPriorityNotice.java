@@ -118,7 +118,7 @@ public final class UIPriorityNotice extends UIElement
 
         if (!heading.isEmpty())
         {
-            context.batcher.text(heading.getFirst(), x + 10, y + 9, Colors.GRAY);
+            context.batcher.text(heading.get(0), x + 10, y + 9, Colors.GRAY);
         }
 
         for (int i = 0; i < Math.min(2, this.titleLines.size()); i++)

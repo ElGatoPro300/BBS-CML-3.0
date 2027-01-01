@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.geometry;
 
 import mchorse.bbs_mod.cubic.data.model.GroupShape;
+import mchorse.bbs_mod.platform.Poses;
 import mchorse.bbs_mod.utils.AABB;
 
 import org.joml.Matrix4f;
@@ -72,6 +73,6 @@ public final class ShapedStack extends PoseStack
     {
         this.stretch = stretch;
         /* So it knows that its normals do not keep their length; the matrices themselves are set after */
-        this.mulPose(stretch);
+        Poses.mul(this, stretch);
     }
 }

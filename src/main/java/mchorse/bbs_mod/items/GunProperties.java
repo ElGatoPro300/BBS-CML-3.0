@@ -10,6 +10,8 @@ import mchorse.bbs_mod.forms.forms.ExtrudedForm;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
 import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
+import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Interpolation;
@@ -17,12 +19,9 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.joml.Matrices;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 
 public class GunProperties extends ModelProperties
 {
@@ -76,15 +75,14 @@ public class GunProperties extends ModelProperties
     public static GunProperties get(ItemStack stack)
     {
         GunProperties properties = new GunProperties();
-        CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
+        CompoundTag nbt = Stacks.customData(stack);
 
-        if (customData == null)
+        if (nbt == null)
         {
             setupDefault(properties);
             return properties;
         }
 
-        CompoundTag nbt = customData.copyTag();
         BaseType data = DataStorageUtils.readFromNbtCompound(nbt, "GunData");
 
         if (data != null && data.isMap())
@@ -108,7 +106,7 @@ public class GunProperties extends ModelProperties
         Transform tp = properties.getTransformThirdPerson();
         Transform fp = properties.getTransformFirstPerson();
 
-        value.particle = ResourceLocation.fromNamespaceAndPath("minecraft", "falling_water");
+        value.particle = Ids.of("minecraft", "falling_water");
         projectileForm.settings.set(value);
         projectileForm.frequency.set(1);
         projectileForm.offsetX.set(0.1F);

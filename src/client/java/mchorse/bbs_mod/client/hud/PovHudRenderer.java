@@ -4,10 +4,9 @@ import mchorse.bbs_mod.camera.clips.hud.HotbarMotion;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.pov.PovHudTracks;
+import mchorse.bbs_mod.platform.HudSprites;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
-
-import net.minecraft.resources.ResourceLocation;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -43,7 +42,7 @@ public final class PovHudRenderer
         {
             hud.crosshairSurface.evaluate(tick, 1F);
             HudSurfaceRenderer.render(stack, batcher, Link.bbs("pov_crosshair_surface"), hud.crosshairSurface,
-                context -> context.blitSprite(ResourceLocation.withDefaultNamespace("hud/crosshair"), 0, 0, 15, 15));
+                HudSprites::crosshair);
         }
         if (frame.hud())
         {

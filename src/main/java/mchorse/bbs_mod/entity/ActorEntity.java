@@ -6,6 +6,7 @@ import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.platform.PlatformLivingEntity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -31,7 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
-public class ActorEntity extends LivingEntity implements IEntityFormProvider
+public class ActorEntity extends PlatformLivingEntity implements IEntityFormProvider
 {
     private static final EntityDataAccessor<CompoundTag> ANIMATION = SynchedEntityData.defineId(ActorEntity.class, EntityDataSerializers.COMPOUND_TAG);
 
@@ -175,10 +176,9 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder)
+    protected void defineData()
     {
-        super.defineSynchedData(builder);
-        builder.define(ANIMATION, new CompoundTag());
+        this.define(ANIMATION, new CompoundTag());
     }
 
     public void syncPlayerAnimation()

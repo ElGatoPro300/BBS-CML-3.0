@@ -14,6 +14,7 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
+import mchorse.bbs_mod.platform.BuiltMesh;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
@@ -23,7 +24,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.MeshData;
 
 import org.lwjgl.opengl.GL11;
 
@@ -73,7 +73,7 @@ final class OutlineMobLayersDraw
 
                 RenderSystem.setShaderTexture(0, group.getKey() > 0 ? group.getKey() : white);
 
-                try (MeshData buffer = OutlineMobMesh.maskBuffer(mesh))
+                try (BuiltMesh buffer = OutlineMobMesh.maskBuffer(mesh))
                 {
                     if (buffer != null)
                     {
@@ -257,7 +257,7 @@ final class OutlineMobLayersDraw
                 FlatMesh surface = cuboid.surface(face);
                 OutlineFlatPass.Prepared prepared = OutlineFlatPass.prepare(null, true, false, true, null, surface, image, true, grow, 1, false, null);
 
-                try (MeshData buffer = OutlineFlatPass.buffer(scope.root, cuboid.flatMatrix(face), surface.sheet(), prepared.mesh(), null, new float[] {1F, 1F, 1F, 1F}, 0, true))
+                try (BuiltMesh buffer = OutlineFlatPass.buffer(scope.root, cuboid.flatMatrix(face), surface.sheet(), prepared.mesh(), null, new float[] {1F, 1F, 1F, 1F}, 0, true))
                 {
                     if (buffer != null)
                     {

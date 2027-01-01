@@ -26,13 +26,13 @@ public final class FbxDocument
 
         public long id()
         {
-            return this.properties.isEmpty() ? 0L : ((Number) this.properties.getFirst()).longValue();
+            return this.properties.isEmpty() ? 0L : ((Number) this.properties.get(0)).longValue();
         }
 
         public double[] numbers()
         {
             List<Object> values = this.properties.isEmpty() ? this.child("a").properties : this.properties;
-            if (values.size() == 1 && values.getFirst() instanceof double[] numbers) return numbers;
+            if (values.size() == 1 && values.get(0) instanceof double[] numbers) return numbers;
             double[] numbers = new double[values.size()];
             for (int index = 0; index < numbers.length; index++) numbers[index] = ((Number) values.get(index)).doubleValue();
 

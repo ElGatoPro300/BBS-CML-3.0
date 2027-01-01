@@ -17,20 +17,17 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.items.GunProperties;
+import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.ServerPackets;
 import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.repos.RepositoryOperation;
 
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.PacketSender;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -48,51 +45,51 @@ public class ServerNetwork
     public static final int STATE_TRIGGER_MAIN_HAND_ITEM = 1;
     public static final int STATE_TRIGGER_OFF_HAND_ITEM = 2;
 
-    public static final ResourceLocation CLIENT_CLICKED_MODEL_BLOCK_PACKET = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "c1");
-    public static final ResourceLocation CLIENT_PLAYER_FORM_PACKET = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "c2");
-    public static final ResourceLocation CLIENT_PLAY_FILM_PACKET = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "c3");
-    public static final ResourceLocation CLIENT_MANAGER_DATA_PACKET = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "c4");
-    public static final ResourceLocation CLIENT_STOP_FILM_PACKET = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "c5");
-    public static final ResourceLocation CLIENT_HANDSHAKE = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "c6");
-    public static final ResourceLocation CLIENT_RECORDED_ACTIONS = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "c7");
-    public static final ResourceLocation CLIENT_ANIMATION_STATE_TRIGGER = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "c8");
-    public static final ResourceLocation CLIENT_CHEATS_PERMISSION = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "c9");
-    public static final ResourceLocation CLIENT_SHARED_FORM = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "c10");
-    public static final ResourceLocation CLIENT_ENTITY_FORM = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "c11");
-    public static final ResourceLocation CLIENT_ACTORS = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "c12");
-    public static final ResourceLocation CLIENT_GUN_PROPERTIES = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "c13");
-    public static final ResourceLocation CLIENT_PAUSE_FILM = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "c14");
-    public static final ResourceLocation CLIENT_SELECTED_SLOT = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "c15");
-    public static final ResourceLocation CLIENT_ANIMATION_STATE_MODEL_BLOCK_TRIGGER = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "c16");
-    public static final ResourceLocation CLIENT_REFRESH_MODEL_BLOCKS = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "c17");
-    public static final ResourceLocation CLIENT_MOB_COMBAT_ACTION = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "c18");
-    public static final ResourceLocation CLIENT_MOB_CONVERSION = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "c19");
-    public static final ResourceLocation CLIENT_ITEM_COLLECTED = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "c20");
-    public static final ResourceLocation CLIENT_SKIN = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "c21");
-    public static final ResourceLocation CLIENT_ENTITY_SPAWNED = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "c22");
-    public static final ResourceLocation CLIENT_FILM_ENTITY = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "c23");
+    public static final ResourceLocation CLIENT_CLICKED_MODEL_BLOCK_PACKET = Ids.of(BBSMod.MOD_ID, "c1");
+    public static final ResourceLocation CLIENT_PLAYER_FORM_PACKET = Ids.of(BBSMod.MOD_ID, "c2");
+    public static final ResourceLocation CLIENT_PLAY_FILM_PACKET = Ids.of(BBSMod.MOD_ID, "c3");
+    public static final ResourceLocation CLIENT_MANAGER_DATA_PACKET = Ids.of(BBSMod.MOD_ID, "c4");
+    public static final ResourceLocation CLIENT_STOP_FILM_PACKET = Ids.of(BBSMod.MOD_ID, "c5");
+    public static final ResourceLocation CLIENT_HANDSHAKE = Ids.of(BBSMod.MOD_ID, "c6");
+    public static final ResourceLocation CLIENT_RECORDED_ACTIONS = Ids.of(BBSMod.MOD_ID, "c7");
+    public static final ResourceLocation CLIENT_ANIMATION_STATE_TRIGGER = Ids.of(BBSMod.MOD_ID, "c8");
+    public static final ResourceLocation CLIENT_CHEATS_PERMISSION = Ids.of(BBSMod.MOD_ID, "c9");
+    public static final ResourceLocation CLIENT_SHARED_FORM = Ids.of(BBSMod.MOD_ID, "c10");
+    public static final ResourceLocation CLIENT_ENTITY_FORM = Ids.of(BBSMod.MOD_ID, "c11");
+    public static final ResourceLocation CLIENT_ACTORS = Ids.of(BBSMod.MOD_ID, "c12");
+    public static final ResourceLocation CLIENT_GUN_PROPERTIES = Ids.of(BBSMod.MOD_ID, "c13");
+    public static final ResourceLocation CLIENT_PAUSE_FILM = Ids.of(BBSMod.MOD_ID, "c14");
+    public static final ResourceLocation CLIENT_SELECTED_SLOT = Ids.of(BBSMod.MOD_ID, "c15");
+    public static final ResourceLocation CLIENT_ANIMATION_STATE_MODEL_BLOCK_TRIGGER = Ids.of(BBSMod.MOD_ID, "c16");
+    public static final ResourceLocation CLIENT_REFRESH_MODEL_BLOCKS = Ids.of(BBSMod.MOD_ID, "c17");
+    public static final ResourceLocation CLIENT_MOB_COMBAT_ACTION = Ids.of(BBSMod.MOD_ID, "c18");
+    public static final ResourceLocation CLIENT_MOB_CONVERSION = Ids.of(BBSMod.MOD_ID, "c19");
+    public static final ResourceLocation CLIENT_ITEM_COLLECTED = Ids.of(BBSMod.MOD_ID, "c20");
+    public static final ResourceLocation CLIENT_SKIN = Ids.of(BBSMod.MOD_ID, "c21");
+    public static final ResourceLocation CLIENT_ENTITY_SPAWNED = Ids.of(BBSMod.MOD_ID, "c22");
+    public static final ResourceLocation CLIENT_FILM_ENTITY = Ids.of(BBSMod.MOD_ID, "c23");
 
     public static final byte MOB_COMBAT_KIND_MELEE = 0;
     public static final byte MOB_COMBAT_KIND_PROJECTILE = 1;
     public static final byte MOB_COMBAT_KIND_DAMAGE = 2;
 
-    public static final ResourceLocation SERVER_MODEL_BLOCK_FORM_PACKET = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "s1");
-    public static final ResourceLocation SERVER_MODEL_BLOCK_TRANSFORMS_PACKET = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "s2");
-    public static final ResourceLocation SERVER_PLAYER_FORM_PACKET = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "s3");
-    public static final ResourceLocation SERVER_MANAGER_DATA_PACKET = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "s4");
-    public static final ResourceLocation SERVER_ACTION_RECORDING = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "s5");
-    public static final ResourceLocation SERVER_TOGGLE_FILM = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "s6");
-    public static final ResourceLocation SERVER_ACTION_CONTROL = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "s7");
-    public static final ResourceLocation SERVER_FILM_DATA_SYNC = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "s8");
-    public static final ResourceLocation SERVER_PLAYER_TP = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "s9");
-    public static final ResourceLocation SERVER_ANIMATION_STATE_TRIGGER = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "s10");
-    public static final ResourceLocation SERVER_SHARED_FORM = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "s11");
-    public static final ResourceLocation SERVER_ZOOM = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "s12");
-    public static final ResourceLocation SERVER_PAUSE_FILM = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "s13");
-    public static final ResourceLocation SERVER_APPLY_FILM_PLAYER_SETTINGS = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "s14");
-    public static final ResourceLocation SERVER_SET_GAME_MODE = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "s15");
-    public static final ResourceLocation SERVER_BLOCK_PICKER_MODE = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "s16");
-    public static final ResourceLocation SERVER_MOB_CAPTURE = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "s17");
+    public static final ResourceLocation SERVER_MODEL_BLOCK_FORM_PACKET = Ids.of(BBSMod.MOD_ID, "s1");
+    public static final ResourceLocation SERVER_MODEL_BLOCK_TRANSFORMS_PACKET = Ids.of(BBSMod.MOD_ID, "s2");
+    public static final ResourceLocation SERVER_PLAYER_FORM_PACKET = Ids.of(BBSMod.MOD_ID, "s3");
+    public static final ResourceLocation SERVER_MANAGER_DATA_PACKET = Ids.of(BBSMod.MOD_ID, "s4");
+    public static final ResourceLocation SERVER_ACTION_RECORDING = Ids.of(BBSMod.MOD_ID, "s5");
+    public static final ResourceLocation SERVER_TOGGLE_FILM = Ids.of(BBSMod.MOD_ID, "s6");
+    public static final ResourceLocation SERVER_ACTION_CONTROL = Ids.of(BBSMod.MOD_ID, "s7");
+    public static final ResourceLocation SERVER_FILM_DATA_SYNC = Ids.of(BBSMod.MOD_ID, "s8");
+    public static final ResourceLocation SERVER_PLAYER_TP = Ids.of(BBSMod.MOD_ID, "s9");
+    public static final ResourceLocation SERVER_ANIMATION_STATE_TRIGGER = Ids.of(BBSMod.MOD_ID, "s10");
+    public static final ResourceLocation SERVER_SHARED_FORM = Ids.of(BBSMod.MOD_ID, "s11");
+    public static final ResourceLocation SERVER_ZOOM = Ids.of(BBSMod.MOD_ID, "s12");
+    public static final ResourceLocation SERVER_PAUSE_FILM = Ids.of(BBSMod.MOD_ID, "s13");
+    public static final ResourceLocation SERVER_APPLY_FILM_PLAYER_SETTINGS = Ids.of(BBSMod.MOD_ID, "s14");
+    public static final ResourceLocation SERVER_SET_GAME_MODE = Ids.of(BBSMod.MOD_ID, "s15");
+    public static final ResourceLocation SERVER_BLOCK_PICKER_MODE = Ids.of(BBSMod.MOD_ID, "s16");
+    public static final ResourceLocation SERVER_MOB_CAPTURE = Ids.of(BBSMod.MOD_ID, "s17");
 
     private static ServerPacketCrusher crusher = new ServerPacketCrusher();
 
@@ -136,64 +133,49 @@ public class ServerNetwork
         ServerCrusherPool.reset();
     }
 
-    public static CustomPacketPayload.Type<BufPayload> idFor(ResourceLocation identifier)
-    {
-        return new CustomPacketPayload.Type<>(identifier);
-    }
-
-    public static void registerC2S(ResourceLocation identifier)
-    {
-        PayloadTypeRegistry.playC2S().register(idFor(identifier), BufPayload.codecFor(idFor(identifier)));
-    }
-
-    public static void registerS2C(ResourceLocation identifier)
-    {
-        PayloadTypeRegistry.playS2C().register(idFor(identifier), BufPayload.codecFor(idFor(identifier)));
-    }
-
     public static void setup()
     {
-        registerC2S(SERVER_MODEL_BLOCK_FORM_PACKET);
-        registerC2S(SERVER_MODEL_BLOCK_TRANSFORMS_PACKET);
-        registerC2S(SERVER_PLAYER_FORM_PACKET);
-        registerC2S(SERVER_MANAGER_DATA_PACKET);
-        registerC2S(SERVER_ACTION_RECORDING);
-        registerC2S(SERVER_TOGGLE_FILM);
-        registerC2S(SERVER_ACTION_CONTROL);
-        registerC2S(SERVER_FILM_DATA_SYNC);
-        registerC2S(SERVER_PLAYER_TP);
-        registerC2S(SERVER_ANIMATION_STATE_TRIGGER);
-        registerC2S(SERVER_SHARED_FORM);
-        registerC2S(SERVER_ZOOM);
-        registerC2S(SERVER_PAUSE_FILM);
-        registerC2S(SERVER_APPLY_FILM_PLAYER_SETTINGS);
-        registerC2S(SERVER_SET_GAME_MODE);
-        registerC2S(SERVER_BLOCK_PICKER_MODE);
-        registerC2S(SERVER_MOB_CAPTURE);
+        ServerPackets.registerC2S(SERVER_MODEL_BLOCK_FORM_PACKET);
+        ServerPackets.registerC2S(SERVER_MODEL_BLOCK_TRANSFORMS_PACKET);
+        ServerPackets.registerC2S(SERVER_PLAYER_FORM_PACKET);
+        ServerPackets.registerC2S(SERVER_MANAGER_DATA_PACKET);
+        ServerPackets.registerC2S(SERVER_ACTION_RECORDING);
+        ServerPackets.registerC2S(SERVER_TOGGLE_FILM);
+        ServerPackets.registerC2S(SERVER_ACTION_CONTROL);
+        ServerPackets.registerC2S(SERVER_FILM_DATA_SYNC);
+        ServerPackets.registerC2S(SERVER_PLAYER_TP);
+        ServerPackets.registerC2S(SERVER_ANIMATION_STATE_TRIGGER);
+        ServerPackets.registerC2S(SERVER_SHARED_FORM);
+        ServerPackets.registerC2S(SERVER_ZOOM);
+        ServerPackets.registerC2S(SERVER_PAUSE_FILM);
+        ServerPackets.registerC2S(SERVER_APPLY_FILM_PLAYER_SETTINGS);
+        ServerPackets.registerC2S(SERVER_SET_GAME_MODE);
+        ServerPackets.registerC2S(SERVER_BLOCK_PICKER_MODE);
+        ServerPackets.registerC2S(SERVER_MOB_CAPTURE);
 
-        registerS2C(CLIENT_CLICKED_MODEL_BLOCK_PACKET);
-        registerS2C(CLIENT_PLAYER_FORM_PACKET);
-        registerS2C(CLIENT_PLAY_FILM_PACKET);
-        registerS2C(CLIENT_MANAGER_DATA_PACKET);
-        registerS2C(CLIENT_STOP_FILM_PACKET);
-        registerS2C(CLIENT_HANDSHAKE);
-        registerS2C(CLIENT_RECORDED_ACTIONS);
-        registerS2C(CLIENT_ANIMATION_STATE_TRIGGER);
-        registerS2C(CLIENT_CHEATS_PERMISSION);
-        registerS2C(CLIENT_SHARED_FORM);
-        registerS2C(CLIENT_ENTITY_FORM);
-        registerS2C(CLIENT_ACTORS);
-        registerS2C(CLIENT_GUN_PROPERTIES);
-        registerS2C(CLIENT_PAUSE_FILM);
-        registerS2C(CLIENT_SELECTED_SLOT);
-        registerS2C(CLIENT_ANIMATION_STATE_MODEL_BLOCK_TRIGGER);
-        registerS2C(CLIENT_REFRESH_MODEL_BLOCKS);
-        registerS2C(CLIENT_MOB_COMBAT_ACTION);
-        registerS2C(CLIENT_MOB_CONVERSION);
-        registerS2C(CLIENT_ITEM_COLLECTED);
-        registerS2C(CLIENT_SKIN);
-        registerS2C(CLIENT_ENTITY_SPAWNED);
-        registerS2C(CLIENT_FILM_ENTITY);
+        ServerPackets.registerS2C(CLIENT_CLICKED_MODEL_BLOCK_PACKET);
+        ServerPackets.registerS2C(CLIENT_PLAYER_FORM_PACKET);
+        ServerPackets.registerS2C(CLIENT_PLAY_FILM_PACKET);
+        ServerPackets.registerS2C(CLIENT_MANAGER_DATA_PACKET);
+        ServerPackets.registerS2C(CLIENT_STOP_FILM_PACKET);
+        ServerPackets.registerS2C(CLIENT_HANDSHAKE);
+        ServerPackets.registerS2C(CLIENT_RECORDED_ACTIONS);
+        ServerPackets.registerS2C(CLIENT_ANIMATION_STATE_TRIGGER);
+        ServerPackets.registerS2C(CLIENT_CHEATS_PERMISSION);
+        ServerPackets.registerS2C(CLIENT_SHARED_FORM);
+        ServerPackets.registerS2C(CLIENT_ENTITY_FORM);
+        ServerPackets.registerS2C(CLIENT_ACTORS);
+        ServerPackets.registerS2C(CLIENT_GUN_PROPERTIES);
+        ServerPackets.registerS2C(CLIENT_PAUSE_FILM);
+        ServerPackets.registerS2C(CLIENT_SELECTED_SLOT);
+        ServerPackets.registerS2C(CLIENT_ANIMATION_STATE_MODEL_BLOCK_TRIGGER);
+        ServerPackets.registerS2C(CLIENT_REFRESH_MODEL_BLOCKS);
+        ServerPackets.registerS2C(CLIENT_MOB_COMBAT_ACTION);
+        ServerPackets.registerS2C(CLIENT_MOB_CONVERSION);
+        ServerPackets.registerS2C(CLIENT_ITEM_COLLECTED);
+        ServerPackets.registerS2C(CLIENT_SKIN);
+        ServerPackets.registerS2C(CLIENT_ENTITY_SPAWNED);
+        ServerPackets.registerS2C(CLIENT_FILM_ENTITY);
 
         CollabPermissionNetwork.registerServer();
         CollabLockNetwork.registerServer();
@@ -203,73 +185,23 @@ public class ServerNetwork
         CollabCommitNetwork.registerServer();
         CollabCoopNetwork.registerServer();
 
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_MODEL_BLOCK_FORM_PACKET), (payload, context) -> ServerPlayerPacketHandlers.handleModelBlockFormPacket(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_MODEL_BLOCK_TRANSFORMS_PACKET), (payload, context) -> ServerPlayerPacketHandlers.handleModelBlockTransformsPacket(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_PLAYER_FORM_PACKET), (payload, context) -> ServerPlayerPacketHandlers.handlePlayerFormPacket(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_MANAGER_DATA_PACKET), (payload, context) -> ServerFilmRepositoryHandler.handleManagerDataPacket(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_ACTION_RECORDING), (payload, context) -> ServerFilmActionHandlers.handleActionRecording(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_TOGGLE_FILM), (payload, context) -> ServerFilmActionHandlers.handleToggleFilm(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_ACTION_CONTROL), (payload, context) -> ServerFilmActionHandlers.handleActionControl(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_FILM_DATA_SYNC), (payload, context) -> ServerFilmActionHandlers.handleSyncData(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_PLAYER_TP), (payload, context) -> ServerPlayerPacketHandlers.handleTeleportPlayer(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_ANIMATION_STATE_TRIGGER), (payload, context) -> ServerPlayerPacketHandlers.handleAnimationStateTriggerPacket(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_SHARED_FORM), (payload, context) -> ServerPlayerPacketHandlers.handleSharedFormPacket(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_ZOOM), (payload, context) -> ServerPlayerPacketHandlers.handleZoomPacket(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_PAUSE_FILM), (payload, context) -> ServerFilmActionHandlers.handlePauseFilmPacket(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_APPLY_FILM_PLAYER_SETTINGS), (payload, context) -> ServerPlayerPacketHandlers.handleApplyFilmPlayerSettings(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_BLOCK_PICKER_MODE), (payload, context) -> ServerPlayerPacketHandlers.handleBlockPickerModePacket(context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_MOB_CAPTURE), (payload, context) -> ServerFilmActionHandlers.handleMobCapture(context.server(), context.player(), payload.asPacketByteBuf()));
-        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_SET_GAME_MODE), (payload, context) -> ServerPlayerPacketHandlers.handleSetGameModePacket(context.server(), context.player(), payload.asPacketByteBuf()));
-    }
-
-    public record BufPayload(byte[] data, CustomPacketPayload.Type<BufPayload> id) implements CustomPacketPayload
-    {
-        public static BufPayload from(FriendlyByteBuf buf, CustomPacketPayload.Type<BufPayload> id)
-        {
-            byte[] bytes = new byte[buf.readableBytes()];
-
-            /* The buffer is copied and not consumed, as the same one is sent to several players */
-            buf.getBytes(buf.readerIndex(), bytes);
-
-            return new BufPayload(bytes, id);
-        }
-
-        public FriendlyByteBuf asPacketByteBuf()
-        {
-            FriendlyByteBuf out = PacketByteBufs.create();
-
-            out.writeBytes(this.data);
-
-            return out;
-        }
-
-        @Override
-        public CustomPacketPayload.Type<? extends CustomPacketPayload> type()
-        {
-            return this.id;
-        }
-
-        public static StreamCodec<RegistryFriendlyByteBuf, BufPayload> codecFor(CustomPacketPayload.Type<BufPayload> id)
-        {
-            return new StreamCodec<>()
-            {
-                @Override
-                public BufPayload decode(RegistryFriendlyByteBuf byteBuf)
-                {
-                    byte[] bytes = new byte[byteBuf.readableBytes()];
-
-                    byteBuf.readBytes(bytes);
-
-                    return new BufPayload(bytes, id);
-                }
-
-                @Override
-                public void encode(RegistryFriendlyByteBuf byteBuf, BufPayload payload)
-                {
-                    byteBuf.writeBytes(payload.data);
-                }
-            };
-        }
+        ServerPackets.receive(SERVER_MODEL_BLOCK_FORM_PACKET, (server, player, buf) -> ServerPlayerPacketHandlers.handleModelBlockFormPacket(server, player, buf));
+        ServerPackets.receive(SERVER_MODEL_BLOCK_TRANSFORMS_PACKET, (server, player, buf) -> ServerPlayerPacketHandlers.handleModelBlockTransformsPacket(server, player, buf));
+        ServerPackets.receive(SERVER_PLAYER_FORM_PACKET, (server, player, buf) -> ServerPlayerPacketHandlers.handlePlayerFormPacket(server, player, buf));
+        ServerPackets.receive(SERVER_MANAGER_DATA_PACKET, (server, player, buf) -> ServerFilmRepositoryHandler.handleManagerDataPacket(server, player, buf));
+        ServerPackets.receive(SERVER_ACTION_RECORDING, (server, player, buf) -> ServerFilmActionHandlers.handleActionRecording(server, player, buf));
+        ServerPackets.receive(SERVER_TOGGLE_FILM, (server, player, buf) -> ServerFilmActionHandlers.handleToggleFilm(server, player, buf));
+        ServerPackets.receive(SERVER_ACTION_CONTROL, (server, player, buf) -> ServerFilmActionHandlers.handleActionControl(server, player, buf));
+        ServerPackets.receive(SERVER_FILM_DATA_SYNC, (server, player, buf) -> ServerFilmActionHandlers.handleSyncData(server, player, buf));
+        ServerPackets.receive(SERVER_PLAYER_TP, (server, player, buf) -> ServerPlayerPacketHandlers.handleTeleportPlayer(server, player, buf));
+        ServerPackets.receive(SERVER_ANIMATION_STATE_TRIGGER, (server, player, buf) -> ServerPlayerPacketHandlers.handleAnimationStateTriggerPacket(server, player, buf));
+        ServerPackets.receive(SERVER_SHARED_FORM, (server, player, buf) -> ServerPlayerPacketHandlers.handleSharedFormPacket(server, player, buf));
+        ServerPackets.receive(SERVER_ZOOM, (server, player, buf) -> ServerPlayerPacketHandlers.handleZoomPacket(server, player, buf));
+        ServerPackets.receive(SERVER_PAUSE_FILM, (server, player, buf) -> ServerFilmActionHandlers.handlePauseFilmPacket(server, player, buf));
+        ServerPackets.receive(SERVER_APPLY_FILM_PLAYER_SETTINGS, (server, player, buf) -> ServerPlayerPacketHandlers.handleApplyFilmPlayerSettings(server, player, buf));
+        ServerPackets.receive(SERVER_BLOCK_PICKER_MODE, (server, player, buf) -> ServerPlayerPacketHandlers.handleBlockPickerModePacket(player, buf));
+        ServerPackets.receive(SERVER_MOB_CAPTURE, (server, player, buf) -> ServerFilmActionHandlers.handleMobCapture(server, player, buf));
+        ServerPackets.receive(SERVER_SET_GAME_MODE, (server, player, buf) -> ServerPlayerPacketHandlers.handleSetGameModePacket(server, player, buf));
     }
 
     /* API */
@@ -298,7 +230,7 @@ public class ServerNetwork
 
         buf.writeBlockPos(pos);
 
-        ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_CLICKED_MODEL_BLOCK_PACKET)));
+        ServerPackets.send(player, CLIENT_CLICKED_MODEL_BLOCK_PACKET, buf);
     }
 
     public static void sendPlayFilm(ServerPlayer player, ServerLevel world, String filmId, boolean withCamera)
@@ -355,7 +287,7 @@ public class ServerNetwork
 
         buf.writeUtf(filmId);
 
-        ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_STOP_FILM_PACKET)));
+        ServerPackets.send(player, CLIENT_STOP_FILM_PACKET, buf);
     }
 
     public static void sendManagerData(ServerPlayer player, int callbackId, RepositoryOperation op, BaseType data)
@@ -379,12 +311,12 @@ public class ServerNetwork
 
     public static void sendHandshake(MinecraftServer server, PacketSender packetSender)
     {
-        packetSender.sendPacket(BufPayload.from(createHandshakeBuf(server), idFor(CLIENT_HANDSHAKE)));
+        ServerPackets.send(packetSender, CLIENT_HANDSHAKE, createHandshakeBuf(server));
     }
 
     public static void sendHandshake(MinecraftServer server, ServerPlayer player)
     {
-        ServerPlayNetworking.send(player, BufPayload.from(createHandshakeBuf(server), idFor(CLIENT_HANDSHAKE)));
+        ServerPackets.send(player, CLIENT_HANDSHAKE, createHandshakeBuf(server));
     }
 
     private static FriendlyByteBuf createHandshakeBuf(MinecraftServer server)
@@ -408,7 +340,7 @@ public class ServerNetwork
 
         buf.writeBoolean(cheats);
 
-        ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_CHEATS_PERMISSION)));
+        ServerPackets.send(player, CLIENT_CHEATS_PERMISSION, buf);
     }
 
     /** An item picked up by someone the client does not know, and where it flies to. */
@@ -421,7 +353,7 @@ public class ServerNetwork
         buf.writeDouble(into.y);
         buf.writeDouble(into.z);
 
-        ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_ITEM_COLLECTED)));
+        ServerPackets.send(player, CLIENT_ITEM_COLLECTED, buf);
     }
 
     /** A skin saved with the get skin command, for every player to keep with the name it was saved with. */
@@ -434,7 +366,7 @@ public class ServerNetwork
             buf.writeUtf(playerName);
             buf.writeByteArray(bytes);
 
-            ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_SKIN)));
+            ServerPackets.send(player, CLIENT_SKIN, buf);
         }
     }
 
@@ -465,7 +397,7 @@ public class ServerNetwork
             buf.writeInt(entry.getValue().getId());
         }
 
-        ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_ACTORS)));
+        ServerPackets.send(player, CLIENT_ACTORS, buf);
     }
 
     public static void sendGunProperties(ServerPlayer player, GunProjectileEntity projectile)
@@ -476,7 +408,7 @@ public class ServerNetwork
         buf.writeInt(projectile.getEntityId());
         properties.toNetwork(buf);
 
-        ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_GUN_PROPERTIES)));
+        ServerPackets.send(player, CLIENT_GUN_PROPERTIES, buf);
     }
 
     public static void sendPauseFilm(ServerPlayer player, String filmId)
@@ -485,7 +417,7 @@ public class ServerNetwork
 
         buf.writeUtf(filmId);
 
-        ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_PAUSE_FILM)));
+        ServerPackets.send(player, CLIENT_PAUSE_FILM, buf);
     }
 
     public static void sendSelectedSlot(ServerPlayer player, int slot)
@@ -496,7 +428,7 @@ public class ServerNetwork
 
         buf.writeInt(slot);
 
-        ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_SELECTED_SLOT)));
+        ServerPackets.send(player, CLIENT_SELECTED_SLOT, buf);
     }
 
     public static void sendMobCombatAction(ServerPlayer player, int victimEntityId, int sourceEntityId, int projectileEntityId, float amount, byte kind)
@@ -509,7 +441,7 @@ public class ServerNetwork
         buf.writeFloat(amount);
         buf.writeByte(kind);
 
-        ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_MOB_COMBAT_ACTION)));
+        ServerPackets.send(player, CLIENT_MOB_COMBAT_ACTION, buf);
     }
 
     public static void sendMobConversion(ServerPlayer player, int oldEntityId, int newEntityId)
@@ -519,7 +451,7 @@ public class ServerNetwork
         buf.writeInt(oldEntityId);
         buf.writeInt(newEntityId);
 
-        ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_MOB_CONVERSION)));
+        ServerPackets.send(player, CLIENT_MOB_CONVERSION, buf);
     }
 
     /** An entity was born near a player that captures the ones that appear. */
@@ -529,7 +461,7 @@ public class ServerNetwork
 
         buf.writeInt(entityId);
 
-        ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_ENTITY_SPAWNED)));
+        ServerPackets.send(player, CLIENT_ENTITY_SPAWNED, buf);
     }
 
     /** A film made the entity: the clients can't tell it from the ones of the world. */
@@ -541,7 +473,7 @@ public class ServerNetwork
 
             buf.writeInt(entityId);
 
-            ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_FILM_ENTITY)));
+            ServerPackets.send(player, CLIENT_FILM_ENTITY, buf);
         }
     }
 
@@ -552,7 +484,7 @@ public class ServerNetwork
         buf.writeBlockPos(pos);
         buf.writeUtf(trigger);
 
-        ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_ANIMATION_STATE_MODEL_BLOCK_TRIGGER)));
+        ServerPackets.send(player, CLIENT_ANIMATION_STATE_MODEL_BLOCK_TRIGGER, buf);
     }
 
     public static void sendReloadModelBlocks(ServerPlayer player, int tickRandom)
@@ -561,6 +493,6 @@ public class ServerNetwork
 
         buf.writeInt(tickRandom);
 
-        ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_REFRESH_MODEL_BLOCKS)));
+        ServerPackets.send(player, CLIENT_REFRESH_MODEL_BLOCKS, buf);
     }
 }

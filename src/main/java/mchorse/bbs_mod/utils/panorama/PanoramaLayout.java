@@ -54,7 +54,7 @@ public final class PanoramaLayout
         this.width = Math.max(STEP * 4, width / 4 * 4);
         this.height = this.width / 2;
         /* As many pixels in the middle of a view as the video has there */
-        this.side = Math.ceilDiv((int) Math.ceil(this.width / Math.PI), STEP) * STEP;
+        this.side = (int) Math.ceil(Math.ceil(this.width / Math.PI) / STEP) * STEP;
         this.margin = Math.round(this.side * MARGIN);
     }
 

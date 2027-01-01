@@ -13,6 +13,10 @@ import mchorse.bbs_mod.forms.forms.utils.TrailSpline;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Poses;
+import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -29,11 +33,8 @@ import org.joml.Vector4f;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.ArrayDeque;
@@ -143,7 +144,7 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
 
     private static void drawRibbon(Ribbon ribbon, Matrix4f m, Link texture, boolean additive)
     {
-        MeshData built = ribbon.build(m);
+        BuiltMesh built = ribbon.build(m);
 
         if (built == null)
         {
@@ -166,7 +167,7 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
 
         try
         {
-            BufferUploader.drawWithShader(built);
+            Meshes.draw(built);
         }
         finally
         {
@@ -188,7 +189,7 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
         float outlineSize = 1.01F;
         float outlineOffset = 0.02F * scale;
 
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         Draw.fillBox(builder, stack, -outlineOffset, -outlineSize, -outlineOffset, outlineOffset, outlineSize, outlineOffset, 0F, 0F, 0F);
         Draw.fillBox(builder, stack, -axisOffset, -axisSize, -axisOffset, axisOffset, axisSize, axisOffset, 0F, 1F, 0F);
@@ -196,14 +197,14 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         RenderSystem.disableDepthTest();
 
-        BufferUploader.drawWithShader(builder.buildOrThrow());
+        Meshes.draw(builder);
 
         RenderSystem.enableDepthTest();
     }
 
     private Trail sampleTrail(Matrix4f matrix, Matrix4f camInverse, double baseX, double baseY, double baseZ, float current)
     {
-        Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(matrix);
+        Matrix4f modelView = Poses.modelView(matrix);
         Vector4f top = new Vector4f(0F, 1F, 0F, 1F);
         Vector4f bottom = new Vector4f(0F, -1F, 0F, 1F);
 
@@ -421,16 +422,16 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
         int c2
     )
     {
-        builder.addVertex(m, x1, y1, z1).setUv(u1, 0F).setColor(c1);
-        builder.addVertex(m, x2, y2, z2).setUv(u1, 1F).setColor(c1);
-        builder.addVertex(m, x3, y3, z3).setUv(u2, 1F).setColor(c2);
-        builder.addVertex(m, x4, y4, z4).setUv(u2, 0F).setColor(c2);
+        Vertices.positionTextureColor(builder, m, x1, y1, z1, u1, 0F, c1);
+        Vertices.positionTextureColor(builder, m, x2, y2, z2, u1, 1F, c1);
+        Vertices.positionTextureColor(builder, m, x3, y3, z3, u2, 1F, c2);
+        Vertices.positionTextureColor(builder, m, x4, y4, z4, u2, 0F, c2);
 
         /* Other side */
-        builder.addVertex(m, x4, y4, z4).setUv(u2, 0F).setColor(c2);
-        builder.addVertex(m, x3, y3, z3).setUv(u2, 1F).setColor(c2);
-        builder.addVertex(m, x2, y2, z2).setUv(u1, 1F).setColor(c1);
-        builder.addVertex(m, x1, y1, z1).setUv(u1, 0F).setColor(c1);
+        Vertices.positionTextureColor(builder, m, x4, y4, z4, u2, 0F, c2);
+        Vertices.positionTextureColor(builder, m, x3, y3, z3, u2, 1F, c2);
+        Vertices.positionTextureColor(builder, m, x2, y2, z2, u1, 1F, c1);
+        Vertices.positionTextureColor(builder, m, x1, y1, z1, u1, 0F, c1);
     }
 
     @Override
@@ -442,9 +443,9 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
     /** The vertices of a ribbon, kept until it is drawn (at once, or when the soft queue is flushed). */
     private record Ribbon(int count, float[] tx, float[] ty, float[] tz, float[] bx, float[] by, float[] bz, float[] us, int[] colors, boolean[] stops)
     {
-        public MeshData build(Matrix4f m)
+        public BuiltMesh build(Matrix4f m)
         {
-            BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+            BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
 
             for (int i = 1; i < this.count; i++)
             {
@@ -460,7 +461,7 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
                 );
             }
 
-            return builder.build();
+            return Meshes.build(builder);
         }
     }
 

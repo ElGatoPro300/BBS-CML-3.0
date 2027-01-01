@@ -2,6 +2,10 @@ package mchorse.bbs_mod.forms.renderers.label;
 
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.holes.HoleBatch;
+import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.Ids;
+import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.renderer.LightTexture;
@@ -13,14 +17,12 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /** The faces of the box behind a label. */
 public final class LabelBackground
 {
-    private static final ResourceLocation WHITE = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
+    private static final ResourceLocation WHITE = Ids.of("minecraft", "textures/misc/white.png");
     /** What the program leaves out of an image is under this, as the one of the game does. */
     private static final float LEAST_ALPHA = 0.1F;
 
@@ -32,21 +34,23 @@ public final class LabelBackground
     {
         for (int i = 0; i < corners.length; i += 2)
         {
-            consumer.addVertex(matrix, corners[i], corners[i + 1], 0F);
-            consumer.setColor(color.r, color.g, color.b, color.a);
+            Vertices.position(consumer, matrix, corners[i], corners[i + 1], 0F);
+            Vertices.color(consumer, color.r, color.g, color.b, color.a);
 
             if (holed)
             {
-                consumer.setUv(0F, 0F);
-                consumer.setOverlay(OverlayTexture.NO_OVERLAY);
-                consumer.setLight(LightTexture.FULL_BRIGHT);
-                consumer.setNormal(0F, 0F, 1F);
+                Vertices.texture(consumer, 0F, 0F);
+                Vertices.overlay(consumer, OverlayTexture.NO_OVERLAY);
+                Vertices.light(consumer, LightTexture.FULL_BRIGHT);
+                Vertices.normal(consumer, 0F, 0F, 1F);
             }
+
+            Vertices.end(consumer);
         }
     }
 
     /** A color is an image that is all white. The faintest one is seen too. */
-    public static void drawHoled(MeshData built, HoleBatch batch)
+    public static void drawHoled(BuiltMesh built, HoleBatch batch)
     {
         ShaderInstance program = BBSShaders.getFlatImage();
         Uniform least = program.getUniform("LeastAlpha");
@@ -54,7 +58,7 @@ public final class LabelBackground
         RenderSystem.setShaderTexture(0, WHITE);
         RenderSystem.setShader(BBSShaders::getFlatImage);
         least.set(0F);
-        batch.during(program, () -> BufferUploader.drawWithShader(built));
+        batch.during(program, () -> Meshes.draw(built));
         least.set(LEAST_ALPHA);
     }
 }

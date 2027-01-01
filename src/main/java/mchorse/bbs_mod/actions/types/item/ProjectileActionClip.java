@@ -4,6 +4,7 @@ import mchorse.bbs_mod.actions.SuperFakePlayer;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.mixin.FishingBobberEntityAccessor;
+import mchorse.bbs_mod.platform.FishingHooks;
 import mchorse.bbs_mod.utils.clips.Clip;
 
 import net.minecraft.nbt.CompoundTag;
@@ -21,11 +22,11 @@ public final class ProjectileActionClip extends SpawnActionClip
     {
         super.capture(entity);
 
-        if (entity instanceof FishingBobberEntityAccessor fishing)
+        if (entity instanceof FishingHook hook)
         {
             CompoundTag data = this.data();
-            data.putInt("BBSLuck", fishing.bbs$getLuckBonus());
-            data.putInt("BBSWaitReduction", fishing.bbs$getWaitTimeReductionTicks());
+            data.putInt("BBSLuck", ((FishingBobberEntityAccessor) hook).bbs$getLuckBonus());
+            data.putInt("BBSWaitReduction", FishingHooks.waitReduction(hook));
             this.entityData.set(data.toString());
         }
     }
@@ -45,7 +46,7 @@ public final class ProjectileActionClip extends SpawnActionClip
 
         if (data.getString("id").equals("minecraft:fishing_bobber"))
         {
-            entity = new FishingHook(player, player.serverLevel(), data.getInt("BBSLuck"), data.getInt("BBSWaitReduction"));
+            entity = FishingHooks.create(player, player.serverLevel(), data.getInt("BBSLuck"), data.getInt("BBSWaitReduction"));
             entity.load(data);
         }
         else

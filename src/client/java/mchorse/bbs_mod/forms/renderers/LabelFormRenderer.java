@@ -33,6 +33,8 @@ import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+import mchorse.bbs_mod.platform.BuiltMesh;
+import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import mchorse.bbs_mod.text.render.FontMetrics;
 import mchorse.bbs_mod.text.render.ITextArt;
@@ -61,11 +63,8 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
@@ -736,7 +735,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         boolean packed = BBSRendering.isIrisShadersEnabled() && !context.ui;
         HoleBatch batch = stream != null && Holes.areSupportedBy(packed ? GameRenderer.getPositionColorShader() : BBSShaders.getFlatImage()) ? new HoleBatch() : null;
         VertexFormat holed = packed ? PlacedFormats.of(DefaultVertexFormat.POSITION_COLOR) : DefaultVertexFormat.NEW_ENTITY;
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, batch == null ? DefaultVertexFormat.POSITION_COLOR : holed);
+        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, batch == null ? DefaultVertexFormat.POSITION_COLOR : holed);
         VertexConsumer consumer = stream == null ? builder : stream.wrap(builder, null, batch == null ? null : new HoleTarget(null, batch));
 
         this.writeBackground(consumer, context.stack.last().pose(), layout, color, batch != null);
@@ -747,7 +746,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         }
 
         /* All of it can be gone when it dissolves */
-        MeshData built = builder.build();
+        BuiltMesh built = Meshes.build(builder);
 
         if (built == null)
         {
@@ -762,12 +761,12 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         if (batch == null)
         {
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
-            BufferUploader.drawWithShader(built);
+            Meshes.draw(built);
         }
         else if (packed)
         {
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
-            batch.during(GameRenderer.getPositionColorShader(), () -> BufferUploader.drawWithShader(built));
+            batch.during(GameRenderer.getPositionColorShader(), () -> Meshes.draw(built));
         }
         else
         {

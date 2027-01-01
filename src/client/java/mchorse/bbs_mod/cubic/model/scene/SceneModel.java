@@ -76,7 +76,7 @@ public final class SceneModel extends BOBJModel
 
     private SceneModel(ModelScene scene, SceneRig rig, List<Link> textures, List<SceneMeshCompiler.Mesh> compiled)
     {
-        super(rig.armature(), compiled.getFirst().data(), false);
+        super(rig.armature(), compiled.get(0).data(), false);
         this.scene = scene;
         this.rig = rig;
         this.textures = List.copyOf(textures);
@@ -136,7 +136,7 @@ public final class SceneModel extends BOBJModel
     @Override
     public BOBJModelVAO getVao()
     {
-        return this.vaos.isEmpty() ? null : this.vaos.getFirst();
+        return this.vaos.isEmpty() ? null : this.vaos.get(0);
     }
 
     @Override

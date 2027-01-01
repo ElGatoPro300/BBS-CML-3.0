@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.clips.CameraClipContext;
 import mchorse.bbs_mod.camera.clips.misc.AudioClientClip;
 import mchorse.bbs_mod.camera.data.Position;
+import mchorse.bbs_mod.platform.FrameTime;
 import mchorse.bbs_mod.utils.clips.Clip;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -81,7 +82,7 @@ public class WorldFilmController extends BaseFilmController
         }
 
         this.context.clipData.clear();
-        this.context.setup(tick, context.tickCounter().getGameTimeDeltaPartialTick(false));
+        this.context.setup(tick, FrameTime.partial(context));
 
         for (Clip clip : clips)
         {
@@ -105,7 +106,7 @@ public class WorldFilmController extends BaseFilmController
     {
         if (this.isCameraShown())
         {
-            CameraPreviewTimeline.render(this.context.clips, tick, context.tickCounter().getGameTimeDeltaPartialTick(true), this.duration, this.position, context.camera(), context.matrixStack());
+            CameraPreviewTimeline.render(this.context.clips, tick, FrameTime.partialUnfrozen(context), this.duration, this.position, context.camera(), context.matrixStack());
         }
     }
 

@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.structure;
 
+import mchorse.bbs_mod.platform.Vertices;
+
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix3f;
@@ -63,11 +65,6 @@ final class BakedVertices
     private static void emitVertex(VertexConsumer out, float x, float y, float z, int r, int g, int b, int a,
         float u, float v, int overlay, int blockLight, int skyLight, float nx, float ny, float nz)
     {
-        out.addVertex(x, y, z)
-            .setColor(r, g, b, a)
-            .setUv(u, v)
-            .setOverlay(overlay)
-            .setUv2(blockLight, skyLight)
-            .setNormal(nx, ny, nz);
+        Vertices.positionColorTextureOverlayLightNormal(out, x, y, z, r, g, b, a, u, v, overlay, blockLight, skyLight, nx, ny, nz);
     }
 }

@@ -58,7 +58,7 @@ public final class SceneModelLoader implements IModelLoader
             .sorted(Comparator.comparingInt((Link link) -> link.parent().equals(model) && link.path.substring(link.path.lastIndexOf('/') + 1).startsWith("model.") ? 0 : 1)
                 .thenComparing(Link::toString)).toList();
         if (candidates.isEmpty()) return null;
-        Link source = candidates.getFirst();
+        Link source = candidates.get(0);
 
         try (InputStream stream = models.provider.getAsset(source))
         {
@@ -116,7 +116,7 @@ public final class SceneModelLoader implements IModelLoader
                 animations.add(animation);
             }
 
-            ModelInstance instance = new ModelInstance(id, new SceneModel(scene, textures), animations, textures.getFirst());
+            ModelInstance instance = new ModelInstance(id, new SceneModel(scene, textures), animations, textures.get(0));
             if (this.format == Format.SNB) this.emoticons.inject(models, id, animations, ((SceneModel) instance.model).getArmature());
             instance.applyConfig(config);
 

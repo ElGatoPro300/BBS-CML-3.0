@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.utils.interps.IInterp;
 
 import net.minecraft.core.HolderLookup;
@@ -57,7 +58,7 @@ public class ItemStackKeyframeFactory implements IKeyframeFactory<ItemStack>
         /* Older or partly damaged entries still often decode this way. */
         if (nbt instanceof CompoundTag compound)
         {
-            return ItemStack.parseOptional(lookup, compound);
+            return Stacks.read(lookup, compound);
         }
 
         return ItemStack.EMPTY;

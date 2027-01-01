@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.client.rendering.holes;
 
+import mchorse.bbs_mod.platform.VertexElements;
+
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceProvider;
@@ -29,7 +31,7 @@ public final class HoleSources
      * click on an image with no light. The solid blocks go with the ones that are cut out ({@link PlacedLayer}), as leaving pixels out makes the ones of the world slower.
      */
     private static final Set<String> ROOMLESS = Set.of(
-        "rendertype_glint", "rendertype_glint_translucent", "rendertype_entity_glint", "rendertype_entity_glint_direct", "rendertype_armor_entity_glint", "rendertype_cutout", "rendertype_cutout_mipped",
+        "rendertype_glint", "rendertype_glint_direct", "rendertype_glint_translucent", "rendertype_armor_glint", "rendertype_entity_glint", "rendertype_entity_glint_direct", "rendertype_armor_entity_glint", "rendertype_cutout", "rendertype_cutout_mipped",
         "rendertype_translucent_moving_block", "rendertype_beacon_beam", "rendertype_lightning", "rendertype_end_portal", "picker_billboard_no_shading"
     );
     /** What Iris makes of a shader pack is full of names of its own; it is patched where its other stages are known. */
@@ -61,7 +63,7 @@ public final class HoleSources
             return OVERLAY;
         }
 
-        return format.equals(DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP) ? LIGHT : null;
+        return VertexElements.isSame(format, DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP) ? LIGHT : null;
     }
 
     /** @return the same for a program: some take it from an attribute of its own ({@link HoleSourcePatch#PLACE}). The one of the mask of an outline has the marks of the cubes in the overlay */

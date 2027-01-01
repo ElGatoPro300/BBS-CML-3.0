@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.film.pov.gui;
 
+import mchorse.bbs_mod.platform.HudSprites;
+import mchorse.bbs_mod.platform.Ids;
+
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -10,9 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 /** Inert presentation: vanilla's selector render checks F3 and can send a game-mode command. */
 public final class PovGuiModeScreen extends Screen
 {
-    private static final ResourceLocation BACKGROUND = ResourceLocation.withDefaultNamespace("textures/gui/container/gamemode_switcher.png");
-    private static final ResourceLocation SLOT = ResourceLocation.withDefaultNamespace("gamemode_switcher/slot");
-    private static final ResourceLocation SELECTION = ResourceLocation.withDefaultNamespace("gamemode_switcher/selection");
+    private static final ResourceLocation BACKGROUND = Ids.of("minecraft", "textures/gui/container/gamemode_switcher.png");
     private int selected;
 
     public PovGuiModeScreen()
@@ -37,11 +38,11 @@ public final class PovGuiModeScreen extends Screen
         {
             int x = this.width / 2 - 59 + i * 31;
             int y = this.height / 2 - 31;
-            context.blitSprite(SLOT, x, y, 26, 26);
+            HudSprites.gameMode(context, false, x, y);
             modes[i].drawIcon(context, x + 5, y + 5);
             if (i == this.selected)
             {
-                context.blitSprite(SELECTION, x, y, 26, 26);
+                HudSprites.gameMode(context, true, x, y);
             }
         }
     }

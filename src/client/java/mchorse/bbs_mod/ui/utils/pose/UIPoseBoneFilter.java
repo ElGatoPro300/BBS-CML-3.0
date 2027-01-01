@@ -111,7 +111,7 @@ public final class UIPoseBoneFilter
     {
         List<String> visible = this.list.getVisibleList();
         List<String> selected = this.list.getCurrent().stream().filter(visible::contains).toList();
-        if (selected.isEmpty() && !visible.isEmpty()) selected = List.of(visible.getFirst());
+        if (selected.isEmpty() && !visible.isEmpty()) selected = List.of(visible.get(0));
         this.list.setCurrent(selected);
         if (this.list.callback != null) this.list.callback.accept(this.list.getCurrent());
     }

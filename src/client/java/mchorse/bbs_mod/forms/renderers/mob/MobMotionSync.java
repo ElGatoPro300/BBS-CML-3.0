@@ -12,6 +12,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
+import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
@@ -301,7 +302,7 @@ public final class MobMotionSync
         accessor.setActiveItemStack(stack);
         accessor.bbs$setLivingFlag(1, true);
         accessor.bbs$setLivingFlag(2, offHand);
-        accessor.setItemUseTimeLeft(Math.max(1, stack.getUseDuration(living) - state.useTicks()));
+        accessor.setItemUseTimeLeft(Math.max(1, Stacks.useDuration(stack, living) - state.useTicks()));
     }
 
     private void syncLivingAnimation(LivingEntity livingEntity, IEntity source)

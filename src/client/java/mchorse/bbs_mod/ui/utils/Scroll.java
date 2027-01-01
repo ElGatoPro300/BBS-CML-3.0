@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.platform.FrameTime;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.utils.animation.UIAnimations;
@@ -449,7 +450,7 @@ public class Scroll
     {
         if (UIAnimations.isEnabled() && BBSSettings.scrollingSmoothness.get())
         {
-            float delta = Minecraft.getInstance().getTimer().getGameTimeDeltaTicks();
+            float delta = FrameTime.ticks();
 
             /* The higher the FPS, the smaller the lerp factor is,
              * the lower the FPS, the bigger the factor is */

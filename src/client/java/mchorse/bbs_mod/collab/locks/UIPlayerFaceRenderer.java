@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.collab.locks;
 
+import mchorse.bbs_mod.platform.Skins;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -7,7 +8,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.resources.ResourceLocation;
 
 import java.nio.charset.StandardCharsets;
@@ -61,7 +61,7 @@ public final class UIPlayerFaceRenderer
                 return false;
             }
 
-            int glId = getTextureGlId(entry.getSkin().texture());
+            int glId = getTextureGlId(Skins.texture(entry));
 
             if (glId <= 0)
             {
@@ -81,7 +81,7 @@ public final class UIPlayerFaceRenderer
     private static boolean drawFallback(Batcher2D batcher, String name, int x, int y, int size)
     {
         UUID offlineUuid = UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8));
-        int glId = getTextureGlId(DefaultPlayerSkin.get(offlineUuid).texture());
+        int glId = getTextureGlId(Skins.defaultTexture(offlineUuid));
 
         if (glId <= 0)
         {

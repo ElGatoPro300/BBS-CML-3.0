@@ -3,14 +3,13 @@ package mchorse.bbs_mod.camera;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.platform.FrameTime;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
 import mchorse.bbs_mod.utils.Factor;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.joml.Matrices;
-
-import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix3f;
 import org.joml.Vector3d;
@@ -378,7 +377,7 @@ public class OrbitCamera
         }
 
         boolean changed = false;
-        float lastFrameDuration = Minecraft.getInstance().getTimer().getGameTimeDeltaTicks();
+        float lastFrameDuration = FrameTime.ticks();
 
         if (this.velocityPosition.lengthSquared() > 0)
         {

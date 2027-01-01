@@ -51,7 +51,7 @@ loom {
 		}
 	}
 
-	accessWidenerPath.set(getRootProject().file("src/main/resources/bbs.accesswidener"))
+	accessWidenerPath.set(versionAccessWidener)
 }
 
 /* What only some versions have: see gradle/minecraft-targets.json */
@@ -61,6 +61,19 @@ sourceSets {
 		main.resources.srcDir "src/versions/${folder}/main/resources"
 		client.java.srcDir "src/versions/${folder}/client/java"
 		client.resources.srcDir "src/versions/${folder}/client/resources"
+	}
+}
+
+/* The library the game of some versions comes with is older than the one their mods ask for */
+if (target.lwjgl)
+{
+	configurations.all {
+		resolutionStrategy.eachDependency { details ->
+			if (details.requested.group == 'org.lwjgl')
+			{
+				details.useVersion target.lwjgl
+			}
+		}
 	}
 }
 
@@ -93,9 +106,15 @@ processResources {
     ]
 
     inputs.properties replaceProperties
+    inputs.file versionAccessWidener
 
-    filesMatching(["fabric.mod.json", "bbs.mixins.json"]) {
+    filesMatching(["fabric.mod.json", "bbs.mixins.json", "bbs.version.mixins.json"]) {
         expand replaceProperties
+    }
+
+    /* The jar has the access widener of its version, with what its folders add to the shared one */
+    doLast {
+        new File(destinationDir, "bbs.accesswidener").bytes = versionAccessWidener.bytes
     }
 }
 
@@ -104,7 +123,7 @@ processClientResources {
 
     inputs.properties replaceProperties
 
-    filesMatching("bbs.client.mixins.json") {
+    filesMatching(["bbs.client.mixins.json", "bbs.version.client.mixins.json"]) {
         expand replaceProperties
     }
 }
