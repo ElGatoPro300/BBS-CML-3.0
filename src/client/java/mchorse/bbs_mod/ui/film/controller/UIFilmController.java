@@ -14,6 +14,7 @@ import mchorse.bbs_mod.film.groups.ReplayGroups;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.network.ClientNetwork;
@@ -54,7 +55,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -680,7 +680,7 @@ public class UIFilmController extends UIElement
     {
         this.picking.setWorldRenderContext(context);
 
-        RenderSystem.enableDepthTest();
+        GlState.enableDepthTest();
 
         if (this.editorController != null)
         {
@@ -703,7 +703,7 @@ public class UIFilmController extends UIElement
 
         this.actorControl.handleControlMouse(x, y);
 
-        RenderSystem.disableDepthTest();
+        GlState.disableDepthTest();
     }
 
     public boolean isReplayGizmoActive()

@@ -5,6 +5,8 @@ import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.client.rendering.holes.Spots;
 import mchorse.bbs_mod.cubic.round.CubeRounding;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuads;
 import mchorse.bbs_mod.modifiers.geometry.mesh.QuadSink;
@@ -24,7 +26,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -316,12 +317,12 @@ final class OutlineMobMesh
         {
             if (mode == OutlineTextureMode.MULTIPLY)
             {
-                RenderSystem.setShaderTexture(0, image);
+                DrawLook.setTexture(0, image);
                 submit(program, true, drawn, imageUv, faceOf, at, null, plain, normals, light, holes);
 
-                RenderSystem.setShaderTexture(0, OutlineGradientTexture.of(spread));
-                RenderSystem.depthMask(false);
-                RenderSystem.blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
+                DrawLook.setTexture(0, OutlineGradientTexture.of(spread));
+                GlState.depthMask(false);
+                GlState.blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
                 submit(program, true, drawn, gradientUv, faceOf, at, null, plain, normals, LightTexture.FULL_BRIGHT, holes);
 
                 return;
@@ -329,39 +330,39 @@ final class OutlineMobMesh
 
             if (gradientUv != null)
             {
-                RenderSystem.setShaderTexture(0, OutlineGradientTexture.of(spread));
+                DrawLook.setTexture(0, OutlineGradientTexture.of(spread));
                 submit(program, true, drawn, gradientUv, faceOf, at, null, plain, normals, light, holes);
             }
             else
             {
-                RenderSystem.setShaderTexture(0, white);
+                DrawLook.setTexture(0, white);
                 submit(program, true, drawn, imageUv, faceOf, at, sides, solid, normals, light, holes);
             }
 
-            RenderSystem.depthMask(false);
+            GlState.depthMask(false);
 
             if (mode == OutlineTextureMode.ADD)
             {
-                RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+                GlState.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
             }
             else if (mode == OutlineTextureMode.SCREEN)
             {
-                RenderSystem.blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ZERO, GL11.GL_ONE);
+                GlState.blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ZERO, GL11.GL_ONE);
             }
             else
             {
                 GL14.glBlendColor(0F, 0F, 0F, style.textureMix());
-                RenderSystem.blendFuncSeparate(GL14.GL_CONSTANT_ALPHA, GL14.GL_ONE_MINUS_CONSTANT_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
+                GlState.blendFuncSeparate(GL14.GL_CONSTANT_ALPHA, GL14.GL_ONE_MINUS_CONSTANT_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
             }
 
-            RenderSystem.setShaderTexture(0, image);
+            DrawLook.setTexture(0, image);
             submit(program, true, drawn, imageUv, faceOf, at, null, plain, normals, LightTexture.FULL_BRIGHT, holes);
         }
         finally
         {
-            RenderSystem.blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
+            GlState.blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
             GL14.glBlendColor(blendColor[0], blendColor[1], blendColor[2], blendColor[3]);
-            RenderSystem.depthMask(mask);
+            GlState.depthMask(mask);
         }
     }
 

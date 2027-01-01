@@ -8,6 +8,7 @@ import mchorse.bbs_mod.cubic.render.ModelPivotFrames;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.FormBone;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Programs;
@@ -20,7 +21,6 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -65,11 +65,11 @@ public final class ModelPhysicsDebug
 
         if (config.xray.get())
         {
-            RenderSystem.disableDepthTest();
+            GlState.disableDepthTest();
         }
 
-        RenderSystem.disableCull();
-        RenderSystem.enableBlend();
+        GlState.disableCull();
+        GlState.enableBlend();
         Programs.use(Programs::positionColor);
 
         stack.pushPose();
@@ -107,8 +107,8 @@ public final class ModelPhysicsDebug
 
         stack.popPose();
 
-        RenderSystem.enableCull();
-        RenderSystem.enableDepthTest();
+        GlState.enableCull();
+        GlState.enableDepthTest();
     }
 
     private static Map<String, PivotFrame> collectFrames(IModel model, ModelPhysicsCache.Compiled compiled)
@@ -151,10 +151,10 @@ public final class ModelPhysicsDebug
 
         if (config.xray.get())
         {
-            RenderSystem.disableDepthTest();
+            GlState.disableDepthTest();
         }
 
-        RenderSystem.disableCull();
+        GlState.disableCull();
         Programs.use(Programs::positionColor);
 
         stack.pushPose();
@@ -199,8 +199,8 @@ public final class ModelPhysicsDebug
 
         stack.popPose();
 
-        RenderSystem.enableCull();
-        RenderSystem.enableDepthTest();
+        GlState.enableCull();
+        GlState.enableDepthTest();
     }
 
     private static void pickMarker(BufferBuilder builder, PoseStack stack, StencilMap stencilMap, Form form, ValueDebugElement element, Vector3f p, float unit, String bone)

@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.ui.dashboard.welcome;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.ui.dashboard.panels.UIOceanBackground;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
@@ -12,7 +14,6 @@ import mchorse.bbs_mod.ui.utils.animation.UIAnimations;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayList;
@@ -278,8 +279,8 @@ public class UIWelcomeOverlayPanel extends UIElement
                 matrices.pushPose();
                 matrices.translate(0F, dy, 0F);
 
-                RenderSystem.enableBlend();
-                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, cardAlpha);
+                GlState.enableBlend();
+                DrawLook.setColor(1.0F, 1.0F, 1.0F, cardAlpha);
 
                 int cardBg = ((int) (0x88 * cardAlpha) << 24) | 0x070c14;
                 context.batcher.box(this.slideContainer.area.x, this.slideContainer.area.y,
@@ -291,7 +292,7 @@ public class UIWelcomeOverlayPanel extends UIElement
                 super.render(context);
 
                 matrices.popPose();
-                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+                DrawLook.setColor(1.0F, 1.0F, 1.0F, 1.0F);
             }
 
             this.intro.area.copy(this.area);
@@ -323,8 +324,8 @@ public class UIWelcomeOverlayPanel extends UIElement
                 matrices.scale(scale, scale, 1.0F);
                 matrices.translate(-cx, -cy + dy, 0F);
 
-                RenderSystem.enableBlend();
-                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, Math.max(0.0F, cardAlpha));
+                GlState.enableBlend();
+                DrawLook.setColor(1.0F, 1.0F, 1.0F, Math.max(0.0F, cardAlpha));
 
                 int cardBg = ((int) (0x88 * cardAlpha) << 24) | 0x070c14;
                 context.batcher.box(this.slideContainer.area.x, this.slideContainer.area.y,
@@ -336,7 +337,7 @@ public class UIWelcomeOverlayPanel extends UIElement
                 super.render(context);
 
                 matrices.popPose();
-                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+                DrawLook.setColor(1.0F, 1.0F, 1.0F, 1.0F);
             }
         }
         else

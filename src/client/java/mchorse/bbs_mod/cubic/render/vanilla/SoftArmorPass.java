@@ -4,6 +4,8 @@ import mchorse.bbs_mod.client.rendering.armor.ArmorPiece;
 import mchorse.bbs_mod.client.rendering.armor.SoftArmorLayers;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.forms.renderers.utils.ReversedWindingConsumer;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -11,7 +13,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.Identifier;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
@@ -50,7 +51,7 @@ final class SoftArmorPass
         }
 
         /* The culled layers keep the culling state, they do not switch it on (see SoftArmorDeferred#replay). */
-        RenderSystem.enableCull();
+        GlState.enableCull();
 
         try
         {
@@ -60,7 +61,7 @@ final class SoftArmorPass
         {
             if (!cull)
             {
-                RenderSystem.disableCull();
+                GlState.disableCull();
             }
         }
     }
@@ -98,7 +99,7 @@ final class SoftArmorPass
             }
             finally
             {
-                RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+                DrawLook.setColor(1F, 1F, 1F, 1F);
             }
         }
     }
@@ -127,7 +128,7 @@ final class SoftArmorPass
     {
         float factor = SoftArmorPolicy.glintFactor(alpha);
 
-        RenderSystem.setShaderColor(factor, factor, factor, 1F);
+        DrawLook.setColor(factor, factor, factor, 1F);
     }
 
     private static VertexConsumer tinted(VertexConsumer consumer, float red, float green, float blue, float alpha)

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.effects.color.render;
 
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -16,8 +17,6 @@ import mchorse.bbs_mod.utils.interps.Lerps;
 
 import org.joml.Matrix3f;
 import org.joml.Vector3d;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
@@ -345,16 +344,16 @@ public final class ParticleColorPass implements ParticleColorAdjust
 
         this.depth = new RenderPassState.Depth();
 
-        RenderSystem.depthMask(false);
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        GlState.depthMask(false);
+        GlState.depthFunc(GL11.GL_LEQUAL);
 
         if (step.kind() == ColorPassPlan.Kind.GLOW)
         {
-            RenderSystem.blendFunc(step.d() > 0F ? GL11.GL_SRC_ALPHA : GL11.GL_ZERO, step.d() > 0F ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GlState.blendFunc(step.d() > 0F ? GL11.GL_SRC_ALPHA : GL11.GL_ZERO, step.d() > 0F ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA);
         }
         else
         {
-            RenderSystem.defaultBlendFunc();
+            GlState.defaultBlendFunc();
         }
 
         if (this.shader && hasVertexMask(step))
@@ -465,7 +464,7 @@ public final class ParticleColorPass implements ParticleColorAdjust
             this.depth = null;
         }
 
-        RenderSystem.defaultBlendFunc();
+        GlState.defaultBlendFunc();
     }
 
     private float weightOf(ColorPassPlan.Step step)

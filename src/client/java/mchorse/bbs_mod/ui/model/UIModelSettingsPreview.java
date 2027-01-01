@@ -11,6 +11,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.models.editor.ModelSettings;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIFormRenderer;
@@ -26,7 +27,6 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
@@ -189,8 +189,8 @@ public final class UIModelSettingsPreview extends UIFormRenderer
     @Override
     protected void renderUserModel(UIContext context)
     {
-        float[] color = RenderSystem.getShaderColor().clone();
-        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+        float[] color = DrawLook.getColor().clone();
+        DrawLook.setColor(1F, 1F, 1F, 1F);
         /* Translucent parts are drawn back to front over the rest, as in the world (the first person arm included) */
         try (SoftTransparency.PreviewScope scope = BBSModClient.getSoftTransparency().openPreview())
         {
@@ -198,7 +198,7 @@ public final class UIModelSettingsPreview extends UIFormRenderer
         }
         finally
         {
-            RenderSystem.setShaderColor(color[0], color[1], color[2], color[3]);
+            DrawLook.setColor(color[0], color[1], color[2], color[3]);
         }
     }
 

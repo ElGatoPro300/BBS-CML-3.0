@@ -49,10 +49,10 @@ import mchorse.bbs_mod.forms.renderers.TrailFormRenderer;
 import mchorse.bbs_mod.forms.renderers.VanillaParticleFormRenderer;
 import mchorse.bbs_mod.forms.renderers.VideoFormRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.ui.framework.UIContext;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
@@ -345,11 +345,11 @@ public class FormUtilsClient
         {
             if (cull)
             {
-                RenderSystem.enableCull();
+                GlState.enableCull();
             }
             else
             {
-                RenderSystem.disableCull();
+                GlState.disableCull();
             }
         }
     }

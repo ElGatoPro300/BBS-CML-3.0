@@ -1,12 +1,12 @@
 package mchorse.bbs_mod.platform;
 
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 
 import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 /** The uniforms of the programs of the game. */
@@ -16,7 +16,7 @@ public final class ShaderUniforms
     {}
 
     /** The one that undoes the turn of the camera, or {@code null} when the program does not have it. */
-    public static Uniform viewRotation(GpuProgram program)
+    public static GpuUniform viewRotation(GpuProgram program)
     {
         return program.bbs$uniform("ViewRotationMat");
     }

@@ -11,6 +11,7 @@ import mchorse.bbs_mod.cubic.render.ScreenMarks;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.FormBone;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Programs;
@@ -23,7 +24,6 @@ import mchorse.bbs_mod.utils.MathUtils;
 
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -130,20 +130,20 @@ public final class ModelIKDebug
 
         if (config.xray.get())
         {
-            RenderSystem.disableDepthTest();
+            GlState.disableDepthTest();
         }
 
-        RenderSystem.disableCull();
+        GlState.disableCull();
 
         if (alpha < 1F || faded)
         {
-            RenderSystem.enableBlend();
+            GlState.enableBlend();
         }
 
         Programs.use(Programs::positionColor);
         Meshes.draw(built);
-        RenderSystem.enableCull();
-        RenderSystem.enableDepthTest();
+        GlState.enableCull();
+        GlState.enableDepthTest();
     }
 
     /** The color a bone gives its target, or the common one. */

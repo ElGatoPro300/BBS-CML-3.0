@@ -5,7 +5,9 @@ import mchorse.bbs_mod.client.RenderClock;
 import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineFace;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
@@ -21,9 +23,6 @@ import mchorse.bbs_mod.platform.Programs;
 import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix4f;
-
-import com.mojang.blaze3d.shaders.Uniform;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.List;
 import java.util.function.Predicate;
@@ -349,7 +348,7 @@ final class OutlineGeometryPaint
             return;
         }
 
-        RenderSystem.setShaderTexture(3, 0);
+        DrawLook.setTexture(3, 0);
         mask(program, false);
     }
 
@@ -570,7 +569,7 @@ final class OutlineGeometryPaint
 
     private static void setInt(GpuProgram program, String name, int value)
     {
-        Uniform uniform = program.bbs$uniform(name);
+        GpuUniform uniform = program.bbs$uniform(name);
 
         if (uniform != null)
         {
@@ -580,7 +579,7 @@ final class OutlineGeometryPaint
 
     private static void setFloat(GpuProgram program, String name, float value)
     {
-        Uniform uniform = program.bbs$uniform(name);
+        GpuUniform uniform = program.bbs$uniform(name);
 
         if (uniform != null)
         {
@@ -590,7 +589,7 @@ final class OutlineGeometryPaint
 
     private static void setQuad(GpuProgram program, String name, float x, float y, float z, float w)
     {
-        Uniform uniform = program.bbs$uniform(name);
+        GpuUniform uniform = program.bbs$uniform(name);
 
         if (uniform != null)
         {
@@ -600,7 +599,7 @@ final class OutlineGeometryPaint
 
     private static void setMatrix(GpuProgram program, String name, Matrix4f matrix)
     {
-        Uniform uniform = program.bbs$uniform(name);
+        GpuUniform uniform = program.bbs$uniform(name);
 
         if (uniform != null)
         {
@@ -610,7 +609,7 @@ final class OutlineGeometryPaint
 
     private static void setColor(GpuProgram program, String name, float r, float g, float b, float a)
     {
-        Uniform uniform = program.bbs$uniform(name);
+        GpuUniform uniform = program.bbs$uniform(name);
 
         if (uniform != null)
         {

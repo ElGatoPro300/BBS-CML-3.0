@@ -6,11 +6,11 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
@@ -69,9 +69,9 @@ final class OutlineMeshShellDraw
             return;
         }
 
-        int slot = RenderSystem.getShaderTexture(1);
+        int slot = DrawLook.getTexture(1);
 
-        RenderSystem.setShaderTexture(1, texture.id);
+        DrawLook.setTexture(1, texture.id);
 
         try (GlintAlphaMask mask = new GlintAlphaMask(program, texture.id))
         {
@@ -79,7 +79,7 @@ final class OutlineMeshShellDraw
         }
         finally
         {
-            RenderSystem.setShaderTexture(1, slot);
+            DrawLook.setTexture(1, slot);
         }
     }
 

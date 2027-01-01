@@ -7,6 +7,8 @@ import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -22,8 +24,6 @@ import net.minecraft.client.renderer.LightTexture;
 
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
@@ -59,11 +59,11 @@ final class OutlineMobLayersDraw
             return;
         }
 
-        int bound = RenderSystem.getShaderTexture(0);
+        int bound = DrawLook.getTexture(0);
         int white = Minecraft.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getId();
         boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
-        RenderSystem.enableCull();
+        GlState.enableCull();
 
         try
         {
@@ -71,7 +71,7 @@ final class OutlineMobLayersDraw
             {
                 OutlineMobShells.Scope.Mesh mesh = scope.build(group.getValue(), layer.inflate() / 16F, keep, false, true);
 
-                RenderSystem.setShaderTexture(0, group.getKey() > 0 ? group.getKey() : white);
+                DrawLook.setTexture(0, group.getKey() > 0 ? group.getKey() : white);
 
                 try (BuiltMesh buffer = OutlineMobMesh.maskBuffer(mesh))
                 {
@@ -82,21 +82,21 @@ final class OutlineMobLayersDraw
                 }
             }
 
-            RenderSystem.disableCull();
+            GlState.disableCull();
             drawFlatMask(scope, contour, flats, layer.inflate() / 16F);
         }
         finally
         {
             if (culling)
             {
-                RenderSystem.enableCull();
+                GlState.enableCull();
             }
             else
             {
-                RenderSystem.disableCull();
+                GlState.disableCull();
             }
 
-            RenderSystem.setShaderTexture(0, bound);
+            DrawLook.setTexture(0, bound);
         }
     }
 
@@ -193,7 +193,7 @@ final class OutlineMobLayersDraw
         }
 
         boolean pack = OutlineAfterComposite.usesPackProgram();
-        int white = RenderSystem.getShaderTexture(0);
+        int white = DrawLook.getTexture(0);
         Map<OutlineMobCuboid, boolean[]> keep = OutlineMobFilters.select(mine, layer.style(), grow);
         OutlineGeometryStyle style = layer.style();
 
@@ -230,7 +230,7 @@ final class OutlineMobLayersDraw
         }
         finally
         {
-            RenderSystem.setShaderTexture(0, white);
+            DrawLook.setTexture(0, white);
 
             if (!pack)
             {
@@ -306,7 +306,7 @@ final class OutlineMobLayersDraw
                 boolean boosted = emission > 0F && PackEmission.supports(program);
                 float[] tinted = !boosted ? color : new float[] {color[0] * (style.glowTint() >> 16 & 255) / 255F, color[1] * (style.glowTint() >> 8 & 255) / 255F, color[2] * (style.glowTint() & 255) / 255F, color[3]};
                 boolean textured = style.textureMode() != OutlineTextureMode.REPLACE;
-                int bound = RenderSystem.getShaderTexture(0);
+                int bound = DrawLook.getTexture(0);
                 OutlineGradient spread = pack ? style.asGradient(OutlineGeometryPaint.clock(style)) : null;
                 boolean gradient = spread != null && spread.isVisible() && sideColors == null && !textured;
 
@@ -330,7 +330,7 @@ final class OutlineMobLayersDraw
                             along = OutlineMobWalls.along(row);
                             sheetColor = new float[] {1F, 1F, 1F, color[3]};
                             wallColor = sheetColor;
-                            RenderSystem.setShaderTexture(0, OutlineGradientTexture.of(spread));
+                            DrawLook.setTexture(0, OutlineGradientTexture.of(spread));
                         }
 
                         OutlineFlatField.Result field = textured ? OutlineFlatPass.silhouetteOf(image, surface, grow, true, true, hollow) : null;
@@ -338,7 +338,7 @@ final class OutlineMobLayersDraw
 
                         if (uv != null)
                         {
-                            RenderSystem.setShaderTexture(0, field.texture());
+                            DrawLook.setTexture(0, field.texture());
 
                             if (!pack)
                             {
@@ -362,7 +362,7 @@ final class OutlineMobLayersDraw
 
                         if (uv != null)
                         {
-                            RenderSystem.setShaderTexture(0, bound);
+                            DrawLook.setTexture(0, bound);
 
                             if (!pack)
                             {
@@ -378,7 +378,7 @@ final class OutlineMobLayersDraw
 
                         if (along != null)
                         {
-                            RenderSystem.setShaderTexture(0, bound);
+                            DrawLook.setTexture(0, bound);
                         }
                     }
                 }
@@ -413,11 +413,11 @@ final class OutlineMobLayersDraw
         if (!pack)
         {
             OutlineGeometryPaint.texture(program, style, image > 0, false);
-            RenderSystem.setShaderTexture(0, image > 0 ? image : white);
+            DrawLook.setTexture(0, image > 0 ? image : white);
         }
         else if (textured)
         {
-            RenderSystem.setShaderTexture(0, image);
+            DrawLook.setTexture(0, image);
             color = OutlineGeometryPaint.flat(style, alpha, true);
 
             if (color == null)
@@ -427,7 +427,7 @@ final class OutlineMobLayersDraw
         }
         else
         {
-            RenderSystem.setShaderTexture(0, silhouette != 0 ? silhouette : white);
+            DrawLook.setTexture(0, silhouette != 0 ? silhouette : white);
         }
 
         float[] sideColors = pack && style.mode() == OutlineGeometryColorMode.FACES ? OutlineGeometryPaint.sides(style, alpha, textured) : null;
@@ -485,7 +485,7 @@ final class OutlineMobLayersDraw
         if (gradientUv != null)
         {
             System.arraycopy(gradientUv, 0, mesh.uvs(), 0, mesh.at() * 2);
-            RenderSystem.setShaderTexture(0, OutlineGradientTexture.of(spread));
+            DrawLook.setTexture(0, OutlineGradientTexture.of(spread));
             color = new float[] {1F, 1F, 1F, alpha};
         }
 
@@ -524,7 +524,7 @@ final class OutlineMobLayersDraw
             {
                 if (scope.bodyMask != 0)
                 {
-                    RenderSystem.setShaderTexture(3, 0);
+                    DrawLook.setTexture(3, 0);
                 }
 
                 scope.bodyMask = 0;

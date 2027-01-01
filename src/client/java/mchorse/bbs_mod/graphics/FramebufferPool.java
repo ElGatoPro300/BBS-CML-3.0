@@ -3,8 +3,6 @@ package mchorse.bbs_mod.graphics;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL30;
@@ -84,8 +82,8 @@ public class FramebufferPool
         }
         finally
         {
-            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previousDraw);
-            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, previousRead);
+            GlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previousDraw);
+            GlState.bindFramebuffer(GL30.GL_READ_FRAMEBUFFER, previousRead);
         }
     }
 

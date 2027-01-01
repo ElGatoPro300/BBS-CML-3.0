@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.client.structurepicker;
 
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.items.StructurePickerRegion;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Programs;
@@ -12,7 +13,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -60,12 +60,12 @@ public class StructurePickerRenderer
 
         PoseStack stack = context.matrixStack();
 
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.disableCull();
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthMask(false);
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        GlState.enableBlend();
+        GlState.defaultBlendFunc();
+        GlState.disableCull();
+        GlState.enableDepthTest();
+        GlState.depthMask(false);
+        GlState.depthFunc(GL11.GL_LEQUAL);
         Programs.use(Programs::positionColor);
 
         stack.pushPose();
@@ -81,11 +81,11 @@ public class StructurePickerRenderer
 
         stack.popPose();
 
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
-        RenderSystem.depthMask(true);
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableCull();
-        RenderSystem.disableBlend();
+        GlState.depthFunc(GL11.GL_LEQUAL);
+        GlState.depthMask(true);
+        GlState.enableDepthTest();
+        GlState.enableCull();
+        GlState.disableBlend();
     }
 
     private void renderRegions(PoseStack stack)

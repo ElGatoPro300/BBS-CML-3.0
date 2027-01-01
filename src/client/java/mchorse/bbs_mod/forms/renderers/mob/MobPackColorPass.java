@@ -11,6 +11,8 @@ import mchorse.bbs_mod.effects.color.render.ColorWorldView;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintLayers;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -142,10 +144,10 @@ public final class MobPackColorPass implements AutoCloseable
         if (this.redraw)
         {
             /* The layer set its own state when it started: the redraw is added over the mob, not drawn into it */
-            RenderSystem.enableBlend();
-            RenderSystem.blendFunc(this.blendSource, this.blendDestination);
-            RenderSystem.depthMask(false);
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            GlState.enableBlend();
+            GlState.blendFunc(this.blendSource, this.blendDestination);
+            GlState.depthMask(false);
+            GlState.depthFunc(GL11.GL_LEQUAL);
         }
 
         if (this.plan.isEmpty() && !this.redraw)
@@ -186,7 +188,7 @@ public final class MobPackColorPass implements AutoCloseable
     {
         if (gain != 1F)
         {
-            RenderSystem.setShaderColor(gain, gain, gain, 1F);
+            DrawLook.setColor(gain, gain, gain, 1F);
         }
     }
 
@@ -200,7 +202,7 @@ public final class MobPackColorPass implements AutoCloseable
 
         if (this.gain != 1F)
         {
-            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+            DrawLook.setColor(1F, 1F, 1F, 1F);
         }
 
         for (int i = this.boosts.size() - 1; i >= 0; i--)

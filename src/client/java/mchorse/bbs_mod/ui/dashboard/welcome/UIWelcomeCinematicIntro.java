@@ -1,13 +1,13 @@
 package mchorse.bbs_mod.ui.dashboard.welcome;
 
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.animation.UIAnimations;
 import mchorse.bbs_mod.utils.MathUtils;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.Random;
 
@@ -250,10 +250,10 @@ public class UIWelcomeCinematicIntro extends UIElement
         int cx = this.area.mx();
         int cy = this.area.my();
 
-        RenderSystem.enableBlend();
+        GlState.enableBlend();
         int mainColor = (alpha << 24) | 0xf8fafc;
         context.batcher.text(quote, cx - textW / 2, cy - textH / 2, mainColor, false);
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        DrawLook.setColor(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
     private void renderSkipPrompt(UIContext context, float elapsed, float curtainAlpha)

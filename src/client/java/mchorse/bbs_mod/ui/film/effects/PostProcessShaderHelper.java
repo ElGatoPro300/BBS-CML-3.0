@@ -1,12 +1,11 @@
 package mchorse.bbs_mod.ui.film.effects;
 
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.OffscreenTextures;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
@@ -166,7 +165,7 @@ public final class PostProcessShaderHelper
         }
 
         /* beginRead() only binds the texture of the framebuffer, and the copy reads whatever framebuffer was bound last */
-        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, fb.frameBufferId);
+        GlState.bindFramebuffer(GL30.GL_READ_FRAMEBUFFER, fb.frameBufferId);
         tempTex.bind();
 
         if (tempTex.width != fbW || tempTex.height != fbH)
@@ -198,7 +197,7 @@ public final class PostProcessShaderHelper
             return depthTex;
         }
 
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        GlState.activeTexture(GL13.GL_TEXTURE0);
         int prevTex0 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
 
         if (depthTex == null || depthTex.width != w || depthTex.height != h)
@@ -213,30 +212,30 @@ public final class PostProcessShaderHelper
 
         OffscreenTextures.copyDepth(depthTex, drawFbo, viewport[0], viewport[1]);
 
-        RenderSystem.bindTexture(prevTex0);
-        RenderSystem.activeTexture(activeTex);
-        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFbo);
-        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFbo);
+        GlState.bindTexture(prevTex0);
+        GlState.activeTexture(activeTex);
+        GlState.bindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFbo);
+        GlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFbo);
 
         return depthTex;
     }
 
     public static void drawFullscreenQuad(int vao, Texture boundTexture)
     {
-        RenderSystem.disableScissor();
-        RenderSystem.depthMask(false);
-        RenderSystem.disableDepthTest();
-        RenderSystem.disableCull();
-        RenderSystem.disableBlend();
+        GlState.disableScissor();
+        GlState.depthMask(false);
+        GlState.disableDepthTest();
+        GlState.disableCull();
+        GlState.disableBlend();
 
         GL30.glBindVertexArray(vao);
         GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 6);
         GL30.glBindVertexArray(0);
 
-        GlStateManager._glUseProgram(0);
+        GlState.useProgram(0);
         boundTexture.unbind();
 
-        RenderSystem.enableBlend();
+        GlState.enableBlend();
     }
 
     public static void uploadColorUniform(int location, Map<String, Integer> colorValues, String key, int defaultColor)

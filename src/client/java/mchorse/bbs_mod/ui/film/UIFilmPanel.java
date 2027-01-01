@@ -20,6 +20,7 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.film.RenderQueue;
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierClipBindingPickSession;
@@ -77,8 +78,6 @@ import net.minecraft.client.Minecraft;
 import org.joml.Matrix4f;
 import org.joml.Vector2i;
 import org.joml.Vector3d;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -1265,7 +1264,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         if (!BBSRendering.isIrisShadowPass())
         {
-            this.lastProjection.set(RenderSystem.getProjectionMatrix());
+            this.lastProjection.set(DrawLook.getProjection());
             this.lastView.set(WorldContexts.view(context));
         }
 

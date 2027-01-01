@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.ui.dashboard.panels;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Programs;
@@ -14,7 +16,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -85,7 +86,7 @@ final class UIBackgroundModeRenderer
         pushQuad(builder, mat, area.x, area.y, area.ex(), area.y + vignetteH, topVignette, topVignette, 0, 0);
         pushQuad(builder, mat, area.x, area.ey() - vignetteH, area.ex(), area.ey(), 0, 0, botVignette, botVignette);
 
-        RenderSystem.enableBlend();
+        GlState.enableBlend();
         Programs.use(Programs::positionColor);
         Meshes.draw(builder);
         context.batcher.getContext().flush();
@@ -115,7 +116,7 @@ final class UIBackgroundModeRenderer
         pushQuad(builder, mat, area.x, area.y, area.ex(), area.y + vignetteH, 0x38000000, 0x38000000, 0, 0);
         pushQuad(builder, mat, area.x, area.ey() - vignetteH, area.ex(), area.ey(), 0, 0, 0x4c000000, 0x4c000000);
 
-        RenderSystem.enableBlend();
+        GlState.enableBlend();
         Programs.use(Programs::positionColor);
         Meshes.draw(builder);
         context.batcher.getContext().flush();
@@ -147,8 +148,8 @@ final class UIBackgroundModeRenderer
 
         try
         {
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
+            GlState.enableBlend();
+            GlState.defaultBlendFunc();
 
             if (fit == BackgroundImageFit.TILE)
             {
@@ -204,7 +205,7 @@ final class UIBackgroundModeRenderer
         float startX = area.x - offsetX;
         float startY = area.y - offsetY;
 
-        RenderSystem.setShaderTexture(0, texture.id);
+        DrawLook.setTexture(0, texture.id);
         Programs.use(Programs::positionTexColor);
 
         Matrix4f mat = context.batcher.getContext().pose().last().pose();
@@ -246,7 +247,7 @@ final class UIBackgroundModeRenderer
         pushQuad(builder, mat, area.x, area.y, area.ex(), area.y + vignetteH, 0x36000000, 0x36000000, 0, 0);
         pushQuad(builder, mat, area.x, area.ey() - vignetteH, area.ex(), area.ey(), 0, 0, 0x48000000, 0x48000000);
 
-        RenderSystem.enableBlend();
+        GlState.enableBlend();
         Programs.use(Programs::positionColor);
         Meshes.draw(builder);
         context.batcher.getContext().flush();

@@ -11,6 +11,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.modifiers.motion.LiveMotion;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 import mchorse.bbs_mod.platform.PlatformEntityRenderer;
@@ -27,7 +28,6 @@ import net.minecraft.util.Mth;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
@@ -61,7 +61,7 @@ public class ActorEntityRenderer extends PlatformEntityRenderer<ActorEntity>
         try
         {
             /* Iris may enter entity rendering with depth testing disabled; immediate meshes need it to write shadows. */
-            RenderSystem.enableDepthTest();
+            GlState.enableDepthTest();
             FilmReplayPlaces places = FilmReplayPlaces.ofActor(livingEntity.getId(), tickDelta);
 
             if (places == null)
@@ -80,11 +80,11 @@ public class ActorEntityRenderer extends PlatformEntityRenderer<ActorEntity>
         {
             if (depth)
             {
-                RenderSystem.enableDepthTest();
+                GlState.enableDepthTest();
             }
             else
             {
-                RenderSystem.disableDepthTest();
+                GlState.disableDepthTest();
             }
         }
     }
@@ -105,7 +105,7 @@ public class ActorEntityRenderer extends PlatformEntityRenderer<ActorEntity>
 
         this.setupTransforms(livingEntity, matrices, bodyYaw, tickDelta);
 
-        RenderSystem.enableBlend();
+        GlState.enableBlend();
 
         if (livingEntity.getForm() != null)
         {
@@ -123,7 +123,7 @@ public class ActorEntityRenderer extends PlatformEntityRenderer<ActorEntity>
             }
         }
 
-        RenderSystem.disableBlend();
+        GlState.disableBlend();
 
         matrices.popPose();
 

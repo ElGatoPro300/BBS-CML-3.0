@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.framework;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.collab.coop.CoopSessionClient;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.window.Cursors;
 import mchorse.bbs_mod.platform.GuiDraws;
 import mchorse.bbs_mod.ui.Keys;
@@ -21,8 +22,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import net.minecraft.client.Minecraft;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.GL11;
@@ -366,7 +365,7 @@ public abstract class UIBaseMenu
             mouseY = pointer.getY();
         }
 
-        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+        GlState.depthFunc(GL11.GL_ALWAYS);
 
         this.context.runDeferred();
         this.context.resetMatrix();
@@ -404,7 +403,7 @@ public abstract class UIBaseMenu
         this.gamepadInput.render(this);
         this.postRenderMenu(context);
 
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        GlState.depthFunc(GL11.GL_LEQUAL);
     }
 
     protected void preRenderMenu(UIRenderingContext context)

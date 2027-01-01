@@ -4,6 +4,7 @@ import mchorse.bbs_mod.entity.GunProjectileEntity;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.items.GunProperties;
 import mchorse.bbs_mod.modifiers.motion.LiveMotion;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
@@ -19,7 +20,6 @@ import net.minecraft.util.Mth;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
@@ -54,7 +54,7 @@ public class GunProjectileEntityRenderer extends PlatformEntityRenderer<GunProje
         matrices.scale(scale, scale, scale);
         MatrixStackUtils.applyTransform(matrices, properties.projectileTransform);
 
-        RenderSystem.enableDepthTest();
+        GlState.enableDepthTest();
 
         if (projectile.getForm() != null)
         {
@@ -72,7 +72,7 @@ public class GunProjectileEntityRenderer extends PlatformEntityRenderer<GunProje
             }
         }
 
-        RenderSystem.disableDepthTest();
+        GlState.disableDepthTest();
 
         matrices.popPose();
 

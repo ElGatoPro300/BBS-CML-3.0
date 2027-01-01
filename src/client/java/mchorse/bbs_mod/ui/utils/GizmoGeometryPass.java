@@ -2,6 +2,8 @@ package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Programs;
@@ -14,7 +16,6 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -42,33 +43,33 @@ final class GizmoGeometryPass
     {
         float opacity = BBSSettings.gizmoOpacity.get();
 
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthMask(true);
+        GlState.enableDepthTest();
+        GlState.depthMask(true);
 
         GL11.glDepthRange(1D, 1D);
-        RenderSystem.depthFunc(GL11.GL_ALWAYS);
-        RenderSystem.colorMask(false, false, false, false);
+        GlState.depthFunc(GL11.GL_ALWAYS);
+        GlState.colorMask(false, false, false, false);
         drawAxes(stack, layout, currentGesture, rings);
 
         GL11.glDepthRange(0D, 1D);
-        RenderSystem.colorMask(true, true, true, true);
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        GlState.colorMask(true, true, true, true);
+        GlState.depthFunc(GL11.GL_LEQUAL);
 
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.setShaderColor(1F, 1F, 1F, opacity);
+        GlState.enableBlend();
+        GlState.defaultBlendFunc();
+        DrawLook.setColor(1F, 1F, 1F, opacity);
         drawAxes(stack, layout, currentGesture, rings);
 
         drawTrackball.run();
 
-        RenderSystem.depthMask(false);
-        RenderSystem.depthFunc(GL11.GL_ALWAYS);
-        RenderSystem.setShaderColor(1F, 1F, 1F, opacity);
+        GlState.depthMask(false);
+        GlState.depthFunc(GL11.GL_ALWAYS);
+        DrawLook.setColor(1F, 1F, 1F, opacity);
         GizmoPie.draw(stack, currentGesture, ringDragGesture);
-        RenderSystem.depthMask(true);
+        GlState.depthMask(true);
 
-        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        DrawLook.setColor(1F, 1F, 1F, 1F);
+        GlState.depthFunc(GL11.GL_LEQUAL);
     }
 
     static void drawAxes(
@@ -152,7 +153,7 @@ final class GizmoGeometryPass
 
             if (built != null)
             {
-                RenderSystem.setShaderColor(1F, 1F, 1F, BBSSettings.gizmoOpacity.get());
+                DrawLook.setColor(1F, 1F, 1F, BBSSettings.gizmoOpacity.get());
                 Programs.use(Programs::positionColor);
                 Meshes.draw(built);
             }
@@ -166,7 +167,7 @@ final class GizmoGeometryPass
 
     static void drawStencilHandles(PoseStack stack, GizmoHandleLayout.Layout layout, GizmoRings rings)
     {
-        RenderSystem.disableDepthTest();
+        GlState.disableDepthTest();
 
         if (layout.showRotate)
         {
@@ -220,10 +221,10 @@ final class GizmoGeometryPass
         /* All of the inside of the circle grabs, and over the bars that end there */
         if (layout.centre != null)
         {
-            rings.drawSphere(stack.last().pose(), RenderSystem.getProjectionMatrix(), layout.centre.index / 255F, 0F, 0F, 1F, layout.centreRadius / (GizmoRings.SPHERE_RADIUS * layout.scale));
+            rings.drawSphere(stack.last().pose(), DrawLook.getProjection(), layout.centre.index / 255F, 0F, 0F, 1F, layout.centreRadius / (GizmoRings.SPHERE_RADIUS * layout.scale));
         }
 
-        RenderSystem.enableDepthTest();
+        GlState.enableDepthTest();
     }
 
     static void drawInfiniteLine(
@@ -269,13 +270,13 @@ final class GizmoGeometryPass
 
         if (built != null)
         {
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
+            GlState.enableBlend();
+            GlState.defaultBlendFunc();
             Programs.use(Programs::positionColor);
-            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-            RenderSystem.depthFunc(GL11.GL_ALWAYS);
+            DrawLook.setColor(1F, 1F, 1F, 1F);
+            GlState.depthFunc(GL11.GL_ALWAYS);
             Meshes.draw(built);
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            GlState.depthFunc(GL11.GL_LEQUAL);
         }
 
         stack.popPose();

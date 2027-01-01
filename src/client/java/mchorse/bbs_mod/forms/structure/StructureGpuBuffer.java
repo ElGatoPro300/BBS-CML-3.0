@@ -3,7 +3,10 @@ package mchorse.bbs_mod.forms.structure;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.modifiers.runtime.ModifierFrameClock;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
@@ -21,7 +24,6 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -172,7 +174,7 @@ public class StructureGpuBuffer
         /** Of any thread. */
         private void release()
         {
-            RenderSystem.recordRenderCall(this::close);
+            GlState.later(this::close);
         }
     }
 
@@ -239,7 +241,7 @@ public class StructureGpuBuffer
     private static void turnNormals(Matrix3f matrix)
     {
         GpuProgram program = Programs.current();
-        Uniform normals = program == null ? null : program.bbs$uniform("NormalMat");
+        GpuUniform normals = program == null ? null : program.bbs$uniform("NormalMat");
 
         if (normals != null)
         {
@@ -311,12 +313,12 @@ public class StructureGpuBuffer
         SodiumSpriteHook.markActive(baked.sprites());
 
         /* The buffer keeps the normals of the structure, so the lights go into its space, as the normal matrix does with the normals of the CPU path */
-        Vector3f[] lights = RenderSystem.shaderLightDirections;
+        Vector3f[] lights = DrawLook.getLights();
         Vector3f light0 = new Vector3f(lights[0]);
         Vector3f light1 = new Vector3f(lights[1]);
         Matrix3f toStructure = new Matrix3f(stack.last().normal()).transpose();
 
-        RenderSystem.setShaderLights(toStructure.transform(new Vector3f(light0)), toStructure.transform(new Vector3f(light1)));
+        DrawLook.setLights(toStructure.transform(new Vector3f(light0)), toStructure.transform(new Vector3f(light1)));
 
         try
         {
@@ -333,7 +335,7 @@ public class StructureGpuBuffer
         }
         finally
         {
-            RenderSystem.setShaderLights(light0, light1);
+            DrawLook.setLights(light0, light1);
         }
     }
 
@@ -381,21 +383,21 @@ public class StructureGpuBuffer
 
         if (shader != null)
         {
-            Uniform chunkOffset = shader.bbs$uniform("ChunkOffset");
+            GpuUniform chunkOffset = shader.bbs$uniform("ChunkOffset");
 
             if (chunkOffset != null)
             {
                 chunkOffset.set(0F, 0F, 0F);
             }
 
-            RenderSystem.setShaderColor(shade.r, shade.g, shade.b, shade.a);
+            DrawLook.setColor(shade.r, shade.g, shade.b, shade.a);
             buffer.bind();
 
             Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(entry.pose());
 
             if (runs == null)
             {
-                buffer.drawWithShader(modelView, RenderSystem.getProjectionMatrix(), Programs.vanilla(shader));
+                buffer.drawWithShader(modelView, DrawLook.getProjection(), Programs.vanilla(shader));
             }
             else
             {
@@ -403,7 +405,7 @@ public class StructureGpuBuffer
             }
 
             VertexBuffer.unbind();
-            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+            DrawLook.setColor(1F, 1F, 1F, 1F);
         }
 
         layer.clearRenderState();

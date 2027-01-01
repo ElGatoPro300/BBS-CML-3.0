@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.particles;
 
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.particles.ParticleScheme;
 import mchorse.bbs_mod.particles.components.expiration.ParticleComponentKillPlane;
@@ -21,7 +22,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -82,11 +82,11 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
         stack.setIdentity();
         Poses.mul(stack, new Matrix4f(InverseView.get()).invert());
 
-        RenderSystem.enableBlend();
-        RenderSystem.enableDepthTest();
+        GlState.enableBlend();
+        GlState.enableDepthTest();
         this.emitter.render(DefaultVertexFormat.PARTICLE, Programs::particle, stack, OverlayTexture.NO_OVERLAY, this.clock.getTransition());
-        RenderSystem.disableDepthTest();
-        RenderSystem.disableBlend();
+        GlState.disableDepthTest();
+        GlState.disableBlend();
 
         stack.popPose();
 
@@ -120,9 +120,9 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
         Vertices.positionColor(builder, matrix, this.vector.x, this.vector.y, this.vector.z, 0, 1, 0, alpha);
 
         Programs.use(Programs::positionColor);
-        RenderSystem.disableCull();
+        GlState.disableCull();
         Meshes.draw(builder);
-        RenderSystem.enableCull();
+        GlState.enableCull();
     }
 
     private void calculate(float i, float j, float a, float b, float c, float d)

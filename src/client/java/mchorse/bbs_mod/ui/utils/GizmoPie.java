@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.Vertices;
@@ -14,7 +15,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -124,11 +124,11 @@ public class GizmoPie
 
         Matrix4f mat = stack.last().pose();
 
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
+        GlState.enableBlend();
+        GlState.defaultBlendFunc();
         Programs.use(Programs::positionColor);
-        RenderSystem.depthFunc(GL11.GL_ALWAYS);
-        RenderSystem.disableCull();
+        GlState.depthFunc(GL11.GL_ALWAYS);
+        GlState.disableCull();
 
         BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
@@ -192,9 +192,9 @@ public class GizmoPie
 
         Meshes.draw(builder);
 
-        RenderSystem.enableCull();
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
-        RenderSystem.disableBlend();
+        GlState.enableCull();
+        GlState.depthFunc(GL11.GL_LEQUAL);
+        GlState.disableBlend();
 
         stack.popPose();
     }

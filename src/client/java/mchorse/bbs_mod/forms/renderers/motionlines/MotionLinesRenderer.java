@@ -11,6 +11,8 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.strip.RenderStrip;
 import mchorse.bbs_mod.forms.renderers.strip.StripDraw;
 import mchorse.bbs_mod.forms.renderers.strip.StripPaint;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.motionlines.MotionLine;
@@ -161,9 +163,9 @@ public final class MotionLinesRenderer
             boolean depth = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
 
             /* The far end is not seen, and would hide what is drawn behind it later */
-            RenderSystem.depthMask(false);
+            GlState.depthMask(false);
             draw.run();
-            RenderSystem.depthMask(depth);
+            GlState.depthMask(depth);
         }
     }
 
@@ -263,7 +265,7 @@ public final class MotionLinesRenderer
         {
             Matrix4f back = new Matrix4f(RenderSystem.getModelViewMatrix()).invert();
             /* The depth of a point does not change its size on the screen */
-            boolean flat = RenderSystem.getProjectionMatrix().m23() == 0F;
+            boolean flat = DrawLook.getProjection().m23() == 0F;
 
             return new Eye(flat ? null : back.transformPosition(new Vector3f()), back.transformDirection(new Vector3f(0F, 0F, -1F)));
         }

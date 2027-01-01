@@ -2,13 +2,13 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGrid.Quad;
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Vertices;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -47,7 +47,7 @@ public final class OutlineTextContour
         {
             ModelOutlineRenderer.get().captureLayer(() ->
             {
-                RenderSystem.setShaderTexture(0, group.getKey());
+                DrawLook.setTexture(0, group.getKey());
 
                 return buffer(group.getValue(), copy);
             });

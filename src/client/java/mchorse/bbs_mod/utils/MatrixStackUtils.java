@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.utils;
 
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.platform.ModelViews;
 import mchorse.bbs_mod.platform.Poses;
@@ -52,7 +53,7 @@ public class MatrixStackUtils
     public static void cacheMatrices()
     {
         /* Cache the global stuff */
-        oldProjection.set(RenderSystem.getProjectionMatrix());
+        oldProjection.set(DrawLook.getProjection());
         oldKind = ProjectionKind.current();
         oldMV.set(RenderSystem.getModelViewMatrix());
         oldInverse.set(InverseView.get());

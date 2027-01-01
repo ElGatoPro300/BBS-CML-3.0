@@ -16,6 +16,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGradientAnchor;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellOpacity;
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -32,7 +33,6 @@ import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayList;
@@ -183,7 +183,7 @@ final class ModelFormMeshPass
         boolean anyPlain = groups.stream().anyMatch((group) -> group.plan().shaderSteps().isEmpty());
         boolean shellPlain = splitColor ? !anyColoured : colorPlan.shaderSteps().isEmpty();
 
-        int modelTexture = RenderSystem.getShaderTexture(0);
+        int modelTexture = DrawLook.getTexture(0);
 
         ModelSurfaceColorPass.Draw draw = (selected, tint, illumination) -> geometry.apply(() ->
         {

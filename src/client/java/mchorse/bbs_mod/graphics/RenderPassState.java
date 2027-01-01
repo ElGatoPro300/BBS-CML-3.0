@@ -2,8 +2,6 @@ package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.platform.Programs;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferUploader;
 
 import org.lwjgl.BufferUtils;
@@ -89,28 +87,28 @@ public final class RenderPassState implements AutoCloseable
 
         for (int i = 0; i < this.textures.length; i++)
         {
-            this.samplers[i] = RenderSystem.getShaderTexture(i);
-            RenderSystem.activeTexture(GL13.GL_TEXTURE0 + i);
+            this.samplers[i] = DrawLook.getTexture(i);
+            GlState.activeTexture(GL13.GL_TEXTURE0 + i);
             this.textures[i] = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         }
 
-        RenderSystem.activeTexture(this.activeTexture);
+        GlState.activeTexture(this.activeTexture);
     }
 
     public void prepareMask(int width, int height)
     {
-        RenderSystem.viewport(0, 0, width, height);
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
-        RenderSystem.depthMask(true);
-        RenderSystem.disableBlend();
-        RenderSystem.colorMask(true, true, true, true);
+        GlState.viewport(0, 0, width, height);
+        GlState.enableDepthTest();
+        GlState.depthFunc(GL11.GL_LEQUAL);
+        GlState.depthMask(true);
+        GlState.disableBlend();
+        GlState.colorMask(true, true, true, true);
         GL11.glDisable(GL11.GL_STENCIL_TEST);
         GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
 
         if (this.scissor)
         {
-            RenderSystem.enableScissor(this.scissorBox[0] - this.viewport[0], this.scissorBox[1] - this.viewport[1], this.scissorBox[2], this.scissorBox[3]);
+            GlState.enableScissor(this.scissorBox[0] - this.viewport[0], this.scissorBox[1] - this.viewport[1], this.scissorBox[2], this.scissorBox[3]);
         }
     }
 
@@ -122,32 +120,32 @@ public final class RenderPassState implements AutoCloseable
 
     public void restore()
     {
-        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.draw);
-        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.read);
+        GlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.draw);
+        GlState.bindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.read);
         this.restoreViewport();
         this.depth.close();
         if (this.blend)
         {
-            RenderSystem.enableBlend();
+            GlState.enableBlend();
         }
         else
         {
-            RenderSystem.disableBlend();
+            GlState.disableBlend();
         }
         if (this.cull)
         {
-            RenderSystem.enableCull();
+            GlState.enableCull();
         }
         else
         {
-            RenderSystem.disableCull();
+            GlState.disableCull();
         }
         setCapability(GL11.GL_STENCIL_TEST, this.stencil);
         setCapability(GL11.GL_POLYGON_OFFSET_FILL, this.polygonOffset);
         setCapability(GL30.GL_FRAMEBUFFER_SRGB, this.srgb);
         setCapability(GL11.GL_DITHER, this.dither);
-        RenderSystem.colorMask(this.colorMask[0], this.colorMask[1], this.colorMask[2], this.colorMask[3]);
-        RenderSystem.blendFuncSeparate(this.srcRgb, this.dstRgb, this.srcAlpha, this.dstAlpha);
+        GlState.colorMask(this.colorMask[0], this.colorMask[1], this.colorMask[2], this.colorMask[3]);
+        GlState.blendFuncSeparate(this.srcRgb, this.dstRgb, this.srcAlpha, this.dstAlpha);
         GL20.glBlendEquationSeparate(this.equationRgb, this.equationAlpha);
 
         if (this.colorBuffers != null)
@@ -159,14 +157,14 @@ public final class RenderPassState implements AutoCloseable
 
         for (int i = 0; i < this.textures.length; i++)
         {
-            RenderSystem.setShaderTexture(i, this.samplers[i]);
-            RenderSystem.activeTexture(GL13.GL_TEXTURE0 + i);
+            DrawLook.setTexture(i, this.samplers[i]);
+            GlState.activeTexture(GL13.GL_TEXTURE0 + i);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.textures[i]);
-            GlStateManager._bindTexture(this.textures[i]);
+            GlState.bindTexture(this.textures[i]);
         }
 
-        RenderSystem.activeTexture(this.activeTexture);
-        GlStateManager._glUseProgram(this.program);
+        GlState.activeTexture(this.activeTexture);
+        GlState.useProgram(this.program);
         BufferUploader.invalidate();
         GL30.glBindVertexArray(this.vao);
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.arrayBuffer);
@@ -176,15 +174,15 @@ public final class RenderPassState implements AutoCloseable
 
     public void restoreViewport()
     {
-        RenderSystem.viewport(this.viewport[0], this.viewport[1], this.viewport[2], this.viewport[3]);
+        GlState.viewport(this.viewport[0], this.viewport[1], this.viewport[2], this.viewport[3]);
 
         if (this.scissor)
         {
-            RenderSystem.enableScissor(this.scissorBox[0], this.scissorBox[1], this.scissorBox[2], this.scissorBox[3]);
+            GlState.enableScissor(this.scissorBox[0], this.scissorBox[1], this.scissorBox[2], this.scissorBox[3]);
         }
         else
         {
-            RenderSystem.disableScissor();
+            GlState.disableScissor();
         }
     }
 
@@ -271,23 +269,23 @@ public final class RenderPassState implements AutoCloseable
 
         public void prepare()
         {
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthMask(true);
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            GlState.enableDepthTest();
+            GlState.depthMask(true);
+            GlState.depthFunc(GL11.GL_LEQUAL);
         }
 
         @Override
         public void close()
         {
-            RenderSystem.depthMask(this.writable);
-            RenderSystem.depthFunc(this.function);
+            GlState.depthMask(this.writable);
+            GlState.depthFunc(this.function);
             if (this.enabled)
             {
-                RenderSystem.enableDepthTest();
+                GlState.enableDepthTest();
             }
             else
             {
-                RenderSystem.disableDepthTest();
+                GlState.disableDepthTest();
             }
         }
     }

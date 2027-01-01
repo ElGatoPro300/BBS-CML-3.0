@@ -5,6 +5,8 @@ import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
@@ -106,7 +108,7 @@ final class OutlineFlatWalls
             boolean boosted = emission > 0F && PackEmission.supports(program);
             float[] tinted = !boosted ? color : new float[] {color[0] * (style.glowTint() >> 16 & 255) / 255F, color[1] * (style.glowTint() >> 8 & 255) / 255F, color[2] * (style.glowTint() & 255) / 255F, color[3]};
             boolean textured = style.textureMode() != OutlineTextureMode.REPLACE;
-            int bound = RenderSystem.getShaderTexture(0);
+            int bound = DrawLook.getTexture(0);
             Matrix4f toForm = new Matrix4f(matrix).invert();
             FlatMesh.Placed behind = behind(matrix, surface);
 
@@ -127,7 +129,7 @@ final class OutlineFlatWalls
 
                     along = OutlineMobWalls.along(row);
                     sheetColor = new float[] {1F, 1F, 1F, color[3]};
-                    RenderSystem.setShaderTexture(0, OutlineGradientTexture.of(spread));
+                    DrawLook.setTexture(0, OutlineGradientTexture.of(spread));
                 }
 
                 /* A layer with a texture mode: the sheet carries the coordinates of the image grown by the width, which the program combines with the color */
@@ -136,7 +138,7 @@ final class OutlineFlatWalls
 
                 if (uv != null)
                 {
-                    RenderSystem.setShaderTexture(0, field.texture());
+                    DrawLook.setTexture(0, field.texture());
 
                     if (!pack)
                     {
@@ -160,7 +162,7 @@ final class OutlineFlatWalls
 
                 if (uv != null)
                 {
-                    RenderSystem.setShaderTexture(0, bound);
+                    DrawLook.setTexture(0, bound);
 
                     if (!pack)
                     {
@@ -175,7 +177,7 @@ final class OutlineFlatWalls
 
                 if (along != null)
                 {
-                    RenderSystem.setShaderTexture(0, bound);
+                    DrawLook.setTexture(0, bound);
                 }
             }
         }
@@ -197,11 +199,11 @@ final class OutlineFlatWalls
         OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, surface, grow, true);
         Matrix4f toForm = new Matrix4f(matrix).invert();
         FlatMesh.Placed behind = behind(matrix, surface);
-        int bound = RenderSystem.getShaderTexture(0);
+        int bound = DrawLook.getTexture(0);
 
-        RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
-        RenderSystem.enablePolygonOffset();
-        RenderSystem.polygonOffset(-PULL_SLOPE, -FramebufferEmission.pull(PULL_UNITS));
+        DrawLook.setTexture(0, OutlineGeometryPaint.WHITE);
+        GlState.enablePolygonOffset();
+        GlState.polygonOffset(-PULL_SLOPE, -FramebufferEmission.pull(PULL_UNITS));
 
         try
         {
@@ -210,9 +212,9 @@ final class OutlineFlatWalls
         }
         finally
         {
-            RenderSystem.disablePolygonOffset();
-            RenderSystem.polygonOffset(0F, 0F);
-            RenderSystem.setShaderTexture(0, bound);
+            GlState.disablePolygonOffset();
+            GlState.polygonOffset(0F, 0F);
+            DrawLook.setTexture(0, bound);
         }
     }
 
@@ -298,11 +300,11 @@ final class OutlineFlatWalls
         OutlineGlState saved = OutlineGlState.capture();
         int white = Minecraft.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getId();
 
-        RenderSystem.disableCull();
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
-        RenderSystem.enablePolygonOffset();
-        RenderSystem.polygonOffset(-PULL_SLOPE, -FramebufferEmission.pull(PULL_UNITS));
+        GlState.disableCull();
+        GlState.enableDepthTest();
+        GlState.depthFunc(GL11.GL_LEQUAL);
+        GlState.enablePolygonOffset();
+        GlState.polygonOffset(-PULL_SLOPE, -FramebufferEmission.pull(PULL_UNITS));
 
         try
         {
@@ -329,10 +331,10 @@ final class OutlineFlatWalls
                         OutlineMobShells.Scope.Mesh sheet = OutlineMobWalls.sheetMesh(behind.matrix(), behind.sheet(), shape.rects(), SHEET, 1F);
 
                         toStack(sheet.normals(), toStack);
-                        RenderSystem.setShaderTexture(1, white);
-                        RenderSystem.enableCull();
+                        DrawLook.setTexture(1, white);
+                        GlState.enableCull();
                         OutlineMobGlint.draw(program, sheet, r, g, b, flat[3], light);
-                        RenderSystem.disableCull();
+                        GlState.disableCull();
 
                         /* The walls are the ones of the option "Walls in flat parts": with it off the exact shape is made for the sheet alone (the sprites of the items) and there is no glint over them */
                         if (style.walls())
@@ -348,10 +350,10 @@ final class OutlineFlatWalls
                         OutlineFlatPass.Sheet sheet = OutlineFlatPass.sheet(matrix, surface, image, still, grow, true, false);
 
                         toStack(sheet.normals(), toStack);
-                        RenderSystem.setShaderTexture(1, sheet.texture());
+                        DrawLook.setTexture(1, sheet.texture());
 
                         /* The shell is an inverted box: with the culling on, only its far face is drawn (as the color of the layer is), not the near one that would stand in front of the image */
-                        RenderSystem.enableCull();
+                        GlState.enableCull();
 
                         /* Under a shader pack the program of the pack cuts the glint by this silhouette too (the own program reads it from the slot 1): the shell is the whole rectangle where the image has no
                          * texel, and the glint showed over the transparent ones */
@@ -360,15 +362,15 @@ final class OutlineFlatWalls
                             OutlineMobGlint.draw(program, new OutlineMobShells.Scope.Mesh(sheet.positions(), sheet.uvs(), sheet.normals(), new int[sheet.count()], null, sheet.count(), sheet.holes()), r, g, b, flat[3], light);
                         }
 
-                        RenderSystem.disableCull();
+                        GlState.disableCull();
                     }
                 }
             }
         }
         finally
         {
-            RenderSystem.disablePolygonOffset();
-            RenderSystem.polygonOffset(0F, 0F);
+            GlState.disablePolygonOffset();
+            GlState.polygonOffset(0F, 0F);
             saved.restore();
         }
     }

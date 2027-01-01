@@ -2,14 +2,13 @@ package mchorse.bbs_mod.ui.film.effects;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 
 import net.minecraft.client.Minecraft;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
@@ -91,14 +90,14 @@ public class BloomShader
 
     private void drawQuad(int tex0, int tex1, int mode, float strength, float threshold, float radius)
     {
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        GlState.activeTexture(GL13.GL_TEXTURE0);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, tex0);
         GL20.glUniform1i(this.uSampler0, 0);
 
-        RenderSystem.activeTexture(GL13.GL_TEXTURE1);
+        GlState.activeTexture(GL13.GL_TEXTURE1);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, tex1 > 0 ? tex1 : tex0);
         GL20.glUniform1i(this.uSampler1, 1);
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        GlState.activeTexture(GL13.GL_TEXTURE0);
 
         GL20.glUniform1i(this.uMode, mode);
         GL20.glUniform3f(this.uParams, strength, threshold, radius);
@@ -144,12 +143,12 @@ public class BloomShader
         this.pyramid.ensure(fbW, fbH);
         Texture screenTex = screenCapture.get();
 
-        RenderSystem.disableScissor();
-        RenderSystem.depthMask(false);
-        RenderSystem.disableDepthTest();
-        RenderSystem.disableCull();
-        RenderSystem.disableBlend();
-        GlStateManager._glUseProgram(this.program);
+        GlState.disableScissor();
+        GlState.depthMask(false);
+        GlState.disableDepthTest();
+        GlState.disableCull();
+        GlState.disableBlend();
+        GlState.useProgram(this.program);
 
         /* 1. Downsample chain (mip 0 uses Karis prefilter, mips 1..4 use 13-tap downsample) */
         int sourceTex = screenTex.id;
@@ -176,15 +175,15 @@ public class BloomShader
         this.uploadDirt(values, colors, dirtTex, dirt, (float) fbW / fbH);
         this.drawQuad(screenTex.id, currentUp, 3, strength, threshold, radius);
 
-        RenderSystem.activeTexture(GL13.GL_TEXTURE2);
+        GlState.activeTexture(GL13.GL_TEXTURE2);
         GL33.glBindSampler(2, 0);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
-        GlStateManager._glUseProgram(0);
-        RenderSystem.activeTexture(GL13.GL_TEXTURE1);
+        GlState.useProgram(0);
+        GlState.activeTexture(GL13.GL_TEXTURE1);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        GlState.activeTexture(GL13.GL_TEXTURE0);
         screenTex.unbind();
-        RenderSystem.enableBlend();
+        GlState.enableBlend();
 
         return true;
     }
@@ -203,7 +202,7 @@ public class BloomShader
         float shape = aspect * Math.max(1, texture.height) / Math.max(1, texture.width);
         float size = Math.max(0.1F, values.getOrDefault(EffectsClip.BLOOM_DIRT_SIZE, 1D).floatValue());
 
-        RenderSystem.activeTexture(GL13.GL_TEXTURE2);
+        GlState.activeTexture(GL13.GL_TEXTURE2);
         texture.bind();
         GL33.glBindSampler(2, this.sampler);
         GL20.glUniform2f(this.uDirtSize, Math.min(1F, shape) / size, Math.min(1F, 1F / shape) / size);

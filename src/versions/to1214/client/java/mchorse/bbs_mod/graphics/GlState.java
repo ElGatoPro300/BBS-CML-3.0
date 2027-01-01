@@ -1,0 +1,157 @@
+package mchorse.bbs_mod.graphics;
+
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+
+/** The state the next draws are made with. The values are the numbers of OpenGL. It goes through the game, which remembers what is set. */
+public final class GlState
+{
+    private GlState()
+    {}
+
+    public static void enableBlend()
+    {
+        RenderSystem.enableBlend();
+    }
+
+    public static void disableBlend()
+    {
+        RenderSystem.disableBlend();
+    }
+
+    public static void blendFunc(int source, int destination)
+    {
+        RenderSystem.blendFunc(source, destination);
+    }
+
+    public static void blendFuncSeparate(int sourceColor, int destinationColor, int sourceAlpha, int destinationAlpha)
+    {
+        RenderSystem.blendFuncSeparate(sourceColor, destinationColor, sourceAlpha, destinationAlpha);
+    }
+
+    public static void defaultBlendFunc()
+    {
+        RenderSystem.defaultBlendFunc();
+    }
+
+    public static void enableDepthTest()
+    {
+        RenderSystem.enableDepthTest();
+    }
+
+    public static void disableDepthTest()
+    {
+        RenderSystem.disableDepthTest();
+    }
+
+    public static void depthFunc(int function)
+    {
+        RenderSystem.depthFunc(function);
+    }
+
+    public static void depthMask(boolean write)
+    {
+        RenderSystem.depthMask(write);
+    }
+
+    public static void enableCull()
+    {
+        RenderSystem.enableCull();
+    }
+
+    public static void disableCull()
+    {
+        RenderSystem.disableCull();
+    }
+
+    public static void colorMask(boolean red, boolean green, boolean blue, boolean alpha)
+    {
+        RenderSystem.colorMask(red, green, blue, alpha);
+    }
+
+    public static void polygonOffset(float factor, float units)
+    {
+        RenderSystem.polygonOffset(factor, units);
+    }
+
+    public static void enablePolygonOffset()
+    {
+        RenderSystem.enablePolygonOffset();
+    }
+
+    public static void disablePolygonOffset()
+    {
+        RenderSystem.disablePolygonOffset();
+    }
+
+    public static void enableScissor(int x, int y, int width, int height)
+    {
+        RenderSystem.enableScissor(x, y, width, height);
+    }
+
+    public static void disableScissor()
+    {
+        RenderSystem.disableScissor();
+    }
+
+    public static void viewport(int x, int y, int width, int height)
+    {
+        RenderSystem.viewport(x, y, width, height);
+    }
+
+    public static void clearColor(float red, float green, float blue, float alpha)
+    {
+        RenderSystem.clearColor(red, green, blue, alpha);
+    }
+
+    public static void activeTexture(int unit)
+    {
+        RenderSystem.activeTexture(unit);
+    }
+
+    public static void bindTexture(int texture)
+    {
+        RenderSystem.bindTexture(texture);
+    }
+
+    public static void texParameter(int target, int parameter, int value)
+    {
+        RenderSystem.texParameter(target, parameter, value);
+    }
+
+    public static void bindFramebuffer(int target, int framebuffer)
+    {
+        GlStateManager._glBindFramebuffer(target, framebuffer);
+    }
+
+    public static void useProgram(int program)
+    {
+        GlStateManager._glUseProgram(program);
+    }
+
+    public static void pixelStore(int parameter, int value)
+    {
+        GlStateManager._pixelStore(parameter, value);
+    }
+
+    public static int genTexture()
+    {
+        return GlStateManager._genTexture();
+    }
+
+    public static void deleteTexture(int texture)
+    {
+        GlStateManager._deleteTexture(texture);
+    }
+
+    public static int viewportHeight()
+    {
+        return GlStateManager.Viewport.height();
+    }
+
+    /** Runs something in the thread that draws, as soon as it can. */
+    public static void later(Runnable task)
+    {
+        RenderSystem.recordRenderCall(task::run);
+    }
+}

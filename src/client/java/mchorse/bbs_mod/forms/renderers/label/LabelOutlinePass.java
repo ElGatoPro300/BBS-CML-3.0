@@ -29,6 +29,8 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextPass;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextQuads;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -41,7 +43,6 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
@@ -103,8 +104,8 @@ public class LabelOutlinePass
                 {
                     try (RenderStateGuard guard = new RenderStateGuard())
                     {
-                        RenderSystem.colorMask(false, false, false, false);
-                        RenderSystem.depthMask(false);
+                        GlState.colorMask(false, false, false, false);
+                        GlState.depthMask(false);
 
                         contour.withShellScope(pass.membership(), () -> this.drawOutlineGroup(form, context, root, consumers, art, light, pass.opacity(), x, y, w, h, pass.plan(), pass.glint()));
                     }
@@ -184,7 +185,7 @@ public class LabelOutlinePass
         GlintVanillaPass.render(table, opacity, GlintFamily.ITEM, false, () ->
         {
             art.draw(0F, 0F, 0xFFFFFFFF, context.stack.last().pose(), consumers, light);
-            RenderSystem.enableDepthTest();
+            GlState.enableDepthTest();
             consumers.endBatch();
         });
     }
@@ -302,8 +303,8 @@ public class LabelOutlinePass
     {
         return (emission, depth) ->
         {
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthFunc(GL11.GL_LESS);
+            GlState.enableDepthTest();
+            GlState.depthFunc(GL11.GL_LESS);
 
             Consumer<RenderType> previous = CustomVertexConsumerProvider.getHijack();
 
@@ -323,7 +324,7 @@ public class LabelOutlinePass
 
             if (emission > 0F && !emitted)
             {
-                RenderSystem.setShaderColor(1F + emission, 1F + emission, 1F + emission, 1F);
+                DrawLook.setColor(1F + emission, 1F + emission, 1F + emission, 1F);
             }
 
             try (PackEmission boost = emitted ? new PackEmission(emissiveProgram, emission) : null)
@@ -332,10 +333,10 @@ public class LabelOutlinePass
             }
             finally
             {
-                RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+                DrawLook.setColor(1F, 1F, 1F, 1F);
                 LabelGlowPass.setOffsetUnits(0F);
-                RenderSystem.disablePolygonOffset();
-                RenderSystem.polygonOffset(0F, 0F);
+                GlState.disablePolygonOffset();
+                GlState.polygonOffset(0F, 0F);
 
                 if (previous == null)
                 {
@@ -347,7 +348,7 @@ public class LabelOutlinePass
                 }
             }
 
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            GlState.depthFunc(GL11.GL_LEQUAL);
         };
     }
 

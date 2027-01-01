@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film.effects;
 
 import mchorse.bbs_mod.camera.CameraLens;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 
 import net.minecraft.client.Camera;
@@ -10,8 +11,6 @@ import net.minecraft.client.Minecraft;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -117,14 +116,14 @@ final class CameraFocusShader
 
         Texture screen = screenCapture.get();
 
-        GlStateManager._glUseProgram(this.program);
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        GlState.useProgram(this.program);
+        GlState.activeTexture(GL13.GL_TEXTURE0);
         screen.bind();
         GL20.glUniform1i(this.uSampler, 0);
-        RenderSystem.activeTexture(GL13.GL_TEXTURE1);
+        GlState.activeTexture(GL13.GL_TEXTURE1);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, depth);
         GL20.glUniform1i(this.uDepthSampler, 1);
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        GlState.activeTexture(GL13.GL_TEXTURE0);
 
         GL20.glUniform2f(this.uTexelSize, 1F / w, 1F / h);
         this.scene.uploadDepth(this.uProjection);
@@ -137,9 +136,9 @@ final class CameraFocusShader
 
         PostProcessShaderHelper.drawFullscreenQuad(this.vao, screen);
 
-        RenderSystem.activeTexture(GL13.GL_TEXTURE1);
+        GlState.activeTexture(GL13.GL_TEXTURE1);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        GlState.activeTexture(GL13.GL_TEXTURE0);
 
         return true;
     }

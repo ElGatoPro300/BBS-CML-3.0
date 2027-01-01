@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film.pov;
 
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.MobModels;
 import mchorse.bbs_mod.platform.ModelDraws;
@@ -13,7 +14,6 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -57,7 +57,7 @@ public record PovVanillaArmMesh(Part arm, Part sleeve, Identifier skin)
         }
         int color = 0xff000000 | (id & 255) << 16 | (id & 0xff00) | (id >> 16 & 255);
         Programs.use(Programs::positionColor);
-        RenderSystem.disableBlend();
+        GlState.disableBlend();
         BufferBuilder buffer = Meshes.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         this.drawArm(stack, buffer, 0, color, false);
         Meshes.draw(buffer);

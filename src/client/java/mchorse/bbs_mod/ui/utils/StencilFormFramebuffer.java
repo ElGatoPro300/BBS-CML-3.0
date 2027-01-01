@@ -5,7 +5,9 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.Renderbuffer;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -15,9 +17,6 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import com.mojang.blaze3d.shaders.Uniform;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -80,14 +79,14 @@ public class StencilFormFramebuffer
     {
         Texture texture = this.getFramebuffer().getMainTexture();
         GpuProgram program = BBSPrograms.getPickerPreviewProgram();
-        Uniform target = program.bbs$uniform("Target");
+        GpuUniform target = program.bbs$uniform("Target");
 
         if (target != null)
         {
             target.set(index);
         }
 
-        Uniform highlight = program.bbs$uniform("HighlightColor");
+        GpuUniform highlight = program.bbs$uniform("HighlightColor");
 
         if (highlight != null)
         {
@@ -95,7 +94,7 @@ public class StencilFormFramebuffer
             highlight.setMat2x2(Colors.getR(tint), Colors.getG(tint), Colors.getB(tint), Colors.getA(tint));
         }
 
-        RenderSystem.enableBlend();
+        GlState.enableBlend();
         context.batcher.texturedBox(BBSPrograms::getPickerPreviewProgram, texture.id, Colors.WHITE,
             area.x, area.y, area.w, area.h,
             0, texture.height, texture.width, 0, texture.width, texture.height);
@@ -177,9 +176,9 @@ public class StencilFormFramebuffer
         }
 
         /* The pass picks by depth: it cannot trust what the caller left (a screen leaves the test off with ALWAYS, and the clear needs the mask) */
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthFunc(GL11.GL_LESS);
-        RenderSystem.depthMask(true);
+        GlState.enableDepthTest();
+        GlState.depthFunc(GL11.GL_LESS);
+        GlState.depthMask(true);
 
         this.framebuffer.applyClear();
     }

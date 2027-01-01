@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.client.rendering.soft;
 
 import mchorse.bbs_mod.api.client.events.SoftTransparencyEvents;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.ModelViews;
 import mchorse.bbs_mod.platform.ProjectionKind;
 import mchorse.bbs_mod.platform.ShaderFog;
@@ -10,8 +12,6 @@ import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
@@ -39,19 +39,19 @@ public class SoftEntryRunner
     {
         boolean savedDepthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         ProjectionKind savedKind = ProjectionKind.current();
-        Matrix4f savedProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
+        Matrix4f savedProjection = new Matrix4f(DrawLook.getProjection());
         Matrix4f savedModelView = new Matrix4f(ModelViews.get());
         boolean savedDepthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         ShaderFog savedFog = ShaderFog.capture();
-        Vector3f savedLight0 = new Vector3f(RenderSystem.shaderLightDirections[0]);
-        Vector3f savedLight1 = new Vector3f(RenderSystem.shaderLightDirections[1]);
+        Vector3f savedLight0 = new Vector3f(DrawLook.getLights()[0]);
+        Vector3f savedLight1 = new Vector3f(DrawLook.getLights()[1]);
 
         try
         {
             entry.kind().set(entry.projection());
 
             /* The light the form was lit with when it was submitted: what is set when the queue is flushed is the one of whatever drew last (the previews of the forms list), not the world's */
-            RenderSystem.setShaderLights(entry.light0(), entry.light1());
+            DrawLook.setLights(entry.light0(), entry.light1());
 
             /* The matrices of the moment of the submit reproduce the live draw in both the Iris and the BBS
              * model shader. The model-view stack is only set, never pushed or popped: an unbalanced pose
@@ -61,17 +61,17 @@ public class SoftEntryRunner
             entry.fog().apply();
             if (depthTest && spec.depthTest())
             {
-                RenderSystem.enableDepthTest();
+                GlState.enableDepthTest();
             }
             else
             {
-                RenderSystem.disableDepthTest();
+                GlState.disableDepthTest();
             }
 
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
-            RenderSystem.depthMask(spec.depthWrite());
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
+            GlState.depthFunc(GL11.GL_LEQUAL);
+            GlState.depthMask(spec.depthWrite());
+            GlState.enableBlend();
+            GlState.defaultBlendFunc();
 
             SoftTransparencyEvents.ENTRY_DRAW.invoker().beforeEntryDraw(spec);
             this.fade.during(spec.alpha(), entry.draw());
@@ -81,15 +81,15 @@ public class SoftEntryRunner
             try
             {
                 this.restore(savedProjection, savedKind, savedModelView, savedDepthMask, savedFog);
-                RenderSystem.setShaderLights(savedLight0, savedLight1);
+                DrawLook.setLights(savedLight0, savedLight1);
 
                 if (savedDepthTest)
                 {
-                    RenderSystem.enableDepthTest();
+                    GlState.enableDepthTest();
                 }
                 else
                 {
-                    RenderSystem.disableDepthTest();
+                    GlState.disableDepthTest();
                 }
             }
             finally
@@ -101,11 +101,11 @@ public class SoftEntryRunner
 
     private void restore(Matrix4f projection, ProjectionKind kind, Matrix4f modelView, boolean depthMask, ShaderFog fog)
     {
-        RenderSystem.colorMask(true, true, true, true);
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-        RenderSystem.depthMask(depthMask);
+        GlState.colorMask(true, true, true, true);
+        GlState.enableBlend();
+        GlState.defaultBlendFunc();
+        DrawLook.setColor(1F, 1F, 1F, 1F);
+        GlState.depthMask(depthMask);
         fog.apply();
 
         Minecraft mc = Minecraft.getInstance();

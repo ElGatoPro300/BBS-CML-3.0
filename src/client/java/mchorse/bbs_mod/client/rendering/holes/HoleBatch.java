@@ -2,6 +2,7 @@ package mchorse.bbs_mod.client.rendering.holes;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.cubic.render.vao.Attributes;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuads;
 import mchorse.bbs_mod.modifiers.geometry.mesh.HoleAmounts;
@@ -11,7 +12,6 @@ import mchorse.bbs_mod.platform.Programs;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
-import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
@@ -127,8 +127,8 @@ public final class HoleBatch
         finally
         {
             layer.clearRenderState();
-            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
-            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+            GlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
+            GlState.bindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
         }
     }
 

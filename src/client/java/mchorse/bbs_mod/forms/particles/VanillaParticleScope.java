@@ -1,9 +1,10 @@
 package mchorse.bbs_mod.forms.particles;
 
+import mchorse.bbs_mod.graphics.GlState;
+
 import net.minecraft.client.Minecraft;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
+import org.lwjgl.opengl.GL11;
 
 /** A nested simulation/render scope suppresses external side effects and optionally seeds native construction. */
 public final class VanillaParticleScope implements AutoCloseable
@@ -78,10 +79,10 @@ public final class VanillaParticleScope implements AutoCloseable
     {
         if (translucent())
         {
-            RenderSystem.enableBlend();
-            RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
-                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-            RenderSystem.depthMask(false);
+            GlState.enableBlend();
+            GlState.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA,
+                GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GlState.depthMask(false);
         }
     }
 

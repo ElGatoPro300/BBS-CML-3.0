@@ -10,7 +10,6 @@ import mchorse.bbs_mod.utils.MathUtils;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -191,7 +190,7 @@ public class Draw
         fillBox(builder, stack, -axisOffset, -axisOffset, -axisOffset, axisOffset, axisOffset, axisOffset, 1, 1, 1);
 
         Programs.use(Programs::positionColor);
-        RenderSystem.disableDepthTest();
+        GlState.disableDepthTest();
 
         Meshes.draw(builder);
     }

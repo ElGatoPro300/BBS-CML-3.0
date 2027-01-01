@@ -14,6 +14,7 @@ import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.platform.Poses;
@@ -46,7 +47,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
@@ -237,8 +237,8 @@ final class UIModelGeometryViewport implements GizmoViewport
         {
             BBSModClient.getTextures().bindTexture(texture);
         }
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        GlState.enableDepthTest();
+        GlState.depthFunc(GL11.GL_LEQUAL);
         if (BBSPrograms.getModel().bbs$uniform("NormalMat") != null)
         {
             BBSPrograms.getModel().bbs$uniform("NormalMat").set(new Matrix3f());
@@ -254,8 +254,8 @@ final class UIModelGeometryViewport implements GizmoViewport
             {
                 if (this.mode == Mode.XRAY)
                 {
-                    RenderSystem.enableBlend();
-                    RenderSystem.defaultBlendFunc();
+                    GlState.enableBlend();
+                    GlState.defaultBlendFunc();
                 }
 
                 this.instance.render(stack, BBSPrograms::getModel, new Color().set(1F, 1F, 1F, this.mode == Mode.XRAY ? XRAY_ALPHA : 1F), LightTexture.pack(15, 15), OverlayTexture.NO_OVERLAY, null, null);
@@ -265,7 +265,7 @@ final class UIModelGeometryViewport implements GizmoViewport
         {
             if (this.mode == Mode.XRAY)
             {
-                RenderSystem.disableBlend();
+                GlState.disableBlend();
             }
 
             stack.popPose();
@@ -282,7 +282,7 @@ final class UIModelGeometryViewport implements GizmoViewport
         stack.pushPose();
         Poses.mul(stack, this.placement());
         Gizmo.INSTANCE.setViewportHeight(this.getGizmoArea().h);
-        RenderSystem.disableDepthTest();
+        GlState.disableDepthTest();
         Gizmo.INSTANCE.render(stack);
         if (this.getGizmoArea().isInside(context))
         {
@@ -312,7 +312,7 @@ final class UIModelGeometryViewport implements GizmoViewport
             this.stencil.clearPicking();
         }
         stack.popPose();
-        RenderSystem.enableDepthTest();
+        GlState.enableDepthTest();
         this.interaction.update(context);
     }
 

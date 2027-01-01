@@ -5,6 +5,7 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -19,7 +20,6 @@ import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -154,7 +154,7 @@ public final class StripPaint
             {
                 GpuProgram effect = VanillaFormColorPass.shaderOf(program);
 
-                RenderSystem.setShaderTexture(0, texture);
+                DrawLook.setTexture(0, texture);
                 Programs.use(() -> effect != null ? effect : plain.get());
                 StripDraw.emit(strip, DefaultVertexFormat.NEW_ENTITY, matrix, shade, illumination == light ? -1 : illumination, smooth);
             });

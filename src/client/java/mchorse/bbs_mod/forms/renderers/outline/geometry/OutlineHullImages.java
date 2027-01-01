@@ -2,10 +2,9 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.List;
 import java.util.Map;
@@ -83,8 +82,8 @@ final class OutlineHullImages
     /** Remembers what the draw has bound. {@link #restore()} puts it back. */
     void begin()
     {
-        this.original[0] = RenderSystem.getShaderTexture(0);
-        this.original[1] = RenderSystem.getShaderTexture(1);
+        this.original[0] = DrawLook.getTexture(0);
+        this.original[1] = DrawLook.getTexture(1);
         this.bound = null;
     }
 
@@ -113,21 +112,21 @@ final class OutlineHullImages
 
             if (silhouette != 0)
             {
-                RenderSystem.setShaderTexture(0, silhouette);
+                DrawLook.setTexture(0, silhouette);
             }
             else
             {
-                RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+                DrawLook.setTexture(0, OutlineGeometryPaint.WHITE);
             }
         }
         else if (this.original[0] == this.base)
         {
-            RenderSystem.setShaderTexture(0, texture.id);
+            DrawLook.setTexture(0, texture.id);
         }
 
         if (this.original[1] == this.base)
         {
-            RenderSystem.setShaderTexture(1, texture.id);
+            DrawLook.setTexture(1, texture.id);
         }
 
         GlintAlphaMask.cutBy(texture.id);
@@ -137,8 +136,8 @@ final class OutlineHullImages
     {
         this.bound = null;
 
-        RenderSystem.setShaderTexture(0, this.original[0]);
-        RenderSystem.setShaderTexture(1, this.original[1]);
+        DrawLook.setTexture(0, this.original[0]);
+        DrawLook.setTexture(1, this.original[1]);
         GlintAlphaMask.cutBy(0);
     }
 }

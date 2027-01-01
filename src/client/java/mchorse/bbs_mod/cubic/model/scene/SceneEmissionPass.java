@@ -4,12 +4,12 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
@@ -21,9 +21,9 @@ final class SceneEmissionPass
     {
         try (RenderPassState state = new RenderPassState())
         {
-            RenderSystem.enableBlend();
-            RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
-            RenderSystem.depthMask(false);
+            GlState.enableBlend();
+            GlState.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+            GlState.depthMask(false);
             BBSModClient.getTextures().bindTexture(new Link(diffuse.source, StringUtils.removeExtension(diffuse.path) + "_e.png"));
             ModelSurfaceColorPass.redraw(() -> vao.render(BBSPrograms.getSurfaceEmission(false), stack, color.r, color.g, color.b, color.a, null, light, overlay));
         }

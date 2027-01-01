@@ -3,6 +3,8 @@ package mchorse.bbs_mod.effects.glint.render;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintLayer;
@@ -17,7 +19,6 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
@@ -201,8 +202,8 @@ public final class GlintAtlasPass
     /** Puts back what {@link #setup} changed, once the form is drawn. */
     public static void finish()
     {
-        RenderSystem.polygonOffset(0F, 0F);
-        RenderSystem.disablePolygonOffset();
+        GlState.polygonOffset(0F, 0F);
+        GlState.disablePolygonOffset();
     }
 
     /**
@@ -212,20 +213,20 @@ public final class GlintAtlasPass
     public static void setup(GpuProgram program, GlintStyle style, int glint, int mask)
     {
         /* The layer set its own state when it started (no blend, depth written): the glint is added over the blocks, not drawn over them */
-        RenderSystem.enableBlend();
+        GlState.enableBlend();
         GlintModelPass.blend(style.blend(), false);
-        RenderSystem.depthMask(false);
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        GlState.depthMask(false);
+        GlState.depthFunc(GL11.GL_LEQUAL);
         /* Back faces are culled as in the first draw: the glint layer draws both faces, and the far face of a block (a leaf cube, seen through the texels its near face leaves
          * transparent) is no face the blocks show, so the glint came out on it. The blocks and the structure have no flat part that is drawn from one side only (a cross of a plant
          * is two quads), so nothing is lost */
-        RenderSystem.enableCull();
+        GlState.enableCull();
         /* The own program does not give the exact depth of the first draw: pulled toward the camera, so the glint of a face does not fight with the one of a face under it */
-        RenderSystem.enablePolygonOffset();
-        RenderSystem.polygonOffset(-1F, -5F);
+        GlState.enablePolygonOffset();
+        GlState.polygonOffset(-1F, -5F);
         Programs.use(program);
-        RenderSystem.setShaderTexture(0, glint);
-        RenderSystem.setShaderTexture(1, mask);
+        DrawLook.setTexture(0, glint);
+        DrawLook.setTexture(1, mask);
 
         if (program.bbs$uniform("NormalMat") != null)
         {

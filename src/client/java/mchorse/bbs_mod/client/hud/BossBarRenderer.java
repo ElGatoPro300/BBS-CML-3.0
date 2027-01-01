@@ -2,6 +2,7 @@ package mchorse.bbs_mod.client.hud;
 
 import mchorse.bbs_mod.camera.clips.hud.BossBarClip;
 import mchorse.bbs_mod.camera.clips.hud.BossBarContent;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.GuiDraws;
 import mchorse.bbs_mod.platform.HudSprites;
 import mchorse.bbs_mod.resources.Link;
@@ -10,9 +11,9 @@ import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
+
+import org.lwjgl.opengl.GL11;
 
 /** Vanilla sprites and centered text, composed through the shared HUD surface. */
 public final class BossBarRenderer
@@ -90,9 +91,9 @@ public final class BossBarRenderer
     {
         if (width > 0)
         {
-            RenderSystem.enableBlend();
-            RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
-                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+            GlState.enableBlend();
+            GlState.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA,
+                GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
             HudSprites.bossBar(context, name, y, width);
         }
     }

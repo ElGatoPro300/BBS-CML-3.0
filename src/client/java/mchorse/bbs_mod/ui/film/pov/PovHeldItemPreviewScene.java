@@ -9,6 +9,7 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.ItemFormRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.ui.forms.editors.utils.IFormPreviewScene;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIPickableFormRenderer;
@@ -18,8 +19,6 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import net.minecraft.world.item.ItemDisplayContext;
 
 import org.joml.Matrix4f;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 /** Camera-space item placement shared by native mesh picking and form gizmo origins. */
 public final class PovHeldItemPreviewScene implements IFormPreviewScene
@@ -62,7 +61,7 @@ public final class PovHeldItemPreviewScene implements IFormPreviewScene
             try (RenderPassState state = new RenderPassState())
             {
                 context.stencilMap = null;
-                if (stencil != null) RenderSystem.colorMask(false, false, false, false);
+                if (stencil != null) GlState.colorMask(false, false, false, false);
                 if (this.reference instanceof ModelForm) this.arms.render(this.reference, context);
                 this.draw(this.other, !this.left, context);
             }

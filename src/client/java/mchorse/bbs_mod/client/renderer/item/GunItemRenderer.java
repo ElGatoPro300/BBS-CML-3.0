@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.items.GunProperties;
 import mchorse.bbs_mod.platform.FrameTime;
 import mchorse.bbs_mod.platform.PlatformItemRenderer;
@@ -22,7 +23,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.HashMap;
@@ -88,11 +88,11 @@ public class GunItemRenderer extends PlatformItemRenderer<GunItemRenderer.Item>
             ItemEditorGizmo.capture(item.stack, mode, transform, matrices);
             MatrixStackUtils.applyTransform(matrices, transform);
 
-            RenderSystem.enableDepthTest();
+            GlState.enableDepthTest();
             FormUtilsClient.render(form, new FormRenderingContext()
                 .set(FormRenderType.fromModelMode(mode), item.formEntity, matrices, light, overlay, FrameTime.partial())
                 .camera(Minecraft.getInstance().gameRenderer.getMainCamera()));
-            RenderSystem.disableDepthTest();
+            GlState.disableDepthTest();
 
             matrices.popPose();
         }

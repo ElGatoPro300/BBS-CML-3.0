@@ -13,6 +13,8 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGlow;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -23,7 +25,6 @@ import mchorse.bbs_mod.utils.iris.IrisTextProgram;
 
 import net.minecraft.client.renderer.rendertype.RenderType;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
@@ -52,8 +53,8 @@ public final class LabelGlowPass
 
         if (units > 0F)
         {
-            RenderSystem.polygonOffset(1F, units);
-            RenderSystem.enablePolygonOffset();
+            GlState.polygonOffset(1F, units);
+            GlState.enablePolygonOffset();
         }
     }
 
@@ -130,12 +131,12 @@ public final class LabelGlowPass
 
             if (once && !capture)
             {
-                RenderSystem.depthMask(true);
-                RenderSystem.depthFunc(GL11.GL_LESS);
+                GlState.depthMask(true);
+                GlState.depthFunc(GL11.GL_LESS);
 
                 if (additive)
                 {
-                    RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                    GlState.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
                 }
             }
 
@@ -150,7 +151,7 @@ public final class LabelGlowPass
 
         if (pack == null)
         {
-            RenderSystem.setShaderColor(tint.r, tint.g, tint.b, 1F);
+            DrawLook.setColor(tint.r, tint.g, tint.b, 1F);
         }
 
         try (PackEmission boost = pack == null ? null : new PackEmission(pack, factor * Math.min(1F, Math.abs(ModelSurfaceColorPass.redrawingIntensity()))))
@@ -166,7 +167,7 @@ public final class LabelGlowPass
         }
         finally
         {
-            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+            DrawLook.setColor(1F, 1F, 1F, 1F);
             FramebufferEmission.afterDraw();
 
             if (previous == null)
@@ -199,7 +200,7 @@ public final class LabelGlowPass
 
     public static boolean isScreen()
     {
-        return Math.abs(RenderSystem.getProjectionMatrix().m33() - 1F) < 1.0E-4F;
+        return Math.abs(DrawLook.getProjection().m33() - 1F) < 1.0E-4F;
     }
 
     private static int darkened(Color color, ColorPassPlan plan)

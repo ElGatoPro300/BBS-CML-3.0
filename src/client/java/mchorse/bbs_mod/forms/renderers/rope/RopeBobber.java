@@ -5,6 +5,8 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.forms.renderers.strip.RenderStrip;
 import mchorse.bbs_mod.forms.renderers.strip.StripPaint;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.modifiers.rope.BobberSettings;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.Meshes;
@@ -129,21 +131,21 @@ final class RopeBobber
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
         Programs.use(Programs::entityTranslucent);
-        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+        DrawLook.setColor(1F, 1F, 1F, 1F);
 
         if (bobbers.texture() == null)
         {
-            RenderSystem.setShaderTexture(0, GAME_TEXTURE);
+            DrawLook.setTexture(0, GAME_TEXTURE);
         }
         else
         {
             BBSModClient.getTextures().bindTexture(bobbers.texture());
         }
 
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.disableCull();
+        GlState.enableDepthTest();
+        GlState.enableBlend();
+        GlState.defaultBlendFunc();
+        GlState.disableCull();
         renderer.lightTexture().turnOnLightLayer();
         renderer.overlayTexture().setupOverlayColor();
 
@@ -154,12 +156,12 @@ final class RopeBobber
 
         if (cull)
         {
-            RenderSystem.enableCull();
+            GlState.enableCull();
         }
 
         if (!blend)
         {
-            RenderSystem.disableBlend();
+            GlState.disableBlend();
         }
     }
 

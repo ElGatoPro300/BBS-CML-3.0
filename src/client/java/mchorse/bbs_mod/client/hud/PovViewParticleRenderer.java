@@ -7,6 +7,7 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovParticleClip;
 import mchorse.bbs_mod.forms.particles.VanillaParticlePreviewRenderer;
 import mchorse.bbs_mod.forms.particles.VanillaParticleScope;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.ModelViews;
 import mchorse.bbs_mod.platform.ProjectionKind;
 import mchorse.bbs_mod.resources.Link;
@@ -19,7 +20,6 @@ import net.minecraft.core.BlockPos;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
@@ -79,7 +79,7 @@ public final class PovViewParticleRenderer
         try (VanillaParticleScope scope = VanillaParticleScope.lit(light, true))
         {
             ProjectionKind.SCENE.set(new Matrix4f().perspective((float) Math.toRadians(fov), 320F / 180F, 0.05F, 100F));
-            RenderSystem.depthFunc(GL11.GL_ALWAYS);
+            GlState.depthFunc(GL11.GL_ALWAYS);
             FormRenderingContext context = new FormRenderingContext();
             context.light = light;
             this.painter.render(particles, context, 0F);

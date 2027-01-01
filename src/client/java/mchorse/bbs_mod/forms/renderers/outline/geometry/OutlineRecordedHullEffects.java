@@ -10,6 +10,8 @@ import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -24,7 +26,6 @@ import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
@@ -153,18 +154,18 @@ final class OutlineRecordedHullEffects
             }
 
             OutlineGlState saved = OutlineGlState.capture();
-            int bound = RenderSystem.getShaderTexture(0);
+            int bound = DrawLook.getTexture(0);
             int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
 
-            RenderSystem.enableCull();
+            GlState.enableCull();
             GL11.glCullFace(GL11.GL_FRONT);
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            GlState.enableDepthTest();
+            GlState.depthFunc(GL11.GL_LEQUAL);
 
             boolean offset = GL11.glIsEnabled(GL11.GL_POLYGON_OFFSET_FILL);
 
-            RenderSystem.enablePolygonOffset();
-            RenderSystem.polygonOffset(-1F, -128F);
+            GlState.enablePolygonOffset();
+            GlState.polygonOffset(-1F, -128F);
 
             try
             {
@@ -183,12 +184,12 @@ final class OutlineRecordedHullEffects
             {
                 if (!offset)
                 {
-                    RenderSystem.disablePolygonOffset();
+                    GlState.disablePolygonOffset();
                 }
 
-                RenderSystem.polygonOffset(0F, 0F);
+                GlState.polygonOffset(0F, 0F);
                 GL11.glCullFace(cull);
-                RenderSystem.setShaderTexture(0, bound);
+                DrawLook.setTexture(0, bound);
                 saved.restore();
             }
         });
@@ -226,11 +227,11 @@ final class OutlineRecordedHullEffects
             OutlineGlState saved = OutlineGlState.capture();
             int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
 
-            RenderSystem.enableCull();
+            GlState.enableCull();
             GL11.glCullFace(GL11.GL_FRONT);
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
-            RenderSystem.depthMask(false);
+            GlState.enableDepthTest();
+            GlState.depthFunc(GL11.GL_LEQUAL);
+            GlState.depthMask(false);
 
             boolean cuts = program == BBSPrograms.getEnchantGlint() || PackBodyMask.supports(program);
 
@@ -249,7 +250,7 @@ final class OutlineRecordedHullEffects
                     OutlineRecordedHulls.Drawn shell = OutlineRecordedHulls.Drawn.of(handle, layer, stack);
 
                     /* The own program limits the glint to the texels of the slot 1; the program of a pack does it by the mask of the glint */
-                    RenderSystem.setShaderTexture(1, layer.style().alphaMask() ? atlas : white);
+                    DrawLook.setTexture(1, layer.style().alphaMask() ? atlas : white);
 
                     try (OutlineCut.Scope hidden = cut.open(program, 1))
                     {
@@ -309,7 +310,7 @@ final class OutlineRecordedHullEffects
             {
                 if (again != 0)
                 {
-                    RenderSystem.setShaderTexture(3, 0);
+                    DrawLook.setTexture(3, 0);
                 }
             }
         })));

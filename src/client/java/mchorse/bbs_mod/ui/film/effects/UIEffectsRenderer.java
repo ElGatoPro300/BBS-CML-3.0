@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.film.effects;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.hud.HudRenderScope;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.platform.ProjectionKind;
 import mchorse.bbs_mod.ui.film.UISubtitleRenderer;
@@ -16,8 +17,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
@@ -297,10 +296,10 @@ public class UIEffectsRenderer
         float zExtent = Math.max(1000F, Math.max(width, height) * 8F);
 
         ProjectionKind.ORTHOGRAPHIC.set(new Matrix4f().ortho(0, width, height, 0, -zExtent, zExtent));
-        RenderSystem.depthFunc(GL11.GL_ALWAYS);
-        RenderSystem.disableCull();
-        RenderSystem.enableBlend();
-        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        GlState.depthFunc(GL11.GL_ALWAYS);
+        GlState.disableCull();
+        GlState.enableBlend();
+        GlState.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
     }
 
     public void renderEffects(PoseStack stack, Batcher2D batcher, ClipContext context)

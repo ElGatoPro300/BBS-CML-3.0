@@ -9,6 +9,7 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.platform.ModelDraws;
 import mchorse.bbs_mod.platform.WornTrim;
@@ -238,14 +239,14 @@ final class SoftArmorDeferred
 
             /* The culled layers (RenderPhase.ENABLE_CULLING) do not switch culling on, they only keep it: with the model
              * culling off the far and the near layer would each draw both faces, doubling every face. */
-            RenderSystem.enableCull();
+            GlState.enableCull();
 
             if (!piece.ui())
             {
                 BBSRendering.setupMatchingWorldDiffuseLighting();
             }
 
-            CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
+            CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlState.enableBlend());
 
             if (layer.isTrim())
             {

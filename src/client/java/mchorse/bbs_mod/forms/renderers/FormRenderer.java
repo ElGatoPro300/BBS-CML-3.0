@@ -18,6 +18,7 @@ import mchorse.bbs_mod.forms.renderers.rope.RopeRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.FormLightingRender;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.modifiers.LiveModifierClock;
 import mchorse.bbs_mod.modifiers.ModifierFrameTables;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
@@ -66,7 +67,6 @@ import net.minecraft.world.InteractionHand;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayList;
@@ -530,7 +530,7 @@ public abstract class FormRenderer <T extends Form> extends PlatformFormRenderer
     @Override
     protected void setupTarget(FormRenderingContext context, GpuProgram program)
     {
-        Uniform target = program.bbs$uniform("Target");
+        GpuUniform target = program.bbs$uniform("Target");
 
         if (target != null)
         {

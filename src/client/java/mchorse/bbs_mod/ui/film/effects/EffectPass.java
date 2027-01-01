@@ -1,9 +1,7 @@
 package mchorse.bbs_mod.ui.film.effects;
 
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
-
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -53,7 +51,7 @@ final class EffectPass
             return false;
         }
 
-        GlStateManager._glUseProgram(this.program);
+        GlState.useProgram(this.program);
 
         return true;
     }
@@ -95,20 +93,20 @@ final class EffectPass
 
     void setTexture(String name, int unit, int texture)
     {
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0 + unit);
+        GlState.activeTexture(GL13.GL_TEXTURE0 + unit);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        GlState.activeTexture(GL13.GL_TEXTURE0);
         this.setInteger(name, unit);
     }
 
     /** Draws over the framebuffer in use. */
     void draw()
     {
-        RenderSystem.disableScissor();
-        RenderSystem.depthMask(false);
-        RenderSystem.disableDepthTest();
-        RenderSystem.disableCull();
-        RenderSystem.disableBlend();
+        GlState.disableScissor();
+        GlState.depthMask(false);
+        GlState.disableDepthTest();
+        GlState.disableCull();
+        GlState.disableBlend();
 
         GL30.glBindVertexArray(this.vao);
         GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 6);
@@ -118,12 +116,12 @@ final class EffectPass
     /** @param screen the texture of the first unit */
     void end(Texture screen)
     {
-        GlStateManager._glUseProgram(0);
-        RenderSystem.activeTexture(GL13.GL_TEXTURE1);
+        GlState.useProgram(0);
+        GlState.activeTexture(GL13.GL_TEXTURE1);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        GlState.activeTexture(GL13.GL_TEXTURE0);
         screen.unbind();
-        RenderSystem.enableBlend();
+        GlState.enableBlend();
     }
 
     void delete()

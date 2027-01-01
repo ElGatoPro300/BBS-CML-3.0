@@ -21,6 +21,7 @@ import mchorse.bbs_mod.forms.categories.UserFormCategory;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.sections.UserFormSection;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.network.ClientNetwork;
@@ -38,8 +39,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
@@ -421,7 +420,7 @@ public class UIFormCategory extends UIElement
                         String badgeStr = "+" + overflow;
 
                         GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
-                        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+                        GlState.depthFunc(GL11.GL_ALWAYS);
                         context.batcher.box(cx, cy, cx + cellW, cy + cellH, 0xbb0f1016);
                         context.batcher.textCard(badgeStr, cx + cellW / 2 - font.getWidth(badgeStr) / 2, cy + cellH / 2 - font.getHeight() / 2, Colors.WHITE, 0);
                     }

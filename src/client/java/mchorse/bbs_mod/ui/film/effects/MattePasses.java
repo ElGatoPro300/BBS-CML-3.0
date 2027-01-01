@@ -1,8 +1,7 @@
 package mchorse.bbs_mod.ui.film.effects;
 
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -69,16 +68,16 @@ public final class MattePasses implements AutoCloseable
 
     private void draw(EffectPass pass, Texture first)
     {
-        RenderSystem.colorMask(true, true, true, true);
+        GlState.colorMask(true, true, true, true);
         pass.draw();
 
         for (int unit = 2; unit < 4; unit++)
         {
-            RenderSystem.activeTexture(GL13.GL_TEXTURE0 + unit);
+            GlState.activeTexture(GL13.GL_TEXTURE0 + unit);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
         }
 
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        GlState.activeTexture(GL13.GL_TEXTURE0);
         pass.end(first);
     }
 

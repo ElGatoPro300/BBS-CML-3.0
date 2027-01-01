@@ -24,7 +24,10 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBoneTextures;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellOpacity;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -43,8 +46,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
 
-import com.mojang.blaze3d.shaders.Uniform;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayList;
@@ -228,8 +229,8 @@ final class ModelFormShellPass
         }
 
         GameRenderer gameRenderer = Minecraft.getInstance().gameRenderer;
-        int overlaySlot = RenderSystem.getShaderTexture(1);
-        int lightmapSlot = RenderSystem.getShaderTexture(2);
+        int overlaySlot = DrawLook.getTexture(1);
+        int lightmapSlot = DrawLook.getTexture(2);
 
         gameRenderer.lightTexture().turnOnLightLayer();
         gameRenderer.overlayTexture().setupOverlayColor();
@@ -240,8 +241,8 @@ final class ModelFormShellPass
         }
         finally
         {
-            RenderSystem.setShaderTexture(1, overlaySlot);
-            RenderSystem.setShaderTexture(2, lightmapSlot);
+            DrawLook.setTexture(1, overlaySlot);
+            DrawLook.setTexture(2, lightmapSlot);
         }
 
         return silhouette[0];
@@ -251,7 +252,7 @@ final class ModelFormShellPass
     static void withBodyMask(Supplier<GpuProgram> selected, int mask, Runnable draw)
     {
         GpuProgram program = mask != 0 ? selected.get() : null;
-        Uniform uniform = program == null ? null : program.bbs$uniform("UseBodyMask");
+        GpuUniform uniform = program == null ? null : program.bbs$uniform("UseBodyMask");
 
         if (uniform == null)
         {
@@ -260,9 +261,9 @@ final class ModelFormShellPass
             return;
         }
 
-        int previous = RenderSystem.getShaderTexture(3);
+        int previous = DrawLook.getTexture(3);
 
-        RenderSystem.setShaderTexture(3, mask);
+        DrawLook.setTexture(3, mask);
         uniform.set(1);
 
         try
@@ -272,7 +273,7 @@ final class ModelFormShellPass
         finally
         {
             uniform.set(0);
-            RenderSystem.setShaderTexture(3, previous);
+            DrawLook.setTexture(3, previous);
         }
     }
 
@@ -346,11 +347,11 @@ final class ModelFormShellPass
     {
         if (model.culling)
         {
-            RenderSystem.enableCull();
+            GlState.enableCull();
         }
         else
         {
-            RenderSystem.disableCull();
+            GlState.disableCull();
         }
 
         if (solidLimbs && model.model instanceof BOBJModel bobj && bobj.getVao() != null)
@@ -550,7 +551,7 @@ final class ModelFormShellPass
             {
                 firstMask[0] = first;
                 shellMask[0] = shell;
-                RenderSystem.setShaderTexture(3, 0);
+                DrawLook.setTexture(3, 0);
             }
         }))));
     }
@@ -616,7 +617,7 @@ final class ModelFormShellPass
                 finally
                 {
                     solidLimbs = false;
-                    RenderSystem.setShaderTexture(3, 0);
+                    DrawLook.setTexture(3, 0);
                     gameRenderer.overlayTexture().teardownOverlayColor();
                     gameRenderer.lightTexture().turnOffLightLayer();
                 }
@@ -649,7 +650,7 @@ final class ModelFormShellPass
         {
             if (mask != 0)
             {
-                RenderSystem.setShaderTexture(3, 0);
+                DrawLook.setTexture(3, 0);
             }
         }
 

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.client.rendering;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
@@ -21,7 +22,7 @@ public final class RenderStateGuard implements AutoCloseable
     private final boolean depthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
     private final int depthFunc = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
     private final boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
-    private final float[] shaderColor = RenderSystem.getShaderColor().clone();
+    private final float[] shaderColor = DrawLook.getColor().clone();
 
     @Override
     public void close()
@@ -29,37 +30,37 @@ public final class RenderStateGuard implements AutoCloseable
         /* Through RenderSystem, never raw GL: its state cache must stay the truth or a later enableBlend is skipped. */
         if (this.blend)
         {
-            RenderSystem.enableBlend();
+            GlState.enableBlend();
         }
         else
         {
-            RenderSystem.disableBlend();
+            GlState.disableBlend();
         }
 
-        RenderSystem.blendFuncSeparate(this.srcRgb, this.dstRgb, this.srcAlpha, this.dstAlpha);
+        GlState.blendFuncSeparate(this.srcRgb, this.dstRgb, this.srcAlpha, this.dstAlpha);
 
         if (this.depthTest)
         {
-            RenderSystem.enableDepthTest();
+            GlState.enableDepthTest();
         }
         else
         {
-            RenderSystem.disableDepthTest();
+            GlState.disableDepthTest();
         }
 
-        RenderSystem.depthMask(this.depthMask);
-        RenderSystem.depthFunc(this.depthFunc);
+        GlState.depthMask(this.depthMask);
+        GlState.depthFunc(this.depthFunc);
 
         if (this.cull)
         {
-            RenderSystem.enableCull();
+            GlState.enableCull();
         }
         else
         {
-            RenderSystem.disableCull();
+            GlState.disableCull();
         }
 
-        RenderSystem.colorMask(true, true, true, true);
-        RenderSystem.setShaderColor(this.shaderColor[0], this.shaderColor[1], this.shaderColor[2], this.shaderColor[3]);
+        GlState.colorMask(true, true, true, true);
+        DrawLook.setColor(this.shaderColor[0], this.shaderColor[1], this.shaderColor[2], this.shaderColor[3]);
     }
 }

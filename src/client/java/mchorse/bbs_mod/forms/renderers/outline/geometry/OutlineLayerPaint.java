@@ -9,6 +9,8 @@ import mchorse.bbs_mod.effects.color.render.ColorShaders;
 import mchorse.bbs_mod.effects.color.render.MaskedModelColorPass;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -25,7 +27,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
@@ -179,7 +180,7 @@ final class OutlineLayerPaint
              * differently from the glow */
             int silhouette = !textured ? OutlineSilhouette.ofGame(this.gameTexture) : 0;
 
-            RenderSystem.setShaderTexture(0, silhouette != 0 ? silhouette : this.gameTexture);
+            DrawLook.setTexture(0, silhouette != 0 ? silhouette : this.gameTexture);
         }
         else if (image != null && (textured || (!this.pack && style.alphaMask())))
         {
@@ -192,11 +193,11 @@ final class OutlineLayerPaint
 
             if (silhouette != 0)
             {
-                RenderSystem.setShaderTexture(0, silhouette);
+                DrawLook.setTexture(0, silhouette);
             }
             else
             {
-                RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+                DrawLook.setTexture(0, OutlineGeometryPaint.WHITE);
             }
         }
     }
@@ -273,20 +274,20 @@ final class OutlineLayerPaint
         float[] color = new float[4];
 
         GL11.glGetFloatv(0x8005, color);
-        RenderSystem.enableBlend();
+        GlState.enableBlend();
 
         if (style.textureMode() == OutlineTextureMode.ADD)
         {
-            RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+            GlState.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
         }
         else if (style.textureMode() == OutlineTextureMode.SCREEN)
         {
-            RenderSystem.blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ZERO, GL11.GL_ONE);
+            GlState.blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ZERO, GL11.GL_ONE);
         }
         else
         {
             GL14.glBlendColor(0F, 0F, 0F, style.textureMix());
-            RenderSystem.blendFuncSeparate(GL14.GL_CONSTANT_ALPHA, GL14.GL_ONE_MINUS_CONSTANT_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
+            GlState.blendFuncSeparate(GL14.GL_CONSTANT_ALPHA, GL14.GL_ONE_MINUS_CONSTANT_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
         }
 
         this.multiplying = true;
@@ -299,7 +300,7 @@ final class OutlineLayerPaint
         {
             this.multiplying = false;
             saved.restore();
-            RenderSystem.blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
+            GlState.blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
             GL14.glBlendColor(color[0], color[1], color[2], color[3]);
         }
     }
@@ -315,8 +316,8 @@ final class OutlineLayerPaint
         OutlineGlState saved = OutlineGlState.capture();
         int[] blend = {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)};
 
-        RenderSystem.enableBlend();
-        RenderSystem.blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
+        GlState.enableBlend();
+        GlState.blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
         this.multiplying = true;
 
         try
@@ -327,7 +328,7 @@ final class OutlineLayerPaint
         {
             this.multiplying = false;
             saved.restore();
-            RenderSystem.blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
+            GlState.blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
         }
     }
 
@@ -441,11 +442,11 @@ final class OutlineLayerPaint
 
                     if (cut != 0)
                     {
-                        RenderSystem.setShaderTexture(0, cut);
+                        DrawLook.setTexture(0, cut);
                     }
                     else
                     {
-                        RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+                        DrawLook.setTexture(0, OutlineGeometryPaint.WHITE);
                     }
 
                     try
@@ -479,11 +480,11 @@ final class OutlineLayerPaint
 
                 if (cut != 0)
                 {
-                    RenderSystem.setShaderTexture(0, cut);
+                    DrawLook.setTexture(0, cut);
                 }
                 else
                 {
-                    RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+                    DrawLook.setTexture(0, OutlineGeometryPaint.WHITE);
                 }
 
                 shell.draw(this.program, stack, (sides != null ? 1F : visible[0]) * tr, (sides != null ? 1F : visible[1]) * tg, (sides != null ? 1F : visible[2]) * tb, sides != null ? opacity : visible[3], LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, sides);
@@ -529,7 +530,7 @@ final class OutlineLayerPaint
             /* The coordinate in the UV and the gradient as the image: the color of each pixel, not an interpolation between vertices */
             if (this.vertices.byTexture())
             {
-                RenderSystem.setShaderTexture(0, OutlineGradientTexture.of(this.vertices.gradient()));
+                DrawLook.setTexture(0, OutlineGradientTexture.of(this.vertices.gradient()));
                 color = new float[] {1F, 1F, 1F, opacity};
             }
         }

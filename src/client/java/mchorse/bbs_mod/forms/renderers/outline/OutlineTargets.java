@@ -1,11 +1,10 @@
 package mchorse.bbs_mod.forms.renderers.outline;
 
 import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.OffscreenTextures;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -62,9 +61,9 @@ final class OutlineTargets implements AutoCloseable
     void clear()
     {
         this.mask.bind();
-        RenderSystem.disableScissor();
-        RenderSystem.colorMask(true, true, true, true);
-        RenderSystem.depthMask(true);
+        GlState.disableScissor();
+        GlState.colorMask(true, true, true, true);
+        GlState.depthMask(true);
         GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
         GL30.glClearBufferfv(GL30.GL_COLOR, 1, new float[] {0F, 0F, 0F, 0F});
         GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {1F});
@@ -102,8 +101,8 @@ final class OutlineTargets implements AutoCloseable
 
     private void clearCubes()
     {
-        RenderSystem.disableScissor();
-        RenderSystem.colorMask(true, true, true, true);
+        GlState.disableScissor();
+        GlState.colorMask(true, true, true, true);
         GL30.glClearBufferfv(GL30.GL_COLOR, 2, new float[] {0F, 0F, 0F, 0F});
     }
 

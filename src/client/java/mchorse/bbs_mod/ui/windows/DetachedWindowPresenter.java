@@ -1,8 +1,7 @@
 package mchorse.bbs_mod.ui.windows;
 
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.window.NativeWindowSurface;
-
-import com.mojang.blaze3d.platform.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
@@ -65,8 +64,8 @@ final class DetachedWindowPresenter implements AutoCloseable
         }
 
         this.allocate(frame, width, height);
-        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, source);
-        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, frame.framebuffer);
+        GlState.bindFramebuffer(GL30.GL_READ_FRAMEBUFFER, source);
+        GlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, frame.framebuffer);
         GL11.glDisable(GL11.GL_SCISSOR_TEST);
         GL30.glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
         frame.ready = GL32.glFenceSync(GL32.GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
@@ -140,7 +139,7 @@ final class DetachedWindowPresenter implements AutoCloseable
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
         GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, width, height, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, 0L);
         frame.framebuffer = GL30.glGenFramebuffers();
-        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, frame.framebuffer);
+        GlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, frame.framebuffer);
         GL30.glFramebufferTexture2D(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, frame.texture, 0);
 
         if (GL30.glCheckFramebufferStatus(GL30.GL_DRAW_FRAMEBUFFER) != GL30.GL_FRAMEBUFFER_COMPLETE)
@@ -204,7 +203,7 @@ final class DetachedWindowPresenter implements AutoCloseable
                     GL32.glWaitSync(frame.ready, 0, GL32.GL_TIMEOUT_IGNORED);
                     GL32.glDeleteSync(frame.ready);
                     frame.ready = 0L;
-                    GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, framebuffer);
+                    GlState.bindFramebuffer(GL30.GL_READ_FRAMEBUFFER, framebuffer);
                     GL30.glFramebufferTexture2D(GL30.GL_READ_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, frame.texture, 0);
 
                     if (GL30.glCheckFramebufferStatus(GL30.GL_READ_FRAMEBUFFER) != GL30.GL_FRAMEBUFFER_COMPLETE)
@@ -212,7 +211,7 @@ final class DetachedWindowPresenter implements AutoCloseable
                         throw new IllegalStateException("Shared presentation framebuffer is incomplete");
                     }
 
-                    GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, 0);
+                    GlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, 0);
                     GL11.glDisable(GL11.GL_SCISSOR_TEST);
                     GL30.glBlitFramebuffer(0, 0, frame.width, frame.height, 0, 0, frame.width, frame.height,
                         GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);

@@ -5,14 +5,13 @@ import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FramebufferPool;
 import mchorse.bbs_mod.graphics.FullscreenPass;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.RenderPassState;
-
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -41,11 +40,11 @@ public final class ModelColorEffectsPass
 
         try (RenderPassState state = new RenderPassState())
         {
-            int source = RenderSystem.getShaderTexture(0);
+            int source = DrawLook.getTexture(0);
 
-            RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+            GlState.activeTexture(GL13.GL_TEXTURE0);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, source);
-            GlStateManager._bindTexture(source);
+            GlState.bindTexture(source);
             ColorTextureSampling sampling = new ColorTextureSampling();
 
             if (sampling.width <= 0 || sampling.height <= 0)
@@ -61,7 +60,7 @@ public final class ModelColorEffectsPass
 
             BBSRendering.renderOffscreen(() -> grade(source, output, sampling, effects, surface, mode));
             state.restore();
-            RenderSystem.setShaderTexture(0, target.getMainTexture().id);
+            DrawLook.setTexture(0, target.getMainTexture().id);
             geometry.run();
         }
         finally
@@ -79,26 +78,26 @@ public final class ModelColorEffectsPass
         GpuProgram shader = BBSPrograms.getColorEffects();
 
         target.apply();
-        RenderSystem.disableScissor();
-        RenderSystem.disableDepthTest();
-        RenderSystem.depthMask(false);
-        RenderSystem.disableBlend();
-        RenderSystem.disableCull();
-        RenderSystem.colorMask(true, true, true, true);
+        GlState.disableScissor();
+        GlState.disableDepthTest();
+        GlState.depthMask(false);
+        GlState.disableBlend();
+        GlState.disableCull();
+        GlState.colorMask(true, true, true, true);
         GL11.glDisable(GL11.GL_STENCIL_TEST);
         GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
         GL11.glDisable(GL30.GL_FRAMEBUFFER_SRGB);
         GL11.glDisable(GL11.GL_DITHER);
-        RenderSystem.setShaderTexture(0, source);
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        DrawLook.setTexture(0, source);
+        GlState.activeTexture(GL13.GL_TEXTURE0);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, source);
-        GlStateManager._bindTexture(source);
+        GlState.bindTexture(source);
         shader.bbs$uniform("Adjustments").setMat2x2(effects.brightness(), effects.contrast(), effects.hue() / 360F, effects.saturation());
         SurfaceColor tint = mode == 0 ? effects.paint() : surface;
         shader.bbs$uniform("SurfaceTint").setMat2x2(tint.red(), tint.green(), tint.blue(), tint.intensity());
         shader.bbs$uniform("SurfaceMode").set(mode);
         FullscreenPass.draw(shader);
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        GlState.activeTexture(GL13.GL_TEXTURE0);
         sampling.apply(target.getMainTexture());
     }
 

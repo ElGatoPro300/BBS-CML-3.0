@@ -56,8 +56,8 @@ Loom can put a small table over the official names. Each older version gets one 
 
 `RenderSystem` lost the blend, the depth, the culling, the color mask, the scissor and the polygon offset. The shared code will call `mchorse.bbs_mod.graphics.GlState`, the name that the branch 26.4 already uses for this.
 
-- Its values are enums of BBS (`Blend`, `DepthFunc`), not constants of OpenGL, because 26.4 has none.
-- In the OpenGL versions it calls the cached state of the game (`GlStateManager`). In 26.4 it keeps what its pipelines are made with.
+- Its values are the numbers of OpenGL, as in the code before it. The compiler writes the number itself in the class, so 26.4 needs no class of OpenGL for them.
+- In the OpenGL versions it calls the cached state of the game. In 26.4 it keeps what its pipelines are made with.
 - It is a change of names, without a change of order: each call is replaced by one call.
 
 ### D3 — A program keeps working as it does now
@@ -69,9 +69,9 @@ The shared code does not learn about pipelines:
 | Shared call, as today | In 1.21.11 |
 |---|---|
 | `Programs.use(program)` | Remembers the program and its pipeline |
-| `program.bbs$uniform(name).set(...)` | `GpuUniform`, an interface of BBS. Keeps the value, and sends it when it is drawn |
-| `TextureBinds.set(unit, texture)` | `ShaderDrawScope.setShaderTexture` |
-| `DrawLook` (color, texture matrix, fog, lights, glint) | The blocks of uniforms that `ShaderDrawScope` binds |
+| `program.bbs$uniform(name).set(...)` | `GpuUniform`, a class of BBS in each folder. Keeps the value, and sends it when it is drawn |
+| `DrawLook.setTexture(unit, texture)` | `ShaderDrawScope.setShaderTexture` |
+| `DrawLook` (color, texture matrix, projection, lights, glint, width of the lines), `ShaderFog` | The blocks of uniforms that `ShaderDrawScope` binds |
 | `Meshes.draw(mesh)` | `ImmediateDraw.draw(mesh, pipeline, program, true)` |
 | `VertexBuffers` | `ImmediateDraw.Mesh` |
 | `BBSPrograms.getModel()`... | The pipelines of its `BBSShaders` |

@@ -7,6 +7,8 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.renderers.PackColorPasses;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.platform.Programs;
@@ -138,12 +140,12 @@ public final class StructureSoftDraw
             gpu.drawSoft(sheet, stack.last(), tint, true, SoftRange.ALL, () ->
             {
                 this.prepareLayer(true, false, null, holes);
-                RenderSystem.colorMask(false, false, false, false);
+                GlState.colorMask(false, false, false, false);
             });
         }
         finally
         {
-            RenderSystem.colorMask(true, true, true, true);
+            GlState.colorMask(true, true, true, true);
         }
     }
 
@@ -199,22 +201,22 @@ public final class StructureSoftDraw
             if (glint != null)
             {
                 CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(true, noshading, null, null));
-                RenderSystem.colorMask(false, false, false, false);
+                GlState.colorMask(false, false, false, false);
                 baked.renderSoft(stack.last(), consumers, light, tint, view, true, filter, SoftRange.ALL);
                 consumers.endBatch();
-                RenderSystem.colorMask(true, true, true, true);
+                GlState.colorMask(true, true, true, true);
                 CustomVertexConsumerProvider.clearRunnables();
                 glint.run();
             }
 
             CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(true, noshading, null, null));
-            RenderSystem.colorMask(false, false, false, false);
+            GlState.colorMask(false, false, false, false);
             baked.renderSoft(stack.last(), consumers, light, tint, view, true, filter, SoftRange.ALL);
             consumers.endBatch();
         }
         finally
         {
-            RenderSystem.colorMask(true, true, true, true);
+            GlState.colorMask(true, true, true, true);
             consumers.setSubstitute(null);
             CustomVertexConsumerProvider.clearRunnables();
         }
@@ -223,10 +225,10 @@ public final class StructureSoftDraw
     /** @param holes the ones of what is drawn from the graphics card, or {@code null}: the layers that are written have their own */
     private void prepareLayer(boolean depthWrite, boolean noshading, GpuProgram effect, Holes holes)
     {
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-        RenderSystem.depthMask(depthWrite);
+        GlState.enableBlend();
+        GlState.defaultBlendFunc();
+        DrawLook.setColor(1F, 1F, 1F, 1F);
+        GlState.depthMask(depthWrite);
 
         /* Without a pack the programs of the entities leave out what has less than a tenth of its opacity, and a structure that fades away would go all at once: the one of BBS looks at the texture alone */
         if (noshading || !BBSRendering.isIrisShadersEnabled())

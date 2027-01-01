@@ -30,6 +30,7 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
@@ -50,7 +51,6 @@ import net.minecraft.world.item.Items;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
@@ -419,7 +419,7 @@ final class ModelFormEquipmentPass
             MatrixStackUtils.multiply(stack, matrix);
             this.applyArmorTransform(stack, armorSlot);
 
-            CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
+            CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlState.enableBlend());
 
             try (IrisArmorHooks.Scope ignored = IrisArmorHooks.beginEquippedItem(target, target.getEquipmentStack(type.slot)))
             {
@@ -452,8 +452,8 @@ final class ModelFormEquipmentPass
 
             stack.popPose();
 
-            RenderSystem.enableBlend();
-            RenderSystem.enableDepthTest();
+            GlState.enableBlend();
+            GlState.enableDepthTest();
         }
     }
 
@@ -568,7 +568,7 @@ final class ModelFormEquipmentPass
 
                 consumers.deforming(stream, () -> SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) -> GlintLayers.fadedBy(color.a, () ->
                 {
-                    CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
+                    CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlState.enableBlend());
 
                     long heldTint = HeldItemTint.begin(color);
 
@@ -600,7 +600,7 @@ final class ModelFormEquipmentPass
 
                 stack.popPose();
 
-                RenderSystem.enableDepthTest();
+                GlState.enableDepthTest();
             }
         }
     }

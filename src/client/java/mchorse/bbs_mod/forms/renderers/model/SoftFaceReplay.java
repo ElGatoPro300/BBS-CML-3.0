@@ -1,10 +1,9 @@
 package mchorse.bbs_mod.forms.renderers.model;
 
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.rendering.soft.SoftFaceMode;
 
 import org.joml.Matrix4f;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
@@ -41,11 +40,11 @@ public final class SoftFaceReplay
 
         if (culling)
         {
-            RenderSystem.enableCull();
+            GlState.enableCull();
         }
         else
         {
-            RenderSystem.disableCull();
+            GlState.disableCull();
         }
 
         try
@@ -56,11 +55,11 @@ public final class SoftFaceReplay
         {
             if (cullWasEnabled)
             {
-                RenderSystem.enableCull();
+                GlState.enableCull();
             }
             else
             {
-                RenderSystem.disableCull();
+                GlState.disableCull();
             }
         }
     }
@@ -91,7 +90,7 @@ public final class SoftFaceReplay
 
         sorting = sorted;
 
-        RenderSystem.enableCull();
+        GlState.enableCull();
         GL11.glFrontFace(flipWinding ? GL11.GL_CW : GL11.GL_CCW);
 
         try
@@ -116,11 +115,11 @@ public final class SoftFaceReplay
 
             if (cullWasEnabled)
             {
-                RenderSystem.enableCull();
+                GlState.enableCull();
             }
             else
             {
-                RenderSystem.disableCull();
+                GlState.disableCull();
             }
         }
     }

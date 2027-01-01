@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.client.rendering.soft;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import mchorse.bbs_mod.graphics.DrawLook;
 
 /**
  * The textures bound to the shader slots at one moment. A soft draw is replayed
@@ -16,7 +16,7 @@ public record SoftTextureState(int[] ids)
 
         for (int i = 0; i < SLOTS; i++)
         {
-            ids[i] = RenderSystem.getShaderTexture(i);
+            ids[i] = DrawLook.getTexture(i);
         }
 
         return new SoftTextureState(ids);
@@ -26,7 +26,7 @@ public record SoftTextureState(int[] ids)
     {
         for (int i = 0; i < this.ids.length; i++)
         {
-            RenderSystem.setShaderTexture(i, this.ids[i]);
+            DrawLook.setTexture(i, this.ids[i]);
         }
     }
 }

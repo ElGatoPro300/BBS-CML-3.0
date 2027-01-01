@@ -2,7 +2,10 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
@@ -15,7 +18,6 @@ import net.minecraft.client.renderer.LightTexture;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -200,7 +202,7 @@ final class OutlineMobMask
 
     private static void prepare(GpuProgram program)
     {
-        Uniform view = program.bbs$uniform("ViewRotationMat");
+        GpuUniform view = program.bbs$uniform("ViewRotationMat");
 
         if (view != null)
         {
@@ -211,14 +213,14 @@ final class OutlineMobMask
         OutlineGeometryPaint.lit(program, false);
         OutlineGeometryPaint.mask(program, false);
 
-        RenderSystem.disableCull();
+        GlState.disableCull();
         Programs.use(program);
     }
 
     private static void finish(GpuProgram program)
     {
         OutlineGeometryPaint.noTexture(program);
-        RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+        DrawLook.setTexture(0, OutlineGeometryPaint.WHITE);
     }
 
     /** @return the triangles of a part as a buffer, or {@code null} when it has none */
@@ -267,22 +269,22 @@ final class OutlineMobMask
         {
             /* The texels the body does not draw are not in the silhouette */
             OutlineGeometryPaint.clip(program);
-            RenderSystem.setShaderTexture(0, texture);
+            DrawLook.setTexture(0, texture);
         }
         else
         {
-            RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+            DrawLook.setTexture(0, OutlineGeometryPaint.WHITE);
         }
 
         Programs.use(program);
-        RenderSystem.colorMask(true, true, true, true);
+        GlState.colorMask(true, true, true, true);
         /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
         FramebufferEmission.afterDraw();
 
         /* Binding the program is what leaves the GL with a color mask of nothing under a shader pack (a hook of the pack, as the comment of OutlineBodyMask#drawing says),
          * so the mask is set after it: the draw is made by hand (the buffer, the uniforms, the bind, the mask, the elements) instead of by the game, which binds inside it */
         buffer.bind();
-        ShaderUniforms.setDefaults(program, VertexFormat.Mode.TRIANGLES, modelView, RenderSystem.getProjectionMatrix());
+        ShaderUniforms.setDefaults(program, VertexFormat.Mode.TRIANGLES, modelView, DrawLook.getProjection());
         program.bbs$bind();
         GL11.glColorMask(true, true, true, true);
         /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */

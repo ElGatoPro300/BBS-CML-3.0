@@ -50,6 +50,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.modifiers.bevel.BevelPlan;
 import mchorse.bbs_mod.modifiers.bevel.FormBevels;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -94,7 +95,6 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 import com.mojang.authlib.GameProfile;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
@@ -619,7 +619,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         try
         {
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            GlState.depthFunc(GL11.GL_LEQUAL);
             consumers.setUI(true);
             MobPoseRenderContext.enter(this.getSkeleton(), this.form.pose.get(), this.form.poseOverlay.get());
 
@@ -645,7 +645,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         /* Entity UI fills depth; clear so later 2D UI in the same cell is not buried. */
         GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
-        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+        GlState.depthFunc(GL11.GL_ALWAYS);
     }
 
     /** For editor previews and thumbnails: the hitbox of the game (F3 + B) belongs to the world, not to the mob drawn there. */

@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.ui.film.effects;
 
-import org.joml.Matrix4f;
+import mchorse.bbs_mod.graphics.DrawLook;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import org.joml.Matrix4f;
 
 import org.lwjgl.opengl.GL20;
 
@@ -20,7 +20,7 @@ final class SceneProjection
     /** Keeps the projection of the scene, while it is still the one in use. */
     void capture()
     {
-        Matrix4f projection = RenderSystem.getProjectionMatrix();
+        Matrix4f projection = DrawLook.getProjection();
 
         this.perspective = projection.m23() < 0F && projection.m32() < 0F && projection.m11() > 0F;
 

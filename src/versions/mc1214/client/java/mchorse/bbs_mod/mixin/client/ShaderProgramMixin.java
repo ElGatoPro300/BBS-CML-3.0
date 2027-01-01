@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 
 import net.minecraft.client.renderer.CompiledShaderProgram;
 
@@ -32,9 +33,9 @@ public abstract class ShaderProgramMixin implements GpuProgram
     }
 
     @Override
-    public Uniform bbs$uniform(String name)
+    public GpuUniform bbs$uniform(String name)
     {
-        return this.getUniform(name);
+        return GpuUniform.of(this.getUniform(name));
     }
 
     @Override

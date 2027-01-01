@@ -1,13 +1,12 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
-
-import com.mojang.blaze3d.shaders.Uniform;
 
 /**
  * The Gradient mode for the program of the shell: the colors and positions of the gradient as uniforms, and the row that takes a position
@@ -123,7 +122,7 @@ public final class OutlineGradientPaint
         for (int i = 0; i < count; i++)
         {
             OutlineGradient.Stop stop = gradient.stops().get(i);
-            Uniform color = program.bbs$uniform("GradientColor" + i);
+            GpuUniform color = program.bbs$uniform("GradientColor" + i);
 
             positions[i] = stop.position();
 
@@ -136,7 +135,7 @@ public final class OutlineGradientPaint
         set(program, "GradientPos0", positions[0], positions[1], positions[2], positions[3]);
         set(program, "GradientPos1", positions[4], positions[5], positions[6], positions[7]);
 
-        Uniform number = program.bbs$uniform("GradientCount");
+        GpuUniform number = program.bbs$uniform("GradientCount");
 
         if (number != null)
         {
@@ -150,7 +149,7 @@ public final class OutlineGradientPaint
 
     private static void set(GpuProgram program, String name, float x, float y, float z, float w)
     {
-        Uniform uniform = program.bbs$uniform(name);
+        GpuUniform uniform = program.bbs$uniform(name);
 
         if (uniform != null)
         {

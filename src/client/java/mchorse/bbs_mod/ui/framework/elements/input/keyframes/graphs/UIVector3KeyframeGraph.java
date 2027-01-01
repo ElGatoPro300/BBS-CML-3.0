@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs;
 
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.line.LineBuilder;
 import mchorse.bbs_mod.graphics.line.SolidColorLineRenderer;
 import mchorse.bbs_mod.graphics.window.Window;
@@ -22,7 +23,6 @@ import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -121,7 +121,7 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
 
         if (built != null)
         {
-            RenderSystem.enableBlend();
+            GlState.enableBlend();
             Programs.use(Programs::positionColor);
             Meshes.draw(built);
         }

@@ -18,6 +18,7 @@ import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.particles.FilmParticleScope;
 import mchorse.bbs_mod.forms.renderers.rope.RopeRenderer;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.mixin.client.ClientPlayerEntityAccessor;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.morphing.Morph;
@@ -40,8 +41,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import org.joml.Matrix4f;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import io.netty.util.collection.IntObjectMap;
 
@@ -675,7 +674,7 @@ public abstract class BaseFilmController
 
     public void render(WorldRenderContext context)
     {
-        RenderSystem.enableDepthTest();
+        GlState.enableDepthTest();
         Gizmo.INSTANCE.forgetPlacement();
 
         this.entities.drawPass(() -> this.renderEntities(context));

@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.utils.fluid.FluidParameters;
 import mchorse.bbs_mod.forms.forms.utils.fluid.FluidSurface;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
@@ -25,7 +26,6 @@ import net.minecraft.client.Minecraft;
 
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -150,30 +150,30 @@ public final class FluidMeshRenderer
 
             GpuProgram program = shader.get();
             Programs.use(program);
-            RenderSystem.enableDepthTest();
+            GlState.enableDepthTest();
 
             if (!queued)
             {
-                RenderSystem.depthMask(true);
+                GlState.depthMask(true);
             }
 
             if (sphere)
             {
-                RenderSystem.enableCull();
+                GlState.enableCull();
             }
             else
             {
-                RenderSystem.disableCull();
+                GlState.disableCull();
             }
 
             if (picking)
             {
-                RenderSystem.disableBlend();
+                GlState.disableBlend();
             }
             else
             {
-                RenderSystem.enableBlend();
-                RenderSystem.defaultBlendFunc();
+                GlState.enableBlend();
+                GlState.defaultBlendFunc();
             }
 
             float red = FluidParameters.finite(color.r, 1F, 0F, 1F);

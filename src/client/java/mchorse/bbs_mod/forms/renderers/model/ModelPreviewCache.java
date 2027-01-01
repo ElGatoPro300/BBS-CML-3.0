@@ -15,6 +15,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FramebufferPool;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureManager;
@@ -22,8 +23,6 @@ import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
@@ -208,13 +207,13 @@ public final class ModelPreviewCache
             try (RenderPassState state = new RenderPassState())
             {
                 framebuffer.apply();
-                RenderSystem.disableScissor();
-                RenderSystem.clearColor(0F, 0F, 0F, 0F);
-                RenderSystem.depthMask(true);
-                RenderSystem.colorMask(true, true, true, true);
+                GlState.disableScissor();
+                GlState.clearColor(0F, 0F, 0F, 0F);
+                GlState.depthMask(true);
+                GlState.colorMask(true, true, true, true);
                 framebuffer.clear();
                 /* Keep the existing UI projection and model matrices, cropping this card at pixelScale. */
-                RenderSystem.viewport(
+                GlState.viewport(
                     -context.globalX(x1) * pixelScale,
                     -(context.menu.height - context.globalY(y2)) * pixelScale,
                     context.menu.width * pixelScale,
@@ -244,7 +243,7 @@ public final class ModelPreviewCache
             }
             finally
             {
-                RenderSystem.clearColor(clearColor[0], clearColor[1], clearColor[2], clearColor[3]);
+                GlState.clearColor(clearColor[0], clearColor[1], clearColor[2], clearColor[3]);
             }
 
             this.trim();
@@ -329,10 +328,10 @@ public final class ModelPreviewCache
 
     private void draw(UIContext context, Texture texture, int x, int y, int width, int height)
     {
-        RenderSystem.enableBlend();
-        RenderSystem.blendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GlState.enableBlend();
+        GlState.blendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
         context.batcher.texturedBox(texture, Colors.WHITE, x, y, width, height, 0, texture.height, texture.width, 0);
-        RenderSystem.defaultBlendFunc();
+        GlState.defaultBlendFunc();
     }
 
     private void storePersistent(String key, Framebuffer framebuffer)

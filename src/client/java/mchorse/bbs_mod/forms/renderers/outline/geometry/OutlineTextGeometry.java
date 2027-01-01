@@ -10,6 +10,8 @@ import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -208,13 +210,13 @@ public final class OutlineTextGeometry
                 OutlineGradient spread = pack ? style.asGradient(OutlineGeometryPaint.clock(style)) : null;
                 boolean gradient = spread != null && spread.isVisible() && sideColors == null;
                 OutlineMobWalls.Uv along = null;
-                int bound = RenderSystem.getShaderTexture(0);
+                int bound = DrawLook.getTexture(0);
 
                 if (gradient)
                 {
                     along = OutlineMobWalls.along(OutlineGradientPaint.row(spread, space.bounds(grow), new Matrix4f(toForm).mul(placed.matrix())));
                     tinted = new float[] {1F, 1F, 1F, color[3]};
-                    RenderSystem.setShaderTexture(0, OutlineGradientTexture.of(spread));
+                    DrawLook.setTexture(0, OutlineGradientTexture.of(spread));
                 }
 
                 try (PackEmission boost = boosted ? new PackEmission(program, emission) : null; OutlineMobEffects.Scope effects = OutlineMobEffects.open(program, steps, thick(box, BEHIND + LAYER * count + width / 2F + SLAB), root))
@@ -230,7 +232,7 @@ public final class OutlineTextGeometry
                 {
                     if (gradient)
                     {
-                        RenderSystem.setShaderTexture(0, bound);
+                        DrawLook.setTexture(0, bound);
                     }
                 }
             }
@@ -310,7 +312,7 @@ public final class OutlineTextGeometry
 
         try
         {
-            RenderSystem.enableCull();
+            GlState.enableCull();
 
             for (List<Object> key : keys)
             {
@@ -391,14 +393,14 @@ public final class OutlineTextGeometry
     /** Pulls what is drawn next a little toward the viewer: the depth of a wall is the one of the wall under it (they share the plane, so no shift of the geometry separates them). */
     private static void pull()
     {
-        RenderSystem.enablePolygonOffset();
-        RenderSystem.polygonOffset(-PULL_SLOPE, -FramebufferEmission.pull(PULL_UNITS));
+        GlState.enablePolygonOffset();
+        GlState.polygonOffset(-PULL_SLOPE, -FramebufferEmission.pull(PULL_UNITS));
     }
 
     private static void unpull()
     {
-        RenderSystem.disablePolygonOffset();
-        RenderSystem.polygonOffset(0F, 0F);
+        GlState.disablePolygonOffset();
+        GlState.polygonOffset(0F, 0F);
     }
 
     /** One layer of a redraw: its sheet and walls in the color of the layer times the tint and the brightness of the pass, at full light. */
@@ -424,13 +426,13 @@ public final class OutlineTextGeometry
         float tr = (tint >> 16 & 255) / 255F;
         float tg = (tint >> 8 & 255) / 255F;
         float tb = (tint & 255) / 255F;
-        int white = RenderSystem.getShaderTexture(0);
+        int white = DrawLook.getTexture(0);
 
-        RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+        DrawLook.setTexture(0, OutlineGeometryPaint.WHITE);
 
         if (modulator > 1F)
         {
-            RenderSystem.setShaderColor(modulator, modulator, modulator, 1F);
+            DrawLook.setColor(modulator, modulator, modulator, 1F);
         }
 
         pull();
@@ -455,10 +457,10 @@ public final class OutlineTextGeometry
 
             if (modulator > 1F)
             {
-                RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+                DrawLook.setColor(1F, 1F, 1F, 1F);
             }
 
-            RenderSystem.setShaderTexture(0, white);
+            DrawLook.setTexture(0, white);
         }
     }
 
@@ -490,8 +492,8 @@ public final class OutlineTextGeometry
 
         /* The glint of a mob tests the depth the color wrote for an equal one; another program rounds the position of a vertex differently, and the layers of the sheet are a
          * sixteenth of a pixel apart, so an exact test shows the glint at random pixels and of both layers. It tests less or equal, pulled a little toward the viewer */
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        GlState.enableDepthTest();
+        GlState.depthFunc(GL11.GL_LEQUAL);
         pull();
 
         try
@@ -513,8 +515,8 @@ public final class OutlineTextGeometry
                 OutlineMobShells.Scope.Mesh sheet = OutlineMobWalls.sheetMesh(placed.matrix(), placed.sheet(), shape.rects(), SLAB, uvPerPixel, front ? 0 : 1);
 
                 /* The glint stays inside the outline by the coverage of the slot 1: a white texture, which covers all of it */
-                RenderSystem.disableCull();
-                RenderSystem.setShaderTexture(1, white);
+                GlState.disableCull();
+                DrawLook.setTexture(1, white);
 
                 /* The glint is hidden where the outline is: by the silhouette of the group of forms the label belongs to */
                 try (OutlineCut.Scope cut = OutlineGeometryPaint.groupCut(layer.style()).open(program, 1))

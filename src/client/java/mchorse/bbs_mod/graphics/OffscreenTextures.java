@@ -3,9 +3,6 @@ package mchorse.bbs_mod.graphics;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
-
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL30;
@@ -35,9 +32,9 @@ public final class OffscreenTextures
 
     public static void copyDepth(Texture target, int framebuffer, int x, int y)
     {
-        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, framebuffer);
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
-        RenderSystem.bindTexture(target.id);
+        GlState.bindFramebuffer(GL30.GL_READ_FRAMEBUFFER, framebuffer);
+        GlState.activeTexture(GL13.GL_TEXTURE0);
+        GlState.bindTexture(target.id);
         /* Copying avoids the identical-format restriction of depth blits in Iris / UI. */
         GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, x, y, target.width, target.height);
     }

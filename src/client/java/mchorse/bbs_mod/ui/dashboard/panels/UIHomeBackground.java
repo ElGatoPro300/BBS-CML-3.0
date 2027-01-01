@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.dashboard.panels;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.Vertices;
@@ -12,7 +13,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -261,7 +261,7 @@ public class UIHomeBackground
         pushQuadPoints(builder, mat, area.x, area.y, area.ex(), area.y + vignetteH, 0x48000000, 0x48000000, 0, 0);
         pushQuadPoints(builder, mat, area.x, area.ey() - vignetteH, area.ex(), area.ey(), 0, 0, 0x5a000000, 0x5a000000);
 
-        RenderSystem.enableBlend();
+        GlState.enableBlend();
         Programs.use(Programs::positionColor);
         Meshes.draw(builder);
         context.batcher.getContext().flush();
@@ -320,7 +320,7 @@ public class UIHomeBackground
             1.2F, 3.2F,
             0.75F * clampedIntensity, 48, 18, true);
 
-        RenderSystem.enableBlend();
+        GlState.enableBlend();
         Programs.use(Programs::positionColor);
         Meshes.draw(builder);
         context.batcher.getContext().flush();
@@ -464,7 +464,7 @@ public class UIHomeBackground
             pushQuad(builder, mat, x, y, sz, sz, moteColor, moteColor, moteColor, moteColor);
         }
 
-        RenderSystem.enableBlend();
+        GlState.enableBlend();
         Programs.use(Programs::positionColor);
         Meshes.draw(builder);
         context.batcher.getContext().flush();
@@ -494,7 +494,7 @@ public class UIHomeBackground
 
         pushSmoothRadialGlow(builder, mat, context.mouseX, context.mouseY, 80F, haloColor);
 
-        RenderSystem.enableBlend();
+        GlState.enableBlend();
         Programs.use(Programs::positionColor);
         Meshes.draw(builder);
         context.batcher.getContext().flush();
@@ -747,7 +747,7 @@ public class UIHomeBackground
                 context.batcher.fillRect(builder, mat, area.x, area.y, area.w, 1, (0x12 << 24) | primaryColor, (0x12 << 24) | primaryColor, (0x12 << 24) | primaryColor, (0x12 << 24) | primaryColor);
             }
 
-            RenderSystem.enableBlend();
+            GlState.enableBlend();
             Programs.use(Programs::positionColor);
             Meshes.draw(builder);
             context.batcher.getContext().flush();

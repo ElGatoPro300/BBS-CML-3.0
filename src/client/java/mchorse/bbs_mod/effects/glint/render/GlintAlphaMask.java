@@ -1,13 +1,12 @@
 package mchorse.bbs_mod.effects.glint.render;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.platform.Programs;
 
 import org.joml.Matrix4f;
-
-import com.mojang.blaze3d.platform.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -113,9 +112,9 @@ public final class GlintAlphaMask implements AutoCloseable
 
         int unit = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
 
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0 + target.unit);
-        GlStateManager._bindTexture(texture > 0 ? texture : target.texture);
-        GlStateManager._activeTexture(unit);
+        GlState.activeTexture(GL13.GL_TEXTURE0 + target.unit);
+        GlState.bindTexture(texture > 0 ? texture : target.texture);
+        GlState.activeTexture(unit);
     }
 
     /** Opens the mask for the layer that starts to draw (its render phase): the texture it binds is the mask. */
@@ -164,10 +163,10 @@ public final class GlintAlphaMask implements AutoCloseable
             return;
         }
 
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0 + this.unit);
+        GlState.activeTexture(GL13.GL_TEXTURE0 + this.unit);
         this.previousBinding = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        GlStateManager._bindTexture(texture);
-        GlStateManager._activeTexture(this.previousUnit);
+        GlState.bindTexture(texture);
+        GlState.activeTexture(this.previousUnit);
         this.set(1, toForm);
         scoped = this;
     }
@@ -213,8 +212,8 @@ public final class GlintAlphaMask implements AutoCloseable
 
         this.set(0, null);
         scoped = this.outer;
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0 + this.unit);
-        GlStateManager._bindTexture(this.previousBinding);
-        GlStateManager._activeTexture(this.previousUnit);
+        GlState.activeTexture(GL13.GL_TEXTURE0 + this.unit);
+        GlState.bindTexture(this.previousBinding);
+        GlState.activeTexture(this.previousUnit);
     }
 }

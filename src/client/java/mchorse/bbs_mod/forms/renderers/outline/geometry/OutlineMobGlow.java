@@ -10,7 +10,10 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
@@ -23,9 +26,6 @@ import mchorse.bbs_mod.utils.colors.Color;
 import net.minecraft.client.renderer.LightTexture;
 
 import org.joml.Matrix4f;
-
-import com.mojang.blaze3d.shaders.Uniform;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -73,7 +73,7 @@ final class OutlineMobGlow
 
         try
         {
-            RenderSystem.enableCull();
+            GlState.enableCull();
 
             for (List<Object> key : keys)
             {
@@ -136,7 +136,7 @@ final class OutlineMobGlow
 
             saved = saved == null ? OutlineGlState.capture() : saved;
 
-            RenderSystem.enableCull();
+            GlState.enableCull();
             ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), scope.mobBounds, scope.root, program, new Color().set(1F, 1F, 1F, scope.opacity), (selected, shade, light) ->
             {
                 GpuProgram shader = selected.get();
@@ -178,9 +178,9 @@ final class OutlineMobGlow
         float tr = effect ? 1F : (style.glowTint() >> 16 & 255) / 255F;
         float tg = effect ? 1F : (style.glowTint() >> 8 & 255) / 255F;
         float tb = effect ? 1F : (style.glowTint() & 255) / 255F;
-        int white = RenderSystem.getShaderTexture(0);
+        int white = DrawLook.getTexture(0);
 
-        RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+        DrawLook.setTexture(0, OutlineGeometryPaint.WHITE);
 
         boolean capture = FlatQuadGlow.isCapturing();
         boolean pack = OutlineAfterComposite.usesPackProgram();
@@ -193,7 +193,7 @@ final class OutlineMobGlow
         {
             program = own;
 
-            Uniform view = program.bbs$uniform("ViewRotationMat");
+            GpuUniform view = program.bbs$uniform("ViewRotationMat");
 
             if (view != null)
             {
@@ -215,7 +215,7 @@ final class OutlineMobGlow
 
         if (modulator > 1F)
         {
-            RenderSystem.setShaderColor(modulator, modulator, modulator, 1F);
+            DrawLook.setColor(modulator, modulator, modulator, 1F);
         }
 
         OutlineCut cut = scope.cutOf(style);
@@ -245,7 +245,7 @@ final class OutlineMobGlow
 
             if (modulator > 1F)
             {
-                RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+                DrawLook.setColor(1F, 1F, 1F, 1F);
             }
 
             if (viaUniform)
@@ -258,7 +258,7 @@ final class OutlineMobGlow
                 OutlineCut.NONE.apply(used);
             }
 
-            RenderSystem.setShaderTexture(0, white);
+            DrawLook.setTexture(0, white);
         }
     }
 
@@ -345,7 +345,7 @@ final class OutlineMobGlow
             {
                 if (scope.bodyMask != 0)
                 {
-                    RenderSystem.setShaderTexture(3, 0);
+                    DrawLook.setTexture(3, 0);
                 }
 
                 scope.bodyMask = 0;

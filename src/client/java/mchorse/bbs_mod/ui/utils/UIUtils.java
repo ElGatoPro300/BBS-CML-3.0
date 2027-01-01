@@ -3,14 +3,13 @@ package mchorse.bbs_mod.ui.utils;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.utils.OS;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL30;
 
@@ -113,7 +112,7 @@ public class UIUtils
             return;
         }
 
-        RenderSystem.viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+        GlState.viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
     }
 
     public static int[] viewportArea(Area area)
@@ -126,7 +125,7 @@ public class UIUtils
         int vw = Math.round(area.w * scale);
         int vh = Math.round(area.h * scale);
 
-        RenderSystem.viewport(vx, vy, vw, vh);
+        GlState.viewport(vx, vy, vw, vh);
 
         return new int[] {vx, vy, vw, vh};
     }
@@ -151,7 +150,7 @@ public class UIUtils
         int fbw = Math.max(1, (int) Math.round(area.w * rx * size));
         int fbh = Math.max(1, (int) Math.round(area.h * ry * size));
 
-        RenderSystem.viewport(fbx, fby, fbw, fbh);
+        GlState.viewport(fbx, fby, fbw, fbh);
 
         return new int[] {fbx, fby, fbw, fbh};
     }

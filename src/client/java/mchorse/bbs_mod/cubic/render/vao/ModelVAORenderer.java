@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.platform.MeshUniforms;
 import mchorse.bbs_mod.platform.Programs;
@@ -13,7 +14,6 @@ import mchorse.bbs_mod.platform.TextureBinds;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -105,14 +105,14 @@ public class ModelVAORenderer
          * the BBS mod's model.json shader is being used instead that provides NormalMat
          * uniform.
          */
-        Uniform normalUniform = shader.bbs$uniform("NormalMat");
+        GpuUniform normalUniform = shader.bbs$uniform("NormalMat");
 
         if (normalUniform != null)
         {
             normalUniform.set(stack.last().normal());
         }
 
-        Uniform viewRotationUniform = ShaderUniforms.viewRotation(shader);
+        GpuUniform viewRotationUniform = ShaderUniforms.viewRotation(shader);
 
         if (viewRotationUniform != null)
         {
@@ -121,7 +121,7 @@ public class ModelVAORenderer
 
         MeshUniforms.setLook(shader);
 
-        Uniform unlit = shader.bbs$uniform("Unlit");
+        GpuUniform unlit = shader.bbs$uniform("Unlit");
 
         if (unlit != null)
         {

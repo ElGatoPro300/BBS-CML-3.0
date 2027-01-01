@@ -4,6 +4,8 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.soft.SoftTextureState;
 import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.ModelViews;
 import mchorse.bbs_mod.platform.ProjectionKind;
 import mchorse.bbs_mod.rendering.soft.SoftFaceMode;
@@ -206,7 +208,7 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
     {
         this.prepare();
 
-        RenderSystem.colorMask(false, false, false, false);
+        GlState.colorMask(false, false, false, false);
 
         try
         {
@@ -214,7 +216,7 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
         }
         finally
         {
-            RenderSystem.colorMask(true, true, true, true);
+            GlState.colorMask(true, true, true, true);
         }
     }
 
@@ -223,7 +225,7 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
     {
         static PassState capture()
         {
-            return new PassState(new Matrix4f(RenderSystem.getModelViewMatrix()), new Matrix4f(RenderSystem.getProjectionMatrix()), ProjectionKind.current(), GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK), GL11.glGetInteger(GL11.GL_DEPTH_FUNC),
+            return new PassState(new Matrix4f(RenderSystem.getModelViewMatrix()), new Matrix4f(DrawLook.getProjection()), ProjectionKind.current(), GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK), GL11.glGetInteger(GL11.GL_DEPTH_FUNC),
                 GL11.glIsEnabled(GL11.GL_BLEND), new int[] {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)});
         }
 
@@ -232,19 +234,19 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
             ModelViews.set(this.modelView);
             ModelViews.apply();
             this.kind.set(this.projection);
-            RenderSystem.depthMask(this.depthMask);
-            RenderSystem.depthFunc(this.depthFunc);
+            GlState.depthMask(this.depthMask);
+            GlState.depthFunc(this.depthFunc);
 
             if (this.blend)
             {
-                RenderSystem.enableBlend();
+                GlState.enableBlend();
             }
             else
             {
-                RenderSystem.disableBlend();
+                GlState.disableBlend();
             }
 
-            RenderSystem.blendFuncSeparate(this.blendFunc[0], this.blendFunc[1], this.blendFunc[2], this.blendFunc[3]);
+            GlState.blendFuncSeparate(this.blendFunc[0], this.blendFunc[1], this.blendFunc[2], this.blendFunc[3]);
         }
     }
 

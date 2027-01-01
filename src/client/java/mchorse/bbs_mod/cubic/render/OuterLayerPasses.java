@@ -2,6 +2,7 @@ package mchorse.bbs_mod.cubic.render;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.renderers.model.SoftFaceReplay;
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 
@@ -28,7 +29,7 @@ public final class OuterLayerPasses
             return false;
         }
 
-        return translucent || !Texture.isWithoutTranslucency(RenderSystem.getShaderTexture(0));
+        return translucent || !Texture.isWithoutTranslucency(DrawLook.getTexture(0));
     }
 
     public static void run(PoseStack stack, Runnable base, Runnable outer)

@@ -6,6 +6,8 @@ import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.forms.renderers.strip.RenderStrip;
 import mchorse.bbs_mod.forms.renderers.strip.StripDraw;
 import mchorse.bbs_mod.forms.renderers.strip.StripPaint;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.rope.RopeGeometry;
 import mchorse.bbs_mod.modifiers.rope.RopeModifier;
@@ -179,11 +181,11 @@ final class RopeMesh
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
         Programs.use(Programs::leash);
-        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.disableCull();
+        DrawLook.setColor(1F, 1F, 1F, 1F);
+        GlState.enableDepthTest();
+        GlState.enableBlend();
+        GlState.defaultBlendFunc();
+        GlState.disableCull();
         lightmap.turnOnLightLayer();
 
         Meshes.draw(built);
@@ -192,12 +194,12 @@ final class RopeMesh
 
         if (cull)
         {
-            RenderSystem.enableCull();
+            GlState.enableCull();
         }
 
         if (!blend)
         {
-            RenderSystem.disableBlend();
+            GlState.disableBlend();
         }
     }
 
@@ -239,22 +241,22 @@ final class RopeMesh
         }
 
         float pixels = Math.max(THREAD_PIXELS, Minecraft.getInstance().getWindow().getWidth() / THREAD_SCREEN * THREAD_PIXELS);
-        float width = RenderSystem.getShaderLineWidth();
+        float width = DrawLook.getLineWidth();
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
         Programs.use(Programs::lines);
-        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-        RenderSystem.lineWidth(pixels * settings.thickness() / RopeModifier.DEFAULT_THICKNESS);
-        RenderSystem.enableDepthTest();
-        RenderSystem.disableCull();
+        DrawLook.setColor(1F, 1F, 1F, 1F);
+        DrawLook.setLineWidth(pixels * settings.thickness() / RopeModifier.DEFAULT_THICKNESS);
+        GlState.enableDepthTest();
+        GlState.disableCull();
 
         Meshes.draw(built);
 
-        RenderSystem.lineWidth(width);
+        DrawLook.setLineWidth(width);
 
         if (cull)
         {
-            RenderSystem.enableCull();
+            GlState.enableCull();
         }
     }
 

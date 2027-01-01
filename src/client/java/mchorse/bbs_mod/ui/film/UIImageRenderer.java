@@ -6,7 +6,9 @@ import mchorse.bbs_mod.camera.clips.misc.ScreenCanvas;
 import mchorse.bbs_mod.camera.clips.misc.VideoOverlay;
 import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.hud.HudRenderScope;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.ProjectionKind;
@@ -18,9 +20,6 @@ import mchorse.bbs_mod.video.VideoPlayer;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.shaders.Uniform;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
@@ -52,10 +51,10 @@ public class UIImageRenderer
             Matrix4f ortho = new Matrix4f().ortho(0, width, height, 0, -zExtent, zExtent);
 
             ProjectionKind.ORTHOGRAPHIC.set(ortho);
-            RenderSystem.depthFunc(GL11.GL_ALWAYS);
-            RenderSystem.disableCull();
-            RenderSystem.enableBlend();
-            RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+            GlState.depthFunc(GL11.GL_ALWAYS);
+            GlState.disableCull();
+            GlState.enableBlend();
+            GlState.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
             BBSModClient.getVideos().startFrame();
 
@@ -131,8 +130,8 @@ public class UIImageRenderer
 
                 if (program != null)
                 {
-                    Uniform blendModeUniform = program.bbs$uniform("BlendMode");
-                    Uniform premultipliedUniform = program.bbs$uniform("Premultiplied");
+                    GpuUniform blendModeUniform = program.bbs$uniform("BlendMode");
+                    GpuUniform premultipliedUniform = program.bbs$uniform("Premultiplied");
 
                     if (premultipliedUniform != null)
                     {
@@ -159,7 +158,7 @@ public class UIImageRenderer
                 if (overlay.blendMode != 0)
                 {
                     batcher.flush();
-                    RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+                    GlState.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
                 }
 
                 batcher.flush();
@@ -188,28 +187,28 @@ public class UIImageRenderer
     switch (mode)
         {
             case 1: /* Multiply */
-                RenderSystem.blendFunc(GL11.GL_DST_COLOR, GL11.GL_ZERO);
+                GlState.blendFunc(GL11.GL_DST_COLOR, GL11.GL_ZERO);
                 break;
             case 2: /* Screen */
-                RenderSystem.blendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_COLOR);
+                GlState.blendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_COLOR);
                 break;
             case 3: /* Add / Linear Dodge */
-                RenderSystem.blendFunc(GL11.GL_ONE, GL11.GL_ONE);
+                GlState.blendFunc(GL11.GL_ONE, GL11.GL_ONE);
                 break;
             case 4: /* Saturation */
-                RenderSystem.blendFunc(GL11.GL_SRC_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR);
+                GlState.blendFunc(GL11.GL_SRC_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR);
                 break;
             case 5: /* Incrustation (Silhouette Luma) */
-                RenderSystem.blendFunc(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_COLOR);
+                GlState.blendFunc(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_COLOR);
                 break;
             case 6: /* Exclusion */
-                RenderSystem.blendFunc(GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR);
+                GlState.blendFunc(GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR);
                 break;
             case 7: /* Overlay */
-                RenderSystem.blendFunc(GL11.GL_DST_COLOR, GL11.GL_SRC_COLOR);
+                GlState.blendFunc(GL11.GL_DST_COLOR, GL11.GL_SRC_COLOR);
                 break;
             case 8: /* Color Dodge */
-                RenderSystem.blendFunc(GL11.GL_SRC_COLOR, GL11.GL_ONE);
+                GlState.blendFunc(GL11.GL_SRC_COLOR, GL11.GL_ONE);
                 break;
         }
     }

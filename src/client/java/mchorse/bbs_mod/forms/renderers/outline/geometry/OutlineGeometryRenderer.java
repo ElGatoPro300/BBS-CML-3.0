@@ -22,6 +22,8 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
@@ -144,12 +146,12 @@ public final class OutlineGeometryRenderer
 
         OutlineGlState saved = OutlineGlState.capture();
 
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
-        RenderSystem.depthMask(false);
-        RenderSystem.enableCull();
+        GlState.enableBlend();
+        GlState.defaultBlendFunc();
+        GlState.enableDepthTest();
+        GlState.depthFunc(GL11.GL_LEQUAL);
+        GlState.depthMask(false);
+        GlState.enableCull();
 
         try
         {
@@ -197,12 +199,12 @@ public final class OutlineGeometryRenderer
 
         OutlineGlState saved = OutlineGlState.capture();
 
-        RenderSystem.disableBlend();
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
-        RenderSystem.depthMask(true);
-        RenderSystem.colorMask(false, false, false, false);
-        RenderSystem.enableCull();
+        GlState.disableBlend();
+        GlState.enableDepthTest();
+        GlState.depthFunc(GL11.GL_LEQUAL);
+        GlState.depthMask(true);
+        GlState.colorMask(false, false, false, false);
+        GlState.enableCull();
 
         try
         {
@@ -210,7 +212,7 @@ public final class OutlineGeometryRenderer
         }
         finally
         {
-            RenderSystem.colorMask(true, true, true, true);
+            GlState.colorMask(true, true, true, true);
             /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
             FramebufferEmission.afterDraw();
             saved.restore();
@@ -437,9 +439,9 @@ public final class OutlineGeometryRenderer
 
         Model model = instance.model instanceof Model cubic ? cubic : null;
         OutlineGlState saved = OutlineGlState.capture();
-        int bound = RenderSystem.getShaderTexture(0);
+        int bound = DrawLook.getTexture(0);
 
-        RenderSystem.enableCull();
+        GlState.enableCull();
 
         /* The shells of the cubes are inverted boxes: the faces that show are the far ones, with the culling of a draw (the back faces). A redraw inside the passes of the faces of a soft form (the far
          * faces first) came with the culling of the front faces and drew the near side of the shell: the glint over the outline was on other faces, in another place. The hull of a BOBJ mesh sets its own */
@@ -453,9 +455,9 @@ public final class OutlineGeometryRenderer
         if (redraw == Redraw.FIRST)
         {
             /* Like the own pass of the color: it does not write depth (the depth pass does), and the body in front of it hides it */
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
-            RenderSystem.depthMask(false);
+            GlState.enableDepthTest();
+            GlState.depthFunc(GL11.GL_LEQUAL);
+            GlState.depthMask(false);
         }
 
         /* The shells of the first draw and of a paint are drawn inside the pass of the color effects, whose program (a pack's) runs them on the sample: the outline has a white texture and its color
@@ -481,9 +483,9 @@ public final class OutlineGeometryRenderer
             {
                 /* The glint over the shell: the shell is cut to its texels by its own geometry, so the mask of the glint (the texture of the model, in the slot 1 of the own program and
                  * in the mask of a shader pack) must not cut it again: the ring that goes past the texels would lose its glint */
-                int slot = RenderSystem.getShaderTexture(1);
+                int slot = DrawLook.getTexture(1);
 
-                RenderSystem.setShaderTexture(1, Minecraft.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getId());
+                DrawLook.setTexture(1, Minecraft.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getId());
 
                 try
                 {
@@ -491,7 +493,7 @@ public final class OutlineGeometryRenderer
                 }
                 finally
                 {
-                    RenderSystem.setShaderTexture(1, slot);
+                    DrawLook.setTexture(1, slot);
                 }
             }
             else
@@ -507,7 +509,7 @@ public final class OutlineGeometryRenderer
             }
 
             GL11.glCullFace(cullFace);
-            RenderSystem.setShaderTexture(0, bound);
+            DrawLook.setTexture(0, bound);
             saved.restore();
         }
     }
@@ -527,7 +529,7 @@ public final class OutlineGeometryRenderer
             return;
         }
 
-        int bound = RenderSystem.getShaderTexture(0);
+        int bound = DrawLook.getTexture(0);
 
         try
         {
@@ -536,7 +538,7 @@ public final class OutlineGeometryRenderer
         finally
         {
             /* The body is drawn with the texture it had bound before */
-            RenderSystem.setShaderTexture(0, bound);
+            DrawLook.setTexture(0, bound);
         }
     }
 

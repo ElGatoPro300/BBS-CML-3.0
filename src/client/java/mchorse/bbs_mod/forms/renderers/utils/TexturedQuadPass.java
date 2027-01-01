@@ -23,6 +23,8 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatContour;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatPass;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -165,8 +167,8 @@ public final class TexturedQuadPass
             /* Depth stamp before post-composite draws (e.g. label glint) so a soft quad still occludes what is behind it. */
             SoftFlatDraw.deferPostComposite(ui, picking, true, () -> 1.0E30D, () -> VanillaFormColorPass.forcingNativePrograms(() ->
             {
-                RenderSystem.colorMask(false, false, false, false);
-                RenderSystem.depthMask(true);
+                GlState.colorMask(false, false, false, false);
+                GlState.depthMask(true);
 
                 try
                 {
@@ -175,8 +177,8 @@ public final class TexturedQuadPass
                 }
                 finally
                 {
-                    RenderSystem.colorMask(true, true, true, true);
-                    RenderSystem.depthMask(false);
+                    GlState.colorMask(true, true, true, true);
+                    GlState.depthMask(false);
                 }
             }));
         }
@@ -338,21 +340,21 @@ public final class TexturedQuadPass
 
         emission.setFilter(GL11.GL_NEAREST);
         emission.setParameter(GL30.GL_TEXTURE_MAX_LEVEL, 0);
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
-        RenderSystem.bindTexture(emission.id);
-        RenderSystem.setShaderTexture(0, emission.id);
+        GlState.activeTexture(GL13.GL_TEXTURE0);
+        GlState.bindTexture(emission.id);
+        DrawLook.setTexture(0, emission.id);
         Programs.use(Programs::entityTranslucent);
 
         try (RenderPassState state = new RenderPassState(); PackEmission boost = boosted ? new PackEmission(program, 1F) : null)
         {
-            RenderSystem.enableBlend();
-            RenderSystem.blendFunc(GL11.GL_ONE, GL11.GL_ONE);
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
-            RenderSystem.depthMask(false);
-            RenderSystem.enableCull();
-            RenderSystem.enablePolygonOffset();
-            RenderSystem.polygonOffset(-1F, -1F);
+            GlState.enableBlend();
+            GlState.blendFunc(GL11.GL_ONE, GL11.GL_ONE);
+            GlState.enableDepthTest();
+            GlState.depthFunc(GL11.GL_LEQUAL);
+            GlState.depthMask(false);
+            GlState.enableCull();
+            GlState.enablePolygonOffset();
+            GlState.polygonOffset(-1F, -1F);
 
             draw(buildQuad(DefaultVertexFormat.NEW_ENTITY, matrices, new Color().set(1F, 1F, 1F, opacity), shown, OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, frontNz), shown, OverlayTexture.NO_OVERLAY);
         }
@@ -382,8 +384,8 @@ public final class TexturedQuadPass
         gameRenderer.lightTexture().turnOnLightLayer();
         gameRenderer.overlayTexture().setupOverlayColor();
 
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
-        RenderSystem.bindTexture(texture.id);
+        GlState.activeTexture(GL13.GL_TEXTURE0);
+        GlState.bindTexture(texture.id);
         BBSModClient.getTextures().bindTexture(texture);
 
         if (spec.framebufferMode())
@@ -438,8 +440,8 @@ public final class TexturedQuadPass
 
         if (!spec.framebufferMode())
         {
-            RenderSystem.activeTexture(GL13.GL_TEXTURE0);
-            RenderSystem.bindTexture(texture.id);
+            GlState.activeTexture(GL13.GL_TEXTURE0);
+            GlState.bindTexture(texture.id);
             texture.setFilterMipmap(spec.linear(), spec.mipmap());
         }
 
@@ -460,7 +462,7 @@ public final class TexturedQuadPass
 
         if (modulator > 1F)
         {
-            RenderSystem.setShaderColor(modulator, modulator, modulator, 1F);
+            DrawLook.setColor(modulator, modulator, modulator, 1F);
         }
 
         boolean manageCull = spec.framebufferMode();
@@ -470,11 +472,11 @@ public final class TexturedQuadPass
         {
             if (spec.cullFaces() || glow || color.a < SoftOpacityPolicy.LIVE_DEPTH_WRITE)
             {
-                RenderSystem.enableCull();
+                GlState.enableCull();
             }
             else
             {
-                RenderSystem.disableCull();
+                GlState.disableCull();
             }
         }
 
@@ -486,12 +488,12 @@ public final class TexturedQuadPass
 
                 if (!glow)
                 {
-                    RenderSystem.defaultBlendFunc();
+                    GlState.defaultBlendFunc();
                 }
 
                 if (!capture)
                 {
-                    RenderSystem.enableBlend();
+                    GlState.enableBlend();
                 }
 
                 /* A framebuffer form being filled: the program of the model writes the attachments of the PBR of the image (see FramebufferEmission) */
@@ -508,23 +510,23 @@ public final class TexturedQuadPass
         {
             if (modulator > 1F)
             {
-                RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+                DrawLook.setColor(1F, 1F, 1F, 1F);
             }
 
             if (manageCull)
             {
                 if (previousCull)
                 {
-                    RenderSystem.enableCull();
+                    GlState.enableCull();
                 }
                 else
                 {
-                    RenderSystem.disableCull();
+                    GlState.disableCull();
                 }
             }
             else
             {
-                RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+                GlState.activeTexture(GL13.GL_TEXTURE0);
                 texture.setFilterMipmap(false, false);
             }
 

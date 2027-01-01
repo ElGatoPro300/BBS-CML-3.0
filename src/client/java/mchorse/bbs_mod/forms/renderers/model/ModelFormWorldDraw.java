@@ -22,6 +22,7 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
@@ -40,7 +41,6 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.InteractionHand;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
@@ -396,8 +396,8 @@ public final class ModelFormWorldDraw
                     Supplier<GpuProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
                         ? Programs::entityTranslucentCull : BBSPrograms::getModel;
                     Supplier<GpuProgram> shader = this.host.resolveWorldShader(context, mainShader);
-                    RenderSystem.enableDepthTest();
-                    RenderSystem.enableBlend();
+                    GlState.enableDepthTest();
+                    GlState.enableBlend();
                     this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light,
                         context.overlay, color, color.a, null, context.ui, context.stencilMap, context.getTransition(), equipmentOf(context, form, model));
                     if (context.isPicking()) model.fillStencilMap(context.stencilMap, form);

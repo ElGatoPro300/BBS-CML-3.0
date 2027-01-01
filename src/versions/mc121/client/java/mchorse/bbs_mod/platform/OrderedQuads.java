@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.platform;
 
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GpuProgram;
 
 import org.joml.Matrix4f;
@@ -30,7 +31,7 @@ public final class OrderedQuads
     {
         /* As the buffer draws itself, with the faces that are asked for and not all it has */
         order(buffer, runs, indices, vertices);
-        ShaderUniforms.setDefaults(program, VertexFormat.Mode.QUADS, modelView, RenderSystem.getProjectionMatrix());
+        ShaderUniforms.setDefaults(program, VertexFormat.Mode.QUADS, modelView, DrawLook.getProjection());
         program.bbs$bind();
         RenderSystem.drawElements(VertexFormat.Mode.QUADS.asGLMode, indices, VertexFormat.IndexType.least(vertices).asGLType);
         program.bbs$unbind();

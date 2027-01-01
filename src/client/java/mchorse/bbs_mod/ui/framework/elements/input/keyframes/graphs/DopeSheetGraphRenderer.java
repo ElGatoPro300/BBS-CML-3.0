@@ -5,6 +5,7 @@ import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
 import mchorse.bbs_mod.collab.presence.CollabPresenceClient;
 import mchorse.bbs_mod.collab.presence.CollabTimelineCursorRenderer;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickVisuals;
 import mchorse.bbs_mod.platform.BuiltMesh;
@@ -25,7 +26,6 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -329,7 +329,7 @@ final class DopeSheetGraphRenderer
 
         if (built != null)
         {
-            RenderSystem.enableBlend();
+            GlState.enableBlend();
             Programs.use(Programs::positionColor);
             Meshes.draw(built);
         }
@@ -520,7 +520,7 @@ final class DopeSheetGraphRenderer
 
         if (built != null)
         {
-            RenderSystem.enableBlend();
+            GlState.enableBlend();
             Programs.use(Programs::positionColor);
             Meshes.draw(built);
         }

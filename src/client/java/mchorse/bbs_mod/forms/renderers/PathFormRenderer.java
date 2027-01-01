@@ -12,6 +12,7 @@ import mchorse.bbs_mod.forms.path.PathPoint;
 import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.VaoPass;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.platform.BuiltMesh;
@@ -27,7 +28,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -214,12 +214,12 @@ public class PathFormRenderer extends FormRenderer<PathForm>
             return;
         }
 
-        RenderSystem.disableDepthTest();
-        RenderSystem.disableCull();
+        GlState.disableDepthTest();
+        GlState.disableCull();
         Programs.use(Programs::positionColor);
         Meshes.draw(built);
-        RenderSystem.enableCull();
-        RenderSystem.enableDepthTest();
+        GlState.enableCull();
+        GlState.enableDepthTest();
     }
 
     /** Each point has a place as the bones of a model do, turned as the curve is there. */

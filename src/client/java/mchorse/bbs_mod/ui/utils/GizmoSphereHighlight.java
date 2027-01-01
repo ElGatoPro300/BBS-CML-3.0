@@ -2,7 +2,10 @@ package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSPrograms;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
@@ -17,9 +20,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector2f;
 import org.joml.Vector4f;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.shaders.Uniform;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 /**
@@ -147,18 +147,18 @@ final class GizmoSphereHighlight
 
             try (RenderPassState state = new RenderPassState())
             {
-                GlStateManager._disableScissorTest();
+                GlState.disableScissor();
                 this.sphereHighlight.getFramebuffer().bind();
                 this.sphereHighlight.getFramebuffer().clear();
 
-                RenderSystem.viewport(
+                GlState.viewport(
                     Math.round(-(rectX - area.x) * scaleX),
                     Math.round(-(area.ey() - rectY - rh) * scaleY),
                     Math.round(area.w * scaleX),
                     Math.round(area.h * scaleY)
                 );
 
-                RenderSystem.disableDepthTest();
+                GlState.disableDepthTest();
 
                 float baseRing = 0.22F * BBSSettings.axesScale.get();
                 float radiusScale = baseRing > 1.0E-6F ? lastSphereLocalRadius / baseRing : 1F;
@@ -166,7 +166,7 @@ final class GizmoSphereHighlight
                 rings.drawSphere(
                     lastSphereMatrix, projection,
                     Gizmo.STENCIL_TRACKBALL / 255F, 0F, 0F, 1F, radiusScale);
-                RenderSystem.enableDepthTest();
+                GlState.enableDepthTest();
 
                 this.sphereHighlight.unbind();
             }
@@ -181,14 +181,14 @@ final class GizmoSphereHighlight
         }
 
         GpuProgram previewProgram = BBSPrograms.getPickerPreviewProgram();
-        Uniform target = previewProgram.bbs$uniform("Target");
+        GpuUniform target = previewProgram.bbs$uniform("Target");
 
         if (target != null)
         {
             target.set(Gizmo.STENCIL_TRACKBALL);
         }
 
-        Uniform highlight = previewProgram.bbs$uniform("HighlightColor");
+        GpuUniform highlight = previewProgram.bbs$uniform("HighlightColor");
 
         if (highlight != null)
         {
@@ -197,7 +197,7 @@ final class GizmoSphereHighlight
             highlight.setMat2x2(Colors.getR(color), Colors.getG(color), Colors.getB(color), Colors.getA(color));
         }
 
-        RenderSystem.enableBlend();
+        GlState.enableBlend();
         context.batcher.texturedBox(BBSPrograms::getPickerPreviewProgram, texture.id, Colors.WHITE, rectX, rectY, rw, rh, 0, ph, pw, 0, texture.width, texture.height);
     }
 
@@ -213,16 +213,16 @@ final class GizmoSphereHighlight
         float alpha = lit ? 0.48F : 0.14F;
         float shade = lit ? 1.0F : 0.92F;
 
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.depthMask(false);
+        GlState.enableBlend();
+        GlState.defaultBlendFunc();
+        GlState.depthMask(false);
         rings.drawSphere(
             stack.last().pose(),
-            RenderSystem.getProjectionMatrix(),
+            DrawLook.getProjection(),
             shade, shade, shade, alpha * opacity,
             lastSphereLocalRadius / baseRing
         );
-        RenderSystem.depthMask(true);
+        GlState.depthMask(true);
     }
 
     private boolean projectSpherePoint(

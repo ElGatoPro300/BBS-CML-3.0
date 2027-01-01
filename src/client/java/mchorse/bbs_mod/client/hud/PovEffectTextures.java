@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.client.hud;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Programs;
@@ -10,11 +12,11 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
+
+import org.lwjgl.opengl.GL11;
 
 /** Existing resource/animation ownership, explicitly sampled by film time. */
 public final class PovEffectTextures
@@ -33,21 +35,21 @@ public final class PovEffectTextures
         float u, float v, float uw, float vh, Color color)
     {
         Programs.use(Programs::positionTexColor);
-        RenderSystem.setShaderTexture(0, texture.id);
+        DrawLook.setTexture(0, texture.id);
         /* Apply opacity after vanilla's vertex-alpha cutout test, including the faint water overlay. */
-        RenderSystem.setShaderColor(color.r, color.g, color.b, color.a);
-        RenderSystem.enableBlend();
-        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
-            GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-        RenderSystem.disableDepthTest();
-        RenderSystem.disableCull();
+        DrawLook.setColor(color.r, color.g, color.b, color.a);
+        GlState.enableBlend();
+        GlState.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA,
+            GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GlState.disableDepthTest();
+        GlState.disableCull();
         BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         Vertices.positionTextureColor(builder, matrix, x, y + height, z, u, v + vh, 1F, 1F, 1F, 1F);
         Vertices.positionTextureColor(builder, matrix, x + width, y + height, z, u + uw, v + vh, 1F, 1F, 1F, 1F);
         Vertices.positionTextureColor(builder, matrix, x + width, y, z, u + uw, v, 1F, 1F, 1F, 1F);
         Vertices.positionTextureColor(builder, matrix, x, y, z, u, v, 1F, 1F, 1F, 1F);
         Meshes.draw(builder);
-        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+        DrawLook.setColor(1F, 1F, 1F, 1F);
     }
 
     private PovEffectTextures()

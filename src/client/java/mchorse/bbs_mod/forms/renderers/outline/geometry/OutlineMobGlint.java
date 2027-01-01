@@ -6,6 +6,8 @@ import mchorse.bbs_mod.client.rendering.holes.PlacedFormats;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintLayer;
@@ -22,7 +24,6 @@ import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -135,7 +136,7 @@ final class OutlineMobGlint
         OutlineGlState saved = OutlineGlState.capture();
 
         /* The shells are seen from inside: the faces that look at the camera are left out */
-        RenderSystem.enableCull();
+        GlState.enableCull();
 
         try
         {
@@ -181,7 +182,7 @@ final class OutlineMobGlint
                         }
 
                         /* The glint limits itself to the opaque texels of the texture the shells of this group were drawn with */
-                        RenderSystem.setShaderTexture(1, group.getKey().texture());
+                        DrawLook.setTexture(1, group.getKey().texture());
 
                         draw(program, scope.build(group.getValue(), grow, keep, false, true), r, g, b, flat[3], light);
                     }
@@ -228,7 +229,7 @@ final class OutlineMobGlint
             }
 
             /* The sheet is seen from both sides */
-            RenderSystem.disableCull();
+            GlState.disableCull();
 
             try
             {
@@ -247,10 +248,10 @@ final class OutlineMobGlint
 
                         /* Each layer of the sheet is seen from its inside only, as the color is: with culling on, so the glint shows on both sides without the layers
                          * fighting each other */
-                        RenderSystem.enableCull();
-                        RenderSystem.setShaderTexture(1, white);
+                        GlState.enableCull();
+                        DrawLook.setTexture(1, white);
                         draw(program, mesh, r, g, b, flat[3], light);
-                        RenderSystem.disableCull();
+                        GlState.disableCull();
 
                         /* The walls along the boundary (the option of the modifier): they are the large faces of the outline, and the glint covers them too */
                         if (style.walls())
@@ -264,7 +265,7 @@ final class OutlineMobGlint
             }
             finally
             {
-                RenderSystem.enableCull();
+                GlState.enableCull();
             }
         }
     }
@@ -300,7 +301,7 @@ final class OutlineMobGlint
 
         if (positionOnly)
         {
-            RenderSystem.setShaderColor(r, g, b, a);
+            DrawLook.setColor(r, g, b, a);
         }
 
         try
@@ -314,7 +315,7 @@ final class OutlineMobGlint
         {
             if (positionOnly)
             {
-                RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+                DrawLook.setColor(1F, 1F, 1F, 1F);
             }
         }
     }

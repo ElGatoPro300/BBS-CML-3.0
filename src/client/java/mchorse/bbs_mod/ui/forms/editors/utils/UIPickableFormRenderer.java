@@ -13,6 +13,7 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.FramebufferLookAtState;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.motion.LiveMotion;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
@@ -35,8 +36,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.function.IntSupplier;
@@ -387,7 +386,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
         {
             try (RenderPassState state = new RenderPassState())
             {
-                GlStateManager._disableScissorTest();
+                GlState.disableScissor();
                 this.stencilMap.setup();
                 this.stencil.apply();
                 this.drawPreview(formContext.stencilMap(this.stencilMap));
@@ -433,9 +432,9 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
 
         if (UIBaseMenu.shouldRenderAxes())
         {
-            RenderSystem.disableDepthTest();
+            GlState.disableDepthTest();
             Gizmo.INSTANCE.render(stack);
-            RenderSystem.enableDepthTest();
+            GlState.enableDepthTest();
         }
 
         stack.popPose();

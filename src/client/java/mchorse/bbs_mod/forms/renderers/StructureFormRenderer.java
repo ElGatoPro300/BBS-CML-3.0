@@ -32,6 +32,8 @@ import mchorse.bbs_mod.forms.structure.StructureMatter;
 import mchorse.bbs_mod.forms.structure.StructureRenderData;
 import mchorse.bbs_mod.forms.structure.StructureRenderWorld;
 import mchorse.bbs_mod.forms.structure.StructureSoftDraw;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.bevel.BevelPlan;
 import mchorse.bbs_mod.modifiers.bevel.EdgeAmount;
@@ -310,7 +312,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         {
             CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
             {
-                RenderSystem.enableBlend();
+                GlState.enableBlend();
                 Programs.use(effect);
 
                 /* A framebuffer form being filled (with or without a pack): the effect writes or darkens its second attachment and keeps the alpha of the buffer (see FramebufferEmission) */
@@ -319,9 +321,9 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
                 if (effect == BBSPrograms.getSurfaceEmission(true))
                 {
-                    RenderSystem.blendFunc(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA);
-                    RenderSystem.depthMask(false);
-                    RenderSystem.depthFunc(GL11.GL_LEQUAL);
+                    GlState.blendFunc(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                    GlState.depthMask(false);
+                    GlState.depthFunc(GL11.GL_LEQUAL);
                 }
             });
         }
@@ -338,11 +340,11 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         {
             CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
             {
-                if (FramebufferEmission.claimTexture(RenderSystem.getShaderTexture(0)))
+                if (FramebufferEmission.claimTexture(DrawLook.getTexture(0)))
                 {
                     GpuProgram model = BBSPrograms.getModel();
 
-                    RenderSystem.enableBlend();
+                    GlState.enableBlend();
                     Programs.use(BBSPrograms::getModel);
                     FramebufferEmission.prepareMeshProgram(model);
                     FramebufferEmission.setNoDiffuse(model, false);
@@ -374,7 +376,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
             if (effectGain != 1F)
             {
-                RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+                DrawLook.setColor(1F, 1F, 1F, 1F);
             }
 
             if (effect != null || hook != null || pbr)
@@ -720,7 +722,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             }
 
             context.stack.popPose();
-            RenderSystem.enableDepthTest();
+            GlState.enableDepthTest();
         }
     }
 }

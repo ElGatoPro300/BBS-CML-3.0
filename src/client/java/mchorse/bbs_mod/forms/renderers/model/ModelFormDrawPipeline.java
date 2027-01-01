@@ -24,6 +24,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGradientAnchor;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -46,7 +47,6 @@ import mchorse.bbs_mod.utils.pose.Pose;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
@@ -99,11 +99,11 @@ public final class ModelFormDrawPipeline
         {
             if (model.culling)
             {
-                RenderSystem.enableCull();
+                GlState.enableCull();
             }
             else
             {
-                RenderSystem.disableCull();
+                GlState.disableCull();
             }
 
             /* The gradients a body part gets from the modifier of its owner are laid along the height of the owner (see OutlineGradientAnchor) */
@@ -115,11 +115,11 @@ public final class ModelFormDrawPipeline
         {
             if (previousCulling)
             {
-                RenderSystem.enableCull();
+                GlState.enableCull();
             }
             else
             {
-                RenderSystem.disableCull();
+                GlState.disableCull();
             }
         }
     }
@@ -172,8 +172,8 @@ public final class ModelFormDrawPipeline
 
     private void renderGeometry(IEntity target, Supplier<GpuProgram> program, PoseStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, Predicate<String> equipment)
     {
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
+        GlState.enableBlend();
+        GlState.defaultBlendFunc();
         GameRenderer gameRenderer = Minecraft.getInstance().gameRenderer;
 
         gameRenderer.lightTexture().turnOnLightLayer();
@@ -317,7 +317,7 @@ public final class ModelFormDrawPipeline
     {
         gameRenderer.lightTexture().turnOffLightLayer();
         gameRenderer.overlayTexture().teardownOverlayColor();
-        RenderSystem.disableBlend();
+        GlState.disableBlend();
 
         this.captureMatrices(model);
     }
@@ -325,9 +325,9 @@ public final class ModelFormDrawPipeline
     /** Leaves only the depth of the draw, pulled toward the camera so the surface it is over does not show through it. */
     private static void cutHole(Runnable draw)
     {
-        RenderSystem.colorMask(false, false, false, false);
-        RenderSystem.polygonOffset(-1F, -1F);
-        RenderSystem.enablePolygonOffset();
+        GlState.colorMask(false, false, false, false);
+        GlState.polygonOffset(-1F, -1F);
+        GlState.enablePolygonOffset();
 
         try
         {
@@ -335,9 +335,9 @@ public final class ModelFormDrawPipeline
         }
         finally
         {
-            RenderSystem.disablePolygonOffset();
-            RenderSystem.polygonOffset(0F, 0F);
-            RenderSystem.colorMask(true, true, true, true);
+            GlState.disablePolygonOffset();
+            GlState.polygonOffset(0F, 0F);
+            GlState.colorMask(true, true, true, true);
         }
     }
 }

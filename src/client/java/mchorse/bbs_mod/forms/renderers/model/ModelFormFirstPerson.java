@@ -9,13 +9,13 @@ import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.math.Axis;
 
 import java.util.Set;
@@ -87,8 +87,8 @@ public final class ModelFormFirstPerson
                 ? Programs::entityTranslucentCull
                 : BBSPrograms::getModel;
 
-            RenderSystem.enableDepthTest();
-            RenderSystem.enableBlend();
+            GlState.enableDepthTest();
+            GlState.enableBlend();
             this.host.getDrawPipeline().renderModel(context.entity, this.host.resolveWorldShader(context, mainShader), context.stack, model, context.light,
                 context.overlay, color, color.a, null, false, null, context.getTransition(), null);
             this.host.getDrawPipeline().renderFirstPersonItems(context.entity, context.stack, model, color, context.light, context.getTransition());

@@ -12,6 +12,8 @@ import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
@@ -33,7 +35,6 @@ import mchorse.bbs_mod.utils.pose.BoneTextureRanges;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
@@ -633,7 +634,7 @@ public class BOBJModelVAO
             return;
         }
 
-        int original = RenderSystem.getShaderTexture(0);
+        int original = DrawLook.getTexture(0);
         try
         {
             Link active = null;
@@ -685,7 +686,7 @@ public class BOBJModelVAO
         }
         finally
         {
-            RenderSystem.setShaderTexture(0, original);
+            DrawLook.setTexture(0, original);
             TextureBinds.chosen();
         }
     }
@@ -726,7 +727,7 @@ public class BOBJModelVAO
         }
         else if (texture == null)
         {
-            RenderSystem.setShaderTexture(0, original);
+            DrawLook.setTexture(0, original);
         }
         else if (materials != null && materials.table() != null)
         {
@@ -751,8 +752,8 @@ public class BOBJModelVAO
         /* The face culling of the Material modifier holds only for the draw of this run of bones */
         if (culling != MaterialCulling.MODEL)
         {
-            if (culling.resolve(previousCulling)) RenderSystem.enableCull();
-            else RenderSystem.disableCull();
+            if (culling.resolve(previousCulling)) GlState.enableCull();
+            else GlState.disableCull();
         }
 
         int[] glintBlend = GlintModelPass.beforeDraw();
@@ -761,8 +762,8 @@ public class BOBJModelVAO
 
         if (culling != MaterialCulling.MODEL)
         {
-            if (previousCulling) RenderSystem.enableCull();
-            else RenderSystem.disableCull();
+            if (previousCulling) GlState.enableCull();
+            else GlState.disableCull();
         }
 
         FramebufferEmission.afterDraw();

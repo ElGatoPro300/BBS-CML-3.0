@@ -11,6 +11,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.TrailForm;
 import mchorse.bbs_mod.forms.forms.utils.TrailSpline;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.platform.BuiltMesh;
@@ -29,12 +30,13 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
-import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
+
+import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -152,16 +154,16 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
 
         BBSModClient.getTextures().bindTexture(texture);
         Programs.use(FadedPrograms::image);
-        RenderSystem.enableBlend();
+        GlState.enableBlend();
 
         if (additive)
         {
-            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-            RenderSystem.depthMask(false);
+            GlState.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+            GlState.depthMask(false);
         }
         else
         {
-            RenderSystem.defaultBlendFunc();
+            GlState.defaultBlendFunc();
         }
 
         try
@@ -172,11 +174,11 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
         {
             if (additive)
             {
-                RenderSystem.defaultBlendFunc();
-                RenderSystem.depthMask(true);
+                GlState.defaultBlendFunc();
+                GlState.depthMask(true);
             }
 
-            RenderSystem.enableDepthTest();
+            GlState.enableDepthTest();
         }
     }
 
@@ -194,11 +196,11 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
         Draw.fillBox(builder, stack, -axisOffset, -axisSize, -axisOffset, axisOffset, axisSize, axisOffset, 0F, 1F, 0F);
 
         Programs.use(Programs::positionColor);
-        RenderSystem.disableDepthTest();
+        GlState.disableDepthTest();
 
         Meshes.draw(builder);
 
-        RenderSystem.enableDepthTest();
+        GlState.enableDepthTest();
     }
 
     private Trail sampleTrail(Matrix4f matrix, Matrix4f camInverse, double baseX, double baseY, double baseZ, float current)

@@ -1,10 +1,10 @@
 package mchorse.bbs_mod.client.hud;
 
+import mchorse.bbs_mod.graphics.GlState;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -70,12 +70,12 @@ public final class HudDrawContext extends GuiGraphics
         this.flush();
         if (this.scissors.isEmpty())
         {
-            RenderSystem.disableScissor();
+            GlState.disableScissor();
         }
         else
         {
             ScreenRectangle rect = this.scissors.peekLast();
-            RenderSystem.enableScissor(rect.left() * SCALE, (this.height - rect.bottom()) * SCALE,
+            GlState.enableScissor(rect.left() * SCALE, (this.height - rect.bottom()) * SCALE,
                 rect.width() * SCALE, rect.height() * SCALE);
         }
     }

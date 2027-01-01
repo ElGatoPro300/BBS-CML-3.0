@@ -2,10 +2,9 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GpuProgram;
-
-import com.mojang.blaze3d.shaders.Uniform;
-import com.mojang.blaze3d.systems.RenderSystem;
+import mchorse.bbs_mod.graphics.GpuUniform;
 
 /**
  * How the body of the form cuts one layer of its outline, for the draws that the body does not paint over: an outline around the form loses all
@@ -51,8 +50,8 @@ record OutlineCut(int texture, int mode, float opacity)
     /** Sets the cut in a program of the mod, or takes it off when there is none; a program that does not read it is left as it is. */
     void apply(GpuProgram program)
     {
-        Uniform use = uniform(program);
-        Uniform shown = program.bbs$uniform("MaskedOpacity");
+        GpuUniform use = uniform(program);
+        GpuUniform shown = program.bbs$uniform("MaskedOpacity");
 
         if (use == null)
         {
@@ -68,7 +67,7 @@ record OutlineCut(int texture, int mode, float opacity)
 
         if (!this.isNone())
         {
-            RenderSystem.setShaderTexture(3, this.texture);
+            DrawLook.setTexture(3, this.texture);
         }
     }
 
@@ -88,7 +87,7 @@ record OutlineCut(int texture, int mode, float opacity)
         PackBodyMask pack = this.pack(program, below);
         /* Under a pack the effects drawn with a program of the mod do not take the silhouette for an outline around the form; the glint does */
         boolean own = !this.isNone() && pack == null && uniform(program) != null && (below > 0 || this.opacity > 0F || !VanillaFormColorPass.usesPack());
-        int previous = own ? RenderSystem.getShaderTexture(3) : 0;
+        int previous = own ? DrawLook.getTexture(3) : 0;
 
         if (own)
         {
@@ -98,9 +97,9 @@ record OutlineCut(int texture, int mode, float opacity)
         return new Scope(program, pack, own, previous);
     }
 
-    private static Uniform uniform(GpuProgram program)
+    private static GpuUniform uniform(GpuProgram program)
     {
-        Uniform use = program.bbs$uniform("UseMask");
+        GpuUniform use = program.bbs$uniform("UseMask");
 
         return use != null ? use : program.bbs$uniform("UseBodyMask");
     }
@@ -118,7 +117,7 @@ record OutlineCut(int texture, int mode, float opacity)
             if (this.own)
             {
                 NONE.apply(this.program);
-                RenderSystem.setShaderTexture(3, this.previous);
+                DrawLook.setTexture(3, this.previous);
             }
         }
     }

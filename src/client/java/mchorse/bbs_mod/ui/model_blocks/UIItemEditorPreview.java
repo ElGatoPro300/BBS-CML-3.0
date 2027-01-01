@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.platform.RenderTargets;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -15,7 +16,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.item.ItemStack;
 
 import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
@@ -135,9 +135,9 @@ public class UIItemEditorPreview extends UIElement
             ItemInventoryPreview.background(draw);
             /* UI layers use GL_ALWAYS. Keep real depth throughout the model and its attachments. */
             consumers.setUI(false);
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
-            RenderSystem.depthMask(true);
+            GlState.enableDepthTest();
+            GlState.depthFunc(GL11.GL_LEQUAL);
+            GlState.depthMask(true);
             RenderTargets.clear(GL11.GL_DEPTH_BUFFER_BIT);
             Lighting.setupFor3DItems();
             ItemInventoryPreview.items(draw, this.stack);
@@ -148,16 +148,16 @@ public class UIItemEditorPreview extends UIElement
             Lighting.setupForFlatItems();
             matrices.popPose();
             context.batcher.unclip(context);
-            RenderSystem.depthMask(previousDepthMask);
-            RenderSystem.depthFunc(previousDepthFunction);
+            GlState.depthMask(previousDepthMask);
+            GlState.depthFunc(previousDepthFunction);
 
             if (previousDepthTest)
             {
-                RenderSystem.enableDepthTest();
+                GlState.enableDepthTest();
             }
             else
             {
-                RenderSystem.disableDepthTest();
+                GlState.disableDepthTest();
             }
         }
     }

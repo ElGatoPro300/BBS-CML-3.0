@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.graphics.line;
 
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Programs;
@@ -7,7 +8,6 @@ import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -92,7 +92,7 @@ public class LineBuilder <T>
             }
 
             Programs.use(Programs::positionColor);
-            RenderSystem.enableBlend();
+            GlState.enableBlend();
             BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_COLOR);
 
             for (LinePoint<T> point : points)

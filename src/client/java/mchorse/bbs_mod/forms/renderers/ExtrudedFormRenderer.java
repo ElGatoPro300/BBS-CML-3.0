@@ -18,6 +18,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
 import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
 import mchorse.bbs_mod.forms.renderers.utils.VaoPass;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -40,7 +41,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
@@ -87,8 +87,8 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         /* The matrix of the card mirrors Y, which turns the winding of the faces: with the culling some versions of the game leave on, only the back ones showed */
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
-        RenderSystem.disableCull();
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        GlState.disableCull();
+        GlState.depthFunc(GL11.GL_LEQUAL);
 
         try
         {
@@ -100,11 +100,11 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         }
         finally
         {
-            RenderSystem.depthFunc(GL11.GL_ALWAYS);
+            GlState.depthFunc(GL11.GL_ALWAYS);
 
             if (cull)
             {
-                RenderSystem.enableCull();
+                GlState.enableCull();
             }
         }
 
@@ -259,8 +259,8 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
              * first, so what stands behind them is hidden (the colors are not touched) */
                 SoftFlatDraw.deferPostComposite(ui, picking, true, () -> 1.0E30D, () -> VanillaFormColorPass.forcingNativePrograms(() ->
                 {
-                    RenderSystem.colorMask(false, false, false, false);
-                    RenderSystem.depthMask(true);
+                    GlState.colorMask(false, false, false, false);
+                    GlState.depthMask(true);
 
                     try
                     {
@@ -269,8 +269,8 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
                     }
                     finally
                     {
-                        RenderSystem.colorMask(true, true, true, true);
-                        RenderSystem.depthMask(false);
+                        GlState.colorMask(true, true, true, true);
+                        GlState.depthMask(false);
                     }
                 }));
             }

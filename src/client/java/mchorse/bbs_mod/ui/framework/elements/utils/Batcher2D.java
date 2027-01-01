@@ -3,6 +3,8 @@ package mchorse.bbs_mod.ui.framework.elements.utils;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSPrograms;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.platform.GuiDraws;
@@ -29,7 +31,6 @@ import net.minecraft.client.renderer.LightTexture;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -153,7 +154,7 @@ public class Batcher2D
 
         this.fillRect(builder, matrix4f, x, y, w, h, color1, color2, color3, color4);
 
-        RenderSystem.enableBlend();
+        GlState.enableBlend();
         Programs.use(Programs::positionColor);
         Meshes.draw(builder);
 
@@ -217,7 +218,7 @@ public class Batcher2D
         Vertices.positionColor(builder, matrix4f, right, bottom, 0, shadow);
         Vertices.positionColor(builder, matrix4f, right, top, 0, shadow);
 
-        RenderSystem.enableBlend();
+        GlState.enableBlend();
         Programs.use(Programs::positionColor);
         Meshes.draw(builder);
     }
@@ -240,7 +241,7 @@ public class Batcher2D
         shadow = this.applyOpacity(shadow);
         Matrix4f matrix4f = this.context.pose().last().pose();
 
-        RenderSystem.enableBlend();
+        GlState.enableBlend();
         Programs.use(Programs::positionColor);
 
         BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_COLOR);
@@ -269,7 +270,7 @@ public class Batcher2D
         shadow = this.applyOpacity(shadow);
         Matrix4f matrix4f = this.context.pose().last().pose();
 
-        RenderSystem.enableBlend();
+        GlState.enableBlend();
         Programs.use(Programs::positionColor);
 
         /* Draw opaque base */
@@ -388,8 +389,8 @@ public class Batcher2D
 
     private void sharpTexturedBox(Texture texture, int color, float x, float y, float w, float h, float u1, float v1, float u2, float v2, int textureW, int textureH)
     {
-        RenderSystem.setShaderTexture(0, texture.id);
-        RenderSystem.bindTexture(texture.id);
+        DrawLook.setTexture(0, texture.id);
+        GlState.bindTexture(texture.id);
 
         int prevMin = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER);
         int prevMag = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER);
@@ -403,7 +404,7 @@ public class Batcher2D
         }
         finally
         {
-            RenderSystem.bindTexture(texture.id);
+            GlState.bindTexture(texture.id);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, prevMin);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, prevMag);
         }
@@ -460,7 +461,7 @@ public class Batcher2D
 
     public void texturedBox(Texture texture, int color, float x, float y, float w, float h, float u1, float v1, float u2, float v2, int textureW, int textureH)
     {
-        RenderSystem.setShaderTexture(0, texture.id);
+        DrawLook.setTexture(0, texture.id);
 
         Matrix4f matrix = this.context.pose().last().pose();
 
@@ -479,7 +480,7 @@ public class Batcher2D
 
     public void texturedBox(Supplier<GpuProgram> shader, int texture, int color, float x, float y, float w, float h, float u1, float v1, float u2, float v2, int textureW, int textureH)
     {
-        RenderSystem.setShaderTexture(0, texture);
+        DrawLook.setTexture(0, texture);
 
         Matrix4f matrix = this.context.pose().last().pose();
 
@@ -523,7 +524,7 @@ public class Batcher2D
         Matrix4f matrix = this.context.pose().last().pose();
 
         Programs.use(Programs::positionTexColor);
-        RenderSystem.setShaderTexture(0, texture.id);
+        DrawLook.setTexture(0, texture.id);
 
         BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX_COLOR);
 
@@ -603,7 +604,7 @@ public class Batcher2D
         this.context.drawString(target.getRenderer(), label, (int) x, (int) y, color, shadow);
         this.context.flush();
 
-        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+        GlState.depthFunc(GL11.GL_ALWAYS);
     }
 
     /** Draws letters that were placed one by one. */
@@ -613,7 +614,7 @@ public class Batcher2D
 
         GuiDraws.special(this.context, (consumers) -> art.draw(x, y, this.applyOpacity(color), brightness, matrix, consumers, LightTexture.FULL_BRIGHT));
 
-        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+        GlState.depthFunc(GL11.GL_ALWAYS);
     }
 
     /** Draws the letters with the gradient of their style, if they have one. */
@@ -623,7 +624,7 @@ public class Batcher2D
 
         GuiDraws.special(this.context, (consumers) -> art.drawFill(x, y, this.applyOpacity(color), gradient, this.context.pose().last().pose(), consumers, LightTexture.FULL_BRIGHT));
 
-        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+        GlState.depthFunc(GL11.GL_ALWAYS);
     }
 
     /** Draws a stroke or a shadow of the letters. */
@@ -633,7 +634,7 @@ public class Batcher2D
 
         GuiDraws.special(this.context, (consumers) -> art.drawLayer(x, y, layer, color, this.context.pose().last().pose(), consumers, LightTexture.FULL_BRIGHT));
 
-        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+        GlState.depthFunc(GL11.GL_ALWAYS);
     }
 
     /** @param quads the x and y of the corners of each one: top right, top left, bottom left, bottom right */
@@ -656,7 +657,7 @@ public class Batcher2D
             }
         }
 
-        RenderSystem.enableBlend();
+        GlState.enableBlend();
         Programs.use(Programs::positionColor);
         Meshes.draw(builder);
     }

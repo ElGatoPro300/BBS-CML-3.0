@@ -3,6 +3,8 @@ package mchorse.bbs_mod.client.renderer;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.clips.misc.SkyCurves;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Programs;
@@ -71,26 +73,26 @@ public final class SkyPictureRenderer
             default -> addScreen(builder, place);
         }
 
-        RenderSystem.backupProjectionMatrix();
+        DrawLook.saveProjection();
 
         try
         {
             ProjectionKind.PERSPECTIVE.set(shape == SkyCurves.Shape.FLAT ? new Matrix4f() : projection);
-            RenderSystem.depthMask(false);
-            RenderSystem.disableDepthTest();
-            RenderSystem.disableCull();
-            RenderSystem.disableBlend();
-            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-            RenderSystem.setShaderTexture(0, texture.id);
+            GlState.depthMask(false);
+            GlState.disableDepthTest();
+            GlState.disableCull();
+            GlState.disableBlend();
+            DrawLook.setColor(1F, 1F, 1F, 1F);
+            DrawLook.setTexture(0, texture.id);
             Programs.use(Programs::positionTex);
             Meshes.draw(builder);
         }
         finally
         {
-            RenderSystem.restoreProjectionMatrix();
-            RenderSystem.enableCull();
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthMask(true);
+            DrawLook.restoreProjection();
+            GlState.enableCull();
+            GlState.enableDepthTest();
+            GlState.depthMask(true);
         }
     }
 

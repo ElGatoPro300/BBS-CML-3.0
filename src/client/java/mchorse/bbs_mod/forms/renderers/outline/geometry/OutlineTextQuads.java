@@ -1,12 +1,12 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGrid.Quad;
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.platform.VertexSink;
 
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import org.lwjgl.opengl.GL11;
@@ -76,7 +76,7 @@ public final class OutlineTextQuads
 
         try
         {
-            return RenderSystem.getShaderTexture(0);
+            return DrawLook.getTexture(0);
         }
         finally
         {

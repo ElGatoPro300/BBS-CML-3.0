@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.utils;
 
 import mchorse.bbs_mod.client.BBSPrograms;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.mixin.client.RenderLayerMultiPhaseAccessor;
 import mchorse.bbs_mod.mixin.client.RenderLayerParametersAccessor;
 import mchorse.bbs_mod.mixin.client.RenderPhaseTextureInvoker;
@@ -16,7 +17,6 @@ import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
@@ -72,15 +72,15 @@ final class UISharpText
         {
             if (prevDepthTest)
             {
-                RenderSystem.enableDepthTest();
+                GlState.enableDepthTest();
             }
             else
             {
-                RenderSystem.disableDepthTest();
+                GlState.disableDepthTest();
             }
 
-            RenderSystem.depthFunc(prevDepthFunc);
-            RenderSystem.depthMask(prevDepthMask);
+            GlState.depthFunc(prevDepthFunc);
+            GlState.depthMask(prevDepthMask);
         }
 
         return true;

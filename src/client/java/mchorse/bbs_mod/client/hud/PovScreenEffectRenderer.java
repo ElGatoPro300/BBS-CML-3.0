@@ -4,6 +4,7 @@ import mchorse.bbs_mod.film.pov.PovClientBlocks;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.pov.actions.PovEffectMath;
 import mchorse.bbs_mod.film.replays.pov.actions.PovScreenEffectClip;
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.platform.GuiDraws;
 import mchorse.bbs_mod.platform.ProjectionKind;
@@ -23,7 +24,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
@@ -128,7 +128,7 @@ public final class PovScreenEffectRenderer
 
     private static void fire(GuiGraphics context, PovScreenEffectClip clip, float local, float phase, Color color)
     {
-        Matrix4f previous = new Matrix4f(RenderSystem.getProjectionMatrix());
+        Matrix4f previous = new Matrix4f(DrawLook.getProjection());
         try
         {
             ProjectionKind.SCENE.set(new Matrix4f().perspective((float) Math.toRadians(70D),

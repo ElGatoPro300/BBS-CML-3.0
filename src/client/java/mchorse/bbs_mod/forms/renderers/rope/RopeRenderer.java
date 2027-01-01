@@ -14,6 +14,7 @@ import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.strip.StripPaint;
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.modifiers.ModifierFrameTables;
 import mchorse.bbs_mod.modifiers.rope.BobberSettings;
@@ -206,7 +207,7 @@ public final class RopeRenderer
         Vector3f forward = camera.getLookVector().get(new Vector3f());
         float ahead = point.dot(forward);
         /* The one of the projection, which a film changes on its own */
-        float spread = (float) (1D / RenderSystem.getProjectionMatrix().m11() / Math.tan(MathUtils.toRad(fov) / 2F));
+        float spread = (float) (1D / DrawLook.getProjection().m11() / Math.tan(MathUtils.toRad(fov) / 2F));
 
         return point.sub(forward.x * ahead, forward.y * ahead, forward.z * ahead).mul(spread)
             .add(forward.x * ahead, forward.y * ahead, forward.z * ahead);

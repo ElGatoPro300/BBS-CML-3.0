@@ -16,6 +16,8 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
@@ -41,7 +43,6 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
@@ -365,12 +366,12 @@ public final class OutlineRecordedHulls
     private static void drawMask(Handle handle, PoseStack stack, OutlineGeometryLayer layer)
     {
         Drawn shell = Drawn.of(handle, layer, stack);
-        int bound = RenderSystem.getShaderTexture(0);
+        int bound = DrawLook.getTexture(0);
         int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
         boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
-        RenderSystem.setShaderTexture(0, layer.style().alphaMask() ? handle.image.getAsInt() : Minecraft.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getId());
-        RenderSystem.enableCull();
+        DrawLook.setTexture(0, layer.style().alphaMask() ? handle.image.getAsInt() : Minecraft.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getId());
+        GlState.enableCull();
         GL11.glCullFace(GL11.GL_FRONT);
 
         try
@@ -383,10 +384,10 @@ public final class OutlineRecordedHulls
 
             if (!culling)
             {
-                RenderSystem.disableCull();
+                GlState.disableCull();
             }
 
-            RenderSystem.setShaderTexture(0, bound);
+            DrawLook.setTexture(0, bound);
         }
     }
 
@@ -501,7 +502,7 @@ public final class OutlineRecordedHulls
 
             if (mask != 0)
             {
-                RenderSystem.setShaderTexture(3, 0);
+                DrawLook.setTexture(3, 0);
             }
         }
     }

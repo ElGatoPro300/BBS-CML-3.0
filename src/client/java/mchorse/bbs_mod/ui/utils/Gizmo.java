@@ -4,6 +4,8 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.ProjectionKind;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.ui.film.views.GizmoViewState;
@@ -446,14 +448,14 @@ public class Gizmo
         PoseStack stack = new PoseStack();
         MatrixStackUtils.multiply(stack, this.lastRenderMatrix);
 
-        RenderSystem.disableDepthTest();
+        GlState.disableDepthTest();
         this.drawGizmo(stack);
-        RenderSystem.enableDepthTest();
+        GlState.enableDepthTest();
 
-        RenderSystem.viewport(0, 0, mc.getWindow().getWidth(), mc.getWindow().getHeight());
+        GlState.viewport(0, 0, mc.getWindow().getWidth(), mc.getWindow().getHeight());
         MatrixStackUtils.restoreMatrices();
 
-        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+        GlState.depthFunc(GL11.GL_ALWAYS);
     }
 
     public void updateSpherePlacement()
@@ -541,7 +543,7 @@ public class Gizmo
 
     private float getDistanceScale(PoseStack stack)
     {
-        return GizmoSize.getScale(stack.last().pose(), RenderSystem.getProjectionMatrix(), this.viewportHeight);
+        return GizmoSize.getScale(stack.last().pose(), DrawLook.getProjection(), this.viewportHeight);
     }
 
     private void updateFlipSigns(PoseStack stack)
@@ -654,7 +656,7 @@ public class Gizmo
 
         this.drawStencilAxes(stack);
 
-        RenderSystem.viewport(0, 0, mc.getWindow().getWidth(), mc.getWindow().getHeight());
+        GlState.viewport(0, 0, mc.getWindow().getWidth(), mc.getWindow().getHeight());
         MatrixStackUtils.restoreMatrices();
     }
 

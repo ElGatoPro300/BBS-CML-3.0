@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.outline;
 
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.effects.color.render.ModelColorBounds;
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 
 import org.joml.Matrix4f;
@@ -29,7 +30,7 @@ final class OutlineGradientFrame
     static float[] of(ModelInstance model, PoseStack stack)
     {
         ColorBounds box = ModelColorBounds.of(model.model);
-        Matrix4f matrix = new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix()).mul(stack.last().pose());
+        Matrix4f matrix = new Matrix4f(DrawLook.getProjection()).mul(RenderSystem.getModelViewMatrix()).mul(stack.last().pose());
         float[] ends = new float[4];
         Vector4f point = new Vector4f();
         float x = (float) ((box.minX() + box.maxX()) * 0.5D);

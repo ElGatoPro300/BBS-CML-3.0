@@ -10,6 +10,8 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -35,7 +37,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -99,7 +100,7 @@ public final class OutlineFlatPass
     /** @param still whether the image never changes (its field is kept): a framebuffer or a video asks for a new field every time, or the sheet stayed as it was the first time */
     static Sheet sheet(Matrix4f matrix, FlatMesh surface, OutlineFlatImage image, boolean still, float grow, boolean hollow, boolean rim)
     {
-        int previous = RenderSystem.getShaderTexture(0);
+        int previous = DrawLook.getTexture(0);
 
         /* The passes of the field draw into their own buffers with the state they find: the glint that asks for this sheet has set the blend of its own, which keeps the alpha
          * of the buffer (the coverage) at what it was cleared to: the field is made with the plain state, and the one of the caller is put back */
@@ -109,8 +110,8 @@ public final class OutlineFlatPass
 
         try
         {
-            RenderSystem.disableBlend();
-            RenderSystem.colorMask(true, true, true, true);
+            GlState.disableBlend();
+            GlState.colorMask(true, true, true, true);
             /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
             FramebufferEmission.afterDraw();
             prepared = prepare(null, true, false, hollow, null, surface, image, still, grow, 1, rim, null);
@@ -118,12 +119,12 @@ public final class OutlineFlatPass
         finally
         {
             saved.restore();
-            RenderSystem.blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
+            GlState.blendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
         }
 
-        int texture = RenderSystem.getShaderTexture(0);
+        int texture = DrawLook.getTexture(0);
 
-        RenderSystem.setShaderTexture(0, previous);
+        DrawLook.setTexture(0, previous);
 
         OutlineFlatShell.Mesh mesh = prepared.mesh();
         float[] positions = new float[mesh.count() * 3];
@@ -300,8 +301,8 @@ public final class OutlineFlatPass
         OutlineGeometryPaint.prepareGroup(layers);
 
         /* The outline is in the plane of the image: the depth test pushes it behind the image (it is not moved), so it starts where the image does */
-        RenderSystem.enablePolygonOffset();
-        RenderSystem.polygonOffset(PUSH_SLOPE, PUSH_UNITS);
+        GlState.enablePolygonOffset();
+        GlState.polygonOffset(PUSH_SLOPE, PUSH_UNITS);
 
         try
         {
@@ -316,8 +317,8 @@ public final class OutlineFlatPass
         }
         finally
         {
-            RenderSystem.disablePolygonOffset();
-            RenderSystem.polygonOffset(0F, 0F);
+            GlState.disablePolygonOffset();
+            GlState.polygonOffset(0F, 0F);
         }
 
         if (glows)
@@ -442,7 +443,7 @@ public final class OutlineFlatPass
                 mesh.texCoords()[i * 2 + 1] = silhouette.v(mesh.texCoords()[i * 2 + 1]);
             }
 
-            RenderSystem.setShaderTexture(0, silhouette.texture());
+            DrawLook.setTexture(0, silhouette.texture());
 
             if (!plainUv)
             {
@@ -460,7 +461,7 @@ public final class OutlineFlatPass
         }
 
         /* The whole box of the rectangle */
-        RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+        DrawLook.setTexture(0, OutlineGeometryPaint.WHITE);
 
         if (!plainUv)
         {
@@ -849,7 +850,7 @@ public final class OutlineFlatPass
 
         if (modulator > 1F)
         {
-            RenderSystem.setShaderColor(modulator, modulator, modulator, 1F);
+            DrawLook.setColor(modulator, modulator, modulator, 1F);
         }
 
         try
@@ -870,8 +871,8 @@ public final class OutlineFlatPass
                      * the forms that were drawn before it and are in front of its own */
                     if (FramebufferEmission.filling())
                     {
-                        RenderSystem.enablePolygonOffset();
-                        RenderSystem.polygonOffset(PUSH_SLOPE, -FramebufferEmission.pull(PUSH_UNITS));
+                        GlState.enablePolygonOffset();
+                        GlState.polygonOffset(PUSH_SLOPE, -FramebufferEmission.pull(PUSH_UNITS));
                     }
 
                     emit(program, drawStack, matrix, surface.sheet(), mesh, null, color, LightTexture.FULL_BRIGHT, true);
@@ -882,13 +883,13 @@ public final class OutlineFlatPass
         {
             if (FramebufferEmission.filling())
             {
-                RenderSystem.disablePolygonOffset();
-                RenderSystem.polygonOffset(0F, 0F);
+                GlState.disablePolygonOffset();
+                GlState.polygonOffset(0F, 0F);
             }
 
             if (modulator > 1F)
             {
-                RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+                DrawLook.setColor(1F, 1F, 1F, 1F);
             }
         }
     }

@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.strip;
 
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.Meshes;
@@ -15,7 +17,6 @@ import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -82,11 +83,11 @@ public final class StripDraw
 
         renderer.lightTexture().turnOnLightLayer();
         renderer.overlayTexture().setupOverlayColor();
-        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.disableCull();
+        DrawLook.setColor(1F, 1F, 1F, 1F);
+        GlState.enableDepthTest();
+        GlState.enableBlend();
+        GlState.defaultBlendFunc();
+        GlState.disableCull();
 
         draw.run();
 
@@ -95,12 +96,12 @@ public final class StripDraw
 
         if (cull)
         {
-            RenderSystem.enableCull();
+            GlState.enableCull();
         }
 
         if (!blend)
         {
-            RenderSystem.disableBlend();
+            GlState.disableBlend();
         }
     }
 

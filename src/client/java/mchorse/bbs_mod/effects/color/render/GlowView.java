@@ -3,6 +3,8 @@ package mchorse.bbs_mod.effects.color.render;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -49,8 +51,8 @@ final class GlowView implements AutoCloseable
                 this.populated = true;
                 this.targets.buffer.bind();
                 state.prepareMask(width, height);
-                RenderSystem.activeTexture(GL13.GL_TEXTURE0);
-                GL11.glBindTexture(GL11.GL_TEXTURE_2D, RenderSystem.getShaderTexture(0));
+                GlState.activeTexture(GL13.GL_TEXTURE0);
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, DrawLook.getTexture(0));
                 GpuProgram shader = shaders.capture();
                 Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.last().pose());
                 Color radiance = color.copy();
@@ -84,17 +86,17 @@ final class GlowView implements AutoCloseable
      */
     private static void addHalo(Runnable render)
     {
-        RenderSystem.enableBlend();
-        RenderSystem.blendFunc(GL11.GL_ONE, GL11.GL_ONE);
-        RenderSystem.depthMask(false);
-        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+        GlState.enableBlend();
+        GlState.blendFunc(GL11.GL_ONE, GL11.GL_ONE);
+        GlState.depthMask(false);
+        GlState.depthFunc(GL11.GL_ALWAYS);
         render.run();
 
-        RenderSystem.depthMask(true);
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
-        RenderSystem.colorMask(false, false, false, false);
+        GlState.depthMask(true);
+        GlState.depthFunc(GL11.GL_LEQUAL);
+        GlState.colorMask(false, false, false, false);
         render.run();
-        RenderSystem.colorMask(true, true, true, true);
+        GlState.colorMask(true, true, true, true);
     }
 
     @Override

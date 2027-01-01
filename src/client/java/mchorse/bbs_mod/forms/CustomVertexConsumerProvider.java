@@ -9,6 +9,8 @@ import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
 import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.modifiers.bevel.EdgeAmount;
 import mchorse.bbs_mod.modifiers.bevel.RoundingVertexConsumer;
 import mchorse.bbs_mod.modifiers.geometry.CutQuads;
@@ -18,7 +20,6 @@ import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 
 import net.minecraft.client.renderer.rendertype.RenderType;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
@@ -68,7 +69,7 @@ public class CustomVertexConsumerProvider extends LayerBuffers
         FadedPrograms.replaceOfLayer();
 
         /* The texture the layer draws with now (the hook may have bound the one of the form): the outline of a mob reads it for the cuboids put in this layer */
-        OutlineMobShells.noteTexture(layer, RenderSystem.getShaderTexture(0));
+        OutlineMobShells.noteTexture(layer, DrawLook.getTexture(0));
     }
 
     /** @return the layer the last buffer was asked for, which the cuboid that is about to be drawn goes into */
@@ -356,7 +357,7 @@ public class CustomVertexConsumerProvider extends LayerBuffers
             /* Force back the depth func because it seems like stuff rendered by a vertex
              * consumer is resetting the depth func to GL_LESS, and since this vertex consumer
              * is designed  */
-            RenderSystem.depthFunc(GL11.GL_ALWAYS);
+            GlState.depthFunc(GL11.GL_ALWAYS);
         }
     }
 }

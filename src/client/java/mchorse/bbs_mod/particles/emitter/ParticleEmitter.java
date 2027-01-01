@@ -2,6 +2,7 @@ package mchorse.bbs_mod.particles.emitter;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.Camera;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.math.IExpression;
@@ -28,7 +29,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -493,9 +493,9 @@ public class ParticleEmitter
             if (built != null)
             {
                 Programs.use(Programs::positionTexColor);
-                RenderSystem.disableCull();
+                GlState.disableCull();
                 Meshes.draw(built);
-                RenderSystem.enableCull();
+                GlState.enableCull();
             }
         }
     }
@@ -658,17 +658,17 @@ public class ParticleEmitter
 
         if (!this.glintPass)
         {
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.disableCull();
+            GlState.enableBlend();
+            GlState.defaultBlendFunc();
+            GlState.disableCull();
 
             if (this.postMode == 1 && !redraw)
             {
-                RenderSystem.blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
+                GlState.blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
             }
             else if (this.postMode == 2 && !redraw)
             {
-                RenderSystem.blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+                GlState.blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
             }
         }
 
@@ -690,8 +690,8 @@ public class ParticleEmitter
 
             if (!this.glintPass)
             {
-                RenderSystem.enableCull();
-                RenderSystem.disableBlend();
+                GlState.enableCull();
+                GlState.disableBlend();
             }
         }
     }

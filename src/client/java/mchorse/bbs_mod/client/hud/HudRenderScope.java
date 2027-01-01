@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.client.hud;
 
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.platform.HudMatrices;
 import mchorse.bbs_mod.platform.ProjectionKind;
@@ -8,8 +10,6 @@ import mchorse.bbs_mod.platform.ProjectionKind;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
@@ -23,12 +23,12 @@ public final class HudRenderScope implements AutoCloseable
     private final Framebuffer previousSurface = SURFACE.get();
     private final HudMatrices matrices;
     private final ProjectionKind kind = ProjectionKind.current();
-    private final Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
-    private final float[] color = RenderSystem.getShaderColor().clone();
+    private final Matrix4f projection = new Matrix4f(DrawLook.getProjection());
+    private final float[] color = DrawLook.getColor().clone();
     private final float[] clearColor = new float[4];
     private final RenderPassState state = new RenderPassState();
-    private final Vector3f light0 = RenderSystem.shaderLightDirections[0];
-    private final Vector3f light1 = RenderSystem.shaderLightDirections[1];
+    private final Vector3f light0 = DrawLook.getLights()[0];
+    private final Vector3f light1 = DrawLook.getLights()[1];
 
     /** Binds again the picture the HUD is drawn into, after the game bound its own target. */
     public static void rebindSurface()
@@ -70,8 +70,8 @@ public final class HudRenderScope implements AutoCloseable
     public void restoreTarget()
     {
         this.restoreSurface();
-        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.state.draw);
-        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.state.read);
+        GlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.state.draw);
+        GlState.bindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.state.read);
         this.state.restoreViewport();
         this.kind.set(this.projection);
     }
@@ -83,8 +83,8 @@ public final class HudRenderScope implements AutoCloseable
         this.matrices.close();
         this.state.close();
         this.kind.set(this.projection);
-        RenderSystem.setShaderColor(this.color[0], this.color[1], this.color[2], this.color[3]);
-        RenderSystem.clearColor(this.clearColor[0], this.clearColor[1], this.clearColor[2], this.clearColor[3]);
-        RenderSystem.setShaderLights(this.light0, this.light1);
+        DrawLook.setColor(this.color[0], this.color[1], this.color[2], this.color[3]);
+        GlState.clearColor(this.clearColor[0], this.clearColor[1], this.clearColor[2], this.clearColor[3]);
+        DrawLook.setLights(this.light0, this.light1);
     }
 }

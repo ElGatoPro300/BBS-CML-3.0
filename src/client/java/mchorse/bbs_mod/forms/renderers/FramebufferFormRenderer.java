@@ -21,8 +21,10 @@ import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.forms.renderers.utils.TexturedQuadPass;
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FramebufferPool;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -55,7 +57,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -204,7 +205,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             PoseStack stack = context.batcher.getContext().pose();
             Matrix4f uiMatrix = ModelFormRenderer.getUIMatrix(context, x1, y1, x2, y2);
 
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            GlState.depthFunc(GL11.GL_LEQUAL);
             stack.pushPose();
 
             this.applyTransforms(uiMatrix, context.getTransition());
@@ -218,7 +219,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                 .inUI());
 
             stack.popPose();
-            RenderSystem.depthFunc(GL11.GL_ALWAYS);
+            GlState.depthFunc(GL11.GL_ALWAYS);
         }
     }
 
@@ -316,11 +317,11 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         {
             if (savedCullEnabled)
             {
-                RenderSystem.enableCull();
+                GlState.enableCull();
             }
             else
             {
-                RenderSystem.disableCull();
+                GlState.disableCull();
             }
 
             GL11.glCullFace(savedCullFace);
@@ -438,7 +439,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         }
         else
         {
-            RenderSystem.setShaderLights(new Vector3f(0F, 0F, 1F), new Vector3f(0F, 0F, -1F));
+            DrawLook.setLights(new Vector3f(0F, 0F, 1F), new Vector3f(0F, 0F, -1F));
         }
     }
 
@@ -638,9 +639,9 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             GL11.glGetIntegerv(GL11.GL_SCISSOR_BOX, this.scissorBox);
             GL11.glGetFloatv(GL11.GL_COLOR_CLEAR_VALUE, this.clearColor);
 
-            this.light0 = RenderSystem.shaderLightDirections[0];
-            this.light1 = RenderSystem.shaderLightDirections[1];
-            this.projectionMatrix = new Matrix4f(RenderSystem.getProjectionMatrix());
+            this.light0 = DrawLook.getLights()[0];
+            this.light1 = DrawLook.getLights()[1];
+            this.projectionMatrix = new Matrix4f(DrawLook.getProjection());
             this.modelViewMatrix = new Matrix4f(RenderSystem.getModelViewMatrix());
             this.projectionKind = ProjectionKind.exact();
             this.cullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
@@ -653,7 +654,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             }
             else
             {
-                RenderSystem.setShaderLights(new Vector3f(0F, 0F, 1F), new Vector3f(0F, 0F, -1F));
+                DrawLook.setLights(new Vector3f(0F, 0F, 1F), new Vector3f(0F, 0F, -1F));
             }
 
             ProjectionKind.ORTHOGRAPHIC.set(new Matrix4f().setOrtho(-halfX, halfX, halfY, -halfY, -500F, 500F));
@@ -662,8 +663,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             ModelViews.apply();
 
             framebuffer.apply();
-            RenderSystem.disableScissor();
-            RenderSystem.clearColor(0F, 0F, 0F, 0F);
+            GlState.disableScissor();
+            GlState.clearColor(0F, 0F, 0F, 0F);
 
             context.stack.pushPose();
             context.stack.last().pose().identity();
@@ -683,14 +684,14 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
             GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
             GL11.glEnable(GL11.GL_BLEND);
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.enableBlend();
-            RenderSystem.colorMask(true, true, true, true);
+            GlState.defaultBlendFunc();
+            GlState.enableBlend();
+            GlState.colorMask(true, true, true, true);
             /* Indexed pack masks may differ even when Minecraft's scalar mask is already open. */
             GL11.glColorMask(true, true, true, true);
-            RenderSystem.depthMask(true);
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            GlState.depthMask(true);
+            GlState.enableDepthTest();
+            GlState.depthFunc(GL11.GL_LEQUAL);
             /* Clear honors write masks, so enable writes before discarding the previous fill. */
             framebuffer.clear();
         }
@@ -698,7 +699,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         @Override
         public void close()
         {
-            RenderSystem.clearColor(this.clearColor[0], this.clearColor[1], this.clearColor[2], this.clearColor[3]);
+            GlState.clearColor(this.clearColor[0], this.clearColor[1], this.clearColor[2], this.clearColor[3]);
             this.context.light = this.prevLight;
             BBSRendering.restoreWorldRenderState();
             BBSRendering.prepareVanillaEntityLighting();
@@ -706,20 +707,20 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             this.context.stack.popPose();
             this.context.undeform(this.prevUndeformed);
 
-            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.prevDraw);
-            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.prevRead);
-            RenderSystem.viewport(this.viewportX, this.viewportY, this.viewportW, this.viewportH);
+            GlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.prevDraw);
+            GlState.bindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.prevRead);
+            GlState.viewport(this.viewportX, this.viewportY, this.viewportW, this.viewportH);
 
             if (this.scissorEnabled)
             {
-                RenderSystem.enableScissor(this.scissorBox[0], this.scissorBox[1], this.scissorBox[2], this.scissorBox[3]);
+                GlState.enableScissor(this.scissorBox[0], this.scissorBox[1], this.scissorBox[2], this.scissorBox[3]);
             }
             else
             {
-                RenderSystem.disableScissor();
+                GlState.disableScissor();
             }
 
-            RenderSystem.setShaderLights(this.light0, this.light1);
+            DrawLook.setLights(this.light0, this.light1);
             ModelViews.popTo(this.modelViewMatrix);
             this.projectionKind.set(this.projectionMatrix);
             GL11.glCullFace(this.cullFace);

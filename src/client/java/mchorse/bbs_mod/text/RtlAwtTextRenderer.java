@@ -3,6 +3,7 @@ package mchorse.bbs_mod.text;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
@@ -12,7 +13,6 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
@@ -329,13 +329,13 @@ public final class RtlAwtTextRenderer
             return false;
         }
 
-        RenderSystem.enableBlend();
+        GlState.enableBlend();
 
         int glId = Minecraft.getInstance().getTextureManager().getTexture(cached.textureId).getId();
 
-        RenderSystem.bindTexture(glId);
-        RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-        RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+        GlState.bindTexture(glId);
+        GlState.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+        GlState.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
 
         if (shadow)
         {
@@ -345,7 +345,7 @@ public final class RtlAwtTextRenderer
 
         batcher.texturedBox(glId, alpha << 24 | 0xffffff, x, y, cached.displayWidth, cached.displayHeight, 0F, 0F, cached.textureWidth, cached.textureHeight, cached.textureWidth, cached.textureHeight);
         batcher.flush();
-        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+        GlState.depthFunc(GL11.GL_ALWAYS);
 
         return true;
     }

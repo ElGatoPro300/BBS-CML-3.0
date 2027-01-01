@@ -2,13 +2,13 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.ShaderFog;
 
 import net.minecraft.client.Minecraft;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
@@ -130,12 +130,12 @@ public final class OutlineBodyMask
         ShaderFog fog = ShaderFog.capture();
         OutlineGlState saved = OutlineGlState.capture();
         int[] shaderTextures = new int[SHADER_TEXTURES];
-        float[] shaderColor = RenderSystem.getShaderColor().clone();
+        float[] shaderColor = DrawLook.getColor().clone();
 
         /* The mask is made when a draw reads it, in the middle of the draw of a body: the textures the game hands the program, its color, and the lightmap and the overlay that the forms drawn into the mask leave off, are put back for it */
         for (int i = 0; i < shaderTextures.length; i++)
         {
-            shaderTextures[i] = RenderSystem.getShaderTexture(i);
+            shaderTextures[i] = DrawLook.getTexture(i);
         }
 
 
@@ -143,11 +143,11 @@ public final class OutlineBodyMask
 
         try
         {
-            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, framebuffer[slot]);
+            GlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, framebuffer[slot]);
             GL30.glFramebufferTexture2D(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL11.GL_TEXTURE_2D, withDepth ? depthTexture(slot) : 0, 0);
             GL11.glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
             GL11.glDisable(GL11.GL_SCISSOR_TEST);
-            RenderSystem.colorMask(true, true, true, true);
+            GlState.colorMask(true, true, true, true);
             /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
             FramebufferEmission.afterDraw();
 
@@ -155,15 +155,15 @@ public final class OutlineBodyMask
             GL11.glColorMask(true, true, true, true);
             /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
             FramebufferEmission.afterDraw();
-            RenderSystem.disableBlend();
+            GlState.disableBlend();
             GL11.glClearColor(0F, 0F, 0F, 0F);
 
             if (withDepth)
             {
-                RenderSystem.depthMask(true);
-                RenderSystem.enableDepthTest();
-                RenderSystem.depthFunc(GL11.GL_LEQUAL);
-                RenderSystem.disablePolygonOffset();
+                GlState.depthMask(true);
+                GlState.enableDepthTest();
+                GlState.depthFunc(GL11.GL_LEQUAL);
+                GlState.disablePolygonOffset();
                 /* On the GL itself too, for the same reason as the color mask */
                 GL11.glDepthMask(true);
                 GL11.glClearDepth(1D);
@@ -171,8 +171,8 @@ public final class OutlineBodyMask
             }
             else
             {
-                RenderSystem.depthMask(false);
-                RenderSystem.disableDepthTest();
+                GlState.depthMask(false);
+                GlState.disableDepthTest();
                 GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
             }
 
@@ -195,7 +195,7 @@ public final class OutlineBodyMask
         finally
         {
             fog.apply();
-            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previous);
+            GlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previous);
             GL11.glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
 
             if (scissor)
@@ -207,10 +207,10 @@ public final class OutlineBodyMask
 
             for (int i = 0; i < shaderTextures.length; i++)
             {
-                RenderSystem.setShaderTexture(i, shaderTextures[i]);
+                DrawLook.setTexture(i, shaderTextures[i]);
             }
 
-            RenderSystem.setShaderColor(shaderColor[0], shaderColor[1], shaderColor[2], shaderColor[3]);
+            DrawLook.setColor(shaderColor[0], shaderColor[1], shaderColor[2], shaderColor[3]);
             Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
             Minecraft.getInstance().gameRenderer.overlayTexture().setupOverlayColor();
         }
@@ -282,12 +282,12 @@ public final class OutlineBodyMask
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL30.GL_CLAMP_TO_EDGE);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL30.GL_CLAMP_TO_EDGE);
 
-        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, framebuffer[slot]);
+        GlState.bindFramebuffer(GL30.GL_FRAMEBUFFER, framebuffer[slot]);
         GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, texture[slot], 0);
 
         boolean complete = GL30.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER) == GL30.GL_FRAMEBUFFER_COMPLETE;
 
-        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, previousFramebuffer);
+        GlState.bindFramebuffer(GL30.GL_FRAMEBUFFER, previousFramebuffer);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, previousTexture);
 
         if (!complete)

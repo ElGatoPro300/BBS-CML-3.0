@@ -18,6 +18,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineItemHulls;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.forms.renderers.utils.VanillaMeshPass;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.modifiers.bevel.EdgeAmount;
 import mchorse.bbs_mod.modifiers.bevel.FormBevels;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -38,7 +39,6 @@ import net.minecraft.world.level.Level;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.List;
@@ -183,7 +183,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
         finally
         {
             context.stack.popPose();
-            RenderSystem.enableDepthTest();
+            GlState.enableDepthTest();
         }
     }
 

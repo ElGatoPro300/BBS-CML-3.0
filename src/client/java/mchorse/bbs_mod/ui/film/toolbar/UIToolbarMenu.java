@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.film.toolbar;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -11,8 +12,6 @@ import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Scroll;
 import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.GL11;
@@ -320,7 +319,7 @@ class UIToolbarMenu extends UIElement
 
         /* Text drawn below writes depth, which would eat pixels of the text of the popup */
         context.batcher.flush();
-        RenderSystem.depthMask(true);
+        GlState.depthMask(true);
         GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
 
         this.renderBackground(context);

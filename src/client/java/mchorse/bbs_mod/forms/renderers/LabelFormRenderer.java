@@ -27,6 +27,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatShellRoutes;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineAfterComposite;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
@@ -362,7 +363,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         MatrixStackUtils.scaleStack(context.stack, LabelGlowPass.SCALE, -LabelGlowPass.SCALE, LabelGlowPass.SCALE);
 
-        RenderSystem.disableCull();
+        GlState.disableCull();
 
         try
         {
@@ -382,8 +383,8 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         finally
         {
             CustomVertexConsumerProvider.clearRunnables();
-            RenderSystem.enableDepthTest();
-            RenderSystem.enableCull();
+            GlState.enableDepthTest();
+            GlState.enableCull();
         }
     }
 
@@ -468,7 +469,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
             this.drawFront(context, consumers, art, redraw, argb, gradient.getARGBColor(), light);
 
-            RenderSystem.enableDepthTest();
+            GlState.enableDepthTest();
             consumers.endBatch();
         });
 
@@ -755,8 +756,8 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             return;
         }
 
-        RenderSystem.enableBlend();
-        RenderSystem.enableDepthTest();
+        GlState.enableBlend();
+        GlState.enableDepthTest();
 
         if (batch == null)
         {

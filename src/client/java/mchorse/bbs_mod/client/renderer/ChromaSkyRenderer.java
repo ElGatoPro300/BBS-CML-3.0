@@ -3,6 +3,8 @@ package mchorse.bbs_mod.client.renderer;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -36,13 +38,13 @@ public final class ChromaSkyRenderer
         /* Cancel the active model-view transform: the quad is authored in view space. */
         stack.last().pose().set(RenderSystem.getModelViewMatrix()).invert();
         stack.translate(0F, 0F, -distance);
-        Matrix4f projection = RenderSystem.getProjectionMatrix();
+        Matrix4f projection = DrawLook.getProjection();
         float width = distance / Math.abs(projection.m00()) * 1.01F;
         float height = distance / Math.abs(projection.m11()) * 1.01F;
         boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         try
         {
-            RenderSystem.enableDepthTest();
+            GlState.enableDepthTest();
             BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
             Draw.fillQuad(builder, stack, -width, -height, 0F, width, -height, 0F,
                 width, height, 0F, -width, height, 0F, color.r, color.g, color.b, 1F);
@@ -51,7 +53,7 @@ public final class ChromaSkyRenderer
         }
         finally
         {
-            if (!depth) RenderSystem.disableDepthTest();
+            if (!depth) GlState.disableDepthTest();
         }
     }
 

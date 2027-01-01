@@ -4,6 +4,8 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.ModelViews;
 import mchorse.bbs_mod.platform.ProjectionKind;
 import mchorse.bbs_mod.resources.Link;
@@ -88,7 +90,7 @@ public final class ItemEditorGizmo implements GizmoViewport
         this.parent.set(RenderSystem.getModelViewMatrix()).mul(matrices.last().pose());
         this.camera.position.set(0D, 0D, 0D);
         this.camera.view.identity();
-        this.camera.projection.set(RenderSystem.getProjectionMatrix());
+        this.camera.projection.set(DrawLook.getProjection());
         this.corner = firstPerson;
 
         if (inventory)
@@ -150,7 +152,7 @@ public final class ItemEditorGizmo implements GizmoViewport
 
         Area area = this.getGizmoArea();
         PoseStack matrices = new PoseStack();
-        Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
+        Matrix4f projection = new Matrix4f(DrawLook.getProjection());
         int[] viewport = UIUtils.currentViewport();
         boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
 
@@ -171,7 +173,7 @@ public final class ItemEditorGizmo implements GizmoViewport
             ProjectionKind.SCENE.set(this.camera.projection);
             context.batcher.clip(area, context);
             UIUtils.viewportArea(area);
-            RenderSystem.disableDepthTest();
+            GlState.disableDepthTest();
             Gizmo.INSTANCE.render(matrices);
             context.batcher.unclip(context);
 
@@ -206,8 +208,8 @@ public final class ItemEditorGizmo implements GizmoViewport
                 GL11.glDisable(GL11.GL_SCISSOR_TEST);
             }
 
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthFunc(GL11.GL_ALWAYS);
+            GlState.enableDepthTest();
+            GlState.depthFunc(GL11.GL_ALWAYS);
         }
 
         this.interaction.update(context);

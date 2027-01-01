@@ -15,6 +15,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ParticleForm;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -389,8 +390,8 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             gameRenderer.lightTexture().turnOnLightLayer();
 
             /* The quads are the ones the pack drew, so the depth test is pulled toward the camera a little, or it would stipple */
-            RenderSystem.enablePolygonOffset();
-            RenderSystem.polygonOffset(-1F, -1F);
+            GlState.enablePolygonOffset();
+            GlState.polygonOffset(-1F, -1F);
 
             this.colorPass.set(colors, bounds);
             this.colorPass.suppressRedraws(false);
@@ -425,8 +426,8 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                 this.colorPass.setPost(0);
                 this.colorPass.clearShader();
 
-                RenderSystem.polygonOffset(0F, 0F);
-                RenderSystem.disablePolygonOffset();
+                GlState.polygonOffset(0F, 0F);
+                GlState.disablePolygonOffset();
                 gameRenderer.lightTexture().turnOffLightLayer();
             }
         });
@@ -469,8 +470,8 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             emitter.glintPass = true;
 
             gameRenderer.lightTexture().turnOnLightLayer();
-            RenderSystem.enablePolygonOffset();
-            RenderSystem.polygonOffset(-1F, -1F);
+            GlState.enablePolygonOffset();
+            GlState.polygonOffset(-1F, -1F);
 
             try
             {
@@ -482,8 +483,8 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                 emitter.glintPass = false;
                 emitter.hold = null;
 
-                RenderSystem.polygonOffset(0F, 0F);
-                RenderSystem.disablePolygonOffset();
+                GlState.polygonOffset(0F, 0F);
+                GlState.disablePolygonOffset();
                 gameRenderer.lightTexture().turnOffLightLayer();
             }
         });
@@ -512,8 +513,8 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
         if (offset)
         {
-            RenderSystem.enablePolygonOffset();
-            RenderSystem.polygonOffset(-1F, -1F);
+            GlState.enablePolygonOffset();
+            GlState.polygonOffset(-1F, -1F);
         }
 
         try
@@ -527,8 +528,8 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
             if (offset)
             {
-                RenderSystem.polygonOffset(0F, 0F);
-                RenderSystem.disablePolygonOffset();
+                GlState.polygonOffset(0F, 0F);
+                GlState.disablePolygonOffset();
             }
         }
     }

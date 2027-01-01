@@ -1,13 +1,12 @@
 package mchorse.bbs_mod.ui.film.effects;
 
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 
 import net.minecraft.client.Minecraft;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -126,16 +125,16 @@ final class StylizedShader
         int fbH = Math.max(1, fb.height);
         Texture screenTex = screenCapture.get();
 
-        GlStateManager._glUseProgram(this.program);
+        GlState.useProgram(this.program);
 
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        GlState.activeTexture(GL13.GL_TEXTURE0);
         screenTex.bind();
         GL20.glUniform1i(this.uSampler, 0);
 
-        RenderSystem.activeTexture(GL13.GL_TEXTURE1);
+        GlState.activeTexture(GL13.GL_TEXTURE1);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, sceneDepthTexId > 0 ? sceneDepthTexId : screenTex.id);
         GL20.glUniform1i(this.uDepthSampler, 1);
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        GlState.activeTexture(GL13.GL_TEXTURE0);
 
         GL20.glUniform1f(this.uHasDepth, sceneDepthTexId > 0 ? 1F : 0F);
         this.scene.uploadDepth(this.uProjection);
@@ -186,9 +185,9 @@ final class StylizedShader
 
         PostProcessShaderHelper.drawFullscreenQuad(this.vao, screenTex);
 
-        RenderSystem.activeTexture(GL13.GL_TEXTURE1);
+        GlState.activeTexture(GL13.GL_TEXTURE1);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        GlState.activeTexture(GL13.GL_TEXTURE0);
 
         return true;
     }

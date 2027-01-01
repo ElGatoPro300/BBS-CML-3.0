@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.input.color;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.Vertices;
@@ -14,7 +15,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -56,7 +56,7 @@ public final class UIColorPickerRenderer
         Matrix4f matrix4f = batcher.getContext().pose().last().pose();
 
         Programs.use(Programs::positionColor);
-        RenderSystem.enableBlend();
+        GlState.enableBlend();
         BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         Vertices.positionColor(builder, matrix4f, x1, y1, 0F, color.r, color.g, color.b, 1F);

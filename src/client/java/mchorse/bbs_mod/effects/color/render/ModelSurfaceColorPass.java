@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.soft.SoftFade;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -14,7 +15,6 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.renderer.LightTexture;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
@@ -134,10 +134,10 @@ public final class ModelSurfaceColorPass
 
         try (RenderPassState state = new RenderPassState())
         {
-            RenderSystem.enableBlend();
-            RenderSystem.depthMask(false);
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
-            RenderSystem.blendFunc(glow.intensity() > 0F ? GL11.GL_SRC_ALPHA : GL11.GL_ZERO,
+            GlState.enableBlend();
+            GlState.depthMask(false);
+            GlState.depthFunc(GL11.GL_LEQUAL);
+            GlState.blendFunc(glow.intensity() > 0F ? GL11.GL_SRC_ALPHA : GL11.GL_ZERO,
                 glow.intensity() > 0F ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA);
             redrawingIntensity = glow.intensity();
             redrawingMasked = layers.steps().stream().anyMatch((step) -> !step.masks().isEmpty());
@@ -194,12 +194,12 @@ public final class ModelSurfaceColorPass
 
         try (RenderPassState state = new RenderPassState())
         {
-            RenderSystem.enableBlend();
-            RenderSystem.depthMask(false);
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            GlState.enableBlend();
+            GlState.depthMask(false);
+            GlState.depthFunc(GL11.GL_LEQUAL);
             /* The program writes the flat color with the opacity of the intensity as its alpha (it does not premultiply it): blended as ONE it added the whole color whatever the intensity, and a
              * paint of 0.01 turned the form white */
-            RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GlState.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
             SoftFade fade = BBSModClient.getSoftTransparency().getFade();
             float previous = fade.open(paint.intensity());
@@ -267,8 +267,8 @@ public final class ModelSurfaceColorPass
 
         if (pull)
         {
-            RenderSystem.polygonOffset(-1F, -1F);
-            RenderSystem.enablePolygonOffset();
+            GlState.polygonOffset(-1F, -1F);
+            GlState.enablePolygonOffset();
         }
 
         try
@@ -279,7 +279,7 @@ public final class ModelSurfaceColorPass
         {
             if (pull)
             {
-                RenderSystem.disablePolygonOffset();
+                GlState.disablePolygonOffset();
             }
 
             fog.apply();

@@ -3,6 +3,8 @@ package mchorse.bbs_mod.client.rendering.soft;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.rendering.soft.SoftBatch;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -11,7 +13,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
@@ -103,8 +104,8 @@ public class SoftFlushScheduler
 
         try
         {
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
+            GlState.enableBlend();
+            GlState.defaultBlendFunc();
 
             while (next < entries.size())
             {
@@ -132,10 +133,10 @@ public class SoftFlushScheduler
 
             this.postComposite.endFlush();
             this.releaseLightmap();
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthMask(true);
-            RenderSystem.colorMask(true, true, true, true);
-            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+            GlState.enableDepthTest();
+            GlState.depthMask(true);
+            GlState.colorMask(true, true, true, true);
+            DrawLook.setColor(1F, 1F, 1F, 1F);
         }
     }
 
@@ -196,10 +197,10 @@ public class SoftFlushScheduler
 
         try
         {
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
+            GlState.enableDepthTest();
+            GlState.depthFunc(GL11.GL_LEQUAL);
+            GlState.enableBlend();
+            GlState.defaultBlendFunc();
 
             while (next < entries.size())
             {
@@ -220,9 +221,9 @@ public class SoftFlushScheduler
             this.queue.endFlush();
             this.releaseLightmap();
             /* A soft flush must not leave depth writes or colour masks dirty for later world draws. */
-            RenderSystem.depthMask(true);
-            RenderSystem.colorMask(true, true, true, true);
-            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+            GlState.depthMask(true);
+            GlState.colorMask(true, true, true, true);
+            DrawLook.setColor(1F, 1F, 1F, 1F);
         }
     }
 }

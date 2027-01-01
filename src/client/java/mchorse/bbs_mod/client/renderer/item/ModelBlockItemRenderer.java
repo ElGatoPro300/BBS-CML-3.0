@@ -10,6 +10,7 @@ import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.modifiers.trail.ItemTimeShift;
 import mchorse.bbs_mod.platform.BlockEntities;
 import mchorse.bbs_mod.platform.FrameTime;
@@ -27,7 +28,6 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.HashMap;
@@ -118,7 +118,7 @@ public class ModelBlockItemRenderer extends PlatformItemRenderer<ModelBlockItemR
              * this item (the hotbar, the hand, the ground) must get its own state back. */
             try (RenderStateGuard guard = new RenderStateGuard())
             {
-                RenderSystem.enableDepthTest();
+                GlState.enableDepthTest();
                 FormRenderingContext context = new FormRenderingContext()
                     .set(FormRenderType.fromModelMode(mode), item.formEntity, matrices, light, overlay, partial)
                     .camera(Minecraft.getInstance().gameRenderer.getMainCamera());

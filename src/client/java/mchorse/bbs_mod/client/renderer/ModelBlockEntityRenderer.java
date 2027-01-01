@@ -20,6 +20,7 @@ import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.fluid.FluidLiveManager;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.modifiers.LiveModifierClock;
 import mchorse.bbs_mod.modifiers.motion.LiveMotion;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
@@ -48,7 +49,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.Collections;
@@ -218,14 +218,14 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
             int lightAbove = BBSRendering.resolveModelBlockLight(entity);
             Camera camera = mc.gameRenderer.getMainCamera();
 
-            RenderSystem.enableDepthTest();
+            GlState.enableDepthTest();
             WorldLights.blockEntity();
             FormRenderingContext formContext = new FormRenderingContext()
                 .set(FormRenderType.MODEL_BLOCK, entity.getEntity(), matrices, lightAbove, overlay, tickDelta)
                 .camera(camera);
             MatrixStackUtils.applyTransform(formContext.world, applied);
             renderForm(properties.getForm(), pos, applied, formContext);
-            RenderSystem.disableDepthTest();
+            GlState.disableDepthTest();
 
             if (this.canRenderAxes(entity) && UIBaseMenu.renderAxes && !BBSSettings.gizmos.get())
             {
@@ -238,7 +238,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
             matrices.popPose();
         }
 
-        RenderSystem.disableDepthTest();
+        GlState.disableDepthTest();
 
         if (GameClient.isDebugShown())
         {
@@ -311,7 +311,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
 
         try
         {
-            RenderSystem.enableDepthTest();
+            GlState.enableDepthTest();
             renderForm(form, pos, applied, new FormRenderingContext()
                 .set(FormRenderType.MODEL_BLOCK, entity.getEntity(), shadowStack, BBSRendering.resolveModelBlockLight(entity), OverlayTexture.NO_OVERLAY, tickDelta)
                 .camera(mc.gameRenderer.getMainCamera()));

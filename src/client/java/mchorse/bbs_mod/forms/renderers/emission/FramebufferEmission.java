@@ -6,8 +6,11 @@ import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import mchorse.bbs_mod.graphics.texture.TextureUploadState;
@@ -21,10 +24,6 @@ import mchorse.bbs_mod.utils.iris.PackPbrFormat;
 import mchorse.bbs_mod.utils.resources.PbrLinks;
 
 import org.joml.Matrix3f;
-
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.shaders.Uniform;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.ARBDrawBuffersBlend;
 import org.lwjgl.opengl.GL;
@@ -217,8 +216,8 @@ public final class FramebufferEmission
      */
     public static void prepareMeshProgram(GpuProgram model)
     {
-        Uniform unlit = model.bbs$uniform("Unlit");
-        Uniform normals = model.bbs$uniform("NormalMat");
+        GpuUniform unlit = model.bbs$uniform("Unlit");
+        GpuUniform normals = model.bbs$uniform("NormalMat");
 
         if (unlit != null)
         {
@@ -234,7 +233,7 @@ public final class FramebufferEmission
     /** Tells the program of the model that the vertices of what it draws carry the shade of their faces already (the blocks of a structure): the lightmap stays, the diffuse is not applied again. */
     public static void setNoDiffuse(GpuProgram model, boolean on)
     {
-        Uniform uniform = model == null ? null : model.bbs$uniform("NoDiffuse");
+        GpuUniform uniform = model == null ? null : model.bbs$uniform("NoDiffuse");
 
         if (uniform != null)
         {
@@ -312,8 +311,8 @@ public final class FramebufferEmission
                 }
             }
 
-            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
-            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+            GlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
+            GlState.bindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
 
             /* The pack reads the roughness and the reflectance of the quad from the third attachment and its normal from the fourth (see FramebufferSpecularTexture) */
             IrisUtils.trackFramebufferSpecular(main.id, framebuffer.textures.get(2).id, framebuffer.textures.get(3).id);
@@ -325,8 +324,8 @@ public final class FramebufferEmission
         setNormalFlip();
         BY_ALBEDO.clear();
         NORMAL_BY_ALBEDO.clear();
-        RenderSystem.setShaderTexture(SLOT, 0);
-        RenderSystem.setShaderTexture(NORMAL_SLOT, 0);
+        DrawLook.setTexture(SLOT, 0);
+        DrawLook.setTexture(NORMAL_SLOT, 0);
 
         found = false;
         outlineEmits = false;
@@ -345,8 +344,8 @@ public final class FramebufferEmission
         GL30.glColorMaski(3, true, true, true, true);
         setStrength(0F);
         setSpecularFormat(false);
-        RenderSystem.setShaderTexture(SLOT, 0);
-        RenderSystem.setShaderTexture(NORMAL_SLOT, 0);
+        DrawLook.setTexture(SLOT, 0);
+        DrawLook.setTexture(NORMAL_SLOT, 0);
     }
 
     /** @return the attachment the model program wrote, or {@code null} when the buffer has none */
@@ -384,12 +383,12 @@ public final class FramebufferEmission
             boolean covers = !writes && perBufferBlend() && colorOpen();
 
             /* The specular texture of the albedo that is bound now, or none (which writes no emission) */
-            Integer specular = BY_ALBEDO.get(RenderSystem.getShaderTexture(0));
+            Integer specular = BY_ALBEDO.get(DrawLook.getTexture(0));
 
-            Integer normal = NORMAL_BY_ALBEDO.get(RenderSystem.getShaderTexture(0));
+            Integer normal = NORMAL_BY_ALBEDO.get(DrawLook.getTexture(0));
 
-            RenderSystem.setShaderTexture(SLOT, specular == null ? 0 : specular);
-            RenderSystem.setShaderTexture(NORMAL_SLOT, normal == null ? 0 : normal);
+            DrawLook.setTexture(SLOT, specular == null ? 0 : specular);
+            DrawLook.setTexture(NORMAL_SLOT, normal == null ? 0 : normal);
 
             GL30.glColorMaski(1, writes || covers, writes || covers, writes || covers, writes || covers);
             GL30.glColorMaski(2, body, body, body, body);
@@ -401,7 +400,7 @@ public final class FramebufferEmission
                 GL30.glDisablei(GL11.GL_BLEND, 2);
                 GL30.glDisablei(GL11.GL_BLEND, 3);
 
-                Uniform hasNormal = shader.bbs$uniform("HasNormal");
+                GpuUniform hasNormal = shader.bbs$uniform("HasNormal");
 
                 if (hasNormal != null)
                 {
@@ -558,7 +557,7 @@ public final class FramebufferEmission
          * is written for the pack) */
         if (active && shader != null && shader == BBSPrograms.getModel())
         {
-            Uniform normals = shader.bbs$uniform("NormalMat");
+            GpuUniform normals = shader.bbs$uniform("NormalMat");
 
             if (normals != null)
             {
@@ -623,7 +622,7 @@ public final class FramebufferEmission
     private static void setNormalFlip()
     {
         GpuProgram model = BBSPrograms.getModel();
-        Uniform uniform = model == null ? null : model.bbs$uniform("NormalFlip");
+        GpuUniform uniform = model == null ? null : model.bbs$uniform("NormalFlip");
 
         if (uniform != null)
         {
@@ -677,7 +676,7 @@ public final class FramebufferEmission
     private static void setSpecularFormat(boolean seus)
     {
         GpuProgram model = BBSPrograms.getModel();
-        Uniform uniform = model == null ? null : model.bbs$uniform("SpecularSeus");
+        GpuUniform uniform = model == null ? null : model.bbs$uniform("SpecularSeus");
 
         if (uniform != null)
         {
@@ -688,7 +687,7 @@ public final class FramebufferEmission
     private static void setStrength(float value)
     {
         GpuProgram model = BBSPrograms.getModel();
-        Uniform uniform = model == null ? null : model.bbs$uniform("EmissionStrength");
+        GpuUniform uniform = model == null ? null : model.bbs$uniform("EmissionStrength");
 
         if (uniform != null)
         {
@@ -704,7 +703,7 @@ public final class FramebufferEmission
 
         framebuffer.bind();
         framebuffer.attachments(attachments);
-        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
-        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+        GlState.bindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
+        GlState.bindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
     }
 }

@@ -1,9 +1,7 @@
 package mchorse.bbs_mod.client.rendering.holes;
 
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.modifiers.geometry.mesh.HolePicture;
-
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
@@ -26,13 +24,13 @@ public final class HoleTexture
     /** @param texels {@code null} to leave it with nothing written */
     private static int create(int width, int height, boolean places, short[] texels)
     {
-        int texture = GlStateManager._genTexture();
+        int texture = GlState.genTexture();
 
         send(texture, texels, (buffer) ->
         {
-            GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-            GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-            GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, 0);
+            GlState.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+            GlState.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+            GlState.texParameter(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, 0);
             GL11.glTexImage2D(
                 GL11.GL_TEXTURE_2D, 0, places ? GL11.GL_RGBA16 : GL30.GL_R16, width, height, 0, places ? GL11.GL_RGBA : GL11.GL_RED, GL11.GL_UNSIGNED_SHORT, buffer
             );
@@ -48,17 +46,17 @@ public final class HoleTexture
 
         try
         {
-            GlStateManager._bindTexture(texture);
-            GlStateManager._pixelStore(GL11.GL_UNPACK_ROW_LENGTH, 0);
-            GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_ROWS, 0);
-            GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_PIXELS, 0);
-            GlStateManager._pixelStore(GL11.GL_UNPACK_ALIGNMENT, 2);
+            GlState.bindTexture(texture);
+            GlState.pixelStore(GL11.GL_UNPACK_ROW_LENGTH, 0);
+            GlState.pixelStore(GL11.GL_UNPACK_SKIP_ROWS, 0);
+            GlState.pixelStore(GL11.GL_UNPACK_SKIP_PIXELS, 0);
+            GlState.pixelStore(GL11.GL_UNPACK_ALIGNMENT, 2);
             upload.accept(texels);
         }
         finally
         {
-            GlStateManager._pixelStore(GL11.GL_UNPACK_ALIGNMENT, 4);
-            GlStateManager._bindTexture(previous);
+            GlState.pixelStore(GL11.GL_UNPACK_ALIGNMENT, 4);
+            GlState.bindTexture(previous);
             MemoryUtil.memFree(texels);
         }
     }
@@ -66,7 +64,7 @@ public final class HoleTexture
     /** Apart from the texture, so it can be freed when that is gone. */
     private static Runnable release(int texture)
     {
-        return () -> RenderSystem.recordRenderCall(() -> GlStateManager._deleteTexture(texture));
+        return () -> GlState.later(() -> GlState.deleteTexture(texture));
     }
 
     public HoleTexture(HolePicture picture)

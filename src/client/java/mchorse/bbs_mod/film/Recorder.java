@@ -15,6 +15,7 @@ import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.platform.Meshes;
@@ -34,7 +35,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -115,7 +115,7 @@ public class Recorder extends WorldFilmController
 
         Meshes.draw(builder);
 
-        RenderSystem.disableDepthTest();
+        GlState.disableDepthTest();
     }
 
     /** Draws the camera body, lens and near framing rectangle aligned with the infinite frustum rays. */

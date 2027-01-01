@@ -10,6 +10,8 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.mob.MobPackColorPass;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -21,7 +23,6 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
@@ -119,14 +120,14 @@ public final class VanillaMeshPass
             /* The glint of an enchanted item is light added over it: with the default blending, or the program of the model, it was an opaque stain */
             boolean glint = effect == null && GlintLayers.isVanillaGlint(layer);
 
-            RenderSystem.enableBlend();
+            GlState.enableBlend();
 
             if (mode.queued() && !glint)
             {
                 /* The render layer sets its own state; a soft draw wants default blending, no leftover tint and depth on. */
-                RenderSystem.defaultBlendFunc();
-                RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-                RenderSystem.depthMask(true);
+                GlState.defaultBlendFunc();
+                DrawLook.setColor(1F, 1F, 1F, 1F);
+                GlState.depthMask(true);
             }
 
             if (mode == SoftDrawMode.NOSHADING && !glint)
@@ -147,12 +148,12 @@ public final class VanillaMeshPass
 
                 if (effect == BBSPrograms.getSurfaceEmission(true))
                 {
-                    RenderSystem.blendFunc(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA);
-                    RenderSystem.depthMask(false);
-                    RenderSystem.depthFunc(GL11.GL_LEQUAL);
+                    GlState.blendFunc(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                    GlState.depthMask(false);
+                    GlState.depthFunc(GL11.GL_LEQUAL);
                 }
             }
-            else if (mode != SoftDrawMode.NOSHADING && FramebufferEmission.filling() && FramebufferEmission.claimTexture(RenderSystem.getShaderTexture(0)))
+            else if (mode != SoftDrawMode.NOSHADING && FramebufferEmission.filling() && FramebufferEmission.claimTexture(DrawLook.getTexture(0)))
             {
                 /* A framebuffer form being filled, and the atlas has PBR: the program of the model, which writes the attachments (see FramebufferEmission) */
                 Programs.use(BBSPrograms::getModel);
@@ -182,7 +183,7 @@ public final class VanillaMeshPass
 
         if (effectGain != 1F)
         {
-            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+            DrawLook.setColor(1F, 1F, 1F, 1F);
         }
 
         /* Gives the alpha of the buffer back (a color effect closes it), with or without a second attachment */

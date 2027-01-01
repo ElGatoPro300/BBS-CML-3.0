@@ -16,6 +16,7 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobBoneFrame;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 import mchorse.bbs_mod.ui.film.controller.ReplayGizmoRenderer;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
@@ -44,7 +45,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import io.netty.util.collection.IntObjectMap;
@@ -255,7 +255,7 @@ final class FilmEntityRenderer
             stack.popPose();
         }
 
-        RenderSystem.enableDepthTest();
+        GlState.enableDepthTest();
     }
 
     private static void renderAxes(String bone, boolean local, TransformSpace space, StencilMap stencilMap, Form form, IEntity entity, float transition, PoseStack stack, Matrix4f cameraView)
@@ -295,7 +295,7 @@ final class FilmEntityRenderer
                 Gizmo.INSTANCE.renderStencil(stack, stencilMap);
             }
 
-            RenderSystem.enableDepthTest();
+            GlState.enableDepthTest();
             stack.popPose();
         }
     }
@@ -339,7 +339,7 @@ final class FilmEntityRenderer
         int background = (int) (opacity * 255F) << 24;
         float h = (float) (-textRenderer.width(text) / 2);
 
-        RenderSystem.disableCull();
+        GlState.disableCull();
         textRenderer.drawInBatch(text, h, 0, 0x20ffffff, false, matrix4f, consumers, sneaking ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL, background, light);
 
         if (sneaking)
@@ -348,7 +348,7 @@ final class FilmEntityRenderer
         }
 
         consumers.endBatch();
-        RenderSystem.enableCull();
+        GlState.enableCull();
         matrices.popPose();
     }
 }

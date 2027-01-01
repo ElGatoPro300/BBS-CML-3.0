@@ -5,6 +5,7 @@ import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.window.Window;
@@ -30,7 +31,6 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -364,7 +364,7 @@ public abstract class UIModelRenderer extends UIElement
         int vw = Math.max(1, (int) Math.round(this.area.w * rx * size));
         int vh = Math.max(1, (int) Math.round(this.area.h * ry * size));
 
-        RenderSystem.viewport(vx, vy, vw, vh);
+        GlState.viewport(vx, vy, vw, vh);
         this.camera.updatePerspectiveProjection(vw, vh);
         this.camera.updateView();
     }

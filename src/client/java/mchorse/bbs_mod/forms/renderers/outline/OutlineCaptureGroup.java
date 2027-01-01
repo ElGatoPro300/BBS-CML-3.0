@@ -11,6 +11,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.model.ModelPoseSnapshot;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.outline.OutlinePart;
@@ -24,8 +25,6 @@ import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerReach;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 import mchorse.bbs_mod.settings.values.core.ValueColor;
 import mchorse.bbs_mod.utils.colors.Color;
-
-import com.mojang.blaze3d.shaders.Uniform;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -270,7 +269,7 @@ final class OutlineCaptureGroup
             shader.bbs$uniform("DepthSampleRadius").set(depthSampleRadius);
 
             /* A contour with an opacity of its own is made from the whole silhouette: the alpha of what is captured (an invisible body) does not cut it */
-            Uniform solid = shader.bbs$uniform("SolidAlpha");
+            GpuUniform solid = shader.bbs$uniform("SolidAlpha");
 
             if (solid != null)
             {

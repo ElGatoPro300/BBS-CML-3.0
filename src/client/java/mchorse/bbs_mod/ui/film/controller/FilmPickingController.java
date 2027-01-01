@@ -11,6 +11,7 @@ import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -52,7 +53,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.glfw.GLFW;
@@ -557,7 +557,7 @@ public class FilmPickingController implements GizmoViewport
         }
 
         context.batcher.flush();
-        RenderSystem.depthFunc(GL11.GL_LESS);
+        GlState.depthFunc(GL11.GL_LESS);
 
         /* Cache the global stuff */
         MatrixStackUtils.cacheMatrices();
@@ -578,7 +578,7 @@ public class FilmPickingController implements GizmoViewport
         /* Return back to orthographic projection */
         MatrixStackUtils.restoreMatrices();
 
-        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+        GlState.depthFunc(GL11.GL_ALWAYS);
 
         return true;
     }
@@ -737,7 +737,7 @@ public class FilmPickingController implements GizmoViewport
         try (RenderPassState state = new RenderPassState())
         {
             /* UI clipping uses window coordinates, not the picking texture's coordinates. */
-            RenderSystem.disableScissor();
+            GlState.disableScissor();
             this.ensureStencilFramebuffer();
 
             boolean isPlaying = this.host.isPlaying();

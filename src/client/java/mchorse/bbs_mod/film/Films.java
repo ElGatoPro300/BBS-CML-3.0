@@ -15,6 +15,7 @@ import mchorse.bbs_mod.film.capture.MobCaptureSetup;
 import mchorse.bbs_mod.film.capture.ProjectileCapture;
 import mchorse.bbs_mod.film.capture.RopeCaptureWriter;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.platform.ClientCalls;
@@ -35,8 +36,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -421,7 +420,7 @@ public class Films
 
     public void render(WorldRenderContext context)
     {
-        RenderSystem.enableDepthTest();
+        GlState.enableDepthTest();
 
         for (BaseFilmController controller : this.controllers)
         {
@@ -433,7 +432,7 @@ public class Films
             this.recorder.render(context);
         }
 
-        RenderSystem.disableDepthTest();
+        GlState.disableDepthTest();
     }
 
     public void renderPovParticles(LightTexture lightmap, Camera camera, float transition)

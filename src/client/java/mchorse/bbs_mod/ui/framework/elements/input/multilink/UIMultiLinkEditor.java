@@ -3,7 +3,9 @@ package mchorse.bbs_mod.ui.framework.elements.input.multilink;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSPrograms;
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.L10n;
@@ -28,9 +30,6 @@ import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.resources.FilteredLink;
-
-import com.mojang.blaze3d.shaders.Uniform;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 /**
  * Multi-skin canvas editor with modern glass styling and layer controls.
@@ -300,14 +299,14 @@ public class UIMultiLinkEditor extends UICanvasEditor
                 {
                     shader = BBSPrograms.getMultilinkProgram();
 
-                    Uniform size = shader.bbs$uniform("Size");
-                    Uniform filters = shader.bbs$uniform("Filters");
+                    GpuUniform size = shader.bbs$uniform("Size");
+                    GpuUniform filters = shader.bbs$uniform("Filters");
 
                     if (size != null) size.set((float) ow, (float) oh);
                     if (filters != null) filters.setMat2x2((float) child.pixelate, child.erase ? 1F : 0F, 0F, 0F);
                 }
 
-                RenderSystem.setShaderTexture(3, context.render.getTextures().getTexture(Icons.ATLAS).id);
+                DrawLook.setTexture(3, context.render.getTextures().getTexture(Icons.ATLAS).id);
 
                 final GpuProgram finalProgram = shader;
 

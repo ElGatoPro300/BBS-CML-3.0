@@ -3,7 +3,9 @@ package mchorse.bbs_mod.client.hud;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.clips.hud.HudLayout;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.Renderbuffer;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.platform.ProjectionKind;
@@ -15,7 +17,6 @@ import net.minecraft.client.gui.GuiGraphics;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
@@ -62,16 +63,16 @@ public final class HudSurfaceRenderer
             {
                 framebuffer.resize(width * HudDrawContext.SCALE, height * HudDrawContext.SCALE);
             }
-            RenderSystem.disableScissor();
-            RenderSystem.depthMask(true);
-            RenderSystem.colorMask(true, true, true, true);
-            RenderSystem.clearColor(0F, 0F, 0F, 0F);
+            GlState.disableScissor();
+            GlState.depthMask(true);
+            GlState.colorMask(true, true, true, true);
+            GlState.clearColor(0F, 0F, 0F, 0F);
             framebuffer.applyClear();
             ProjectionKind.ORTHOGRAPHIC.set(new Matrix4f().ortho(0F, width, height, 0F, -1000F, 1000F));
-            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            DrawLook.setColor(1F, 1F, 1F, 1F);
+            GlState.enableBlend();
+            GlState.defaultBlendFunc();
+            GlState.depthFunc(GL11.GL_LEQUAL);
             GuiGraphics context = new HudDrawContext(width, height);
             scope.bindSurface(framebuffer);
             painter.accept(context);

@@ -18,7 +18,6 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -104,7 +103,7 @@ public final class RenderBackend
 
     public static final class ProjectionState implements AutoCloseable
     {
-        private final Matrix4f matrix = new Matrix4f(RenderSystem.getProjectionMatrix());
+        private final Matrix4f matrix = new Matrix4f(DrawLook.getProjection());
         private final ProjectionKind kind = ProjectionKind.exact();
 
         @Override
@@ -132,12 +131,12 @@ public final class RenderBackend
 
     public static final class ColorState implements AutoCloseable
     {
-        private final float[] color = RenderSystem.getShaderColor().clone();
+        private final float[] color = DrawLook.getColor().clone();
 
         @Override
         public void close()
         {
-            RenderSystem.setShaderColor(this.color[0], this.color[1], this.color[2], this.color[3]);
+            DrawLook.setColor(this.color[0], this.color[1], this.color[2], this.color[3]);
         }
     }
 
@@ -154,62 +153,62 @@ public final class RenderBackend
 
     public static void enableDepthTest()
     {
-        RenderSystem.enableDepthTest();
+        GlState.enableDepthTest();
     }
 
     public static void disableDepthTest()
     {
-        RenderSystem.disableDepthTest();
+        GlState.disableDepthTest();
     }
 
     public static void enableCull()
     {
-        RenderSystem.enableCull();
+        GlState.enableCull();
     }
 
     public static void disableCull()
     {
-        RenderSystem.disableCull();
+        GlState.disableCull();
     }
 
     public static void enableBlend()
     {
-        RenderSystem.enableBlend();
+        GlState.enableBlend();
     }
 
     public static void disableBlend()
     {
-        RenderSystem.disableBlend();
+        GlState.disableBlend();
     }
 
     public static void defaultBlendFunc()
     {
-        RenderSystem.defaultBlendFunc();
+        GlState.defaultBlendFunc();
     }
 
     public static void disableScissor()
     {
-        RenderSystem.disableScissor();
+        GlState.disableScissor();
     }
 
     public static void depthMask(boolean enabled)
     {
-        RenderSystem.depthMask(enabled);
+        GlState.depthMask(enabled);
     }
 
     public static void depthFunc(int function)
     {
-        RenderSystem.depthFunc(function);
+        GlState.depthFunc(function);
     }
 
     public static void setShaderColor(float red, float green, float blue, float alpha)
     {
-        RenderSystem.setShaderColor(red, green, blue, alpha);
+        DrawLook.setColor(red, green, blue, alpha);
     }
 
     public static void viewport(int x, int y, int width, int height)
     {
-        RenderSystem.viewport(x, y, width, height);
+        GlState.viewport(x, y, width, height);
     }
 
     public static void lighting()

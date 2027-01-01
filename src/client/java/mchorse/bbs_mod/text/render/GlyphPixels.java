@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.text.render;
 
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.PlatformGlyph;
 import mchorse.bbs_mod.text.style.GlyphMask;
 
@@ -7,7 +8,6 @@ import net.minecraft.client.gui.font.glyphs.EmptyGlyph;
 
 import com.mojang.blaze3d.font.GlyphInfo;
 import com.mojang.blaze3d.font.SheetGlyphInfo;
-import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.platform.TextureUtil;
 
@@ -59,7 +59,7 @@ record GlyphPixels(GlyphMask mask, float oversample, float x, float y)
         try
         {
             TextureUtil.prepareImage(color ? NativeImage.InternalGlFormat.RGBA : NativeImage.InternalGlFormat.RED, texture, w, h);
-            GlStateManager._bindTexture(texture);
+            GlState.bindTexture(texture);
             shape.upload(0, 0);
             GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, 1);
             GL11.glPixelStorei(GL11.GL_PACK_ROW_LENGTH, 0);
@@ -80,7 +80,7 @@ record GlyphPixels(GlyphMask mask, float oversample, float x, float y)
             GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, packing);
             GL11.glPixelStorei(GL11.GL_PACK_ROW_LENGTH, row);
             TextureUtil.releaseTextureId(texture);
-            GlStateManager._bindTexture(previous);
+            GlState.bindTexture(previous);
         }
     }
 }

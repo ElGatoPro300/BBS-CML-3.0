@@ -2,13 +2,14 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGrid.Quad;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
@@ -68,11 +69,11 @@ public final class OutlineTextGlint
         OutlineGlState saved = OutlineGlState.capture();
 
         /* A glyph is seen from both sides; the glint stays on its opaque texels by the coverage of the slot 1, so the depth test only has to keep what is in front of the text out */
-        RenderSystem.disableCull();
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
-        RenderSystem.enablePolygonOffset();
-        RenderSystem.polygonOffset(-PULL_SLOPE, -PULL_UNITS);
+        GlState.disableCull();
+        GlState.enableDepthTest();
+        GlState.depthFunc(GL11.GL_LEQUAL);
+        GlState.enablePolygonOffset();
+        GlState.polygonOffset(-PULL_SLOPE, -PULL_UNITS);
 
         try
         {
@@ -80,14 +81,14 @@ public final class OutlineTextGlint
             {
                 OutlineTextMesh mesh = OutlineTextMesh.of(group.getValue(), matrix);
 
-                RenderSystem.setShaderTexture(1, group.getKey());
+                DrawLook.setTexture(1, group.getKey());
                 OutlineMobGlint.draw(program, new OutlineMobShells.Scope.Mesh(mesh.positions, mesh.uvs, mesh.normals, new int[mesh.count], null, mesh.count), r, g, b, opacity, light);
             }
         }
         finally
         {
-            RenderSystem.disablePolygonOffset();
-            RenderSystem.polygonOffset(0F, 0F);
+            GlState.disablePolygonOffset();
+            GlState.polygonOffset(0F, 0F);
             saved.restore();
         }
     }

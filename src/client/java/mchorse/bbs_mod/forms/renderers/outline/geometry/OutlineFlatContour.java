@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySheet;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
@@ -14,7 +15,6 @@ import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -40,7 +40,7 @@ public final class OutlineFlatContour
     {
         ModelOutlineRenderer.get().captureLayer(() ->
         {
-            RenderSystem.setShaderTexture(0, texture);
+            DrawLook.setTexture(0, texture);
 
             return quad(drawStack, surface, color);
         }, surface.outlined().holes());

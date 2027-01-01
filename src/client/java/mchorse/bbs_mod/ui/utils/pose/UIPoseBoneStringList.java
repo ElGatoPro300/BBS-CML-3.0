@@ -1,13 +1,12 @@
 package mchorse.bbs_mod.ui.utils.pose;
 
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.bones.UIBoneTreeList;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -62,8 +61,8 @@ public class UIPoseBoneStringList extends UIBoneTreeList
         super.renderElementPart(context, element, i, x, y, hover, selected);
         if (this.marked == null) return;
         int color = this.marked.test(element) ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.3F);
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
+        GlState.enableBlend();
+        GlState.defaultBlendFunc();
         /* The mark scrolls with its row and is cut where the content is */
         this.beginRowClip(context, x, y, this.scroll.scrollItemSize, x + this.area.w);
         context.batcher.icon(Icons.CHECKMARK, color, x + super.rowContentX(element) - this.hScrollOffset(), y + (this.scroll.scrollItemSize - MARK_WIDTH) / 2);

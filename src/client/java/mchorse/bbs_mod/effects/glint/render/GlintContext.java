@@ -1,10 +1,9 @@
 package mchorse.bbs_mod.effects.glint.render;
 
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintMapping;
 import mchorse.bbs_mod.modifiers.glint.GlintStyle;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.function.Predicate;
 
@@ -91,31 +90,31 @@ public final class GlintContext
         int tint = GlintUniforms.tint(style);
 
         drawing = true;
-        previousAlpha = RenderSystem.getShaderGlintAlpha();
-        previousColor = RenderSystem.getShaderColor().clone();
+        previousAlpha = DrawLook.getGlintAlpha();
+        previousColor = DrawLook.getColor().clone();
 
-        RenderSystem.setTextureMatrix(GlintUniforms.matrix(style, family));
+        DrawLook.setTextureMatrix(GlintUniforms.matrix(style, family));
 
         if (style.texture() != null)
         {
             /* The layer binds the image of vanilla; the image of the style takes its place (the next layer binds its own again) */
-            RenderSystem.setShaderTexture(0, GlintModelPass.textureId(style, family));
+            DrawLook.setTexture(0, GlintModelPass.textureId(style, family));
         }
 
-        RenderSystem.setShaderGlintAlpha(GlintUniforms.strength(style));
-        RenderSystem.setShaderColor((tint >> 16 & 255) / 255F, (tint >> 8 & 255) / 255F, (tint & 255) / 255F, (tint >>> 24) / 255F);
+        DrawLook.setGlintAlpha(GlintUniforms.strength(style));
+        DrawLook.setColor((tint >> 16 & 255) / 255F, (tint >> 8 & 255) / 255F, (tint & 255) / 255F, (tint >>> 24) / 255F);
     }
 
     /** Called when a glint layer is done: puts back what {@link #begin} changed. */
     static void end()
     {
         drawing = false;
-        RenderSystem.resetTextureMatrix();
+        DrawLook.resetTextureMatrix();
 
         if (previousColor != null)
         {
-            RenderSystem.setShaderGlintAlpha(previousAlpha);
-            RenderSystem.setShaderColor(previousColor[0], previousColor[1], previousColor[2], previousColor[3]);
+            DrawLook.setGlintAlpha(previousAlpha);
+            DrawLook.setColor(previousColor[0], previousColor[1], previousColor[2], previousColor[3]);
             previousColor = null;
         }
     }

@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.effects.color.render;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
@@ -30,16 +30,16 @@ public final class TextPassState
         {
             if (blend)
             {
-                RenderSystem.enableBlend();
+                GlState.enableBlend();
             }
             else
             {
-                RenderSystem.disableBlend();
+                GlState.disableBlend();
             }
 
-            RenderSystem.blendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
-            RenderSystem.depthMask(depthMask);
-            RenderSystem.depthFunc(depthFunc);
+            GlState.blendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
+            GlState.depthMask(depthMask);
+            GlState.depthFunc(depthFunc);
         };
     }
 }

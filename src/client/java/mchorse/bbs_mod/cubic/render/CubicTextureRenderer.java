@@ -6,6 +6,8 @@ import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.modifiers.material.MaterialCulling;
@@ -15,7 +17,6 @@ import mchorse.bbs_mod.platform.TextureBinds;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -44,7 +45,7 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
         this.renderer = renderer;
         this.textures = textures;
         this.defaults = defaults;
-        this.original = RenderSystem.getShaderTexture(0);
+        this.original = DrawLook.getTexture(0);
         this.vao = vao;
         this.shader = shader;
         this.materials = materials;
@@ -60,7 +61,7 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
 
         if (active == null)
         {
-            RenderSystem.setShaderTexture(0, this.original);
+            DrawLook.setTexture(0, this.original);
         }
         else if (texture != null || this.materials.table() != null)
         {
@@ -68,7 +69,7 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
         }
         else
         {
-            RenderSystem.setShaderTexture(0, this.original);
+            DrawLook.setTexture(0, this.original);
         }
 
         MaterialDrawSettings.Entry material = this.materials.get(materialName);
@@ -101,7 +102,7 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
         }
         finally
         {
-            RenderSystem.setShaderTexture(0, this.original);
+            DrawLook.setTexture(0, this.original);
             TextureBinds.chosen();
 
             if (culling != MaterialCulling.MODEL)
@@ -115,11 +116,11 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
     {
         if (culling)
         {
-            RenderSystem.enableCull();
+            GlState.enableCull();
         }
         else
         {
-            RenderSystem.disableCull();
+            GlState.disableCull();
         }
     }
 }

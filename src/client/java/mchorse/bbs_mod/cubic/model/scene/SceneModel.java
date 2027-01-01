@@ -13,6 +13,8 @@ import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.model.SoftFaceReplay;
 import mchorse.bbs_mod.forms.renderers.outline.OutlineCubeMarking;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
@@ -305,7 +307,7 @@ public final class SceneModel extends BOBJModel
                        Map<String, Link> overrides, boolean originalMaterials, MaterialDrawSettings settings)
     {
         if (this.vaos.isEmpty()) return;
-        int texture = RenderSystem.getShaderTexture(0);
+        int texture = DrawLook.getTexture(0);
         boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         /* The marks of a pick or of an outline, the glint and the shadows do not blend a part over another */
         boolean blends = picking == null && !GlintModelPass.isDrawingLayer() && !GlintModelPass.isDrawing(shader) && !OutlineCubeMarking.active() && !BBSRendering.isIrisShadowPass();
@@ -361,9 +363,9 @@ public final class SceneModel extends BOBJModel
         finally
         {
             stack.popPose();
-            RenderSystem.setShaderTexture(0, texture);
-            if (culling) RenderSystem.enableCull();
-            else RenderSystem.disableCull();
+            DrawLook.setTexture(0, texture);
+            if (culling) GlState.enableCull();
+            else GlState.disableCull();
         }
     }
 
@@ -399,14 +401,14 @@ public final class SceneModel extends BOBJModel
         }
         else
         {
-            RenderSystem.setShaderTexture(0, texture);
+            DrawLook.setTexture(0, texture);
         }
 
         /* In a pass of the far or the near faces the culling is the one of the pass */
         if (!SoftFaceReplay.isSorting())
         {
-            if (part.culls) RenderSystem.enableCull();
-            else RenderSystem.disableCull();
+            if (part.culls) GlState.enableCull();
+            else GlState.disableCull();
         }
 
         GpuProgram program = shader.get();

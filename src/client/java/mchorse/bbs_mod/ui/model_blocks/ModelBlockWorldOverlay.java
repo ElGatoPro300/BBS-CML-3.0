@@ -7,6 +7,8 @@ import mchorse.bbs_mod.camera.CameraUtils;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.platform.ProjectionKind;
@@ -34,7 +36,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 /**
@@ -163,7 +164,7 @@ final class ModelBlockWorldOverlay
         }
 
         this.worldRenderContext = context;
-        this.lastProjection.set(RenderSystem.getProjectionMatrix());
+        this.lastProjection.set(DrawLook.getProjection());
         this.lastView.set(BBSRendering.camera);
 
         Camera camera = context.camera();
@@ -179,7 +180,7 @@ final class ModelBlockWorldOverlay
         ));
         this.hovered = this.getClosestObject(new Vector3d(pos.x, pos.y, pos.z), this.mouseDirection);
 
-        RenderSystem.enableDepthTest();
+        GlState.enableDepthTest();
 
         ModelBlockEntity selected = this.panel.getModelBlock();
 
@@ -221,7 +222,7 @@ final class ModelBlockWorldOverlay
             Gizmo.INSTANCE.forgetPlacement();
         }
 
-        RenderSystem.disableDepthTest();
+        GlState.disableDepthTest();
     }
 
     private void renderStencil(UIContext context)

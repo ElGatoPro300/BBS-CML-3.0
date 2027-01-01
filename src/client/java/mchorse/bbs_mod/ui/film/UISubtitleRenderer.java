@@ -7,8 +7,11 @@ import mchorse.bbs_mod.camera.clips.misc.Subtitle;
 import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.hud.HudRenderScope;
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.platform.Poses;
 import mchorse.bbs_mod.platform.ProjectionKind;
@@ -26,9 +29,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.shaders.Uniform;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
@@ -132,14 +132,14 @@ public final class UISubtitleRenderer
             }
             texture.bind();
             texture.setFilter(smooth ? GL11.GL_LINEAR : GL11.GL_NEAREST);
-            RenderSystem.disableScissor();
-            RenderSystem.disableDepthTest();
-            RenderSystem.disableCull();
-            RenderSystem.depthMask(false);
-            RenderSystem.colorMask(true, true, true, true);
-            RenderSystem.clearColor(0F, 0F, 0F, 0F);
+            GlState.disableScissor();
+            GlState.disableDepthTest();
+            GlState.disableCull();
+            GlState.depthMask(false);
+            GlState.colorMask(true, true, true, true);
+            GlState.clearColor(0F, 0F, 0F, 0F);
             framebuffer.applyClear();
-            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+            DrawLook.setColor(1F, 1F, 1F, 1F);
             ProjectionKind.ORTHOGRAPHIC.set(new Matrix4f().ortho(0F, rasterW, 0F, rasterH, -1000F, 1000F));
             blend();
             scope.bindSurface(framebuffer);
@@ -264,8 +264,8 @@ public final class UISubtitleRenderer
         bounds(overlay, matrix, fw, fh, width, height);
         ProjectionKind.ORTHOGRAPHIC.set(new Matrix4f().ortho(0F, width, height, 0F, -10000F, 10000F));
         GpuProgram program = BBSPrograms.getSubtitlesProgram();
-        Uniform blur = program.bbs$uniform("Blur");
-        Uniform size = program.bbs$uniform("TextureSize");
+        GpuUniform blur = program.bbs$uniform("Blur");
+        GpuUniform size = program.bbs$uniform("TextureSize");
         if (blur != null)
         {
             blur.set(Math.min(MAX_BLUR, subtitle.shadow * rasterScale / subtitle.size), subtitle.shadowOpaque ? 1F : 0F);
@@ -274,9 +274,9 @@ public final class UISubtitleRenderer
         {
             size.set((float) texture.width, (float) texture.height);
         }
-        RenderSystem.enableBlend();
-        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
-            GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        GlState.enableBlend();
+        GlState.blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA,
+            GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
         stack.pushPose();
         try
         {
@@ -313,8 +313,8 @@ public final class UISubtitleRenderer
 
     private static void blend()
     {
-        RenderSystem.enableBlend();
-        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
-            GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        GlState.enableBlend();
+        GlState.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA,
+            GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
     }
 }

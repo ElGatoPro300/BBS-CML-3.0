@@ -3,14 +3,14 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FullscreenPass;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.OffscreenTextures;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
@@ -189,12 +189,12 @@ public final class OutlineFlatField
          * rest of the frame drawing into the wrong buffer */
         try (RenderPassState state = new RenderPassState())
         {
-            RenderSystem.disableScissor();
-            RenderSystem.disableDepthTest();
-            RenderSystem.depthMask(false);
-            RenderSystem.disableBlend();
-            RenderSystem.disableCull();
-            RenderSystem.colorMask(true, true, true, true);
+            GlState.disableScissor();
+            GlState.disableDepthTest();
+            GlState.depthMask(false);
+            GlState.disableBlend();
+            GlState.disableCull();
+            GlState.colorMask(true, true, true, true);
             /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
             FramebufferEmission.afterDraw();
             GL11.glDisable(GL11.GL_STENCIL_TEST);
@@ -214,10 +214,10 @@ public final class OutlineFlatField
             }
 
             range.apply();
-            RenderSystem.clearColor(0F, 0F, 0F, 0F);
+            GlState.clearColor(0F, 0F, 0F, 0F);
             GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
-            RenderSystem.setShaderTexture(0, field.done.getMainTexture().id);
-            RenderSystem.setShaderTexture(1, source.id);
+            DrawLook.setTexture(0, field.done.getMainTexture().id);
+            DrawLook.setTexture(1, source.id);
 
             GpuProgram program = BBSPrograms.getOutlineRange();
 
@@ -277,9 +277,9 @@ public final class OutlineFlatField
         GpuProgram flood = BBSPrograms.getOutlineFlood();
 
         field.first.apply();
-        RenderSystem.clearColor(-1F, -1F, 0F, 0F);
+        GlState.clearColor(-1F, -1F, 0F, 0F);
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
-        RenderSystem.setShaderTexture(0, source.id);
+        DrawLook.setTexture(0, source.id);
         seed.bbs$uniform("Scale").set((float) field.width / columns, (float) field.height / rows);
         seed.bbs$uniform("Offset").set(-(float) margin / columns, -(float) margin / rows);
         seed.bbs$uniform("Crop").setMat2x2(crop[0], crop[1], crop[2], crop[3]);
@@ -305,9 +305,9 @@ public final class OutlineFlatField
     private static Framebuffer flood(GpuProgram program, Framebuffer from, Framebuffer to, int jump)
     {
         to.apply();
-        RenderSystem.clearColor(-1F, -1F, 0F, 0F);
+        GlState.clearColor(-1F, -1F, 0F, 0F);
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
-        RenderSystem.setShaderTexture(0, from.getMainTexture().id);
+        DrawLook.setTexture(0, from.getMainTexture().id);
         program.bbs$uniform("Jump").set(jump);
         FullscreenPass.draw(program);
 

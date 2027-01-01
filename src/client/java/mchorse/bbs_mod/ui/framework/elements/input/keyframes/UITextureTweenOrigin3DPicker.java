@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.tween.ModelBindingGeometry;
@@ -32,7 +33,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -401,9 +401,9 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
             try
             {
                 ProjectionKind.SCENE.set(projection);
-                RenderSystem.disableCull();
-                RenderSystem.enableBlend();
-                RenderSystem.defaultBlendFunc();
+                GlState.disableCull();
+                GlState.enableBlend();
+                GlState.defaultBlendFunc();
 
                 this.renderGrid(view, bounds);
                 this.renderModelMesh(view, extracted);
@@ -416,7 +416,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
             }
             finally
             {
-                RenderSystem.enableCull();
+                GlState.enableCull();
                 MatrixStackUtils.restoreMatrices();
             }
         }
@@ -443,7 +443,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
         int vw = Math.max(1, (int) Math.round(this.area.w * rx * scale));
         int vh = Math.max(1, (int) Math.round(this.area.h * ry * scale));
 
-        RenderSystem.viewport(vx, vy, vw, vh);
+        GlState.viewport(vx, vy, vw, vh);
     }
 
     private void renderGrid(Matrix4f view, ModelBindingGeometry.Bounds bounds)

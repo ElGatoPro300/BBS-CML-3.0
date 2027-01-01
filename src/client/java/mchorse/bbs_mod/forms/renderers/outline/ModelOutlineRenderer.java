@@ -8,7 +8,10 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryRenderer;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.modifiers.geometry.CutQuads;
 import mchorse.bbs_mod.modifiers.outline.OutlineTable;
@@ -22,8 +25,6 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.Minecraft;
 
-import com.mojang.blaze3d.shaders.Uniform;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayDeque;
@@ -226,11 +227,11 @@ public final class ModelOutlineRenderer implements AutoCloseable
         {
             if (model.culling)
             {
-                RenderSystem.enableCull();
+                GlState.enableCull();
             }
             else
             {
-                RenderSystem.disableCull();
+                GlState.disableCull();
             }
 
             model.render(stack, BBSPrograms::getOutlineMask, color, light, overlay, null, keys, textures, originalMaterials, materials);
@@ -414,7 +415,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
     public void withBodyMask(int silhouette, Runnable draw)
     {
         GpuProgram mask = BBSPrograms.getOutlineMask();
-        Uniform uniform = silhouette != 0 && mask != null ? mask.bbs$uniform("UseMask") : null;
+        GpuUniform uniform = silhouette != 0 && mask != null ? mask.bbs$uniform("UseMask") : null;
 
         if (uniform == null)
         {
@@ -423,9 +424,9 @@ public final class ModelOutlineRenderer implements AutoCloseable
             return;
         }
 
-        int previous = RenderSystem.getShaderTexture(3);
+        int previous = DrawLook.getTexture(3);
 
-        RenderSystem.setShaderTexture(3, silhouette);
+        DrawLook.setTexture(3, silhouette);
         uniform.set(1);
 
         try
@@ -435,7 +436,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
         finally
         {
             uniform.set(0);
-            RenderSystem.setShaderTexture(3, previous);
+            DrawLook.setTexture(3, previous);
         }
     }
 
@@ -517,7 +518,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
             return;
         }
 
-        Uniform cube = mask.bbs$uniform("OutlineCube");
+        GpuUniform cube = mask.bbs$uniform("OutlineCube");
 
         cube.set((float) marks.base(), entry.cubes.opacity(), 1F);
 
@@ -676,18 +677,18 @@ public final class ModelOutlineRenderer implements AutoCloseable
     /** Draws a buffer that several captures share: it is made the first time (with the texture it binds) and drawn again with that texture. */
     private void drawShared(Supplier<BuiltMesh> geometry, BuiltMesh[] made, int[] texture, Holes holes)
     {
-        int bound = RenderSystem.getShaderTexture(0);
+        int bound = DrawLook.getTexture(0);
 
         try
         {
             if (made[0] == null)
             {
                 made[0] = geometry.get();
-                texture[0] = RenderSystem.getShaderTexture(0);
+                texture[0] = DrawLook.getTexture(0);
             }
             else
             {
-                RenderSystem.setShaderTexture(0, texture[0]);
+                DrawLook.setTexture(0, texture[0]);
             }
 
             if (made[0] != null)
@@ -697,7 +698,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
         }
         finally
         {
-            RenderSystem.setShaderTexture(0, bound);
+            DrawLook.setTexture(0, bound);
         }
     }
 

@@ -30,6 +30,8 @@ import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
 import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -126,8 +128,8 @@ public final class MobEffectDraw
     {
         try (RenderStateGuard guard = new RenderStateGuard())
         {
-            RenderSystem.colorMask(false, false, false, false);
-            RenderSystem.depthMask(false);
+            GlState.colorMask(false, false, false, false);
+            GlState.depthMask(false);
 
             ModelOutlineRenderer.get().opacity(1F, () -> this.drawMob(draw));
         }
@@ -150,8 +152,8 @@ public final class MobEffectDraw
 
         try (RenderStateGuard guard = new RenderStateGuard())
         {
-            RenderSystem.colorMask(false, false, false, false);
-            RenderSystem.depthMask(false);
+            GlState.colorMask(false, false, false, false);
+            GlState.depthMask(false);
 
             outline.opacity(opacity, () -> this.drawMob(silhouette));
         }
@@ -358,18 +360,18 @@ public final class MobEffectDraw
 
             if (translucent)
             {
-                RenderSystem.colorMask(true, true, true, true);
+                GlState.colorMask(true, true, true, true);
             }
 
             if (translucent && !draw.depthWrite())
             {
-                RenderSystem.depthMask(true);
+                GlState.depthMask(true);
             }
 
             CustomVertexConsumerProvider.clearRunnables();
         }
 
-        RenderSystem.enableDepthTest();
+        GlState.enableDepthTest();
     }
 
     private void setupLayerHijack(MobDrawSpec draw, FormRenderingContext picking, boolean translucent, boolean[] bound, boolean[] depthOnly, GpuProgram[] effect, MobPbrIntensity intensity)
@@ -408,21 +410,21 @@ public final class MobEffectDraw
 
             if (effect[0] != null)
             {
-                RenderSystem.enableBlend();
+                GlState.enableBlend();
                 Programs.use(effect[0]);
 
                 /* The layer set its own blend when it started: the darkening of a negative glow differs from a glow only by its blending (it keeps what is there, taking light from it), so it is set again */
                 if (effect[0] == BBSPrograms.getSurfaceEmission(true))
                 {
-                    RenderSystem.blendFunc(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA);
-                    RenderSystem.depthMask(false);
-                    RenderSystem.depthFunc(GL11.GL_LEQUAL);
+                    GlState.blendFunc(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                    GlState.depthMask(false);
+                    GlState.depthFunc(GL11.GL_LEQUAL);
                 }
 
                 /* A framebuffer form being filled (with or without a pack): the effect keeps the alpha of the buffer, and with the second attachment it writes that too (see FramebufferEmission) */
                 FramebufferEmission.onProgram(effect[0]);
             }
-            else if (!translucent && FramebufferEmission.filling() && FramebufferEmission.claimTexture(RenderSystem.getShaderTexture(0)))
+            else if (!translucent && FramebufferEmission.filling() && FramebufferEmission.claimTexture(DrawLook.getTexture(0)))
             {
                 /* A framebuffer form being filled, and the texture of the mob has PBR: the program of the model, which writes the attachments (see FramebufferEmission) */
                 GpuProgram model = BBSPrograms.getModel();
@@ -443,21 +445,21 @@ public final class MobEffectDraw
 
             if (translucent)
             {
-                RenderSystem.enableBlend();
+                GlState.enableBlend();
 
                 if (effect[0] == null && (this.packColors == null || !this.packColors.isRedraw()) && !GlintLayers.isVanillaGlint(layer))
                 {
-                    RenderSystem.defaultBlendFunc();
+                    GlState.defaultBlendFunc();
                 }
 
                 if (depthOnly[0])
                 {
-                    RenderSystem.colorMask(false, false, false, false);
-                    RenderSystem.depthMask(true);
+                    GlState.colorMask(false, false, false, false);
+                    GlState.depthMask(true);
                 }
                 else if (!draw.depthWrite())
                 {
-                    RenderSystem.depthMask(false);
+                    GlState.depthMask(false);
                 }
             }
         });
@@ -487,8 +489,8 @@ public final class MobEffectDraw
             consumers.endBatch();
 
             depthOnly[0] = false;
-            RenderSystem.colorMask(true, true, true, true);
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            GlState.colorMask(true, true, true, true);
+            GlState.depthFunc(GL11.GL_LEQUAL);
             bound[0] = false;
 
             if (this.isPlain(draw))
@@ -844,7 +846,7 @@ public final class MobEffectDraw
             FramebufferEmission.afterDraw();
             program[0] = null;
             this.shaderGain = 1F;
-            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+            DrawLook.setColor(1F, 1F, 1F, 1F);
             consumers.setSubstitute(null);
         }
     }
@@ -934,7 +936,7 @@ public final class MobEffectDraw
                         base.accept(layer);
                     }
 
-                    GlintAtlasPass.setup(program, style, glint, RenderSystem.getShaderTexture(0));
+                    GlintAtlasPass.setup(program, style, glint, DrawLook.getTexture(0));
                 });
                 consumers.setLayerSubstitute((layer) -> GlintLayers.isVanillaGlint(layer) || GlintLayers.isNotGeometry(layer) ? null : layer);
 

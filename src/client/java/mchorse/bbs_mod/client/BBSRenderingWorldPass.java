@@ -13,6 +13,8 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.mob.BoatMaskQueue;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.ModifierProfiler;
@@ -49,7 +51,6 @@ import net.minecraft.core.BlockPos;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.logging.LogUtils;
 
@@ -314,18 +315,18 @@ final class BBSRenderingWorldPass
         setupMatchingWorldDiffuseLighting();
         client.gameRenderer.lightTexture().turnOnLightLayer();
         client.gameRenderer.overlayTexture().setupOverlayColor();
-        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+        DrawLook.setColor(1F, 1F, 1F, 1F);
     }
 
     static void restoreWorldRenderState()
     {
-        RenderSystem.depthMask(true);
-        RenderSystem.colorMask(true, true, true, true);
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        GlState.depthMask(true);
+        GlState.colorMask(true, true, true, true);
+        GlState.enableBlend();
+        GlState.defaultBlendFunc();
+        DrawLook.setColor(1F, 1F, 1F, 1F);
+        GlState.enableDepthTest();
+        GlState.depthFunc(GL11.GL_LEQUAL);
         GL11.glPolygonOffset(0F, 0F);
         GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
         CustomVertexConsumerProvider.clearRunnables();

@@ -2,7 +2,9 @@ package mchorse.bbs_mod.forms.renderers.label;
 
 import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.rendering.holes.HoleBatch;
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.platform.BuiltMesh;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.Meshes;
@@ -16,8 +18,6 @@ import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.shaders.Uniform;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /** The faces of the box behind a label. */
@@ -54,9 +54,9 @@ public final class LabelBackground
     public static void drawHoled(BuiltMesh built, HoleBatch batch)
     {
         GpuProgram program = BBSPrograms.getFlatImage();
-        Uniform least = program.bbs$uniform("LeastAlpha");
+        GpuUniform least = program.bbs$uniform("LeastAlpha");
 
-        RenderSystem.setShaderTexture(0, WHITE);
+        DrawLook.setTexture(0, WHITE);
         Programs.use(BBSPrograms::getFlatImage);
         least.set(0F);
         batch.during(program, () -> Meshes.draw(built));

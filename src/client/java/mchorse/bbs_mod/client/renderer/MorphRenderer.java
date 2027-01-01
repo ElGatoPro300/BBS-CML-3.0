@@ -5,6 +5,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.modifiers.LiveModifierClock;
 import mchorse.bbs_mod.modifiers.motion.LiveMotion;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
@@ -26,7 +27,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.LivingEntity;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
@@ -64,7 +64,7 @@ public class MorphRenderer
         {
             if (canRender())
             {
-                RenderSystem.enableDepthTest();
+                GlState.enableDepthTest();
 
                 float bodyYaw = Lerps.lerp(player.yBodyRotO, player.yBodyRot, g);
                 int overlay = OverlayTexture.pack(OverlayTexture.u(0F), OverlayTexture.v(player.hurtTime > 0 || player.deathTime > 0));
@@ -122,7 +122,7 @@ public class MorphRenderer
                     }
                 }
 
-                RenderSystem.disableDepthTest();
+                GlState.disableDepthTest();
             }
 
             return true;
@@ -163,7 +163,7 @@ public class MorphRenderer
 
         if (form != null)
         {
-            RenderSystem.enableDepthTest();
+            GlState.enableDepthTest();
 
             float bodyYaw = Lerps.lerp(livingEntity.yBodyRotO, livingEntity.yBodyRot, g);
 
@@ -215,7 +215,7 @@ public class MorphRenderer
                 }
             }
 
-            RenderSystem.disableDepthTest();
+            GlState.disableDepthTest();
 
             return true;
         }

@@ -10,6 +10,7 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -23,7 +24,6 @@ import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -98,11 +98,11 @@ public record VaoPass(Supplier<ModelVAO> mesh, PoseStack stack, int overlay, flo
         /* A redraw of an effect (a glow adds, a darkening one multiplies) brings its own blend, which this must not put the default one over */
         boolean redrawing = ModelSurfaceColorPass.isRedrawing();
 
-        RenderSystem.enableBlend();
+        GlState.enableBlend();
 
         if (!redrawing)
         {
-            RenderSystem.defaultBlendFunc();
+            GlState.defaultBlendFunc();
         }
 
         gameRenderer.lightTexture().turnOnLightLayer();
@@ -118,7 +118,7 @@ public record VaoPass(Supplier<ModelVAO> mesh, PoseStack stack, int overlay, flo
 
         if (!redrawing)
         {
-            RenderSystem.disableBlend();
+            GlState.disableBlend();
         }
 
         gameRenderer.lightTexture().turnOffLightLayer();

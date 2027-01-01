@@ -1,13 +1,12 @@
 package mchorse.bbs_mod.ui.film.effects;
 
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 
 import net.minecraft.client.Minecraft;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -151,20 +150,20 @@ final class ImpactFrameShader
         int resolvedTerrainDepthId = terrainDepthTexId > 0 ? terrainDepthTexId : depthTexId;
         Texture screenTex = screenCapture.get();
 
-        GlStateManager._glUseProgram(this.program);
+        GlState.useProgram(this.program);
 
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        GlState.activeTexture(GL13.GL_TEXTURE0);
         screenTex.bind();
         GL20.glUniform1i(this.uSampler, 0);
 
-        RenderSystem.activeTexture(GL13.GL_TEXTURE1);
+        GlState.activeTexture(GL13.GL_TEXTURE1);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, depthTexId > 0 ? depthTexId : screenTex.id);
         GL20.glUniform1i(this.uDepthSampler, 1);
 
-        RenderSystem.activeTexture(GL13.GL_TEXTURE2);
+        GlState.activeTexture(GL13.GL_TEXTURE2);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, resolvedTerrainDepthId > 0 ? resolvedTerrainDepthId : screenTex.id);
         GL20.glUniform1i(this.uTerrainDepthSampler, 2);
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        GlState.activeTexture(GL13.GL_TEXTURE0);
 
         GL20.glUniform2f(this.uTexelSize, 1F / fbW, 1F / fbH);
         GL20.glUniform1f(this.uAspect, (float) fbW / (float) fbH);
@@ -204,11 +203,11 @@ final class ImpactFrameShader
 
         PostProcessShaderHelper.drawFullscreenQuad(this.vao, screenTex);
 
-        RenderSystem.activeTexture(GL13.GL_TEXTURE2);
+        GlState.activeTexture(GL13.GL_TEXTURE2);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
-        RenderSystem.activeTexture(GL13.GL_TEXTURE1);
+        GlState.activeTexture(GL13.GL_TEXTURE1);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        GlState.activeTexture(GL13.GL_TEXTURE0);
 
         return true;
     }

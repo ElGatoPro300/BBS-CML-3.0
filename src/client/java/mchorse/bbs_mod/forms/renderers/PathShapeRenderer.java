@@ -20,6 +20,8 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineImmediateLayers;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineRecordedHulls;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineRecordedMesh;
 import mchorse.bbs_mod.forms.renderers.utils.VaoPass;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -32,7 +34,6 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
@@ -130,7 +131,7 @@ final class PathShapeRenderer
         /** Of any thread. */
         private void release()
         {
-            RenderSystem.recordRenderCall(this::delete);
+            GlState.later(this::delete);
         }
     }
 
@@ -246,11 +247,11 @@ final class PathShapeRenderer
 
         ModelOutlineRenderer.get().captureBody(() ->
         {
-            int bound = RenderSystem.getShaderTexture(0);
+            int bound = DrawLook.getTexture(0);
 
-            RenderSystem.setShaderTexture(0, texture);
+            DrawLook.setTexture(0, texture);
             ModelVAORenderer.render(BBSPrograms.getOutlineMask(), pass.mesh().get(), pass.stack(), 1F, 1F, 1F, opacity, 0, OutlineImmediateLayers.OVERLAY);
-            RenderSystem.setShaderTexture(0, bound);
+            DrawLook.setTexture(0, bound);
         });
 
         if (this.hasOutline())
@@ -267,11 +268,11 @@ final class PathShapeRenderer
         /* The two faces of a band are almost in the same place; one that is mirrored shows its inside */
         if (pass.stack().last().pose().determinant() > 0F)
         {
-            RenderSystem.enableCull();
+            GlState.enableCull();
         }
         else
         {
-            RenderSystem.disableCull();
+            GlState.disableCull();
         }
 
         try
@@ -282,11 +283,11 @@ final class PathShapeRenderer
         {
             if (culling)
             {
-                RenderSystem.enableCull();
+                GlState.enableCull();
             }
             else
             {
-                RenderSystem.disableCull();
+                GlState.disableCull();
             }
         }
 

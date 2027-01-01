@@ -5,7 +5,10 @@ import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
+import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
@@ -15,9 +18,6 @@ import mchorse.bbs_mod.platform.Programs;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
-
-import com.mojang.blaze3d.shaders.Uniform;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
@@ -127,26 +127,26 @@ public final class OutlineImmediateLayers
             return;
         }
 
-        int bound = RenderSystem.getShaderTexture(0);
+        int bound = DrawLook.getTexture(0);
 
         OutlineGlState saved = OutlineGlState.capture();
         GpuProgram previousShader = Programs.current();
 
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
-        RenderSystem.depthMask(writeDepth);
-        RenderSystem.enableCull();
+        GlState.enableBlend();
+        GlState.defaultBlendFunc();
+        GlState.enableDepthTest();
+        GlState.depthFunc(GL11.GL_LEQUAL);
+        GlState.depthMask(writeDepth);
+        GlState.enableCull();
 
         if (pack)
         {
-            RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+            DrawLook.setTexture(0, OutlineGeometryPaint.WHITE);
         }
 
         try
         {
-            Uniform view = program.bbs$uniform("ViewRotationMat");
+            GpuUniform view = program.bbs$uniform("ViewRotationMat");
 
             if (!pack && view != null)
             {
@@ -174,7 +174,7 @@ public final class OutlineImmediateLayers
         {
             /* The first texture is put back with a pack or without one: the layers of a flat form bind the silhouette of its image (a hollow one, transparent inside the image), and left bound it
              * was the texture of what is drawn next (the body of an extruded form, which vanished) */
-            RenderSystem.setShaderTexture(0, bound);
+            DrawLook.setTexture(0, bound);
             OutlineGeometryPaint.emissionOff(program);
 
             saved.restore();
@@ -219,20 +219,20 @@ public final class OutlineImmediateLayers
             return;
         }
 
-        int bound = RenderSystem.getShaderTexture(0);
+        int bound = DrawLook.getTexture(0);
         OutlineGlState saved = OutlineGlState.capture();
         GpuProgram previousShader = Programs.current();
 
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
-        RenderSystem.depthMask(writeDepth);
-        RenderSystem.enableCull();
+        GlState.enableBlend();
+        GlState.defaultBlendFunc();
+        GlState.enableDepthTest();
+        GlState.depthFunc(GL11.GL_LEQUAL);
+        GlState.depthMask(writeDepth);
+        GlState.enableCull();
 
         try
         {
-            Uniform view = program.bbs$uniform("ViewRotationMat");
+            GpuUniform view = program.bbs$uniform("ViewRotationMat");
 
             if (!pack && view != null)
             {
@@ -255,7 +255,7 @@ public final class OutlineImmediateLayers
                 OutlineGeometryPaint.mask(program, false);
             }
 
-            RenderSystem.setShaderTexture(0, bound);
+            DrawLook.setTexture(0, bound);
             saved.restore();
 
             if (previousShader != null)
@@ -271,7 +271,7 @@ public final class OutlineImmediateLayers
         boolean previous = depthOnlyPass;
 
         depthOnlyPass = true;
-        RenderSystem.colorMask(false, false, false, false);
+        GlState.colorMask(false, false, false, false);
 
         try
         {
@@ -280,7 +280,7 @@ public final class OutlineImmediateLayers
         finally
         {
             depthOnlyPass = previous;
-            RenderSystem.colorMask(true, true, true, true);
+            GlState.colorMask(true, true, true, true);
             /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
             FramebufferEmission.afterDraw();
         }

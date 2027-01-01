@@ -7,6 +7,7 @@ import mchorse.bbs_mod.client.structurepicker.StructurePickerClient;
 import mchorse.bbs_mod.client.structurepicker.StructurePickerRay;
 import mchorse.bbs_mod.client.structurepicker.StructurePickerSession;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.items.StructurePickerRegion;
 import mchorse.bbs_mod.platform.ModelViews;
@@ -35,7 +36,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
@@ -206,7 +206,7 @@ public final class StructurePickerWorldGizmo implements GizmoViewport
 
         int[] viewport = UIUtils.currentViewport();
         boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
-        Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
+        Matrix4f projection = new Matrix4f(DrawLook.getProjection());
 
         context.batcher.flush();
         ModelViews.pushIdentity();

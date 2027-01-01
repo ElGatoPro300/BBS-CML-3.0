@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.utils;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.CameraUtils;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.VertexBuffers;
@@ -15,7 +16,6 @@ import org.joml.Quaternionf;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -132,7 +132,7 @@ public class GizmoRings
     {
         this.updateSphere();
 
-        float[] shaderColor = RenderSystem.getShaderColor();
+        float[] shaderColor = DrawLook.getColor();
         float pr = shaderColor[0];
         float pg = shaderColor[1];
         float pb = shaderColor[2];
@@ -145,11 +145,11 @@ public class GizmoRings
             matrix.scale(radiusScale, radiusScale, radiusScale);
         }
 
-        RenderSystem.setShaderColor(r, g, b, a);
+        DrawLook.setColor(r, g, b, a);
         this.sphereVbo.bind();
         this.sphereVbo.drawWithShader(matrix, projection, Programs.vanilla(Programs.positionColor()));
         VertexBuffer.unbind();
-        RenderSystem.setShaderColor(pr, pg, pb, pa);
+        DrawLook.setColor(pr, pg, pb, pa);
     }
 
     public void drawOccluded(PoseStack stack, Axis axis, float radius, float thickness, float r, float g, float b)
@@ -195,17 +195,17 @@ public class GizmoRings
             matrix.rotateX(MathUtils.PI / 2F);
         }
 
-        float[] shaderColor = RenderSystem.getShaderColor();
+        float[] shaderColor = DrawLook.getColor();
         float pr = shaderColor[0];
         float pg = shaderColor[1];
         float pb = shaderColor[2];
         float pa = shaderColor[3];
 
-        RenderSystem.setShaderColor(r, g, b, pa);
+        DrawLook.setColor(r, g, b, pa);
         slot.vbo.bind();
-        slot.vbo.drawWithShader(matrix, RenderSystem.getProjectionMatrix(), Programs.vanilla(Programs.positionColor()));
+        slot.vbo.drawWithShader(matrix, DrawLook.getProjection(), Programs.vanilla(Programs.positionColor()));
         VertexBuffer.unbind();
-        RenderSystem.setShaderColor(pr, pg, pb, pa);
+        DrawLook.setColor(pr, pg, pb, pa);
     }
 
     /**
@@ -230,7 +230,7 @@ public class GizmoRings
         stack.pushPose();
 
         Matrix4f matrix = stack.last().pose();
-        Vector3f toCamera = CameraUtils.isParallel(RenderSystem.getProjectionMatrix()) ? new Vector3f(0F, 0F, 1F) : matrix.getTranslation(new Vector3f()).negate();
+        Vector3f toCamera = CameraUtils.isParallel(DrawLook.getProjection()) ? new Vector3f(0F, 0F, 1F) : matrix.getTranslation(new Vector3f()).negate();
         Matrix3f inverse = GizmoJacobian.inverse(matrix.get3x3(new Matrix3f()));
 
         if (inverse.isFinite() && inverse.determinant() != 0F)
@@ -244,11 +244,11 @@ public class GizmoRings
             stack.mulPose(new Quaternionf().rotationTo(0F, 1F, 0F, toCamera.x, toCamera.y, toCamera.z));
         }
 
-        RenderSystem.setShaderColor(r, g, b, a);
+        DrawLook.setColor(r, g, b, a);
         circle.vbo.bind();
-        circle.vbo.drawWithShader(stack.last().pose(), RenderSystem.getProjectionMatrix(), Programs.vanilla(Programs.positionColor()));
+        circle.vbo.drawWithShader(stack.last().pose(), DrawLook.getProjection(), Programs.vanilla(Programs.positionColor()));
         VertexBuffer.unbind();
-        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+        DrawLook.setColor(1F, 1F, 1F, 1F);
 
         stack.popPose();
     }

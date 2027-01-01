@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.cubic.render;
 
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.settings.values.ui.ValueDebugElement;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -11,7 +13,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -50,7 +51,7 @@ public final class ScreenMarks
         this.builder = builder;
         this.matrix = stack.last().pose();
         this.view = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(this.matrix);
-        this.projection = RenderSystem.getProjectionMatrix();
+        this.projection = DrawLook.getProjection();
 
         Matrix4f back = new Matrix4f(this.view).invert();
 
@@ -59,7 +60,7 @@ public final class ScreenMarks
 
         float window = Minecraft.getInstance().getWindow().getHeight() / WINDOW;
 
-        this.pixel = window * 2F / (Math.abs(this.projection.m11()) * Math.max(1, GlStateManager.Viewport.height()));
+        this.pixel = window * 2F / (Math.abs(this.projection.m11()) * Math.max(1, GlState.viewportHeight()));
         this.limit = limit * this.view.transformDirection(new Vector3f(0F, 1F, 0F)).length();
         this.alpha = alpha;
         this.outline = outline;

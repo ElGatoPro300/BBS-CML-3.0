@@ -8,13 +8,13 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.item.ItemStack;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
@@ -45,9 +45,9 @@ public final class PovBodyPartPlayback
                 return;
             }
 
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthMask(true);
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            GlState.enableDepthTest();
+            GlState.depthMask(true);
+            GlState.depthFunc(GL11.GL_LEQUAL);
             for (BodyPart part : form.parts.getAllTyped())
             {
                 if (!part.bone.get().isBlank() || part.getForm() == null)

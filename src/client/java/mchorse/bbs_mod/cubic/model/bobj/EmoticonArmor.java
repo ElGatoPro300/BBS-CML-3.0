@@ -11,6 +11,8 @@ import mchorse.bbs_mod.effects.glint.render.GlintContext;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.model.BobjPoseSnapshot;
 import mchorse.bbs_mod.forms.renderers.model.SoftFaceReplay;
+import mchorse.bbs_mod.graphics.DrawLook;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.platform.WornArmor;
@@ -50,15 +52,15 @@ public final class EmoticonArmor
     {
         try (RenderPassState state = new RenderPassState())
         {
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
+            GlState.enableBlend();
+            GlState.defaultBlendFunc();
 
             if (alpha * vao.updateVertexAlpha() < 0.99F)
             {
-                RenderSystem.depthMask(false);
+                GlState.depthMask(false);
             }
 
-            RenderSystem.setShaderTexture(0, sprite.atlasLocation());
+            DrawLook.setTexture(0, sprite.atlasLocation());
             IrisArmorHooks.beginTrim(trim);
             try
             {
@@ -199,7 +201,7 @@ public final class EmoticonArmor
     private void renderPiece(IEntity target, ItemStack equipped, EquipmentSlot slot, WornArmor armor, EmoticonArmorVAO vao, PoseStack stack, Supplier<GpuProgram> shader, Color color, boolean formApplies, int light, int overlay)
     {
         GameRenderer renderer = Minecraft.getInstance().gameRenderer;
-        int original = RenderSystem.getShaderTexture(0);
+        int original = DrawLook.getTexture(0);
         boolean leggings = slot == EquipmentSlot.LEGS;
         float alpha = vao.setOpacity(formApplies, color.a);
 
@@ -209,8 +211,8 @@ public final class EmoticonArmor
         /* The body turns them off once it is drawn, and without the lightmap the armor is black */
         renderer.lightTexture().turnOnLightLayer();
         renderer.overlayTexture().setupOverlayColor();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
+        GlState.enableBlend();
+        GlState.defaultBlendFunc();
 
         try (IrisArmorHooks.Scope scope = IrisArmorHooks.beginEquippedItem(target, equipped))
         {
@@ -218,7 +220,7 @@ public final class EmoticonArmor
             {
                 int tint = layer.tint();
 
-                RenderSystem.setShaderTexture(0, layer.texture());
+                DrawLook.setTexture(0, layer.texture());
                 vao.render(shader.get(), stack, color.r * ((tint >> 16) & 255) / 255F, color.g * ((tint >> 8) & 255) / 255F,
                     color.b * (tint & 255) / 255F, alpha, null, light, overlay, Map.of());
             }
@@ -234,8 +236,8 @@ public final class EmoticonArmor
         }
         finally
         {
-            RenderSystem.setShaderTexture(0, original);
-            RenderSystem.disableBlend();
+            DrawLook.setTexture(0, original);
+            GlState.disableBlend();
             renderer.overlayTexture().teardownOverlayColor();
             renderer.lightTexture().turnOffLightLayer();
         }

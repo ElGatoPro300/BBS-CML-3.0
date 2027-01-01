@@ -3,6 +3,7 @@ package mchorse.bbs_mod.effects.glint.render;
 import mchorse.bbs_mod.client.BBSPrograms;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.color.render.iris.IrisLayerUnwrapper;
+import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.mixin.client.RenderLayerMultiPhaseAccessor;
 import mchorse.bbs_mod.mixin.client.RenderLayerParametersAccessor;
 import mchorse.bbs_mod.mixin.client.RenderPhaseTextureInvoker;
@@ -18,7 +19,6 @@ import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
@@ -94,9 +94,9 @@ public final class GlintLayers
             return;
         }
 
-        float strength = RenderSystem.getShaderGlintAlpha();
+        float strength = DrawLook.getGlintAlpha();
 
-        RenderSystem.setShaderGlintAlpha(strength * SoftArmorPolicy.glintFactor(Math.max(0F, opacity)));
+        DrawLook.setGlintAlpha(strength * SoftArmorPolicy.glintFactor(Math.max(0F, opacity)));
 
         try
         {
@@ -104,7 +104,7 @@ public final class GlintLayers
         }
         finally
         {
-            RenderSystem.setShaderGlintAlpha(strength);
+            DrawLook.setGlintAlpha(strength);
         }
     }
 

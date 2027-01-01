@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.utils.FlatMesh;
+import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometrySheet;
 import mchorse.bbs_mod.platform.BuiltMesh;
@@ -17,7 +18,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -454,11 +454,11 @@ final class OutlineMobWalls
 
         if (faces)
         {
-            RenderSystem.enableCull();
+            GlState.enableCull();
         }
         else
         {
-            RenderSystem.disableCull();
+            GlState.disableCull();
         }
 
         LightTexture manager = Minecraft.getInstance().gameRenderer.lightTexture();
@@ -489,7 +489,7 @@ final class OutlineMobWalls
                 manager.turnOffLightLayer();
             }
 
-            RenderSystem.enableCull();
+            GlState.enableCull();
         }
     }
 
@@ -680,7 +680,7 @@ final class OutlineMobWalls
         }
 
         Programs.use(program);
-        RenderSystem.enableCull();
+        GlState.enableCull();
 
         LightTexture manager = Minecraft.getInstance().gameRenderer.lightTexture();
 

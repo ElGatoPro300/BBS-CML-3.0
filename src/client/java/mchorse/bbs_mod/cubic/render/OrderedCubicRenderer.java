@@ -3,11 +3,11 @@ package mchorse.bbs_mod.cubic.render;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.data.model.ModelRenderOrder;
+import mchorse.bbs_mod.graphics.GlState;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -61,7 +61,7 @@ final class OrderedCubicRenderer
                 {
                     float savedAlpha = group.color.a;
 
-                    RenderSystem.colorMask(false, false, false, false);
+                    GlState.colorMask(false, false, false, false);
                     group.color.a = 1F;
 
                     try
@@ -74,7 +74,7 @@ final class OrderedCubicRenderer
                     finally
                     {
                         group.color.a = savedAlpha;
-                        RenderSystem.colorMask(true, true, true, true);
+                        GlState.colorMask(true, true, true, true);
                     }
 
                     continue;
