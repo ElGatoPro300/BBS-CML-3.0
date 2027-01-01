@@ -21,6 +21,10 @@ struct Cli {
     #[arg(long, global = true)]
     root: Option<PathBuf>,
 
+    /// Minecraft version of the checks, one of gradle/minecraft-targets.json (the one of gradle.properties by default)
+    #[arg(long, global = true)]
+    mc: Option<String>,
+
     #[command(subcommand)]
     command: Commands,
 }
@@ -151,7 +155,8 @@ enum Commands {
 
 fn detect_project_root(override_root: Option<PathBuf>) -> anyhow::Result<PathBuf> {
     if let Some(root) = override_root {
-        return Ok(root.canonicalize().unwrap_or(root));
+        /* Not canonicalize: on Windows it gives a path that Java does not take */
+        return Ok(std::path::absolute(&root).unwrap_or(root));
     }
     let cwd = std::env::current_dir()?;
     if cwd.join("src").is_dir() && cwd.join("tools").is_dir() {
@@ -181,6 +186,8 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+
+    classpath::choose_minecraft(cli.mc);
 
     let result = match cli.command {
         Commands::OrganizeImports {

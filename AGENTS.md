@@ -59,14 +59,25 @@ For **terminal-primary** `agy` (Gemini implements one plan phase in a console, r
 ## Build Commands
 
 ```bash
-./gradlew build          # Build the project
+./gradlew build          # Build the project, for Minecraft 1.21.1
+./gradlew build -Pmc=<version>   # Build it for another version (also with runClient and the rest)
+./gradlew buildAll       # Build every version, one after another
 ./gradlew runClient      # Launch Minecraft client with the mod (primary testing method)
 ./gradlew runServer      # Launch Minecraft server
 ./gradlew jar            # Create JAR artifact only
 ./gradlew clean          # Clean build directory
 ```
 
-**Java version.** The build runs with the Java of `gradle/gradle-daemon-jvm.properties` (25, which Fabric Loom needs), whatever `JAVA_HOME` is. Gradle finds it on the PC or downloads it. The mod is still compiled for the Java of its Minecraft version (21 on `master`), set in `build.gradle`. Never set `org.gradle.java.home` in the repository: it is a path that only exists on one PC.
+**Java version.** The build runs with the Java of `gradle/gradle-daemon-jvm.properties` (25, which Fabric Loom needs), whatever `JAVA_HOME` is. Gradle finds it on the PC or downloads it. The mod is still compiled for the Java of its Minecraft version (21 for 1.21.1), set in `gradle/minecraft-targets.json`. Never set `org.gradle.java.home` in the repository: it is a path that only exists on one PC.
+
+### Minecraft versions in one branch
+
+One branch builds every version (the plan and its status are in [`docs/architecture/unified-master-plan.md`](docs/architecture/unified-master-plan.md)).
+
+- `gradle/minecraft-targets.json` has the versions, and for each one its libraries, its Java and its `folders`.
+- `src/main` and `src/client` are for all the versions. What only some have goes in `src/versions/<folder>/main` and `src/versions/<folder>/client`, and only the versions that list the folder take it. The build fails when a version has the same file twice (`checkVersionFolders`).
+- Each version builds in `build/targets/<version>`. The jars are left together in `build/libs`.
+- `bbs-tools --mc <version> check ...` runs the checks on another version, which has to be built before.
 
 There is no automated test suite yet — testing is done by running the mod in-game via `./gradlew runClient`. Domain modules should still be designed so they *can* be unit-tested as pure Java later (see FEATURE-RULES Part 2).
 

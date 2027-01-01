@@ -1,0 +1,48 @@
+import groovy.json.JsonSlurper
+
+/* One Gradle run for each version, one after another: each has its own caches, and Loom only ever sees one Minecraft */
+tasks.register('buildAll') {
+	group = 'build'
+	description = 'Builds the mod for every version of gradle/minecraft-targets.json. The jars are left in build/libs'
+
+	doLast {
+		def versions = new JsonSlurper().parse(file('gradle/minecraft-targets.json')).keySet()
+		def windows = System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows')
+		def failed = []
+
+		versions.each { version ->
+			def command = [file(windows ? 'gradlew.bat' : 'gradlew').absolutePath, 'build', "-Pmc=${version}".toString(),
+				'--project-cache-dir', file(".gradle/targets/${version}").absolutePath, '--console=plain']
+
+			/* The mirror of Fabric, when it is on: see docs/gradle_mirror.md */
+			gradle.startParameter.initScripts.each { command.addAll(['--init-script', it.absolutePath]) }
+
+			if (gradle.startParameter.offline)
+			{
+				command.add('--offline')
+			}
+
+			logger.lifecycle("Building Minecraft ${version}")
+
+			def process = providers.exec {
+				workingDir = projectDir
+				commandLine = command
+				ignoreExitValue = true
+			}
+
+			if (process.result.get().exitValue != 0)
+			{
+				logger.error(process.standardOutput.asText.get())
+				logger.error(process.standardError.asText.get())
+				failed << version
+			}
+		}
+
+		if (!failed.empty)
+		{
+			throw new GradleException("These versions do not build: ${failed.join(', ')}")
+		}
+
+		logger.lifecycle("Built ${versions.size()} version(s). The jars are in build/libs")
+	}
+}

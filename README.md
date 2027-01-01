@@ -39,11 +39,13 @@ The client needs [Fabric API](https://modrinth.com/mod/fabric-api), [Sodium](htt
 
 ## Building
 
-The Java that builds the project is set in `gradle/gradle-daemon-jvm.properties`: **Java 25**. Gradle finds it on your PC or downloads it, so it is the same for everyone. The mod itself is compiled for the Java of its Minecraft version (21 on `master`). To start Gradle you only need any Java 17 or later.
+The Java that builds the project is set in `gradle/gradle-daemon-jvm.properties`: **Java 25**. Gradle finds it on your PC or downloads it, so it is the same for everyone. The mod itself is compiled for the Java of its Minecraft version (21 for Minecraft 1.21.1). To start Gradle you only need any Java 17 or later.
 
 ```bash
 ./gradlew build
 ```
+
+This builds Minecraft 1.21.1. Add `-Pmc=<version>` for another version of `gradle/minecraft-targets.json`, or use `./gradlew buildAll` for all of them. The jars are left in `build/libs`.
 
 ## What this repository is
 

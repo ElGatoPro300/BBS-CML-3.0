@@ -13,7 +13,7 @@ use walkdir::WalkDir;
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
 
-use crate::classpath::{find_java_bin, normalize_slashes, workspace_classpath};
+use crate::classpath::{find_java_bin, normalize_slashes, target, workspace_classpath};
 
 fn collect_java_sources(dir: &Path) -> Vec<PathBuf> {
     if !dir.exists() {
@@ -54,7 +54,7 @@ pub fn run(
 
     let mut lines = vec![
         "--release".to_string(),
-        "21".to_string(),
+        target(root)?.java.to_string(),
         "-encoding".to_string(),
         "UTF-8".to_string(),
         "-cp".to_string(),
@@ -73,7 +73,7 @@ pub fn run(
         .collect();
     fs::write(&compile_args, formatted.join("\n"))?;
 
-    let javac = find_java_bin("javac");
+    let javac = find_java_bin(root, "javac");
     let status = Command::new(&javac)
         .arg(format!("@{}", compile_args.display()))
         .current_dir(root)

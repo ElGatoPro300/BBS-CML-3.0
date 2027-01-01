@@ -1,9 +1,22 @@
 plugins {
-	id 'fabric-loom' version '1.20-SNAPSHOT'
+	id 'fabric-loom' version '1.20-SNAPSHOT' apply false
 	id 'maven-publish'
 }
 
-version = project.mod_version + "-" + minecraft_version
+/* buildAll only starts other runs of Gradle, so it loads no Minecraft of its own */
+if (gradle.startParameter.taskNames.any { it.tokenize(':').last() == 'buildAll' })
+{
+	apply from: 'gradle/build-all.gradle'
+
+	return
+}
+
+apply plugin: 'fabric-loom'
+apply from: 'gradle/minecraft-targets.gradle'
+
+def target = minecraftTarget
+
+version = project.mod_version + "-" + project.minecraft_version
 group = project.maven_group
 
 base {
@@ -41,51 +54,80 @@ loom {
 	accessWidenerPath.set(getRootProject().file("src/main/resources/bbs.accesswidener"))
 }
 
+/* What only some versions have: see gradle/minecraft-targets.json */
+sourceSets {
+	target.folders.each { folder ->
+		main.java.srcDir "src/versions/${folder}/main/java"
+		main.resources.srcDir "src/versions/${folder}/main/resources"
+		client.java.srcDir "src/versions/${folder}/client/java"
+		client.resources.srcDir "src/versions/${folder}/client/resources"
+	}
+}
+
 dependencies {
-	// To change the versions see the gradle.properties file
+	// To change the versions see gradle/minecraft-targets.json
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	mappings loom.officialMojangMappings()
-	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	modImplementation "net.fabricmc:fabric-loader:${target.loader}"
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
-	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${target.fabric}"
 	
 	// Uncomment the following line to enable the deprecated Fabric API modules. 
 	// These are included in the Fabric API production distribution and allow you to update your mod to the latest modules at a later more convenient time.
 
-	// modImplementation "net.fabricmc.fabric-api:fabric-api-deprecated:${project.fabric_version}"
-	modImplementation "maven.modrinth:sodium:mc1.21.1-0.6.13-fabric"
-	modImplementation "maven.modrinth:iris:1.8.8+1.21.1-fabric"
+	// modImplementation "net.fabricmc.fabric-api:fabric-api-deprecated:${target.fabric}"
+	modImplementation "maven.modrinth:sodium:${target.sodium}"
+	modImplementation "maven.modrinth:iris:${target.iris}"
 
 	modImplementation "org.anarres:jcpp:1.4.14"
-	modImplementation "io.github.douira:glsl-transformer:2.0.0-pre13"
+	modImplementation "io.github.douira:glsl-transformer:${target.glslTransformer}"
 }
 
 processResources {
     def replaceProperties = [
-            "version": project.version
+            "version": project.version,
+            "minecraft": target.minecraft,
+            "loader": target.minLoader,
+            "java": target.java
     ]
 
     inputs.properties replaceProperties
 
-    filesMatching("fabric.mod.json") {
+    filesMatching(["fabric.mod.json", "bbs.mixins.json"]) {
+        expand replaceProperties
+    }
+}
+
+processClientResources {
+    def replaceProperties = ["java": target.java]
+
+    inputs.properties replaceProperties
+
+    filesMatching("bbs.client.mixins.json") {
         expand replaceProperties
     }
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 21
+	it.options.release = target.java
+	it.dependsOn 'checkVersionFolders'
 }
 
 java {
-	sourceCompatibility = JavaVersion.VERSION_21
-	targetCompatibility = JavaVersion.VERSION_21
+	sourceCompatibility = JavaVersion.toVersion(target.java)
+	targetCompatibility = JavaVersion.toVersion(target.java)
 }
 
 jar {
 	from("LICENSE") {
 		rename { "${it}_${project.base.archivesName.get()}"}
 	}
+}
+
+/* The jars of all the versions are left together, as their names have the version */
+remapJar {
+	destinationDirectory = file('build/libs')
 }
 
 // Aliases for ISP-blocked networks: run with tools/gradle/isp-fabric-mirror.gradle as --init-script
@@ -103,7 +145,7 @@ tasks.register('buildMaven3') {
 
 // NeoForge test profile (Sinytra Connector): a separate profile of the Modrinth App, so the Fabric runClient is not touched.
 // Needs no extra dependencies: the built jar is copied into the profile and the profile is started by bbs-tools (tools/Cargo.toml).
-def neoForgeProfile = providers.gradleProperty('neoforge_profile').orElse('NeoForge 1.21.1')
+def neoForgeProfile = providers.gradleProperty('neoforge_profile').orElse('NeoForge ' + project.minecraft_version)
 def neoForgeMods = neoForgeProfile.map { new File(System.getenv('APPDATA'), 'ModrinthApp/profiles/' + it + '/mods') }
 
 tasks.register('deployNeoForge') {

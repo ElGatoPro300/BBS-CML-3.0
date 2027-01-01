@@ -1,0 +1,73 @@
+import groovy.json.JsonSlurper
+
+/* The Minecraft version of this run: -Pmc=<version>, or minecraft_version of gradle.properties. Each version builds in its own folder,
+ * so the classes of one never reach the jar of another. */
+def targets = new JsonSlurper().parse(file('gradle/minecraft-targets.json'))
+def selected = providers.gradleProperty('mc').getOrElse(project.minecraft_version)
+def target = targets[selected]
+
+if (target == null)
+{
+	throw new GradleException("Minecraft ${selected} is not in gradle/minecraft-targets.json. It has: ${targets.keySet().join(', ')}.")
+}
+
+ext.minecraft_version = selected
+ext.minecraftTarget = target
+layout.buildDirectory = file("build/targets/${selected}")
+
+/* A file that is in two folders of the same version would be taken from one of them without a word */
+tasks.register('checkVersionFolders') {
+	group = 'verification'
+	description = 'Checks that src/versions and gradle/minecraft-targets.json agree, and that no file is twice in a version'
+
+	def projectFolder = projectDir
+	def versionsFolder = file('src/versions')
+	inputs.file('gradle/minecraft-targets.json')
+	inputs.files(fileTree('src')).withPathSensitivity(PathSensitivity.RELATIVE)
+	outputs.file(layout.buildDirectory.file('version-folders.txt'))
+
+	doLast {
+		def problems = []
+		def used = targets.values().collectMany { it.folders } as Set
+		def present = (versionsFolder.listFiles() ?: []).findAll { it.isDirectory() }*.name as Set
+
+		(used - present).each { problems << "src/versions/${it} is in the targets but does not exist" }
+		(present - used).each { problems << "src/versions/${it} is not used by any target" }
+
+		targets.each { version, spec ->
+			def roots = ['src'] + spec.folders.collect { "src/versions/${it}" }
+
+			['java', 'resources'].each { kind ->
+				def seen = [:]
+
+				roots.each { root ->
+					['main', 'client'].each { side ->
+						def folder = new File(projectFolder, "${root}/${side}/${kind}")
+
+						if (!folder.isDirectory())
+						{
+							return
+						}
+
+						folder.eachFileRecurse(groovy.io.FileType.FILES) { found ->
+							def path = folder.toPath().relativize(found.toPath()).toString().replace('\\', '/')
+							def other = seen.put(path, "${root}/${side}")
+
+							if (other != null)
+							{
+								problems << "${version}: ${path} is in ${other} and in ${root}/${side}"
+							}
+						}
+					}
+				}
+			}
+		}
+
+		if (!problems.empty)
+		{
+			throw new GradleException('Wrong version folders:\n  ' + problems.join('\n  '))
+		}
+
+		outputs.files.singleFile.text = 'ok'
+	}
+}

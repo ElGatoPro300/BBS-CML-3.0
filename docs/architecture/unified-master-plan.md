@@ -1,8 +1,8 @@
 # One branch for every Minecraft version — unification plan
 
-> **Status:** U1 started (2027-01-01) on the branch `master-for-smart`, with the approval of the project owner: the five Yarn versions use the official names and their jars match the references. 1.21.1 is tested in the game. Left in U1: the test in the game of 1.20.1, 1.20.4, 1.21.4 and 1.21.11, and measuring section 1 again. Nothing of U2 to U8 is started.
+> **Status:** in progress on the branch `master-for-smart` since 2027-01-01, with the approval of the project owner. **U1 is done**, with the five Yarn versions tested in the game. **U2 is done** for 1.21.1. Next: U3.
 >
-> **Goal:** `master` holds the code of all nine Minecraft versions, and one command builds the nine jars. The version branches stop being used.
+> **Goal:** one branch holds the code of all nine Minecraft versions, and one command builds the nine jars. The version branches stop being used.
 
 **Reference:** [IRL CAL](https://github.com/ElGatoPro300/IRL-CAL) already works this way (`gradle/minecraft-targets.json`, `src/platform/`, the `buildAll` task). BBS CML takes its structure, not its files: it is about eight times larger, so some decisions differ (section 3).
 
@@ -100,9 +100,9 @@ Rules:
 
 Without `-Pmc`, the version is 1.21.1, as `master` today. The Loom plugin is chosen by version, since 26.x uses another one. Each version has its own Gradle cache folder. The Maven mirror and NeoForge tasks are kept.
 
-### D5 — The work happens in a `unify` branch
+### D5 — The work happens in `master-for-smart`
 
-`master` stays releasable. `unify` starts from it and comes back when the nine versions pass, not in parts: a half-unified `master` would conflict with every branch that still receives its merges.
+Decided by the owner (2027-01-01): everything is done in `master-for-smart`. `master` stays as it is, and the version branches stay frozen, or are deleted once their code is here. Nothing is pushed meanwhile. The version branches are where the code of each version is taken from.
 
 ---
 
@@ -115,7 +115,7 @@ Without `-Pmc`, the version is 1.21.1, as `master` today. The Loom plugin is cho
 - [ ] Other contributors know about the freeze, and their open branches are merged or postponed.
 - [ ] The owner approves changing the Gradle files. `CONTRIBUTING.md` forbids it, so this needs an explicit yes.
 
-**Freeze:** no new features from U2 to U8. An urgent fix goes to `master` and the branches as always, and is then brought to `unify`.
+**Freeze:** no new features from U2 to U8. New work goes to `master-for-smart`.
 
 ---
 
@@ -149,10 +149,10 @@ Done in the current branches, with the usual merges. It can start before the fre
 
 ### U2 — Version matrix with one version
 
-- Create `unify`. Add `gradle/minecraft-targets.json`, `-Pmc`, `buildAll` and the duplicate path check, with 1.21.1 as the only version.
+- Add `gradle/minecraft-targets.json`, `-Pmc`, `buildAll` and the duplicate path check, with 1.21.1 as the only version.
 - `bbs-tools check` learns which version it runs on.
 
-**Done when:** the 1.21.1 jar is equal to the one of U1.
+**Done when:** the 1.21.1 jar is equal to the one of U1. ✅ 2027-01-01: every class is equal.
 
 ### U3 — 1.20.4 and 1.20.1
 
@@ -181,8 +181,8 @@ Its Vulkan rendering gets its own folder. Also needs **its own blueprint**. A se
 
 ### U8 — Back to `master`
 
-- Record each version branch as merged in `unify` without taking its changes, so its history stays reachable.
-- Merge `unify` into `master` and build the nine jars from there.
+- Record each version branch as merged in `master-for-smart` without taking its changes, so its history stays reachable.
+- The owner decides whether `master-for-smart` becomes `master`, and whether the version branches are deleted.
 - Update `AGENTS.md`, `CONTRIBUTING.md`, the README and the build docs. Tell IRL CAL if any dependency changes.
 - Keep the old branches, without new commits, until one release has gone out from the unified `master`. Deleting them needs the owner's yes.
 
@@ -213,7 +213,7 @@ A build is not enough: a mixin that no longer finds its target often fails only 
 | The freeze gets long | U0 and U1 do not need it, and the branches still work if the plan stops at any point |
 | Fixes made during the freeze are lost | List them, and check the list before U8 |
 
-**Way back:** until U8, `master` and the branches are intact, so stopping means leaving `unify` unused. After U8, the `pre-unify/*` tags and the old branches remain.
+**Way back:** until U8, `master` and the branches are intact, so stopping means leaving `master-for-smart` unused. After U8, the `pre-unify/*` tags and the old branches remain.
 
 ---
 

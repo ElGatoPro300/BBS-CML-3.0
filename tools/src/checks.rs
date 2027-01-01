@@ -16,7 +16,7 @@ use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
 
 use crate::classpath::{
-    find_java_bin, normalize_slashes, remap_classpath_entries, workspace_classpath, PATH_SEP,
+    build_dir, find_java_bin, libraries, normalize_slashes, target, workspace_classpath, PATH_SEP,
 };
 
 enum CheckKind {
@@ -29,6 +29,9 @@ enum CheckKind {
     ColorEffects,
     SharedLibrary,
 }
+
+/* Sources that go with every fixture */
+const SHARED_SOURCES: &[&str] = &["PovClientCheck"];
 
 const CHECKS: &[(&str, CheckKind)] = &[
     ("action_overlay", CheckKind::Remap("tools/checks/ActionOverlayCheck.java")),
@@ -90,11 +93,11 @@ impl CheckKind {
             _ => return Ok(None),
         };
 
-        let mut classpath = vec![normalize_slashes(&root.join("build/classes/java/main"))];
+        let mut classpath = vec![normalize_slashes(&build_dir(root)?.join("classes/java/main"))];
         if client {
-            classpath.push(normalize_slashes(&root.join("build/classes/java/client")));
+            classpath.push(normalize_slashes(&build_dir(root)?.join("classes/java/client")));
         }
-        classpath.extend(remap_classpath_entries(root)?.iter().map(|e| normalize_slashes(e)));
+        classpath.extend(libraries(root)?.iter().map(|e| normalize_slashes(e)));
 
         let mut args = String::new();
         for option in jvm {
@@ -209,7 +212,7 @@ fn run_all(root: &Path, jobs: usize) -> Result<u8> {
 }
 
 fn run_check_captured(root: &Path, name: &str, kind: &CheckKind) -> Result<(bool, String)> {
-    let java = find_java_bin("java");
+    let java = find_java_bin(root, "java");
     if let Some(args) = kind.remap_args(root)? {
         let dir = TempBuilder::new().prefix(&format!("bbs-{name}-")).tempdir()?;
         let args_file = dir.path().join("java.args");
@@ -261,7 +264,9 @@ fn run_check_captured(root: &Path, name: &str, kind: &CheckKind) -> Result<(bool
                 "tools/checks/ColorMaskCheck.java",
             ] {
                 let out = Command::new(&java)
-                    .args(["-cp", "build/classes/java/main", check])
+                    .arg("-cp")
+                    .arg(build_dir(root)?.join("classes/java/main"))
+                    .arg(check)
                     .current_dir(root)
                     .output()?;
                 combined.push_str(&String::from_utf8_lossy(&out.stdout));
@@ -273,7 +278,7 @@ fn run_check_captured(root: &Path, name: &str, kind: &CheckKind) -> Result<(bool
             Ok((true, combined))
         }
         CheckKind::SharedLibrary => {
-            let entries = remap_classpath_entries(root)?;
+            let entries = libraries(root)?;
             let gson = entries
                 .iter()
                 .find(|p| {
@@ -282,7 +287,7 @@ fn run_check_captured(root: &Path, name: &str, kind: &CheckKind) -> Result<(bool
                         .map(|n| n.starts_with("gson-"))
                         .unwrap_or(false)
                 })
-                .context("gson jar not found in remapClasspath.txt")?;
+                .context("gson jar not found")?;
             let output = root.join("build/shared-library-check");
             fs::create_dir_all(&output)?;
             let source = root.join("src/main/java/mchorse/bbs_mod/storage");
@@ -296,7 +301,7 @@ fn run_check_captured(root: &Path, name: &str, kind: &CheckKind) -> Result<(bool
             .map(|n| source.join(format!("{n}.java")))
             .collect();
             files.push(root.join("tools/checks/SharedLibraryCheck.java"));
-            let javac = find_java_bin("javac");
+            let javac = find_java_bin(root, "javac");
             let mut compile = Command::new(&javac);
             compile
                 .args(["-encoding", "UTF-8", "-cp"])
@@ -332,7 +337,7 @@ fn run_check_captured(root: &Path, name: &str, kind: &CheckKind) -> Result<(bool
 }
 
 fn run_remap_check(root: &Path, name: &str, args: &str) -> Result<u8> {
-    let java = find_java_bin("java");
+    let java = find_java_bin(root, "java");
     let dir = TempBuilder::new()
         .prefix(&format!("bbs-{name}-"))
         .tempdir()?;
@@ -358,7 +363,7 @@ pub fn run_fixture(
     let classpath = workspace_classpath(root)?;
 
     if !client {
-        let java = find_java_bin("java");
+        let java = find_java_bin(root, "java");
         let dir = TempBuilder::new().prefix("bbs-java-fixture-").tempdir()?;
         let args_file = dir.path().join("check.args");
         let cp_norm = classpath.replace('\\', "/");
@@ -373,6 +378,7 @@ pub fn run_fixture(
         return Ok(if status.success() { 0 } else { 1 });
     }
 
+    let target = target(root)?;
     let output = root.join("build").join(name);
     let classes = output.join("classes");
     fs::create_dir_all(&classes)?;
@@ -384,14 +390,14 @@ pub fn run_fixture(
         .filter(|p| {
             let fname = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
             fname.ends_with(".java")
-                && (fname.starts_with(name) || fname.starts_with("PovClientCheck"))
+                && (fname.starts_with(name) || SHARED_SOURCES.iter().any(|shared| fname.starts_with(shared)))
         })
         .collect();
     sources.sort();
 
     let mut cmd_lines = vec![
         "--release".to_string(),
-        "21".to_string(),
+        target.java.to_string(),
         "-encoding".to_string(),
         "UTF-8".to_string(),
         "-cp".to_string(),
@@ -410,7 +416,7 @@ pub fn run_fixture(
         .collect();
     fs::write(&compile_args, formatted_args.join("\n"))?;
 
-    let javac = find_java_bin("javac");
+    let javac = find_java_bin(root, "javac");
     let status = Command::new(&javac)
         .arg(format!("@{}", compile_args.display()))
         .current_dir(root)
@@ -433,7 +439,7 @@ pub fn run_fixture(
         "version": format!("1.0.0+{short_hash}"),
         "environment": "client",
         "entrypoints": { "bbs-client-addon": [name] },
-        "depends": { "bbs": "*", "minecraft": "~1.21.1" }
+        "depends": { "bbs": "*", "minecraft": target.minecraft }
     });
 
     let jar_file = fs::File::create(&jar_path)?;
@@ -445,7 +451,7 @@ pub fn run_fixture(
         if entry.file_type().is_file() {
             let fname = entry.file_name().to_str().unwrap_or("");
             if fname.ends_with(".class")
-                && (fname.starts_with(name) || fname.starts_with("PovClientCheck"))
+                && (fname.starts_with(name) || SHARED_SOURCES.iter().any(|shared| fname.starts_with(shared)))
             {
                 class_files.insert(entry.into_path());
             }
@@ -477,6 +483,7 @@ pub fn run_fixture(
     });
     let mut cmd = Command::new(&gradlew);
     cmd.args(["runClient", "--console=plain"])
+        .arg(format!("-Pmc={}", target.version))
         .current_dir(root)
         .env("JAVA_TOOL_OPTIONS", new_opts);
     if let Some(gd) = game_dir {
@@ -489,16 +496,18 @@ pub fn run_fixture(
 }
 
 fn run_color_effects(root: &Path, gpu: bool) -> Result<u8> {
-    let java = find_java_bin("java");
-    if !root.join("build/classes/java/main").is_dir() {
-        bail!("Install JDK 21+ and run gradlew compileJava first.");
+    let java = find_java_bin(root, "java");
+    if !build_dir(root)?.join("classes/java/main").is_dir() {
+        bail!("Run gradlew compileJava first.");
     }
     for check in [
         "tools/checks/ColorEffectsCheck.java",
         "tools/checks/ColorMaskCheck.java",
     ] {
         let status = Command::new(&java)
-            .args(["-cp", "build/classes/java/main", check])
+            .arg("-cp")
+            .arg(build_dir(root)?.join("classes/java/main"))
+            .arg(check)
             .current_dir(root)
             .status()?;
         if !status.success() {
@@ -509,95 +518,31 @@ fn run_color_effects(root: &Path, gpu: bool) -> Result<u8> {
         return Ok(0);
     }
 
-    let entries = remap_classpath_entries(root)?;
-    let libraries = ["lwjgl", "lwjgl-glfw", "lwjgl-opengl"];
-    let system = if cfg!(windows) {
-        "windows"
-    } else if cfg!(target_os = "macos") {
-        "macos"
-    } else {
-        "linux"
-    };
-    let arch = if cfg!(target_arch = "aarch64") {
-        "-arm64"
-    } else {
-        ""
-    };
-    let classifier = format!("natives-{system}{arch}");
-
-    let mut jars: Vec<PathBuf> = Vec::new();
-    for jar in &entries {
-        let fname = jar.file_name().and_then(|n| n.to_str()).unwrap_or("");
-        if libraries
-            .iter()
-            .any(|lib| fname.starts_with(&format!("{lib}-3.")))
-        {
-            jars.push(jar.clone());
-            if let Some(grandparent) = jar.parent().and_then(|p| p.parent()) {
-                for entry in WalkDir::new(grandparent).into_iter().filter_map(|e| e.ok()) {
-                    let n = entry.file_name().to_str().unwrap_or("");
-                    if n.ends_with(&format!("-{classifier}.jar")) {
-                        jars.push(entry.into_path());
-                    }
-                }
-            }
-        }
-    }
-    if jars.len() != 6 {
-        bail!("Expected three LWJGL libraries and their matching cached natives; run gradlew runClient first.");
-    }
-
-    let jars_cp = jars
+    let entries = libraries(root)?;
+    let mut classpath = vec![
+        build_dir(root)?.join("classes/java/main"),
+        build_dir(root)?.join("classes/java/client"),
+        root.join("src/main/resources"),
+    ];
+    classpath.extend(entries);
+    let classpath = classpath
         .iter()
-        .map(|p| p.to_string_lossy().to_string())
+        .map(|p| p.to_string_lossy().replace('\\', "/"))
         .collect::<Vec<_>>()
         .join(PATH_SEP);
+    /* Longer than a command line can be on Windows */
+    let args = root.join("build/color-effects.args");
+    fs::write(&args, format!("-cp\n\"{classpath}\"\n"))?;
 
     for check in [
         "tools/checks/ColorEffectsShaderCheck.java",
         "tools/checks/GlowShaderCheck.java",
-    ] {
-        let status = Command::new(&java)
-            .args(["--enable-native-access=ALL-UNNAMED", "-cp", &jars_cp, check])
-            .current_dir(root)
-            .status()?;
-        if !status.success() {
-            return Ok(1);
-        }
-    }
-
-    let mut mask_cp = vec![
-        root.join("build/classes/java/main"),
-        root.join("build/classes/java/client"),
-        root.join("src/main/resources"),
-    ];
-    mask_cp.extend(jars);
-    for entry in &entries {
-        let fname = entry.file_name().and_then(|n| n.to_str()).unwrap_or("");
-        if ["glsl-transformer-", "antlr4-runtime-", "joml-"]
-            .iter()
-            .any(|k| fname.contains(k))
-        {
-            mask_cp.push(entry.clone());
-        }
-    }
-    let mask_cp_str = mask_cp
-        .iter()
-        .map(|p| p.to_string_lossy().to_string())
-        .collect::<Vec<_>>()
-        .join(PATH_SEP);
-
-    for check in [
         "tools/checks/ColorMaskShaderCheck.java",
         "tools/checks/ColorLayersShaderCheck.java",
     ] {
         let status = Command::new(&java)
-            .args([
-                "--enable-native-access=ALL-UNNAMED",
-                "-cp",
-                &mask_cp_str,
-                check,
-            ])
+            .arg(format!("@{}", args.display()))
+            .args(["--enable-native-access=ALL-UNNAMED", check])
             .current_dir(root)
             .status()?;
         if !status.success() {
@@ -608,7 +553,7 @@ fn run_color_effects(root: &Path, gpu: bool) -> Result<u8> {
 }
 
 fn run_shared_library(root: &Path) -> Result<u8> {
-    let entries = remap_classpath_entries(root)?;
+    let entries = libraries(root)?;
     let gson = entries
         .iter()
         .find(|p| {
@@ -617,7 +562,7 @@ fn run_shared_library(root: &Path) -> Result<u8> {
                 .map(|n| n.starts_with("gson-"))
                 .unwrap_or(false)
         })
-        .context("gson jar not found in remapClasspath.txt")?;
+        .context("gson jar not found")?;
 
     let output = root.join("build/shared-library-check");
     fs::create_dir_all(&output)?;
@@ -633,7 +578,7 @@ fn run_shared_library(root: &Path) -> Result<u8> {
     .collect();
     files.push(root.join("tools/checks/SharedLibraryCheck.java"));
 
-    let javac = find_java_bin("javac");
+    let javac = find_java_bin(root, "javac");
     let mut compile = Command::new(&javac);
     compile
         .args(["-encoding", "UTF-8", "-cp"])
@@ -647,7 +592,7 @@ fn run_shared_library(root: &Path) -> Result<u8> {
         return Ok(1);
     }
 
-    let java = find_java_bin("java");
+    let java = find_java_bin(root, "java");
     let run_cp = format!("{}{PATH_SEP}{}", output.display(), gson.display());
     let status = Command::new(&java)
         .args(["-cp", &run_cp, "SharedLibraryCheck"])

@@ -63,9 +63,9 @@
     ],
     "accessWidener": "bbs.accesswidener",
     "depends": {
-        "fabricloader": ">=0.19.5",
-        "minecraft": "~1.21.1",
-        "java": ">=21",
+        "fabricloader": "${loader}",
+        "minecraft": "${minecraft}",
+        "java": ">=${java}",
         "fabric-api": "*"
     }
 }
