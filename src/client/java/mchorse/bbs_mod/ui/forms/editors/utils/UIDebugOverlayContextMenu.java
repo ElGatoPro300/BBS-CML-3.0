@@ -10,9 +10,11 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.context.UIContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -29,10 +31,13 @@ public class UIDebugOverlayContextMenu extends UIContextMenu
     public UIIcon enable;
     public UIIcon xray;
     public UIIcon dashed;
+    public UIIcon outline;
     public UITrackpad opacity;
+    public UITrackpad unselected;
 
     private ValueModelDebug config;
     private UIElement column;
+    private final List<UIText> titles = new ArrayList<>();
 
     public UIDebugOverlayContextMenu(ValueModelDebug config)
     {
@@ -52,11 +57,21 @@ public class UIDebugOverlayContextMenu extends UIContextMenu
 
         List<UIElement> rows = new ArrayList<>();
 
-        rows.add(UI.row(this.enable, this.xray, this.dashed));
+        UIElement toggles = UI.row(this.enable, this.xray, this.dashed);
+
+        if (this.config.outline != null)
+        {
+            this.outline = new UIIcon(Icons.OUTLINE_SPHERE, (b) -> this.config.outline.toggle());
+            this.outline.highlight(this.config.outline::get, Direction.BOTTOM);
+            this.outline.tooltip(UIKeys.MODEL_DEBUG_OUTLINE);
+            toggles.add(this.outline);
+        }
+
+        rows.add(toggles);
 
         for (ValueDebugElement element : config.getElements())
         {
-            rows.add(UI.label(L10n.lang("bbs.ui.model_debug." + element.getId())));
+            rows.add(this.title(L10n.lang("bbs.ui.model_debug." + element.getId())));
             rows.add(this.row(element));
         }
 
@@ -65,18 +80,46 @@ public class UIDebugOverlayContextMenu extends UIContextMenu
             UIIcon sides = new UIIcon(() -> ik.sides.get() ? Icons.VISIBLE : Icons.INVISIBLE, (b) -> ik.sides.toggle());
 
             sides.tooltip(UIKeys.MODEL_DEBUG_SIDES_TOOLTIP);
-            rows.add(UI.label(UIKeys.MODEL_DEBUG_SIDES));
+            rows.add(this.title(UIKeys.MODEL_DEBUG_SIDES));
             rows.add(UI.row(sides, this.color(ik.left, UIKeys.MODEL_DEBUG_SIDES_LEFT), this.color(ik.center, UIKeys.MODEL_DEBUG_SIDES_CENTER), this.color(ik.right, UIKeys.MODEL_DEBUG_SIDES_RIGHT)));
+
+            UIToggle shapes = new UIToggle(UIKeys.MODEL_DEBUG_LIMB_SHAPES, ik.limbShapes.get(), (b) -> ik.limbShapes.set(b.getValue()));
+
+            shapes.tooltip(UIKeys.MODEL_DEBUG_LIMB_SHAPES_TOOLTIP);
+            rows.add(shapes);
         }
 
-        rows.add(UI.label(UIKeys.MODEL_DEBUG_OPACITY));
+        rows.add(this.title(UIKeys.MODEL_DEBUG_OPACITY));
         rows.add(this.opacity);
+
+        if (config instanceof ValueIKDebug ik)
+        {
+            this.unselected = new UITrackpad((v) -> ik.unselected.set(v.floatValue()));
+            this.unselected.limit(ik.unselected).setValue(ik.unselected.get());
+
+            rows.add(this.title(UIKeys.MODEL_DEBUG_UNSELECTED));
+            rows.add(this.unselected);
+        }
 
         this.column = UI.column(4, 8, rows.toArray(new UIElement[0]));
         this.column.relative(this).w(210);
 
         this.add(this.column);
         this.column.resize();
+
+        /* The menu takes its height when it opens, before the texts are drawn: their lines are counted now that they have a width */
+        this.titles.forEach(UIText::measure);
+        this.column.resize();
+    }
+
+    /** A text that goes on in another line when it does not fit, as it does in some languages. */
+    private UIText title(IKey text)
+    {
+        UIText title = new UIText(text);
+
+        this.titles.add(title);
+
+        return title;
     }
 
     private UIColor color(ValueInt value, IKey tooltip)

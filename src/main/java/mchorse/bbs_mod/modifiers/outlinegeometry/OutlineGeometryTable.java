@@ -109,6 +109,22 @@ public final class OutlineGeometryTable
         return false;
     }
 
+    /** @return the alpha of the most see-through layer (see {@link OutlineGeometryStyle#lowestAlpha}), 1 when there is none */
+    public float lowestAlpha()
+    {
+        float lowest = 1F;
+
+        for (Contribution contribution : this.contributions)
+        {
+            if (!contribution.hidden)
+            {
+                lowest = Math.min(lowest, contribution.style.lowestAlpha());
+            }
+        }
+
+        return lowest;
+    }
+
     /**
      * @return a table with the same layers, each with a glow added to its own (see {@link OutlineGeometryStyle#withExtraGlow}): the glow of a
      *         color modifier on the form, which the outline then makes with its own glow

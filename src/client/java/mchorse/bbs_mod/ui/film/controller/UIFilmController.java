@@ -731,6 +731,14 @@ public class UIFilmController extends UIElement
         return this.panel.getCameraRig().isSelected() ? null : this.findBone();
     }
 
+    /** The path of the bone the keyframes that are open are of, or {@code null}. */
+    String getEditedBone()
+    {
+        UIKeyframeEditor keyframeEditor = this.panel.replayEditor.keyframeEditor;
+
+        return keyframeEditor == null || this.panel.recorder.isRecording() ? null : keyframeEditor.getEditedBone();
+    }
+
     /** The bone that is selected in the keyframes. */
     Pair<String, TransformSpace> findBone()
     {

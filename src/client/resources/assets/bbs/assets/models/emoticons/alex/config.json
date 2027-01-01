@@ -1,5 +1,6 @@
 {
 	"texture": "assets:models/player/alex/alex.png",
+	"pose_group": "emoticons/steve",
 	"culling": false,
 	"scale": [
 		0.9375,
@@ -41,7 +42,6 @@
 		}
 	],
 	"disabledBones": [
-		"body",
 		"misc_bone_1",
 		"misc_bone_2",
 		"misc_bone_3",

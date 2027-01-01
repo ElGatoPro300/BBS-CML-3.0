@@ -14,6 +14,8 @@ Canonical layout for **dockable editors** (film first). Domain tree + one client
 
 Film: `UIFilmPanel` implements `DockLayoutHost` and keeps film-specific glue (`ensureFilmLayoutPanels`, presets, main/edit visibility). Timeline/replays/gizmos are **not** part of this dock subsystem.
 
+**Models:** `ModelDock` implements it for the two model editors, the one of the dashboard and the one over a form ([model-editor-tabs-blueprint.md](model-editor-tabs-blueprint.md)).
+
 **Particles:** `UIParticleSchemePanel` implements `DockLayoutHost` and uses `FilmDockLayout` (same stack as film). Legacy `UIDockLayout` removed (shell hygiene Dock B).
 
 ## API (client)

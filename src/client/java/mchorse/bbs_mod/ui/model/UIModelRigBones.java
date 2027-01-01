@@ -9,9 +9,11 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.bones.UIBoneTreeList;
+import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -31,6 +33,7 @@ final class UIModelRigBones extends UIElement
     private final UIBoneTreeList eyes;
     private final UIBoneTreeList chains;
     private final UITrackpad points;
+    private final UIText empty = new UIText(UIKeys.MODELS_BENDS_IK_CURVES_EMPTY).color(Colors.LIGHTER_GRAY, true);
     private String chain = "";
 
     UIModelRigBones(IModelSettingsHost panel, ModelSettings settings, Model model)
@@ -66,7 +69,7 @@ final class UIModelRigBones extends UIElement
         this.points.limit(0D, RigBones.MAX_POINTS, true);
 
         this.column(UIConstants.MARGIN).vertical().stretch();
-        this.add(looks, this.eyes, curves, this.chains, UI.labelRow(UIKeys.MODELS_BENDS_IK_CURVES_POINTS, this.points));
+        this.add(looks, this.eyes, curves, this.empty, this.chains, UI.labelRow(UIKeys.MODELS_BENDS_IK_CURVES_POINTS, this.points));
         this.pick("");
         this.showChains(curves.getValue());
     }
@@ -124,8 +127,12 @@ final class UIModelRigBones extends UIElement
 
     private void showChains(boolean shown)
     {
-        this.chains.setVisible(shown);
-        this.points.getParent().setVisible(shown);
+        /* The arms and the legs of most models are too short: an empty box would not say why */
+        boolean any = !this.chains.getList().isEmpty();
+
+        this.empty.setVisible(shown && !any);
+        this.chains.setVisible(shown && any);
+        this.points.getParent().setVisible(shown && any);
     }
 
     /** Picking a chain that has no points gives it some. */

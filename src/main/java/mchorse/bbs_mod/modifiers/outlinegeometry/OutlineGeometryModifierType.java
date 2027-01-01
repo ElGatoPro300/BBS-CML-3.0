@@ -38,7 +38,7 @@ public class OutlineGeometryModifierType implements IModifierType
 
     private static List<String> dopeParams()
     {
-        List<String> params = new ArrayList<>(List.of("color_r", "color_g", "color_b", "color_a", "width", OutlinePerCube.PARAM, "rainbow_speed", "rainbow_scale", "rainbow_gradient", "rainbow_phase", "deterministic", "texture_mix", OutlineGeometryModifier.TEXTURE, "glow", "glow_radius"));
+        List<String> params = new ArrayList<>(List.of("color_r", "color_g", "color_b", "color_a", "width", OutlinePerCube.PARAM, "rainbow_speed", "rainbow_scale", "rainbow_gradient", "rainbow_phase", "deterministic", "texture_mix", OutlineGeometryModifier.TEXTURE, "glow", "glow_radius", "envelope"));
 
         for (OutlineFace face : OutlineFace.values())
         {
@@ -200,6 +200,12 @@ public class OutlineGeometryModifierType implements IModifierType
     public List<ModifierScope> getSupportedScopes()
     {
         return List.of(ModifierScope.FORM, ModifierScope.LIMB);
+    }
+
+    @Override
+    public boolean supportsEnvelope()
+    {
+        return true;
     }
 
     @Override

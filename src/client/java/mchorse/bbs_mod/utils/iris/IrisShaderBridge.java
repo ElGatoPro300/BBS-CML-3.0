@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.utils.iris;
 
+import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.holes.HoleScope;
 import mchorse.bbs_mod.client.rendering.holes.HoleSourcePatch;
 import mchorse.bbs_mod.graphics.RenderPearlDraw;
@@ -118,6 +120,12 @@ public final class IrisShaderBridge
         }
 
         return result;
+    }
+
+    /** @return the limit of alpha a program of the pack uses now: what fades has a lower one, and the shadow has rules of its own */
+    public static float getAlphaLimit(float limit)
+    {
+        return BBSRendering.isIrisShadowPass() ? limit : BBSModClient.getSoftTransparency().getFade().cut(limit);
     }
 
     private static boolean isBbsCustomSampler(String name)

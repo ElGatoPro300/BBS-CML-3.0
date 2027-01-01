@@ -22,7 +22,7 @@ void main()
        make any whiter or a hue or saturation change, and an outline in a colour would take the effect only through its multiplication */
     vec4 color = bbsApplyColorMask(texture(Sampler0, texCoord0) * vertexColor) * ColorModulator;
 
-    if (color.a < 0.1)
+    if (color.a <= 0.004)
     {
         discard;
     }

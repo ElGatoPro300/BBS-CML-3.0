@@ -42,11 +42,39 @@ public abstract class UINumericKeyframeFactory<T extends Number> extends UIKeyfr
 
         this.value = new UITrackpad((v) -> this.setValue(v));
         this.value.setValue(this.getNumericValue(keyframe.getValue()));
+        this.setupDragSteps();
         this.handles = new UIBezierHandles(keyframe);
 
         this.setupRecordingContextMenu();
         this.keys().register(Keys.TRANSFORMATIONS_TRANSLATE, this::startEditingMode).category(UIKeys.TRANSFORMS_KEYS_CATEGORY);
         this.scroll.add(this.value, this.handles.createColumn());
+    }
+
+    /** A track that only goes between -1 and 1 (an opacity, a strength) is dragged in small steps: the ones of any other number go over all of it in a few pixels. */
+    private void setupDragSteps()
+    {
+        KeyframeChannel<?> channel = this.getKeyframeChannel();
+        double reach = 0D;
+
+        if (channel == null)
+        {
+            return;
+        }
+
+        for (Keyframe<?> keyframe : channel.getKeyframes())
+        {
+            if (keyframe.getValue() instanceof Number number)
+            {
+                reach = Math.max(reach, Math.abs(number.doubleValue()));
+            }
+        }
+
+        if (this.keyframe.getValue() instanceof Integer || reach <= 0D || reach > 1D)
+        {
+            return;
+        }
+
+        this.value.increment(0.1D).values(0.01D, 0.001D, 0.1D);
     }
 
     /**

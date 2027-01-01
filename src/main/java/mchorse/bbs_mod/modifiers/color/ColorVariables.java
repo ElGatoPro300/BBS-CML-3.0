@@ -20,6 +20,7 @@ public final class ColorVariables
         param("contrast", ValueType.FLOAT, 1D, "grade"),
         param("hue", ValueType.FLOAT, 0D, "grade"),
         param("saturation", ValueType.FLOAT, 1D, "grade"),
+        ExposedVariable.envelope(),
         enabled()
     );
 
@@ -28,6 +29,7 @@ public final class ColorVariables
         param("color_g", ValueType.FLOAT, 1D, "channel"),
         param("color_b", ValueType.FLOAT, 1D, "channel"),
         param("strength", ValueType.FLOAT, 1D, "strength"),
+        ExposedVariable.envelope(),
         enabled()
     );
 
@@ -37,6 +39,7 @@ public final class ColorVariables
         param("color_b", ValueType.FLOAT, 1D, "channel"),
         param("intensity", ValueType.FLOAT, 0D, "intensity"),
         param("luminous", ValueType.BOOL, 0D, "luminous"),
+        ExposedVariable.envelope(),
         enabled()
     );
 
@@ -46,11 +49,13 @@ public final class ColorVariables
         param("color_b", ValueType.FLOAT, 1D, "channel"),
         param("intensity", ValueType.FLOAT, 0D, "intensity"),
         param("radius", ValueType.FLOAT, 0D, "radius"),
+        ExposedVariable.envelope(),
         enabled()
     );
 
     public static final List<ExposedVariable> ALPHA = List.of(
         param("alpha", ValueType.FLOAT, 1D, "alpha"),
+        ExposedVariable.envelope(),
         enabled()
     );
 

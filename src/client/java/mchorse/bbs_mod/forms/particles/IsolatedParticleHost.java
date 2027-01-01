@@ -7,4 +7,7 @@ public interface IsolatedParticleHost
 
     void bbs$setParticleScope(VanillaParticleScope scope);
 
+    boolean bbs$isInFilm();
+
+    void bbs$moveFilmDepth(int change);
 }

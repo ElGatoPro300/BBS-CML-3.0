@@ -516,40 +516,20 @@ final class OutlineGeometryPaint
     /** @return whether a layer drawn at the given opacity is fully opaque on every visible part */
     static boolean isOpaque(OutlineGeometryStyle style, float opacity)
     {
-        if (opacity < 0.999F)
+        return opacity >= 0.999F && style.lowestAlpha() >= 1F;
+    }
+
+    /** @return the alpha of the most see-through of the layers, 1 when there is none */
+    static float lowestAlpha(List<OutlineGeometryLayer> layers)
+    {
+        float lowest = 1F;
+
+        for (OutlineGeometryLayer layer : layers)
         {
-            return false;
+            lowest = Math.min(lowest, layer.style().lowestAlpha());
         }
 
-        if (style.mode() == OutlineGeometryColorMode.FACES)
-        {
-            for (OutlineFace face : OutlineFace.values())
-            {
-                int alpha = style.faces().get(face) >>> 24;
-
-                if (alpha > 0 && alpha < 255)
-                {
-                    return false;
-                }
-            }
-
-            return true;
-        }
-
-        if (style.mode() == OutlineGeometryColorMode.GRADIENT)
-        {
-            for (OutlineGradient.Stop stop : style.gradient().stops())
-            {
-                if ((stop.argb() >>> 24) < 255)
-                {
-                    return false;
-                }
-            }
-
-            return true;
-        }
-
-        return (style.baseColor() >>> 24) >= 255;
+        return lowest;
     }
 
     /** @return whether every layer in the list is fully opaque at the given opacity */

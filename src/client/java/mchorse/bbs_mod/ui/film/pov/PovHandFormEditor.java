@@ -17,12 +17,7 @@ public final class PovHandFormEditor
         configure(palette);
         for (InteractionHand hand : InteractionHand.values())
         {
-            UIIcon item = new UIIcon(hand == InteractionHand.MAIN_HAND ? Icons.SWORD : Icons.BLOCK, button ->
-            {
-                if (palette.editor.isEditing()) palette.toggleEditor();
-                palette.removeFromParent();
-                editItem.accept(hand);
-            });
+            UIIcon item = new UIIcon(hand == InteractionHand.MAIN_HAND ? Icons.SWORD : Icons.BLOCK, button -> leave(palette, () -> editItem.accept(hand)));
             item.tooltip(hand == InteractionHand.MAIN_HAND ? UIKeys.ACTIONS_ITEM_MAIN_HAND : UIKeys.HOTBAR.get("offhand"));
             palette.editor.icons.add(item);
         }
@@ -44,6 +39,22 @@ public final class PovHandFormEditor
         palette.editor.icons.add(mode);
         palette.editor.updateStatesEditorLayout();
         return mode;
+    }
+
+    private static void leave(UIFormPalette palette, Runnable next)
+    {
+        if (palette.editor.modelSettings.askClose(() -> leave(palette, next)))
+        {
+            return;
+        }
+
+        if (palette.editor.isEditing())
+        {
+            palette.toggleEditor();
+        }
+
+        palette.removeFromParent();
+        next.run();
     }
 
     private PovHandFormEditor()

@@ -281,7 +281,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         {
             this.getPreviewClock().toggle();
             UIUtils.playClick();
-        }).active(() -> this.isEditing() && !this.statesEditor.isVisible());
+        }).active(() -> this.isEditing() && !this.statesEditor.isVisible() && !this.modelSettings.isOpen());
 
         this.finish = new UIIcon(Icons.IN, (b) -> this.palette.exit());
         this.finish.tooltip(UIKeys.FORMS_EDITOR_FINISH, Direction.RIGHT);
@@ -335,7 +335,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
         this.forms.add(this.treeResizer);
         this.rightSidebar.add(this.formEditor, this.keyframeEditorContainer, this.inspectorResizer);
-        this.add(this.renderer, sidebarsBackground, this.forms, this.rightSidebar, this.statesEditor, this.gizmoToolbar.getRoot(), this.modelSettings.createBackground(), this.modelSettings.getView(), this.icons);
+        this.add(this.renderer, sidebarsBackground, this.forms, this.rightSidebar, this.statesEditor, this.gizmoToolbar.getRoot(), this.modelSettings.getView(), this.icons);
         this.add(new UIFormEditorUndoKeys(this).full(this));
 
         this.sidebars.applyInitialVisibility();

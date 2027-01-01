@@ -11,6 +11,7 @@ import mchorse.bbs_mod.mixin.client.RenderLayerAccessor;
 import mchorse.bbs_mod.mixin.client.RenderSetupAccessor;
 import mchorse.bbs_mod.mixin.client.RenderSetupTextureAccessor;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
+import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.utils.iris.IrisFormPipelines;
 
 import net.minecraft.client.renderer.feature.ItemFeatureRenderer;
@@ -49,6 +50,8 @@ public final class GlintLayers
     private static final Map<RenderType, LayerHook> HOOKS = new IdentityHashMap<>();
     private static final Map<Integer, RenderPipeline> PIPELINES = new HashMap<>();
     private static boolean masking;
+    /** How much is left of the glint of the game in the draw in progress. */
+    private static float fade = 1F;
 
     private GlintLayers()
     {}
@@ -88,6 +91,39 @@ public final class GlintLayers
         }
 
         return name.contains("shadow") || name.startsWith("text") || name.startsWith("lines") || name.startsWith("leash") || name.startsWith("debug");
+    }
+
+    /**
+     * Runs a draw with the glint of the game faded by the opacity of what it covers. The glint is added light and does not read the alpha of the
+     * vertices, so without this it stays whole over an item or a mob that fades, and goes out at once at the end.
+     */
+    public static void fadedBy(float opacity, Runnable draw)
+    {
+        if (opacity >= 1F)
+        {
+            draw.run();
+
+            return;
+        }
+
+        float previous = fade;
+
+        fade = previous * SoftArmorPolicy.glintFactor(Math.max(0F, opacity));
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            fade = previous;
+        }
+    }
+
+    /** @return how much is left of the light that a layer adds, which is all of it unless it is the glint of the game over something that fades */
+    public static float getFade(RenderType layer)
+    {
+        return fade < 1F && isVanillaGlint(layer) ? fade : 1F;
     }
 
     /**

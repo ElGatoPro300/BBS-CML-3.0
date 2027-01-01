@@ -31,6 +31,7 @@ import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.effects.UIEffectsRenderer;
 import mchorse.bbs_mod.ui.film.views.FilmSceneAdapter;
+import mchorse.bbs_mod.ui.film.views.MatteCapture;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
@@ -125,6 +126,17 @@ final class BBSRenderingWorldPass
 
         BBSModClient.getSoftTransparency().getScheduler().onWorldRenderEnd();
 
+        MatteCapture matte = BBSModClient.getVideoRecorder().getMatte();
+
+        if (matte.isOpen())
+        {
+            /* It puts the effects by itself, each one where it belongs */
+            matte.compose(() -> renderScreenOverlays());
+            BBSRendering.renderingWorld = false;
+
+            return;
+        }
+
         if (BBSModClient.getCameraController().getCurrent() instanceof PlayCameraController controller)
         {
             PoseStack stack = new PoseStack();
@@ -158,6 +170,21 @@ final class BBSRenderingWorldPass
         }
 
         BBSRendering.renderingWorld = false;
+    }
+
+    /** The subtitles, the pictures and the HUD of the film that is being seen. */
+    private static void renderScreenOverlays()
+    {
+        PoseStack matrices = new PoseStack();
+
+        if (BBSModClient.getCameraController().getCurrent() instanceof PlayCameraController controller)
+        {
+            ScreenOverlayRenderer.render(matrices, new Batcher2D(null), controller.getContext(), HotbarRenderer.resolveFilm(controller.getContext()));
+        }
+        else if (UIScreen.getCurrentMenu() instanceof UIDashboard dashboard && dashboard.getPanels().panel instanceof UIFilmPanel panel)
+        {
+            ScreenOverlayRenderer.render(matrices, dashboard.context.batcher, panel.getRunner().getContext(), panel.getData());
+        }
     }
 
     static ClipContext resolveActiveEffectsContext()

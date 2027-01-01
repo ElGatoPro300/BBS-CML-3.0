@@ -285,7 +285,7 @@ public final class ModelFormSoftDraw
         SoftSortKey key = SoftSortKey.of(0D, SoftFlatDraw.eyeDistanceSq(request.stack()));
         MeshDraw draw = request.mesh().apply(program);
 
-        queue.submit(new SoftDrawSpec(key, true), () -> pose.during(() -> replay.run(draw)));
+        queue.submit(new SoftDrawSpec(key, true).withAlpha(request.alpha()), () -> pose.during(() -> replay.run(draw)));
     }
 
     private void deferForm(SoftDrawQueue queue, Request request, Model cubic, Supplier<RenderPipeline> program, boolean soft, boolean postComposite)
@@ -436,6 +436,7 @@ public final class ModelFormSoftDraw
         List<Unit> units = this.units(request, cubic, bones);
         boolean writesDepth = SoftOpacityPolicy.boneColorWritesDepth(units.size());
         SoftSortKey nearest = null;
+        float faintest = request.alpha();
         /* The pieces of a form with a glow leave depth alone, so the glow waits for the entry after the depth stamp: it reaches the nearest surface only */
         boolean deferGlow = trackRanges && request.glows() && SoftOpacityPolicy.needsDepthStamp(units.size());
         /* The glint over the outline of the pieces waits for the entry after the outline: it is on its rim, and the depth stamp hides what is behind the nearest surface */
@@ -444,6 +445,8 @@ public final class ModelFormSoftDraw
         for (Unit unit : units)
         {
             float boneAlpha = SoftOpacityPolicy.effectiveAlpha(request.alpha(), unit.bone().color.a);
+
+            faintest = Math.min(faintest, boneAlpha);
             SoftSortKey key = SoftSortKey.of(0D, unit.distance());
 
             if (trackRanges)
@@ -463,7 +466,7 @@ public final class ModelFormSoftDraw
             }
 
             queue.submit(
-                new SoftDrawSpec(key, writes),
+                new SoftDrawSpec(key, writes).withAlpha(boneAlpha),
                 () -> only.during(() -> SoftTransparencyBrightness.without(deferGlow, () -> replay.run(draw)))
             );
         }
@@ -481,7 +484,7 @@ public final class ModelFormSoftDraw
         double stampDistance = SoftOpacityPolicy.stampDistanceSq(nearest.distanceSq(), STAMP_LEAD);
 
         /* A little nearer than the nearest unit, with the armor of the form before it: the stamp is the last soft draw of the actor. */
-        queue.submit(new SoftDrawSpec(new SoftSortKey(nearest.renderDepth(), stampDistance, 1), true), () -> all.during(() -> stampReplay.runStamp(draw)));
+        queue.submit(new SoftDrawSpec(new SoftSortKey(nearest.renderDepth(), stampDistance, 1), true).withAlpha(faintest), () -> all.during(() -> stampReplay.runStamp(draw)));
 
         if (trackRanges)
         {
@@ -504,7 +507,7 @@ public final class ModelFormSoftDraw
             SoftReplay outline = SoftReplay.of(request.model(), request.stack(), true).post(!trackRanges);
             Runnable shell = trackRanges ? request.shell() : () -> VanillaFormColorPass.forcingNativePrograms(request.shell());
 
-            queue.submit(new SoftDrawSpec(new SoftSortKey(nearest.renderDepth(), stampDistance, 2), false), () -> all.during(() -> outline.runPlain(shell)));
+            queue.submit(new SoftDrawSpec(new SoftSortKey(nearest.renderDepth(), stampDistance, 2), false).withAlpha(faintest), () -> all.during(() -> outline.runPlain(shell)));
         }
 
         if (deferGlint)
@@ -513,7 +516,7 @@ public final class ModelFormSoftDraw
             MeshDraw glintDraw = request.mesh().apply(program);
 
             /* After the outline, so the glint over its rim goes on top of it: the faces behind the nearest surface fail the depth of the stamp */
-            queue.submit(new SoftDrawSpec(new SoftSortKey(nearest.renderDepth(), stampDistance, 4), false), () -> all.during(() -> SoftGlintDefer.only(() -> glint.run(glintDraw))));
+            queue.submit(new SoftDrawSpec(new SoftSortKey(nearest.renderDepth(), stampDistance, 4), false).withAlpha(faintest), () -> all.during(() -> SoftGlintDefer.only(() -> glint.run(glintDraw))));
         }
 
         if (brighten || deferGlow)
@@ -521,7 +524,7 @@ public final class ModelFormSoftDraw
             SoftReplay lit = SoftReplay.of(request.model(), request.stack(), true);
             MeshDraw brightDraw = request.mesh().apply(program);
 
-            queue.submit(new SoftDrawSpec(new SoftSortKey(nearest.renderDepth(), stampDistance, 3), false),
+            queue.submit(new SoftDrawSpec(new SoftSortKey(nearest.renderDepth(), stampDistance, 3), false).withAlpha(faintest),
                 () -> all.during(() -> SoftTransparencyBrightness.only(deferGlow, () -> lit.run(brightDraw))));
         }
     }

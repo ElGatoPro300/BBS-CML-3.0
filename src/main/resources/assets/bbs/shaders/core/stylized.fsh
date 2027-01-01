@@ -96,6 +96,18 @@ float bayer4x4(vec2 pixelCoord)
     return 5.0 / 16.0;
 }
 
+/* Where the cells of the mosaic are read: the ones of the strength it has now lie between the first and the second, by the last one */
+vec2 pixSampleUV;
+vec2 pixFineUV;
+float pixFine = 0.0;
+
+vec4 mosaic(vec2 shift)
+{
+    vec4 color = texture(u_sampler, clamp(pixSampleUV + shift, vec2(0.001), vec2(0.999)));
+
+    return pixFine > 0.0 ? mix(color, texture(u_sampler, clamp(pixFineUV + shift, vec2(0.001), vec2(0.999))), pixFine) : color;
+}
+
 void main()
 {
     vec2 uv = v_uv;
@@ -103,18 +115,20 @@ void main()
     float crtMask = 1.0;
 
     /* 1. CRT Tube Curvature */
-    if (crtStr > 0.001 && u_crt.y > 0.001)
+    if (crtStr > 0.0 && u_crt.y > 0.0)
     {
         vec2 centered = uv * 2.0 - 1.0;
         vec2 offset = centered.yx / mix(6.5, 2.2, clamp(u_crt.y, 0.0, 1.0));
         vec2 curved = centered + centered * offset * offset;
-        uv = mix(uv, curved * 0.5 + 0.5, crtStr);
+        /* The smallest curve is a big one already: it comes in little by little */
+        float curveStr = crtStr * smoothstep(0.0, 0.1, u_crt.y);
+        uv = mix(uv, curved * 0.5 + 0.5, curveStr);
 
         /* Soft rounded CRT bezel fade at outer edges */
         vec2 edgeDist = abs(uv * 2.0 - 1.0);
         float outOfBounds = step(1.0, max(edgeDist.x, edgeDist.y));
         float bezel = smoothstep(1.0, 0.965, edgeDist.x) * smoothstep(1.0, 0.965, edgeDist.y);
-        crtMask = mix(1.0, bezel * (1.0 - outOfBounds), crtStr);
+        crtMask = mix(1.0, bezel * (1.0 - outOfBounds), curveStr);
     }
 
     vec2 clampedUV = clamp(uv, vec2(0.001), vec2(0.999));
@@ -125,7 +139,7 @@ void main()
     float glitchRgbShift = 0.0;
     float glitchBlockStatic = 0.0;
 
-    if (glitchStr > 0.001)
+    if (glitchStr > 0.0)
     {
         float tStep = floor(u_time * max(0.5, u_glitch.z) + u_seed * 7.3);
         float blocks = max(2.0, u_glitch.y);
@@ -160,28 +174,34 @@ void main()
 
     /* 3. Pixelate / Retro Mosaic + Bayer Dither + Color Quantization */
     float pixStr = clamp(u_pixelate.x, 0.0, 1.0);
-    vec2 pixSampleUV = sampleUV;
+    pixSampleUV = sampleUV;
+    pixFineUV = sampleUV;
     vec2 pixCoord = sampleUV / max(u_texelSize, vec2(1.0e-5));
 
-    if (pixStr > 0.001 && u_pixelate.y > 1.001)
+    if (pixStr > 0.0 && u_pixelate.y > 1.001)
     {
         vec2 screenSize = vec2(1.0) / max(u_texelSize, vec2(1.0e-5));
-        float cellPx = mix(1.0, max(1.0, u_pixelate.y), pixStr);
-        vec2 grid = max(vec2(1.0), screenSize / cellPx);
+        float wholeCell = max(1.0, u_pixelate.y);
+        /* How many times the whole cell is halved for the one of this strength. A grid of any size in between would lie in another place at each strength:
+         * the two halvings around it, whose cells are one inside the other, are mixed */
+        float halvings = (1.0 - log2(mix(1.0, wholeCell, pixStr)) / log2(wholeCell)) * ceil(log2(wholeCell));
+        vec2 grid = max(vec2(1.0), min(screenSize, screenSize / wholeCell * exp2(floor(halvings))));
+
         pixCoord = floor(sampleUV * grid);
         pixSampleUV = clamp((pixCoord + 0.5) / grid, vec2(0.001), vec2(0.999));
+        grid = min(grid * 2.0, screenSize);
+        pixFineUV = clamp((floor(sampleUV * grid) + 0.5) / grid, vec2(0.001), vec2(0.999));
+        pixFine = fract(halvings);
     }
 
-    vec4 baseSample = texture(u_sampler, pixSampleUV);
+    vec4 baseSample = mosaic(vec2(0.0));
     vec3 rgb = baseSample.rgb;
 
     /* Apply digital glitch RGB separation & occasional corrupted static */
-    if (glitchStr > 0.001)
+    if (glitchStr > 0.0)
     {
         float baseSplit = 0.004 * glitchStr + abs(glitchRgbShift);
-        vec2 rUV = clamp(pixSampleUV + vec2(baseSplit, 0.0), vec2(0.001), vec2(0.999));
-        vec2 bUV = clamp(pixSampleUV - vec2(baseSplit, 0.0), vec2(0.001), vec2(0.999));
-        rgb = vec3(texture(u_sampler, rUV).r, rgb.g, texture(u_sampler, bUV).b);
+        rgb = vec3(mosaic(vec2(baseSplit, 0.0)).r, rgb.g, mosaic(vec2(-baseSplit, 0.0)).b);
 
         if (glitchBlockStatic > 0.001)
         {
@@ -190,7 +210,7 @@ void main()
     }
 
     /* Retro Bayer 4x4 dithering & color quantization (PS1 / 8-bit look) */
-    if (pixStr > 0.001)
+    if (pixStr > 0.0)
     {
         float ditherAmt = clamp(u_pixelate.w, 0.0, 1.0) * pixStr;
         float colorLevels = u_pixelate.z;
@@ -212,7 +232,7 @@ void main()
 
     /* 4. Comic Halftone & Spider-Verse Depth Mode (Ben-Day dots + CMYK print shift + shadow hatching) */
     float halfStr = clamp(u_halftone.x, 0.0, 1.0);
-    if (halfStr > 0.001)
+    if (halfStr > 0.0)
     {
         float depthMode = clamp(u_halftoneDepth.x, 0.0, 1.0);
         float cmykShift = clamp(u_halftoneComic.x, 0.0, 1.0);
@@ -252,9 +272,9 @@ void main()
             vec2 offM = vec2( shiftPx,  shiftPx * 0.35) * u_texelSize;
             vec2 offY = vec2( 0.0,     -shiftPx * 0.85) * u_texelSize;
 
-            float rPlate = texture(u_sampler, clamp(pixSampleUV + offC, vec2(0.001), vec2(0.999))).r;
-            float gPlate = texture(u_sampler, clamp(pixSampleUV + offM, vec2(0.001), vec2(0.999))).g;
-            float bPlate = texture(u_sampler, clamp(pixSampleUV + offY, vec2(0.001), vec2(0.999))).b;
+            float rPlate = mosaic(offC).r;
+            float gPlate = mosaic(offM).g;
+            float bPlate = mosaic(offY).b;
             comicRGB = mix(comicRGB, vec3(rPlate, gPlate, bPlate), clamp(depthMode * coc * 0.92, 0.0, 1.0));
         }
 
@@ -305,7 +325,7 @@ void main()
 
     /* 5. Anime Speedlines (color-preserving radial kinetic lines around borders) */
     float speedStr = clamp(u_speedlines.x, 0.0, 1.0);
-    if (speedStr > 0.001)
+    if (speedStr > 0.0)
     {
         vec2 delta = clampedUV - vec2(0.5);
         vec2 aspectDelta = vec2(delta.x * u_aspect, delta.y);
@@ -326,7 +346,7 @@ void main()
     }
 
     /* 6. CRT Scanlines, Phosphor Grille & Bezel */
-    if (crtStr > 0.001)
+    if (crtStr > 0.0)
     {
         float scanAmt = clamp(u_crt.z, 0.0, 1.0);
         if (scanAmt > 0.001)

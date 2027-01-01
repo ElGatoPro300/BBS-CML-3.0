@@ -13,6 +13,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.IPosedForm;
 import mchorse.bbs_mod.forms.renderers.mob.MobBoneFrame;
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.settings.values.core.ValuePose;
 import mchorse.bbs_mod.ui.film.views.SceneInteractionScope;
@@ -47,6 +48,8 @@ final class FilmGizmoDrag
     private final Pair<String, TransformSpace> bone;
     private final float transition;
     private final float tick;
+    /** Whether the pose alone is being measured, without the IK. */
+    private boolean posed;
 
     public FilmGizmoDrag(FilmPickingController.Host host, AbstractLevelRenderContext renderContext)
     {
@@ -83,10 +86,16 @@ final class FilmGizmoDrag
                 return null;
             }
 
+            this.posed = true;
             drag.setJacobian(GizmoDrag.computeTranslateJacobian(transform.getTransform(),
                 () -> this.sampleMatrix(this.bone.b.placesOnOwnFrame()).getTranslation(new Vector3f())));
             drag.setRotateAxes(GizmoDrag.computeRotateAxes(transform.getTransform(),
                 () -> MatrixStackUtils.stripScale(this.sampleMatrix(true))));
+
+            Matrix4f posed = this.sampleMatrix(false);
+
+            this.posed = false;
+            drag.turnToDrawn(this.sampleMatrix(false), posed);
             drag.setFrameAxes(this.sampleMatrix(true), this.sampleMatrix(false));
             drag.setAdditiveRotationBase(this.poseRotationBase(transform.getTransform()));
 
@@ -95,6 +104,8 @@ final class FilmGizmoDrag
         }
         finally
         {
+            this.posed = false;
+
             /* Sampling temporarily changes the edited keyframe, so restore the rendered runtime pose too. */
             this.replay.properties.applyProperties(this.form, this.tick);
             FormUtilsClient.collectMatrices(this.form, this.entity, this.transition);
@@ -195,7 +206,11 @@ final class FilmGizmoDrag
         this.replay.properties.applyProperties(this.form, this.tick);
         this.host.panel().replayEditor.keyframeEditor.view.posePending.applyPreview(this.replay.properties, this.form);
 
-        return FormUtilsClient.collectMatrices(this.form, this.entity, this.transition).get(this.bone.a);
+        MatrixCache matrices = this.posed
+            ? FormUtilsClient.collectPosedMatrices(this.form, this.entity, this.transition)
+            : FormUtilsClient.collectMatrices(this.form, this.entity, this.transition);
+
+        return matrices.get(this.bone.a);
     }
 
     private Matrix4f sampleMatrix(boolean local)

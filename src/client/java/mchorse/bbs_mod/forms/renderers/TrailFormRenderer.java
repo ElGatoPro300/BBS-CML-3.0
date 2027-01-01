@@ -54,6 +54,9 @@ import java.util.Map;
 
 public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITickable
 {
+    /** How faint the end of a trail is taken to be, against the form. */
+    private static final float TAIL = 0.1F;
+
     private static final RenderPipeline TRAIL_PIPELINE = BbsRenderPipelines.register(
         RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/trail"))
@@ -159,7 +162,8 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
         Link texture = this.form.texture.get();
         boolean additive = this.form.additive.get();
         float alpha = new Color().set(context.color).a;
-        Runnable draw = () -> drawRibbon(ribbon, m, texture, additive);
+        /* The tail is fainter than the form */
+        Runnable draw = () -> BBSModClient.getSoftTransparency().getFade().during(alpha * TAIL, () -> drawRibbon(ribbon, m, texture, additive));
 
         /* A trail is translucent: it is drawn back to front with the other translucent forms, sorted by its head (the newest sample) */
         if (!SoftFlatDraw.tryDeferTranslucent(alpha, context.ui, context.isPicking(), () -> SoftFlatDraw.eyeDistanceSq(stack), draw))

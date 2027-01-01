@@ -80,6 +80,20 @@ public abstract class UIModelRenderer extends UIElement
         this.transform = transform;
     }
 
+    public Matrix4f getTransform()
+    {
+        return this.transform;
+    }
+
+    /** Looks at the scene from where another view does, and places the scene as it has it. */
+    public void copyView(UIModelRenderer view)
+    {
+        this.pos.set(view.pos);
+        this.distance.setX(view.distance.getX());
+        this.camera.rotation.set(view.camera.rotation);
+        this.transform = new Matrix4f(view.transform);
+    }
+
     public Matrix3f getSceneAxes()
     {
         return MatrixStackUtils.stripScale(this.transform).get3x3(new Matrix3f());

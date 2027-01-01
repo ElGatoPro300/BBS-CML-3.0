@@ -18,9 +18,11 @@ layout(location = 0) out vec4 fragColor;
 
 void main()
 {
-    vec4 color = shade * texture(Sampler0, place);
+    vec4 texel = texture(Sampler0, place);
+    vec4 color = shade * texel;
 
-    if (color.a < LEAST_ALPHA || color.a <= 0.0)
+    /* A hole is where the texture has no alpha, whatever the opacity is */
+    if (texel.a < LEAST_ALPHA || color.a <= 0.0)
     {
         discard;
     }

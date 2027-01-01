@@ -488,11 +488,7 @@ public final class OutlineRecordedHulls
             OutlineRecordedHullEffects.glow(handle, layers, bounds, stack, opacity, mask, base, atlas);
             OutlineRecordedHullEffects.restricted(handle, layers, formPlan, bounds, stack, opacity, mask, base, atlas);
 
-            if (FlatShellRoutes.dropsFaint(opacity))
-            {
-                /* The faces of the outline are gone under a pack at this opacity: the glint over them goes too */
-            }
-            else if (!OutlineRecordedHullEffects.deferGlint(handle, layers, glint, stack, opacity, light, mask, atlas))
+            if (!OutlineRecordedHullEffects.deferGlint(handle, layers, glint, stack, opacity, light, mask, atlas))
             {
                 OutlineRecordedHullEffects.glint(handle, layers, glint, stack, opacity, light, mask, atlas);
             }
@@ -734,7 +730,7 @@ public final class OutlineRecordedHulls
             OutlineGradientAnchor.with(anchor, () -> OutlineFlatPass.drawLayers(layers, drawStack, surface, image, true, light, opacity, false, null, null, steps, true));
 
             /* The glint of the modifiers over the outline of the sprite, as the flat forms give it */
-            if (glint != null && !glint.isEmpty() && !FlatShellRoutes.dropsFaint(opacity))
+            if (glint != null && !glint.isEmpty())
             {
                 /* The glint is hidden where the outline is: by the silhouette of the group of forms the sprite belongs to (0 for a form alone) */
                 OutlineFlatWalls.glint(glint, layers, drawStack, surface, image, true, opacity, light, null);

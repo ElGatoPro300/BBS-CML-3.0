@@ -152,6 +152,62 @@ final class IKTreePrePose
         return (float) Math.toDegrees(twist);
     }
 
+    /**
+     * Solves a limb with a pole (two bones that turn freely) with the formula, whatever its pose is. The iterations start from the pose and
+     * leave the elbow a bit out of the plane of the pole, so changing from one way to the other as the limb gets straight made it jump.
+     *
+     * @return whether it was solved, elbow and pole angle included. Not for a tip that has to turn too: that one is iterated
+     */
+    static boolean solveLimb(IKTree tree, int e, IKTreeSolver.Pole pole)
+    {
+        IKTree.Effector effector = tree.effectors[e];
+        int elbowIndex = effector.joint;
+        int rootIndex = tree.parentIndex[elbowIndex];
+
+        if (rootIndex < 0 || tree.parentIndex[rootIndex] >= 0 || effector.orientGoal != null || pole == null || pole.polePoint() == null || pole.materialUp() == null
+            || !fullyMovable(tree.joints[rootIndex]) || !fullyMovable(tree.joints[elbowIndex]))
+        {
+            return false;
+        }
+
+        Vector3f root = tree.joints[rootIndex].position;
+        Vector3f goalDir = new Vector3f(effector.goal).sub(root);
+        float goalDistance = goalDir.length();
+
+        if (goalDistance < EPS)
+        {
+            return false;
+        }
+
+        goalDir.div(goalDistance);
+
+        Vector3f side = perpendicular(new Vector3f(pole.polePoint()).sub(root), goalDir);
+
+        if (side == null)
+        {
+            return false;
+        }
+
+        side.rotateAxis(pole.poleAngle(), goalDir.x, goalDir.y, goalDir.z);
+
+        if (!analyticPrePose(tree, e, rootIndex, elbowIndex, goalDir, goalDistance, side, pole.materialUp(), true))
+        {
+            return false;
+        }
+
+        /* The fold is in the plane of the pole: what the pose turns the second bone out of it is left */
+        Vector3f elbow = tree.joints[elbowIndex].position;
+        Vector3f tipDir = new Vector3f(effector.position).sub(elbow);
+        Vector3f tipTarget = new Vector3f(effector.goal).sub(elbow);
+
+        if (tipTarget.lengthSquared() > EPS * EPS)
+        {
+            tree.rotateJointWorld(elbowIndex, new Quaternionf().rotationTo(tipDir, tipTarget));
+        }
+
+        return true;
+    }
+
     static boolean breakExtension(IKTree tree, int e, IKTreeSolver.Pole pole)
     {
         IKTree.Effector effector = tree.effectors[e];
@@ -197,7 +253,7 @@ final class IKTreePrePose
 
             if (straight || wrongSide)
             {
-                return analyticPrePose(tree, e, rootIndex, elbowIndex, goalDir, goalDistance, side, pole.materialUp());
+                return analyticPrePose(tree, e, rootIndex, elbowIndex, goalDir, goalDistance, side, pole.materialUp(), false);
             }
 
             return false;
@@ -399,6 +455,7 @@ final class IKTreePrePose
         return biases == null ? null : biases.toArray(new IKTreeSolver.PoleBias[0]);
     }
 
+    /** @param limb whether this is all the solving of two bones, or where the iterations of a chain start */
     private static boolean analyticPrePose(
         IKTree tree,
         int e,
@@ -407,7 +464,8 @@ final class IKTreePrePose
         Vector3f goalDir,
         float goalDistance,
         Vector3f side,
-        Vector3f materialUp
+        Vector3f materialUp,
+        boolean limb
     )
     {
         IKTree.Effector effector = tree.effectors[e];
@@ -421,7 +479,7 @@ final class IKTreePrePose
             return false;
         }
 
-        float cosBeta = Math.min(1F, Math.max(-0.5F, (goalDistance * goalDistance + a * a - b * b) / (2F * goalDistance * a)));
+        float cosBeta = Math.min(1F, Math.max(limb ? -1F : -0.5F, (goalDistance * goalDistance + a * a - b * b) / (2F * goalDistance * a)));
         float sinBeta = (float) Math.sqrt(Math.max(0F, 1F - cosBeta * cosBeta));
         Vector3f elbowTarget = new Vector3f(goalDir).mul(cosBeta).fma(sinBeta, side);
 
@@ -430,7 +488,8 @@ final class IKTreePrePose
         if (materialUp != null)
         {
             Vector3f up = perpendicular(tree.joints[rootIndex].worldRotation.transform(new Vector3f(materialUp)), elbowTarget);
-            Vector3f sidePerp = perpendicular(new Vector3f(side), elbowTarget);
+            /* The side, turned as much as the bone. Taken from the side itself it changes its sign when the bone is square to the goal, and the bone turned around */
+            Vector3f sidePerp = limb ? new Vector3f(side).mul(cosBeta).fma(-sinBeta, goalDir) : perpendicular(new Vector3f(side), elbowTarget);
 
             if (up != null && sidePerp != null)
             {

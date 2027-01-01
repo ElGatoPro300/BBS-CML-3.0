@@ -19,6 +19,9 @@ import java.util.Locale;
  */
 public class TransformGestureHud
 {
+    private static final int MARGIN = 10;
+
+    /** @param area where the message goes, at its top and centered */
     public static void render(UIContext context, TransformGesture gesture, Area area)
     {
         if (!gesture.isEditing())
@@ -41,16 +44,16 @@ public class TransformGestureHud
         }
 
         int x = area.mx(rowWidth) + 3;
-        int y = area.my(font.getHeight());
+        int y = area.y + MARGIN;
 
-        context.batcher.textCard(op, x, y, Colors.WHITE, BBSSettings.primaryColor(Colors.A50));
+        context.batcher.textCard(op, x, y, Colors.WHITE, BBSSettings.primaryColor(Colors.A100));
         x += font.getWidth(op) + 5 + gap;
-        context.batcher.textCard(target, x, y, targetColor(gesture), Colors.A50);
+        context.batcher.textCard(target, x, y, targetColor(gesture), Colors.A75);
 
         if (space != null)
         {
             x += font.getWidth(target) + 5 + gap;
-            context.batcher.textCard(space, x, y, Colors.LIGHTEST_GRAY, Colors.A50);
+            context.batcher.textCard(space, x, y, Colors.WHITE, Colors.A75);
         }
 
         String numericLabel = null;
@@ -107,7 +110,7 @@ public class TransformGestureHud
             int nx = area.mx(font.getWidth(numericLabel));
             int ny = y + font.getHeight() + 8;
 
-            context.batcher.textCard(numericLabel, nx, ny, Colors.WHITE, BBSSettings.primaryColor(Colors.A50));
+            context.batcher.textCard(numericLabel, nx, ny, Colors.WHITE, BBSSettings.primaryColor(Colors.A100));
         }
     }
 

@@ -19,7 +19,10 @@ import java.util.Collection;
 final class ModelGeometryRepository
 {
     private final Link source;
+    /** The geometry as it was saved. */
     private MapType saved;
+    /** The same as it is read from the file, which gives some numbers back as other types. */
+    private MapType onDisk;
 
     ModelGeometryRepository(String id)
     {
@@ -47,7 +50,24 @@ final class ModelGeometryRepository
     ModelGeometryDocument load(String id)
     {
         this.saved = this.read();
+        this.onDisk = this.saved;
         return new ModelGeometryDocument(id, this.saved);
+    }
+
+    boolean isEdited(ModelGeometryDocument document)
+    {
+        return !document.source().equals(this.saved);
+    }
+
+    /** Whether something else wrote the file. */
+    boolean isOutdated()
+    {
+        return !this.read().equals(this.onDisk);
+    }
+
+    String getFile()
+    {
+        return this.source.path;
     }
 
     void save(ModelGeometryDocument document)
@@ -58,7 +78,7 @@ final class ModelGeometryRepository
             return;
         }
         ModelGeometryCommands.validate(edited);
-        if (!this.read().equals(this.saved))
+        if (this.isOutdated())
         {
             throw new IllegalStateException("Geometry changed outside this document: " + this.source);
         }
@@ -71,6 +91,7 @@ final class ModelGeometryRepository
         {
             DataToString.write(target, edited, true);
             this.saved = edited;
+            this.onDisk = this.read();
         }
         catch (IOException e)
         {

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film.effects;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.graphics.BbsRenderPipelines;
+import mchorse.bbs_mod.graphics.PipelineSnippets;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.graphics.uniform.UniformBlock;
 
@@ -191,6 +192,18 @@ public final class PostProcessPipelines
         .intField("u_invert")
         .build();
 
+    public static final UniformBlock MATTE_EXTRACT = UniformBlock.builder("BBSPostMatteExtract")
+        .vec2("u_lightGate")
+        .floatField("u_hasEmpty")
+        .floatField("u_premultiplied")
+        .build();
+
+    public static final UniformBlock MATTE_COMPOSE = UniformBlock.builder("BBSPostMatteCompose")
+        .vec3("u_background")
+        .floatField("u_checker")
+        .floatField("u_premultiplied")
+        .build();
+
     public static RenderPipeline bloomPipeline;
     public static RenderPipeline screenBlurPipeline;
     public static RenderPipeline cinematicDepthPipeline;
@@ -203,6 +216,8 @@ public final class PostProcessPipelines
     public static RenderPipeline cartoonPipeline;
     public static RenderPipeline sceneOutlinePipeline;
     public static RenderPipeline pixelSortPipeline;
+    public static RenderPipeline matteExtractPipeline;
+    public static RenderPipeline matteComposePipeline;
 
     static
     {
@@ -218,6 +233,8 @@ public final class PostProcessPipelines
         BBSUniforms.register(CARTOON);
         BBSUniforms.register(SCENE_OUTLINE);
         BBSUniforms.register(PIXEL_SORT);
+        BBSUniforms.register(MATTE_EXTRACT);
+        BBSUniforms.register(MATTE_COMPOSE);
     }
 
     private PostProcessPipelines()
@@ -237,6 +254,8 @@ public final class PostProcessPipelines
         cartoonPipeline = register("post_scene_cartoon", "core/scene_cartoon", CARTOON, BindGroupLayouts.SAMPLER0);
         sceneOutlinePipeline = register("post_scene_outline", "core/scene_outline", SCENE_OUTLINE, BindGroupLayouts.SAMPLER0_SAMPLER1);
         pixelSortPipeline = register("post_pixel_sort", "core/pixel_sort", PIXEL_SORT, BindGroupLayouts.SAMPLER0_SAMPLER1);
+        matteExtractPipeline = register("post_matte_extract", "core/matte_extract", MATTE_EXTRACT, PipelineSnippets.SAMPLER0_TO_SAMPLER3);
+        matteComposePipeline = register("post_matte_compose", "core/matte_compose", MATTE_COMPOSE, BindGroupLayouts.SAMPLER0_SAMPLER1);
     }
 
     private static RenderPipeline register(String id, String fragment, UniformBlock block, BindGroupLayout samplers)

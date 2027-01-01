@@ -71,6 +71,10 @@ public final class BbsRenderPipelines
         new TextParameters(TextRenderPipelineVariant.WORLD, null)
     );
 
+    public static final RenderPipeline TEXT_POLYGON_OFFSET = RenderPipelines.text(
+        new TextParameters(TextRenderPipelineVariant.WORLD_POLYGON_OFFSET, null)
+    );
+
     public static final RenderPipeline.Snippet ENTITY_SNIPPET = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
         .withBindGroupLayout(BindGroupLayouts.PROJECTION)
         .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)

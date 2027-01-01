@@ -334,8 +334,11 @@ public final class MobEffectDraw
                 consumers.setSubstitute(BBSRendering.getColorConsumer(draw.tint()));
             }
 
-            this.withEntityState(draw, () -> this.executeBodyAndGlint(draw, consumers, picking, translucent, sorted, bound, depthOnly, effect));
-            consumers.endBatch();
+            GlintLayers.fadedBy(translucent ? draw.tint().a : 1F, () ->
+            {
+                this.withEntityState(draw, () -> this.executeBodyAndGlint(draw, consumers, picking, translucent, sorted, bound, depthOnly, effect));
+                consumers.endBatch();
+            });
         }
         finally
         {
@@ -399,7 +402,7 @@ public final class MobEffectDraw
             {
                 GlState._enableBlend();
 
-                if (effect[0] == null && (this.packColors == null || !this.packColors.isRedraw()))
+                if (effect[0] == null && (this.packColors == null || !this.packColors.isRedraw()) && !GlintLayers.isVanillaGlint(layer))
                 {
                     GlState._blendFuncSeparate(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA);
                 }

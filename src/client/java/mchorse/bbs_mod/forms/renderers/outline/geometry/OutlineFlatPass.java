@@ -254,6 +254,11 @@ public final class OutlineFlatPass
      */
     public static void drawLayers(List<OutlineGeometryLayer> layers, PoseStack drawStack, FlatMesh whole, OutlineFlatImage texture, boolean still, int light, float opacity, boolean rimAllowed, OutlineImmediateLayers.Space formSpace, int[] sideMap, ColorPassPlan steps, boolean glows)
     {
+        BBSModClient.getSoftTransparency().getFade().during(opacity * OutlineGeometryPaint.lowestAlpha(layers), () -> layers(layers, drawStack, whole, texture, still, light, opacity, rimAllowed, formSpace, sideMap, steps, glows));
+    }
+
+    private static void layers(List<OutlineGeometryLayer> layers, PoseStack drawStack, FlatMesh whole, OutlineFlatImage texture, boolean still, int light, float opacity, boolean rimAllowed, OutlineImmediateLayers.Space formSpace, int[] sideMap, ColorPassPlan steps, boolean glows)
+    {
         if (opacity <= 0F || layers.isEmpty())
         {
             return;
@@ -678,7 +683,7 @@ public final class OutlineFlatPass
     /** @param space where the Form mapping of the glint is measured (see {@link FlatGlintSpace}), or {@code null} for the space of the stack */
     public static void glint(GlintTable table, Form form, PoseStack drawStack, FlatMesh surface, Texture texture, boolean still, float opacity, int light, boolean inert, FlatGlintSpace space)
     {
-        if (inert || table == null || table.isEmpty() || opacity <= 0F || texture == null || FlatShellRoutes.dropsFaint(opacity))
+        if (inert || table == null || table.isEmpty() || opacity <= 0F || texture == null)
         {
             return;
         }

@@ -302,7 +302,7 @@ final class ClassicLimbSolver
             segWorld[i] = seg.normalize();
         }
 
-        int reach = stretchGap == null ? -1 : lastGeometryIndex(model, chainIds);
+        int reach = stretchGap == null ? -1 : StretchBones.getLast(model, chainIds);
         float reachTotal = 0F;
 
         for (int i = 0; i < reach; i++)
@@ -486,25 +486,10 @@ final class ClassicLimbSolver
         return new Quaternionf(parentWorld).conjugate().transform(share);
     }
 
-    private static int lastGeometryIndex(Model model, List<String> chainIds)
-    {
-        for (int i = chainIds.size() - 1; i >= 0; i--)
-        {
-            ModelGroup bone = model.getGroup(chainIds.get(i));
-
-            if (bone != null && (!bone.cubes.isEmpty() || !bone.meshes.isEmpty()))
-            {
-                return i;
-            }
-        }
-
-        return chainIds.size() - 1;
-    }
-
     private static void stretchBobj(BOBJModel model, Map<String, BOBJBone> bonesMap, List<String> chainIds, List<Vector3f> solved, Vector3f gap)
     {
         int joints = chainIds.size();
-        int reach = lastInfluenceIndex(model, bonesMap, chainIds);
+        int reach = StretchBones.getLast(model, chainIds);
         float reachTotal = 0F;
 
         for (int i = 0; i < reach; i++)
@@ -542,21 +527,6 @@ final class ClassicLimbSolver
                 bone.offset = new Vector3f(gap).mul(Math.min(arclen / reachTotal, 1F));
             }
         }
-    }
-
-    private static int lastInfluenceIndex(BOBJModel model, Map<String, BOBJBone> bonesMap, List<String> chainIds)
-    {
-        for (int i = chainIds.size() - 1; i >= 0; i--)
-        {
-            BOBJBone bone = bonesMap.get(chainIds.get(i));
-
-            if (bone != null && model.boneDeformsMesh(bone.index))
-            {
-                return i;
-            }
-        }
-
-        return chainIds.size() - 1;
     }
 
     private static Vector3f restDirection(IModel model, List<String> chainIds, int i)

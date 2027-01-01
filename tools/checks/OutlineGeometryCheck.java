@@ -209,9 +209,9 @@ public class OutlineGeometryCheck
             }
         }
 
-        check(keyedFaces == 24 && type.getAnimatableParams().size() == 15 + 24 + 89 + 10 + 1 && type.getDopeTrackParams().size() == 15 + 24 + 89 + 10 && !type.getDopeTrackParams().contains("enabled"), "the four channels of each of the six sides can be keyed, as rows of the modifier");
+        check(keyedFaces == 24 && type.getAnimatableParams().size() == 16 + 24 + 89 + 10 + 1 && type.getDopeTrackParams().size() == 16 + 24 + 89 + 10 && !type.getDopeTrackParams().contains("enabled"), "the four channels of each of the six sides can be keyed, as rows of the modifier");
         check(modifier.get("face_left_g") == modifier.faceChannel(OutlineFace.LEFT, 1) && modifier.get("face_top_a") == modifier.faceChannel(OutlineFace.TOP, 3), "the channel of a side is the value that its id names");
-        check(type.getExposedVariables().size() == 16 + 24 + 89 + 10, "every keyed channel is a declared variable");
+        check(type.getExposedVariables().size() == 17 + 24 + 89 + 10, "every keyed channel is a declared variable");
 
         /* The groups of tracks: one subgroup per color, and the width stays a plain track */
         List<DopeParamGroup> groups = type.getDopeParamGroups();

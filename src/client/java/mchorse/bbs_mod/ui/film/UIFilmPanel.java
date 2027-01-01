@@ -59,6 +59,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.framework.elements.utils.SaveFlash;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
@@ -143,7 +144,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     private boolean closingPanel;
     private boolean replaysStale;
-    private long saveFlashStart = -1L;
+    private final SaveFlash saveFlash = new SaveFlash();
     final FilmPresentationController presentation = new FilmPresentationController(this);
     private final FilmDocumentController documentController = new FilmDocumentController(this);
 
@@ -891,10 +892,9 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.documentController.fillDefaultData(data);
     }
 
-    /** When the document was last saved, for the save icon to flash; -1 before the first save. */
-    public long getSaveFlashStart()
+    public SaveFlash getSaveFlash()
     {
-        return this.saveFlashStart;
+        return this.saveFlash;
     }
 
     @Override
@@ -902,7 +902,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     {
         if (UIFilmStatusIcons.isActive(this))
         {
-            this.saveFlashStart = System.currentTimeMillis();
+            this.saveFlash.start();
         }
         else
         {

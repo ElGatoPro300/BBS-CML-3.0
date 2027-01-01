@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.mixin.client.iris;
 
 import mchorse.bbs_mod.effects.color.render.iris.IrisColorMaskAdapter;
+import mchorse.bbs_mod.rendering.soft.PackAlphaCutPatch;
 import mchorse.bbs_mod.utils.iris.MaterialShaderTransformer;
 import mchorse.bbs_mod.utils.iris.PackHolePrograms;
 import mchorse.bbs_mod.utils.iris.PackPatchReport;
@@ -22,6 +23,7 @@ import org.slf4j.LoggerFactory;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 
+import java.util.EnumMap;
 import java.util.Map;
 import java.util.Set;
 
@@ -63,6 +65,22 @@ public class ColorMaskTransformMixin
         catch (Exception | StackOverflowError e)
         {
             LoggerFactory.getLogger("BBS/Holes").warn("Holes of a dissolve skipped for the program {}: {}", name, String.valueOf(e));
+        }
+
+        try
+        {
+            String cut = after == null ? null : after.get(PatchShaderType.FRAGMENT);
+            String faded = PackAlphaCutPatch.patch(name, cut);
+
+            if (faded != null && !faded.equals(cut))
+            {
+                after = new EnumMap<>(after);
+                after.put(PatchShaderType.FRAGMENT, faded);
+            }
+        }
+        catch (Exception | StackOverflowError e)
+        {
+            LoggerFactory.getLogger("BBS/Fade").warn("The limit of the opacity stays in the program {}: {}", name, String.valueOf(e));
         }
 
         try

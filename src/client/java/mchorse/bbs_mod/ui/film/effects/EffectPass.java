@@ -12,7 +12,7 @@ final class EffectPass
 {
     private final Supplier<RenderPipeline> pipeline;
     private final UniformBlock block;
-    private final int[] textures = new int[2];
+    private final int[] textures = new int[4];
 
     EffectPass(Supplier<RenderPipeline> pipeline, UniformBlock block)
     {
@@ -49,6 +49,6 @@ final class EffectPass
     /** Draws over the framebuffer in use. */
     void draw()
     {
-        PostProcessShaderHelper.drawFullscreenPass(this.pipeline.get(), this.textures[0], this.textures[1], 0);
+        PostProcessShaderHelper.drawFullscreenPass(this.pipeline.get(), this.textures);
     }
 }

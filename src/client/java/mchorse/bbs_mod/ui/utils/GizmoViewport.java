@@ -10,6 +10,22 @@ import org.joml.Matrix4f;
  */
 public interface GizmoViewport
 {
+    /** What a bone under the cursor is to the gizmo. */
+    enum Grip
+    {
+        /** The gizmo is not on a bone, or this viewport has none. */
+        NONE,
+        /** The gizmo is on it. */
+        CURRENT,
+        /** The gizmo is on another bone. */
+        OTHER
+    }
+
+    default Grip getGrip(Form form, String bone)
+    {
+        return Grip.NONE;
+    }
+
     StencilFormFramebuffer getGizmoStencil();
 
     /**
@@ -19,6 +35,12 @@ public interface GizmoViewport
     Matrix4f getGizmoProjection();
 
     Area getGizmoArea();
+
+    /** The part of the view that nothing covers, where the message of what is being moved goes. */
+    default Area getFreeArea()
+    {
+        return this.getGizmoArea();
+    }
 
     /**
      * Build the editable transform + drag and start Gizmo on the given stencil index.

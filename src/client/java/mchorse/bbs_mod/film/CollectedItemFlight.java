@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.film;
 
+import mchorse.bbs_mod.forms.particles.FilmParticleScope;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ItemPickupParticle;
@@ -47,6 +49,9 @@ public final class CollectedItemFlight
         EntityRenderer itemRenderer = client.getEntityRenderDispatcher().getRenderer(item);
         EntityRenderState itemState = itemRenderer.createRenderState(item, 1F);
 
-        client.particleEngine.add(new ItemPickupParticle(world, itemState, place, place.position()));
+        try (FilmParticleScope scope = FilmParticleScope.open())
+        {
+            client.particleEngine.add(new ItemPickupParticle(world, itemState, place, place.position()));
+        }
     }
 }

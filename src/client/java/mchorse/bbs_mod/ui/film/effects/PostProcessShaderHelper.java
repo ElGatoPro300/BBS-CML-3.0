@@ -52,7 +52,8 @@ public final class PostProcessShaderHelper
         return tempTex;
     }
 
-    public static void drawFullscreenPass(RenderPipeline pipeline, int tex0, int tex1, int tex2)
+    /** @param textures the one of each sampler, in order; 0 for none, but for the first one */
+    public static void drawFullscreenPass(RenderPipeline pipeline, int... textures)
     {
         if (pipeline == null)
         {
@@ -64,31 +65,24 @@ public final class PostProcessShaderHelper
         GlState._disableCull();
         GlState._disableBlend();
 
-        ShaderDrawScope.setShaderTexture(0, tex0);
-
-        if (tex1 > 0)
+        for (int unit = 0; unit < textures.length; unit++)
         {
-            ShaderDrawScope.setShaderTexture(1, tex1);
-        }
-
-        if (tex2 > 0)
-        {
-            ShaderDrawScope.setShaderTexture(2, tex2);
+            if (unit == 0 || textures[unit] > 0)
+            {
+                ShaderDrawScope.setShaderTexture(unit, textures[unit]);
+            }
         }
 
         FullscreenPass.draw(pipeline);
 
-        if (tex2 > 0)
+        for (int unit = textures.length - 1; unit >= 0; unit--)
         {
-            ShaderDrawScope.setShaderTexture(2, 0);
+            if (unit == 0 || textures[unit] > 0)
+            {
+                ShaderDrawScope.setShaderTexture(unit, 0);
+            }
         }
 
-        if (tex1 > 0)
-        {
-            ShaderDrawScope.setShaderTexture(1, 0);
-        }
-
-        ShaderDrawScope.setShaderTexture(0, 0);
         GlState._enableBlend();
     }
 

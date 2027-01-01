@@ -100,6 +100,7 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
         }
 
         this.worldEntity = context.entity;
+        this.emitter.setOwner(context.entity, context.type == FormRenderType.MODEL_BLOCK);
         this.emitter.synchronize(this.pos, this.rot, context.animationTick, context.getTransition());
     }
 

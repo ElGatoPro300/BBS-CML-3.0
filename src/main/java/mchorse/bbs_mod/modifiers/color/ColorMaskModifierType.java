@@ -40,6 +40,13 @@ public class ColorMaskModifierType extends ColorModifierType
         return List.of(ModifierScope.FORM, ModifierScope.LIMB);
     }
 
+    /** The strength of a mask is already that: how much its effects are seen, down to nothing. */
+    @Override
+    public boolean supportsEnvelope()
+    {
+        return false;
+    }
+
     /** In the Limb scope a mask only weighs on the limbs it names, so a form with none gives it nothing to cover. */
     @Override
     public boolean needsLimbsInLimbScope()
