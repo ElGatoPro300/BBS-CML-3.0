@@ -54,7 +54,7 @@ public class FormBone extends ValueGroup
     /** The bone's joint freedom for any IK chain that solves through it (locks, limits, stiffness). */
     public final ValueJointDoF joint = new ValueJointDoF("joint", new JointDoF());
 
-    /** The rotation limits the bone is held in after FK, IK and physics have posed it. */
+    /** The rotation limits that the bones had before Limit Rotation. Only what loads or converts old data has something here: {@code LimitRotationMigration} takes it. */
     public final ValueBoneConstraint constraints = new ValueBoneConstraint("constraints", new BoneConstraint());
 
     /* The physics chain this bone is the root of (physicsEnd names the chain's last bone

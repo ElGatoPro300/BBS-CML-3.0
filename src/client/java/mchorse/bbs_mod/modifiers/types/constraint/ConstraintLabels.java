@@ -44,6 +44,16 @@ final class ConstraintLabels
         return look("tip." + id);
     }
 
+    static IKey limit(String id)
+    {
+        return common("limit_rotation." + id);
+    }
+
+    static IKey limitTip(String id)
+    {
+        return limit("tip." + id);
+    }
+
     static IKey copy(String id)
     {
         return common("copy." + id);

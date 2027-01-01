@@ -31,6 +31,7 @@ import mchorse.bbs_mod.modifiers.types.color.UIColorPaintModifierPanel;
 import mchorse.bbs_mod.modifiers.types.color.UIColorTintModifierPanel;
 import mchorse.bbs_mod.modifiers.types.constraint.CopyModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.constraint.FollowPathModifierClientDescriptor;
+import mchorse.bbs_mod.modifiers.types.constraint.LimitRotationModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.constraint.LookAtModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.constraint.SplineIkModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.formula.FormulaModifierClientDescriptor;
@@ -88,6 +89,7 @@ public final class ModifierClientDescriptors
         INSTANCE.register(new CopyModifierClientDescriptor(CopyLocationModifier.ID, CopyKind.LOCATION, Icons.ALL_DIRECTIONS));
         INSTANCE.register(new CopyModifierClientDescriptor(CopyRotationModifier.ID, CopyKind.ROTATION, Icons.REFRESH));
         INSTANCE.register(new CopyModifierClientDescriptor(CopyScaleModifier.ID, CopyKind.SCALE, Icons.SCALE));
+        INSTANCE.register(new LimitRotationModifierClientDescriptor());
         INSTANCE.register(new FormulaModifierClientDescriptor(MathModifierType.ID, Icons.GRAPH, 0x6820ad));
         INSTANCE.register(new FormulaModifierClientDescriptor(ReplaceModifierType.ID, Icons.REFRESH, 0xc13f9b));
         INSTANCE.register(new SoundModifierClientDescriptor());

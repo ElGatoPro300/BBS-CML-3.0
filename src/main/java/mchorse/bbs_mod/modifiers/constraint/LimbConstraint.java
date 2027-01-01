@@ -14,6 +14,6 @@ public record LimbConstraint(Modifier source, String bone, String uid, String me
 {
     public boolean isOwn()
     {
-        return this.uid.isEmpty();
+        return this.uid.isEmpty() && this.goal.needsTarget();
     }
 }

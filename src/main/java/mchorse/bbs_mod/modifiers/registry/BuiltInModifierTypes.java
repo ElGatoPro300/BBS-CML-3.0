@@ -14,6 +14,7 @@ import mchorse.bbs_mod.modifiers.constraint.CopyModifierType;
 import mchorse.bbs_mod.modifiers.constraint.CopyRotationModifier;
 import mchorse.bbs_mod.modifiers.constraint.CopyScaleModifier;
 import mchorse.bbs_mod.modifiers.constraint.FollowPathModifierType;
+import mchorse.bbs_mod.modifiers.constraint.LimitRotationModifierType;
 import mchorse.bbs_mod.modifiers.constraint.LookAtModifierType;
 import mchorse.bbs_mod.modifiers.constraint.SplineIkModifierType;
 import mchorse.bbs_mod.modifiers.formula.MathModifierType;
@@ -90,5 +91,6 @@ public final class BuiltInModifierTypes
         registry.register(new CopyModifierType(CopyLocationModifier.ID, CopyKind.LOCATION, CopyLocationModifier::new));
         registry.register(new CopyModifierType(CopyRotationModifier.ID, CopyKind.ROTATION, CopyRotationModifier::new));
         registry.register(new CopyModifierType(CopyScaleModifier.ID, CopyKind.SCALE, CopyScaleModifier::new));
+        registry.register(new LimitRotationModifierType());
     }
 }

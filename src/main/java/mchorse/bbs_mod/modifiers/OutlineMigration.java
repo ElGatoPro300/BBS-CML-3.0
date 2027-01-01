@@ -279,7 +279,7 @@ public final class OutlineMigration
     }
 
     /** @return the form at the end of a chain of body part indices, or {@code null} */
-    private static Form resolve(Form root, String prefix)
+    static Form resolve(Form root, String prefix)
     {
         List<Integer> indices = indicesOf(prefix);
 

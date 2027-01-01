@@ -19,6 +19,7 @@ import mchorse.bbs_mod.forms.states.StatePlayer;
 import mchorse.bbs_mod.forms.values.ValueActorLink;
 import mchorse.bbs_mod.forms.values.ValueAnchor;
 import mchorse.bbs_mod.modifiers.ColorMigration;
+import mchorse.bbs_mod.modifiers.LimitRotationMigration;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.OutlineMigration;
 import mchorse.bbs_mod.modifiers.bevel.BevelMigration;
@@ -533,6 +534,7 @@ public abstract class Form extends ValueGroup
             OutlineMigration.migrateForm(this, map);
             ColorMigration.migrateForm(this, map);
             BevelMigration.migrateForm(this, map);
+            LimitRotationMigration.migrateForm(this);
         }
     }
 

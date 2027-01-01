@@ -18,6 +18,7 @@ import mchorse.bbs_mod.modifiers.constraint.ConstraintReading;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintTargets;
 import mchorse.bbs_mod.modifiers.constraint.LimbConstraint;
 import mchorse.bbs_mod.modifiers.constraint.LimbConstraints;
+import mchorse.bbs_mod.modifiers.constraint.LimitRotationGoal;
 import mchorse.bbs_mod.modifiers.constraint.SplineIkGoal;
 import mchorse.bbs_mod.utils.MathUtils;
 
@@ -48,10 +49,10 @@ public final class BoneConstraintApplier
     private BoneConstraintApplier()
     {}
 
-    /** @param placed where the form is, from what the root of its tree hangs from; {@code null} when it is not in a scene and nothing is done */
+    /** @param placed where the form is, from what the root of its tree hangs from; {@code null} when it is not in a scene: only the limits act then */
     static void apply(IModel model, ModelForm form, Matrix4f placed)
     {
-        List<LimbConstraint> constraints = placed == null ? List.of() : LimbConstraints.of(form, LiveModifierClock.now()).bones();
+        List<LimbConstraint> constraints = LimbConstraints.of(form, LiveModifierClock.now()).bones();
 
         if (!constraints.isEmpty())
         {
@@ -63,11 +64,11 @@ public final class BoneConstraintApplier
     public static void apply(IModel model, List<LimbConstraint> constraints, Matrix4f placed, String path, ConstraintTargets targets)
     {
         Quaternionf facing = getFacing(model);
-        Matrix4f space = new Matrix4f(placed).rotate(facing);
+        Matrix4f space = placed == null ? null : new Matrix4f(placed).rotate(facing);
 
-        if (!(Math.abs(space.determinant()) > SINGULAR))
+        if (space != null && !(Math.abs(space.determinant()) > SINGULAR))
         {
-            return;
+            space = null;
         }
 
         List<LimbConstraint> ordered = new ArrayList<>(constraints);
@@ -85,11 +86,30 @@ public final class BoneConstraintApplier
             RigBone bone = model.getBone(constraint.bone());
             String moved = ConstraintMember.moved(path, constraint.bone());
 
-            if (bone != null && targets.find(constraint, moved) != null)
+            if (bone != null && constraint.goal() instanceof LimitRotationGoal limits)
+            {
+                limit(bone, limits, constraint.influence());
+            }
+            else if (bone != null && space != null && targets.find(constraint, moved) != null)
             {
                 apply(model, bone, constraint, moved, targets, space, facing);
             }
         }
+    }
+
+    /**
+     * Limits the turn that the bone ends with, and not the one of its pose: its angles are taken on the side nearest to the ones of the pose, which does
+     * not jump from a frame to the next, and written back as its orientation. So what the IK or the physics did survives the limit.
+     */
+    private static void limit(RigBone bone, LimitRotationGoal limits, float influence)
+    {
+        Vector3f angles = bone.toCompatibleEuler(new Vector3f());
+
+        limits.clamp(angles, bone.fromDegrees());
+
+        Quaternionf limited = bone.orientFromEuler(angles);
+
+        bone.setOrient(influence >= 1F ? limited : new Quaternionf(bone.evaluatedRotation()).slerp(limited, influence));
     }
 
     private static int getDepth(RigBone bone)

@@ -19,7 +19,7 @@ import java.util.function.Supplier;
  */
 public record ConstraintNode(Form form, LimbConstraint constraint, String moved, Status problem)
 {
-    /** All the ones of a tree. */
+    /** All the ones of a tree that have a target. */
     public static List<ConstraintNode> of(Form root, float live)
     {
         List<ConstraintNode> nodes = new ArrayList<>();
@@ -42,7 +42,7 @@ public record ConstraintNode(Form form, LimbConstraint constraint, String moved,
             Status image = ConstraintMember.isInImage(form) ? Status.IMAGE : null;
 
             constraints.base().forEach((constraint) -> nodes.add(new ConstraintNode(form, constraint, ConstraintMember.moved(path, ""), image)));
-            constraints.bones().forEach((constraint) -> nodes.add(
+            constraints.bones().stream().filter((constraint) -> constraint.goal().needsTarget()).forEach((constraint) -> nodes.add(
                 new ConstraintNode(form, constraint, ConstraintMember.moved(path, constraint.bone()), image == null && !(form instanceof ModelForm) ? Status.BONE : image)
             ));
         }

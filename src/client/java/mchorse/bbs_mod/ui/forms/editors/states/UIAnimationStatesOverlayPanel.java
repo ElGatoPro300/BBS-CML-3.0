@@ -1,9 +1,11 @@
 package mchorse.bbs_mod.ui.forms.editors.states;
 
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.forms.states.AnimationStates;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.LimitRotationMigration;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
@@ -59,6 +61,13 @@ public class UIAnimationStatesOverlayPanel extends UIOverlayPanel
                 state.fromData(data);
 
                 this.states.preNotify();
+
+                /* One saved before Limit Rotation has the track of the old limits */
+                if (this.states.getParent() instanceof Form form)
+                {
+                    LimitRotationMigration.migrateTracks(form, state.properties, state.modifierKeyframes);
+                }
+
                 this.states.add(state);
                 this.states.sync();
                 this.states.postNotify();

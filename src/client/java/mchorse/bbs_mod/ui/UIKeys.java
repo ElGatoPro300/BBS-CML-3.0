@@ -1690,7 +1690,6 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODEL_IK_POLE_CYCLE = L10n.lang("bbs.ui.forms.editors.model.ik.pole_cycle");
     public static final IKey FORMS_EDITORS_MODEL_CONSTRAINTS_TITLE = L10n.lang("bbs.ui.forms.editors.model.constraints.title");
     public static final IKey FORMS_EDITORS_MODEL_CONSTRAINTS_LIMITS = L10n.lang("bbs.ui.forms.editors.model.constraints.limits");
-    public static final IKey FORMS_EDITORS_MODEL_CONSTRAINTS_RESET = L10n.lang("bbs.ui.forms.editors.model.constraints.reset");
     public static final IKey FORMS_EDITORS_MODEL_IK_MODE_CHAIN = L10n.lang("bbs.ui.forms.editors.model.ik.mode.chain");
     public static final IKey FORMS_EDITORS_MODEL_IK_MODE_LOOK = L10n.lang("bbs.ui.forms.editors.model.ik.mode.look");
     public static final IKey FORMS_EDITORS_MODEL_IK_MODE_CURVE = L10n.lang("bbs.ui.forms.editors.model.ik.mode.curve");

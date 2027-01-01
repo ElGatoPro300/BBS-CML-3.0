@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.runtime.LimbReach;
 import mchorse.bbs_mod.modifiers.runtime.ModifierFrameCache;
 import mchorse.bbs_mod.modifiers.runtime.ModifierFrameClock;
@@ -89,7 +90,7 @@ public record LimbConstraints(List<LimbConstraint> base, List<LimbConstraint> bo
         return base.isEmpty() && bones.isEmpty() ? NONE : new LimbConstraints(List.copyOf(base), List.copyOf(bones));
     }
 
-    /** A constraint without a target, or with the root of its own form as one, asks for nothing. */
+    /** A constraint without the target it needs, or with the root of its own form as one, asks for nothing. */
     private static void add(
         List<LimbConstraint> constraints, Form form, String owner, Modifier source, String bone, String uid, String member, float influence, ConstraintGoal goal
     )
@@ -97,6 +98,11 @@ public record LimbConstraints(List<LimbConstraint> base, List<LimbConstraint> bo
         Replay replay = form.modifierPlayback.getReplay();
         boolean itself = !uid.isEmpty() && replay != null && uid.equals(replay.uid.get());
         String target = uid.isEmpty() ? (member.isEmpty() ? null : ConstraintMember.toRoot(owner, member)) : member;
+
+        if (!goal.needsTarget())
+        {
+            target = "";
+        }
 
         if (influence > 0F && target != null)
         {
@@ -142,7 +148,7 @@ public record LimbConstraints(List<LimbConstraint> base, List<LimbConstraint> bo
         return false;
     }
 
-    /** Whether some constraint could reach some form of a tree. */
+    /** Whether some constraint with a target could reach some form of a tree. The ones without one need nothing from the rest of the scene. */
     public static boolean hasAny(Form root)
     {
         if (root == null || !ModifiersFeatures.areConstraintsEnabled())
@@ -150,12 +156,17 @@ public record LimbConstraints(List<LimbConstraint> base, List<LimbConstraint> bo
             return false;
         }
 
-        return root.modifierPlayback.isExplicit() && ConstraintTable.has(root.modifierPlayback.getContextModifiers()) || hasOwn(root);
+        return root.modifierPlayback.isExplicit() && hasTargets(root.modifierPlayback.getContextModifiers()) || hasOwn(root);
+    }
+
+    private static boolean hasTargets(ModifierStack stack)
+    {
+        return stack != null && stack.getAllTyped().stream().anyMatch((modifier) -> modifier instanceof IConstraintModifier && !(modifier instanceof LimitRotationModifier));
     }
 
     private static boolean hasOwn(Form form)
     {
-        if (ConstraintTable.has(form.modifiers))
+        if (hasTargets(form.modifiers))
         {
             return true;
         }

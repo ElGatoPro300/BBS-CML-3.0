@@ -286,18 +286,12 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
         {
             if (ModifiersFeatures.isEnabled(family))
             {
-                UIFormPanel tab = family == ModifierFamily.CONSTRAINT ? this.createConstraintsPanel() : new UIModifiersFormPanel(this);
+                UIFormPanel tab = new UIModifiersFormPanel(this);
 
                 this.registerPanel(tab, ModifierFamilyUi.title(family), ModifierFamilyUi.icon(family));
                 this.modifierTabs.register(family, tab);
             }
         }
-    }
-
-    /** The tab of the constraints; the stack goes on top of what it has. */
-    protected UIFormPanel createConstraintsPanel()
-    {
-        return new UIModifiersFormPanel(this);
     }
 
     public void setEditor(UIFormEditor editor)

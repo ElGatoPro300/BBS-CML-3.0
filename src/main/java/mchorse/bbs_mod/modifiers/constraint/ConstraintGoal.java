@@ -17,6 +17,12 @@ public interface ConstraintGoal
      */
     ConstraintPose solve(ConstraintPose own, Matrix4f target, PathForm path);
 
+    /** Whether it does nothing without a target. */
+    default boolean needsTarget()
+    {
+        return true;
+    }
+
     /** Whether it reads more than where its target is: the stages work out the space only for the ones that do. */
     default boolean readsSpace()
     {

@@ -146,7 +146,7 @@ One phase, or one part of it, for each request. In-game checks are done by the a
 | CN3 | Spline IK, with "Create curve" | ✅ written, not checked in game |
 | CN4 | Look At | ✅ written, not checked in game |
 | CN5 | Copy Location, Copy Rotation, Copy Scale | ✅ written, not checked in game |
-| CN6 | Limit Rotation, with the migration of the rotation limits | |
+| CN6 | Limit Rotation, with the migration of the rotation limits | ✅ written, not checked in game |
 | CN7 | Remove what was replaced, guide for users | |
 | CN8a | Bezier curves: handles of the points, in the form editor | |
 | CN8b | The handles in the keyframes of each point | |
@@ -415,6 +415,25 @@ The rotation limits of the bones (`FormBone.constraints` and the track `constrai
 - A film saved with 3.1 loses its limits when 3.0 opens it. The other way around, nothing is lost.
 - Pure check: the same pose before and after, with static limits, with a track and between two keyframes; loading twice; a form without limits is not touched.
 
+**As written:**
+
+- `LimitRotationModifier` has no target, so it is not a `ConstraintModifier`: it only says what it wants, as `LimitRotationGoal`, which says with `needsTarget` that it needs none.
+  Nothing of the scene is looked for because of it (`LimbConstraints#hasAny`), and it acts also where a form is not in a scene, as the limits did.
+- `BoneConstraintApplier` limits the angles of the bone when its turn in the list comes: a limit that goes before another constraint of the same bone does not hold what that one does.
+  With less influence the bone goes part of the way to the limit.
+- **Migration** (`LimitRotationMigration`, called by `Form#fromData` and `Replay#fromData`): the limits of the bones, the track in replays and in animation states, and a state that is pasted or
+  loaded from a preset. The constraints of a track do nothing without keys, so each replay and each state has its own.
+- **A bone with limits of its own that some keyframes of the track do not mention:** 3.0 went back to its own limits there. The constraint with them gets a track that turns it on and off,
+  and parts from the other bones if they do not need it. On the way from a keyframe that says nothing to one that does, 3.0 had the own limits for a moment and then none: now it has none from the start.
+- **Equal body parts** give equal ids, so the one that is keyed gets another id, with its keys.
+- Bezier keyframes become Hermite: what is not a number went that way. NURBS ones are a little different between two keyframes.
+- The folder is saved with the name `Rotation limits`, and the lists show it translated (`ModifierFolderNames`).
+- **Presets:** `constraints_presets.json` is offered in the panel of Limit Rotation (**Limits of the model**), and not with the other presets: they are of one model, and it is there that they are of use. It takes
+  the bones too. New ones are saved as presets of constraints, as any other.
+- **Removed:** `UIModelConstraintsFormPanel`, `UIBoneConstraintsKeyframeFactory`, `ValueBoneConstraints`, the value `constraints` of `ModelForm`. `FormBone.constraints` stays for what loads or
+  converts old data, and is empty after that.
+- `LimitMigrationCheck` (`limit_migration`): the maths of 3.0 against the new ones, with every easing but NURBS, equal body parts with states, what the BBS 2 and BBS FS converters write, the preset of `steve`.
+
 ## 12. CN7 — Remove
 
 | Removed | Replaced by |
@@ -423,7 +442,7 @@ The rotation limits of the bones (`FormBone.constraints` and the track `constrai
 | `Form.linkTurn`, `linkPlace`, `linkLook`, `linkSize`, "Link to another actor", `ReplayLinkActions` | Look At and the three Copy |
 | Modes "Follow a curve" and "Look at the target" of the IK chains, and the choice of mode | Spline IK, Look At |
 | "Create curve points" of the model editor, `RigBones.MIN_CHAIN` | "Create curve" of Spline IK |
-| The section of the rotation limits, `UIModelConstraintsFormPanel`, `UIBoneConstraintsKeyframeFactory` (they go with CN6) | Limit Rotation. The reader of the old data stays, for the migration |
+| The section of the rotation limits, `UIModelConstraintsFormPanel`, `UIBoneConstraintsKeyframeFactory` (gone with CN6) | Limit Rotation. The reader of the old data stays, for the migration |
 
 - **Stays:** the class `ActorLink`, as "IK: reach an actor" uses it; the anchor to an actor or a bone; the drivers; the snapping to controls.
 - An anchor to a Path form without a modifier stays at the origin of the path.

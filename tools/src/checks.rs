@@ -53,6 +53,7 @@ const CHECKS: &[(&str, CheckKind)] = &[
     ("insert_if_changed", CheckKind::Remap("tools/checks/InsertIfChangedCheck.java")),
     ("keyframe_economy", CheckKind::Remap("tools/checks/KeyframeEconomyCheck.java")),
     ("mcp_protocol", CheckKind::Remap("tools/checks/McpProtocolCheck.java")),
+    ("limit_migration", CheckKind::Fixture("LimitMigrationCheck")),
     ("mineimator_import", CheckKind::Fixture("MineimatorImportCheck")),
     (
         "modifier_capability",

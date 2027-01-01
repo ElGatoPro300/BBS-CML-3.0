@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.ui.timeline;
 
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
+import mchorse.bbs_mod.modifiers.ui.ModifierFolderNames;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -20,7 +21,7 @@ public final class ModifierFolderHeader extends UIKeyframeGroup
     /** @param color RGB, or -1 for the automatic colour of the name */
     public ModifierFolderHeader(String name, String prefix, int color, boolean locked, boolean muted, boolean collapsed)
     {
-        super(IKey.constant(name));
+        super(IKey.constant(ModifierFolderNames.getLabel(name)));
 
         this.name = name;
         this.prefix = prefix;

@@ -5,8 +5,6 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIActionsFormPanel;
-import mchorse.bbs_mod.ui.forms.editors.panels.UIFormPanel;
-import mchorse.bbs_mod.ui.forms.editors.panels.UIModelConstraintsFormPanel;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIModelFormPanel;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIModelIKFormPanel;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIModelPhysicsFormPanel;
@@ -48,12 +46,6 @@ public class UIModelForm extends UIForm<ModelForm>
 
             this.modelPanel.pick.clickItself();
         });
-    }
-
-    @Override
-    protected UIFormPanel createConstraintsPanel()
-    {
-        return new UIModelConstraintsFormPanel(this);
     }
 
     @Override

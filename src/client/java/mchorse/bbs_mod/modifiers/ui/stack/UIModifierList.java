@@ -13,6 +13,7 @@ import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierFamily;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.ui.ModifierFolderNames;
 import mchorse.bbs_mod.modifiers.ui.ModifierLabels;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
@@ -501,7 +502,7 @@ public class UIModifierList extends UIList<ModifierListRow>
             context.batcher.icon(Icons.LOCKED, muted, right - HEADER_ICON_W * 3, midY - 8);
         }
 
-        String name = context.batcher.getFont().limitToWidth(row.folder(), Math.max(20, this.area.w - TEXT_INSET - 8 - HEADER_ICON_W * 3));
+        String name = context.batcher.getFont().limitToWidth(ModifierFolderNames.getLabel(row.folder()), Math.max(20, this.area.w - TEXT_INSET - 8 - HEADER_ICON_W * 3));
 
         context.batcher.textShadow(name, x + TEXT_INSET + 4, y + (rowH - context.batcher.getFont().getHeight()) / 2, hover ? Colors.HIGHLIGHT : Colors.WHITE);
     }

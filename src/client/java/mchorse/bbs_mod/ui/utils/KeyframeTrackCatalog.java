@@ -89,7 +89,6 @@ public final class KeyframeTrackCatalog
         Map.entry("damping", Family.PHYSICS), Map.entry("tension", Family.PHYSICS),
         Map.entry("sensitivity", Family.PHYSICS), Map.entry("interactions", Family.PHYSICS),
         Map.entry("ik", Family.POSE), Map.entry("ikreach", Family.POSE),
-        Map.entry("constraints", Family.POSE),
         Map.entry("enabled", Family.LIGHTING), Map.entry("level", Family.LIGHTING),
         Map.entry("font", Family.TEXT), Map.entry("nametag", Family.TEXT),
         Map.entry("history", Family.TEXT), Map.entry("input", Family.TEXT),
