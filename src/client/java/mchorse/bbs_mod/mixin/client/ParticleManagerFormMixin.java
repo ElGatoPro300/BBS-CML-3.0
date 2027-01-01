@@ -3,6 +3,7 @@ package mchorse.bbs_mod.mixin.client;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.particles.IsolatedParticleHost;
+import mchorse.bbs_mod.forms.particles.ManagedVanillaParticle;
 import mchorse.bbs_mod.forms.particles.VanillaParticleFactory;
 import mchorse.bbs_mod.forms.particles.VanillaParticleScope;
 
@@ -34,6 +35,7 @@ public abstract class ParticleManagerFormMixin implements VanillaParticleFactory
 {
     @Shadow @Final private static List<ParticleRenderType> RENDER_ORDER;
     @Unique private VanillaParticleScope bbs$particleScope;
+    @Unique private int bbs$filmDepth;
 
     @Override
     public VanillaParticleScope bbs$getParticleScope()
@@ -45,6 +47,27 @@ public abstract class ParticleManagerFormMixin implements VanillaParticleFactory
     public void bbs$setParticleScope(VanillaParticleScope scope)
     {
         this.bbs$particleScope = scope;
+    }
+
+    @Override
+    public boolean bbs$isInFilm()
+    {
+        return this.bbs$filmDepth > 0;
+    }
+
+    @Override
+    public void bbs$moveFilmDepth(int change)
+    {
+        this.bbs$filmDepth += change;
+    }
+
+    @Inject(method = "add(Lnet/minecraft/client/particle/Particle;)V", at = @At("HEAD"))
+    private void bbs$markOfFilm(Particle particle, CallbackInfo info)
+    {
+        if (this.bbs$isInFilm())
+        {
+            ((ManagedVanillaParticle) particle).bbs$setOfFilm();
+        }
     }
 
     @Invoker("createParticleGroup")

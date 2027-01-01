@@ -9,6 +9,7 @@ import mchorse.bbs_mod.models.editor.ModelGeometryCommands;
 import mchorse.bbs_mod.models.editor.ModelGeometryDocument;
 import mchorse.bbs_mod.models.editor.ModelGeometryHierarchy;
 import mchorse.bbs_mod.models.editor.ModelGeometryMirror;
+import mchorse.bbs_mod.models.editor.ModelSettings;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
@@ -42,7 +43,7 @@ final class UIModelGeometryEditor
     final UIScrollView uvProperties = UI.scrollView(4, 5);
     final UIElement uvPanel = this.uv.createPanel(this.uvProperties);
     final UIModelGeometryViewport viewport = new UIModelGeometryViewport(this);
-    final UIModelSettingsPanel panel;
+    final IModelSettingsHost panel;
     private final Map<String, Session> sessions = new HashMap<>();
     Session session;
     private final UITextbox search = new UITextbox(text -> this.refillLater());
@@ -58,6 +59,11 @@ final class UIModelGeometryEditor
         final Set<String> locked = new HashSet<>();
         final Set<String> collapsed = new HashSet<>();
         MapType references;
+        /** The names of the bones as the file has them. */
+        private MapType savedNames;
+        /** Whether it is not as the file, and the revision that is known of. */
+        private boolean edited;
+        private long checked;
         String bone = "";
         int cube = -1;
 
@@ -67,10 +73,31 @@ final class UIModelGeometryEditor
             this.document = this.repository.load(id);
             this.commands = new ModelGeometryCommands(this.document);
             this.references = this.document.names.toData().asMap();
+            this.savedNames = this.references;
+            this.checked = this.document.revision();
+        }
+
+        private boolean isEdited()
+        {
+            if (this.checked != this.document.revision())
+            {
+                this.checked = this.document.revision();
+                this.edited = this.repository.isEdited(this.document);
+            }
+
+            return this.edited;
+        }
+
+        private void save()
+        {
+            this.repository.save(this.document);
+            this.savedNames = this.document.names.toData().asMap();
+            this.edited = false;
+            this.checked = this.document.revision();
         }
     }
 
-    UIModelGeometryEditor(UIModelSettingsPanel panel)
+    UIModelGeometryEditor(IModelSettingsHost panel)
     {
         this.panel = panel;
         this.viewport.attach();
@@ -94,6 +121,14 @@ final class UIModelGeometryEditor
         this.viewport.stop();
         try
         {
+            Session known = this.sessions.get(id);
+
+            /* The other model editor can have written it */
+            if (known != null && !known.isEdited() && known.repository.isOutdated())
+            {
+                this.forget(id, false);
+            }
+
             this.session = id == null ? null : this.sessions.computeIfAbsent(id, Session::new);
             if (this.session != null && !this.session.document.groups().has(this.session.bone))
             {
@@ -136,15 +171,71 @@ final class UIModelGeometryEditor
 
     void edited()
     {
-        this.panel.preview.dirty();
-        this.panel.markGeometryEdited();
+        this.panel.preview().dirty();
+        this.panel.geometryEdited();
     }
 
-    void save()
+    /** Whether the geometry of a model has changes that are not in its file. */
+    boolean isEdited(String id)
     {
-        if (this.session != null)
+        Session session = this.sessions.get(id);
+
+        return session != null && session.isEdited();
+    }
+
+    /** What is read and written, for a message. */
+    String getFile(String id)
+    {
+        Session session = this.sessions.get(id);
+
+        return session == null ? id : session.repository.getFile();
+    }
+
+    void save(String id)
+    {
+        Session session = this.sessions.get(id);
+
+        if (session != null)
         {
-            this.session.repository.save(this.session.document);
+            session.save();
+        }
+    }
+
+    /** Leaves the geometry of a model as its file has it, and the names of its bones in the settings too. */
+    void discard(ModelSettings settings)
+    {
+        Session session = this.sessions.get(settings.getId());
+
+        if (session != null)
+        {
+            rename(settings, session.references, session.savedNames);
+            this.forget(settings.getId(), false);
+        }
+    }
+
+    /**
+     * Both maps have the names of the bones by the one each had when the file was read.
+     *
+     * @param from the names the settings have
+     * @param to the ones they get
+     */
+    private static void rename(ModelSettings settings, MapType from, MapType to)
+    {
+        MapType config = settings.toData().asMap();
+        boolean renamed = false;
+
+        for (String original : to.keys())
+        {
+            if (!from.getString(original).equals(to.getString(original)))
+            {
+                config = ModelBoneReferences.rename(config, from.getString(original), to.getString(original));
+                renamed = true;
+            }
+        }
+
+        if (renamed)
+        {
+            settings.fromData(config);
         }
     }
 
@@ -226,20 +317,13 @@ final class UIModelGeometryEditor
         {
             return;
         }
-        if (this.panel.getData() != null && this.panel.getData().getId().equals(this.session.document.getId()))
+        ModelSettings settings = this.panel.settings();
+
+        if (settings != null && settings.getId().equals(this.session.document.getId()))
         {
-            MapType config = this.panel.getData().toData().asMap();
-            for (String original : names.keys())
-            {
-                String from = this.session.references.getString(original);
-                String to = names.getString(original);
-                if (!from.equals(to))
-                {
-                    config = ModelBoneReferences.rename(config, from, to);
-                }
-            }
-            this.panel.getData().fromData(config);
+            rename(settings, this.session.references, names);
         }
+
         this.session.references = names;
     }
 

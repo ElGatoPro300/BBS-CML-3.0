@@ -193,7 +193,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
             if (form != null)
             {
-                MatrixCache childMatrices = new MatrixCache().framebufferContentRaw(matrices.isFramebufferContentRaw());
+                MatrixCache childMatrices = new MatrixCache().framebufferContentRaw(matrices.isFramebufferContentRaw()).unsolved(matrices.isUnsolved());
                 PoseStack fboStack = new PoseStack();
 
                 fboStack.pushPose();

@@ -111,6 +111,7 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
         this.colorSection = new UISection(UIKeys.FORMS_EDITORS_MODEL_COLORS, this.color);
 
         this.poseEditor = new UIModelPoseEditor();
+        this.poseEditor.onBonePicked((bone) -> this.editor.selectBone(bone, this));
         this.poseEditor.lighting.setVisible(false);
 
         /* The creature, then its pose and its colours, then the rest */

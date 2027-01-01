@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.DragStrategy;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformGesture;
@@ -126,9 +127,9 @@ final class GizmoGeometryPass
             });
         }
 
-        if (active == null)
+        if (active == null && layout.centre == null)
         {
-            float centreHalf = GizmoHandleLayout.idleCentreHalf(layout);
+            float centreHalf = layout.axisOffset;
 
             if (!building)
             {
@@ -142,6 +143,11 @@ final class GizmoGeometryPass
         if (building && builder != null)
         {
             Draw.flush(builder, Draw.getPositionColorLayer());
+        }
+
+        if (layout.centre != null)
+        {
+            rings.drawCentre(stack, layout.centreRadius, GizmoHandleLayout.RING_THICKNESS_FACTOR * layout.scale * layout.thickness, BBSSettings.gizmoOpacity.get());
         }
     }
 
@@ -190,6 +196,12 @@ final class GizmoGeometryPass
             });
 
             Draw.flush(builder, Draw.getPositionColorLayer());
+        }
+
+        /* All of the inside of the circle grabs, and over the bars that end there */
+        if (layout.centre != null)
+        {
+            rings.drawSphere(new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose()), BBSRendering.getProjectionMatrix(), layout.centre.index / 255F, 0F, 0F, 1F, layout.centreRadius / (GizmoRings.SPHERE_RADIUS * layout.scale));
         }
 
         GlStateManager._enableDepthTest();

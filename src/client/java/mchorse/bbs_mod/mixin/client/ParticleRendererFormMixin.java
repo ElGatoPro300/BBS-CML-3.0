@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.forms.particles.FilmParticleScope;
 import mchorse.bbs_mod.forms.particles.ManagedVanillaParticle;
 import mchorse.bbs_mod.forms.particles.VanillaParticleEmitter;
 
@@ -27,7 +28,11 @@ public abstract class ParticleRendererFormMixin
                 ((ManagedVanillaParticle) particle).bbs$restoreColor();
             }
 
-            original.call(particle);
+            /* What it makes is also of the film */
+            try (FilmParticleScope scope = FilmParticleScope.of((ManagedVanillaParticle) particle))
+            {
+                original.call(particle);
+            }
 
             if (emitter != null)
             {

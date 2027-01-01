@@ -37,6 +37,7 @@ final class UIModelSettingsGeneral
 
     void fill(ModelSettings settings)
     {
+        double scroll = this.view.scroll.getScroll();
         this.view.removeAll();
         if (settings == null)
         {
@@ -97,6 +98,7 @@ final class UIModelSettingsGeneral
         this.view.add(new UIButton(IKey.constant("config.json"), b ->
             UIOverlay.addOverlay(this.panel.getContext(), new UIModelConfigOverlay(this.panel, settings), 0.65F, 0.8F)));
         this.view.resize();
+        this.view.scroll.setScroll(scroll);
     }
 
     private void lookAt(ModelSettings settings)

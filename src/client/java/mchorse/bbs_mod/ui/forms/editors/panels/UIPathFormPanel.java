@@ -28,6 +28,7 @@ public class UIPathFormPanel extends UIFormPanel<PathForm> implements UIPathPoin
     private final UICirculate shape;
     private final UITrackpad width;
     private final UITrackpad sides;
+    private final UIToggle smoothSides;
     private final UIToggle shading;
     private final UIColor color;
     private final UITrackpad repeatX;
@@ -63,6 +64,7 @@ public class UIPathFormPanel extends UIFormPanel<PathForm> implements UIPathPoin
         this.shape.addLabel(UIKeys.FORMS_PATH_SHAPE_BAND);
         this.width = new UITrackpad((v) -> this.form.width.set(v.floatValue())).limit(0D, 64D).increment(0.1D);
         this.sides = new UITrackpad((v) -> this.form.sides.set(v.intValue())).limit(3D, 32D, true);
+        this.smoothSides = new UIToggle(UIKeys.FORMS_SHAPE_SMOOTH, (b) -> this.form.smoothSides.set(b.getValue()));
         this.shading = new UIToggle(UIKeys.FORMS_EDITORS_BILLBOARD_SHADING, (b) -> this.form.shading.set(b.getValue()));
         this.color = new UIColor((c) -> this.form.color.set(Color.rgba(c))).withAlpha();
         this.repeatX = new UITrackpad((v) -> this.form.repeatX.set(v.floatValue())).increment(0.25D);
@@ -77,7 +79,7 @@ public class UIPathFormPanel extends UIFormPanel<PathForm> implements UIPathPoin
         UIButton texture = new UIButton(UIKeys.FORMS_EDITORS_BILLBOARD_PICK_TEXTURE, (b) ->
             UITexturePicker.open(this.getContext(), this.form.texture.get(), (link) -> this.form.texture.set(link)));
 
-        this.tube = UI.column(5, 0, UI.label(UIKeys.FORMS_PATH_SIDES), this.sides);
+        this.tube = UI.column(5, 0, UI.label(UIKeys.FORMS_PATH_SIDES), this.sides, this.smoothSides);
         this.look = UI.column(5, 0,
             texture, this.color, UI.label(UIKeys.FORMS_PATH_WIDTH), this.width, this.tube,
             UI.label(UIKeys.FORMS_PATH_REPEAT), UI.row(this.repeatX, this.repeatY),
@@ -97,6 +99,7 @@ public class UIPathFormPanel extends UIFormPanel<PathForm> implements UIPathPoin
         this.shape.setValue(form.shape.get());
         this.width.setValue(form.width.get());
         this.sides.setValue(form.sides.get());
+        this.smoothSides.setValue(form.smoothSides.get());
         this.shading.setValue(form.shading.get());
         this.color.setColor(form.color.get().getARGBColor());
         this.repeatX.setValue(form.repeatX.get());

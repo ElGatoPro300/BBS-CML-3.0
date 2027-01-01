@@ -26,6 +26,13 @@ import org.lwjgl.opengl.GL11;
  */
 public class SoftEntryRunner
 {
+    private final SoftFade fade;
+
+    public SoftEntryRunner(SoftFade fade)
+    {
+        this.fade = fade;
+    }
+
     public void run(SoftDrawSpec spec, SoftDrawEntry entry)
     {
         this.run(spec, entry, true);
@@ -73,7 +80,7 @@ public class SoftEntryRunner
             GlStateManager._blendFuncSeparate(770, 771, 1, 0);
 
             SoftTransparencyEvents.ENTRY_DRAW.invoker().beforeEntryDraw(spec);
-            entry.draw().run();
+            this.fade.during(spec.alpha(), entry.draw());
         }
         finally
         {

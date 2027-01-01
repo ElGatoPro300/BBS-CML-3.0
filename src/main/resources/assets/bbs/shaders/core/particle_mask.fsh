@@ -120,7 +120,8 @@ vec3 particleLight(vec3 rgb)
 
 void main()
 {
-    vec4 color = texture(Sampler0, texCoord0) * particleColor;
+    vec4 texel = texture(Sampler0, texCoord0);
+    vec4 color = texel * particleColor;
 
     if (bbsParticleRedraw != 0)
     {
@@ -131,7 +132,7 @@ void main()
     }
     else if (bbsParticlePost != 0)
     {
-        if (color.a < 0.1)
+        if (texel.a < 0.1 || color.a <= 0.0)
         {
             discard;
         }
@@ -158,7 +159,7 @@ void main()
         color = bbsApplyEffects(color);
     }
 
-    if (color.a < 0.1)
+    if (texel.a < 0.1 || color.a <= 0.0)
     {
         discard;
     }

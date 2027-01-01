@@ -253,7 +253,8 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         ShellGroupPasses.eachByMembership(this.form, wholePlan, ShellGroupPasses.formOpacityOf(wholePlan, alpha), alpha, GlintModifierPlans.tableOf(this.form), (pass) ->
         {
-            float opacity = pass.opacity();
+            OutlineGeometryTable shells = OutlineGeometryModifiers.tableOf(this.form);
+            float opacity = pass.opacity() * (shells == null ? 1F : shells.lowestAlpha());
 
             if (opacity <= 0F || opacity >= 0.999F || alpha < 0.999F)
             {

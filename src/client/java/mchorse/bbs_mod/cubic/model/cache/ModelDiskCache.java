@@ -25,6 +25,8 @@ import java.util.Map;
 public final class ModelDiskCache
 {
     private static final String CACHE_SUBDIR = "cache/models";
+    /** Raise it when a skinned model of the mod changes: the caches of the players do not notice the ones inside the jar. */
+    private static final String BOBJ_MODEL_TAG = "bobj_model_v2";
 
     private ModelDiskCache()
     {}
@@ -81,7 +83,7 @@ public final class ModelDiskCache
             return null;
         }
 
-        String fp = fingerprintSingle(provider, "bobj_model_v1", modelLink);
+        String fp = fingerprintSingle(provider, BOBJ_MODEL_TAG, modelLink);
         File file = new File(getCacheDir(), ModelCacheFingerprint.cacheFileName("bobj", id));
 
         return BobjBinaryCache.readModel(file, fp);
@@ -94,7 +96,7 @@ public final class ModelDiskCache
             return;
         }
 
-        String fp = fingerprintSingle(provider, "bobj_model_v1", modelLink);
+        String fp = fingerprintSingle(provider, BOBJ_MODEL_TAG, modelLink);
         File file = new File(getCacheDir(), ModelCacheFingerprint.cacheFileName("bobj", id));
 
         BobjBinaryCache.writeModel(file, fp, data);

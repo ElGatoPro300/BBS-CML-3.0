@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.rendering.holes.HoleBatch;
 import mchorse.bbs_mod.client.rendering.holes.HoleTarget;
 import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.client.rendering.holes.PlacedLayer;
+import mchorse.bbs_mod.client.rendering.soft.FadedPrograms;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
@@ -124,8 +125,10 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
         return new LayerScope(pipeline, depthWrite, colorWrite, blend, depthTest);
     }
 
-    public RenderPipeline resolvePipeline(RenderPipeline source)
+    public RenderPipeline resolvePipeline(RenderPipeline original)
     {
+        RenderPipeline source = FadedPrograms.of(original);
+
         if (this.drawState == null)
         {
             return source;
@@ -165,6 +168,7 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
         }
 
         StencilFormFramebuffer.rebindActive();
+
         /* The texture the layer draws with now (the hook may have bound the one of the form): the outline of a mob reads it for the cuboids put in this layer */
         OutlineMobShells.noteTexture(layer, ModelVAORenderer.getTexture());
     }

@@ -226,10 +226,12 @@ public final class ModelFormDrawPipeline
             shellAlpha = Math.max(shellAlpha, group.opacity());
         }
 
+        /* A shell whose own color is see-through (or whose Intensity fades it) lets what is behind be seen as one of a see-through form does */
+        float shellFaint = shelled ? shells.lowestAlpha() : 1F;
         boolean hidden = stencilMap == null && !ui && shelled && !BBSRendering.isIrisShadowPass() && SoftOpacityPolicy.classify(shellAlpha) != SoftClass.HIDDEN
             && (SoftOpacityPolicy.classify(color.a) == SoftClass.HIDDEN || ModelFormShellPass.everyLimbHidden(model, color.a));
         boolean shellsSoft = stencilMap == null && !ui && shelled && !hidden && !BBSRendering.isIrisShadowPass() && SoftOpacityPolicy.classify(color.a) == SoftClass.OPAQUE
-            && SoftOpacityPolicy.classify(elements.lowestShellOpacity(color.a)) == SoftClass.SOFT;
+            && SoftOpacityPolicy.classify(elements.lowestShellOpacity(color.a) * shellFaint) == SoftClass.SOFT;
         OutlineGeometryTable bodyShells = shelled && !shellsSoft ? shells : null;
 
         ModelFormSoftDraw.Request request = new ModelFormSoftDraw.Request(model, newStack, color.a, ui, stencilMap != null,
@@ -237,7 +239,7 @@ public final class ModelFormDrawPipeline
             (shader) -> this.meshPass.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys.copy(), textures, originalMaterials, bodyShells, shellTexture, elements, materials),
             (shader) -> this.meshPass.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy(), textures, originalMaterials, materials),
             bodyShells != null ? this.shellPass.shellPieces(model, newStack, shells, elements, color, colorBounds, program, light, shellTexture, overlay, shapeKeys, textures, originalMaterials, glintTable) : null,
-            hidden, shellAlpha);
+            hidden, shellAlpha * shellFaint);
 
         this.shellPass.bodyHidden = hidden;
 
@@ -263,11 +265,11 @@ public final class ModelFormDrawPipeline
 
         if (shellsSoft)
         {
-            ModelFormSoftDraw.Request shellRequest = new ModelFormSoftDraw.Request(model, newStack, shellAlpha, ui, false,
+            ModelFormSoftDraw.Request shellRequest = new ModelFormSoftDraw.Request(model, newStack, shellAlpha * shellFaint, ui, false,
                 this.form.noshadingOpacity.get(), colorPlan.isEmpty() && glintTable == null, !colorPlan.passes(ColorPassPlan.Kind.GLOW).isEmpty(), glintTable != null, program, BBSShaders::getModel,
                 (shader) -> this.meshPass.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys.copy(), textures, originalMaterials, shells, shellTexture, elements, materials),
                 (shader) -> this.meshPass.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy(), textures, originalMaterials, materials),
-                null, true, shellAlpha);
+                null, true, shellAlpha * shellFaint);
 
             this.shellPass.bodyHidden = true;
 

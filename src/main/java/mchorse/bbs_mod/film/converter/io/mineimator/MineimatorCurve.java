@@ -73,6 +73,7 @@ final class MineimatorCurve implements MineimatorTrack<PathPoints>
         form.shape.set(band ? PathForm.SHAPE_BAND : PathForm.SHAPE_TUBE);
         form.width.set((float) (MineimatorProjectReader.number(settings, "shape_radius", 8D) * 2D / UNITS));
         form.sides.set((int) MineimatorProjectReader.number(settings, "shape_detail", 6D));
+        form.smoothSides.set(MineimatorProjectReader.flag(settings, "shape_smooth_ring", false));
         /* A mirrored image goes the other way */
         form.repeatX.set(MineimatorProjectReader.flag(settings, "shape_tex_hmirror", false) ? -repeatX : repeatX);
         form.repeatY.set((float) (1D / Math.max(0.001D, length)) * (MineimatorProjectReader.flag(settings, "shape_tex_vmirror", false) ? -1F : 1F));

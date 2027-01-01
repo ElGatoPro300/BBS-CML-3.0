@@ -58,13 +58,16 @@ import java.util.function.Supplier;
 
 public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements ITickable
 {
+    /** The opacity the program of a shader pack is told the particles have: each one fades by itself, so it is not known. */
+    private static final float FAINTEST = 0.2F;
+
     private static final double GLINT_PERIOD = 2048D;
 
     public static final RenderPipeline PARTICLE_PIPELINE = RenderPipelines.register(
         RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/particle"))
             .withVertexShader(Identifier.fromNamespaceAndPath("minecraft", "core/particle"))
-            .withFragmentShader(Identifier.fromNamespaceAndPath("minecraft", "core/particle"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/faded_particle"))
             .withSampler("Sampler0")
             .withSampler("Sampler2")
             .withVertexFormat(DefaultVertexFormat.PARTICLE, VertexFormat.Mode.TRIANGLES)
@@ -411,7 +414,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
             try
             {
-                emitter.render(format, shader, stack, overlay, transition);
+                BBSModClient.getSoftTransparency().getFade().during(FAINTEST, () -> emitter.render(format, shader, stack, overlay, transition));
             }
             finally
             {

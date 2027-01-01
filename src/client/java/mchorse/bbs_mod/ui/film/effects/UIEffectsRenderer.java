@@ -23,6 +23,7 @@ import org.lwjgl.opengl.GL11;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public class UIEffectsRenderer
@@ -51,6 +52,11 @@ public class UIEffectsRenderer
     private final EffectsDepthCapture terrainDepth = new EffectsDepthCapture();
     private boolean hasSceneDepth;
     private boolean hasTerrainDepth;
+
+    private static void drawOverlay(int width, int height, Consumer<Batcher2D> draw)
+    {
+        FormRenderCommands.get().getHudGui().render(Minecraft.getInstance().getMainRenderTarget().getColorTextureView(), width, height, draw);
+    }
 
     public void delete()
     {
@@ -167,12 +173,99 @@ public class UIEffectsRenderer
             return;
         }
 
-        Minecraft client = Minecraft.getInstance();
-        Map<String, Integer> colorValues = EffectsClip.getColorValues(context);
         Map<String, Double> colors = new HashMap<>(values);
 
         colors.keySet().removeIf((key) -> !key.startsWith(GRADE_PREFIX));
+        this.renderColors(colors, values, EffectsClip.getColorValues(context));
+    }
 
+    /** The colors with the vignette, the grain and the rest of what goes with them. */
+    public void renderAllColors(ClipContext context)
+    {
+        Map<String, Double> values = context == null ? null : EffectsClip.getValues(context);
+
+        if (values != null && !values.isEmpty())
+        {
+            this.renderColors(values, values, EffectsClip.getColorValues(context));
+        }
+    }
+
+    /** What changes where things are seen, from the depth of what was just drawn: it is the same for the color and for the transparency of a picture. */
+    public void renderMovingEffects(ClipContext context)
+    {
+        Map<String, Double> values = context == null ? null : EffectsClip.getValues(context);
+
+        if (values == null || values.isEmpty())
+        {
+            return;
+        }
+
+        int depth = this.resolveSceneDepthTexId();
+
+        try (HudRenderScope scope = new HudRenderScope())
+        {
+            this.drawnLookShader.applyOutline(values, EffectsClip.getColorValues(context), depth, this::captureScreen);
+            this.cameraFocusShader.apply(values, depth, this::captureScreen);
+            this.screenBlurShader.apply(values, this::captureScreen);
+            this.opticalDistortionShader.apply(values, this::captureScreen);
+            this.swirlShader.apply(values, this::captureScreen);
+        }
+    }
+
+    /** What changes the light of the picture and covers nothing. */
+    public void renderLightEffects(ClipContext context)
+    {
+        Map<String, Double> values = context == null ? null : EffectsClip.getValues(context);
+
+        if (values == null || values.isEmpty())
+        {
+            return;
+        }
+
+        try (HudRenderScope scope = new HudRenderScope())
+        {
+            this.drawnLookShader.applyCartoon(values, this::captureScreen);
+            this.bloomShader.apply(values, EffectsClip.getColorValues(context), EffectsClip.getTextures(context), this::captureScreen);
+        }
+    }
+
+    /** What is drawn over the whole picture. */
+    public void renderCoveringEffects(ClipContext context)
+    {
+        Map<String, Double> values = context == null ? null : EffectsClip.getValues(context);
+
+        if (values == null || values.isEmpty())
+        {
+            return;
+        }
+
+        Map<String, Integer> colors = EffectsClip.getColorValues(context);
+
+        try (HudRenderScope scope = new HudRenderScope())
+        {
+            this.stylizedShader.apply(values, colors, 0, this::captureScreen);
+
+            int width = UISubtitleRenderer.getCanvasWidth();
+            int height = UISubtitleRenderer.getCanvasHeight();
+
+            this.setupOverlay(width, height);
+            drawOverlay(width, height, (local) ->
+            {
+                this.eyeMaskPass.render(local, width, height, values, colors);
+                this.letterboxPass.render(local, width, height, values, colors);
+            });
+        }
+    }
+
+    /** The depth that was kept is of a picture that is over. */
+    public void forgetSceneDepth()
+    {
+        this.hasSceneDepth = false;
+        this.hasTerrainDepth = false;
+    }
+
+    private void renderColors(Map<String, Double> colors, Map<String, Double> values, Map<String, Integer> colorValues)
+    {
         try (HudRenderScope scope = new HudRenderScope())
         {
             this.colorGradeShader.apply(colors, colorValues, this::captureScreen);
@@ -181,7 +274,7 @@ public class UIEffectsRenderer
             int height = UISubtitleRenderer.getCanvasHeight();
 
             this.setupOverlay(width, height);
-            FormRenderCommands.get().getHudGui().render(client.getMainRenderTarget().getColorTextureView(), width, height, (local) -> this.colorTintPass.render(local, width, height, values, colorValues));
+            drawOverlay(width, height, (local) -> this.colorTintPass.render(local, width, height, values, colorValues));
         }
     }
 

@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.rendering.soft.SoftFade;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.effects.color.render.ColorLayerUniformScope;
@@ -48,6 +50,9 @@ public final class MobPackColorPass implements AutoCloseable
     private final int blendDestination;
     private final boolean redraw;
     private final float gain;
+    private final SoftFade fade = BBSModClient.getSoftTransparency().getFade();
+    /** The fade there was before a redraw opened its own. */
+    private float previousFade;
     private final Set<Integer> programs = new HashSet<>();
     private final List<ColorMaskUniformScope> masks = new ArrayList<>();
     private final List<ColorLayerUniformScope> layers = new ArrayList<>();
@@ -105,7 +110,11 @@ public final class MobPackColorPass implements AutoCloseable
      */
     public static MobPackColorPass redraw(SurfaceColor surface, int mode, ColorPassPlan layers, ColorBounds bounds, PoseStack root, int blendSource, int blendDestination, float gain)
     {
-        return new MobPackColorPass(layers, bounds, root, new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), surface, mode, true, blendSource, blendDestination, gain);
+        MobPackColorPass pass = new MobPackColorPass(layers, bounds, root, new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), surface, mode, true, blendSource, blendDestination, gain);
+
+        pass.previousFade = pass.fade.open(surface.intensity());
+
+        return pass;
     }
 
     /**
@@ -185,6 +194,11 @@ public final class MobPackColorPass implements AutoCloseable
     @Override
     public void close()
     {
+        if (this.redraw)
+        {
+            this.fade.close(this.previousFade);
+        }
+
         if (this.gain != 1F)
         {
             ShaderDrawScope.setColor(1F, 1F, 1F, 1F);

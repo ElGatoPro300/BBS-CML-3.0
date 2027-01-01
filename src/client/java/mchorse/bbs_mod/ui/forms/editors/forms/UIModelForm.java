@@ -9,6 +9,7 @@ import mchorse.bbs_mod.ui.forms.editors.panels.UIModelConstraintsFormPanel;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIModelFormPanel;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIModelIKFormPanel;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIModelPhysicsFormPanel;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.pose.UIPoseEditor;
 
@@ -55,4 +56,25 @@ public class UIModelForm extends UIForm<ModelForm>
         return this.modelPanel.poseEditor;
     }
 
+    @Override
+    public void finishEdit()
+    {
+        super.finishEdit();
+
+        if (this.form != null)
+        {
+            this.form.editedBone = "";
+        }
+    }
+
+    @Override
+    public void render(UIContext context)
+    {
+        if (this.form != null)
+        {
+            this.form.editedBone = this.getBoneSelection().get();
+        }
+
+        super.render(context);
+    }
 }

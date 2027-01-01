@@ -69,7 +69,7 @@ A new form, **Path**. A replay with it is a curve in the world, and other actors
 | `forms/renderers/PathShapeRenderer` (new) | Draws the shape; the mesh is made again only when the curve or the look changes |
 | `forms/renderers/utils/VaoPass` (new) | What a form with its own mesh does to be drawn, shared with the extruded form |
 
-- None, tube or band; width, sides, texture with repeat and offset (a track, so a band can move), color and light.
+- None, tube or band; width, sides (with a light that goes around them, or flat), texture with repeat and offset (a track, so a band can move), color and light.
 - It goes through the same drawing as the other forms: shadows, shader packs, picking and outline.
 
 ### ST4 — Links between actors

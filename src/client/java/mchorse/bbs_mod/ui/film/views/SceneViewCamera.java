@@ -14,8 +14,11 @@ final class SceneViewCamera extends Camera
 {
     private static final float NEAR = 0.05F;
 
-    /** The projection of an orthographic view, or {@code null} for the one with perspective the game makes. */
-    private Matrix4f flat;
+    /** The projection of an orthographic view or of one that matches the camera of the game, or {@code null} for the one with perspective the game makes. */
+    private Matrix4f exact;
+
+    /** The matrix of the camera of the game, for a view that matches it. */
+    private Matrix4f lensView;
 
     void configure(Position pose)
     {
@@ -30,8 +33,11 @@ final class SceneViewCamera extends Camera
         this.setRotation(pose.angle.yaw - 180F, pose.angle.pitch);
     }
 
-    /** @param flat the distance of an orthographic view, 0 for one with perspective */
-    void configure(Position pose, int width, int height, float flat)
+    /**
+     * @param flat the distance of an orthographic view, 0 for one with perspective
+     * @param lens the matrices to match, or {@code null}
+     */
+    void configure(Position pose, int width, int height, float flat, SceneViewLens lens)
     {
         this.configure(pose);
         Minecraft client = Minecraft.getInstance();
@@ -45,18 +51,25 @@ final class SceneViewCamera extends Camera
         access.bbs$setupPerspective(NEAR, far, pose.angle.fov, width, height);
         Matrix4f projection = new Matrix4f();
 
-        if (flat > 0F)
+        this.lensView = lens == null ? null : lens.view();
+
+        if (lens != null)
+        {
+            projection.set(lens.projection());
+            this.exact = projection;
+        }
+        else if (flat > 0F)
         {
             projection.set(FlatView.getProjection(pose.angle.fov, (float) width / height, flat, NEAR, far));
-            this.flat = projection;
+            this.exact = projection;
         }
         else
         {
             access.bbs$getProjection().getMatrix(projection);
-            this.flat = null;
+            this.exact = null;
         }
 
-        access.bbs$prepareCullFrustum(SceneRenderBackend.cameraView(this, 0F), projection, this.position());
+        access.bbs$prepareCullFrustum(this.lensView == null ? SceneRenderBackend.cameraView(this, 0F) : this.lensView, projection, this.position());
     }
 
     @Override
@@ -64,15 +77,21 @@ final class SceneViewCamera extends Camera
     {
         super.extractRenderState(state, delta);
 
-        if (this.flat != null)
+        if (this.exact != null)
         {
-            state.projectionMatrix.set(this.flat);
+            state.projectionMatrix.set(this.exact);
         }
+    }
+
+    @Override
+    public Matrix4f getViewRotationMatrix(Matrix4f matrix)
+    {
+        return this.lensView == null ? super.getViewRotationMatrix(matrix) : matrix.set(this.lensView);
     }
 
     @Override
     public Matrix4f getViewRotationProjectionMatrix(Matrix4f matrix)
     {
-        return this.flat == null ? super.getViewRotationProjectionMatrix(matrix) : matrix.set(this.flat).mul(this.getViewRotationMatrix(new Matrix4f()));
+        return this.exact == null ? super.getViewRotationProjectionMatrix(matrix) : matrix.set(this.exact).mul(this.getViewRotationMatrix(new Matrix4f()));
     }
 }

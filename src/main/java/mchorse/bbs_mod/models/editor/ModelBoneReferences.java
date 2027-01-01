@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.models.editor;
 
+import mchorse.bbs_mod.cubic.animation.gecko.config.GeckoAnimationsConfig;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
@@ -20,6 +21,10 @@ public final class ModelBoneReferences
                 result.putString(key, to);
             }
         }
+        if (from.equals(result.getMap("look_at").getString("head")))
+        {
+            result.getMap("look_at").putString("head", to);
+        }
         for (String key : new String[]{"items_main", "items_off", "disabledBones", "ik_bones", "ik_looks"})
         {
             ListType list = result.getList(key);
@@ -33,7 +38,7 @@ public final class ModelBoneReferences
                 else if (item.isMap()) renameAttachment(item.asMap(), from, to);
             }
         }
-        for (String key : new String[]{"fp_main", "fp_off"})
+        for (String key : new String[]{"fp_main", "fp_offhand"})
         {
             renameAttachment(result.getMap(key), from, to);
         }
@@ -41,19 +46,32 @@ public final class ModelBoneReferences
         {
             renameAttachment(result.getMap("armor_slots").getMap(key), from, to);
         }
-        MapType curves = result.getMap("ik_curves");
-        if (curves.has(from))
+        for (String key : new String[]{"ik_curves", "bends", "bend_follow", "bend_geometry"})
         {
-            curves.put(to, curves.get(from));
-            curves.remove(from);
+            renameKey(result.getMap(key), from, to);
         }
-        MapType sneak = result.getMap("sneaking_pose");
-        if (sneak.has(from))
+        for (String key : new String[]{"picking_overrides", "flipped_parts"})
         {
-            sneak.put(to, sneak.get(from));
-            sneak.remove(from);
+            MapType bones = result.getMap(key);
+            renameKey(bones, from, to);
+            for (String bone : bones.keys())
+            {
+                if (from.equals(bones.getString(bone))) bones.putString(bone, to);
+            }
         }
+        renameKey(result.getMap("sneaking_pose").getMap("pose"), from, to);
+        renameKey(result.getMap("actions").getMap(GeckoAnimationsConfig.DATA_KEY).getMap("limbs"), from, to);
         return result;
+    }
+
+    /** For a map by bone. */
+    private static void renameKey(MapType map, String from, String to)
+    {
+        if (map.has(from))
+        {
+            map.put(to, map.get(from));
+            map.remove(from);
+        }
     }
 
     private static void renameAttachment(MapType attachment, String from, String to)

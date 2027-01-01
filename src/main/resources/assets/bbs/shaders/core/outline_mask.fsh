@@ -34,7 +34,9 @@ void main()
        sampling footprint per axis; preserve visibility of the same
        sloping surface without a distance-dependent constant depth allowance. */
     float depthAllowance = DepthSampleRadius * fwidth(gl_FragCoord.z);
-    if (texture(Sampler0, uv).a * (SolidAlpha > 0.5 ? 1.0 : alpha) < 0.1)
+    float solid = SolidAlpha > 0.5 ? 1.0 : alpha;
+
+    if (texture(Sampler0, uv).a < 0.1 || solid <= 0.0)
     {
         discard;
     }
@@ -47,7 +49,8 @@ void main()
         style.y = max(1.0, style.y * distScale);
     }
 
-    fragColor[0] = OutlineColor;
+    /* What is outlined is almost gone under a tenth of its opacity: the outline goes with it, and not all at once */
+    fragColor[0] = vec4(OutlineColor.rgb, OutlineColor.a * min(1.0, solid * 10.0));
     fragColor[1] = style;
     fragColor[2] = vec4(0.0);
 
