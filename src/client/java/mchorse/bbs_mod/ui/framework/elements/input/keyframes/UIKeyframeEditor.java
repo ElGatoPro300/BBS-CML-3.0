@@ -11,6 +11,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIChainKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIKeyframeFactory;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPathPointKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPoseKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPoseTransformKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UITransformKeyframeFactory;
@@ -425,7 +426,7 @@ public class UIKeyframeEditor extends UIElement
 
                 if (point != null)
                 {
-                    bone = point;
+                    bone = transform instanceof UIPathPointKeyframeFactory path ? path.getBone(point) : point;
                     space = transform.transform.getSpace();
                 }
                 else if (poseBonePath != null)

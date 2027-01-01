@@ -27,6 +27,25 @@ public final class PathPoints
         return points;
     }
 
+    public static PathPoints of(PathPoint point)
+    {
+        PathPoints points = new PathPoints();
+
+        points.points.add(point);
+
+        return points;
+    }
+
+    /** With points of its own. */
+    public PathPoints copy()
+    {
+        PathPoints points = new PathPoints();
+
+        this.points.forEach((point) -> points.points.add(point.copy()));
+
+        return points;
+    }
+
     public List<PathPoint> getList()
     {
         return Collections.unmodifiableList(this.points);
@@ -49,6 +68,11 @@ public final class PathPoints
         {
             this.points.add(point);
         }
+    }
+
+    public void set(int index, PathPoint point)
+    {
+        this.points.set(index, point);
     }
 
     /** The point that goes after one: in the middle of it and the next one, or past the last one. */

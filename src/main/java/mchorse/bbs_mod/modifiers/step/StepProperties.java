@@ -8,7 +8,7 @@ import mchorse.bbs_mod.modifiers.effects.TimeTarget;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.runtime.ModifierTimeline;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
-import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+import mchorse.bbs_mod.utils.keyframes.factories.TransformKeyframeFactory;
 
 /**
  * Applies the keyed properties and poses of a form (a replay of a film, an animation state) at the time the modifiers of the stack that change
@@ -23,7 +23,7 @@ public final class StepProperties
     /** Whether a channel of the properties of a form is a transform track of the form (not a bone of a pose). */
     public static boolean isTransformChannel(KeyframeChannel<?> channel)
     {
-        return channel.getFactory() == KeyframeFactories.TRANSFORM && !PerLimbService.isPoseBoneChannel(channel.getId());
+        return channel.getFactory() instanceof TransformKeyframeFactory && !PerLimbService.isPoseBoneChannel(channel.getId());
     }
 
     /** @param source the form the timeline and the stable paths belong to (the form the replay plays, or the live form) */

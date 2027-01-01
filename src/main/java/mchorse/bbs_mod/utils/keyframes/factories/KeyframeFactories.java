@@ -18,6 +18,8 @@ public class KeyframeFactories
     public static final ColorKeyframeFactory COLOR = new ColorKeyframeFactory();
     public static final ColorEffectsKeyframeFactory COLOR_EFFECTS = new ColorEffectsKeyframeFactory();
     public static final TransformKeyframeFactory TRANSFORM = new TransformKeyframeFactory();
+    /** One of a transform too, for what works with those. */
+    public static final PathPointKeyframeFactory PATH_POINT = new PathPointKeyframeFactory();
     public static final PoseTransformKeyframeFactory POSE_TRANSFORM = new PoseTransformKeyframeFactory();
     public static final PoseKeyframeFactory POSE = new PoseKeyframeFactory();
     public static final BooleanKeyframeFactory BOOLEAN = new BooleanKeyframeFactory();
@@ -131,12 +133,19 @@ public class KeyframeFactories
         return null;
     }
 
+    /** Whether the keyframes of a track can go to another one: the ones of a point of a path are also transforms. */
+    public static boolean holdsSame(IKeyframeFactory<?> a, IKeyframeFactory<?> b)
+    {
+        return a == b || a instanceof TransformKeyframeFactory && b instanceof TransformKeyframeFactory;
+    }
+
     public static void setup()
     {
         FACTORIES.put("color", COLOR);
         /* Only reads the old tracks, which ColorMigration moves to the colour modifiers when a film or a state loads */
         FACTORIES.put("color_effects", COLOR_EFFECTS);
         FACTORIES.put("transform", TRANSFORM);
+        FACTORIES.put("path_point", PATH_POINT);
         FACTORIES.put("pose_transform", POSE_TRANSFORM);
         FACTORIES.put("pose", POSE);
         FACTORIES.put("ik", IK);

@@ -99,9 +99,11 @@ public class FormPathDrawHost implements PathDrawTool.Host
     }
 
     @Override
-    public boolean hasHandles()
+    public void split(int index, float x)
     {
-        return true;
+        boolean closed = this.getForm().closed.get();
+
+        this.edit((points) -> points.split(index, x, closed));
     }
 
     @Override

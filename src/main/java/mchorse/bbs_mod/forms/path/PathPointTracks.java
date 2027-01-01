@@ -68,4 +68,12 @@ public final class PathPointTracks
 
         return form + getBone(segments[last - 1]);
     }
+
+    /** The point whose handles or itself has that name as a bone, or null. */
+    public static String getAnyPoint(String bone)
+    {
+        String point = getPoint(bone);
+
+        return point == null ? getHandlePoint(bone) : point;
+    }
 }

@@ -149,10 +149,9 @@ public record PathDrawStep(Kind kind, int index, float mark)
      * Changes the points of a form. Who calls it tells the listeners.
      *
      * @param place where the pointer is, for the ones that put a point
-     * @param shape what the curve is, as one with handles stays as it is with a point more in the middle
      * @return the id of the point that is picked then, or null when nothing changed
      */
-    public String apply(ValuePathPoints value, Vector3f place, PathCurveKind shape, boolean closed)
+    public String apply(ValuePathPoints value, Vector3f place)
     {
         PathPoints points = value.getOriginal();
         List<ValuePathPoint> list = value.getList();
@@ -169,9 +168,7 @@ public record PathDrawStep(Kind kind, int index, float mark)
 
             case ADD:
             case INSERT:
-                return this.kind == Kind.INSERT && shape == PathCurveKind.BEZIER
-                    ? value.split(this.index - 1, this.mark - (this.index - 1), closed)
-                    : value.insert(this.index, this.create(points, place));
+                return value.insert(this.index, this.create(points, place));
 
             case REMOVE:
                 return value.remove(list.get(this.index).getId()) ? list.get(this.index == 0 ? 1 : this.index - 1).getId() : null;

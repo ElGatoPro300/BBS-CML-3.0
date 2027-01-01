@@ -1,6 +1,6 @@
 # Constraint modifiers — blueprint (CN series)
 
-> **Status:** written and signed off 2026-12-31, in progress: section 5 says what is done. The same day: parity with Blender reviewed (section 2) and the handles of the points added (CN8). After CN1b: the constraints get a place of their own in the editors (section 4.6) and the rotation limits become one of them (CN6).
+> **Status:** written and signed off 2026-12-31. All the phases are written by 2027-01-01 (section 5); CN1c and the ones after it are not checked in game. The same day: parity with Blender reviewed (section 2) and the handles of the points added (CN8). After CN1b: the constraints get a place of their own in the editors (section 4.6) and the rotation limits become one of them (CN6).
 > **Depends on:** paths, links and the tracks of the points ([scene-tools-blueprint.md](scene-tools-blueprint.md), ST2, ST4, PP), and [how-to-modifier.md](how-to-modifier.md).
 
 ## 1. Problem
@@ -151,7 +151,7 @@ One phase, or one part of it, for each request. In-game checks are done by the a
 | CN7a+ | **Save as compatible**: a film can be saved with its limits also as 3.0 reads them (section 11) | ✅ written, not checked in game |
 | CN7b | Remove what was replaced in the bones: the look and curve modes of the IK, and the faces of the models with Look At | ✅ written, not checked in game |
 | CN8a | Bezier curves: handles of the points, in the form editor | ✅ written, not checked in game |
-| CN8b | The handles in the keyframes of each point | |
+| CN8b | The handles in the keyframes of each point | ✅ written, not checked in game |
 
 ## 6. CN1 — Draw a path in the view
 
@@ -521,8 +521,7 @@ Bezier curves, for who wants more control than a curve that goes by itself throu
 
 - **The key is Alt** (decided 2027-01-01): Ctrl inserts and removes, and Shift snaps. Alt and drag puts the point at once, and the drag pulls its two handles; the curve goes to where the pointer does, also when the path
   grows from its start.
-- `PathHandles` has all the maths and `HandleKind` the four kinds. `PathPoint` has the two handles and their kind, and `ValuePathPoint` keeps them next to the transform, not inside of it. They have **no track yet**: a
-  point with keyframes takes the handles of the form along, and the automatic and vector ones are worked out at every tick from where the points are. CN8b gives them keyframes.
+- `PathHandles` has all the maths and `HandleKind` the four kinds. The handles were not in the keyframes yet: CN8b puts them there.
 - **Automatic** is exactly the curve through the points: its pieces are Bezier curves too. Between two points that are together there is no handle, or the curve would make a loop.
 - **The turn and the size** go as in the curve through the points, whatever the handles are; on a piece between two vector points, in a straight line.
 - **The order of the curves** is now Through, Bezier, Straight, Attracted: the button goes around them, and Bezier has to be next to the two that it keeps the shape of. They are saved by their name, so nothing changes.
@@ -543,12 +542,30 @@ Bezier curves, for who wants more control than a curve that goes by itself throu
 - In a film, dragging a handle edits the keyframe at the cursor, with the rules of CN1c.
 - They have no curves of their own in the graph editor: they follow the easing of the keyframe.
 
+**As written:**
+
+- The value of a point, in the form and in its keyframes, is a `PathPointTransform`, and its track has the type `path_point`. **A track saved as a transform is read**: it takes the new type when it is used
+  (`KeyframeChannel#convert`), and its keyframes say nothing of the handles.
+- **A keyframe that says nothing of the handles has the ones of the form.** The first time a handle is moved in a track, all its keyframes get the ones they had, or they would jump between the two.
+- **Another kind of handles changes all the keyframes of the point** (`PathPointKeys#prepare`): each one gets the handles the curve had at its tick, so nothing moves. Dragging an automatic handle does it too, as it
+  becomes aligned. Cutting a piece does the same with the two points next to it: the curve stays at the cursor and at their keyframes, and between them it can change a little, as the new point has no keyframes.
+- **Several keyframes picked at once** move the same handle as much, as they do with the place.
+- **A path that is turned around does not touch its keyframes**: each point knows that its handles are the other way (`turned`, in the form).
+- The panel of a keyframe has the same controls as the one of the form editor (`UIPathHandles`), also in the animation states. The gizmo goes to the handle that is picked there or in the view.
+- "Draw path" in a film has the handles too, with Alt as in the form editor. A point without keyframes changes in the form, as in CN1c.
+- Keyframes can still be copied between the track of a point and the one of another transform; the handles stay out.
+- A keyframe that holds only some components (the one of an axis in the graph) has its own handles too.
+- `ConstraintCheck#checkHandleKeyframes`: a track of before, the kinds, a handle in one keyframe and in several, no corner at any tick, a cut, turning around and saving. It is there and not in `ActorHoldCheck` because
+  saving a transform needs Minecraft.
+
 ### 13.4 Code of CN8
 
 | Class | Role |
 |---|---|
 | `forms/path/PathHandles` (new, main) | Pure: the handles of each kind, the change from other curves, the cut of a piece |
 | `forms/path/HandleKind` (new, main) | Automatic, aligned, free, vector. A value of `ValuePathPoint`, without a track |
+| `forms/path/PathPointKeys` (new, main) | The handles of the points in all the keyframes of their tracks: where they are, moving one and changing many |
+| `ui/film/path/UIPathHandles` (new, client) | The controls of the handles, for the form editor and for a keyframe |
 | `forms/path/PathPointTransform` (new, main) | The value of a keyframe of a point: a `Transform` with the two handles, as `PoseTransform` has its own additions |
 | `utils/keyframes/factories/PathPointKeyframeFactory` (new, main) | Its factory. The editors of transforms go on working with it |
 | `PathPointTracks` | Two more bones for each point, `handle_in_<id>` and `handle_out_<id>` |

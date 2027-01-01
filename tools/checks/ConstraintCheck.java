@@ -1,5 +1,15 @@
 import mchorse.bbs_mod.BBSSettings;
 
+import mchorse.bbs_mod.forms.path.HandleKind;
+import mchorse.bbs_mod.forms.path.PathHandles;
+import mchorse.bbs_mod.forms.path.PathCurveKind;
+import mchorse.bbs_mod.forms.path.PathPointKeys;
+import mchorse.bbs_mod.forms.path.PathPointTransform;
+import mchorse.bbs_mod.forms.path.PathPointTracks;
+import mchorse.bbs_mod.forms.path.ValuePathPoint;
+import mchorse.bbs_mod.film.replays.FormProperties;
+import mchorse.bbs_mod.utils.interps.Interpolations;
+import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.cubic.ik.RigBones;
 import mchorse.bbs_mod.cubic.ik.RigControls;
 import mchorse.bbs_mod.cubic.ik.RigLooks;
@@ -1710,6 +1720,156 @@ public final class ConstraintCheck
         }
     }
 
+    private static float getGap(PathCurve a, PathCurve b)
+    {
+        float worst = 0F;
+
+        for (int i = 0; i <= 200; i++)
+        {
+            worst = Math.max(worst, a.getMatrix(i / 200F).getTranslation(new Vector3f()).distance(b.getMatrix(i / 200F).getTranslation(new Vector3f())));
+        }
+
+        return worst;
+    }
+    private static boolean hasCorner(PathForm form, int index)
+    {
+        Vector3f in = PathHandles.get(form.points.get(), index, form.closed.get(), PathHandles.Side.BEFORE);
+        Vector3f out = PathHandles.get(form.points.get(), index, form.closed.get(), PathHandles.Side.AFTER);
+
+        return in.length() > 1E-4F && out.length() > 1E-4F && in.normalize().dot(out.normalize()) > -0.9999F;
+    }
+
+    /** The handles go with the keyframes of their point, and how they work is of the form. */
+    @SuppressWarnings("unchecked")
+    private static void checkHandleKeyframes()
+    {
+        KeyframeFactories.setup();
+
+        PathForm form = new PathForm();
+        FormProperties properties = new FormProperties("properties");
+        String track = PathPointTracks.getTrack("", "p2");
+
+        form.curveKind.set(PathCurveKind.BEZIER.id);
+
+        /* A track of before the handles */
+        KeyframeChannel<Transform> old = new KeyframeChannel<>(track, KeyframeFactories.TRANSFORM);
+        Transform high = form.points.get().get(1).transform.copy();
+
+        high.translate.y = 3F;
+        old.insert(0F, new Transform(), false);
+        old.get(0).getValue().translate.set(1.5F, 0F, 2F);
+        old.insert(10F, new Transform(), false);
+        old.get(1).getValue().translate.set(high.translate);
+        properties.fromData(new MapType());
+        properties.properties.put(track, old);
+        properties.add(old);
+        properties.applyProperties(form, 5F);
+
+        KeyframeChannel<Transform> channel = properties.getOrCreate(form, track);
+
+        expect(channel.getFactory() == KeyframeFactories.PATH_POINT && channel.get(1).getValue() instanceof PathPointTransform && Math.abs(form.points.get().get(1).getPlace().y - 1.5F) < 1E-5F, "a track of before is read");
+
+        /* Aligned at once: the curve stays at the cursor and at every keyframe */
+        PathPointKeys keys = new PathPointKeys(form, "", properties);
+        ValuePathPoint value = form.points.getPoint("p2");
+        PathCurve[] before = new PathCurve[2];
+
+        for (int i = 0; i < 2; i++)
+        {
+            properties.applyProperties(form, i * 10F);
+            before[i] = form.getCurve();
+        }
+
+        keys.prepare(0F, (points) -> PathHandles.change(points, 1, false, HandleKind.ALIGNED)).run();
+
+        for (int i = 0; i < 2; i++)
+        {
+            properties.applyProperties(form, i * 10F);
+            expect(form.getCurve() != before[i] && getGap(before[i], form.getCurve()) < 1E-3F, "another kind of handles keeps the curve at each keyframe: " + getGap(before[i], form.getCurve()));
+        }
+
+        /* One of them moves in one keyframe only, and the other one turns with it */
+        Vector3f still = keys.getHandle(value, channel.get(0), PathHandles.Side.AFTER);
+
+        keys.moveHandle(value, PathHandles.Side.AFTER, channel.get(1), List.of(), new Vector3f(0F, 3F, -1F));
+        expect(keys.getHandle(value, channel.get(1), PathHandles.Side.AFTER).equals(new Vector3f(0F, 3F, -1F), 1E-5F) && keys.getHandle(value, channel.get(0), PathHandles.Side.AFTER).equals(still, 1E-5F), "a handle is moved in its keyframe");
+
+        for (int i = 0; i <= 40; i++)
+        {
+            properties.applyProperties(form, i / 4F);
+            expect(!hasCorner(form, 1), "an aligned point has no corner at any tick: " + i / 4F);
+        }
+
+        /* Several at once move as much */
+        Vector3f first = keys.getHandle(value, channel.get(0), PathHandles.Side.BEFORE);
+        Vector3f second = keys.getHandle(value, channel.get(1), PathHandles.Side.BEFORE);
+
+        keys.prepare(0F, (points) -> PathHandles.change(points, 1, false, HandleKind.FREE)).run();
+        keys.moveHandle(value, PathHandles.Side.BEFORE, channel.get(0), List.of(channel.get(1)), new Vector3f(first).add(1F, 0F, 0F));
+        expect(keys.getHandle(value, channel.get(1), PathHandles.Side.BEFORE).equals(new Vector3f(second).add(1F, 0F, 0F), 1E-5F), "the keyframes that are picked move together");
+
+        /* A point more next to it: the curve stays at the keyframes */
+        PathCurve[] whole = new PathCurve[2];
+        PathPoint[] added = new PathPoint[1];
+
+        for (int i = 0; i < 2; i++)
+        {
+            properties.applyProperties(form, i * 10F);
+            whole[i] = PathCurve.create(form.points.get(), false, PathCurveKind.BEZIER, 400, true);
+        }
+
+        Runnable cut = keys.prepare(0F, (points) -> added[0] = added[0] == null ? PathHandles.split(points, 0, 0.5F, false) : keep(added[0], PathHandles.split(points, 0, 0.5F, false)));
+
+        cut.run();
+        form.points.insert(1, added[0]);
+        properties.applyProperties(form, 0F);
+        expect(getGap(whole[0], PathCurve.create(form.points.get(), false, PathCurveKind.BEZIER, 400, true)) < 0.02F, "a point more keeps the curve");
+
+        /* Turned around, the keyframes stay as they are and say the other way */
+        BaseType saved = channel.toData();
+
+        properties.applyProperties(form, 7F);
+
+        PathCurve way = form.getCurve();
+
+        form.points.reverse();
+        properties.applyProperties(form, 7F);
+
+        PathCurve back = form.getCurve();
+
+        for (int i = 0; i <= 20; i++)
+        {
+            expect(way.getMatrix(i / 20F).getTranslation(new Vector3f()).distance(back.getMatrix(1F - i / 20F).getTranslation(new Vector3f())) < 1E-2F, "turned around with keyframes");
+        }
+
+        expect(saved.equals(channel.toData()), "and the keyframes stay as they are");
+
+        /* Saved and read */
+        PathForm read = new PathForm();
+        FormProperties tracks = new FormProperties("properties");
+
+        read.points.fromData(form.points.toData());
+        tracks.fromData(properties.toData());
+        tracks.applyProperties(read, 7F);
+        expect(read.points.get().equals(form.points.get()), "the handles of the keyframes are saved");
+
+        /* Halfway from a keyframe without handles they are the ones there are, and a transform of another kind takes none away */
+        PathPointTransform plain = new PathPointTransform();
+        PathPointTransform handled = new PathPointTransform();
+        PathPointTransform mixed = new PathPointTransform();
+
+        handled.setHandles(new Vector3f(-1F, 0F, 0F), new Vector3f(1F, 0F, 0F));
+        mixed.lerp(plain, plain, handled, handled, Interpolations.LINEAR, 0.5F);
+        expect(mixed.hasSameHandles(handled), "no handles are not handles of nothing");
+        mixed.copy(new Transform());
+        expect(mixed.hasSameHandles(handled) && !mixed.equals(new Transform()) && !mixed.equals(plain) && plain.equals(new Transform()), "a transform without handles");
+    }
+
+    private static PathPoint keep(PathPoint first, PathPoint other)
+    {
+        return first;
+    }
+
     public static void main(String[] args) throws Exception
     {
         BBSSettings.register(new SettingsBuilder(null, "bbs", new File(System.getProperty("java.io.tmpdir"), "constraint-check.json")));
@@ -1740,6 +1900,7 @@ public final class ConstraintCheck
         checkCopiedSpaces();
         checkCopiedParts();
         checkCopiedBones();
+        checkHandleKeyframes();
         System.out.println("The constraints take the actors where they have to.");
     }
 }

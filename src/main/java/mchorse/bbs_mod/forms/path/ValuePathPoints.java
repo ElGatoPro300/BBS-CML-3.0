@@ -261,10 +261,7 @@ public final class ValuePathPoints extends ValueGroup implements IDynamicTrackCo
 
         for (ValuePathPoint point : this.getList())
         {
-            PathPoint turned = point.getOriginal();
-
-            turned.swapHandles();
-            point.setHandles(turned);
+            point.turn();
             list.add(0, point);
         }
 

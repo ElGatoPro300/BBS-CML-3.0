@@ -7,6 +7,7 @@ import mchorse.bbs_mod.forms.path.PathCurveKind;
 import mchorse.bbs_mod.forms.path.PathDrawStep;
 import mchorse.bbs_mod.forms.path.PathHandles;
 import mchorse.bbs_mod.forms.path.PathHit;
+import mchorse.bbs_mod.forms.path.PathPointTracks;
 import mchorse.bbs_mod.forms.path.PathPoints;
 import mchorse.bbs_mod.forms.path.PathView;
 import mchorse.bbs_mod.forms.path.ValuePathPoints;
@@ -17,6 +18,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import org.joml.Vector2f;
@@ -68,23 +70,17 @@ public class PathDrawTool
         /** The point stays where it is, and what moves later is another undo step. */
         void endMove();
 
-        /** Whether the handles of the points of a Bezier path can be moved here. */
-        default boolean hasHandles()
-        {
-            return false;
-        }
+        /** Puts a point in the middle of a Bezier curve, which stays as it is, and picks it. */
+        void split(int index, float x);
 
         /** Picks a handle of a point to move it, which {@link #move} does then from the point. */
-        default void startHandle(String id, PathHandles.Side side)
-        {}
+        void startHandle(String id, PathHandles.Side side);
 
         /** Pulls the two handles out of the picked point. */
-        default void pullHandles(PathHandles.Side side, Vector3f place)
-        {}
+        void pullHandles(PathHandles.Side side, Vector3f place);
 
         /** Gives the picked point its next kind of handles. */
-        default void changeHandles()
-        {}
+        void changeHandles();
 
         /** The place in the path of what is solid under the pointer, or null when there is nothing or points go in the air. */
         default Vector3f getSurface(UIContext context)
@@ -219,10 +215,29 @@ public class PathDrawTool
         this.pulled = false;
     }
 
-    /** Whether the path has handles that can be moved in this view. */
-    private boolean hasHandles()
+    /** Whether the points of the path have handles. */
+    private boolean isBezier()
     {
-        return this.host.hasHandles() && this.form.getCurveKind() == PathCurveKind.BEZIER;
+        return this.form.getCurveKind() == PathCurveKind.BEZIER;
+    }
+
+    /** The path of the point that is picked, as a bone of the actor. */
+    public String getBone()
+    {
+        return StringUtils.combinePaths(FormUtils.getPath(this.form), PathPointTracks.getBone(this.host.getPoint()));
+    }
+
+    /** A point more in the middle of a Bezier curve cuts it, as it has to stay as it is. */
+    private void apply(PathDrawStep step, Vector3f place)
+    {
+        if (step.kind() == PathDrawStep.Kind.INSERT && this.isBezier())
+        {
+            this.host.split(step.index() - 1, step.mark() - (step.index() - 1));
+        }
+        else
+        {
+            this.host.edit((points) -> step.apply(points, place));
+        }
     }
 
     /** Where a handle of the picked point is, or null when it has none there. */
@@ -230,7 +245,7 @@ public class PathDrawTool
     {
         int picked = this.getPicked();
         PathPoints points = this.form.getPoints();
-        boolean there = picked >= 0 && this.hasHandles() && PathHandles.exists(points.size(), picked, this.form.closed.get(), side);
+        boolean there = picked >= 0 && this.isBezier() && PathHandles.exists(points.size(), picked, this.form.closed.get(), side);
 
         return there ? PathHandles.get(points, picked, this.form.closed.get(), side).add(points.get(picked).getPlace()) : null;
     }
@@ -331,7 +346,7 @@ public class PathDrawTool
             return true;
         }
 
-        if (step.isNew() && this.hasHandles() && Window.isAltPressed())
+        if (step.isNew() && this.isBezier() && Window.isAltPressed())
         {
             this.startPull(step, context, view);
 
@@ -359,7 +374,7 @@ public class PathDrawTool
             return;
         }
 
-        this.host.edit((points) -> step.apply(points, place, this.form.getCurveKind(), this.form.closed.get()));
+        this.apply(step, place);
 
         /* A path that starts is at both of its points, and the one that stays there is the first one */
         if (step.kind() == PathDrawStep.Kind.START)
@@ -424,7 +439,7 @@ public class PathDrawTool
 
                 if (place != null)
                 {
-                    this.host.edit((points) -> step.apply(points, place, this.form.getCurveKind(), this.form.closed.get()));
+                    this.apply(step, place);
                 }
         }
     }
@@ -439,7 +454,7 @@ public class PathDrawTool
         this.clickedAt = now;
         this.host.pickPoint(id);
 
-        if (twice && this.hasHandles())
+        if (twice && this.isBezier())
         {
             this.host.changeHandles();
         }
@@ -551,7 +566,7 @@ public class PathDrawTool
     {
         List<IKey> lines = new ArrayList<>(List.of(UIKeys.FORMS_PATH_DRAW_HINT, UIKeys.FORMS_PATH_DRAW_HINT_KEYS));
 
-        if (this.hasHandles())
+        if (this.isBezier())
         {
             lines.add(UIKeys.FORMS_PATH_DRAW_HINT_HANDLES);
         }

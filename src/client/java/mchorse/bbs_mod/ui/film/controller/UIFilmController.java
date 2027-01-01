@@ -728,6 +728,11 @@ public class UIFilmController extends UIElement
     /** The path of the bone the keyframes that are open are of, or {@code null}. */
     String getEditedBone()
     {
+        if (this.isDrawingPath())
+        {
+            return this.panel.preview.getPathTool().getBone();
+        }
+
         UIKeyframeEditor keyframeEditor = this.panel.replayEditor.keyframeEditor;
 
         return keyframeEditor == null || this.panel.recorder.isRecording() ? null : keyframeEditor.getEditedBone();

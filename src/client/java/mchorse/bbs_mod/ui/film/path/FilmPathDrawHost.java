@@ -11,7 +11,9 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.PathForm;
+import mchorse.bbs_mod.forms.path.PathHandles;
 import mchorse.bbs_mod.forms.path.PathPointTracks;
+import mchorse.bbs_mod.forms.path.PathPoints;
 import mchorse.bbs_mod.forms.path.PathView;
 import mchorse.bbs_mod.forms.path.ValuePathPoint;
 import mchorse.bbs_mod.forms.path.ValuePathPoints;
@@ -36,7 +38,9 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
+import java.util.List;
 import java.util.function.Function;
+import java.util.function.ObjIntConsumer;
 
 /**
  * The main view of a film for drawing a path of the replay that is edited. What is seen is the form of the actor, which has what the tracks
@@ -53,6 +57,8 @@ public class FilmPathDrawHost implements PathDrawTool.Host
 
     /** The keyframe that a drag moves, or null when it moves the point of the form. */
     private Keyframe<Transform> keyframe;
+    /** The handle that a drag moves, or null when it moves the point. */
+    private PathHandles.Side side;
     private boolean moved;
 
     public FilmPathDrawHost(UIFilmPanel panel)
@@ -139,6 +145,7 @@ public class FilmPathDrawHost implements PathDrawTool.Host
         this.path = null;
         this.point = null;
         this.keyframe = null;
+        this.side = null;
         this.moved = false;
     }
 
@@ -276,6 +283,7 @@ public class FilmPathDrawHost implements PathDrawTool.Host
     public void pickPoint(String id)
     {
         this.point = id;
+        this.getTimeline().pickHandle(id, null);
         PathPointPicker.show(this.panel.replayEditor.keyframeEditor, this.panel, this.path, id);
     }
 
@@ -283,6 +291,14 @@ public class FilmPathDrawHost implements PathDrawTool.Host
     public void edit(Function<ValuePathPoints, String> edit)
     {
         String picked = this.getTimeline().edit(this.getPoint(), edit);
+
+        this.point = picked == null ? this.point : picked;
+    }
+
+    @Override
+    public void split(int index, float x)
+    {
+        String picked = this.getTimeline().split(this.getPoint(), index, x);
 
         this.point = picked == null ? this.point : picked;
     }
@@ -301,6 +317,7 @@ public class FilmPathDrawHost implements PathDrawTool.Host
 
         this.moved = false;
         this.keyframe = null;
+        this.side = null;
 
         if (this.panel.isRunning())
         {
@@ -324,12 +341,60 @@ public class FilmPathDrawHost implements PathDrawTool.Host
         this.pickPoint(id);
     }
 
+    /** As the point, in its keyframe or in the form. The timeline shows the handle while it is moved. */
+    @Override
+    public void startHandle(String id, PathHandles.Side side)
+    {
+        this.startMove(id);
+        this.side = side;
+        this.getTimeline().pickHandle(id, side);
+    }
+
+    /** The point that was just put has no keyframes. */
+    @Override
+    public void pullHandles(PathHandles.Side side, Vector3f place)
+    {
+        this.side = side;
+        this.editHandles((points, index) -> PathHandles.pull(points.get(index), side, place));
+    }
+
+    @Override
+    public void changeHandles()
+    {
+        ValuePathPoint point = this.getForm().points.getPoint(this.getPoint());
+
+        this.getTimeline().setHandles(point.getId(), point.getHandles().next());
+    }
+
+    /** Changes the handles of the picked point, only in the path that is seen: the one of the replay changes once, when the button is released. */
+    private void editHandles(ObjIntConsumer<PathPoints> edit)
+    {
+        ValuePathPoints values = this.getForm().points;
+        PathPoints points = values.get();
+        int index = values.indexOf(this.getPoint());
+
+        this.moved = true;
+        edit.accept(points, index);
+        values.getList().get(index).setHandles(points.get(index));
+    }
+
     @Override
     public void move(Vector3f place)
     {
         this.moved = true;
 
-        if (this.keyframe != null)
+        if (this.side != null)
+        {
+            if (this.keyframe != null)
+            {
+                this.getTimeline().moveHandle(this.getPoint(), this.side, this.keyframe, List.of(), place);
+            }
+            else
+            {
+                this.editHandles((points, index) -> PathHandles.move(points, index, this.getForm().closed.get(), this.side, place));
+            }
+        }
+        else if (this.keyframe != null)
         {
             this.keyframe.preNotify();
             TransformKeys.edit(this.keyframe, (transform) -> transform.translate.set(place));
@@ -363,17 +428,20 @@ public class FilmPathDrawHost implements PathDrawTool.Host
         else if (this.moved)
         {
             String id = this.getPoint();
-            Transform transform = this.getForm().points.getPoint(id).point.getOriginalValue().copy();
+            ValuePathPoint seen = this.getForm().points.getPoint(id);
+            Transform transform = seen.point.getOriginalValue().copy();
 
             this.getTimeline().edit(id, (points) ->
             {
                 points.getPoint(id).point.setDirect(transform);
+                points.getPoint(id).copyHandles(seen);
 
                 return id;
             });
         }
 
         this.keyframe = null;
+        this.side = null;
         this.moved = false;
     }
 }

@@ -141,16 +141,14 @@ public final class PathHandles
             other = new Vector3f(place).normalize(-other.length());
         }
 
-        point.getHandle(side).set(place);
-        point.getHandle(side.getOther()).set(other);
+        point.setHandles(side, place, other);
     }
 
     /** Pulls both handles of a point out of it, one to each side. */
     public static void pull(PathPoint point, Side side, Vector3f place)
     {
         point.handles = HandleKind.ALIGNED;
-        point.getHandle(side).set(place);
-        point.getHandle(side.getOther()).set(place).negate();
+        point.setHandles(side, place, new Vector3f(place).negate());
     }
 
     /** Gives a point another kind of handles. They stay where they are, when the kind lets them. */
@@ -165,12 +163,8 @@ public final class PathHandles
 
         if (!kind.isDerived())
         {
-            point.getHandle(Side.BEFORE).set(before);
-            point.getHandle(Side.AFTER).set(after);
-            before = get(points, index, closed, Side.BEFORE);
-            after = get(points, index, closed, Side.AFTER);
-            point.getHandle(Side.BEFORE).set(before);
-            point.getHandle(Side.AFTER).set(after);
+            point.setHandles(Side.BEFORE, before, after);
+            point.setHandles(Side.BEFORE, get(points, index, closed, Side.BEFORE), get(points, index, closed, Side.AFTER));
         }
     }
 
@@ -226,8 +220,7 @@ public final class PathHandles
 
         before.lerp(after, x, point.getPlace());
         point.handles = HandleKind.ALIGNED;
-        before.sub(point.getPlace(), point.getHandle(Side.BEFORE));
-        after.sub(point.getPlace(), point.getHandle(Side.AFTER));
+        point.setHandles(Side.BEFORE, before.sub(point.getPlace()), after.sub(point.getPlace()));
         give(points, index, closed, Side.AFTER, a.sub(from.getPlace()));
         give(points, next, closed, Side.BEFORE, b.sub(to.getPlace()));
 
@@ -241,8 +234,7 @@ public final class PathHandles
         Vector3f other = get(points, index, closed, side.getOther());
 
         point.handles = point.handles.toMoved();
-        point.getHandle(side).set(place);
-        point.getHandle(side.getOther()).set(other);
+        point.setHandles(side, place, other);
     }
 
     private static boolean isStraight(PathPoint from, PathPoint to)

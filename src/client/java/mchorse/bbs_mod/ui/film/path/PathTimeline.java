@@ -1,11 +1,15 @@
 package mchorse.bbs_mod.ui.film.path;
 
-import mchorse.bbs_mod.film.replays.FormProperties;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.PathForm;
+import mchorse.bbs_mod.forms.path.HandleKind;
+import mchorse.bbs_mod.forms.path.PathCurveKind;
+import mchorse.bbs_mod.forms.path.PathHandles;
 import mchorse.bbs_mod.forms.path.PathPoint;
+import mchorse.bbs_mod.forms.path.PathPointKeys;
 import mchorse.bbs_mod.forms.path.PathPointTracks;
 import mchorse.bbs_mod.forms.path.PathPoints;
 import mchorse.bbs_mod.forms.path.ValuePathPoint;
@@ -20,9 +24,12 @@ import mchorse.bbs_mod.ui.forms.editors.UIFormEditor;
 import mchorse.bbs_mod.ui.forms.editors.states.keyframes.UIAnimationStateKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
-import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.pose.Transform;
 
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
@@ -81,23 +88,138 @@ public final class PathTimeline
         return form instanceof PathForm pathForm && FormUtils.getPath(form).equals(this.path) ? pathForm : null;
     }
 
-    /** Where the points are at the cursor. The form of a replay has none of what its tracks say. */
-    private PathPoints getPlaces(PathForm form)
+    /** The tick of the keyframes that the cursor is at. */
+    private float getTick()
     {
-        FormProperties properties = this.film == null ? this.states.statesKeyframes.getState().properties : this.film.replayEditor.getReplay().properties;
-        PathPoints points = new PathPoints();
         int cursor = this.getCursor().getCursor();
-        int tick = this.film == null ? cursor : this.film.replayEditor.getReplay().getTick(cursor);
 
-        for (ValuePathPoint value : form.points.getList())
+        return this.film == null ? cursor : this.film.replayEditor.getReplay().getTick(cursor);
+    }
+
+    private PathPointKeys getKeys(PathForm form)
+    {
+        return new PathPointKeys(form, this.path, this.film == null ? this.states.statesKeyframes.getState().properties : this.film.replayEditor.getReplay().properties);
+    }
+
+    /** Where a handle of a point is in a keyframe, from the point. */
+    public Vector3f getHandle(String point, Keyframe<Transform> keyframe, PathHandles.Side side)
+    {
+        PathForm form = this.getForm();
+        ValuePathPoint value = form == null ? null : form.points.getPoint(point);
+
+        return value == null ? new Vector3f() : this.getKeys(form).getHandle(value, keyframe, side);
+    }
+
+    /** Gives a point another kind of handles, which is the one of all its keyframes. They stay where they are in each one, when the kind lets them. */
+    public void setHandles(String point, HandleKind kind)
+    {
+        PathForm form = this.getForm();
+        int index = form == null ? -1 : form.points.indexOf(point);
+
+        if (index < 0)
         {
-            KeyframeChannel<?> channel = properties.properties.get(PathPointTracks.getTrack(this.path, value.getId()));
-            Object place = channel == null || channel.isEmpty() ? null : channel.interpolate(tick);
-
-            points.add(new PathPoint(place instanceof Transform transform ? transform : value.point.getOriginalValue()));
+            return;
         }
 
-        return points;
+        Runnable write = this.getKeys(form).prepare(this.getTick(), (points) -> PathHandles.change(points, index, form.closed.get(), kind));
+
+        this.editForm(form, write);
+        this.updateActor(form);
+    }
+
+    /**
+     * Moves a handle of a point in some of its keyframes, all of them as much.
+     *
+     * @param shown the one that the place is of
+     */
+    public void moveHandle(String point, PathHandles.Side side, Keyframe<Transform> shown, List<Keyframe<Transform>> others, Vector3f place)
+    {
+        PathForm form = this.getForm();
+        ValuePathPoint value = form == null ? null : form.points.getPoint(point);
+
+        if (value == null)
+        {
+            return;
+        }
+
+        if (value.getHandles().isDerived())
+        {
+            this.setHandles(point, value.getHandles().toMoved());
+        }
+
+        this.getKeys(form).moveHandle(value, side, shown, others, place);
+    }
+
+    /** Changes the form in one undo step. The values inside of the form of a replay tell nobody: the one that has the form does. */
+    private void editForm(PathForm form, Runnable edit)
+    {
+        if (this.film == null)
+        {
+            BaseValue.edit(form.points, IValueListener.FLAG_UNMERGEABLE, (points) -> edit.run());
+        }
+        else
+        {
+            BaseValue.edit(this.film.replayEditor.getReplay().form, IValueListener.FLAG_UNMERGEABLE, (value) -> edit.run());
+        }
+    }
+
+    /** The actor has a form of its own. It takes the handles without being made again, which would end a drag. */
+    private void updateActor(PathForm form)
+    {
+        IEntity entity = this.film == null ? null : this.film.getController().getCurrentEntity();
+        Form root = entity == null ? null : entity.getForm();
+        Form actor = root == null || this.path.isEmpty() ? root : FormUtils.getForm(root, this.path);
+
+        if (actor instanceof PathForm line)
+        {
+            for (ValuePathPoint value : form.points.getList())
+            {
+                ValuePathPoint point = line.points.getPoint(value.getId());
+
+                if (point != null)
+                {
+                    point.copyHandles(value);
+                }
+            }
+        }
+    }
+
+    /**
+     * Puts a point in the middle of a Bezier curve, which stays as it is at the cursor and at the keyframes of the points next to it.
+     *
+     * @param index the point the piece starts at
+     * @param x     where in the piece, from 0 to 1
+     * @return its id, or null when there is no room for more
+     */
+    public String split(String shown, int index, float x)
+    {
+        PathForm form = this.getForm();
+
+        if (form == null || form.points.getList().size() >= PathPoints.MAX)
+        {
+            return null;
+        }
+
+        List<PathPoint> added = new ArrayList<>();
+        Runnable write = this.getKeys(form).prepare(this.getTick(), (points) -> added.add(PathHandles.split(points, index, x, form.closed.get())));
+
+        return this.edit(shown, (points) ->
+        {
+            write.run();
+
+            return points.insert(index + 1, added.get(0));
+        });
+    }
+
+    /** Tells the timeline which handle of a point its keyframes move, or null for the point. */
+    public void pickHandle(String point, PathHandles.Side side)
+    {
+        PathForm form = this.getForm();
+
+        if (form != null)
+        {
+            form.editedHandle = side == null ? "" : PathPointTracks.getHandleBone(point, side);
+        }
     }
 
     /**
@@ -139,8 +261,10 @@ public final class PathTimeline
         if (form != null)
         {
             int index = form.points.indexOf(after);
-            PathPoint point = this.getPlaces(form).createAfter(index, form.closed.get());
-            String added = this.edit(after, (points) -> points.insert(index + 1, point));
+            boolean closed = form.closed.get();
+            boolean middle = form.getCurveKind() == PathCurveKind.BEZIER && PathHandles.exists(form.points.getList().size(), index, closed, PathHandles.Side.AFTER);
+            PathPoint point = this.getKeys(form).getPlaces(this.getTick()).createAfter(index, closed);
+            String added = middle ? this.split(after, index, 0.5F) : this.edit(after, (points) -> points.insert(index + 1, point));
 
             if (added != null)
             {
@@ -211,15 +335,14 @@ public final class PathTimeline
 
         String[] result = new String[1];
 
+        this.editForm(form, () -> result[0] = edit.apply(form.points));
+
         if (this.film == null)
         {
-            BaseValue.edit(form.points, IValueListener.FLAG_UNMERGEABLE, (points) -> result[0] = edit.apply(points));
             this.states.statesKeyframes.setState(this.states.statesKeyframes.getState());
         }
         else
         {
-            /* The values inside of the form of a replay tell nobody: the one that has the form does */
-            BaseValue.edit(this.film.replayEditor.getReplay().form, IValueListener.FLAG_UNMERGEABLE, (value) -> result[0] = edit.apply(form.points));
             this.film.replayEditor.updateChannelsList();
             this.film.getController().createEntities();
         }

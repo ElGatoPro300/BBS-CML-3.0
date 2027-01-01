@@ -463,13 +463,13 @@ public final class ActorHoldCheck
 
         expect(hit != null && !hit.isPoint() && hit.place().distance(middle) < 0.02F && Math.abs(hit.mark() - 1.5F) < 0.05F, "a place of the curve: " + hit);
         expect(PathDrawStep.get(form.getPoints(), false, false, 4, hit, false).kind() == PathDrawStep.Kind.ADD, "a click over the line goes on with the path");
-        PathDrawStep.get(form.getPoints(), false, false, 4, hit, true).apply(points, hit.place(), form.getCurveKind(), form.closed.get());
+        PathDrawStep.get(form.getPoints(), false, false, 4, hit, true).apply(points, hit.place());
         expect(getIds(points).equals("p5 p1 p6 p2 p3 p4"), "inserted: " + getIds(points));
 
         hit = new PathHit(0, 0F, new Vector3f());
         expect(PathDrawStep.get(form.getPoints(), false, false, 5, hit, false).kind() == PathDrawStep.Kind.CLOSE, "from the last one to the first one");
         expect(PathDrawStep.get(form.getPoints(), false, false, 3, hit, false).kind() == PathDrawStep.Kind.PICK, "picks a point");
-        expect("p1".equals(PathDrawStep.get(form.getPoints(), false, false, 5, hit, true).apply(points, null, form.getCurveKind(), form.closed.get())) && getIds(points).equals("p1 p6 p2 p3 p4"), "removed");
+        expect("p1".equals(PathDrawStep.get(form.getPoints(), false, false, 5, hit, true).apply(points, null)) && getIds(points).equals("p1 p6 p2 p3 p4"), "removed");
 
         while (points.remove(points.getList().get(0).getId())) {}
 
@@ -495,7 +495,7 @@ public final class ActorHoldCheck
 
         expect(step.kind() == kind && step.isNew(), "the click: " + step + " " + kind);
 
-        String id = step.apply(form.points, view.getPlace(x, y, form.getPoints().get(step.getFrom()).getPlace()), form.getCurveKind(), form.closed.get());
+        String id = step.apply(form.points, view.getPlace(x, y, form.getPoints().get(step.getFrom()).getPlace()));
 
         expect(view.project(form.points.getPoint(id).get().getPlace()).distance(x, y) < 0.05F, "the point is where the click was");
 

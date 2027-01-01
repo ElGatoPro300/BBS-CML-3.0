@@ -11,13 +11,9 @@ import org.joml.Vector3f;
 public final class PathPoint
 {
     /** The same values as a transform, for the editors of transforms: the place, the turn around Z and an even scale. */
-    public final Transform transform = new Transform();
+    public final PathPointTransform transform = new PathPointTransform();
     /** How its handles work, which only a Bezier path looks at. */
     public HandleKind handles = HandleKind.AUTOMATIC;
-
-    /** From the point. They mean something only when the kind does not work them out ({@link PathHandles#get}). */
-    private final Vector3f before = new Vector3f();
-    private final Vector3f after = new Vector3f();
 
     /**
      * The size that a change of some axes asks for. The axes it leaves can come as they are now, or as they were when the gesture
@@ -87,38 +83,23 @@ public final class PathPoint
         this.transform.scale.set(size);
     }
 
-    /** What is saved of a handle, which can be changed. */
+    /** What is saved of a handle, from the point. It means something only when the kind does not work it out ({@link PathHandles#get}). */
     public Vector3f getHandle(PathHandles.Side side)
     {
-        return side == PathHandles.Side.BEFORE ? this.before : this.after;
+        return this.transform.getHandle(side);
+    }
+
+    public void setHandles(PathHandles.Side side, Vector3f place, Vector3f other)
+    {
+        boolean before = side == PathHandles.Side.BEFORE;
+
+        this.transform.setHandles(before ? place : other, before ? other : place);
     }
 
     public void clearHandles()
     {
         this.handles = HandleKind.AUTOMATIC;
-        this.before.set(0F);
-        this.after.set(0F);
-    }
-
-    public void copyHandles(PathPoint point)
-    {
-        this.handles = point.handles;
-        this.before.set(point.before);
-        this.after.set(point.after);
-    }
-
-    public boolean hasSameHandles(PathPoint point)
-    {
-        return this.handles == point.handles && this.before.equals(point.before) && this.after.equals(point.after);
-    }
-
-    /** With the two handles changed, as the path is turned around. */
-    public void swapHandles()
-    {
-        Vector3f before = new Vector3f(this.before);
-
-        this.before.set(this.after);
-        this.after.set(before);
+        this.transform.clearHandles();
     }
 
     float[] toControl()
@@ -133,7 +114,7 @@ public final class PathPoint
         PathPoint point = new PathPoint();
 
         point.transform.copy(this.transform);
-        point.copyHandles(this);
+        point.handles = this.handles;
 
         return point;
     }
@@ -164,8 +145,8 @@ public final class PathPoint
 
         if (!this.handles.isDerived())
         {
-            data.put("before", write(this.before));
-            data.put("after", write(this.after));
+            data.put("before", write(this.getHandle(PathHandles.Side.BEFORE)));
+            data.put("after", write(this.getHandle(PathHandles.Side.AFTER)));
         }
 
         return data;
@@ -184,8 +165,7 @@ public final class PathPoint
 
             if (!point.handles.isDerived())
             {
-                read(map.getList("before"), point.before);
-                read(map.getList("after"), point.after);
+                point.transform.setHandles(read(map.getList("before")), read(map.getList("after")));
             }
         }
 
@@ -203,15 +183,15 @@ public final class PathPoint
         return list;
     }
 
-    private static void read(ListType list, Vector3f vector)
+    private static Vector3f read(ListType list)
     {
-        vector.set(list.getFloat(0), list.getFloat(1), list.getFloat(2));
+        return new Vector3f(list.getFloat(0), list.getFloat(1), list.getFloat(2));
     }
 
     @Override
     public boolean equals(Object object)
     {
-        return object instanceof PathPoint point && this.transform.equals(point.transform) && this.hasSameHandles(point);
+        return object instanceof PathPoint point && this.handles == point.handles && this.transform.equals(point.transform);
     }
 
     @Override

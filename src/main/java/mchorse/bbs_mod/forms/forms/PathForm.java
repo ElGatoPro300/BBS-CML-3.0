@@ -51,8 +51,10 @@ public class PathForm extends Form
     public final ValueFloat offsetX = new ValueFloat("offset_x", 0F);
     public final ValueFloat offsetY = new ValueFloat("offset_y", 0F);
 
-    /** The point that is edited in the form editor, whose handles are there to be moved, or empty. */
+    /** The point that is edited, whose handles are there to be moved, or empty. */
     public transient String editedPoint = "";
+    /** The handle that the keyframes of its point move, as a bone ({@link PathPointTracks#getHandleBone}), or empty when they move the point. */
+    public transient String editedHandle = "";
 
     private final List<BaseValue> look = List.of(this.width, this.texture, this.color, this.repeatX, this.repeatY, this.offsetX, this.offsetY);
     private PathCurve curve;

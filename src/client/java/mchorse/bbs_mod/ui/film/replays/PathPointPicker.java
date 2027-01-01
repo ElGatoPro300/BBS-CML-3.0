@@ -8,6 +8,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPathPointKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
 /** Goes from a point of a path to its track. */
@@ -24,7 +25,7 @@ public final class PathPointPicker
      */
     static void pick(UIKeyframeEditor editor, ICursor cursor, PathForm form, String path, String bone, boolean insert)
     {
-        String point = PathPointTracks.getPoint(bone);
+        String point = PathPointTracks.getAnyPoint(bone);
         UIKeyframeSheet sheet = getSheet(editor, path, point);
 
         if (sheet == null && point != null)
@@ -44,6 +45,11 @@ public final class PathPointPicker
         if (sheet != null)
         {
             UIReplaysEditorUtils.pickProperty(editor, cursor, "", sheet, insert || sheet.channel.isEmpty());
+
+            if (editor.editor instanceof UIPathPointKeyframeFactory factory)
+            {
+                factory.pickHandle(PathPointTracks.getHandleSide(bone));
+            }
         }
     }
 
