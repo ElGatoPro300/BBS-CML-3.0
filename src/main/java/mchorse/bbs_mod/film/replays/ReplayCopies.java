@@ -5,6 +5,7 @@ import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.data.types.StringType;
 import mchorse.bbs_mod.film.groups.GroupPaths;
+import mchorse.bbs_mod.utils.CollectionUtils;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -75,12 +76,18 @@ public final class ReplayCopies
         return copies;
     }
 
-    /** The places of some replays, to put them in the clipboard. */
+    /** The places of some replays in their film. Two of them can have the same data. */
+    public static List<Integer> getPlaces(List<Replay> replays, List<Replay> film)
+    {
+        return replays.stream().map((replay) -> CollectionUtils.getIndex(film, replay)).toList();
+    }
+
+    /** The same, to put them in the clipboard. */
     public static ListType writePlaces(List<Replay> replays, List<Replay> film)
     {
         ListType places = new ListType();
 
-        replays.forEach((replay) -> places.addInt(film.indexOf(replay)));
+        getPlaces(replays, film).forEach(places::addInt);
 
         return places;
     }

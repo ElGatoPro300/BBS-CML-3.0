@@ -574,15 +574,11 @@ public class ReplayListActions
 
         Film film = this.host.getFilm();
         List<BaseType> replays = new ArrayList<>();
-        List<Integer> places = new ArrayList<>();
+        List<Replay> selected = this.host.getSelectedReplays();
 
-        for (Replay replay : this.host.getSelectedReplays())
-        {
-            replays.add(replay.toData());
-            places.add(film.replays.getList().indexOf(replay));
-        }
+        selected.forEach((replay) -> replays.add(replay.toData()));
 
-        Replay last = this.addCopies(new ReplayCopies(replays, places, film.replays.getList()), false);
+        Replay last = this.addCopies(new ReplayCopies(replays, ReplayCopies.getPlaces(selected, film.replays.getList()), film.replays.getList()), false);
 
         if (last != null)
         {

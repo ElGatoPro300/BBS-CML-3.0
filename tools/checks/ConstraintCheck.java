@@ -1,5 +1,13 @@
 import mchorse.bbs_mod.BBSSettings;
 
+import mchorse.bbs_mod.film.replays.ModifierParts;
+import mchorse.bbs_mod.film.replays.ReplayReferences;
+import mchorse.bbs_mod.forms.PartMoves;
+import mchorse.bbs_mod.forms.PartPlaces;
+import mchorse.bbs_mod.forms.states.AnimationState;
+import mchorse.bbs_mod.modifiers.array.ArrayModifier;
+import mchorse.bbs_mod.camera.clips.modifiers.TrackerClip;
+import mchorse.bbs_mod.cubic.ik.IKReach;
 import mchorse.bbs_mod.modifiers.trail.TrailCopyPath;
 import java.util.function.DoubleFunction;
 import mchorse.bbs_mod.modifiers.trail.CopyGroups;
@@ -1914,6 +1922,219 @@ public final class ConstraintCheck
         near(new Vector3f((float) aside[0], (float) aside[1], (float) aside[2]), new Vector3f(0F, 2F, 1F), "and only the body turns it");
     }
 
+    private static BodyPart addPart(Form form, Form child)
+    {
+        BodyPart part = new BodyPart("");
+
+        part.setForm(child);
+        form.parts.addBodyPart(part);
+
+        return part;
+    }
+
+    private static KeyframeChannel<Float> addTrack(FormProperties properties, String id, float value)
+    {
+        KeyframeChannel<Float> channel = properties.registerChannel(id, KeyframeFactories.FLOAT);
+
+        channel.insert(0F, value);
+
+        return channel;
+    }
+
+    /** The paths to the body parts of a form that is edited. */
+    private static void checkMovedParts()
+    {
+        Form root = new LabelForm();
+        Form arm = new LabelForm();
+        BodyPart hat = addPart(root, new LabelForm());
+        BodyPart body = addPart(root, arm);
+        BodyPart hand = addPart(arm, new LabelForm());
+        BodyPart ring = addPart(arm, new LabelForm());
+        PartPlaces before = PartPlaces.of(root);
+
+        expect(new PartMoves(before, PartPlaces.of(root)).isNothing(), "nothing moved");
+        root.parts.moveBodyPart(body, 0);
+        arm.parts.moveBodyPart(ring, 0);
+
+        PartMoves moves = new PartMoves(before, PartPlaces.of(root));
+
+        for (String[] path : new String[][] {{"0/transform", "1/transform"}, {"1", "0"}, {"1/0/pose.bones.head", "0/1/pose.bones.head"}, {"1/1/color", "0/0/color"}, {"1/7/color", "0/7/color"}, {"transform", "transform"}, {"head", "head"}, {"5/color", "5/color"}, {"", ""}})
+        {
+            expect(moves.follow(path[0]).equals(path[1]), path[0] + " goes to " + moves.follow(path[0]));
+        }
+
+        PartPlaces swapped = PartPlaces.of(root);
+
+        root.parts.removeBodyPart(body);
+
+        PartMoves gone = new PartMoves(swapped, PartPlaces.of(root));
+        String kept = gone.follow("0/1/color");
+
+        expect(gone.follow("1/color").equals("0/color") && kept.equals("~" + body.getUid() + "/1/color"), "the one that goes takes its own away: " + kept);
+
+        PartPlaces without = PartPlaces.of(root);
+
+        root.parts.addBodyPart(body);
+
+        PartMoves back = new PartMoves(without, PartPlaces.of(root));
+
+        expect(back.follow(kept).equals("1/1/color") && back.follow("0/color").equals("0/color"), "and has them again when it is back: " + back.follow(kept));
+
+        /* Another form in the place of this one has its own parts */
+        Form other = new LabelForm();
+
+        addPart(other, new LabelForm());
+        expect(new PartMoves(PartPlaces.of(root), PartPlaces.of(other)).follow("1/color").equals("1/color"), "another form takes the tracks as they are");
+        hat.setForm(other);
+        expect(new PartMoves(without, PartPlaces.of(root)).follow("0/0/color").equals("0/0/color"), "in a part of it too");
+        expect(hand.getUid().length() > 0, "each one has an id");
+    }
+
+    /** The tracks go with their parts, and none of them is lost. */
+    private static void checkMovedTracks()
+    {
+        Form root = new LabelForm();
+        BodyPart a = addPart(root, new LabelForm());
+        BodyPart b = addPart(root, new LabelForm());
+        PartPlaces before = PartPlaces.of(root);
+        FormProperties tracks = new FormProperties("properties");
+
+        addTrack(tracks, "0/lighting", 1F);
+        addTrack(tracks, "1/lighting", 2F);
+        addTrack(tracks, "lighting", 3F);
+        /* Of a part that went before they were followed */
+        addTrack(tracks, "2/lighting", 4F);
+        tracks.registerChannel("1/empty", KeyframeFactories.FLOAT);
+
+        root.parts.moveBodyPart(b, 0);
+        tracks.rename(new PartMoves(before, PartPlaces.of(root)).follow(tracks.properties.keySet()));
+        expect(value(tracks, "1/lighting") == 1F && value(tracks, "0/lighting") == 2F && value(tracks, "lighting") == 3F && value(tracks, "2/lighting") == 4F, "two of them change places");
+        expect(!tracks.properties.containsKey("1/empty") && !tracks.properties.containsKey("0/empty") && tracks.getAll().size() == 4, "the empty ones are not kept");
+
+        before = PartPlaces.of(root);
+        addPart(root, new LabelForm());
+        root.parts.moveBodyPart(a, 2);
+        root.parts.removeBodyPart(b);
+        tracks.rename(new PartMoves(before, PartPlaces.of(root)).follow(tracks.properties.keySet()));
+        expect(value(tracks, "1/lighting") == 1F && value(tracks, "~" + b.getUid() + "/lighting") == 2F && !tracks.properties.containsKey("0/lighting"), "the new one has none");
+
+        before = PartPlaces.of(root);
+        addPart(root, new LabelForm());
+        root.parts.moveBodyPart(a, 2);
+        tracks.rename(new PartMoves(before, PartPlaces.of(root)).follow(tracks.properties.keySet()));
+        expect(value(tracks, "2/lighting") == 1F && value(tracks, "~2/lighting") == 4F && tracks.getAll().size() == 4, "what was in the way is set aside");
+        expect(tracks.get("2/lighting") == tracks.properties.get("2/lighting"), "both lists have the same one");
+
+        FormProperties loaded = new FormProperties("properties");
+
+        loaded.fromData(tracks.toData());
+        expect(value(loaded, "~2/lighting") == 4F && value(loaded, "~" + b.getUid() + "/lighting") == 2F && value(loaded, "2/lighting") == 1F, "what is set aside is saved and loaded");
+
+        /* The states of a form, while it is edited */
+        AnimationState state = new AnimationState("0");
+
+        root.states.add(state);
+        addTrack(state.properties, "2/lighting", 5F);
+        addTrack(state.properties, "0/lighting", 6F);
+        KeptTargets.keep(root, () -> root.parts.moveBodyPart(a, 0));
+        expect(value(state.properties, "0/lighting") == 5F && value(state.properties, "1/lighting") == 6F, "the tracks of a state too");
+    }
+
+    private static float value(FormProperties tracks, String id)
+    {
+        return tracks.properties.get(id) == null ? Float.NaN : (Float) tracks.properties.get(id).interpolate(0F);
+    }
+
+    /** What a film points to in an actor whose form is edited. */
+    private static void checkMovedTargets()
+    {
+        Form root = new LabelForm();
+        Form cart = new LabelForm();
+        LookAtModifier inside = new LookAtModifier();
+
+        addPart(root, new LabelForm());
+
+        BodyPart moving = addPart(root, cart);
+        ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
+        KeyframeChannel<String> insideTrack = (KeyframeChannel<String>) maps.getOrCreate(ModifierKeyframePaths.path(inside.instanceId.get(), ConstraintModifier.TARGET_MEMBER), KeyframeFactories.STRING);
+
+        cart.modifiers.addModifier(inside);
+        insideTrack.insert(0F, "../0/head");
+
+        /* The form as it was, which is another object with the same parts and the same modifiers */
+        Form before = new LabelForm();
+        Form wagon = new LabelForm();
+        LookAtModifier twin = new LookAtModifier();
+
+        for (BodyPart part : root.parts.getAllTyped())
+        {
+            addPart(before, part == moving ? wagon : new LabelForm()).uid.set(part.getUid());
+        }
+
+        twin.instanceId.set(inside.instanceId.get());
+        wagon.modifiers.addModifier(twin);
+        root.parts.moveBodyPart(moving, 0);
+
+        ModifierParts parts = new ModifierParts("actor", new PartMoves(PartPlaces.of(before), PartPlaces.of(root)), before, root);
+        LookAtModifier look = new LookAtModifier();
+        KeyframeChannel<String> who = (KeyframeChannel<String>) maps.getOrCreate(ModifierKeyframePaths.path(look.instanceId.get(), ConstraintModifier.TARGET_REPLAY), KeyframeFactories.STRING);
+        KeyframeChannel<String> what = (KeyframeChannel<String>) maps.getOrCreate(ModifierKeyframePaths.path(look.instanceId.get(), ConstraintModifier.TARGET_MEMBER), KeyframeFactories.STRING);
+
+        /* A constraint of the film on the same actor */
+        look.targetMember.set("1/head");
+        parts.followStored(look, true);
+        expect(look.targetMember.get().equals("0/head"), "in the same form: " + look.targetMember.get());
+        /* The same one on another actor, which looks at something of its own, and then at this one */
+        parts.followStored(look, false);
+        expect(look.targetMember.get().equals("0/head"), "another actor has its own parts");
+        look.targetReplay.set("actor");
+        parts.followStored(look, false);
+        expect(look.targetMember.get().equals("1/head"), "or looks at this one");
+
+        who.insert(0F, "actor");
+        who.insert(10F, "other");
+        what.insert(0F, "1/head");
+        what.insert(10F, "1/head");
+        parts.followTracks(look, maps, ModifierKeyframeContext.FILM_REPLAY, false);
+        expect(what.get(0).getValue().equals("0/head") && what.get(1).getValue().equals("1/head"), "only the keyframes that are of this one: " + what.get(0).getValue() + " " + what.get(1).getValue());
+
+        parts.followTracks(inside, maps, ModifierKeyframeContext.FILM_REPLAY, true);
+        expect(insideTrack.get(0).getValue().equals("../1/head"), "a constraint of a body part is measured from it: " + insideTrack.get(0).getValue());
+
+        ArrayModifier array = new ArrayModifier();
+
+        array.objectReplay.set("actor");
+        array.objectMember.set("0");
+        parts.followStored(array, false);
+        expect(array.objectMember.get().equals("1"), "the object of an Array");
+
+        /* What is tied to it, and the camera */
+        Form tied = new LabelForm();
+        ModelForm model = new ModelForm();
+        IKReach reach = new IKReach();
+        TrackerClip tracker = new TrackerClip();
+        PartMoves moves = new PartMoves(PartPlaces.of(before), PartPlaces.of(root));
+
+        tied.anchor.set(new Anchor(3, "1/hand", true, false));
+        addPart(tied, model);
+        reach.link.actor = 3;
+        reach.link.attachment = "0";
+        model.ikReach.get().controls.put("hand", reach);
+        ReplayReferences.follow(tied, 2, moves::follow);
+        expect(tied.anchor.get().attachment.equals("1/hand") && reach.link.attachment.equals("0"), "tied to another actor");
+        ReplayReferences.follow(tied, 3, moves::follow);
+        expect(tied.anchor.get().attachment.equals("0/hand") && reach.link.attachment.equals("1"), "tied to this one");
+
+        tracker.selector.set(3);
+        tracker.group.set("1");
+        tracker.keyframeTarget.insert(0F, 3D);
+        tracker.keyframeTarget.insert(20F, 4D);
+        tracker.keyframeAttachment.insert(0F, "1/head");
+        tracker.keyframeAttachment.insert(20F, "1/head");
+        ReplayReferences.follow(tracker, 3, moves::follow);
+        expect(tracker.group.get().equals("0") && tracker.keyframeAttachment.get(0).getValue().equals("0/head") && tracker.keyframeAttachment.get(1).getValue().equals("1/head"), "the camera that follows it");
+    }
+
     /** What is hidden by having no size is still somewhere, for what looks at it or copies its place. */
     private static void checkHidden()
     {
@@ -2259,6 +2480,9 @@ public final class ConstraintCheck
         checkKeptTargets();
         checkHidden();
         checkCopiesInGroups();
+        checkMovedParts();
+        checkMovedTracks();
+        checkMovedTargets();
         System.out.println("The constraints take the actors where they have to.");
     }
 }

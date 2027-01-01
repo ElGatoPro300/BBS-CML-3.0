@@ -4,6 +4,7 @@ import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.states.AnimationState;
+import mchorse.bbs_mod.forms.states.StateParts;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -17,8 +18,8 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Keeps what the constraints of a form have as a target in the same form while its body parts change places. A target is known by where its body part is among
- * the others, so one that goes up, down or away would leave them with another one.
+ * Keeps what the constraints of a form have as a target in the same form, and the tracks of its animation states, while its body parts change places. A body
+ * part is known by where it is among the others, so one that goes up, down or away would leave them with another one.
  */
 public final class KeptTargets
 {
@@ -43,6 +44,7 @@ public final class KeptTargets
     public static void keep(Form root, Runnable change)
     {
         KeptTargets kept = new KeptTargets(root);
+        StateParts states = new StateParts(root);
 
         if (root != null)
         {
@@ -51,6 +53,7 @@ public final class KeptTargets
 
         change.run();
         kept.targets.forEach(kept::write);
+        states.follow();
     }
 
     private void collect(Form form)
@@ -59,12 +62,21 @@ public final class KeptTargets
         {
             if (modifier instanceof ConstraintModifier constraint)
             {
-                if (constraint.targetReplay.get().isEmpty())
-                {
-                    this.add(form, constraint.targetMember.get(), constraint.targetMember::set);
-                }
-
+                this.addStored(form, constraint);
                 this.collectStates(this.root, form, constraint);
+            }
+        }
+
+        /* A state can have constraints of its own */
+        for (AnimationState state : form.states.getAllTyped())
+        {
+            for (Modifier modifier : state.contextModifiers.getAllTyped())
+            {
+                if (modifier instanceof ConstraintModifier constraint)
+                {
+                    this.addStored(form, constraint);
+                    this.collectTrack(state.modifierKeyframes, form, constraint);
+                }
             }
         }
 
@@ -74,6 +86,14 @@ public final class KeptTargets
             {
                 this.collect(part.getForm());
             }
+        }
+    }
+
+    private void addStored(Form owner, ConstraintModifier constraint)
+    {
+        if (constraint.targetReplay.get().isEmpty())
+        {
+            this.add(owner, constraint.targetMember.get(), constraint.targetMember::set);
         }
     }
 
@@ -110,7 +130,7 @@ public final class KeptTargets
 
             if (own && keyframe.getValue() instanceof String member)
             {
-                this.add(owner, member, ((Keyframe<String>) keyframe)::setValue);
+                this.add(owner, member, (moved) -> ((Keyframe<String>) keyframe).setValue(moved, true));
             }
         }
     }

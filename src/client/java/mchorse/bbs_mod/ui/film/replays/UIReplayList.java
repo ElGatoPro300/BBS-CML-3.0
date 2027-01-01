@@ -11,6 +11,7 @@ import mchorse.bbs_mod.film.groups.GroupTree;
 import mchorse.bbs_mod.film.groups.ReplayCategoryMigration;
 import mchorse.bbs_mod.film.groups.ReplayGroups;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.ReplayParts;
 import mchorse.bbs_mod.film.replays.Replays;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -697,8 +698,15 @@ public class UIReplayList extends UIList<ReplayListEntry>
          * position in the film each time a form is picked, and the structure is synced only after the form is in (a snapshot sent with no form came back later and wiped it) */
         int onlyIndex = onlyReplay == null || film == null ? -1 : film.replays.getList().indexOf(onlyReplay);
 
+        /* The editor hands over the same object from when it opens: with it again, what the replay has was edited, and not changed for another one */
+        Form[] last = new Form[1];
+
         UIFormPalette palette = UIFormPalette.open(target, editing, initial, (f) ->
         {
+            boolean edited = f != null && f == last[0];
+
+            last[0] = f;
+
             Replay only = this.currentReplay(onlyReplay, onlyIndex);
             List<Replay> targets = onlyReplay != null ? (only == null ? List.of() : List.of(only)) : this.getSelectedReplays();
 
@@ -714,6 +722,11 @@ public class UIReplayList extends UIList<ReplayListEntry>
                 }
 
                 value.set(FormUtils.copy(f));
+
+                if (edited && current != null && this.panel.getData() != null)
+                {
+                    ReplayParts.follow(this.panel.getData(), replay, value, current);
+                }
             }
 
             this.updateFilmEditor();

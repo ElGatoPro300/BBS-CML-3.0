@@ -659,7 +659,7 @@ Asked by the user, from the list of section 17.1:
 And a second review, of what the first one did not look at:
 
 - **Body parts that change places:** a target in the same form is known by the place of its body part, so moving or removing one left the constraints with another target. `KeptTargets` keeps them, in the form and in its
-  animation states; a target that is removed leaves its constraint without one. The targets in **other** replays go by that place too, as the anchors do, and are not followed.
+  animation states; a target that is removed leaves its constraint without one. What a film keeps is followed too (section 19).
 - **A target with no size** (a guide that is hidden with a scale of 0) was not looked at, as it has no turn. Now it is, without the turn of its offset.
 - **"Keyframes from its path"** was offered for a replay whose path is only followed by some of its limbs, and took that constraint away.
 - **A new film from the current moment** lost the ids of the replays, so nothing found its target, and the modifiers and constraints of the timeline.
@@ -672,3 +672,18 @@ And a last one, over these changes:
 - **The constraints that a preset of limits adds** go to the closest limit when the one it is loaded in does.
 
 Seen, and fixed right after: the copies of a Trail were drawn without the transform of the group of their actor (section 9 of `replay-groups-blueprint.md`). The constraints of a copy are measured from where it is drawn, with its groups.
+
+## 19. What a film has of the body parts that move (2027-01-01)
+
+A film knows the body parts of an actor by their place among the others (`0/transform`, `1/head`), so moving or removing one in the form editor gave its tracks and its targets to another one. They are followed now when the editor
+hands the form over:
+
+- **How it is known what moved** (`PartPlaces`, `PartMoves`): each body part has an id that it keeps. A form that is changed for another one is not an edit, and its tracks stay by their place as before. The film tells them apart
+  because the editor hands over the same object from when it opens (`UIReplayList`).
+- **What is followed** (`ReplayParts`): the tracks, with their names, colors and shown bones, and the ones of the first person hand; the targets of the constraints, the object of an Array and the end of a rope, in their value and in
+  their keyframes, in every replay (`ModifierParts`); the anchors, the reaches of the IK, the Tracker clip and the focus of the camera (`ReplayReferences#follow`).
+- **A part that is removed** takes what it had away: the path gets the id of the part after a `~`. Nothing is played or shown of it, and it is not lost: if the part comes back (pasted after a cut) it has it again. A track that
+  went to nothing, and is in the place where another one goes, is set aside the same way.
+- **In the form itself**, `KeptTargets` also keeps the tracks of the animation states with their parts, and the targets of the constraints that a state has of its own. The keyframes it changes are in the undo step, which they were not.
+
+Left: the names and colors that were given to the tracks of the first person hand go by the place of the part.

@@ -372,17 +372,12 @@ public class ReplayGroupController
     {
         List<Replay> content = this.contentOf(group);
         List<BaseType> data = new ArrayList<>();
-        List<Integer> places = new ArrayList<>();
 
-        for (Replay replay : content)
-        {
-            data.add(replay.toData());
-            places.add(this.host.getFilm().replays.getList().indexOf(replay));
-        }
+        content.forEach((replay) -> data.add(replay.toData()));
 
         if (!data.isEmpty())
         {
-            this.insert(data, places);
+            this.insert(data, ReplayCopies.getPlaces(content, this.host.getFilm().replays.getList()));
         }
     }
 

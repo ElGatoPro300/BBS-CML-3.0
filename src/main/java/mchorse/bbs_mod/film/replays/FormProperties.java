@@ -118,6 +118,43 @@ public class FormProperties extends ValueGroup
         return null;
     }
 
+    /** Gives some tracks another id, all at once, so two of them can take the one of each other. The empty ones are made again when they are needed. */
+    public void rename(Map<String, String> ids)
+    {
+        if (ids.isEmpty())
+        {
+            return;
+        }
+
+        List<KeyframeChannel> channels = new ArrayList<>();
+
+        this.preNotify();
+
+        for (Map.Entry<String, String> entry : ids.entrySet())
+        {
+            KeyframeChannel channel = this.properties.remove(entry.getKey());
+
+            if (channel != null)
+            {
+                this.remove(channel);
+                channel.setId(entry.getValue());
+
+                if (!channel.isEmpty())
+                {
+                    channels.add(channel);
+                }
+            }
+        }
+
+        for (KeyframeChannel channel : channels)
+        {
+            this.properties.put(channel.getId(), channel);
+            this.add(channel);
+        }
+
+        this.postNotify();
+    }
+
     public KeyframeChannel registerChannel(String key, IKeyframeFactory factory)
     {
         KeyframeChannel channel = this.properties.get(key);
