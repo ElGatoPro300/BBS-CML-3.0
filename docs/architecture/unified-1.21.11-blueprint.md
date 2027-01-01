@@ -1,6 +1,6 @@
 # U5: 1.21.11 in the unified branch — blueprint
 
-> **Status:** approved by the project owner. **U5.1 to U5.5 are done**: the five versions build and pass their checks. Nothing of 1.21.11 built from this branch has run in the game yet. U5.6 is left.
+> **Status:** approved by the project owner. **U5.1 to U5.6 are done**: the five versions build and pass their checks, and 1.21.11 was compared with its branch. Only the test of 1.21.11 in the game is left.
 > Part of [unified-master-plan.md](unified-master-plan.md), phase U5. Measured on 2027-01-01 with `master-for-smart` at `729c426bf0` and the branch `1.21.11` at `788cc7f8c8`.
 
 ## 1. Goal
@@ -144,12 +144,23 @@ Each step is a local commit, and after each one the versions that build must sti
 
 **A test in the game is wanted after U5.3**, with 1.21.1 or 1.21.4: those steps touch almost every draw of the older versions, and no check sees the screen.
 
-### What U5.5 left for U5.6
+### What U5.6 compared and added
 
-- The recording of the spear and of the kinds of swing of 1.21.11, with its five texts (`action_spear_charge`, `action_swing_none`, `action_swing_stab`, `action_swing_whack`, `player_swing_duration`) in every language.
-- The smaller things that only the branch has: the two invokers of `LivingEntityAccessor`, the rotation override of `IEntity` and the faster capture of `EntitySelectorNbt`.
-- The comparison hunk by hunk of section 6. In U5.5 the sources were compared without the changes of names, and the jar by its mixins, accesses and resources.
-- `mc12111` has 340 Java files, over the 250 of section 7. Most are mixins and drawing. U6 tells which ones 26.x shares, and what can still be extracted is looked at there.
+The sources of the shared code and of the folders of 1.21.11 were compared with the branch, file by file. What was missing is in `e23885cfee`:
+
+- The recording of the spear and of the kinds of swing, with its five texts in every language. The tracks exist in all the versions, so a film does not lose them when an older one saves it, but the older ones only show them when the film brings them. `Swings` is the adapter.
+- `UseActions` calls the throw of a trident `TRIDENT` in all the versions. 1.21.11 uses `SPEAR`, its old name, for the spears.
+- `EntitySelectorNbt`, which 1.21.11 had and did not use, and no capture of the mobs when no selector is enabled.
+- The keyframes of blocks, poses and transforms that take an empty value.
+
+What only the branch has and was not copied:
+
+- The channel `player_age`: the project had already dropped it (`5d5c5aa424`, `084e4ed6d3`).
+- The rotation override and `setFallFlying` of `IEntity`, `invokeSetLivingFlag` and `captureAlbedo`: nothing uses them, or nothing turns them on.
+- The selection of the attachment dot of the physics when it is hidden: here only the visible one is selected.
+- `xOld` in `MCEntity` and in the camera of the morphs: the rest of the versions use `xo`, and both are the same at each tick.
+
+What is left to look at in U6: `mc12111` has over 340 Java files, over the 250 of section 7. Most are mixins and drawing. U6 tells which ones 26.x shares, and what can still be extracted is looked at there.
 
 ### A trap of 1.21.11
 
