@@ -4,7 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.NaturalOrderComparator;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 
 import java.util.Iterator;
 import java.util.LinkedHashMap;

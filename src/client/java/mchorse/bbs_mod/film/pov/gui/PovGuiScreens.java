@@ -12,7 +12,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 
@@ -43,7 +43,7 @@ public final class PovGuiScreens
         {
             return new CreativeModeInventoryScreen(player, client.level.enabledFeatures(), PovGuiMetadata.decode(clip.metadata.interpolate(tick, "")).getBoolean("operator_tab"));
         }
-        ResourceLocation id = ResourceLocation.tryParse(clip.type.get());
+        Identifier id = Identifier.tryParse(clip.type.get());
         if (id == null || !id.getNamespace().equals("minecraft") || !BuiltInRegistries.MENU.containsKey(id))
         {
             return null;

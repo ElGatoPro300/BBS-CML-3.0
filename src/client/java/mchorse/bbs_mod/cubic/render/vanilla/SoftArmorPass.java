@@ -9,7 +9,7 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -33,7 +33,7 @@ final class SoftArmorPass
     {}
 
     /** A texture of the armor and the tint it is drawn with (dye on the base layer, none on the overlay). */
-    record Surface(ResourceLocation texture, float red, float green, float blue)
+    record Surface(Identifier texture, float red, float green, float blue)
     {}
 
     /**

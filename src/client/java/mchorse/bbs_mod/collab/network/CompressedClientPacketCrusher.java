@@ -4,7 +4,7 @@ import mchorse.bbs_mod.network.ClientPacketCrusher;
 import mchorse.bbs_mod.network.IBufferReceiver;
 
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.Collection;
@@ -18,7 +18,7 @@ import java.util.function.Consumer;
 public class CompressedClientPacketCrusher extends ClientPacketCrusher
 {
     @Override
-    public void send(Collection<Player> entities, ResourceLocation identifier, byte[] bytes, Consumer<FriendlyByteBuf> consumer)
+    public void send(Collection<Player> entities, Identifier identifier, byte[] bytes, Consumer<FriendlyByteBuf> consumer)
     {
         super.send(entities, identifier, PacketCompression.encode(bytes), consumer);
     }

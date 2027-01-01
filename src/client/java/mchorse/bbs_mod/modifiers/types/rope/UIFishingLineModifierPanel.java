@@ -30,7 +30,7 @@ import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.List;
 import java.util.Set;
@@ -336,7 +336,7 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
         UIParticleSettings widget = new UIParticleSettings()
         {
             @Override
-            protected void setParticle(ResourceLocation picked)
+            protected void setParticle(Identifier picked)
             {
                 super.setParticle(picked);
                 UIFishingLineModifierPanel.this.writeLine(idParam, picked.toString(), id);
@@ -390,7 +390,7 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
     {
         ParticleSettings settings = new ParticleSettings();
 
-        settings.particle = id.isEmpty() ? null : ResourceLocation.tryParse(id);
+        settings.particle = id.isEmpty() ? null : Identifier.tryParse(id);
         settings.arguments = arguments;
 
         return settings;

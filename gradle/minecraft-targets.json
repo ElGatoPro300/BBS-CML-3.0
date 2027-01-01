@@ -9,7 +9,7 @@
     "iris": "1.7.6+1.20.1",
     "glslTransformer": "2.0.0-pre13",
     "lwjgl": "3.3.1",
-    "folders": ["to1211", "mc120", "mc1201"]
+    "folders": ["to1214", "to1211", "mc120", "mc1201"]
   },
   "1.20.4": {
     "java": 17,
@@ -20,7 +20,7 @@
     "sodium": "mc1.20.4-0.5.8",
     "iris": "1.7.2+1.20.4",
     "glslTransformer": "2.0.0-pre13",
-    "folders": ["from1204", "to1211", "mc120", "mc1204to1211", "mc1204"]
+    "folders": ["to1214", "from1204", "to1211", "mc120", "mc1204to1211", "mc1204"]
   },
   "1.21.1": {
     "java": 21,
@@ -31,7 +31,7 @@
     "sodium": "mc1.21.1-0.6.13-fabric",
     "iris": "1.8.8+1.21.1-fabric",
     "glslTransformer": "2.0.0-pre13",
-    "folders": ["from1204", "to1211", "mc121", "mc1204to1211", "mc1211"]
+    "folders": ["to1214", "from1204", "to1211", "mc121", "mc1204to1211", "mc1211"]
   },
   "1.21.4": {
     "java": 21,
@@ -42,6 +42,6 @@
     "sodium": "mc1.21.4-0.6.13-fabric",
     "iris": "1.8.8+1.21.4-fabric",
     "glslTransformer": "2.0.0-pre13",
-    "folders": ["from1204", "mc121", "mc1214"]
+    "folders": ["to1214", "from1204", "mc121", "mc1214"]
   }
 }

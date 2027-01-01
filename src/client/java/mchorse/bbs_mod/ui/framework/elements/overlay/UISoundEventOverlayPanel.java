@@ -18,7 +18,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 
 import java.util.ArrayList;
@@ -36,7 +36,7 @@ public final class UISoundEventOverlayPanel extends UIOverlayPanel
     private static final int CONTROL_HEIGHT = 20;
     private static final int PLAY_SLOT_WIDTH = 22;
 
-    private record EventEntry(String id, String displayName, String category, ResourceLocation identifier)
+    private record EventEntry(String id, String displayName, String category, Identifier identifier)
     {}
 
     private final List<EventEntry> allEvents;
@@ -61,7 +61,7 @@ public final class UISoundEventOverlayPanel extends UIOverlayPanel
 
     public static void playSoundEvent(String id, float pitch, float volume)
     {
-        ResourceLocation identifier = ResourceLocation.tryParse(id == null ? "" : id.trim());
+        Identifier identifier = Identifier.tryParse(id == null ? "" : id.trim());
 
         if (identifier == null)
         {
@@ -130,7 +130,7 @@ public final class UISoundEventOverlayPanel extends UIOverlayPanel
     {
         List<EventEntry> entries = new ArrayList<>();
 
-        for (ResourceLocation id : BuiltInRegistries.SOUND_EVENT.keySet())
+        for (Identifier id : BuiltInRegistries.SOUND_EVENT.keySet())
         {
             String ns = id.getNamespace();
             String path = id.getPath();

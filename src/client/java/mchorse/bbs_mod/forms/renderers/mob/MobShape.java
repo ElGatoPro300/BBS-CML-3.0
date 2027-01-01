@@ -17,7 +17,7 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 import org.joml.Matrix4f;
 

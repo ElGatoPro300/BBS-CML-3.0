@@ -9,7 +9,7 @@ import mchorse.bbs_mod.utils.IOUtils;
 import mchorse.bbs_mod.utils.NaturalOrderComparator;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 
@@ -365,14 +365,14 @@ public final class VanillaSoundSource
         }
 
         String cleanPath = SoundCatalog.stripExtension(entry.soundPath());
-        ResourceLocation resourceId = ResourceLocation.tryBuild(entry.namespace(), "sounds/" + cleanPath + ".ogg");
+        Identifier resourceId = Identifier.tryBuild(entry.namespace(), "sounds/" + cleanPath + ".ogg");
 
         return resourceId == null ? Optional.empty() : manager.getResource(resourceId);
     }
 
     private static void collectNamespaceSounds(ResourceManager manager, String namespace, Map<String, Entry> out)
     {
-        ResourceLocation soundsJsonId = ResourceLocation.tryBuild(namespace, "sounds.json");
+        Identifier soundsJsonId = Identifier.tryBuild(namespace, "sounds.json");
 
         if (soundsJsonId == null)
         {

@@ -8,7 +8,7 @@ import mchorse.bbs_mod.modifiers.glint.GlintLayer;
 import mchorse.bbs_mod.modifiers.glint.GlintStyle;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 import java.util.Set;
 import java.util.function.BiConsumer;

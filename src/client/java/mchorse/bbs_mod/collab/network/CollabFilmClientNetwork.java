@@ -24,7 +24,7 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.ArrayList;
@@ -549,7 +549,7 @@ public final class CollabFilmClientNetwork
         return CRUSHER;
     }
 
-    static void send(ResourceLocation channel, FriendlyByteBuf buf)
+    static void send(Identifier channel, FriendlyByteBuf buf)
     {
         if (!isConnected())
         {

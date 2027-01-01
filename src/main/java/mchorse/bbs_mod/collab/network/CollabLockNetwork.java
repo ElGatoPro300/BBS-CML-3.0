@@ -12,7 +12,7 @@ import mchorse.bbs_mod.platform.ServerPackets;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -26,8 +26,8 @@ import java.util.UUID;
  */
 public final class CollabLockNetwork
 {
-    public static final ResourceLocation CLIENT_ASSET_LOCKS = Ids.of(BBSMod.MOD_ID, "collab_asset_locks_sync");
-    public static final ResourceLocation SERVER_ASSET_LOCK = Ids.of(BBSMod.MOD_ID, "collab_asset_lock_set");
+    public static final Identifier CLIENT_ASSET_LOCKS = Ids.of(BBSMod.MOD_ID, "collab_asset_locks_sync");
+    public static final Identifier SERVER_ASSET_LOCK = Ids.of(BBSMod.MOD_ID, "collab_asset_lock_set");
 
     public static void registerServer()
     {

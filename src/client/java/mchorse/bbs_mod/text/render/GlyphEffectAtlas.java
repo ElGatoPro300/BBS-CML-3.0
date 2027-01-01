@@ -18,8 +18,8 @@ import net.minecraft.client.gui.font.GlyphRenderTypes;
 import net.minecraft.client.gui.font.glyphs.BakedGlyph;
 import net.minecraft.client.gui.font.glyphs.EmptyGlyph;
 import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -46,7 +46,7 @@ final class GlyphEffectAtlas implements AutoCloseable
     private final float blur;
     private final String name;
     private final Map<Integer, BakedGlyph> glyphs = new HashMap<>();
-    private final List<ResourceLocation> ids = new ArrayList<>();
+    private final List<Identifier> ids = new ArrayList<>();
     private final List<FontTexture> textures = new ArrayList<>();
 
     GlyphEffectAtlas(FontSet source, float grow, float blur, String name)
@@ -98,7 +98,7 @@ final class GlyphEffectAtlas implements AutoCloseable
             }
         }
 
-        ResourceLocation id = Ids.of(BBSMod.MOD_ID, "text_effect/" + this.name + "/" + this.textures.size());
+        Identifier id = Ids.of(BBSMod.MOD_ID, "text_effect/" + this.name + "/" + this.textures.size());
         RenderType layer = createLayer(id, this.blur > 0F);
         FontTexture texture = new FontTexture(new GlyphRenderTypes(layer, layer, layer), true);
 
@@ -111,7 +111,7 @@ final class GlyphEffectAtlas implements AutoCloseable
         return renderer == null ? EmptyGlyph.INSTANCE : renderer;
     }
 
-    private static RenderType createLayer(ResourceLocation texture, boolean soft)
+    private static RenderType createLayer(Identifier texture, boolean soft)
     {
         return RenderType.create("bbs_text_effect", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, VertexFormat.Mode.QUADS, 1536, false, true,
             RenderType.CompositeState.builder()

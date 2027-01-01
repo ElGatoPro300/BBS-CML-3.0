@@ -8,7 +8,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -42,7 +42,7 @@ public final class EntityDraws
     }
 
     /** @return the texture its renderer gives for it, or {@code null} */
-    public static ResourceLocation texture(Entity entity)
+    public static Identifier texture(Entity entity)
     {
         EntityRenderer<Entity> renderer = renderer(entity);
 

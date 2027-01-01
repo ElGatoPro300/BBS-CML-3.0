@@ -6,7 +6,7 @@ import mchorse.bbs_mod.platform.Results;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.TagParser;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -25,7 +25,7 @@ public final class PovClientBlocks
             {
                 return BlockState.CODEC.parse(NbtOps.INSTANCE, TagParser.parseTag(snapshot)).result().orElse(Blocks.STONE.defaultBlockState());
             }
-            ResourceLocation id = ResourceLocation.tryParse(snapshot);
+            Identifier id = Identifier.tryParse(snapshot);
             if (id != null && BuiltInRegistries.BLOCK.containsKey(id))
             {
                 return GameRegistries.value(BuiltInRegistries.BLOCK, id).defaultBlockState();

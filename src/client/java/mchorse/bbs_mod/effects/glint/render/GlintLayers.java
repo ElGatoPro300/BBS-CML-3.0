@@ -14,9 +14,9 @@ import net.fabricmc.loader.api.FabricLoader;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.ItemRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -138,7 +138,7 @@ public final class GlintLayers
      */
     public static RenderType maskedLayerOf(GlintFamily family, boolean soft, RenderType original)
     {
-        Optional<ResourceLocation> texture = textureOf(original);
+        Optional<Identifier> texture = textureOf(original);
 
         if (texture.isEmpty())
         {
@@ -160,7 +160,7 @@ public final class GlintLayers
     }
 
     /** @return the texture the layer binds, when it is a layer made of phases with one texture */
-    public static Optional<ResourceLocation> textureOf(RenderType layer)
+    public static Optional<Identifier> textureOf(RenderType layer)
     {
         /* Iris wraps the layers of the entities: the texture is in the layer the game made */
         if (FabricLoader.getInstance().isModLoaded("iris"))
@@ -186,7 +186,7 @@ public final class GlintLayers
     }
 
     /** The glint of a soft item without a pack: the program of BBS, which only draws where the texture of the item (the second sampler) is not transparent, with the blend and the matrix of the glint of vanilla. */
-    private static RenderType buildSoftItem(ResourceLocation mask)
+    private static RenderType buildSoftItem(Identifier mask)
     {
         String name = "bbs_enchant_item_soft_mask_" + mask;
         RenderType.CompositeState parameters = RenderType.CompositeState.builder()
@@ -208,7 +208,7 @@ public final class GlintLayers
     }
 
     /** @param mask the texture of the layer this one replaces, whose alpha cuts the glint, or {@code null} */
-    private static RenderType build(GlintFamily family, boolean soft, ResourceLocation mask)
+    private static RenderType build(GlintFamily family, boolean soft, Identifier mask)
     {
         boolean item = family == GlintFamily.ITEM;
         String name = (item ? "bbs_enchant_item" : "bbs_enchant_entity") + (soft ? "_soft" : "") + (mask == null ? "" : "_masked_" + mask);

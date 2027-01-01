@@ -8,7 +8,7 @@ import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.modifiers.geometry.CutQuads;
 import mchorse.bbs_mod.platform.BuiltMesh;
 
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -23,7 +23,7 @@ import com.mojang.blaze3d.vertex.MeshData;
 @Mixin(RenderType.class)
 public class RenderLayerMixin
 {
-    @Inject(method = "draw", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/RenderType;setupRenderState()V", ordinal = 0, shift = At.Shift.AFTER))
+    @Inject(method = "draw", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/rendertype/RenderType;setupRenderState()V", ordinal = 0, shift = At.Shift.AFTER))
     public void onDraw(MeshData buffer, CallbackInfo info)
     {
         HudRenderScope.rebindSurface();

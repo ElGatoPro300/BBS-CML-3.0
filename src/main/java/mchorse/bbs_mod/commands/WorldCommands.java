@@ -7,7 +7,7 @@ import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.network.ServerNetwork;
 import mchorse.bbs_mod.platform.Ids;
 
-import net.minecraft.ResourceLocationException;
+import net.minecraft.IdentifierException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
@@ -155,7 +155,7 @@ public final class WorldCommands
         {
             structureTemplate = structureTemplateManager.getOrCreate(Ids.parse(name));
         }
-        catch (ResourceLocationException e)
+        catch (IdentifierException e)
         {
             return 0;
         }
@@ -173,7 +173,7 @@ public final class WorldCommands
                 return 1;
             }
         }
-        catch (ResourceLocationException e)
+        catch (IdentifierException e)
         {}
 
         return 0;

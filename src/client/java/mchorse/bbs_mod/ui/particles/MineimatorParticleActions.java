@@ -6,8 +6,8 @@ import mchorse.bbs_mod.film.project.MineimatorParticleFile;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.utils.NativeFolderPicker;
 
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.util.Util;
 
 import org.slf4j.LoggerFactory;
 

@@ -15,7 +15,7 @@ import mchorse.bbs_mod.utils.interps.Lerps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
@@ -343,7 +343,7 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
         for (int i = 1; i < arguments.size(); i++)
         {
             String tag = text(arguments, i);
-            ResourceLocation id = ResourceLocation.tryParse(tag);
+            Identifier id = Identifier.tryParse(tag);
             if (id != null && item.is(TagKey.create(Registries.ITEM, id))) return 1D;
             String kind = tag.substring(tag.indexOf(':') + 1).replaceFirst("^is_", "");
             if (path.equals(kind) || path.endsWith("_" + kind)) return 1D;
@@ -381,7 +381,7 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
         for (int i = 3; i < arguments.size(); i++)
         {
             String tag = text(arguments, i);
-            ResourceLocation id = ResourceLocation.tryParse(tag);
+            Identifier id = Identifier.tryParse(tag);
             boolean matches = tag.equals("water") ? state.getFluidState().is(FluidTags.WATER)
                 : id != null && (state.is(TagKey.create(Registries.BLOCK, id)) || BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath().equals(tag));
             result = all ? result && matches : result || matches;

@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.effects.color.render.iris;
 
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 import net.irisshaders.batchedentityrendering.impl.WrappableRenderType;
 

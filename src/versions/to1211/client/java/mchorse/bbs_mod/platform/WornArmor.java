@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.platform;
 
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
@@ -27,7 +27,7 @@ public final class WornArmor
         return stack != null && stack.getItem() instanceof ArmorItem item && item.getEquipmentSlot() == slot ? new WornArmor(stack, item) : null;
     }
 
-    public ResourceLocation texture(boolean leggings, String overlay)
+    public Identifier texture(boolean leggings, String overlay)
     {
         return Ids.of("minecraft", "textures/models/armor/" + Armors.materialName(this.item) + "_layer_" + (leggings ? 2 : 1) + (overlay == null ? "" : "_" + overlay) + ".png");
     }
@@ -53,6 +53,6 @@ public final class WornArmor
     }
 
     /** @param tint the color the picture is multiplied by */
-    public record Layer(ResourceLocation texture, int tint)
+    public record Layer(Identifier texture, int tint)
     {}
 }

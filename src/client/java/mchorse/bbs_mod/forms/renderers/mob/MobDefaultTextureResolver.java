@@ -13,8 +13,8 @@ import mchorse.bbs_mod.utils.resources.MultiLink;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -43,7 +43,7 @@ public final class MobDefaultTextureResolver
         Map<Link, Integer> captured = new LinkedHashMap<>();
         MultiBufferSource provider = (RenderType layer) ->
         {
-            ResourceLocation texture = entitySkinTexture(layer);
+            Identifier texture = entitySkinTexture(layer);
 
             if (texture == null)
             {
@@ -124,7 +124,7 @@ public final class MobDefaultTextureResolver
     {
         /* The water mask of a boat is held until the film has drawn all its forms, see BoatMaskQueue */
         boolean skins = customTexture != null && only == null;
-        ResourceLocation[] primaryTexture = {null};
+        Identifier[] primaryTexture = {null};
 
         return (RenderType layer) ->
         {
@@ -138,7 +138,7 @@ public final class MobDefaultTextureResolver
                 return base.getBuffer(layer);
             }
 
-            ResourceLocation texture = entitySkinTexture(layer);
+            Identifier texture = entitySkinTexture(layer);
 
             if (texture != null)
             {
@@ -163,26 +163,26 @@ public final class MobDefaultTextureResolver
      */
     public static boolean replaces(RenderType layer, Link only)
     {
-        ResourceLocation texture = entitySkinTexture(layer);
+        Identifier texture = entitySkinTexture(layer);
 
         return texture != null && (only == null || only.equals(new Link(texture.getNamespace(), texture.getPath())));
     }
 
-    static ResourceLocation entitySkinTexture(RenderType layer)
+    static Identifier entitySkinTexture(RenderType layer)
     {
         if (layer == null || GlintLayers.isVanillaGlint(layer) || GlintLayers.isNotGeometry(layer))
         {
             return null;
         }
 
-        Optional<ResourceLocation> idOpt = GlintLayers.textureOf(layer);
+        Optional<Identifier> idOpt = GlintLayers.textureOf(layer);
 
         if (idOpt.isEmpty())
         {
             return null;
         }
 
-        ResourceLocation id = idOpt.get();
+        Identifier id = idOpt.get();
         String path = id.getPath();
 
         if (!path.endsWith(".png")
@@ -207,7 +207,7 @@ public final class MobDefaultTextureResolver
     {
         try
         {
-            ResourceLocation texture = EntityDraws.texture(entity);
+            Identifier texture = EntityDraws.texture(entity);
 
             if (texture == null)
             {

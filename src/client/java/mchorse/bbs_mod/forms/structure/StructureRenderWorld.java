@@ -8,7 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ColorResolver;
@@ -80,7 +80,7 @@ public class StructureRenderWorld implements BlockAndTintGetter, PlatformHeights
         }
 
         Registry<Biome> registry = GameRegistries.ofWorld(mc.level.registryAccess(), Registries.BIOME);
-        ResourceLocation identifier = ResourceLocation.tryParse(id == null ? "" : id);
+        Identifier identifier = Identifier.tryParse(id == null ? "" : id);
         Biome biome = identifier == null ? null : GameRegistries.value(registry, identifier);
 
         if (biome == null)

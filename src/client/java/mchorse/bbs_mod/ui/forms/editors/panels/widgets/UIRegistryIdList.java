@@ -15,8 +15,8 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -117,7 +117,7 @@ final class UIRegistryIdList extends UIStringList
         {
             try
             {
-                ResourceLocation rid = Ids.parse(id);
+                Identifier rid = Ids.parse(id);
 
                 if (mode == PickerMode.ITEM)
                 {

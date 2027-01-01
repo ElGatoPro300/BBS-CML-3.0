@@ -15,7 +15,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.font.FontManager;
 import net.minecraft.client.gui.font.FontSet;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.font.GlyphProvider;
 import com.mojang.blaze3d.platform.TextureUtil;
@@ -52,7 +52,7 @@ public class BBSFontManager
 
     private final Map<String, CachedFont> externalFonts = new HashMap<>();
     private final Set<String> missingExternalFonts = new HashSet<>();
-    private final Map<ResourceLocation, Font> builtinFonts = new HashMap<>();
+    private final Map<Identifier, Font> builtinFonts = new HashMap<>();
     private final GlyphEffects effects = new GlyphEffects();
     private final GlyphSidesCache sides = new GlyphSidesCache();
     private FontSet gameFont;
@@ -124,7 +124,7 @@ public class BBSFontManager
 
         List<String> builtin = new ArrayList<>();
 
-        for (ResourceLocation id : this.getBuiltinStorages().keySet())
+        for (Identifier id : this.getBuiltinStorages().keySet())
         {
             if (Style.DEFAULT_FONT.equals(id) || FontManager.MISSING_FONT.equals(id))
             {
@@ -262,7 +262,7 @@ public class BBSFontManager
 
     private Font getBuiltinTextRenderer(String fontId)
     {
-        ResourceLocation id = ResourceLocation.tryParse(fontId);
+        Identifier id = Identifier.tryParse(fontId);
 
         if (id == null || Style.DEFAULT_FONT.equals(id))
         {
@@ -319,7 +319,7 @@ public class BBSFontManager
 
         try
         {
-            ResourceLocation storageId = Ids.of(BBSMod.MOD_ID, "custom_font/" + this.sanitizeIdentifierPath(key));
+            Identifier storageId = Ids.of(BBSMod.MOD_ID, "custom_font/" + this.sanitizeIdentifierPath(key));
             FontSet storage = this.createTrueTypeStorage(file, storageId, TTF_SIZE * size);
             Font renderer = new Font((ignored) -> storage, false);
 
@@ -393,7 +393,7 @@ public class BBSFontManager
 
     /* Version-specific Minecraft font adapter hooks (isolated for easy porting) */
 
-    private FontSet createTrueTypeStorage(File file, ResourceLocation storageId, float size) throws IOException
+    private FontSet createTrueTypeStorage(File file, Identifier storageId, float size) throws IOException
     {
         ByteBuffer buffer = null;
         GlyphProvider trueTypeFont = null;
@@ -431,7 +431,7 @@ public class BBSFontManager
         }
     }
 
-    private Map<ResourceLocation, FontSet> getBuiltinStorages()
+    private Map<Identifier, FontSet> getBuiltinStorages()
     {
         Minecraft client = Minecraft.getInstance();
 
@@ -450,9 +450,9 @@ public class BBSFontManager
         return ((FontManagerAccessor) manager).bbs$getFontStorages();
     }
 
-    private FontSet resolveBuiltinStorage(ResourceLocation targetId)
+    private FontSet resolveBuiltinStorage(Identifier targetId)
     {
-        Map<ResourceLocation, FontSet> storages = this.getBuiltinStorages();
+        Map<Identifier, FontSet> storages = this.getBuiltinStorages();
         FontSet storage = storages.get(targetId);
 
         if (storage != null)

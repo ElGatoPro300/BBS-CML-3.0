@@ -14,7 +14,7 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.ArrayList;
@@ -243,7 +243,7 @@ public final class CollabCoopClientNetwork
         return CoopSession.PHASE_RECORDING;
     }
 
-    private static void send(ResourceLocation channel, FriendlyByteBuf buf)
+    private static void send(Identifier channel, FriendlyByteBuf buf)
     {
         CollabFilmClientNetwork.send(channel, buf);
     }

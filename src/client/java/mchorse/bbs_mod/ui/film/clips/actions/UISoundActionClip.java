@@ -28,7 +28,7 @@ import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.Clips;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
 
 public class UISoundActionClip extends UIActionClip<SoundActionClip>
@@ -135,7 +135,7 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
      */
     private void extendToSound()
     {
-        ResourceLocation id = ResourceLocation.tryParse(this.clip.sound.get());
+        Identifier id = Identifier.tryParse(this.clip.sound.get());
         int sound = id == null ? 0 : SoundFileLength.ticksOf(id, this.clip.seed.get(), this.clip.pitch.get()) - this.clip.offset.get();
         int start = this.clip.tick.get();
         int limit = Integer.MAX_VALUE;

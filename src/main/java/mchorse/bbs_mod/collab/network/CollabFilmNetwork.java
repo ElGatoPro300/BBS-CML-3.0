@@ -10,7 +10,7 @@ import mchorse.bbs_mod.platform.ServerPackets;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -30,36 +30,36 @@ import java.util.function.Consumer;
  */
 public final class CollabFilmNetwork
 {
-    public static final ResourceLocation CLIENT_PLAYER_COLOR = Ids.of(BBSMod.MOD_ID, "collab_player_color");
-    public static final ResourceLocation CLIENT_CURSOR_POSITION = Ids.of(BBSMod.MOD_ID, "collab_cursor_position");
-    public static final ResourceLocation CLIENT_FILM_SELECTIONS = Ids.of(BBSMod.MOD_ID, "collab_film_selections");
-    public static final ResourceLocation CLIENT_REPLAY_SELECTIONS = Ids.of(BBSMod.MOD_ID, "collab_replay_selections");
-    public static final ResourceLocation CLIENT_REPLAY_FORM_LOCK = Ids.of(BBSMod.MOD_ID, "collab_replay_form_lock");
-    public static final ResourceLocation CLIENT_REPLAY_SWAP = Ids.of(BBSMod.MOD_ID, "collab_replay_swap");
-    public static final ResourceLocation CLIENT_FILM_SAVED_SYNC = Ids.of(BBSMod.MOD_ID, "collab_film_saved_sync");
-    public static final ResourceLocation CLIENT_FILM_DATA_SYNC = Ids.of(BBSMod.MOD_ID, "collab_film_data_sync");
-    public static final ResourceLocation CLIENT_UNDO_REJECTED = Ids.of(BBSMod.MOD_ID, "collab_undo_rejected");
-    public static final ResourceLocation CLIENT_FILM_DELETED = Ids.of(BBSMod.MOD_ID, "collab_film_deleted");
-    public static final ResourceLocation CLIENT_FILM_RENAMED = Ids.of(BBSMod.MOD_ID, "collab_film_renamed");
-    public static final ResourceLocation CLIENT_FILM_LIST_CHANGED = Ids.of(BBSMod.MOD_ID, "collab_film_list_changed");
-    public static final ResourceLocation CLIENT_FILM_JOIN_SOURCE_REQUEST = Ids.of(BBSMod.MOD_ID, "collab_film_join_source_request");
+    public static final Identifier CLIENT_PLAYER_COLOR = Ids.of(BBSMod.MOD_ID, "collab_player_color");
+    public static final Identifier CLIENT_CURSOR_POSITION = Ids.of(BBSMod.MOD_ID, "collab_cursor_position");
+    public static final Identifier CLIENT_FILM_SELECTIONS = Ids.of(BBSMod.MOD_ID, "collab_film_selections");
+    public static final Identifier CLIENT_REPLAY_SELECTIONS = Ids.of(BBSMod.MOD_ID, "collab_replay_selections");
+    public static final Identifier CLIENT_REPLAY_FORM_LOCK = Ids.of(BBSMod.MOD_ID, "collab_replay_form_lock");
+    public static final Identifier CLIENT_REPLAY_SWAP = Ids.of(BBSMod.MOD_ID, "collab_replay_swap");
+    public static final Identifier CLIENT_FILM_SAVED_SYNC = Ids.of(BBSMod.MOD_ID, "collab_film_saved_sync");
+    public static final Identifier CLIENT_FILM_DATA_SYNC = Ids.of(BBSMod.MOD_ID, "collab_film_data_sync");
+    public static final Identifier CLIENT_UNDO_REJECTED = Ids.of(BBSMod.MOD_ID, "collab_undo_rejected");
+    public static final Identifier CLIENT_FILM_DELETED = Ids.of(BBSMod.MOD_ID, "collab_film_deleted");
+    public static final Identifier CLIENT_FILM_RENAMED = Ids.of(BBSMod.MOD_ID, "collab_film_renamed");
+    public static final Identifier CLIENT_FILM_LIST_CHANGED = Ids.of(BBSMod.MOD_ID, "collab_film_list_changed");
+    public static final Identifier CLIENT_FILM_JOIN_SOURCE_REQUEST = Ids.of(BBSMod.MOD_ID, "collab_film_join_source_request");
 
-    public static final ResourceLocation SERVER_CURSOR_POSITION = Ids.of(BBSMod.MOD_ID, "collab_cursor_position_c2s");
-    public static final ResourceLocation SERVER_FILM_SELECTION = Ids.of(BBSMod.MOD_ID, "collab_film_selection_c2s");
-    public static final ResourceLocation SERVER_REPLAY_SELECTION = Ids.of(BBSMod.MOD_ID, "collab_replay_selection_c2s");
-    public static final ResourceLocation SERVER_REPLAY_FORM_LOCK = Ids.of(BBSMod.MOD_ID, "collab_replay_form_lock_c2s");
-    public static final ResourceLocation SERVER_REPLAY_SWAP = Ids.of(BBSMod.MOD_ID, "collab_replay_swap_c2s");
-    public static final ResourceLocation SERVER_FILM_SCREEN = Ids.of(BBSMod.MOD_ID, "collab_film_screen_c2s");
-    public static final ResourceLocation SERVER_FILM_INVENTORY = Ids.of(BBSMod.MOD_ID, "collab_film_inventory_c2s");
-    public static final ResourceLocation SERVER_FILM_SAVE_SYNC = Ids.of(BBSMod.MOD_ID, "collab_film_save_sync_c2s");
-    public static final ResourceLocation SERVER_FILM_DATA_SYNC = Ids.of(BBSMod.MOD_ID, "collab_film_data_sync_c2s");
-    public static final ResourceLocation SERVER_UNDO_SYNC = Ids.of(BBSMod.MOD_ID, "collab_undo_sync_c2s");
-    public static final ResourceLocation SERVER_FILM_JOIN_REQUEST = Ids.of(BBSMod.MOD_ID, "collab_film_join_request_c2s");
-    public static final ResourceLocation SERVER_FILM_JOIN_SNAPSHOT = Ids.of(BBSMod.MOD_ID, "collab_film_join_snapshot_c2s");
-    public static final ResourceLocation SERVER_FILM_LEAVE_SNAPSHOT = Ids.of(BBSMod.MOD_ID, "collab_film_leave_snapshot_c2s");
-    public static final ResourceLocation SERVER_FILM_STRUCTURE_SNAPSHOT = Ids.of(BBSMod.MOD_ID, "collab_film_structure_snapshot_c2s");
-    public static final ResourceLocation SERVER_RECORDING_BASELINE_SNAPSHOT = Ids.of(BBSMod.MOD_ID, "collab_recording_baseline_c2s");
-    public static final ResourceLocation SERVER_RECORDING_FINISHED = Ids.of(BBSMod.MOD_ID, "collab_recording_finished_c2s");
+    public static final Identifier SERVER_CURSOR_POSITION = Ids.of(BBSMod.MOD_ID, "collab_cursor_position_c2s");
+    public static final Identifier SERVER_FILM_SELECTION = Ids.of(BBSMod.MOD_ID, "collab_film_selection_c2s");
+    public static final Identifier SERVER_REPLAY_SELECTION = Ids.of(BBSMod.MOD_ID, "collab_replay_selection_c2s");
+    public static final Identifier SERVER_REPLAY_FORM_LOCK = Ids.of(BBSMod.MOD_ID, "collab_replay_form_lock_c2s");
+    public static final Identifier SERVER_REPLAY_SWAP = Ids.of(BBSMod.MOD_ID, "collab_replay_swap_c2s");
+    public static final Identifier SERVER_FILM_SCREEN = Ids.of(BBSMod.MOD_ID, "collab_film_screen_c2s");
+    public static final Identifier SERVER_FILM_INVENTORY = Ids.of(BBSMod.MOD_ID, "collab_film_inventory_c2s");
+    public static final Identifier SERVER_FILM_SAVE_SYNC = Ids.of(BBSMod.MOD_ID, "collab_film_save_sync_c2s");
+    public static final Identifier SERVER_FILM_DATA_SYNC = Ids.of(BBSMod.MOD_ID, "collab_film_data_sync_c2s");
+    public static final Identifier SERVER_UNDO_SYNC = Ids.of(BBSMod.MOD_ID, "collab_undo_sync_c2s");
+    public static final Identifier SERVER_FILM_JOIN_REQUEST = Ids.of(BBSMod.MOD_ID, "collab_film_join_request_c2s");
+    public static final Identifier SERVER_FILM_JOIN_SNAPSHOT = Ids.of(BBSMod.MOD_ID, "collab_film_join_snapshot_c2s");
+    public static final Identifier SERVER_FILM_LEAVE_SNAPSHOT = Ids.of(BBSMod.MOD_ID, "collab_film_leave_snapshot_c2s");
+    public static final Identifier SERVER_FILM_STRUCTURE_SNAPSHOT = Ids.of(BBSMod.MOD_ID, "collab_film_structure_snapshot_c2s");
+    public static final Identifier SERVER_RECORDING_BASELINE_SNAPSHOT = Ids.of(BBSMod.MOD_ID, "collab_recording_baseline_c2s");
+    public static final Identifier SERVER_RECORDING_FINISHED = Ids.of(BBSMod.MOD_ID, "collab_recording_finished_c2s");
 
     private static final Map<UUID, CompressedServerPacketCrusher> CRUSHERS = new ConcurrentHashMap<>();
 
@@ -223,7 +223,7 @@ public final class CollabFilmNetwork
         });
     }
 
-    public static void send(ServerPlayer player, ResourceLocation channel, FriendlyByteBuf buf)
+    public static void send(ServerPlayer player, Identifier channel, FriendlyByteBuf buf)
     {
         if (player != null)
         {
@@ -231,7 +231,7 @@ public final class CollabFilmNetwork
         }
     }
 
-    public static void sendCompressed(ServerPlayer player, ResourceLocation channel, byte[] bytes, Consumer<FriendlyByteBuf> header)
+    public static void sendCompressed(ServerPlayer player, Identifier channel, byte[] bytes, Consumer<FriendlyByteBuf> header)
     {
         if (player != null && bytes != null)
         {

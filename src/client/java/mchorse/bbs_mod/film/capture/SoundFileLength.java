@@ -4,7 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.sounds.WeighedSoundEvents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 
 import java.io.IOException;
@@ -18,7 +18,7 @@ public final class SoundFileLength
     /** The most bytes of a file that are read, so a broken one cannot hold the game. */
     private static final int MAX_FILE = 1 << 23;
 
-    private static final Map<ResourceLocation, Double> CACHE = new HashMap<>();
+    private static final Map<Identifier, Double> CACHE = new HashMap<>();
 
     private SoundFileLength()
     {}
@@ -41,7 +41,7 @@ public final class SoundFileLength
     }
 
     /** @return the ticks a sound event lasts with the variant a seed picks, at a pitch, or 0 when it is not known */
-    public static int ticksOf(ResourceLocation id, long seed, float pitch)
+    public static int ticksOf(Identifier id, long seed, float pitch)
     {
         WeighedSoundEvents set = Minecraft.getInstance().getSoundManager().getSoundEvent(id);
         Sound sound = set == null ? null : set.getSound(RandomSource.create(seed));

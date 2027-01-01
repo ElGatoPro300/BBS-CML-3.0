@@ -5,8 +5,8 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.level.block.Block;
 
@@ -20,12 +20,12 @@ public final class GameRegistries
     {}
 
     /** @return the value of the id, or the default one of the registry, which can be {@code null} */
-    public static <T> T value(Registry<T> registry, ResourceLocation id)
+    public static <T> T value(Registry<T> registry, Identifier id)
     {
         return registry.get(id);
     }
 
-    public static <T> Optional<Holder.Reference<T>> holder(Registry<T> registry, ResourceLocation id)
+    public static <T> Optional<Holder.Reference<T>> holder(Registry<T> registry, Identifier id)
     {
         return registry.getHolder(ResourceKey.create(registry.key(), id));
     }
@@ -46,7 +46,7 @@ public final class GameRegistries
         return BuiltInRegistries.BLOCK.asLookup();
     }
 
-    public static ResourceLocation id(SoundEvent sound)
+    public static Identifier id(SoundEvent sound)
     {
         return sound.getLocation();
     }

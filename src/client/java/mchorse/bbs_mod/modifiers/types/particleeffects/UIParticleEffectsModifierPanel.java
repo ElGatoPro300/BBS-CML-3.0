@@ -28,7 +28,7 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -93,7 +93,7 @@ public class UIParticleEffectsModifierPanel extends UIModifierPanel
         this.particle = new UIParticleSettings()
         {
             @Override
-            protected void setParticle(ResourceLocation picked)
+            protected void setParticle(Identifier picked)
             {
                 super.setParticle(picked);
                 UIParticleEffectsModifierPanel.this.writeText("particle", picked.toString(), (modifier) -> modifier.particle);
@@ -231,7 +231,7 @@ public class UIParticleEffectsModifierPanel extends UIModifierPanel
         boolean own = this.read("area_mode", modifier.areaMode) >= 0.5F;
         ParticleSettings settings = new ParticleSettings();
 
-        settings.particle = ResourceLocation.tryParse(this.readText("particle", modifier.particle));
+        settings.particle = Identifier.tryParse(this.readText("particle", modifier.particle));
         settings.arguments = this.readText("arguments", modifier.arguments);
         this.particle.setSettings(settings);
 

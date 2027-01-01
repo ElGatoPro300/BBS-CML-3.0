@@ -7,7 +7,7 @@ import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.modifiers.geometry.CutQuads;
 import mchorse.bbs_mod.platform.BuiltMesh;
 
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -24,7 +24,7 @@ import com.mojang.blaze3d.vertex.VertexSorting;
 @Mixin(RenderType.class)
 public class RenderLayerMixin
 {
-    @Inject(method = "end", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/RenderType;setupRenderState()V", ordinal = 0, shift = At.Shift.AFTER), locals = LocalCapture.CAPTURE_FAILHARD)
+    @Inject(method = "end", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/rendertype/RenderType;setupRenderState()V", ordinal = 0, shift = At.Shift.AFTER), locals = LocalCapture.CAPTURE_FAILHARD)
     public void onDraw(BufferBuilder buffer, VertexSorting sorter, CallbackInfo info, BufferBuilder.RenderedBuffer builtBuffer)
     {
         CustomVertexConsumerProvider.drawLayer((RenderType) (Object) this);

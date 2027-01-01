@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.client.rendering.holes;
 
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 import java.util.IdentityHashMap;
 import java.util.Map;

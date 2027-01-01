@@ -22,7 +22,7 @@ import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
 
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 
 public class UIGeneralFormPanel extends UIFormPanel
 {

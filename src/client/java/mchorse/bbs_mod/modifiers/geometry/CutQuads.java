@@ -2,7 +2,7 @@ package mchorse.bbs_mod.modifiers.geometry;
 
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 import org.joml.Vector3f;
 

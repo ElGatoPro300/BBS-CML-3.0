@@ -6,7 +6,7 @@ import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.round.ModelRounder;
 import mchorse.bbs_mod.modifiers.bevel.BevelPlan;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 
 import java.util.HashMap;
 import java.util.Iterator;

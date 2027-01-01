@@ -9,9 +9,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -21,9 +21,9 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 /** Reuses the exact vanilla mesh and the part transforms sampled by the first-person renderer. */
-public record PovVanillaArmMesh(Part arm, Part sleeve, ResourceLocation skin)
+public record PovVanillaArmMesh(Part arm, Part sleeve, Identifier skin)
 {
-    public static PovVanillaArmMesh capture(ModelPart arm, ModelPart sleeve, ResourceLocation skin)
+    public static PovVanillaArmMesh capture(ModelPart arm, ModelPart sleeve, Identifier skin)
     {
         return new PovVanillaArmMesh(new Part(arm, arm.storePose(), arm.visible), new Part(sleeve, sleeve.storePose(), sleeve.visible), skin);
     }

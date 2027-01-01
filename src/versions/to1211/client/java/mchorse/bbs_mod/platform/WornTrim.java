@@ -2,7 +2,7 @@ package mchorse.bbs_mod.platform;
 
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.armortrim.ArmorTrim;
 
@@ -12,7 +12,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 public record WornTrim(ArmorTrim trim, ArmorItem item)
 {
     /** @return the name of its picture in the atlas of the trims */
-    public ResourceLocation sprite(boolean leggings)
+    public Identifier sprite(boolean leggings)
     {
         return leggings ? this.trim.innerTexture(this.item.getMaterial()) : this.trim.outerTexture(this.item.getMaterial());
     }

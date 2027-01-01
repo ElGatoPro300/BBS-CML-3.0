@@ -13,6 +13,7 @@ if (target == null)
 
 ext.minecraft_version = selected
 ext.minecraftTarget = target
+ext.newerNames = file("gradle/names/${selected}.tiny")
 layout.buildDirectory = file("build/targets/${selected}")
 
 /* The shared access widener, and after it the lines that each folder of the version has of its own */

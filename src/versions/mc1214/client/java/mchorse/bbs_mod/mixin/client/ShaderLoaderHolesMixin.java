@@ -5,7 +5,7 @@ import mchorse.bbs_mod.client.rendering.holes.HoleSources;
 import net.minecraft.client.renderer.CompiledShaderProgram;
 import net.minecraft.client.renderer.ShaderDefines;
 import net.minecraft.client.renderer.ShaderProgram;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -68,8 +68,8 @@ public class ShaderLoaderHolesMixin
         return this.bbs$slot == null ? merged : merged.withOverrides(ShaderDefines.builder().define("BBS_HOLES_" + this.bbs$slot).build());
     }
 
-    @WrapOperation(method = "compileShader", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/shaders/CompiledShader;compile(Lnet/minecraft/resources/ResourceLocation;Lcom/mojang/blaze3d/shaders/CompiledShader$Type;Ljava/lang/String;)Lcom/mojang/blaze3d/shaders/CompiledShader;"))
-    private CompiledShader bbs$compileWithHoles(ResourceLocation id, CompiledShader.Type type, String source, Operation<CompiledShader> original)
+    @WrapOperation(method = "compileShader", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/shaders/CompiledShader;compile(Lnet/minecraft/resources/Identifier;Lcom/mojang/blaze3d/shaders/CompiledShader$Type;Ljava/lang/String;)Lcom/mojang/blaze3d/shaders/CompiledShader;"))
+    private CompiledShader bbs$compileWithHoles(Identifier id, CompiledShader.Type type, String source, Operation<CompiledShader> original)
     {
         return original.call(id, type, this.bbs$slot == null ? source : HoleSources.patch(source, type == CompiledShader.Type.VERTEX, this.bbs$slot));
     }

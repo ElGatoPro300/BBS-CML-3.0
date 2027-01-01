@@ -16,7 +16,7 @@ import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 import mchorse.bbs_mod.platform.LayerBuffers;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexConsumer;

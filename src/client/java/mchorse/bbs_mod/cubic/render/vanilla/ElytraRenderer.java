@@ -15,8 +15,8 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.item.ItemStack;
@@ -100,12 +100,12 @@ public final class ElytraRenderer
         matrices.popPose();
     }
 
-    private ResourceLocation getTexture(IEntity target)
+    private Identifier getTexture(IEntity target)
     {
         if (target instanceof MCEntity entity && entity.getMcEntity() instanceof AbstractClientPlayer player)
         {
-            ResourceLocation wings = Skins.elytra(player);
-            ResourceLocation cape = Skins.cape(player);
+            Identifier wings = Skins.elytra(player);
+            Identifier cape = Skins.cape(player);
 
             if (wings != null)
             {

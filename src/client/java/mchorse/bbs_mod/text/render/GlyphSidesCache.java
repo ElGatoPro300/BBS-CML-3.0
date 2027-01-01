@@ -3,7 +3,7 @@ package mchorse.bbs_mod.text.render;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextQuads;
 import mchorse.bbs_mod.text.depth.GlyphSides;
 
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 import java.util.HashMap;
 import java.util.List;

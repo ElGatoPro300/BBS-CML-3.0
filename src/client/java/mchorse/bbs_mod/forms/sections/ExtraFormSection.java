@@ -26,7 +26,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -53,7 +53,7 @@ public class ExtraFormSection extends FormSection
     /** The lists have the mobs of every version of the game. The ones of its experiments are not offered. */
     private static boolean isInGame(String mobId)
     {
-        return BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.tryParse(mobId)).filter((type) -> type.isEnabled(FeatureFlags.VANILLA_SET)).isPresent();
+        return BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.tryParse(mobId)).filter((type) -> type.isEnabled(FeatureFlags.VANILLA_SET)).isPresent();
     }
 
     public ExtraFormSection(FormCategories parent)

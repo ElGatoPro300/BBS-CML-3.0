@@ -9,7 +9,7 @@ import mchorse.bbs_mod.utils.NaturalOrderComparator;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.HashMap;
 import java.util.List;
@@ -92,7 +92,7 @@ final class UIEntityTypeList extends UIList<String>
     {
         return this.names.computeIfAbsent(type, (id) ->
         {
-            ResourceLocation key = ResourceLocation.tryParse(id);
+            Identifier key = Identifier.tryParse(id);
 
             return key != null && BuiltInRegistries.ENTITY_TYPE.containsKey(key) ? GameRegistries.value(BuiltInRegistries.ENTITY_TYPE, key).getDescription().getString() : id;
         });

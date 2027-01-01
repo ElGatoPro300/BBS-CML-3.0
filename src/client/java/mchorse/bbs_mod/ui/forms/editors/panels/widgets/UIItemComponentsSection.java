@@ -13,7 +13,7 @@ import mchorse.bbs_mod.ui.utils.UI;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.TippedArrowItem;
@@ -133,7 +133,7 @@ public class UIItemComponentsSection extends UIElement
         {
             ItemStack updated = this.stack.copy();
 
-            if (TrimChoices.setPattern(updated, ResourceLocation.tryParse(value), registries))
+            if (TrimChoices.setPattern(updated, Identifier.tryParse(value), registries))
             {
                 this.commit(updated);
             }
@@ -155,7 +155,7 @@ public class UIItemComponentsSection extends UIElement
         {
             ItemStack updated = this.stack.copy();
 
-            if (TrimChoices.setMaterial(updated, ResourceLocation.tryParse(value), registries))
+            if (TrimChoices.setMaterial(updated, Identifier.tryParse(value), registries))
             {
                 this.commit(updated);
             }

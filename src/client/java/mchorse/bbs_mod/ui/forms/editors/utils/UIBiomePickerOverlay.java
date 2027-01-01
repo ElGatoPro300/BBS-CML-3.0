@@ -29,7 +29,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.biome.Biome;
 
 import java.util.ArrayList;
@@ -101,7 +101,7 @@ public final class UIBiomePickerOverlay extends UIOverlayPanel
     {
         List<BiomeEntry> entries = new ArrayList<>();
 
-        for (ResourceLocation id : registry.keySet())
+        for (Identifier id : registry.keySet())
         {
             Biome biome = GameRegistries.value(registry, id);
 

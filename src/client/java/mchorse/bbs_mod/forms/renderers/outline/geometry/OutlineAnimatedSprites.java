@@ -9,7 +9,7 @@ import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.platform.NativeImage;
 
@@ -29,7 +29,7 @@ import java.util.Map;
 final class OutlineAnimatedSprites
 {
     /* The texture of the union of a sprite (0: it cannot be made) by the id of the sprite; freed by release */
-    private static final Map<ResourceLocation, Integer> CACHE = new HashMap<>();
+    private static final Map<Identifier, Integer> CACHE = new HashMap<>();
 
     private OutlineAnimatedSprites()
     {}

@@ -10,7 +10,7 @@ import mchorse.bbs_mod.modifiers.geometry.PaintedMatter;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.world.item.ItemDisplayContext;
 
 import org.joml.Matrix4f;

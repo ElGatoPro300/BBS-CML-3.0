@@ -4,7 +4,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGrid.Quad;
 import mchorse.bbs_mod.platform.VertexSink;
 
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexConsumer;

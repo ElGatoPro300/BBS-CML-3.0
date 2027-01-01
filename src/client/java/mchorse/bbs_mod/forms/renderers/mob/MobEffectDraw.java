@@ -44,8 +44,8 @@ import mchorse.bbs_mod.utils.colors.Color;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -297,7 +297,7 @@ public final class MobEffectDraw
     /** What is seen on a cube of the mob, with the texture of the form where it takes the place of the one of its layer. */
     private int colorOf(MobDrawSpec draw, RenderType layer, ModelPart.Cube cuboid, int tint)
     {
-        ResourceLocation texture = layer == null ? null : GlintLayers.textureOf(layer).orElse(null);
+        Identifier texture = layer == null ? null : GlintLayers.textureOf(layer).orElse(null);
         Link own = texture == null ? null : new Link(texture.getNamespace(), texture.getPath());
         Link shown = draw.texture() != null && (draw.only() == null || draw.only().equals(own)) ? draw.texture() : own;
         int color = shown == null ? -1 : AverageColors.tinted(AverageColors.cuboid(shown, cuboid, tint), this.host.form().color.get().getRGBColor());

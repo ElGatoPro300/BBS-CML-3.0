@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.platform;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Makes the identifiers of the game. */
 public final class Ids
@@ -8,14 +8,14 @@ public final class Ids
     private Ids()
     {}
 
-    public static ResourceLocation of(String namespace, String path)
+    public static Identifier of(String namespace, String path)
     {
-        return new ResourceLocation(namespace, path);
+        return new Identifier(namespace, path);
     }
 
     /** @throws RuntimeException when it is not an identifier */
-    public static ResourceLocation parse(String id)
+    public static Identifier parse(String id)
     {
-        return new ResourceLocation(id);
+        return new Identifier(id);
     }
 }

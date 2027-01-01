@@ -109,8 +109,9 @@ Checks are pruned so they do not pile up: keep one only when a silent break woul
 
 ## Names of Minecraft
 
-The code uses the **official Mojang names** (`Minecraft`, `PoseStack`, `ResourceLocation`), never the ones of Yarn. This also holds for the text targets of the mixins and for `bbs.accesswidener`.
+The code uses the **official Mojang names** (`Minecraft`, `PoseStack`, `Identifier`), never the ones of Yarn. This also holds for the text targets of the mixins and for `bbs.accesswidener`.
 
+- Some classes changed their official name or package in 1.21.11 (`ResourceLocation` is `Identifier`). All the versions use **the name of 1.21.11**: the tables of `gradle/names` give it to the older ones. A class that is missing there is added to the table of each older version, with its inner classes, and not solved with an adapter.
 - A wrong text target of a mixin still compiles. Read the `Cannot remap` lines of the build: a new one is a mixin that does nothing in the game. Only `method_34586`, in `ExtendedShaderFadeMixin`, is expected. The ones whose target is a `class_…` come from other mods, when Loom prepares them.
 - When two methods share their official name (`playSeededSound`, `drop`, `getEntities`), write the whole descriptor in the mixin.
 - An `@Accessor` names its field (`@Accessor("speedOld")`), so its own name does not change with the version.

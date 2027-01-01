@@ -6,7 +6,7 @@ import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.platform.WornTrim;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -120,7 +120,7 @@ final class IrisEntityArmorContext
 
             if (real != null)
             {
-                ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(real.getType());
+                Identifier id = BuiltInRegistries.ENTITY_TYPE.getKey(real.getType());
 
                 return ids.applyAsInt(new NamespacedId(id.getNamespace(), id.getPath()));
             }
@@ -139,7 +139,7 @@ final class IrisEntityArmorContext
             return 0;
         }
 
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
+        Identifier id = BuiltInRegistries.ITEM.getKey(item);
 
         return ids.applyAsInt(new NamespacedId(id.getNamespace(), id.getPath()));
     }

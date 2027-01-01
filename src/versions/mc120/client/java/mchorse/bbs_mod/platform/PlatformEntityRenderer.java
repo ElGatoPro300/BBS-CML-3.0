@@ -3,7 +3,7 @@ package mchorse.bbs_mod.platform;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -11,7 +11,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 /** Draws an entity whose shadow depends on what it looks like. */
 public abstract class PlatformEntityRenderer<T extends Entity> extends EntityRenderer<T>
 {
-    private static final ResourceLocation TEXTURE = Ids.parse("minecraft:textures/entity/player/wide/steve.png");
+    private static final Identifier TEXTURE = Ids.parse("minecraft:textures/entity/player/wide/steve.png");
 
     protected PlatformEntityRenderer(EntityRendererProvider.Context context)
     {
@@ -25,7 +25,7 @@ public abstract class PlatformEntityRenderer<T extends Entity> extends EntityRen
     protected abstract void draw(T entity, float tickDelta, PoseStack matrices, MultiBufferSource consumers, int light, Runnable label);
 
     @Override
-    public ResourceLocation getTextureLocation(T entity)
+    public Identifier getTextureLocation(T entity)
     {
         return TEXTURE;
     }

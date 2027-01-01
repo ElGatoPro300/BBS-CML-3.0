@@ -1,0 +1,2 @@
+# The arrows have their own package with the names of 1.21.11, and the constructor they call is only open to its package
+accessible method net/minecraft/world/entity/projectile/Projectile <init> (Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V

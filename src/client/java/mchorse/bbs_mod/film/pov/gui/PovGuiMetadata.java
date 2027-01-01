@@ -25,7 +25,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.stats.RecipeBookSettings;
 import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.CreativeModeTab;
@@ -104,7 +104,7 @@ public final class PovGuiMetadata
         if (screen instanceof CreativeModeInventoryScreen creative)
         {
             PovCreativeScreenAccessor target = (PovCreativeScreenAccessor) creative;
-            ResourceLocation id = ResourceLocation.tryParse(data.getString("tab"));
+            Identifier id = Identifier.tryParse(data.getString("tab"));
             CreativeModeTab tab = id == null ? null : GameRegistries.value(BuiltInRegistries.CREATIVE_MODE_TAB, id);
             if (tab != null)
             {
@@ -153,7 +153,7 @@ public final class PovGuiMetadata
 
     public static void selectTab(CompoundTag data)
     {
-        ResourceLocation id = ResourceLocation.tryParse(data.getString("tab"));
+        Identifier id = Identifier.tryParse(data.getString("tab"));
         CreativeModeTab tab = id == null ? null : GameRegistries.value(BuiltInRegistries.CREATIVE_MODE_TAB, id);
         if (tab != null)
         {

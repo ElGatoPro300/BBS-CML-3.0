@@ -3,7 +3,7 @@ package mchorse.bbs_mod.platform;
 import mchorse.bbs_mod.graphics.GpuProgram;
 
 import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.TriState;
 
 import java.util.function.Supplier;
@@ -20,7 +20,7 @@ public final class LayerStates
         return new AskedProgram(program);
     }
 
-    public static RenderStateShard.TextureStateShard texture(ResourceLocation texture, boolean blur)
+    public static RenderStateShard.TextureStateShard texture(Identifier texture, boolean blur)
     {
         return new RenderStateShard.TextureStateShard(texture, blur ? TriState.TRUE : TriState.FALSE, false);
     }

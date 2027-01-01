@@ -3,7 +3,7 @@ package mchorse.bbs_mod.ui.dashboard.panels.selection;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.utils.repos.IRepository;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 
 import java.util.Collection;
 import java.util.HashMap;

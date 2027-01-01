@@ -3,7 +3,7 @@ package mchorse.bbs_mod.client;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.utils.VideoRecorder;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 
 /**
  * The real clock for the effects that move with it (the Glint that is not deterministic, the rainbows of the outlines with the

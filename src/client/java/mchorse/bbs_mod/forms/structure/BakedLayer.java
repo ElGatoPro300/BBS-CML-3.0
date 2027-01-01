@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.forms.structure;
 
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 import java.nio.ByteBuffer;
 

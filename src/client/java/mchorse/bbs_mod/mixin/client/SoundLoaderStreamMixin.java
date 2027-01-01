@@ -6,7 +6,7 @@ import mchorse.bbs_mod.film.StreamedSoundPhase;
 
 import net.minecraft.client.sounds.AudioStream;
 import net.minecraft.client.sounds.SoundBufferLibrary;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -20,7 +20,7 @@ import java.util.concurrent.CompletableFuture;
 public class SoundLoaderStreamMixin
 {
     @Inject(method = "getStream", at = @At("RETURN"), cancellable = true)
-    private void bbs$skip(ResourceLocation id, boolean repeatInstantly, CallbackInfoReturnable<CompletableFuture<AudioStream>> info)
+    private void bbs$skip(Identifier id, boolean repeatInstantly, CallbackInfoReturnable<CompletableFuture<AudioStream>> info)
     {
         if (StreamedSoundPhase.current instanceof FollowingSoundInstance sound)
         {

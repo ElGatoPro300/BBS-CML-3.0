@@ -1,5 +1,5 @@
 plugins {
-	id 'fabric-loom' version '1.20-SNAPSHOT' apply false
+	id 'fabric-loom' version '1.20.2' apply false
 	id 'maven-publish'
 }
 
@@ -80,7 +80,15 @@ if (target.lwjgl)
 dependencies {
 	// To change the versions see gradle/minecraft-targets.json
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	mappings loom.officialMojangMappings()
+	/* The older versions take the names that some classes have in 1.21.11, so the shared code has one name for each */
+	mappings loom.layered {
+		officialMojangMappings()
+
+		if (newerNames.isFile())
+		{
+			mappings(newerNames) { mergeNamespace 'official' }
+		}
+	}
 	modImplementation "net.fabricmc:fabric-loader:${target.loader}"
 
 	// Fabric API. This is technically optional, but you probably want it anyway.

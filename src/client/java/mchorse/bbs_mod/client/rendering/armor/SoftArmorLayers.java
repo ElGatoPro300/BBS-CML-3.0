@@ -6,10 +6,10 @@ import mchorse.bbs_mod.platform.GameLayers;
 import mchorse.bbs_mod.platform.LayerStates;
 
 import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.entity.ItemRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -27,16 +27,16 @@ import java.util.Map;
  */
 public final class SoftArmorLayers
 {
-    private static final Map<ResourceLocation, RenderType> BASE_NO_DEPTH = new HashMap<>();
+    private static final Map<Identifier, RenderType> BASE_NO_DEPTH = new HashMap<>();
     private static RenderType trimNoDepth;
-    private static final Map<ResourceLocation, RenderType> GLINT = new HashMap<>();
+    private static final Map<Identifier, RenderType> GLINT = new HashMap<>();
     private static RenderType irisGlint;
 
     private SoftArmorLayers()
     {}
 
     /** The armor surface; the faces it keeps are picked by culling, the far ones through reversed winding. */
-    public static RenderType base(ResourceLocation texture, boolean depthWrite)
+    public static RenderType base(Identifier texture, boolean depthWrite)
     {
         if (depthWrite)
         {
@@ -67,7 +67,7 @@ public final class SoftArmorLayers
      * that from a depth test equal to what the armor wrote, which a soft armor (no depth write) cannot offer, so the
      * program of BBS samples the armor texture as a mask. It draws additively and tests depth less-or-equal.
      */
-    public static RenderType glint(ResourceLocation armorTexture)
+    public static RenderType glint(Identifier armorTexture)
     {
         /* With a shader pack the pack draws the vanilla armor glint program, which the BBS program cannot replace. */
         if (BBSRendering.isIrisShadersEnabled())
@@ -117,7 +117,7 @@ public final class SoftArmorLayers
     }
 
     /** The vanilla translucent entity layer with the depth write turned off. */
-    private static RenderType translucent(String name, RenderStateShard.ShaderStateShard program, ResourceLocation texture, RenderStateShard.CullStateShard cull)
+    private static RenderType translucent(String name, RenderStateShard.ShaderStateShard program, Identifier texture, RenderStateShard.CullStateShard cull)
     {
         RenderType.CompositeState parameters = RenderType.CompositeState.builder()
             .setShaderState(program)

@@ -3,8 +3,8 @@ package mchorse.bbs_mod.platform;
 import mchorse.bbs_mod.client.rendering.armor.SoftArmorLayers;
 
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.resources.model.ModelBakery;
 
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;

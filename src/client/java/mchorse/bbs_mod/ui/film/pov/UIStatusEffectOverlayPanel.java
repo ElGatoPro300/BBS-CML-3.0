@@ -21,7 +21,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 
@@ -231,7 +231,7 @@ public final class UIStatusEffectOverlayPanel extends UIOverlayPanel
 
             context.batcher.box(x + 2, y + 3, x + 5, y + ROW_HEIGHT - 3, element.color());
 
-            TextureAtlasSprite sprite = Effects.icon(ResourceLocation.tryParse(element.id()));
+            TextureAtlasSprite sprite = Effects.icon(Identifier.tryParse(element.id()));
 
             if (sprite != null)
             {

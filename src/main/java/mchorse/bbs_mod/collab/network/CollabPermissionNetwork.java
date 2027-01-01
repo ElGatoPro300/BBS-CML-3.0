@@ -11,7 +11,7 @@ import mchorse.bbs_mod.platform.ServerPackets;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -24,9 +24,9 @@ import java.util.UUID;
  */
 public final class CollabPermissionNetwork
 {
-    public static final ResourceLocation CLIENT_BBSOP_SYNC = Ids.of(BBSMod.MOD_ID, "collab_bbsop_sync");
-    public static final ResourceLocation SERVER_SET_BBSOP = Ids.of(BBSMod.MOD_ID, "collab_bbsop_set");
-    public static final ResourceLocation SERVER_SET_BBSOP_GRANT = Ids.of(BBSMod.MOD_ID, "collab_bbsop_grant");
+    public static final Identifier CLIENT_BBSOP_SYNC = Ids.of(BBSMod.MOD_ID, "collab_bbsop_sync");
+    public static final Identifier SERVER_SET_BBSOP = Ids.of(BBSMod.MOD_ID, "collab_bbsop_set");
+    public static final Identifier SERVER_SET_BBSOP_GRANT = Ids.of(BBSMod.MOD_ID, "collab_bbsop_grant");
 
     public static void registerServer()
     {

@@ -9,7 +9,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -443,7 +443,7 @@ public final class RtlAwtTextRenderer
             ImageIO.write(image, "png", output);
             NativeImage nativeImage = NativeImage.read(new ByteArrayInputStream(output.toByteArray()));
             DynamicTexture texture = new DynamicTexture(nativeImage);
-            ResourceLocation id = Ids.of(BBSMod.MOD_ID, "dynamic/rtl_text_" + textureSerial++);
+            Identifier id = Ids.of(BBSMod.MOD_ID, "dynamic/rtl_text_" + textureSerial++);
 
             Minecraft.getInstance().getTextureManager().register(id, texture);
 
@@ -651,7 +651,7 @@ public final class RtlAwtTextRenderer
 
     private static final class CachedText
     {
-        private final ResourceLocation textureId;
+        private final Identifier textureId;
 
         private final int displayWidth;
 
@@ -663,7 +663,7 @@ public final class RtlAwtTextRenderer
 
         private final DynamicTexture texture;
 
-        private CachedText(ResourceLocation id, int displayWidth, int displayHeight, int textureWidth, int textureHeight, DynamicTexture texture)
+        private CachedText(Identifier id, int displayWidth, int displayHeight, int textureWidth, int textureHeight, DynamicTexture texture)
         {
             this.textureId = id;
             this.displayWidth = displayWidth;

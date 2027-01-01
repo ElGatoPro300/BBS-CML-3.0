@@ -12,13 +12,13 @@ import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.ui.film.pov.FilmPovHandEditor;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.entity.state.PlayerRenderState;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.Vec3;
 
@@ -55,7 +55,7 @@ public class PlayerEntityRendererMixin
     }
 
     @WrapMethod(method = "renderHand")
-    private void bbs$renderArm(PoseStack matrices, MultiBufferSource vertexConsumers, int light, ResourceLocation playerTexture,
+    private void bbs$renderArm(PoseStack matrices, MultiBufferSource vertexConsumers, int light, Identifier playerTexture,
         ModelPart arm, boolean sleeve, Operation<Void> original)
     {
         Minecraft client = Minecraft.getInstance();

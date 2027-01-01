@@ -18,7 +18,7 @@ import mchorse.bbs_mod.modifiers.outlinepercube.OutlinePerCube;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.Programs;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix4f;
 
@@ -33,7 +33,7 @@ import java.util.function.Supplier;
 final class OutlineGeometryPaint
 {
     /** A texture that is white everywhere: the vanilla program multiplies it by the color of the vertices. */
-    static final ResourceLocation WHITE = Ids.of("minecraft", "textures/misc/white.png");
+    static final Identifier WHITE = Ids.of("minecraft", "textures/misc/white.png");
 
     private OutlineGeometryPaint()
     {}

@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.world.entity.animal.Cat;
+import net.minecraft.world.entity.animal.feline.Cat;
 import net.minecraft.world.item.DyeColor;
 
 import org.spongepowered.asm.mixin.Mixin;

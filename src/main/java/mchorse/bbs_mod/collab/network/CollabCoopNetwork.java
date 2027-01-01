@@ -10,7 +10,7 @@ import mchorse.bbs_mod.platform.ServerPackets;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
@@ -25,20 +25,20 @@ import java.util.UUID;
  */
 public final class CollabCoopNetwork
 {
-    public static final ResourceLocation SERVER_COOP_INVITE = Ids.of(BBSMod.MOD_ID, "collab_coop_invite_c2s");
-    public static final ResourceLocation SERVER_COOP_RESPOND = Ids.of(BBSMod.MOD_ID, "collab_coop_respond_c2s");
-    public static final ResourceLocation SERVER_COOP_PICK = Ids.of(BBSMod.MOD_ID, "collab_coop_pick_c2s");
-    public static final ResourceLocation SERVER_COOP_LEAVE = Ids.of(BBSMod.MOD_ID, "collab_coop_leave_c2s");
-    public static final ResourceLocation SERVER_COOP_START = Ids.of(BBSMod.MOD_ID, "collab_coop_start_c2s");
-    public static final ResourceLocation SERVER_COOP_CANCEL = Ids.of(BBSMod.MOD_ID, "collab_coop_cancel_c2s");
-    public static final ResourceLocation SERVER_COOP_MOUSE = Ids.of(BBSMod.MOD_ID, "collab_coop_mouse_c2s");
+    public static final Identifier SERVER_COOP_INVITE = Ids.of(BBSMod.MOD_ID, "collab_coop_invite_c2s");
+    public static final Identifier SERVER_COOP_RESPOND = Ids.of(BBSMod.MOD_ID, "collab_coop_respond_c2s");
+    public static final Identifier SERVER_COOP_PICK = Ids.of(BBSMod.MOD_ID, "collab_coop_pick_c2s");
+    public static final Identifier SERVER_COOP_LEAVE = Ids.of(BBSMod.MOD_ID, "collab_coop_leave_c2s");
+    public static final Identifier SERVER_COOP_START = Ids.of(BBSMod.MOD_ID, "collab_coop_start_c2s");
+    public static final Identifier SERVER_COOP_CANCEL = Ids.of(BBSMod.MOD_ID, "collab_coop_cancel_c2s");
+    public static final Identifier SERVER_COOP_MOUSE = Ids.of(BBSMod.MOD_ID, "collab_coop_mouse_c2s");
 
-    public static final ResourceLocation CLIENT_COOP_REQUEST = Ids.of(BBSMod.MOD_ID, "collab_coop_request");
-    public static final ResourceLocation CLIENT_COOP_REQUEST_CLOSED = Ids.of(BBSMod.MOD_ID, "collab_coop_request_closed");
-    public static final ResourceLocation CLIENT_COOP_ROOM = Ids.of(BBSMod.MOD_ID, "collab_coop_room");
-    public static final ResourceLocation CLIENT_COOP_END = Ids.of(BBSMod.MOD_ID, "collab_coop_end");
-    public static final ResourceLocation CLIENT_COOP_BEGIN = Ids.of(BBSMod.MOD_ID, "collab_coop_begin");
-    public static final ResourceLocation CLIENT_COOP_MOUSE = Ids.of(BBSMod.MOD_ID, "collab_coop_mouse");
+    public static final Identifier CLIENT_COOP_REQUEST = Ids.of(BBSMod.MOD_ID, "collab_coop_request");
+    public static final Identifier CLIENT_COOP_REQUEST_CLOSED = Ids.of(BBSMod.MOD_ID, "collab_coop_request_closed");
+    public static final Identifier CLIENT_COOP_ROOM = Ids.of(BBSMod.MOD_ID, "collab_coop_room");
+    public static final Identifier CLIENT_COOP_END = Ids.of(BBSMod.MOD_ID, "collab_coop_end");
+    public static final Identifier CLIENT_COOP_BEGIN = Ids.of(BBSMod.MOD_ID, "collab_coop_begin");
+    public static final Identifier CLIENT_COOP_MOUSE = Ids.of(BBSMod.MOD_ID, "collab_coop_mouse");
 
     private static final int MAX_TARGETS = 32;
 

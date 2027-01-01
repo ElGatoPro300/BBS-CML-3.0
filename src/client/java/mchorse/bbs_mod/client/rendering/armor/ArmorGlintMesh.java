@@ -9,7 +9,7 @@ import mchorse.bbs_mod.rendering.armor.GlintTexelRects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 
 import org.joml.Matrix4f;
@@ -38,7 +38,7 @@ public final class ArmorGlintMesh
 {
     private static final int OPAQUE = 26;
 
-    private static final Map<ModelPart.Cube, Map<ResourceLocation, float[]>> CACHE = new WeakHashMap<>();
+    private static final Map<ModelPart.Cube, Map<Identifier, float[]>> CACHE = new WeakHashMap<>();
 
     private ArmorGlintMesh()
     {}
@@ -52,7 +52,7 @@ public final class ArmorGlintMesh
     /**
      * @return whether the mesh was written; {@code false} when the texture cannot be read, and the caller draws the whole cube
      */
-    public static boolean emit(ModelPart.Cube cuboid, PoseStack.Pose entry, ResourceLocation texture, VertexConsumer out)
+    public static boolean emit(ModelPart.Cube cuboid, PoseStack.Pose entry, Identifier texture, VertexConsumer out)
     {
         BentCuboid bent = cuboid instanceof BentCuboid found ? found : null;
         ModelPart.Cube source = bent == null ? cuboid : bent.getSource();
@@ -84,7 +84,7 @@ public final class ArmorGlintMesh
     }
 
     /** Five floats per vertex (x, y, z, u, v), four vertices per quad; empty when the texture cannot be read. */
-    private static float[] build(ModelPart.Cube cuboid, ResourceLocation texture)
+    private static float[] build(ModelPart.Cube cuboid, Identifier texture)
     {
         NativeImage image = read(texture);
 
@@ -125,7 +125,7 @@ public final class ArmorGlintMesh
         return mesh;
     }
 
-    private static NativeImage read(ResourceLocation texture)
+    private static NativeImage read(Identifier texture)
     {
         Optional<Resource> resource = Minecraft.getInstance().getResourceManager().getResource(texture);
 

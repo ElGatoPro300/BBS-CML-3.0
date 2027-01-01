@@ -20,7 +20,7 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.inventory.LecternScreen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.DataSlot;
 
@@ -65,7 +65,7 @@ public final class PovGuiCapture
         }
         try
         {
-            ResourceLocation id = screen instanceof AbstractContainerScreen<?> handled ? BuiltInRegistries.MENU.getKey(handled.getMenu().getType()) : null;
+            Identifier id = screen instanceof AbstractContainerScreen<?> handled ? BuiltInRegistries.MENU.getKey(handled.getMenu().getType()) : null;
             return id != null && id.getNamespace().equals("minecraft") ? id.toString() : null;
         }
         catch (UnsupportedOperationException ignored)

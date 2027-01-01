@@ -2,9 +2,9 @@ package mchorse.bbs_mod.platform;
 
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** The layers of the game that BBS draws with. */
@@ -26,7 +26,7 @@ public final class GameLayers
     }
 
     /** A translucent texture, seen only from the front. */
-    public static RenderType translucentCull(ResourceLocation texture)
+    public static RenderType translucentCull(Identifier texture)
     {
         return RenderType.itemEntityTranslucentCull(texture);
     }

@@ -10,7 +10,7 @@ import mchorse.bbs_mod.utils.colors.Color;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -27,7 +27,7 @@ import org.lwjgl.opengl.GL11;
 public final class StripDraw
 {
     /** What a strip without a picture takes of one: the programs of the entities need it. */
-    private static final ResourceLocation WHITE = Ids.of("minecraft", "textures/misc/white.png");
+    private static final Identifier WHITE = Ids.of("minecraft", "textures/misc/white.png");
     /** A side shorter than this (squared) has no direction: the strip is seen from its end. */
     private static final float NO_SIDE = 1.0E-12F;
 

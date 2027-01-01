@@ -5,8 +5,8 @@ import mchorse.bbs_mod.BBSMod;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LightningBolt;
-import net.minecraft.world.entity.animal.Pig;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.npc.villager.Villager;
 
 import org.spongepowered.asm.mixin.Mixin;
 

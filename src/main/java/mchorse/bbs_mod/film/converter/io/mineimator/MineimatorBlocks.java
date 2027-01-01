@@ -4,7 +4,7 @@ import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProjectReader;
 import mchorse.bbs_mod.platform.GameRegistries;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -69,7 +69,7 @@ final class MineimatorBlocks
 
     private static Block getBlock(String name)
     {
-        ResourceLocation id = name.isEmpty() ? null : ResourceLocation.tryParse(name);
+        Identifier id = name.isEmpty() ? null : Identifier.tryParse(name);
 
         return id != null && BuiltInRegistries.BLOCK.containsKey(id) ? GameRegistries.value(BuiltInRegistries.BLOCK, id) : null;
     }

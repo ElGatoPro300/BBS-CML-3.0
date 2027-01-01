@@ -9,7 +9,7 @@ import mchorse.bbs_mod.particles.emission.ParticleSeeds;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -155,7 +155,7 @@ final class FilmRopeSounds
 
     private static void sound(ClientLevel world, String id, Vector3d place, float volume, float pitch)
     {
-        ResourceLocation sound = id.isEmpty() ? null : ResourceLocation.tryParse(id);
+        Identifier sound = id.isEmpty() ? null : Identifier.tryParse(id);
 
         if (sound != null)
         {

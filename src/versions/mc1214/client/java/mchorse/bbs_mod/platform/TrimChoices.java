@@ -5,7 +5,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
@@ -21,7 +21,7 @@ public final class TrimChoices
     {}
 
     /** @param icon the item that gives it, which can be empty */
-    public record Choice(ResourceLocation id, Component description, ItemStack icon)
+    public record Choice(Identifier id, Component description, ItemStack icon)
     {}
 
     public static List<Choice> patterns(RegistryAccess registries)
@@ -64,7 +64,7 @@ public final class TrimChoices
     }
 
     /** Changes the pattern; a stack without a trim takes the first material. Returns whether there is one with the id. */
-    public static boolean setPattern(ItemStack stack, ResourceLocation id, RegistryAccess registries)
+    public static boolean setPattern(ItemStack stack, Identifier id, RegistryAccess registries)
     {
         Registry<TrimMaterial> materials = GameRegistries.ofWorld(registries, Registries.TRIM_MATERIAL);
         Holder<TrimPattern> pattern = id == null ? null : GameRegistries.holder(GameRegistries.ofWorld(registries, Registries.TRIM_PATTERN), id).orElse(null);
@@ -75,7 +75,7 @@ public final class TrimChoices
     }
 
     /** Changes the material; a stack without a trim takes the first pattern. Returns whether there is one with the id. */
-    public static boolean setMaterial(ItemStack stack, ResourceLocation id, RegistryAccess registries)
+    public static boolean setMaterial(ItemStack stack, Identifier id, RegistryAccess registries)
     {
         Registry<TrimPattern> patterns = GameRegistries.ofWorld(registries, Registries.TRIM_PATTERN);
         Holder<TrimMaterial> material = id == null ? null : GameRegistries.holder(GameRegistries.ofWorld(registries, Registries.TRIM_MATERIAL), id).orElse(null);

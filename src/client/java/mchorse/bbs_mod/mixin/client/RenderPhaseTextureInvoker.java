@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
@@ -12,5 +12,5 @@ import java.util.Optional;
 public interface RenderPhaseTextureInvoker
 {
     @Invoker("cutoutTexture")
-    Optional<ResourceLocation> bbs$id();
+    Optional<Identifier> bbs$id();
 }

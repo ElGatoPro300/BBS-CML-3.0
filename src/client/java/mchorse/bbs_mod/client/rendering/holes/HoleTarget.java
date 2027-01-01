@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.client.rendering.holes;
 
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 /**
  * Where some quads are written to, for them to have their holes there. Whoever gives a buffer notes it, as what is between that and who moves the quads only knows of the buffer. Render thread only.

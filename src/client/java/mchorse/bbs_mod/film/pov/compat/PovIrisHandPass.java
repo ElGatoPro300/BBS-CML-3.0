@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.film.pov.compat;
 
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 

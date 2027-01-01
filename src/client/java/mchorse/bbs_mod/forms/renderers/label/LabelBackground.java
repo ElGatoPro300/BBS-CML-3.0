@@ -12,7 +12,7 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix4f;
 
@@ -23,7 +23,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 /** The faces of the box behind a label. */
 public final class LabelBackground
 {
-    private static final ResourceLocation WHITE = Ids.of("minecraft", "textures/misc/white.png");
+    private static final Identifier WHITE = Ids.of("minecraft", "textures/misc/white.png");
     /** What the program leaves out of an image is under this, as the one of the game does. */
     private static final float LEAST_ALPHA = 0.1F;
 

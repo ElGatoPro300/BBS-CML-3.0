@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.platform;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.SkullModelBase;
+import net.minecraft.client.model.object.skull.SkullModelBase;
 import net.minecraft.client.renderer.blockentity.SkullBlockRenderer;
 import net.minecraft.world.level.block.SkullBlock;
 

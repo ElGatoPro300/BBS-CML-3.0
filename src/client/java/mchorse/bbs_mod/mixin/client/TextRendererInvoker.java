@@ -2,7 +2,7 @@ package mchorse.bbs_mod.mixin.client;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.font.FontSet;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
@@ -11,5 +11,5 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 public interface TextRendererInvoker
 {
     @Invoker("getFontSet")
-    FontSet bbs$getFontStorage(ResourceLocation id);
+    FontSet bbs$getFontStorage(Identifier id);
 }

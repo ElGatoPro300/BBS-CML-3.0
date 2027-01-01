@@ -4,8 +4,8 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.util.Util;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.system.MemoryUtil;

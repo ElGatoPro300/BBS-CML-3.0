@@ -20,7 +20,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -141,7 +141,7 @@ final class UIParticleTypesList extends UIElement
 
         pasted.removeIf((type) ->
         {
-            ResourceLocation id = ResourceLocation.tryParse(type);
+            Identifier id = Identifier.tryParse(type);
 
             return id == null || !BuiltInRegistries.PARTICLE_TYPE.containsKey(id);
         });

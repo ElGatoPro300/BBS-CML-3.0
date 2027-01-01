@@ -3,7 +3,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * The atlases of the game that the models of block entities and items draw their sprites from (chests, beds, signs, shulker boxes, banners, shields, pots, armor trims, blocks): a
@@ -11,7 +11,7 @@ import net.minecraft.resources.ResourceLocation;
  */
 final class OutlineAtlases
 {
-    private static final ResourceLocation[] ATLASES = {
+    private static final Identifier[] ATLASES = {
         TextureAtlas.LOCATION_BLOCKS, Sheets.CHEST_SHEET, Sheets.BED_SHEET, Sheets.SIGN_SHEET,
         Sheets.SHULKER_SHEET, Sheets.BANNER_SHEET, Sheets.SHIELD_SHEET,
         Sheets.DECORATED_POT_SHEET, Sheets.ARMOR_TRIMS_SHEET
@@ -28,7 +28,7 @@ final class OutlineAtlases
             return false;
         }
 
-        for (ResourceLocation id : ATLASES)
+        for (Identifier id : ATLASES)
         {
             TextureAtlas atlas = Minecraft.getInstance().getModelManager().getAtlas(id);
 

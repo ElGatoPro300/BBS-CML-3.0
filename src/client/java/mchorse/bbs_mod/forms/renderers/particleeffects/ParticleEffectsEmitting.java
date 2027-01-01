@@ -17,7 +17,7 @@ import mchorse.bbs_mod.particles.emission.ParticleSeeds;
 
 import net.minecraft.client.particle.Particle;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
@@ -38,7 +38,7 @@ public final class ParticleEffectsEmitting
     {
         ParticleSettings particle = new ParticleSettings();
 
-        particle.particle = ResourceLocation.tryParse(settings.particle());
+        particle.particle = Identifier.tryParse(settings.particle());
         particle.arguments = settings.arguments();
 
         return VanillaParticleEffects.resolve(particle);

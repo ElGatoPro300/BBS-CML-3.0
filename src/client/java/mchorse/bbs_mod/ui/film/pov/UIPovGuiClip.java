@@ -13,7 +13,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.undo.IUndo;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -77,7 +77,7 @@ public final class UIPovGuiClip extends UIPovVisualClip<PovGuiClip>
             this.getContext().replaceContextMenu(menu ->
             {
                 List<String> types = new ArrayList<>(List.of("minecraft:inventory", "minecraft:creative_inventory", "minecraft:book", "minecraft:book_edit", "minecraft:horse", "minecraft:game_mode"));
-                for (ResourceLocation id : BuiltInRegistries.MENU.keySet())
+                for (Identifier id : BuiltInRegistries.MENU.keySet())
                 {
                     if (id.getNamespace().equals("minecraft"))
                     {

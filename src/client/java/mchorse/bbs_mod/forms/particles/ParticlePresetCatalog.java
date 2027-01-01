@@ -5,7 +5,7 @@ import mchorse.bbs_mod.particles.preset.ParticlePreset;
 import mchorse.bbs_mod.particles.preset.ParticlePresetFiles;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 
 import java.io.IOException;
@@ -60,11 +60,11 @@ public final class ParticlePresetCatalog
 
     private static void readResources(Map<String, Entry> entries, List<String> problems)
     {
-        Map<ResourceLocation, Resource> found = Minecraft.getInstance().getResourceManager().listResources(RESOURCES, (id) -> id.getPath().endsWith(".json"));
+        Map<Identifier, Resource> found = Minecraft.getInstance().getResourceManager().listResources(RESOURCES, (id) -> id.getPath().endsWith(".json"));
 
-        for (Map.Entry<ResourceLocation, Resource> file : found.entrySet())
+        for (Map.Entry<Identifier, Resource> file : found.entrySet())
         {
-            ResourceLocation location = file.getKey();
+            Identifier location = file.getKey();
             String path = location.getPath().substring(RESOURCES.length() + 1, location.getPath().length() - ".json".length());
             String id = location.getNamespace().equals(BBSMod.MOD_ID) ? path : location.getNamespace() + "/" + path;
 

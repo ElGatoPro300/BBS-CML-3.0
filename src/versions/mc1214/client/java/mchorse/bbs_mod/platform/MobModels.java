@@ -1,10 +1,10 @@
 package mchorse.bbs_mod.platform;
 
-import net.minecraft.client.model.CatModel;
-import net.minecraft.client.model.ChickenModel;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.QuadrupedModel;
+import net.minecraft.client.model.animal.chicken.ChickenModel;
+import net.minecraft.client.model.animal.feline.CatModel;
 
 /** How the models of the mobs are put together in this version of the game. */
 public final class MobModels

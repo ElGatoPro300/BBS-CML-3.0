@@ -9,9 +9,9 @@ import mchorse.bbs_mod.utils.pose.Pose;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 
 import org.joml.Matrix4f;
@@ -81,7 +81,7 @@ public final class MobRestFaces
 
             EntityDraws.alone(entity, 0F, new PoseStack(), (RenderType layer) ->
             {
-                ResourceLocation texture = MobDefaultTextureResolver.entitySkinTexture(layer);
+                Identifier texture = MobDefaultTextureResolver.entitySkinTexture(layer);
 
                 if (texture == null || layer.mode() != VertexFormat.Mode.QUADS || !MobDefaultTextureResolver.isEntitySkinLayer(layer))
                 {

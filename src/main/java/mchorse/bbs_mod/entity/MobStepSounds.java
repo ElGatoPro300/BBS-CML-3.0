@@ -10,7 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -102,7 +102,7 @@ public final class MobStepSounds
     /** Players have no entity to make here, their steps are the ones of the block anyway. */
     private static Entity createMob(Level world, String id, String nbt)
     {
-        ResourceLocation identifier = ResourceLocation.tryParse(id);
+        Identifier identifier = Identifier.tryParse(id);
 
         if (identifier == null || !BuiltInRegistries.ENTITY_TYPE.containsKey(identifier))
         {

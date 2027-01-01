@@ -9,7 +9,7 @@ import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.ServerPackets;
 
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -21,10 +21,10 @@ import java.util.UUID;
  */
 public final class CollabBehaviorNetwork
 {
-    public static final ResourceLocation CLIENT_BEHAVIOR_SNAPSHOT = Ids.of(BBSMod.MOD_ID, "collab_behavior_snapshot");
-    public static final ResourceLocation SERVER_BEHAVIOR_QUERY = Ids.of(BBSMod.MOD_ID, "collab_behavior_query");
-    public static final ResourceLocation SERVER_SET_OPERATOR = Ids.of(BBSMod.MOD_ID, "collab_set_operator");
-    public static final ResourceLocation SERVER_REMOVE_PLAYER_LOGS = Ids.of(BBSMod.MOD_ID, "collab_remove_player_logs");
+    public static final Identifier CLIENT_BEHAVIOR_SNAPSHOT = Ids.of(BBSMod.MOD_ID, "collab_behavior_snapshot");
+    public static final Identifier SERVER_BEHAVIOR_QUERY = Ids.of(BBSMod.MOD_ID, "collab_behavior_query");
+    public static final Identifier SERVER_SET_OPERATOR = Ids.of(BBSMod.MOD_ID, "collab_set_operator");
+    public static final Identifier SERVER_REMOVE_PLAYER_LOGS = Ids.of(BBSMod.MOD_ID, "collab_remove_player_logs");
 
     public static void registerServer()
     {

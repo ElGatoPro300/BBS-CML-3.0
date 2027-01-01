@@ -5,7 +5,7 @@ import mchorse.bbs_mod.collab.permissions.BbsOpManager;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 
 public class PermissionUtils
 {

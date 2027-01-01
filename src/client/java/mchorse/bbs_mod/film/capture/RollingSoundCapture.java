@@ -10,12 +10,12 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundEngine;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.sounds.WeighedSoundEvents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -115,7 +115,7 @@ final class RollingSoundCapture
     private static float realVolume(AbstractMinecart cart)
     {
         SoundEngine system = ((SoundManagerAccessor) Minecraft.getInstance().getSoundManager()).bbs$getSoundSystem();
-        ResourceLocation id = GameRegistries.id(SoundEvents.MINECART_RIDING);
+        Identifier id = GameRegistries.id(SoundEvents.MINECART_RIDING);
         double nearest = MAX_DISTANCE * MAX_DISTANCE;
         float volume = -1F;
 
@@ -153,7 +153,7 @@ final class RollingSoundCapture
         return this.period;
     }
 
-    private static int measure(ResourceLocation id)
+    private static int measure(Identifier id)
     {
         try
         {

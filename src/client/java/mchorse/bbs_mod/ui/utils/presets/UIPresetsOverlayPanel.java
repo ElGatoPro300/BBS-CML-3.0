@@ -29,7 +29,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.presets.PresetCatalogUtils;
 import mchorse.bbs_mod.utils.presets.PresetManager;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 
 import org.lwjgl.glfw.GLFW;
 

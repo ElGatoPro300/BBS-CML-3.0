@@ -20,7 +20,7 @@ import net.minecraft.core.particles.SculkChargeParticleOptions;
 import net.minecraft.core.particles.ShriekParticleOption;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -79,7 +79,7 @@ public final class VanillaParticleEffects
                 }
             }
 
-            ResourceLocation id = ResourceLocation.tryParse(args);
+            Identifier id = Identifier.tryParse(args);
 
             if (ParticleArguments.isOfBlock(type))
             {
@@ -104,14 +104,14 @@ public final class VanillaParticleEffects
         }
     }
 
-    public static Link texture(ResourceLocation particle)
+    public static Link texture(Identifier particle)
     {
         List<Link> all = textures(particle);
 
         return all.isEmpty() ? null : all.get(0);
     }
 
-    public static List<Link> textures(ResourceLocation particle)
+    public static List<Link> textures(Identifier particle)
     {
         if (particle == null)
         {
@@ -146,14 +146,14 @@ public final class VanillaParticleEffects
                     continue;
                 }
 
-                ResourceLocation sprite = ResourceLocation.tryParse(element.getAsString());
+                Identifier sprite = Identifier.tryParse(element.getAsString());
 
                 if (sprite == null)
                 {
                     continue;
                 }
 
-                ResourceLocation texture = Ids.of(sprite.getNamespace(), "textures/particle/" + sprite.getPath() + ".png");
+                Identifier texture = Ids.of(sprite.getNamespace(), "textures/particle/" + sprite.getPath() + ".png");
 
                 if (client.getResourceManager().getResource(texture).isPresent())
                 {
@@ -200,7 +200,7 @@ public final class VanillaParticleEffects
         return previewColor(settings);
     }
 
-    public static boolean supportsArguments(ResourceLocation particle)
+    public static boolean supportsArguments(Identifier particle)
     {
         if (particle == null || !BuiltInRegistries.PARTICLE_TYPE.containsKey(particle))
         {
@@ -212,7 +212,7 @@ public final class VanillaParticleEffects
         return !(type instanceof SimpleParticleType);
     }
 
-    public static String argumentExample(ResourceLocation particle)
+    public static String argumentExample(Identifier particle)
     {
         if (particle == null || !BuiltInRegistries.PARTICLE_TYPE.containsKey(particle))
         {

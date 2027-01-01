@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.stats.RecipeBook;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,5 +12,5 @@ import java.util.Set;
 public interface PovRecipeBookAccessor
 {
     @Accessor("known")
-    Set<ResourceLocation> bbs$getPovKnownRecipes();
+    Set<Identifier> bbs$getPovKnownRecipes();
 }

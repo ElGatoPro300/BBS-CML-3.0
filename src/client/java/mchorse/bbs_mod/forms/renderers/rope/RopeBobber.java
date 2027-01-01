@@ -15,7 +15,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -35,7 +35,7 @@ import org.lwjgl.opengl.GL11;
 final class RopeBobber
 {
     /** Bound through the manager of the game, so the resource packs that are on apply. */
-    private static final ResourceLocation GAME_TEXTURE = Ids.of("minecraft", "textures/entity/fishing_hook.png");
+    private static final Identifier GAME_TEXTURE = Ids.of("minecraft", "textures/entity/fishing_hook.png");
 
     private RopeBobber()
     {}

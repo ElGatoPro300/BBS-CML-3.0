@@ -4,7 +4,7 @@ import mchorse.bbs_mod.platform.GameClient;
 import mchorse.bbs_mod.utils.NaturalOrderComparator;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.VanillaPackResources;
@@ -124,12 +124,12 @@ public final class VanillaStructureSource
     {
         try
         {
-            Map<ResourceLocation, Resource> resources = manager.listResources(
+            Map<Identifier, Resource> resources = manager.listResources(
                 directory,
                 (id) -> id.getPath().toLowerCase(Locale.ROOT).endsWith(EXTENSION_NBT)
             );
 
-            for (ResourceLocation id : resources.keySet())
+            for (Identifier id : resources.keySet())
             {
                 String structureId = toStructureId(id, directory);
 
@@ -203,7 +203,7 @@ public final class VanillaStructureSource
 
     private static InputStream tryOpenResource(ResourceManager manager, String namespace, String fullPath) throws IOException
     {
-        ResourceLocation identifier = ResourceLocation.tryBuild(namespace, fullPath);
+        Identifier identifier = Identifier.tryBuild(namespace, fullPath);
 
         if (identifier == null)
         {
@@ -236,7 +236,7 @@ public final class VanillaStructureSource
 
     private static InputStream tryOpenPack(VanillaPackResources pack, String namespace, String fullPath) throws IOException
     {
-        ResourceLocation identifier = ResourceLocation.tryBuild(namespace, fullPath);
+        Identifier identifier = Identifier.tryBuild(namespace, fullPath);
 
         if (identifier == null)
         {
@@ -265,7 +265,7 @@ public final class VanillaStructureSource
         return fallbackPack;
     }
 
-    private static String toStructureId(ResourceLocation id, String directory)
+    private static String toStructureId(Identifier id, String directory)
     {
         String path = id.getPath();
         String prefix = directory + "/";

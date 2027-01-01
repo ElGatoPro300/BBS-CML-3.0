@@ -2,7 +2,7 @@ package mchorse.bbs_mod.actions;
 
 import mchorse.bbs_mod.forms.entities.IEntity;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
@@ -70,7 +70,7 @@ public final class ClientSoundBridge
     }
 
     /** Plays a sound that is cut after {@code lifetime} ticks (0 lets it end with its file) and starts again when its file ends if it loops, following an entity or at a place; where the client cannot do that, it plays as a plain sound. */
-    public static Handle follow(Level world, ResourceLocation id, SoundSource category, IEntity entity, boolean moves, boolean loop, double x, double y, double z, float volume, VolumeCurve curve, float pitch, long seed, int lifetime)
+    public static Handle follow(Level world, Identifier id, SoundSource category, IEntity entity, boolean moves, boolean loop, double x, double y, double z, float volume, VolumeCurve curve, float pitch, long seed, int lifetime)
     {
         return follow(world, id, category, entity, moves, loop, x, y, z, volume, curve, pitch, seed, lifetime, 0, null);
     }
@@ -81,7 +81,7 @@ public final class ClientSoundBridge
      * @param alive asked every tick: the sound is cut when it says no, so a sound nobody asks for any more does not go on
      * @return the sound that started, or null when the client cannot start one
      */
-    public static Handle follow(Level world, ResourceLocation id, SoundSource category, IEntity entity, boolean moves, boolean loop, double x, double y, double z, float volume, VolumeCurve curve, float pitch, long seed, int lifetime, int phase, BooleanSupplier alive)
+    public static Handle follow(Level world, Identifier id, SoundSource category, IEntity entity, boolean moves, boolean loop, double x, double y, double z, float volume, VolumeCurve curve, float pitch, long seed, int lifetime, int phase, BooleanSupplier alive)
     {
         Follower current = follower;
 
@@ -104,7 +104,7 @@ public final class ClientSoundBridge
         }
     }
 
-    public static void play(Level world, ResourceLocation id, SoundSource category, double x, double y, double z, float volume, float pitch, long seed)
+    public static void play(Level world, Identifier id, SoundSource category, double x, double y, double z, float volume, float pitch, long seed)
     {
         Player current = player;
 

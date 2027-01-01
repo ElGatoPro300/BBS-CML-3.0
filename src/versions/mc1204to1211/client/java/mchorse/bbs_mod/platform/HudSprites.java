@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.platform;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Draws the pictures of the HUD of the game, which are sprites since 1.20.2. */
 public final class HudSprites
@@ -55,7 +55,7 @@ public final class HudSprites
         context.blitSprite(id(selection ? "gamemode_switcher/selection" : "gamemode_switcher/slot"), x, y, 26, 26);
     }
 
-    private static ResourceLocation id(String path)
+    private static Identifier id(String path)
     {
         return Ids.of("minecraft", path);
     }

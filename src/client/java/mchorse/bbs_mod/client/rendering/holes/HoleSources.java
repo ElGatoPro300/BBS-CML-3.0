@@ -2,7 +2,7 @@ package mchorse.bbs_mod.client.rendering.holes;
 
 import mchorse.bbs_mod.platform.VertexElements;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceProvider;
 
@@ -83,7 +83,7 @@ public final class HoleSources
         return source.contains(IRIS) ? source : vertex ? HoleSourcePatch.vertex(source, slot) : HoleSourcePatch.fragment(source);
     }
 
-    private static Resource patched(ResourceLocation id, Resource resource, String slot)
+    private static Resource patched(Identifier id, Resource resource, String slot)
     {
         boolean vertex = id.getPath().endsWith(".vsh");
 

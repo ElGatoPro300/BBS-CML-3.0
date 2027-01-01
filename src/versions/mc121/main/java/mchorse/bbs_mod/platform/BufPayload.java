@@ -6,12 +6,12 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** The bytes of a packet of the mod, as the game wants them since 1.20.5. */
 public record BufPayload(byte[] data, CustomPacketPayload.Type<BufPayload> id) implements CustomPacketPayload
 {
-    public static CustomPacketPayload.Type<BufPayload> idOf(ResourceLocation identifier)
+    public static CustomPacketPayload.Type<BufPayload> idOf(Identifier identifier)
     {
         return new CustomPacketPayload.Type<>(identifier);
     }

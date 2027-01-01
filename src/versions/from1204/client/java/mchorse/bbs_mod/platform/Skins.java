@@ -3,8 +3,8 @@ package mchorse.bbs_mod.platform;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.resources.DefaultPlayerSkin;
-import net.minecraft.client.resources.PlayerSkin;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.PlayerSkin;
 
 import java.util.UUID;
 
@@ -19,22 +19,22 @@ public final class Skins
         return entry.getSkin().model() == PlayerSkin.Model.SLIM;
     }
 
-    public static ResourceLocation texture(PlayerInfo entry)
+    public static Identifier texture(PlayerInfo entry)
     {
         return entry.getSkin().texture();
     }
 
-    public static ResourceLocation defaultTexture(UUID player)
+    public static Identifier defaultTexture(UUID player)
     {
         return DefaultPlayerSkin.get(player).texture();
     }
 
-    public static ResourceLocation elytra(AbstractClientPlayer player)
+    public static Identifier elytra(AbstractClientPlayer player)
     {
         return player.getSkin().elytraTexture();
     }
 
-    public static ResourceLocation cape(AbstractClientPlayer player)
+    public static Identifier cape(AbstractClientPlayer player)
     {
         return player.getSkin().capeTexture();
     }

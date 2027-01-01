@@ -4,7 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.resources.ImageFormats;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 
 import java.io.File;
 import java.io.InputStream;

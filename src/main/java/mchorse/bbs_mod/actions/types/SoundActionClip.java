@@ -20,7 +20,7 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -217,7 +217,7 @@ public final class SoundActionClip extends ActionClip
     protected void applyClientSpan(IEntity entity, Film film, Replay replay, int tick, boolean playing)
     {
         Level world = entity.getWorld();
-        ResourceLocation id = ResourceLocation.tryParse(this.sound.get());
+        Identifier id = Identifier.tryParse(this.sound.get());
 
         if (world == null || !world.isClientSide() || id == null || replay.actor.get() || replay.fp.get())
         {
@@ -347,7 +347,7 @@ public final class SoundActionClip extends ActionClip
         }
 
         Level world = entity.getWorld();
-        ResourceLocation id = ResourceLocation.tryParse(this.sound.get());
+        Identifier id = Identifier.tryParse(this.sound.get());
 
         /* Actors are played by the server, which plays the sound for everybody */
         if (world == null || !world.isClientSide() || id == null || replay.actor.get() || replay.fp.get())
@@ -429,7 +429,7 @@ public final class SoundActionClip extends ActionClip
     }
 
     /** Whether the same sound of the same replay was played in this tick or the one before, by another entity of the film. */
-    private boolean heardJustNow(Level world, Replay replay, ResourceLocation id)
+    private boolean heardJustNow(Level world, Replay replay, Identifier id)
     {
         long time = world.getGameTime();
         String key = replay.getId() + "|" + this.tick.get() + "|" + id + "|" + this.seed.get();
@@ -465,7 +465,7 @@ public final class SoundActionClip extends ActionClip
             return;
         }
 
-        ResourceLocation id = ResourceLocation.tryParse(this.sound.get());
+        Identifier id = Identifier.tryParse(this.sound.get());
 
         if (id == null)
         {

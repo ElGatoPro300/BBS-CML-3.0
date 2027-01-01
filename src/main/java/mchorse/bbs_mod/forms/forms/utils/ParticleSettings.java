@@ -4,11 +4,11 @@ import mchorse.bbs_mod.data.IMapSerializable;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.platform.Ids;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class ParticleSettings implements IMapSerializable
 {
-    public ResourceLocation particle = Ids.of("minecraft", "flame");
+    public Identifier particle = Ids.of("minecraft", "flame");
     public String arguments = "";
 
     @Override
@@ -21,7 +21,7 @@ public class ParticleSettings implements IMapSerializable
     @Override
     public void fromData(MapType data)
     {
-        this.particle = ResourceLocation.tryParse(data.getString("particle"));
+        this.particle = Identifier.tryParse(data.getString("particle"));
         this.arguments = data.getString("args");
     }
 }

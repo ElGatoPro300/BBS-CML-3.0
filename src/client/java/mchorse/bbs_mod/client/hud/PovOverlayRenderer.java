@@ -12,7 +12,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -43,7 +43,7 @@ public final class PovOverlayRenderer
         int count = 0;
         for (PovOverlayTracks.Effect effect : tracks.effects.getList())
         {
-            ResourceLocation id = ResourceLocation.tryParse(effect.source.get());
+            Identifier id = Identifier.tryParse(effect.source.get());
             if (effect.expired(tick) || !PovTrackSampling.held(effect.icon, tick, true) || id == null)
             {
                 continue;

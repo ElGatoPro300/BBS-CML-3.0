@@ -3,7 +3,7 @@ package mchorse.bbs_mod.platform;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -13,13 +13,13 @@ public final class Effects
     private Effects()
     {}
 
-    public static ResourceLocation id(MobEffectInstance instance)
+    public static Identifier id(MobEffectInstance instance)
     {
         return BuiltInRegistries.MOB_EFFECT.getKey(instance.getEffect().value());
     }
 
     /** @return the picture of an effect, or {@code null} when there is no such effect */
-    public static TextureAtlasSprite icon(ResourceLocation id)
+    public static TextureAtlasSprite icon(Identifier id)
     {
         return BuiltInRegistries.MOB_EFFECT.getHolder(id).map((effect) -> Minecraft.getInstance().getMobEffectTextures().get(effect)).orElse(null);
     }

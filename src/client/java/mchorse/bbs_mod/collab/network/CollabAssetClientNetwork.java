@@ -11,7 +11,7 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.List;
 
@@ -122,7 +122,7 @@ public final class CollabAssetClientNetwork
 
     public static void sendAssetReport(MapType report, boolean delta)
     {
-        ResourceLocation channel = delta ? CollabAssetNetwork.SERVER_ASSET_REPORT_DELTA : CollabAssetNetwork.SERVER_ASSET_REPORT;
+        Identifier channel = delta ? CollabAssetNetwork.SERVER_ASSET_REPORT_DELTA : CollabAssetNetwork.SERVER_ASSET_REPORT;
 
         if (report == null || !canSend(channel))
         {
@@ -159,7 +159,7 @@ public final class CollabAssetClientNetwork
         ClientPackets.send(CollabAssetNetwork.SERVER_MODEL_DELETE_DECISION, buf);
     }
 
-    private static boolean canSend(ResourceLocation channel)
+    private static boolean canSend(Identifier channel)
     {
         return CollabAssetSyncClient.isConnected()
             && Minecraft.getInstance().player != null

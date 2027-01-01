@@ -5,7 +5,7 @@ import mchorse.bbs_mod.client.renderer.item.FishingRods;
 
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.client.renderer.item.ItemPropertyFunction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -18,7 +18,7 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 public class CastRodPredicateMixin
 {
     @ModifyReturnValue(method = "getProperty", at = @At("RETURN"))
-    private static ItemPropertyFunction bbs$castRod(ItemPropertyFunction original, Item item, ResourceLocation id)
+    private static ItemPropertyFunction bbs$castRod(ItemPropertyFunction original, Item item, Identifier id)
     {
         if (original == null || !FishingRods.is(item.getDefaultInstance()) || !id.getPath().equals("cast"))
         {

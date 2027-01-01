@@ -53,7 +53,7 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -84,7 +84,7 @@ public class ClientNetwork
         }
     }
 
-    public static void sendCrushed(ResourceLocation channel, BaseType data, Consumer<FriendlyByteBuf> header)
+    public static void sendCrushed(Identifier channel, BaseType data, Consumer<FriendlyByteBuf> header)
     {
         if (!isBBSModOnServer)
         {
@@ -102,7 +102,7 @@ public class ClientNetwork
         }
     }
 
-    public static void sendCrushed(ResourceLocation channel, byte[] bytes, Consumer<FriendlyByteBuf> header)
+    public static void sendCrushed(Identifier channel, byte[] bytes, Consumer<FriendlyByteBuf> header)
     {
         if (!isBBSModOnServer)
         {
@@ -560,7 +560,7 @@ public class ClientNetwork
 
     /* API */
 
-    private static void sendIfConnected(ResourceLocation channel, FriendlyByteBuf buf)
+    private static void sendIfConnected(Identifier channel, FriendlyByteBuf buf)
     {
         if (!isBBSModOnServer)
         {

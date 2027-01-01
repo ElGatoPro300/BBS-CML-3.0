@@ -3,9 +3,9 @@ package mchorse.bbs_mod.actions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.frog.Tadpole;
-import net.minecraft.world.entity.monster.ZombieVillager;
 import net.minecraft.world.entity.monster.hoglin.Hoglin;
 import net.minecraft.world.entity.monster.piglin.AbstractPiglin;
+import net.minecraft.world.entity.monster.zombie.ZombieVillager;
 
 /**
  * The time a mob has left to turn into another one by itself. One that is saved as it turns has none: brought back like that it would turn

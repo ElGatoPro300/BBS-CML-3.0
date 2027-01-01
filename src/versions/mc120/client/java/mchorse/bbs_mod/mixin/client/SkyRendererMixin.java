@@ -71,7 +71,7 @@ public class SkyRendererMixin
 
     /** The sun is over the center of the sky and the moon under it. */
     @WrapOperation(method = "renderSky(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V",
-        slice = @Slice(from = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/LevelRenderer;SUN_LOCATION:Lnet/minecraft/resources/ResourceLocation;")),
+        slice = @Slice(from = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/LevelRenderer;SUN_LOCATION:Lnet/minecraft/resources/Identifier;")),
         at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/BufferBuilder;vertex(Lorg/joml/Matrix4f;FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;"))
     private VertexConsumer bbs$placeSunAndMoon(BufferBuilder builder, Matrix4f matrix, float x, float y, float z, Operation<VertexConsumer> original)
     {

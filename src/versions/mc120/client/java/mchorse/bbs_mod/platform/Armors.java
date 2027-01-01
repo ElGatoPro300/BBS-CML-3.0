@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.platform;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.DyeableArmorItem;
 import net.minecraft.world.item.ItemStack;
@@ -28,7 +28,7 @@ public final class Armors
     /** The pictures a piece is painted with, one over another. */
     public static List<WornArmor.Layer> layers(WornArmor armor, ArmorItem item, ItemStack stack, boolean leggings)
     {
-        ResourceLocation base = armor.texture(leggings, null);
+        Identifier base = armor.texture(leggings, null);
 
         return item instanceof DyeableArmorItem dyeable
             ? List.of(new WornArmor.Layer(base, dyeable.getColor(stack)), new WornArmor.Layer(armor.texture(leggings, "overlay"), -1))

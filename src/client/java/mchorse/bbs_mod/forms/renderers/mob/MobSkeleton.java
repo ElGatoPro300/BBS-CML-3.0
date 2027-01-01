@@ -2,9 +2,9 @@ package mchorse.bbs_mod.forms.renderers.mob;
 
 import mchorse.bbs_mod.platform.MobModels;
 
-import net.minecraft.client.model.ChickenModel;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.animal.chicken.ChickenModel;
 import net.minecraft.client.model.geom.ModelPart;
 
 import java.lang.reflect.Field;

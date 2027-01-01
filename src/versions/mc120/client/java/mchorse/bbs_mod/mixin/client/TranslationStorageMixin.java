@@ -4,7 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.l10n.LanguageFallbacks;
 
 import net.minecraft.client.resources.language.ClientLanguage;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 
@@ -55,7 +55,7 @@ public abstract class TranslationStorageMixin
 
             for (String lang : chain)
             {
-                ResourceLocation id = new ResourceLocation(BBSMod.MOD_ID, String.format(Locale.ROOT, "lang/%s.json", lang));
+                Identifier id = new Identifier(BBSMod.MOD_ID, String.format(Locale.ROOT, "lang/%s.json", lang));
                 List<Resource> resources = resourceManager.getResourceStack(id);
 
                 if (!resources.isEmpty())

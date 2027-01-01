@@ -9,12 +9,12 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.debug.GameModeSwitcherScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Inert presentation: vanilla's selector render checks F3 and can send a game-mode command. */
 public final class PovGuiModeScreen extends Screen
 {
-    private static final ResourceLocation BACKGROUND = Ids.of("minecraft", "textures/gui/container/gamemode_switcher.png");
+    private static final Identifier BACKGROUND = Ids.of("minecraft", "textures/gui/container/gamemode_switcher.png");
     private int selected;
 
     public PovGuiModeScreen()

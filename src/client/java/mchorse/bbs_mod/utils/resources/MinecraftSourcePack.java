@@ -7,7 +7,7 @@ import mchorse.bbs_mod.utils.DataPath;
 import mchorse.bbs_mod.utils.StringUtils;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 
@@ -34,9 +34,9 @@ public class MinecraftSourcePack implements ISourcePack
 
     public void setupPaths()
     {
-        Map<ResourceLocation, List<Resource>> map = this.manager.listResourceStacks("textures", (l) -> l.getNamespace().equals("minecraft") && l.getPath().endsWith(".png"));
+        Map<Identifier, List<Resource>> map = this.manager.listResourceStacks("textures", (l) -> l.getNamespace().equals("minecraft") && l.getPath().endsWith(".png"));
 
-        for (ResourceLocation id : map.keySet())
+        for (Identifier id : map.keySet())
         {
             DataPath path = new DataPath(id.getPath());
 

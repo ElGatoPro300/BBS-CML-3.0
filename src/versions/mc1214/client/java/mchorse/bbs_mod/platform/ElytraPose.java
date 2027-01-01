@@ -2,11 +2,11 @@ package mchorse.bbs_mod.platform;
 
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
 
-import net.minecraft.client.model.ElytraModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.object.equipment.ElytraModel;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.ElytraAnimationState;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -15,7 +15,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 /** The wings of the game, in the pose of a player that flies with them. */
 public final class ElytraPose
 {
-    public static final ResourceLocation TEXTURE = Ids.of("minecraft", "textures/entity/equipment/wings/elytra.png");
+    public static final Identifier TEXTURE = Ids.of("minecraft", "textures/entity/equipment/wings/elytra.png");
 
     public final ModelPart root = ElytraModel.createLayer().bakeRoot();
     private final ElytraModel model = new ElytraModel(this.root);

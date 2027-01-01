@@ -1,14 +1,14 @@
 package mchorse.bbs_mod.platform;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Draws the pictures of the HUD of the game, which are in its atlases in this version. */
 public final class HudSprites
 {
-    private static final ResourceLocation ICONS = new ResourceLocation("minecraft", "textures/gui/icons.png");
-    private static final ResourceLocation WIDGETS = new ResourceLocation("minecraft", "textures/gui/widgets.png");
-    private static final ResourceLocation BARS = new ResourceLocation("minecraft", "textures/gui/bars.png");
+    private static final Identifier ICONS = new Identifier("minecraft", "textures/gui/icons.png");
+    private static final Identifier WIDGETS = new Identifier("minecraft", "textures/gui/widgets.png");
+    private static final Identifier BARS = new Identifier("minecraft", "textures/gui/bars.png");
 
     /** How tall the frame of the slot in the hand is. */
     public static final int HOTBAR_SELECTION_HEIGHT = 22;
@@ -67,20 +67,20 @@ public final class HudSprites
 
     public static void effectBackground(GuiGraphics context, boolean ambient, int x, int y)
     {
-        context.blit(new ResourceLocation("textures/gui/container/inventory.png"), x, y, ambient ? 165 : 141, 166, 24, 24);
+        context.blit(new Identifier("textures/gui/container/inventory.png"), x, y, ambient ? 165 : 141, 166, 24, 24);
     }
 
     public static void toast(GuiGraphics context, String type, int width, int height)
     {
         int v = "advancement".equals(type) ? 0 : "recipe".equals(type) ? 32 : "system".equals(type) ? 64 : 96;
 
-        context.blit(new ResourceLocation("textures/gui/toasts.png"), 0, 0, 0, v, width, height);
+        context.blit(new Identifier("textures/gui/toasts.png"), 0, 0, 0, v, width, height);
     }
 
     /** A slot of the menu that changes the game mode, or the frame of the chosen one. */
     public static void gameMode(GuiGraphics context, boolean selection, int x, int y)
     {
-        context.blit(new ResourceLocation("textures/gui/container/gamemode_switcher.png"), x, y, selection ? 26 : 0, 75, 26, 26, 128, 128);
+        context.blit(new Identifier("textures/gui/container/gamemode_switcher.png"), x, y, selection ? 26 : 0, 75, 26, 26, 128, 128);
     }
 
     private static Region region(String name)
@@ -159,6 +159,6 @@ public final class HudSprites
         }
     }
 
-    private record Region(ResourceLocation texture, int u, int v, int width, int height)
+    private record Region(Identifier texture, int u, int v, int width, int height)
     {}
 }

@@ -12,7 +12,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 
 import com.mojang.brigadier.StringReader;
@@ -24,7 +24,7 @@ public class EntitySelector implements IMapSerializable
 {
     public boolean enabled = true;
     public Form form;
-    public ResourceLocation entity;
+    public Identifier entity;
     public String name = "";
     public CompoundTag nbt;
 
@@ -35,7 +35,7 @@ public class EntitySelector implements IMapSerializable
             return false;
         }
 
-        ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(mcEntity.getType());
+        Identifier id = BuiltInRegistries.ENTITY_TYPE.getKey(mcEntity.getType());
 
         if (!id.equals(this.entity))
         {

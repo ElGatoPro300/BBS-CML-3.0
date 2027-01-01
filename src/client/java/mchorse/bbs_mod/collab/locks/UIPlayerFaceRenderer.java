@@ -8,7 +8,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
@@ -93,7 +93,7 @@ public final class UIPlayerFaceRenderer
         return true;
     }
 
-    private static int getTextureGlId(ResourceLocation id)
+    private static int getTextureGlId(Identifier id)
     {
         AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(id);
 

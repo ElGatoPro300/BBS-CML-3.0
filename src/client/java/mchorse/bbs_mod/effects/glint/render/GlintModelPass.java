@@ -27,7 +27,7 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.ItemRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -547,7 +547,7 @@ public final class GlintModelPass
             return BBSModClient.getTextures().getTexture(style.texture()).id;
         }
 
-        ResourceLocation id = family == GlintFamily.ITEM ? ItemRenderer.ENCHANTED_GLINT_ITEM : ItemRenderer.ENCHANTED_GLINT_ENTITY;
+        Identifier id = family == GlintFamily.ITEM ? ItemRenderer.ENCHANTED_GLINT_ITEM : ItemRenderer.ENCHANTED_GLINT_ENTITY;
 
         return Minecraft.getInstance().getTextureManager().getTexture(id).getId();
     }
@@ -804,7 +804,7 @@ public final class GlintModelPass
             return;
         }
 
-        ResourceLocation id = family == GlintFamily.ITEM ? ItemRenderer.ENCHANTED_GLINT_ITEM : ItemRenderer.ENCHANTED_GLINT_ENTITY;
+        Identifier id = family == GlintFamily.ITEM ? ItemRenderer.ENCHANTED_GLINT_ITEM : ItemRenderer.ENCHANTED_GLINT_ENTITY;
 
         client.getTextureManager().getTexture(id).setFilter(true, false);
         RenderSystem.setShaderTexture(0, id);

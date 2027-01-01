@@ -9,7 +9,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.Set;
 
@@ -23,7 +23,7 @@ final class PovGuiRecipeBook
     {
         ListTag known = new ListTag();
 
-        for (ResourceLocation id : ((PovRecipeBookAccessor) book).bbs$getPovKnownRecipes())
+        for (Identifier id : ((PovRecipeBookAccessor) book).bbs$getPovKnownRecipes())
         {
             known.add(StringTag.valueOf(id.toString()));
         }
@@ -33,13 +33,13 @@ final class PovGuiRecipeBook
 
     static void restore(ClientRecipeBook book, RegistryAccess registries, CompoundTag data)
     {
-        Set<ResourceLocation> known = ((PovRecipeBookAccessor) book).bbs$getPovKnownRecipes();
+        Set<Identifier> known = ((PovRecipeBookAccessor) book).bbs$getPovKnownRecipes();
 
         known.clear();
 
         for (Tag entry : data.getList("known", Tag.TAG_STRING))
         {
-            ResourceLocation id = ResourceLocation.tryParse(entry.getAsString());
+            Identifier id = Identifier.tryParse(entry.getAsString());
 
             if (id != null)
             {

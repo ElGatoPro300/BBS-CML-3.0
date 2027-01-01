@@ -2,7 +2,7 @@ package mchorse.bbs_mod.mixin.client;
 
 import net.minecraft.client.gui.font.FontManager;
 import net.minecraft.client.gui.font.FontSet;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
@@ -13,5 +13,5 @@ import java.util.Map;
 public interface FontManagerAccessor
 {
     @Accessor("fontSets")
-    Map<ResourceLocation, FontSet> bbs$getFontStorages();
+    Map<Identifier, FontSet> bbs$getFontStorages();
 }

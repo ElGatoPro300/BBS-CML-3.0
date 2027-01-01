@@ -10,7 +10,7 @@ import mchorse.bbs_mod.platform.ServerPackets;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -24,21 +24,21 @@ import java.util.function.Consumer;
  */
 public final class CollabAssetNetwork
 {
-    public static final ResourceLocation CLIENT_SERVER_LIMITS = Ids.of(BBSMod.MOD_ID, "collab_server_limits");
-    public static final ResourceLocation CLIENT_ASSET_MANIFEST = Ids.of(BBSMod.MOD_ID, "collab_asset_manifest");
-    public static final ResourceLocation CLIENT_ASSET_HINT = Ids.of(BBSMod.MOD_ID, "collab_asset_hint");
-    public static final ResourceLocation CLIENT_ASSET_FILE = Ids.of(BBSMod.MOD_ID, "collab_asset_file");
-    public static final ResourceLocation CLIENT_ASSETS_CHANGED = Ids.of(BBSMod.MOD_ID, "collab_assets_changed");
-    public static final ResourceLocation CLIENT_MODEL_DELETED = Ids.of(BBSMod.MOD_ID, "collab_model_deleted");
+    public static final Identifier CLIENT_SERVER_LIMITS = Ids.of(BBSMod.MOD_ID, "collab_server_limits");
+    public static final Identifier CLIENT_ASSET_MANIFEST = Ids.of(BBSMod.MOD_ID, "collab_asset_manifest");
+    public static final Identifier CLIENT_ASSET_HINT = Ids.of(BBSMod.MOD_ID, "collab_asset_hint");
+    public static final Identifier CLIENT_ASSET_FILE = Ids.of(BBSMod.MOD_ID, "collab_asset_file");
+    public static final Identifier CLIENT_ASSETS_CHANGED = Ids.of(BBSMod.MOD_ID, "collab_assets_changed");
+    public static final Identifier CLIENT_MODEL_DELETED = Ids.of(BBSMod.MOD_ID, "collab_model_deleted");
 
-    public static final ResourceLocation SERVER_ASSET_RESYNC = Ids.of(BBSMod.MOD_ID, "collab_asset_resync");
-    public static final ResourceLocation SERVER_ASSET_REQUEST = Ids.of(BBSMod.MOD_ID, "collab_asset_request");
-    public static final ResourceLocation SERVER_ASSET_UPLOAD = Ids.of(BBSMod.MOD_ID, "collab_asset_upload");
-    public static final ResourceLocation SERVER_SYNC_PREF = Ids.of(BBSMod.MOD_ID, "collab_sync_pref");
-    public static final ResourceLocation SERVER_ASSET_REPORT = Ids.of(BBSMod.MOD_ID, "collab_asset_report");
-    public static final ResourceLocation SERVER_ASSET_REPORT_DELTA = Ids.of(BBSMod.MOD_ID, "collab_asset_report_delta");
-    public static final ResourceLocation SERVER_MODEL_DELETE_REQUEST = Ids.of(BBSMod.MOD_ID, "collab_model_delete_request");
-    public static final ResourceLocation SERVER_MODEL_DELETE_DECISION = Ids.of(BBSMod.MOD_ID, "collab_model_delete_decision");
+    public static final Identifier SERVER_ASSET_RESYNC = Ids.of(BBSMod.MOD_ID, "collab_asset_resync");
+    public static final Identifier SERVER_ASSET_REQUEST = Ids.of(BBSMod.MOD_ID, "collab_asset_request");
+    public static final Identifier SERVER_ASSET_UPLOAD = Ids.of(BBSMod.MOD_ID, "collab_asset_upload");
+    public static final Identifier SERVER_SYNC_PREF = Ids.of(BBSMod.MOD_ID, "collab_sync_pref");
+    public static final Identifier SERVER_ASSET_REPORT = Ids.of(BBSMod.MOD_ID, "collab_asset_report");
+    public static final Identifier SERVER_ASSET_REPORT_DELTA = Ids.of(BBSMod.MOD_ID, "collab_asset_report_delta");
+    public static final Identifier SERVER_MODEL_DELETE_REQUEST = Ids.of(BBSMod.MOD_ID, "collab_model_delete_request");
+    public static final Identifier SERVER_MODEL_DELETE_DECISION = Ids.of(BBSMod.MOD_ID, "collab_model_delete_decision");
 
     private CollabAssetNetwork()
     {}

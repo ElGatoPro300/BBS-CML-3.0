@@ -13,8 +13,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -32,7 +32,7 @@ import java.util.Optional;
  */
 final class UISharpText
 {
-    private static final Map<ResourceLocation, RenderType> LAYERS = new HashMap<>();
+    private static final Map<Identifier, RenderType> LAYERS = new HashMap<>();
 
     private UISharpText()
     {}
@@ -93,7 +93,7 @@ final class UISharpText
             return layer;
         }
 
-        Optional<ResourceLocation> id = textureIdOf(layer);
+        Optional<Identifier> id = textureIdOf(layer);
 
         if (id.isEmpty())
         {
@@ -103,7 +103,7 @@ final class UISharpText
         return LAYERS.computeIfAbsent(id.get(), UISharpText::buildLayer);
     }
 
-    private static Optional<ResourceLocation> textureIdOf(RenderType layer)
+    private static Optional<Identifier> textureIdOf(RenderType layer)
     {
         if (!((Object) layer instanceof RenderLayerMultiPhaseAccessor multiPhase))
         {
@@ -122,7 +122,7 @@ final class UISharpText
         return texture instanceof RenderPhaseTextureInvoker invoker ? invoker.bbs$id() : Optional.empty();
     }
 
-    private static RenderType buildLayer(ResourceLocation texture)
+    private static RenderType buildLayer(Identifier texture)
     {
         RenderType.CompositeState parameters = RenderType.CompositeState.builder()
             .setShaderState(LayerStates.program(BBSPrograms::getUiTextSharp))

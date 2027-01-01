@@ -28,7 +28,7 @@ import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -45,55 +45,55 @@ public class ServerNetwork
     public static final int STATE_TRIGGER_MAIN_HAND_ITEM = 1;
     public static final int STATE_TRIGGER_OFF_HAND_ITEM = 2;
 
-    public static final ResourceLocation CLIENT_CLICKED_MODEL_BLOCK_PACKET = Ids.of(BBSMod.MOD_ID, "c1");
-    public static final ResourceLocation CLIENT_PLAYER_FORM_PACKET = Ids.of(BBSMod.MOD_ID, "c2");
-    public static final ResourceLocation CLIENT_PLAY_FILM_PACKET = Ids.of(BBSMod.MOD_ID, "c3");
-    public static final ResourceLocation CLIENT_MANAGER_DATA_PACKET = Ids.of(BBSMod.MOD_ID, "c4");
-    public static final ResourceLocation CLIENT_STOP_FILM_PACKET = Ids.of(BBSMod.MOD_ID, "c5");
-    public static final ResourceLocation CLIENT_HANDSHAKE = Ids.of(BBSMod.MOD_ID, "c6");
-    public static final ResourceLocation CLIENT_RECORDED_ACTIONS = Ids.of(BBSMod.MOD_ID, "c7");
-    public static final ResourceLocation CLIENT_ANIMATION_STATE_TRIGGER = Ids.of(BBSMod.MOD_ID, "c8");
-    public static final ResourceLocation CLIENT_CHEATS_PERMISSION = Ids.of(BBSMod.MOD_ID, "c9");
-    public static final ResourceLocation CLIENT_SHARED_FORM = Ids.of(BBSMod.MOD_ID, "c10");
-    public static final ResourceLocation CLIENT_ENTITY_FORM = Ids.of(BBSMod.MOD_ID, "c11");
-    public static final ResourceLocation CLIENT_ACTORS = Ids.of(BBSMod.MOD_ID, "c12");
-    public static final ResourceLocation CLIENT_GUN_PROPERTIES = Ids.of(BBSMod.MOD_ID, "c13");
-    public static final ResourceLocation CLIENT_PAUSE_FILM = Ids.of(BBSMod.MOD_ID, "c14");
-    public static final ResourceLocation CLIENT_SELECTED_SLOT = Ids.of(BBSMod.MOD_ID, "c15");
-    public static final ResourceLocation CLIENT_ANIMATION_STATE_MODEL_BLOCK_TRIGGER = Ids.of(BBSMod.MOD_ID, "c16");
-    public static final ResourceLocation CLIENT_REFRESH_MODEL_BLOCKS = Ids.of(BBSMod.MOD_ID, "c17");
-    public static final ResourceLocation CLIENT_MOB_COMBAT_ACTION = Ids.of(BBSMod.MOD_ID, "c18");
-    public static final ResourceLocation CLIENT_MOB_CONVERSION = Ids.of(BBSMod.MOD_ID, "c19");
-    public static final ResourceLocation CLIENT_ITEM_COLLECTED = Ids.of(BBSMod.MOD_ID, "c20");
-    public static final ResourceLocation CLIENT_SKIN = Ids.of(BBSMod.MOD_ID, "c21");
-    public static final ResourceLocation CLIENT_ENTITY_SPAWNED = Ids.of(BBSMod.MOD_ID, "c22");
-    public static final ResourceLocation CLIENT_FILM_ENTITY = Ids.of(BBSMod.MOD_ID, "c23");
+    public static final Identifier CLIENT_CLICKED_MODEL_BLOCK_PACKET = Ids.of(BBSMod.MOD_ID, "c1");
+    public static final Identifier CLIENT_PLAYER_FORM_PACKET = Ids.of(BBSMod.MOD_ID, "c2");
+    public static final Identifier CLIENT_PLAY_FILM_PACKET = Ids.of(BBSMod.MOD_ID, "c3");
+    public static final Identifier CLIENT_MANAGER_DATA_PACKET = Ids.of(BBSMod.MOD_ID, "c4");
+    public static final Identifier CLIENT_STOP_FILM_PACKET = Ids.of(BBSMod.MOD_ID, "c5");
+    public static final Identifier CLIENT_HANDSHAKE = Ids.of(BBSMod.MOD_ID, "c6");
+    public static final Identifier CLIENT_RECORDED_ACTIONS = Ids.of(BBSMod.MOD_ID, "c7");
+    public static final Identifier CLIENT_ANIMATION_STATE_TRIGGER = Ids.of(BBSMod.MOD_ID, "c8");
+    public static final Identifier CLIENT_CHEATS_PERMISSION = Ids.of(BBSMod.MOD_ID, "c9");
+    public static final Identifier CLIENT_SHARED_FORM = Ids.of(BBSMod.MOD_ID, "c10");
+    public static final Identifier CLIENT_ENTITY_FORM = Ids.of(BBSMod.MOD_ID, "c11");
+    public static final Identifier CLIENT_ACTORS = Ids.of(BBSMod.MOD_ID, "c12");
+    public static final Identifier CLIENT_GUN_PROPERTIES = Ids.of(BBSMod.MOD_ID, "c13");
+    public static final Identifier CLIENT_PAUSE_FILM = Ids.of(BBSMod.MOD_ID, "c14");
+    public static final Identifier CLIENT_SELECTED_SLOT = Ids.of(BBSMod.MOD_ID, "c15");
+    public static final Identifier CLIENT_ANIMATION_STATE_MODEL_BLOCK_TRIGGER = Ids.of(BBSMod.MOD_ID, "c16");
+    public static final Identifier CLIENT_REFRESH_MODEL_BLOCKS = Ids.of(BBSMod.MOD_ID, "c17");
+    public static final Identifier CLIENT_MOB_COMBAT_ACTION = Ids.of(BBSMod.MOD_ID, "c18");
+    public static final Identifier CLIENT_MOB_CONVERSION = Ids.of(BBSMod.MOD_ID, "c19");
+    public static final Identifier CLIENT_ITEM_COLLECTED = Ids.of(BBSMod.MOD_ID, "c20");
+    public static final Identifier CLIENT_SKIN = Ids.of(BBSMod.MOD_ID, "c21");
+    public static final Identifier CLIENT_ENTITY_SPAWNED = Ids.of(BBSMod.MOD_ID, "c22");
+    public static final Identifier CLIENT_FILM_ENTITY = Ids.of(BBSMod.MOD_ID, "c23");
 
     public static final byte MOB_COMBAT_KIND_MELEE = 0;
     public static final byte MOB_COMBAT_KIND_PROJECTILE = 1;
     public static final byte MOB_COMBAT_KIND_DAMAGE = 2;
 
-    public static final ResourceLocation SERVER_MODEL_BLOCK_FORM_PACKET = Ids.of(BBSMod.MOD_ID, "s1");
-    public static final ResourceLocation SERVER_MODEL_BLOCK_TRANSFORMS_PACKET = Ids.of(BBSMod.MOD_ID, "s2");
-    public static final ResourceLocation SERVER_PLAYER_FORM_PACKET = Ids.of(BBSMod.MOD_ID, "s3");
-    public static final ResourceLocation SERVER_MANAGER_DATA_PACKET = Ids.of(BBSMod.MOD_ID, "s4");
-    public static final ResourceLocation SERVER_ACTION_RECORDING = Ids.of(BBSMod.MOD_ID, "s5");
-    public static final ResourceLocation SERVER_TOGGLE_FILM = Ids.of(BBSMod.MOD_ID, "s6");
-    public static final ResourceLocation SERVER_ACTION_CONTROL = Ids.of(BBSMod.MOD_ID, "s7");
-    public static final ResourceLocation SERVER_FILM_DATA_SYNC = Ids.of(BBSMod.MOD_ID, "s8");
-    public static final ResourceLocation SERVER_PLAYER_TP = Ids.of(BBSMod.MOD_ID, "s9");
-    public static final ResourceLocation SERVER_ANIMATION_STATE_TRIGGER = Ids.of(BBSMod.MOD_ID, "s10");
-    public static final ResourceLocation SERVER_SHARED_FORM = Ids.of(BBSMod.MOD_ID, "s11");
-    public static final ResourceLocation SERVER_ZOOM = Ids.of(BBSMod.MOD_ID, "s12");
-    public static final ResourceLocation SERVER_PAUSE_FILM = Ids.of(BBSMod.MOD_ID, "s13");
-    public static final ResourceLocation SERVER_APPLY_FILM_PLAYER_SETTINGS = Ids.of(BBSMod.MOD_ID, "s14");
-    public static final ResourceLocation SERVER_SET_GAME_MODE = Ids.of(BBSMod.MOD_ID, "s15");
-    public static final ResourceLocation SERVER_BLOCK_PICKER_MODE = Ids.of(BBSMod.MOD_ID, "s16");
-    public static final ResourceLocation SERVER_MOB_CAPTURE = Ids.of(BBSMod.MOD_ID, "s17");
+    public static final Identifier SERVER_MODEL_BLOCK_FORM_PACKET = Ids.of(BBSMod.MOD_ID, "s1");
+    public static final Identifier SERVER_MODEL_BLOCK_TRANSFORMS_PACKET = Ids.of(BBSMod.MOD_ID, "s2");
+    public static final Identifier SERVER_PLAYER_FORM_PACKET = Ids.of(BBSMod.MOD_ID, "s3");
+    public static final Identifier SERVER_MANAGER_DATA_PACKET = Ids.of(BBSMod.MOD_ID, "s4");
+    public static final Identifier SERVER_ACTION_RECORDING = Ids.of(BBSMod.MOD_ID, "s5");
+    public static final Identifier SERVER_TOGGLE_FILM = Ids.of(BBSMod.MOD_ID, "s6");
+    public static final Identifier SERVER_ACTION_CONTROL = Ids.of(BBSMod.MOD_ID, "s7");
+    public static final Identifier SERVER_FILM_DATA_SYNC = Ids.of(BBSMod.MOD_ID, "s8");
+    public static final Identifier SERVER_PLAYER_TP = Ids.of(BBSMod.MOD_ID, "s9");
+    public static final Identifier SERVER_ANIMATION_STATE_TRIGGER = Ids.of(BBSMod.MOD_ID, "s10");
+    public static final Identifier SERVER_SHARED_FORM = Ids.of(BBSMod.MOD_ID, "s11");
+    public static final Identifier SERVER_ZOOM = Ids.of(BBSMod.MOD_ID, "s12");
+    public static final Identifier SERVER_PAUSE_FILM = Ids.of(BBSMod.MOD_ID, "s13");
+    public static final Identifier SERVER_APPLY_FILM_PLAYER_SETTINGS = Ids.of(BBSMod.MOD_ID, "s14");
+    public static final Identifier SERVER_SET_GAME_MODE = Ids.of(BBSMod.MOD_ID, "s15");
+    public static final Identifier SERVER_BLOCK_PICKER_MODE = Ids.of(BBSMod.MOD_ID, "s16");
+    public static final Identifier SERVER_MOB_CAPTURE = Ids.of(BBSMod.MOD_ID, "s17");
 
     private static ServerPacketCrusher crusher = new ServerPacketCrusher();
 
-    public static void sendCrushed(ServerPlayer player, ResourceLocation channel, BaseType data, Consumer<FriendlyByteBuf> header)
+    public static void sendCrushed(ServerPlayer player, Identifier channel, BaseType data, Consumer<FriendlyByteBuf> header)
     {
         if (player != null && data != null)
         {
@@ -106,7 +106,7 @@ public class ServerNetwork
         }
     }
 
-    public static void sendCrushed(ServerPlayer player, ResourceLocation channel, byte[] bytes, Consumer<FriendlyByteBuf> header)
+    public static void sendCrushed(ServerPlayer player, Identifier channel, byte[] bytes, Consumer<FriendlyByteBuf> header)
     {
         if (player != null && bytes != null)
         {

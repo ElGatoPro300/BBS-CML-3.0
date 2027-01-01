@@ -6,7 +6,7 @@ import mchorse.bbs_mod.modifiers.color.ColorLimits;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceProvider;
@@ -74,7 +74,7 @@ public final class ProgramLoader
         }
 
         @Override
-        public Optional<Resource> getResource(ResourceLocation id)
+        public Optional<Resource> getResource(Identifier id)
         {
             if (id.getPath().contains("/core/"))
             {

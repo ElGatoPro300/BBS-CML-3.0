@@ -19,12 +19,12 @@ import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.ModelManager;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 
@@ -185,7 +185,7 @@ public class ArmorRenderer
     private int colorOf(WornArmor item, boolean leggings, ModelPart.Cube cuboid)
     {
         Integer dyed = item.color();
-        ResourceLocation base = item.texture(leggings, null);
+        Identifier base = item.texture(leggings, null);
 
         return dyed == null ? AverageColors.cuboid(base, cuboid, Colors.WHITE) : AverageColors.together(
             new int[] {AverageColors.cuboid(base, cuboid, dyed), AverageColors.cuboid(item.texture(leggings, "overlay"), cuboid, Colors.WHITE)}, new float[] {1F, 1F}

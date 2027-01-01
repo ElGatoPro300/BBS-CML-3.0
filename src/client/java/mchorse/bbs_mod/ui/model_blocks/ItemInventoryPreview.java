@@ -6,7 +6,7 @@ import mchorse.bbs_mod.platform.Ids;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -16,7 +16,7 @@ public final class ItemInventoryPreview
 {
     public static final int WIDTH = 176;
     public static final int HEIGHT = 166;
-    private static final ResourceLocation BACKGROUND = Ids.of("minecraft", "textures/gui/container/inventory.png");
+    private static final Identifier BACKGROUND = Ids.of("minecraft", "textures/gui/container/inventory.png");
 
     private ItemInventoryPreview()
     {}

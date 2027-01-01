@@ -4,7 +4,7 @@ import mchorse.bbs_mod.mixin.client.HorseSaddleInvoker;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.animal.horse.AbstractHorse;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
 
 /**
  * The saddle of horses, donkeys, mules and camels. The client only knows it by a flag of the data tracker: it does not

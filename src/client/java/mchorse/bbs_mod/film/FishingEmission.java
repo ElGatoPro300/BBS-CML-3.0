@@ -13,7 +13,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
@@ -147,7 +147,7 @@ final class FishingEmission
     {
         ParticleSettings settings = new ParticleSettings();
 
-        settings.particle = ResourceLocation.tryParse(particle.id());
+        settings.particle = Identifier.tryParse(particle.id());
         settings.arguments = particle.arguments();
 
         return VanillaParticleEffects.resolve(settings);

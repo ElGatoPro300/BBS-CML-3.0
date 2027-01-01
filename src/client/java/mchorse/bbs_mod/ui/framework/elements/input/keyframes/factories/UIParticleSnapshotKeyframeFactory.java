@@ -6,7 +6,7 @@ import mchorse.bbs_mod.ui.forms.editors.utils.UIParticleSettings;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public final class UIParticleSnapshotKeyframeFactory extends UIKeyframeFactory<String>
 {
@@ -17,7 +17,7 @@ public final class UIParticleSnapshotKeyframeFactory extends UIKeyframeFactory<S
         UIParticleSettings picker = new UIParticleSettings()
         {
             @Override
-            protected void setParticle(ResourceLocation id)
+            protected void setParticle(Identifier id)
             {
                 boolean changed = !id.equals(settings.particle);
                 super.setParticle(id);

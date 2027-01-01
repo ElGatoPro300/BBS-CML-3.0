@@ -14,8 +14,8 @@ import mchorse.bbs_mod.utils.resources.Pixels;
 
 import net.fabricmc.loader.api.FabricLoader;
 
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.util.Util;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.system.MemoryUtil;

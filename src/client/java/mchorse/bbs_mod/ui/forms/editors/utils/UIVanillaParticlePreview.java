@@ -16,7 +16,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -62,7 +62,7 @@ public final class UIVanillaParticlePreview extends UIElement
         this.add(this.playPause);
     }
 
-    public void setParticle(ResourceLocation id, String arguments)
+    public void setParticle(Identifier id, String arguments)
     {
         ParticleSettings settings = new ParticleSettings();
 

@@ -5,7 +5,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.thumbnails.FilmThumbnailCapture;
 import mchorse.bbs_mod.film.thumbnails.FilmThumbnailCodec;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;

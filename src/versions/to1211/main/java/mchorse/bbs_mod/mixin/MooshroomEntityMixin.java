@@ -4,7 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.animal.MushroomCow;
+import net.minecraft.world.entity.animal.cow.MushroomCow;
 
 import org.spongepowered.asm.mixin.Mixin;
 

@@ -4,7 +4,7 @@ import mchorse.bbs_mod.platform.GameRegistries;
 
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -157,7 +157,7 @@ public final class StructurePaletteOverrides
             }
         }
 
-        ResourceLocation id = ResourceLocation.tryParse(spec);
+        Identifier id = Identifier.tryParse(spec);
 
         if (id == null || !BuiltInRegistries.BLOCK.containsKey(id))
         {
