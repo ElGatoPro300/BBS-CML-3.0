@@ -9,11 +9,10 @@ import mchorse.bbs_mod.film.pov.compat.PovIrisHandPass;
 import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Hand;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.world.InteractionHand;
 
 import net.irisshaders.iris.pathways.HandRenderer;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
@@ -26,11 +25,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+
 @Mixin(HandRenderer.class)
 public class HandRendererMixin
 {
     @WrapMethod(method = {"renderSolid", "renderTranslucent"}, remap = false)
-    private void bbs$selectHandDepth(MatrixStack view, float tickDelta, Camera camera, GameRenderer renderer,
+    private void bbs$selectHandDepth(PoseStack view, float tickDelta, Camera camera, GameRenderer renderer,
         WorldRenderingPipeline pipeline, Operation<Void> original)
     {
         try (PovHandDepth.Scope scope = PovHandDepth.of(renderer).beginHands(PovPlaybackFrame.current(tickDelta), true))
@@ -56,7 +57,7 @@ public class HandRendererMixin
             info.setReturnValue(false);
             return;
         }
-        PovPlaybackFrame frame = PovPlaybackFrame.current(MinecraftClient.getInstance().getTickDelta());
+        PovPlaybackFrame frame = PovPlaybackFrame.current(Minecraft.getInstance().getFrameTime());
 
         if (frame != null)
         {
@@ -68,10 +69,10 @@ public class HandRendererMixin
         }
     }
 
-    @Inject(method = "isHandTranslucent(Lnet/minecraft/util/Hand;)Z", at = @At("HEAD"), cancellable = true, require = 0)
-    private void bbs$povTranslucency(Hand hand, CallbackInfoReturnable<Boolean> info)
+    @Inject(method = "isHandTranslucent(Lnet/minecraft/world/InteractionHand;)Z", at = @At("HEAD"), cancellable = true, require = 0)
+    private void bbs$povTranslucency(InteractionHand hand, CallbackInfoReturnable<Boolean> info)
     {
-        PovPlaybackFrame frame = PovPlaybackFrame.current(MinecraftClient.getInstance().getTickDelta());
+        PovPlaybackFrame frame = PovPlaybackFrame.current(Minecraft.getInstance().getFrameTime());
 
         if (frame != null)
         {

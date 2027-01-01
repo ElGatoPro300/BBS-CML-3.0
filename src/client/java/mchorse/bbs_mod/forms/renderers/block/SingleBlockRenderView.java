@@ -3,36 +3,36 @@ package mchorse.bbs_mod.forms.renderers.block;
 import mchorse.bbs_mod.forms.structure.StructureLighting;
 import mchorse.bbs_mod.forms.structure.StructureRenderWorld;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.fluid.Fluids;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.world.BlockRenderView;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.LightType;
-import net.minecraft.world.biome.Biome;
-import net.minecraft.world.biome.ColorResolver;
-import net.minecraft.world.chunk.ChunkProvider;
-import net.minecraft.world.chunk.light.LightSourceView;
-import net.minecraft.world.chunk.light.LightingProvider;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ColorResolver;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LightChunk;
+import net.minecraft.world.level.chunk.LightChunkGetter;
+import net.minecraft.world.level.lighting.LevelLightEngine;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 
 /**
- * Virtual single-block {@link BlockRenderView} supplying biome tinting, face brightness,
+ * Virtual single-block {@link BlockAndTintGetter} supplying biome tinting, face brightness,
  * and unpacked block/sky light levels for {@link mchorse.bbs_mod.forms.forms.BlockForm}.
  */
-public class SingleBlockRenderView implements BlockRenderView
+public class SingleBlockRenderView implements BlockAndTintGetter
 {
-    private final LightingProvider lighting;
+    private final LevelLightEngine lighting;
 
-    private BlockState state = Blocks.AIR.getDefaultState();
+    private BlockState state = Blocks.AIR.defaultBlockState();
     private String biomeId;
     private Biome biome;
     private int blockLight = 15;
@@ -40,17 +40,17 @@ public class SingleBlockRenderView implements BlockRenderView
 
     public SingleBlockRenderView()
     {
-        this.lighting = new LightingProvider(new ChunkProvider()
+        this.lighting = new LevelLightEngine(new LightChunkGetter()
         {
             @Nullable
             @Override
-            public LightSourceView getChunk(int chunkX, int chunkZ)
+            public LightChunk getChunkForLighting(int chunkX, int chunkZ)
             {
                 return null;
             }
 
             @Override
-            public BlockView getWorld()
+            public BlockGetter getLevel()
             {
                 return SingleBlockRenderView.this;
             }
@@ -59,9 +59,9 @@ public class SingleBlockRenderView implements BlockRenderView
 
     public void configure(BlockState state, String biomeId, int light)
     {
-        this.state = state == null ? Blocks.AIR.getDefaultState() : state;
-        this.blockLight = LightmapTextureManager.getBlockLightCoordinates(light);
-        this.skyLight = LightmapTextureManager.getSkyLightCoordinates(light);
+        this.state = state == null ? Blocks.AIR.defaultBlockState() : state;
+        this.blockLight = LightTexture.block(light);
+        this.skyLight = LightTexture.sky(light);
 
         if (this.biome == null || !Objects.equals(this.biomeId, biomeId))
         {
@@ -71,19 +71,19 @@ public class SingleBlockRenderView implements BlockRenderView
     }
 
     @Override
-    public float getBrightness(Direction direction, boolean shaded)
+    public float getShade(Direction direction, boolean shaded)
     {
         return StructureLighting.getBrightness(direction, shaded);
     }
 
     @Override
-    public LightingProvider getLightingProvider()
+    public LevelLightEngine getLightEngine()
     {
         return this.lighting;
     }
 
     @Override
-    public int getColor(BlockPos pos, ColorResolver colorResolver)
+    public int getBlockTint(BlockPos pos, ColorResolver colorResolver)
     {
         if (this.biome == null)
         {
@@ -94,9 +94,9 @@ public class SingleBlockRenderView implements BlockRenderView
     }
 
     @Override
-    public int getLightLevel(LightType type, BlockPos pos)
+    public int getBrightness(LightLayer type, BlockPos pos)
     {
-        return type == LightType.SKY ? this.skyLight : this.blockLight;
+        return type == LightLayer.SKY ? this.skyLight : this.blockLight;
     }
 
     @Nullable
@@ -109,13 +109,13 @@ public class SingleBlockRenderView implements BlockRenderView
     @Override
     public BlockState getBlockState(BlockPos pos)
     {
-        return BlockPos.ORIGIN.equals(pos) ? this.state : Blocks.AIR.getDefaultState();
+        return BlockPos.ZERO.equals(pos) ? this.state : Blocks.AIR.defaultBlockState();
     }
 
     @Override
     public FluidState getFluidState(BlockPos pos)
     {
-        return BlockPos.ORIGIN.equals(pos) ? this.state.getFluidState() : Fluids.EMPTY.getDefaultState();
+        return BlockPos.ZERO.equals(pos) ? this.state.getFluidState() : Fluids.EMPTY.defaultFluidState();
     }
 
     @Override
@@ -125,7 +125,7 @@ public class SingleBlockRenderView implements BlockRenderView
     }
 
     @Override
-    public int getBottomY()
+    public int getMinBuildHeight()
     {
         return 0;
     }

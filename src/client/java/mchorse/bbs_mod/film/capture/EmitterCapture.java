@@ -7,8 +7,8 @@ import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsModifier;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.particle.ParticleEffect;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.world.entity.Entity;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -58,7 +58,7 @@ final class EmitterCapture
     }
 
     /** An emitter was started on an entity at a tick, to live {@code age} ticks. */
-    void note(Entity entity, ParticleEffect effect, int age, Replay replay, int tick)
+    void note(Entity entity, ParticleOptions effect, int age, Replay replay, int tick)
     {
         ParticleSettings settings;
 
@@ -76,7 +76,7 @@ final class EmitterCapture
 
         if (run == null)
         {
-            run = this.make(replay, settings, entity.getHeight(), tick);
+            run = this.make(replay, settings, entity.getBbHeight(), tick);
             this.runs.put(key, run);
         }
 

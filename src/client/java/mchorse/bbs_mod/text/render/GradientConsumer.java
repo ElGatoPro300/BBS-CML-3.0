@@ -3,9 +3,9 @@ package mchorse.bbs_mod.text.render;
 import mchorse.bbs_mod.text.style.TextGlyph;
 import mchorse.bbs_mod.text.style.TextGradient;
 
-import net.minecraft.client.render.VertexConsumer;
-
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /** Gives each corner of a letter the color its place in the text has. */
 final class GradientConsumer implements VertexConsumer
@@ -60,25 +60,25 @@ final class GradientConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer texture(float u, float v)
+    public VertexConsumer uv(float u, float v)
     {
-        this.target.texture(u, v);
+        this.target.uv(u, v);
 
         return this;
     }
 
     @Override
-    public VertexConsumer overlay(int u, int v)
+    public VertexConsumer overlayCoords(int u, int v)
     {
-        this.target.overlay(u, v);
+        this.target.overlayCoords(u, v);
 
         return this;
     }
 
     @Override
-    public VertexConsumer light(int u, int v)
+    public VertexConsumer uv2(int u, int v)
     {
-        this.target.light(u, v);
+        this.target.uv2(u, v);
 
         return this;
     }
@@ -92,20 +92,20 @@ final class GradientConsumer implements VertexConsumer
     }
 
     @Override
-    public void next()
+    public void endVertex()
     {
-        this.target.next();
+        this.target.endVertex();
     }
 
     @Override
-    public void fixedColor(int red, int green, int blue, int alpha)
+    public void defaultColor(int red, int green, int blue, int alpha)
     {
-        this.target.fixedColor(red, green, blue, alpha);
+        this.target.defaultColor(red, green, blue, alpha);
     }
 
     @Override
-    public void unfixColor()
+    public void unsetDefaultColor()
     {
-        this.target.unfixColor();
+        this.target.unsetDefaultColor();
     }
 }

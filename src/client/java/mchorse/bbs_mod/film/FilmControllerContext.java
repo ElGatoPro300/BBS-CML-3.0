@@ -9,11 +9,12 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Camera;
+import net.minecraft.client.renderer.MultiBufferSource;
 
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import io.netty.util.collection.IntObjectMap;
 
@@ -27,8 +28,8 @@ public class FilmControllerContext
     public IEntity entity;
     public Replay replay;
     public Camera camera;
-    public MatrixStack stack;
-    public VertexConsumerProvider consumers;
+    public PoseStack stack;
+    public MultiBufferSource consumers;
     public StencilMap map;
 
     public float transition;
@@ -100,7 +101,7 @@ public class FilmControllerContext
         return this.setup(entities, entity, replay, context.camera(), context.matrixStack(), context.consumers(), context.tickDelta());
     }
 
-    public FilmControllerContext setup(IntObjectMap<IEntity> entities, IEntity entity, Replay replay, Camera camera, MatrixStack stack, VertexConsumerProvider consumers, float transition)
+    public FilmControllerContext setup(IntObjectMap<IEntity> entities, IEntity entity, Replay replay, Camera camera, PoseStack stack, MultiBufferSource consumers, float transition)
     {
         this.reset();
 

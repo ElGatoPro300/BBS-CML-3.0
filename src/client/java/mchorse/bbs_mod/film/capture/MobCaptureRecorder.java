@@ -21,22 +21,22 @@ import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.vehicle.AbstractMinecartEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.packet.s2c.play.ParticleS2CPacket;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.registry.Registries;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.math.Box;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -153,7 +153,7 @@ public final class MobCaptureRecorder
     /** Whether the entity can have the vanilla mob playback: a living mob, but not a player that is captured as a model form. */
     public static boolean allowsVanillaPlayback(Entity entity, boolean playerModelForms)
     {
-        return entity instanceof LivingEntity && !(entity instanceof PlayerEntity && playerModelForms);
+        return entity instanceof LivingEntity && !(entity instanceof Player && playerModelForms);
     }
 
     /** The replay of a captured entity, or -1. */
@@ -244,7 +244,7 @@ public final class MobCaptureRecorder
             return false;
         }
 
-        Form form = target instanceof PlayerEntity player ? PlayerCaptureForms.create(player, this.usesModelForms()) : EntityFormCapture.capture(target);
+        Form form = target instanceof Player player ? PlayerCaptureForms.create(player, this.usesModelForms()) : EntityFormCapture.capture(target);
 
         if (form == null)
         {
@@ -274,12 +274,12 @@ public final class MobCaptureRecorder
                 replay.excludedNbtKeys.set(new HashSet<>(this.takeExcludedKeys()));
             }
 
-            if (target instanceof PlayerEntity player && this.usesNametags())
+            if (target instanceof Player player && this.usesNametags())
             {
                 replay.nameTag.set(player.getGameProfile().getName());
             }
 
-            String type = Registries.ENTITY_TYPE.getId(target.getType()).toString();
+            String type = BuiltInRegistries.ENTITY_TYPE.getKey(target.getType()).toString();
             String group = this.typeGroups.get(type);
 
             /* A successor stays in the group of the mob it replaces; the others join the group their type has in this take */
@@ -313,8 +313,8 @@ public final class MobCaptureRecorder
             return false;
         }
 
-        boolean player = target instanceof PlayerEntity;
-        CaptureSession session = new CaptureSession(target.getId(), index[0], target instanceof LivingEntity, target.getUuid(), player, player && this.usesNametags(), player && this.usesModelForms());
+        boolean player = target instanceof Player;
+        CaptureSession session = new CaptureSession(target.getId(), index[0], target instanceof LivingEntity, target.getUUID(), player, player && this.usesNametags(), player && this.usesModelForms());
 
         MobDeathCapture.samplePose(session.last, target);
         session.tracksSnowTrail = target.getType() == EntityType.SNOW_GOLEM;
@@ -370,7 +370,7 @@ public final class MobCaptureRecorder
     /** The area of the take where the player is now; {@code null} in a take that captures no entities. */
     private CaptureConditions area()
     {
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
 
         return this.entitySetup == null || player == null ? null : this.entitySetup.area(player.getX(), player.getY(), player.getZ());
     }
@@ -386,7 +386,7 @@ public final class MobCaptureRecorder
 
             for (Entity entity : bucket.entities)
             {
-                if (setup.selectedEntities.contains(entity.getUuid()) && this.canCapture(entity))
+                if (setup.selectedEntities.contains(entity.getUUID()) && this.canCapture(entity))
                 {
                     picked.add(entity);
                 }
@@ -401,7 +401,7 @@ public final class MobCaptureRecorder
 
             for (Entity entity : picked)
             {
-                any |= this.capture(film, tick, entity, false, null, setup.vanillaPlaybackEntities.contains(entity.getUuid()));
+                any |= this.capture(film, tick, entity, false, null, setup.vanillaPlaybackEntities.contains(entity.getUUID()));
             }
         }
 
@@ -414,7 +414,7 @@ public final class MobCaptureRecorder
     /** Records every captured entity for the tick. */
     public void recordTick(Film film, int tick)
     {
-        ClientWorld world = MinecraftClient.getInstance().world;
+        ClientLevel world = Minecraft.getInstance().level;
 
         if (film == null || world == null || tick < 0)
         {
@@ -464,7 +464,7 @@ public final class MobCaptureRecorder
                 continue;
             }
 
-            Entity entity = world.getEntityById(session.entityId);
+            Entity entity = world.getEntity(session.entityId);
             DeathTimeline.Step step = session.timeline.step(observe(entity));
 
             switch (step.action())
@@ -557,7 +557,7 @@ public final class MobCaptureRecorder
     }
 
     /** Gives each sound heard in the last tick to the captured entity that made it, once, with the tick it was recorded at. */
-    private void collectSounds(Film film, int tick, ClientWorld world)
+    private void collectSounds(Film film, int tick, ClientLevel world)
     {
         if (!this.recordsSounds())
         {
@@ -567,7 +567,7 @@ public final class MobCaptureRecorder
         /* The loop of a minecart is not heard as a sound that starts: it is made again from its speed */
         for (CaptureSession session : this.sessions.view())
         {
-            Entity entity = this.sessions.isCaptured(session.entityId) ? world.getEntityById(session.entityId) : null;
+            Entity entity = this.sessions.isCaptured(session.entityId) ? world.getEntity(session.entityId) : null;
 
             if (entity != null)
             {
@@ -590,7 +590,7 @@ public final class MobCaptureRecorder
 
         for (CaptureSession session : this.sessions.view())
         {
-            Entity entity = this.sessions.isCaptured(session.entityId) ? world.getEntityById(session.entityId) : null;
+            Entity entity = this.sessions.isCaptured(session.entityId) ? world.getEntity(session.entityId) : null;
 
             if (entity != null)
             {
@@ -610,7 +610,7 @@ public final class MobCaptureRecorder
             int owner = this.sessions.isCaptured(sound.followedEntityId()) ? sound.followedEntityId() : SoundOwners.nearest(sound.x(), sound.y(), sound.z(), playerSound ? players : mobs, null);
 
             /* The rolling of a cart is made again from its speed (above): the same sound heard here would be a second clip over it */
-            if (owner >= 0 && sound.soundId().equals(SoundEvents.ENTITY_MINECART_RIDING.getId().toString()) && world.getEntityById(owner) instanceof AbstractMinecartEntity)
+            if (owner >= 0 && sound.soundId().equals(SoundEvents.MINECART_RIDING.getLocation().toString()) && world.getEntity(owner) instanceof AbstractMinecart)
             {
                 continue;
             }
@@ -657,7 +657,7 @@ public final class MobCaptureRecorder
      */
     public void recordPlayerMount(Film film, int tick, int playerReplayIndex)
     {
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
         List<Replay> replays = film.replays.getList();
 
         if (player == null || tick < 0 || playerReplayIndex < 0 || playerReplayIndex >= replays.size())
@@ -713,8 +713,8 @@ public final class MobCaptureRecorder
     /** Records the potion swirls of the captured entities and of the recording player. */
     public void recordParticleEffects(Film film, int tick, int playerReplayIndex)
     {
-        ClientWorld world = MinecraftClient.getInstance().world;
-        ClientPlayerEntity self = MinecraftClient.getInstance().player;
+        ClientLevel world = Minecraft.getInstance().level;
+        LocalPlayer self = Minecraft.getInstance().player;
 
         if (!this.recordsParticleEffects() || world == null || self == null)
         {
@@ -732,7 +732,7 @@ public final class MobCaptureRecorder
 
         for (CaptureSession session : this.sessions.list())
         {
-            if (session.livingEntity && world.getEntityById(session.entityId) instanceof LivingEntity living && living != self)
+            if (session.livingEntity && world.getEntity(session.entityId) instanceof LivingEntity living && living != self)
             {
                 targets.put(living, session.replayIndex);
             }
@@ -759,27 +759,27 @@ public final class MobCaptureRecorder
      * Notes a particle the server made an entity make with a status. {@code true} when the take records it (the entity is the recording
      * player or a captured one, and the option is on), so the particles of the point of view do not repeat it.
      */
-    boolean takesStatusParticle(Entity entity, int status, ParticleEffect effect, double x, double y, double z, double vx, double vy, double vz, int tick, Film film)
+    boolean takesStatusParticle(Entity entity, int status, ParticleOptions effect, double x, double y, double z, double vx, double vy, double vz, int tick, Film film)
     {
         if (!this.recordsParticleEffects() || film == null)
         {
             return false;
         }
 
-        int index = entity == MinecraftClient.getInstance().player ? this.playerReplayIndex : this.sessions.replayIndexFor(entity.getId());
+        int index = entity == Minecraft.getInstance().player ? this.playerReplayIndex : this.sessions.replayIndexFor(entity.getId());
 
         return this.entityParticles.note(entity, status, CollectionUtils.getSafe(film.replays.getList(), index), effect, x, y, z, vx, vy, vz, tick);
     }
 
     /** Notes an emitter of the game started on an entity of the take, to live {@code age} ticks. */
-    void noteEmitter(Entity entity, ParticleEffect effect, int age, int tick, Film film)
+    void noteEmitter(Entity entity, ParticleOptions effect, int age, int tick, Film film)
     {
         if (!this.recordsParticleEffects() || film == null)
         {
             return;
         }
 
-        int index = entity == MinecraftClient.getInstance().player ? this.playerReplayIndex : this.sessions.replayIndexFor(entity.getId());
+        int index = entity == Minecraft.getInstance().player ? this.playerReplayIndex : this.sessions.replayIndexFor(entity.getId());
         Replay replay = CollectionUtils.getSafe(film.replays.getList(), index);
 
         if (replay != null)
@@ -792,7 +792,7 @@ public final class MobCaptureRecorder
     /** Whether the particles of this entity that the game makes itself (swirls, emitters) are recorded by the take, so nothing else records them. */
     boolean takesSwirlsOf(Entity entity)
     {
-        return this.recordsParticleEffects() && (entity == MinecraftClient.getInstance().player || this.sessions.isCaptured(entity.getId()));
+        return this.recordsParticleEffects() && (entity == Minecraft.getInstance().player || this.sessions.isCaptured(entity.getId()));
     }
 
     /** Whether the take records its casts and leads. */
@@ -820,7 +820,7 @@ public final class MobCaptureRecorder
     }
 
     /** A particle packet arrived: it can be of the fish of a bobber of the take, and if not it can be one the take keeps as an emitter. */
-    void readParticles(ParticleS2CPacket packet, int tick)
+    void readParticles(ClientboundLevelParticlesPacket packet, int tick)
     {
         this.takingParticle = this.recordsRopes() && this.fishing.particles(packet);
         this.takingPacket = !this.takingParticle && this.recordsWorldParticles() && this.packets.note(packet, tick);
@@ -1013,7 +1013,7 @@ public final class MobCaptureRecorder
     }
 
     /** Captures the successors that showed up in this tick; true when a replay was made. */
-    private boolean captureSuccessors(Film film, int tick, ClientWorld world)
+    private boolean captureSuccessors(Film film, int tick, ClientLevel world)
     {
         boolean[] captured = {false};
 
@@ -1022,7 +1022,7 @@ public final class MobCaptureRecorder
             @Override
             public boolean exists(int entityId)
             {
-                return world.getEntityById(entityId) != null;
+                return world.getEntity(entityId) != null;
             }
 
             @Override
@@ -1032,7 +1032,7 @@ public final class MobCaptureRecorder
             }
         }, (entityId, inherit) ->
         {
-            Entity entity = world.getEntityById(entityId);
+            Entity entity = world.getEntity(entityId);
 
             if (entity != null && this.canCapture(entity) && this.capture(film, tick, entity, false, inherit, false))
             {
@@ -1044,18 +1044,18 @@ public final class MobCaptureRecorder
     }
 
     /** The id of the freshest mob around the point that is not captured yet, or -1. */
-    private static int findSuccessorNear(ClientWorld world, CaptureSessions sessions, double x, double y, double z)
+    private static int findSuccessorNear(ClientLevel world, CaptureSessions sessions, double x, double y, double z)
     {
         double radius = ConversionTracker.SCAN_RADIUS;
-        Box box = new Box(x - radius, y - radius, z - radius, x + radius, y + 2D, z + radius);
+        AABB box = new AABB(x - radius, y - radius, z - radius, x + radius, y + 2D, z + radius);
         int found = -1;
         double best = Double.MAX_VALUE;
 
-        for (Entity entity : world.getEntitiesByClass(MobEntity.class, box, (candidate) -> true))
+        for (Entity entity : world.getEntitiesOfClass(Mob.class, box, (candidate) -> true))
         {
-            double distance = entity.squaredDistanceTo(x, y, z);
+            double distance = entity.distanceToSqr(x, y, z);
 
-            if (!sessions.isCaptured(entity.getId()) && ConversionTracker.isFreshSuccessor(entity.age) && distance < best)
+            if (!sessions.isCaptured(entity.getId()) && ConversionTracker.isFreshSuccessor(entity.tickCount) && distance < best)
             {
                 best = distance;
                 found = entity.getId();
@@ -1180,12 +1180,12 @@ public final class MobCaptureRecorder
 
     boolean canCapture(Entity target)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
         return target != null
             && target != client.player
             && !(target instanceof ActorEntity)
-            && (!(target instanceof PlayerEntity) || (this.capturesPlayers() && !this.isPlayerCaptured(target.getUuid())))
+            && (!(target instanceof Player) || (this.capturesPlayers() && !this.isPlayerCaptured(target.getUUID())))
             && !this.sessions.isCaptured(target.getId());
     }
 
@@ -1204,11 +1204,11 @@ public final class MobCaptureRecorder
     }
 
     /** A dead player that is back in the world: the same replay shows it again and records it from here. */
-    private boolean tryRespawn(Replay replay, CaptureSession session, int tick, ClientWorld world)
+    private boolean tryRespawn(Replay replay, CaptureSession session, int tick, ClientLevel world)
     {
-        for (PlayerEntity player : world.getPlayers())
+        for (Player player : world.players())
         {
-            if (player.getUuid().equals(session.entityUuid) && player.isAlive() && player.deathTime <= 0)
+            if (player.getUUID().equals(session.entityUuid) && player.isAlive() && player.deathTime <= 0)
             {
                 this.sessions.rebind(session, player.getId());
                 session.timeline.respawned();
@@ -1258,17 +1258,17 @@ public final class MobCaptureRecorder
     /** What the mob wears and holds, written only when it is not what the tracks already say. */
     private static void recordEquipment(Replay replay, LivingEntity living, int tick)
     {
-        recordSlot(replay.keyframes.mainHand, living.getEquippedStack(EquipmentSlot.MAINHAND), tick);
-        recordSlot(replay.keyframes.offHand, living.getEquippedStack(EquipmentSlot.OFFHAND), tick);
-        recordSlot(replay.keyframes.armorHead, living.getEquippedStack(EquipmentSlot.HEAD), tick);
-        recordSlot(replay.keyframes.armorChest, living.getEquippedStack(EquipmentSlot.CHEST), tick);
-        recordSlot(replay.keyframes.armorLegs, living.getEquippedStack(EquipmentSlot.LEGS), tick);
-        recordSlot(replay.keyframes.armorFeet, living.getEquippedStack(EquipmentSlot.FEET), tick);
+        recordSlot(replay.keyframes.mainHand, living.getItemBySlot(EquipmentSlot.MAINHAND), tick);
+        recordSlot(replay.keyframes.offHand, living.getItemBySlot(EquipmentSlot.OFFHAND), tick);
+        recordSlot(replay.keyframes.armorHead, living.getItemBySlot(EquipmentSlot.HEAD), tick);
+        recordSlot(replay.keyframes.armorChest, living.getItemBySlot(EquipmentSlot.CHEST), tick);
+        recordSlot(replay.keyframes.armorLegs, living.getItemBySlot(EquipmentSlot.LEGS), tick);
+        recordSlot(replay.keyframes.armorFeet, living.getItemBySlot(EquipmentSlot.FEET), tick);
     }
 
     private static void recordSlot(KeyframeChannel<ItemStack> channel, ItemStack stack, int tick)
     {
-        if (channel.isEmpty() ? !stack.isEmpty() : !ItemStack.areEqual(channel.interpolate(tick), stack))
+        if (channel.isEmpty() ? !stack.isEmpty() : !ItemStack.matches(channel.interpolate(tick), stack))
         {
             /* The first keyframe is held from the start of the film: a mob that picks something up later must not have it in hand before */
             if (channel.isEmpty() && tick > 0)
@@ -1282,12 +1282,12 @@ public final class MobCaptureRecorder
 
     private static String label(Entity entity)
     {
-        if (entity instanceof PlayerEntity player)
+        if (entity instanceof Player player)
         {
             return player.getGameProfile().getName();
         }
 
-        String id = Registries.ENTITY_TYPE.getId(entity.getType()).getPath();
+        String id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath();
 
         return id.isEmpty() ? entity.getName().getString() : id;
     }
@@ -1295,7 +1295,7 @@ public final class MobCaptureRecorder
     /** Shows the new replays in the film editor, when it is the film that is open. */
     static void refreshFilmUi(Film film)
     {
-        MinecraftClient.getInstance().execute(() ->
+        Minecraft.getInstance().execute(() ->
         {
             UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
             UIFilmPanel panel = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);

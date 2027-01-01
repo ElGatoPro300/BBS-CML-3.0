@@ -4,9 +4,9 @@ import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
 
-import net.minecraft.entity.EntityPose;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
 
 /**
  * Reads and writes the animation state of the entity a mob form draws, for the Trail copies. The state holds what the
@@ -28,13 +28,13 @@ public final class MobAnimationCapture
     public static MobAnimationState capture(LivingEntity entity, float delta, EntityAngleOffsets offsets)
     {
         return new MobAnimationState(
-            entity.limbAnimator.getPos(delta),
-            entity.limbAnimator.getSpeed(delta),
-            entity.getHandSwingProgress(delta),
-            entity.age + delta,
-            MathHelper.lerpAngleDegrees(delta, entity.prevHeadYaw, entity.getHeadYaw()),
-            MathHelper.lerp(delta, entity.prevPitch, entity.getPitch()),
-            entity.isSneaking(),
+            entity.walkAnimation.position(delta),
+            entity.walkAnimation.speed(delta),
+            entity.getAttackAnim(delta),
+            entity.tickCount + delta,
+            Mth.rotLerp(delta, entity.yHeadRotO, entity.getYHeadRot()),
+            Mth.lerp(delta, entity.xRotO, entity.getXRot()),
+            entity.isShiftKeyDown(),
             entity.getPose().ordinal(),
             offsets
         );
@@ -47,34 +47,34 @@ public final class MobAnimationCapture
      */
     public static Runnable apply(LivingEntity entity, MobAnimationState state)
     {
-        LimbAnimatorAccessor limbs = (LimbAnimatorAccessor) entity.limbAnimator;
+        LimbAnimatorAccessor limbs = (LimbAnimatorAccessor) entity.walkAnimation;
         float pos = limbs.getPos();
         float speed = limbs.getSpeed();
         float prevSpeed = limbs.getPrevSpeed();
-        float swing = entity.handSwingProgress;
-        float lastSwing = entity.lastHandSwingProgress;
-        int age = entity.age;
-        float headYaw = entity.getHeadYaw();
-        float prevHeadYaw = entity.prevHeadYaw;
-        float pitch = entity.getPitch();
-        float prevPitch = entity.prevPitch;
-        boolean sneaking = entity.isSneaking();
-        EntityPose pose = entity.getPose();
-        EntityPose[] poses = EntityPose.values();
+        float swing = entity.attackAnim;
+        float lastSwing = entity.oAttackAnim;
+        int age = entity.tickCount;
+        float headYaw = entity.getYHeadRot();
+        float prevHeadYaw = entity.yHeadRotO;
+        float pitch = entity.getXRot();
+        float prevPitch = entity.xRotO;
+        boolean sneaking = entity.isShiftKeyDown();
+        Pose pose = entity.getPose();
+        Pose[] poses = Pose.values();
         float delta = state.delta();
 
         /* The limb position is read as pos - speed * (1 - delta), and the speed and the rest as a lerp from the previous value */
         limbs.setSpeed(state.limbSpeed());
         limbs.setPrevSpeed(state.limbSpeed());
         limbs.setPos(state.limbPos() + state.limbSpeed() * (1F - delta));
-        entity.handSwingProgress = state.handSwing();
-        entity.lastHandSwingProgress = state.handSwing();
-        entity.age = state.wholeAge();
-        entity.setHeadYaw(state.headYaw());
-        entity.prevHeadYaw = state.headYaw();
-        entity.setPitch(state.pitch());
-        entity.prevPitch = state.pitch();
-        entity.setSneaking(state.sneaking());
+        entity.attackAnim = state.handSwing();
+        entity.oAttackAnim = state.handSwing();
+        entity.tickCount = state.wholeAge();
+        entity.setYHeadRot(state.headYaw());
+        entity.yHeadRotO = state.headYaw();
+        entity.setXRot(state.pitch());
+        entity.xRotO = state.pitch();
+        entity.setShiftKeyDown(state.sneaking());
         entity.setPose(poses[Math.max(0, Math.min(poses.length - 1, state.pose()))]);
 
         return () ->
@@ -82,14 +82,14 @@ public final class MobAnimationCapture
             limbs.setPos(pos);
             limbs.setSpeed(speed);
             limbs.setPrevSpeed(prevSpeed);
-            entity.handSwingProgress = swing;
-            entity.lastHandSwingProgress = lastSwing;
-            entity.age = age;
-            entity.setHeadYaw(headYaw);
-            entity.prevHeadYaw = prevHeadYaw;
-            entity.setPitch(pitch);
-            entity.prevPitch = prevPitch;
-            entity.setSneaking(sneaking);
+            entity.attackAnim = swing;
+            entity.oAttackAnim = lastSwing;
+            entity.tickCount = age;
+            entity.setYHeadRot(headYaw);
+            entity.yHeadRotO = prevHeadYaw;
+            entity.setXRot(pitch);
+            entity.xRotO = prevPitch;
+            entity.setShiftKeyDown(sneaking);
             entity.setPose(pose);
         };
     }

@@ -6,17 +6,17 @@ import mchorse.bbs_mod.mixin.client.RenderLayerParametersAccessor;
 import mchorse.bbs_mod.mixin.client.RenderPhaseTextureInvoker;
 import mchorse.bbs_mod.ui.framework.UIScreenScale;
 
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderPhase;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderStateShard;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
 
@@ -30,39 +30,39 @@ import java.util.Optional;
  */
 final class UISharpText
 {
-    private static final Map<Identifier, RenderLayer> LAYERS = new HashMap<>();
+    private static final Map<ResourceLocation, RenderType> LAYERS = new HashMap<>();
 
     private UISharpText()
     {}
 
-    static boolean draw(DrawContext context, TextRenderer renderer, String label, float x, float y, int color, boolean shadow)
+    static boolean draw(GuiGraphics context, Font renderer, String label, float x, float y, int color, boolean shadow)
     {
         if (renderer == null || BBSShaders.getUiTextSharp() == null || !UIScreenScale.isFractional())
         {
             return false;
         }
 
-        VertexConsumerProvider consumers = context.getVertexConsumers();
-        VertexConsumerProvider wrapped = (layer) -> consumers.getBuffer(sharpLayerOf(layer));
+        MultiBufferSource consumers = context.bufferSource();
+        MultiBufferSource wrapped = (layer) -> consumers.getBuffer(sharpLayerOf(layer));
         boolean prevDepthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         int prevDepthFunc = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
         boolean prevDepthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
 
         try
         {
-            renderer.draw(
+            renderer.drawInBatch(
                 label,
                 x,
                 y,
                 color,
                 shadow,
-                context.getMatrices().peek().getPositionMatrix(),
+                context.pose().last().pose(),
                 wrapped,
-                TextRenderer.TextLayerType.NORMAL,
+                Font.DisplayMode.NORMAL,
                 0,
-                LightmapTextureManager.MAX_LIGHT_COORDINATE
+                LightTexture.FULL_BRIGHT
             );
-            context.draw();
+            context.flush();
         }
         finally
         {
@@ -82,14 +82,14 @@ final class UISharpText
         return true;
     }
 
-    private static RenderLayer sharpLayerOf(RenderLayer layer)
+    private static RenderType sharpLayerOf(RenderType layer)
     {
-        if (layer == null || layer.getVertexFormat() != VertexFormats.POSITION_COLOR_TEXTURE_LIGHT)
+        if (layer == null || layer.format() != DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP)
         {
             return layer;
         }
 
-        Optional<Identifier> id = textureIdOf(layer);
+        Optional<ResourceLocation> id = textureIdOf(layer);
 
         if (id.isEmpty())
         {
@@ -99,14 +99,14 @@ final class UISharpText
         return LAYERS.computeIfAbsent(id.get(), UISharpText::buildLayer);
     }
 
-    private static Optional<Identifier> textureIdOf(RenderLayer layer)
+    private static Optional<ResourceLocation> textureIdOf(RenderType layer)
     {
         if (!((Object) layer instanceof RenderLayerMultiPhaseAccessor multiPhase))
         {
             return Optional.empty();
         }
 
-        RenderLayer.MultiPhaseParameters phases = multiPhase.bbs$phases();
+        RenderType.CompositeState phases = multiPhase.bbs$phases();
 
         if (phases == null)
         {
@@ -118,21 +118,21 @@ final class UISharpText
         return texture instanceof RenderPhaseTextureInvoker invoker ? invoker.bbs$id() : Optional.empty();
     }
 
-    private static RenderLayer buildLayer(Identifier texture)
+    private static RenderType buildLayer(ResourceLocation texture)
     {
-        RenderLayer.MultiPhaseParameters parameters = RenderLayer.MultiPhaseParameters.builder()
-            .program(new RenderPhase.ShaderProgram(BBSShaders::getUiTextSharp))
-            .texture(new RenderPhase.Texture(texture, true, false))
-            .transparency(RenderPhase.TRANSLUCENT_TRANSPARENCY)
-            .depthTest(RenderPhase.ALWAYS_DEPTH_TEST)
-            .writeMaskState(RenderPhase.COLOR_MASK)
-            .lightmap(RenderPhase.ENABLE_LIGHTMAP)
-            .build(false);
+        RenderType.CompositeState parameters = RenderType.CompositeState.builder()
+            .setShaderState(new RenderStateShard.ShaderStateShard(BBSShaders::getUiTextSharp))
+            .setTextureState(new RenderStateShard.TextureStateShard(texture, true, false))
+            .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
+            .setDepthTestState(RenderStateShard.NO_DEPTH_TEST)
+            .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+            .setLightmapState(RenderStateShard.LIGHTMAP)
+            .createCompositeState(false);
 
-        return RenderLayer.of(
+        return RenderType.create(
             "bbs_ui_text_sharp",
-            VertexFormats.POSITION_COLOR_TEXTURE_LIGHT,
-            VertexFormat.DrawMode.QUADS,
+            DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP,
+            VertexFormat.Mode.QUADS,
             786432,
             false,
             false,

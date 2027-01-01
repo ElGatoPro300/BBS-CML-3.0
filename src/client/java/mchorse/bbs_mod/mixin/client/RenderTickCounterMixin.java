@@ -5,7 +5,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.utils.VideoRecorder;
 
-import net.minecraft.client.render.RenderTickCounter;
+import net.minecraft.client.Timer;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -13,21 +13,21 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(RenderTickCounter.class)
+@Mixin(Timer.class)
 public class RenderTickCounterMixin
 {
+    @Shadow
+    public float partialTick;
+
     @Shadow
     public float tickDelta;
 
     @Shadow
-    public float lastFrameDuration;
-
-    @Shadow
-    private long prevTimeMillis;
+    private long lastMs;
 
     private int heldFrames;
 
-    @Inject(method = "beginRenderTick", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "advanceTime", at = @At("HEAD"), cancellable = true)
     public void onBeginRenderTick(long timeMillis, CallbackInfoReturnable<Integer> info)
     {
         VideoRecorder videoRecorder = BBSModClient.getVideoRecorder();
@@ -36,9 +36,9 @@ public class RenderTickCounterMixin
         {
             if (videoRecorder.getCounter() == 0)
             {
-                this.tickDelta = 0;
-                this.lastFrameDuration = 0F;
-                this.prevTimeMillis = timeMillis;
+                this.partialTick = 0;
+                this.tickDelta = 0F;
+                this.lastMs = timeMillis;
                 BBSRendering.canRender = true;
                 info.setReturnValue(0);
                 return;
@@ -46,13 +46,13 @@ public class RenderTickCounterMixin
 
             if (this.heldFrames == 0)
             {
-                this.lastFrameDuration = 20F / (float) BBSRendering.getVideoFrameRate();
-                this.prevTimeMillis = timeMillis;
-                this.tickDelta += this.lastFrameDuration;
+                this.tickDelta = 20F / (float) BBSRendering.getVideoFrameRate();
+                this.lastMs = timeMillis;
+                this.partialTick += this.tickDelta;
 
-                int i = (int) this.tickDelta;
+                int i = (int) this.partialTick;
 
-                this.tickDelta -= (float) i;
+                this.partialTick -= (float) i;
 
                 videoRecorder.serverTicks += i;
                 BBSRendering.canRender = true;

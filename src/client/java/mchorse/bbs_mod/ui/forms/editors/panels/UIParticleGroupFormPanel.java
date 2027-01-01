@@ -26,7 +26,7 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -78,7 +78,7 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
         this.settings = new UIParticleSettings()
         {
             @Override
-            protected void setParticle(Identifier picked)
+            protected void setParticle(ResourceLocation picked)
             {
                 super.setParticle(picked);
                 UIParticleGroupFormPanel.this.settingsChanged();
@@ -375,7 +375,7 @@ public class UIParticleGroupFormPanel extends UIFormPanel<ParticleGroupForm>
         try
         {
             this.shown = new ParticleSettings();
-            this.shown.particle = Identifier.tryParse(entry.particle.get());
+            this.shown.particle = ResourceLocation.tryParse(entry.particle.get());
             this.shown.arguments = entry.arguments.get();
             this.settings.setSettings(this.shown);
             this.enabled.setValue(entry.enabled.get());

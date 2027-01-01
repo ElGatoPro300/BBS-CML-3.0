@@ -10,11 +10,12 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.world.phys.Vec3;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import io.netty.util.collection.IntObjectMap;
 
@@ -60,7 +61,7 @@ public final class ActorReplayPresentation
         return null;
     }
 
-    public static boolean render(ActorEntity actor, MatrixStack matrices, VertexConsumerProvider consumers, float transition)
+    public static boolean render(ActorEntity actor, PoseStack matrices, MultiBufferSource consumers, float transition)
     {
         Sample sample = find(actor, transition);
 
@@ -76,8 +77,8 @@ public final class ActorReplayPresentation
             return true;
         }
 
-        Camera camera = MinecraftClient.getInstance().gameRenderer.getCamera();
-        Vec3d position = camera.getPos();
+        Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        Vec3 position = camera.getPosition();
         int hurtTime = sample.entity().getHurtTimer();
         boolean flash = BBSSettings.replayActorDamageFlash.get();
         boolean animate = BBSSettings.replayActorDamageAnimation.get();
@@ -85,7 +86,7 @@ public final class ActorReplayPresentation
         boolean liveOnly = live && hurtTime <= 0;
         StubEntity stub = sample.entity() instanceof StubEntity entity ? entity : null;
 
-        matrices.push();
+        matrices.pushPose();
 
         try
         {
@@ -99,9 +100,9 @@ public final class ActorReplayPresentation
 
             /* Undo the dispatcher translation before using the shared replay render pipeline. */
             matrices.translate(
-                position.x - Lerps.lerp(actor.lastRenderX, actor.getX(), transition),
-                position.y - Lerps.lerp(actor.lastRenderY, actor.getY(), transition),
-                position.z - Lerps.lerp(actor.lastRenderZ, actor.getZ(), transition));
+                position.x - Lerps.lerp(actor.xOld, actor.getX(), transition),
+                position.y - Lerps.lerp(actor.yOld, actor.getY(), transition),
+                position.z - Lerps.lerp(actor.zOld, actor.getZ(), transition));
 
             BaseFilmController.renderEntity(FilmControllerContext.instance
                 .setup(sample.entities(), sample.entity(), sample.replay(), camera, matrices, consumers, sample.transition())
@@ -120,7 +121,7 @@ public final class ActorReplayPresentation
                 stub.setLiveHurtAnimationSuppressed(false);
             }
 
-            matrices.pop();
+            matrices.popPose();
         }
 
         return true;

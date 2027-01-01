@@ -53,15 +53,15 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.ui.framework.UIContext;
 
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.TexturedRenderLayers;
-import net.minecraft.client.render.chunk.BlockBufferBuilderStorage;
-import net.minecraft.client.render.model.ModelLoader;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
+import net.minecraft.client.renderer.ChunkBufferBuilderPack;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.resources.model.ModelBakery;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 
@@ -94,28 +94,28 @@ public class FormUtilsClient
 
     static
     {
-        BlockBufferBuilderStorage storage = new BlockBufferBuilderStorage();
+        ChunkBufferBuilderPack storage = new ChunkBufferBuilderPack();
         SortedMap sortedMap = Util.make(new Object2ObjectLinkedOpenHashMap(), map -> {
-            map.put(TexturedRenderLayers.getEntitySolid(), storage.get(RenderLayer.getSolid()));
-            map.put(TexturedRenderLayers.getEntityCutout(), storage.get(RenderLayer.getCutout()));
-            map.put(TexturedRenderLayers.getBannerPatterns(), storage.get(RenderLayer.getCutoutMipped()));
-            map.put(TexturedRenderLayers.getEntityTranslucentCull(), storage.get(RenderLayer.getTranslucent()));
-            assignBufferBuilder(map, TexturedRenderLayers.getShieldPatterns());
-            assignBufferBuilder(map, TexturedRenderLayers.getBeds());
-            assignBufferBuilder(map, TexturedRenderLayers.getShulkerBoxes());
-            assignBufferBuilder(map, TexturedRenderLayers.getSign());
-            assignBufferBuilder(map, TexturedRenderLayers.getHangingSign());
-            map.put(TexturedRenderLayers.getChest(), new BufferBuilder(786432));
-            assignBufferBuilder(map, RenderLayer.getArmorGlint());
-            assignBufferBuilder(map, RenderLayer.getArmorEntityGlint());
+            map.put(Sheets.solidBlockSheet(), storage.builder(RenderType.solid()));
+            map.put(Sheets.cutoutBlockSheet(), storage.builder(RenderType.cutout()));
+            map.put(Sheets.bannerSheet(), storage.builder(RenderType.cutoutMipped()));
+            map.put(Sheets.translucentCullBlockSheet(), storage.builder(RenderType.translucent()));
+            assignBufferBuilder(map, Sheets.shieldSheet());
+            assignBufferBuilder(map, Sheets.bedSheet());
+            assignBufferBuilder(map, Sheets.shulkerBoxSheet());
+            assignBufferBuilder(map, Sheets.signSheet());
+            assignBufferBuilder(map, Sheets.hangingSignSheet());
+            map.put(Sheets.chestSheet(), new BufferBuilder(786432));
+            assignBufferBuilder(map, RenderType.armorGlint());
+            assignBufferBuilder(map, RenderType.armorEntityGlint());
             assignBufferBuilder(map, SoftArmorLayers.irisGlint());
-            assignBufferBuilder(map, RenderLayer.getGlint());
-            assignBufferBuilder(map, RenderLayer.getDirectGlint());
-            assignBufferBuilder(map, RenderLayer.getGlintTranslucent());
-            assignBufferBuilder(map, RenderLayer.getEntityGlint());
-            assignBufferBuilder(map, RenderLayer.getDirectEntityGlint());
-            assignBufferBuilder(map, RenderLayer.getWaterMask());
-            ModelLoader.BLOCK_DESTRUCTION_RENDER_LAYERS.forEach(renderLayer -> assignBufferBuilder(map, renderLayer));
+            assignBufferBuilder(map, RenderType.glint());
+            assignBufferBuilder(map, RenderType.glintDirect());
+            assignBufferBuilder(map, RenderType.glintTranslucent());
+            assignBufferBuilder(map, RenderType.entityGlint());
+            assignBufferBuilder(map, RenderType.entityGlintDirect());
+            assignBufferBuilder(map, RenderType.waterMask());
+            ModelBakery.DESTROY_TYPES.forEach(renderLayer -> assignBufferBuilder(map, renderLayer));
         });
 
         customVertexConsumerProvider = new CustomVertexConsumerProvider(new BufferBuilder(1536), sortedMap);
@@ -142,9 +142,9 @@ public class FormUtilsClient
         register(LightForm.class, LightFormRenderer::new);
     }
 
-    private static void assignBufferBuilder(Object2ObjectLinkedOpenHashMap<RenderLayer, BufferBuilder> builderStorage, RenderLayer layer)
+    private static void assignBufferBuilder(Object2ObjectLinkedOpenHashMap<RenderType, BufferBuilder> builderStorage, RenderType layer)
     {
-        builderStorage.put(layer, new BufferBuilder(layer.getExpectedBufferSize()));
+        builderStorage.put(layer, new BufferBuilder(layer.bufferSize()));
     }
 
     public static CustomVertexConsumerProvider getProvider()
@@ -222,13 +222,13 @@ public class FormUtilsClient
     {
         MatrixCache matrices = new MatrixCache().unsolved(true);
 
-        collectMatrices(form, entity, new MatrixStack(), matrices, "", transition);
+        collectMatrices(form, entity, new PoseStack(), matrices, "", transition);
 
         return matrices;
     }
 
     /** Collects the matrices of a body part form into the shared cache; a form without a renderer adds none */
-    public static void collectMatrices(Form form, IEntity entity, MatrixStack stack, MatrixCache matrices, String prefix, float transition)
+    public static void collectMatrices(Form form, IEntity entity, PoseStack stack, MatrixCache matrices, String prefix, float transition)
     {
         FormRenderer renderer = getRenderer(form);
 
@@ -239,7 +239,7 @@ public class FormUtilsClient
     }
 
     /** Applies the group pose of the modifiers below a Trail; a form without a renderer has none */
-    public static void applyGroupPose(Form form, MatrixStack stack)
+    public static void applyGroupPose(Form form, PoseStack stack)
     {
         FormRenderer renderer = getRenderer(form);
 

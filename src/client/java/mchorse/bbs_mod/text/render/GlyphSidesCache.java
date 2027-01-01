@@ -3,7 +3,7 @@ package mchorse.bbs_mod.text.render;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextQuads;
 import mchorse.bbs_mod.text.depth.GlyphSides;
 
-import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.renderer.RenderType;
 
 import java.util.HashMap;
 import java.util.List;
@@ -20,10 +20,10 @@ public final class GlyphSidesCache
     private final Map<Key, GlyphSides> sides = new HashMap<>();
 
     /** Where the picture of a letter is. */
-    private record Key(RenderLayer layer, float u1, float v1, float u2, float v2)
+    private record Key(RenderType layer, float u1, float v1, float u2, float v2)
     {}
 
-    public GlyphSides get(RenderLayer layer, float u1, float v1, float u2, float v2, OutlineTextQuads.Atlases atlases)
+    public GlyphSides get(RenderType layer, float u1, float v1, float u2, float v2, OutlineTextQuads.Atlases atlases)
     {
         Key key = new Key(layer, u1, v1, u2, v2);
         GlyphSides sides = this.sides.get(key);

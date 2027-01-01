@@ -19,7 +19,7 @@ import mchorse.bbs_mod.utils.repos.FilmRepository;
 import mchorse.bbs_mod.utils.repos.FolderManagerRepository;
 import mchorse.bbs_mod.utils.repos.IRepository;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -62,7 +62,7 @@ public class ContentType
 
     private static IRepository<? extends ValueGroup> getFilmsRepository()
     {
-        if (MinecraftClient.getInstance().isIntegratedServerRunning())
+        if (Minecraft.getInstance().hasSingleplayerServer())
         {
             return FILMS_REPOSITORY;
         }

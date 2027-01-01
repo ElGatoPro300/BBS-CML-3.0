@@ -25,7 +25,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
 
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -175,7 +175,7 @@ final class NbtTrackMenus
 
     private static void copyNbt(UIReplaysEditor editor, UIFilmPanel filmPanel, Replay replay)
     {
-        NbtCompound nbt = MobNbtSnapshot.of(replay, replay.getTick(filmPanel.getCursor()));
+        CompoundTag nbt = MobNbtSnapshot.of(replay, replay.getTick(filmPanel.getCursor()));
 
         if (nbt != null)
         {

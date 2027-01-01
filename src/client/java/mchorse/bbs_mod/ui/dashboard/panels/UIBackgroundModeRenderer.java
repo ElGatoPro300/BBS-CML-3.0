@@ -9,16 +9,16 @@ import mchorse.bbs_mod.utils.background.BackgroundImageFit;
 import mchorse.bbs_mod.utils.background.BackgroundLayoutMath;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.renderer.GameRenderer;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 /**
  * Renders Gradient, Image, Solid, and World-translucent background modes for {@link UIHomeBackground}.
@@ -69,9 +69,9 @@ final class UIBackgroundModeRenderer
         int veilRgb = resolveVeilRgb(BBSSettings.backgroundColor.get());
         int veilAlpha = Math.round(dim * 255F);
 
-        Matrix4f mat = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
-        builder.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        Matrix4f mat = context.batcher.getContext().pose().last().pose();
+        BufferBuilder builder = Tesselator.getInstance().getBuilder();
+        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
         if (veilAlpha > 0)
         {
@@ -88,9 +88,9 @@ final class UIBackgroundModeRenderer
         pushQuad(builder, mat, area.x, area.ey() - vignetteH, area.ex(), area.ey(), 0, 0, botVignette, botVignette);
 
         RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        BufferRenderer.drawWithGlobalProgram(builder.end());
-        context.batcher.getContext().draw();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        BufferUploader.drawWithShader(builder.end());
+        context.batcher.getContext().flush();
     }
 
     static void renderGradient(UIContext context, Area area, float intensity)
@@ -107,9 +107,9 @@ final class UIBackgroundModeRenderer
         int bl = Colors.A100 | BackgroundLayoutMath.blendRgb(bottomRgb, topRgb, 0.15F);
         int br = Colors.A100 | bottomRgb;
 
-        Matrix4f mat = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
-        builder.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        Matrix4f mat = context.batcher.getContext().pose().last().pose();
+        BufferBuilder builder = Tesselator.getInstance().getBuilder();
+        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
         pushQuad(builder, mat, area.x, area.y, area.ex(), area.ey(), tl, tr, bl, br);
 
@@ -119,9 +119,9 @@ final class UIBackgroundModeRenderer
         pushQuad(builder, mat, area.x, area.ey() - vignetteH, area.ex(), area.ey(), 0, 0, 0x4c000000, 0x4c000000);
 
         RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        BufferRenderer.drawWithGlobalProgram(builder.end());
-        context.batcher.getContext().draw();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        BufferUploader.drawWithShader(builder.end());
+        context.batcher.getContext().flush();
     }
 
     static void renderImage(UIContext context, Area area, float parallaxX, float parallaxY)
@@ -208,25 +208,25 @@ final class UIBackgroundModeRenderer
         float startY = area.y - offsetY;
 
         RenderSystem.setShaderTexture(0, texture.id);
-        RenderSystem.setShader(GameRenderer::getPositionTexColorProgram);
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
 
-        Matrix4f mat = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
-        builder.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
+        Matrix4f mat = context.batcher.getContext().pose().last().pose();
+        BufferBuilder builder = Tesselator.getInstance().getBuilder();
+        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
 
         for (float y = startY; y < area.ey(); y += tileH)
         {
             for (float x = startX; x < area.ex(); x += tileW)
             {
-                builder.vertex(mat, x, y, 0F).texture(0F, 0F).color(Colors.WHITE).next();
-                builder.vertex(mat, x, y + tileH, 0F).texture(0F, 1F).color(Colors.WHITE).next();
-                builder.vertex(mat, x + tileW, y + tileH, 0F).texture(1F, 1F).color(Colors.WHITE).next();
-                builder.vertex(mat, x + tileW, y, 0F).texture(1F, 0F).color(Colors.WHITE).next();
+                builder.vertex(mat, x, y, 0F).uv(0F, 0F).color(Colors.WHITE).endVertex();
+                builder.vertex(mat, x, y + tileH, 0F).uv(0F, 1F).color(Colors.WHITE).endVertex();
+                builder.vertex(mat, x + tileW, y + tileH, 0F).uv(1F, 1F).color(Colors.WHITE).endVertex();
+                builder.vertex(mat, x + tileW, y, 0F).uv(1F, 0F).color(Colors.WHITE).endVertex();
             }
         }
 
-        BufferRenderer.drawWithGlobalProgram(builder.end());
-        context.batcher.getContext().draw();
+        BufferUploader.drawWithShader(builder.end());
+        context.batcher.getContext().flush();
     }
 
     private static void renderImageScrim(UIContext context, Area area)
@@ -235,9 +235,9 @@ final class UIBackgroundModeRenderer
         int scrimAlpha = Math.round(dim * 255F);
         int scrimRgb = resolveVeilRgb(BBSSettings.backgroundColor.get());
 
-        Matrix4f mat = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
-        builder.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        Matrix4f mat = context.batcher.getContext().pose().last().pose();
+        BufferBuilder builder = Tesselator.getInstance().getBuilder();
+        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
         if (scrimAlpha > 0)
         {
@@ -252,16 +252,16 @@ final class UIBackgroundModeRenderer
         pushQuad(builder, mat, area.x, area.ey() - vignetteH, area.ex(), area.ey(), 0, 0, 0x48000000, 0x48000000);
 
         RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        BufferRenderer.drawWithGlobalProgram(builder.end());
-        context.batcher.getContext().draw();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        BufferUploader.drawWithShader(builder.end());
+        context.batcher.getContext().flush();
     }
 
     private static void pushQuad(BufferBuilder builder, Matrix4f mat, float x1, float y1, float x2, float y2, int cTL, int cTR, int cBL, int cBR)
     {
-        builder.vertex(mat, x1, y1, 0F).color(cTL).next();
-        builder.vertex(mat, x1, y2, 0F).color(cBL).next();
-        builder.vertex(mat, x2, y2, 0F).color(cBR).next();
-        builder.vertex(mat, x2, y1, 0F).color(cTR).next();
+        builder.vertex(mat, x1, y1, 0F).color(cTL).endVertex();
+        builder.vertex(mat, x1, y2, 0F).color(cBL).endVertex();
+        builder.vertex(mat, x2, y2, 0F).color(cBR).endVertex();
+        builder.vertex(mat, x2, y1, 0F).color(cTR).endVertex();
     }
 }

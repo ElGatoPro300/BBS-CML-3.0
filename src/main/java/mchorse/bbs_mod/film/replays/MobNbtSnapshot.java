@@ -4,7 +4,7 @@ import mchorse.bbs_mod.data.NbtPathOverlay;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
 
 import java.util.function.Predicate;
 
@@ -19,13 +19,13 @@ public final class MobNbtSnapshot
     {}
 
     /** The NBT at the tick, or {@code null} when the replay has no mob form. */
-    public static NbtCompound of(Replay replay, float tick)
+    public static CompoundTag of(Replay replay, float tick)
     {
         return of(replay, tick, (id) -> false);
     }
 
     /** @param skip the ids of the channels that are not applied */
-    public static NbtCompound of(Replay replay, float tick, Predicate<String> skip)
+    public static CompoundTag of(Replay replay, float tick, Predicate<String> skip)
     {
         if (replay == null || !(replay.form.get() instanceof MobForm form))
         {

@@ -18,10 +18,11 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.render.Camera;
+import net.minecraft.client.Camera;
 
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.pipeline.RenderTarget;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -165,25 +166,25 @@ public final class MatteCapture implements AutoCloseable
         finally
         {
             this.backdrop = null;
-            RenderBackend.mainFramebuffer().beginWrite(true);
+            RenderBackend.mainFramebuffer().bindWrite(true);
         }
     }
 
     private void draw(Picture picture, Camera camera, Matrix4f view, Matrix4f projection)
     {
-        Framebuffer main = RenderBackend.mainFramebuffer();
+        RenderTarget main = RenderBackend.mainFramebuffer();
         SecondarySceneView scene = this.views.get(picture);
 
         this.backdrop = new MatteBackdrop(picture == Picture.WHITE ? Colors.WHITE : Colors.A100, this.world, picture.isPlain() ? 0F : PACK_BILLBOARD);
         scene.lens = new SceneViewLens(view, projection);
-        scene.pose.point.set(camera.getPos().x, camera.getPos().y, camera.getPos().z);
+        scene.pose.point.set(camera.getPosition().x, camera.getPosition().y, camera.getPosition().z);
         /* BBS stores yaw with a 180-degree offset from Minecraft's camera. The roll and the field of view are in the lens */
-        scene.pose.angle.set(camera.getYaw() + 180F, camera.getPitch(), 0F, 70F);
+        scene.pose.angle.set(camera.getYRot() + 180F, camera.getXRot(), 0F, 70F);
 
         BBSModClient.getSoftTransparency().getScheduler().onWorldRenderBegin();
         ModelGlowRenderer.get().beginWorld();
         ModelOutlineRenderer.get().beginWorld();
-        SecondarySceneRenderer.get().renderNow(scene, scene.pose, main.textureWidth, main.textureHeight,
+        SecondarySceneRenderer.get().renderNow(scene, scene.pose, main.width, main.height,
             picture == Picture.EMPTY ? (context) -> {} : this::renderScene, () -> this.finish(picture, scene.framebuffer));
     }
 
@@ -204,17 +205,17 @@ public final class MatteCapture implements AutoCloseable
     }
 
     /** The world of a picture is drawn, and it is still the one being drawn to. What moves the picture goes in all of them; what only adds light, in the ones that give the color. */
-    private void finish(Picture picture, Framebuffer target)
+    private void finish(Picture picture, RenderTarget target)
     {
         UIEffectsRenderer effects = BBSRendering.getEffectsRenderer();
         ClipContext context = BBSRendering.getActiveEffectsContext();
 
-        target.beginWrite(true);
+        target.bindWrite(true);
         effects.captureSceneDepth(context);
         ModelGlowRenderer.get().finishWorld();
         ModelOutlineRenderer.get().finishWorld();
         BBSModClient.getSoftTransparency().getScheduler().onWorldRenderEnd();
-        target.beginWrite(true);
+        target.bindWrite(true);
         effects.renderMovingEffects(context);
         this.keep(picture, target);
 
@@ -232,7 +233,7 @@ public final class MatteCapture implements AutoCloseable
         effects.forgetSceneDepth();
     }
 
-    private void keep(Picture picture, Framebuffer from)
+    private void keep(Picture picture, RenderTarget from)
     {
         this.pictures.put(picture, PostProcessShaderHelper.captureFramebuffer(from, this.pictures.get(picture)));
     }
@@ -244,14 +245,14 @@ public final class MatteCapture implements AutoCloseable
      */
     public void compose(Runnable overlays)
     {
-        Framebuffer main = RenderBackend.mainFramebuffer();
+        RenderTarget main = RenderBackend.mainFramebuffer();
 
         if (this.failed || this.pictures.get(Picture.BLACK) == null)
         {
             return;
         }
 
-        main.beginWrite(true);
+        main.bindWrite(true);
 
         try
         {
@@ -282,7 +283,7 @@ public final class MatteCapture implements AutoCloseable
         }
     }
 
-    private Texture cover(Framebuffer main, float background, Texture target, UIEffectsRenderer effects, ClipContext context, Runnable overlays)
+    private Texture cover(RenderTarget main, float background, Texture target, UIEffectsRenderer effects, ClipContext context, Runnable overlays)
     {
         this.passes.overFlat(this.graded, this.straight, background);
         effects.renderCoveringEffects(context);

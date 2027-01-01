@@ -5,8 +5,8 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIWindowCloseConfirmOverlayPanel;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 
 /** Lightweight modal menu for confirming window close outside BBS screens. */
 public class UIWindowCloseMenu extends UIBaseMenu
@@ -34,7 +34,7 @@ public class UIWindowCloseMenu extends UIBaseMenu
     @Override
     protected void preRenderMenu(UIRenderingContext context)
     {
-        if (MinecraftClient.getInstance().world == null)
+        if (Minecraft.getInstance().level == null)
         {
             this.context.batcher.box(0, 0, this.width, this.height, Colors.A100 | BBSSettings.surfaceDark());
         }
@@ -56,9 +56,9 @@ public class UIWindowCloseMenu extends UIBaseMenu
 
     private void restorePreviousScreen()
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        if (client != null && client.currentScreen instanceof UIScreen uiScreen && uiScreen.getMenu() == this)
+        if (client != null && client.screen instanceof UIScreen uiScreen && uiScreen.getMenu() == this)
         {
             client.setScreen(this.previousScreen);
         }

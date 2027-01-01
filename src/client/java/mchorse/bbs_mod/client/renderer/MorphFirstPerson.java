@@ -12,13 +12,14 @@ import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.morphing.Morph;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.util.Arm;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.function.Predicate;
 
@@ -29,11 +30,11 @@ public final class MorphFirstPerson
     {}
 
     /** @return whether the form took care of the hands; the game draws its own otherwise */
-    public static boolean render(ClientPlayerEntity player, MatrixStack matrices, int light, float tickDelta)
+    public static boolean render(LocalPlayer player, PoseStack matrices, int light, float tickDelta)
     {
         Morph morph = Morph.getMorph(player);
 
-        if (morph == null || !supports(morph.getForm(), player, player.getMainHandStack(), player.getOffHandStack()))
+        if (morph == null || !supports(morph.getForm(), player, player.getMainHandItem(), player.getOffhandItem()))
         {
             return false;
         }
@@ -41,14 +42,14 @@ public final class MorphFirstPerson
         boolean arms = !player.isInvisible();
 
         return render(morph.getForm(), morph.entity, player, matrices, light, tickDelta, (bone) -> arms,
-            MinecraftClient.getInstance().options.getBobView().getValue(), null);
+            Minecraft.getInstance().options.bobView().get(), null);
     }
 
     /** A map is read on the hands of the game, and the poses for the eyes are made for a right-handed player. */
-    public static boolean supports(Form form, ClientPlayerEntity player, ItemStack main, ItemStack off)
+    public static boolean supports(Form form, LocalPlayer player, ItemStack main, ItemStack off)
     {
-        return form instanceof ModelForm && player.getMainArm() == Arm.RIGHT
-            && !main.isOf(Items.FILLED_MAP) && !off.isOf(Items.FILLED_MAP)
+        return form instanceof ModelForm && player.getMainArm() == HumanoidArm.RIGHT
+            && !main.is(Items.FILLED_MAP) && !off.is(Items.FILLED_MAP)
             && FormUtilsClient.getRenderer(form) instanceof ModelFormRenderer renderer && renderer.animatesFirstPerson();
     }
 
@@ -59,16 +60,16 @@ public final class MorphFirstPerson
      * @param bobbing whether the stack already moves with the steps
      * @param bones where the drawn bones are kept, or {@code null}
      */
-    public static boolean render(Form form, IEntity entity, ClientPlayerEntity player, MatrixStack matrices, int light, float tickDelta,
+    public static boolean render(Form form, IEntity entity, LocalPlayer player, PoseStack matrices, int light, float tickDelta,
         Predicate<String> arms, boolean bobbing, MatrixCache bones)
     {
         /* Shaders draw the hands twice, and the spyglass hides them */
-        if (player.isUsingSpyglass() || BBSRendering.isIrisShadersEnabled() && !PovIrisHandPass.accepts(ItemStack.EMPTY))
+        if (player.isScoping() || BBSRendering.isIrisShadersEnabled() && !PovIrisHandPass.accepts(ItemStack.EMPTY))
         {
             return true;
         }
 
         return ((ModelFormRenderer) FormUtilsClient.getRenderer(form)).renderFirstPerson(new FormRenderingContext()
-            .set(FormRenderType.ITEM_FP, entity, matrices, light, OverlayTexture.DEFAULT_UV, tickDelta), arms, bobbing, bones);
+            .set(FormRenderType.ITEM_FP, entity, matrices, light, OverlayTexture.NO_OVERLAY, tickDelta), arms, bobbing, bones);
     }
 }

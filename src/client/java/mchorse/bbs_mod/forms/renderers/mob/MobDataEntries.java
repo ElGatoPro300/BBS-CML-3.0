@@ -3,12 +3,12 @@ package mchorse.bbs_mod.forms.renderers.mob;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.data.TrackedDataHandler;
-import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.item.ItemStack;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializer;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -37,10 +37,10 @@ public final class MobDataEntries
     }
 
     /** An entry of the tracker with the name of its track. */
-    public record Entry(TrackedData<?> data, String name, Kind kind)
+    public record Entry(EntityDataAccessor<?> data, String name, Kind kind)
     {
         /** The value of the entry in the tracker as a keyframe holds it, or {@code null} when the tracker has none. */
-        public Object read(DataTracker tracker)
+        public Object read(SynchedEntityData tracker)
         {
             try
             {
@@ -61,7 +61,7 @@ public final class MobDataEntries
 
         /** Sets the entry of the tracker to the value of a track, as the type of the entry holds it. */
         @SuppressWarnings({"rawtypes", "unchecked"})
-        public void write(DataTracker tracker, Object value)
+        public void write(SynchedEntityData tracker, Object value)
         {
             try
             {
@@ -91,7 +91,7 @@ public final class MobDataEntries
                         converted = value;
                 }
 
-                tracker.set((TrackedData) this.data, converted);
+                tracker.set((EntityDataAccessor) this.data, converted);
             }
             catch (RuntimeException exception)
             {}
@@ -132,7 +132,7 @@ public final class MobDataEntries
     {
         if (a instanceof ItemStack first && b instanceof ItemStack second)
         {
-            return ItemStack.areEqual(first, second);
+            return ItemStack.matches(first, second);
         }
 
         return Objects.equals(a, b);
@@ -161,7 +161,7 @@ public final class MobDataEntries
 
     private static Entry entryOf(Field field, Set<String> names)
     {
-        if (!Modifier.isStatic(field.getModifiers()) || !TrackedData.class.isAssignableFrom(field.getType()))
+        if (!Modifier.isStatic(field.getModifiers()) || !EntityDataAccessor.class.isAssignableFrom(field.getType()))
         {
             return null;
         }
@@ -170,8 +170,8 @@ public final class MobDataEntries
         {
             field.setAccessible(true);
 
-            TrackedData<?> data = (TrackedData<?>) field.get(null);
-            Kind kind = data == null ? null : kindOf(data.getType());
+            EntityDataAccessor<?> data = (EntityDataAccessor<?>) field.get(null);
+            Kind kind = data == null ? null : kindOf(data.getSerializer());
 
             if (kind == null)
             {
@@ -195,33 +195,33 @@ public final class MobDataEntries
         }
     }
 
-    private static Kind kindOf(TrackedDataHandler<?> handler)
+    private static Kind kindOf(EntityDataSerializer<?> handler)
     {
-        if (handler == TrackedDataHandlerRegistry.BOOLEAN)
+        if (handler == EntityDataSerializers.BOOLEAN)
         {
             return Kind.BOOLEAN;
         }
-        else if (handler == TrackedDataHandlerRegistry.BYTE)
+        else if (handler == EntityDataSerializers.BYTE)
         {
             return Kind.BYTE;
         }
-        else if (handler == TrackedDataHandlerRegistry.INTEGER)
+        else if (handler == EntityDataSerializers.INT)
         {
             return Kind.INT;
         }
-        else if (handler == TrackedDataHandlerRegistry.LONG)
+        else if (handler == EntityDataSerializers.LONG)
         {
             return Kind.LONG;
         }
-        else if (handler == TrackedDataHandlerRegistry.FLOAT)
+        else if (handler == EntityDataSerializers.FLOAT)
         {
             return Kind.FLOAT;
         }
-        else if (handler == TrackedDataHandlerRegistry.STRING)
+        else if (handler == EntityDataSerializers.STRING)
         {
             return Kind.STRING;
         }
-        else if (handler == TrackedDataHandlerRegistry.ITEM_STACK)
+        else if (handler == EntityDataSerializers.ITEM_STACK)
         {
             return Kind.ITEM;
         }

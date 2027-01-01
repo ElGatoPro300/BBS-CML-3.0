@@ -5,9 +5,9 @@ import mchorse.bbs_mod.modifiers.geometry.CutQuads;
 import mchorse.bbs_mod.modifiers.outlinepercube.CubeBoxes;
 import mchorse.bbs_mod.modifiers.outlinepercube.QuadCubes;
 
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.nio.ByteBuffer;
 import java.util.HashMap;
@@ -74,14 +74,14 @@ final class OutlineLayerCubes
      * @param cuts the quads that were cut to make the ones of the buffer, or {@code null}
      * @return the marks of a buffer, or {@code null} when it has no cubes: a text, or something that is not made of quads
      */
-    Marks of(OutlineCaptureGroup.Entry entry, BufferBuilder.BuiltBuffer buffer, CutQuads cuts)
+    Marks of(OutlineCaptureGroup.Entry entry, BufferBuilder.RenderedBuffer buffer, CutQuads cuts)
     {
-        BufferBuilder.DrawParameters parameters = buffer.getParameters();
+        BufferBuilder.DrawState parameters = buffer.drawState();
         VertexFormat format = parameters.format();
         int quads = parameters.vertexCount() / 4;
 
         /* What the game lights has a normal; the letters of a text have none, and are not cubes */
-        if (parameters.mode() != VertexFormat.DrawMode.QUADS || quads == 0 || !format.getElements().contains(VertexFormats.POSITION_ELEMENT) || !format.getElements().contains(VertexFormats.NORMAL_ELEMENT))
+        if (parameters.mode() != VertexFormat.Mode.QUADS || quads == 0 || !format.getElements().contains(DefaultVertexFormat.ELEMENT_POSITION) || !format.getElements().contains(DefaultVertexFormat.ELEMENT_NORMAL))
         {
             return null;
         }
@@ -143,11 +143,11 @@ final class OutlineLayerCubes
         return quads;
     }
 
-    private static float[] cornersOf(BufferBuilder.BuiltBuffer buffer, VertexFormat format, int quads)
+    private static float[] cornersOf(BufferBuilder.RenderedBuffer buffer, VertexFormat format, int quads)
     {
-        ByteBuffer data = buffer.getVertexBuffer();
-        int stride = format.getVertexSizeByte();
-        int at = data.position() + VertexOffsets.of(format, VertexFormats.POSITION_ELEMENT);
+        ByteBuffer data = buffer.vertexBuffer();
+        int stride = format.getVertexSize();
+        int at = data.position() + VertexOffsets.of(format, DefaultVertexFormat.ELEMENT_POSITION);
         float[] corners = new float[quads * QuadCubes.QUAD];
 
         for (int i = 0; i < corners.length; i += 3, at += stride)

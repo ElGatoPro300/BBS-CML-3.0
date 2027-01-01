@@ -2,10 +2,10 @@ package mchorse.bbs_mod.actions;
 
 import mchorse.bbs_mod.forms.entities.IEntity;
 
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.util.Identifier;
-import net.minecraft.world.World;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.Level;
 
 import java.util.function.BooleanSupplier;
 
@@ -19,7 +19,7 @@ public final class ClientSoundBridge
     /** Plays a sound at a place with the seed that picks its variant. */
     public interface Player
     {
-        void play(World world, SoundEvent event, SoundCategory category, double x, double y, double z, float volume, float pitch, long seed);
+        void play(Level world, SoundEvent event, SoundSource category, double x, double y, double z, float volume, float pitch, long seed);
     }
 
     /** A sound that was started, to be stopped or asked if it still sounds. */
@@ -48,7 +48,7 @@ public final class ClientSoundBridge
     /** Plays a sound that is cut after some ticks, and that goes where an entity of the film goes while it sounds or stays at a place. */
     public interface Follower
     {
-        Handle follow(World world, SoundEvent event, SoundCategory category, IEntity entity, boolean moves, boolean loop, double x, double y, double z, float volume, VolumeCurve curve, float pitch, long seed, int lifetime, int phase, BooleanSupplier alive);
+        Handle follow(Level world, SoundEvent event, SoundSource category, IEntity entity, boolean moves, boolean loop, double x, double y, double z, float volume, VolumeCurve curve, float pitch, long seed, int lifetime, int phase, BooleanSupplier alive);
     }
 
     private static volatile Player player;
@@ -70,7 +70,7 @@ public final class ClientSoundBridge
     }
 
     /** Plays a sound that is cut after {@code lifetime} ticks (0 lets it end with its file) and starts again when its file ends if it loops, following an entity or at a place; where the client cannot do that, it plays as a plain sound. */
-    public static Handle follow(World world, Identifier id, SoundCategory category, IEntity entity, boolean moves, boolean loop, double x, double y, double z, float volume, VolumeCurve curve, float pitch, long seed, int lifetime)
+    public static Handle follow(Level world, ResourceLocation id, SoundSource category, IEntity entity, boolean moves, boolean loop, double x, double y, double z, float volume, VolumeCurve curve, float pitch, long seed, int lifetime)
     {
         return follow(world, id, category, entity, moves, loop, x, y, z, volume, curve, pitch, seed, lifetime, 0, null);
     }
@@ -81,7 +81,7 @@ public final class ClientSoundBridge
      * @param alive asked every tick: the sound is cut when it says no, so a sound nobody asks for any more does not go on
      * @return the sound that started, or null when the client cannot start one
      */
-    public static Handle follow(World world, Identifier id, SoundCategory category, IEntity entity, boolean moves, boolean loop, double x, double y, double z, float volume, VolumeCurve curve, float pitch, long seed, int lifetime, int phase, BooleanSupplier alive)
+    public static Handle follow(Level world, ResourceLocation id, SoundSource category, IEntity entity, boolean moves, boolean loop, double x, double y, double z, float volume, VolumeCurve curve, float pitch, long seed, int lifetime, int phase, BooleanSupplier alive)
     {
         Follower current = follower;
 
@@ -96,7 +96,7 @@ public final class ClientSoundBridge
 
         try
         {
-            return current.follow(world, SoundEvent.of(id), category, entity, moves, loop, x, y, z, volume, curve, pitch, seed, lifetime, phase, alive);
+            return current.follow(world, SoundEvent.createVariableRangeEvent(id), category, entity, moves, loop, x, y, z, volume, curve, pitch, seed, lifetime, phase, alive);
         }
         finally
         {
@@ -104,7 +104,7 @@ public final class ClientSoundBridge
         }
     }
 
-    public static void play(World world, Identifier id, SoundCategory category, double x, double y, double z, float volume, float pitch, long seed)
+    public static void play(Level world, ResourceLocation id, SoundSource category, double x, double y, double z, float volume, float pitch, long seed)
     {
         Player current = player;
 
@@ -114,7 +114,7 @@ public final class ClientSoundBridge
 
             try
             {
-                current.play(world, SoundEvent.of(id), category, x, y, z, volume, pitch, seed);
+                current.play(world, SoundEvent.createVariableRangeEvent(id), category, x, y, z, volume, pitch, seed);
             }
             finally
             {

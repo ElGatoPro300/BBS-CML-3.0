@@ -12,21 +12,21 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferBuilder.BuiltBuffer;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
@@ -45,7 +45,7 @@ final class OutlineMobMesh
     /** The faces of the shells, of the ones that are cut too. */
     private static final GeometryQuads QUADS = new GeometryQuads("shell");
     /** The overlay of a face with no holes. */
-    private static final int[] PLAIN = {OverlayTexture.DEFAULT_UV, OverlayTexture.DEFAULT_UV, OverlayTexture.DEFAULT_UV, OverlayTexture.DEFAULT_UV};
+    private static final int[] PLAIN = {OverlayTexture.NO_OVERLAY, OverlayTexture.NO_OVERLAY, OverlayTexture.NO_OVERLAY, OverlayTexture.NO_OVERLAY};
 
     /** The triangles as they are made: a face that is cut has more of them. */
     private static final class Writer
@@ -263,7 +263,7 @@ final class OutlineMobMesh
             run.corner(k, new Vector3f(corner[0], corner[1], corner[2]), new Vector3f(corner[3], corner[4], corner[5]), corner[6], corner[7]);
         }
 
-        Spots spots = apart == null ? null : holes.spotsOf(apart.fitting(), OverlayTexture.DEFAULT_UV);
+        Spots spots = apart == null ? null : holes.spotsOf(apart.fitting(), OverlayTexture.NO_OVERLAY);
         QuadSink sink = (x, y, z, normalX, normalY, normalZ, weights) ->
         {
             float[] corner = {x, y, z, normalX, normalY, normalZ, 0F, 0F, 0F, 0F, 0F};
@@ -277,7 +277,7 @@ final class OutlineMobMesh
             }
 
             quad[count[0]] = corner;
-            places[count[0]] = spots == null ? OverlayTexture.DEFAULT_UV : spots.at(weights);
+            places[count[0]] = spots == null ? OverlayTexture.NO_OVERLAY : spots.at(weights);
             count[0] = (count[0] + 1) % 4;
 
             if (count[0] == 0)
@@ -289,27 +289,27 @@ final class OutlineMobMesh
         run.write(sink);
     }
 
-    static BuiltBuffer maskBuffer(OutlineMobShells.Scope.Mesh mesh)
+    static RenderedBuffer maskBuffer(OutlineMobShells.Scope.Mesh mesh)
     {
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        BufferBuilder builder = Tesselator.getInstance().getBuilder();
 
-        builder.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+        builder.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
 
         for (int i = 0; i < mesh.at(); i++)
         {
             builder.vertex(mesh.drawn()[i * 3], mesh.drawn()[i * 3 + 1], mesh.drawn()[i * 3 + 2])
                 .color(255, 255, 255, 255)
-                .texture(mesh.uvs()[i * 2], mesh.uvs()[i * 2 + 1])
-                .overlay(ShellHoles.overlayOf(mesh.holes(), i))
-                .light(0)
+                .uv(mesh.uvs()[i * 2], mesh.uvs()[i * 2 + 1])
+                .overlayCoords(ShellHoles.overlayOf(mesh.holes(), i))
+                .uv2(0)
                 .normal(mesh.normals()[i * 3], mesh.normals()[i * 3 + 1], mesh.normals()[i * 3 + 2])
-                .next();
+                .endVertex();
         }
 
-        return builder.endNullable();
+        return builder.endOrDiscardIfEmpty();
     }
 
-    static void drawTwoPass(ShaderProgram program, OutlineGeometryStyle style, int image, int white, float[] drawn, float[] imageUv, float[] gradientUv, OutlineGradient spread, int[] faceOf, int at, byte[] sides, float[] solid, float[] normals, int light, float alpha, ShellHoles holes)
+    static void drawTwoPass(ShaderInstance program, OutlineGeometryStyle style, int image, int white, float[] drawn, float[] imageUv, float[] gradientUv, OutlineGradient spread, int[] faceOf, int at, byte[] sides, float[] solid, float[] normals, int light, float alpha, ShellHoles holes)
     {
         OutlineTextureMode mode = style.textureMode();
         float[] plain = {1F, 1F, 1F, alpha};
@@ -329,7 +329,7 @@ final class OutlineMobMesh
                 RenderSystem.setShaderTexture(0, OutlineGradientTexture.of(spread));
                 RenderSystem.depthMask(false);
                 RenderSystem.blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
-                submit(program, true, drawn, gradientUv, faceOf, at, null, plain, normals, LightmapTextureManager.MAX_LIGHT_COORDINATE, holes);
+                submit(program, true, drawn, gradientUv, faceOf, at, null, plain, normals, LightTexture.FULL_BRIGHT, holes);
 
                 return;
             }
@@ -362,7 +362,7 @@ final class OutlineMobMesh
             }
 
             RenderSystem.setShaderTexture(0, image);
-            submit(program, true, drawn, imageUv, faceOf, at, null, plain, normals, LightmapTextureManager.MAX_LIGHT_COORDINATE, holes);
+            submit(program, true, drawn, imageUv, faceOf, at, null, plain, normals, LightTexture.FULL_BRIGHT, holes);
         }
         finally
         {
@@ -372,11 +372,11 @@ final class OutlineMobMesh
         }
     }
 
-    static void submit(ShaderProgram program, boolean pack, float[] drawn, float[] uvs, int[] faceOf, int at, byte[] colors, float[] color, float[] normals, int light, ShellHoles holes)
+    static void submit(ShaderInstance program, boolean pack, float[] drawn, float[] uvs, int[] faceOf, int at, byte[] colors, float[] color, float[] normals, int light, ShellHoles holes)
     {
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        BufferBuilder builder = Tesselator.getInstance().getBuilder();
 
-        builder.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+        builder.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
 
         for (int i = 0; i < at; i++)
         {
@@ -387,39 +387,39 @@ final class OutlineMobMesh
                     colors == null ? channel(color[2]) : colors[i * 4 + 2] & 255,
                     colors == null ? channel(color[3]) : colors[i * 4 + 3] & 255
                 )
-                .texture(uvs[i * 2] + (pack ? 0F : 2F * faceOf[i]), uvs[i * 2 + 1])
-                .overlay(ShellHoles.overlayOf(holes, i))
-                .light(light)
+                .uv(uvs[i * 2] + (pack ? 0F : 2F * faceOf[i]), uvs[i * 2 + 1])
+                .overlayCoords(ShellHoles.overlayOf(holes, i))
+                .uv2(light)
                 .normal(normals[i * 3], normals[i * 3 + 1], normals[i * 3 + 2])
-                .next();
+                .endVertex();
         }
 
-        BuiltBuffer built = builder.endNullable();
+        RenderedBuffer built = builder.endOrDiscardIfEmpty();
 
         if (built != null)
         {
             RenderSystem.setShader(() -> program);
 
-            LightmapTextureManager manager = MinecraftClient.getInstance().gameRenderer.getLightmapTextureManager();
-            boolean lit = light != LightmapTextureManager.MAX_LIGHT_COORDINATE;
+            LightTexture manager = Minecraft.getInstance().gameRenderer.lightTexture();
+            boolean lit = light != LightTexture.FULL_BRIGHT;
 
             if (lit)
             {
-                manager.enable();
+                manager.turnOnLightLayer();
             }
 
             try
             {
                 /* A framebuffer form being filled: the effect programs write (or darken) its second attachment and keep the alpha of the buffer (see FramebufferEmission) */
                 FramebufferEmission.onProgram(program);
-                ShellHoles.during(holes, program, () -> BufferRenderer.drawWithGlobalProgram(built));
+                ShellHoles.during(holes, program, () -> BufferUploader.drawWithShader(built));
                 FramebufferEmission.afterDraw();
             }
             finally
             {
                 if (lit)
                 {
-                    manager.disable();
+                    manager.turnOffLightLayer();
                 }
             }
         }

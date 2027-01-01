@@ -3,9 +3,9 @@ package mchorse.bbs_mod.ui.film.effects;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.graphics.texture.Texture;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
+import net.minecraft.client.Minecraft;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -113,10 +113,10 @@ public class ScreenBlurShader
         int topLevel = Math.max(1, Math.min(MIP_COUNT, (int) Math.ceil(level)));
         float frac = Math.max(0F, Math.min(1F, level - (topLevel - 1)));
 
-        MinecraftClient mc = MinecraftClient.getInstance();
-        Framebuffer fb = mc.getFramebuffer();
-        int fbW = Math.max(1, fb.textureWidth);
-        int fbH = Math.max(1, fb.textureHeight);
+        Minecraft mc = Minecraft.getInstance();
+        RenderTarget fb = mc.getMainRenderTarget();
+        int fbW = Math.max(1, fb.width);
+        int fbH = Math.max(1, fb.height);
 
         this.pyramid.ensure(fbW, fbH);
         Texture screenTex = screenCapture.get();
@@ -153,7 +153,7 @@ public class ScreenBlurShader
         }
 
         /* 3. Final composite onto main framebuffer */
-        fb.beginWrite(true);
+        fb.bindWrite(true);
         this.drawQuad(screenTex.id, currentUp, 3, topLevel == 1 ? frac : 1F);
 
         GlStateManager._glUseProgram(0);

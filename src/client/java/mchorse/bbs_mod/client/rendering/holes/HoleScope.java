@@ -4,7 +4,7 @@ import mchorse.bbs_mod.cubic.render.vao.Attributes;
 import mchorse.bbs_mod.effects.color.render.SpareTextureUnit;
 import mchorse.bbs_mod.modifiers.geometry.mesh.HoleAmounts;
 
-import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.renderer.ShaderInstance;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
@@ -17,7 +17,7 @@ import java.util.WeakHashMap;
 /** Turns the holes on in a program for a draw ({@link HoleSourcePatch}), and puts back what it changed when it closes. */
 public final class HoleScope implements AutoCloseable
 {
-    private static final Map<ShaderProgram, Places> PLACES = new WeakHashMap<>();
+    private static final Map<ShaderInstance, Places> PLACES = new WeakHashMap<>();
     /** The silhouette of the body and the mask of a glint go in the last two, and a program can have all of them. */
     private static final int UNIT = 2;
     private static final int KEPT = -1;
@@ -46,13 +46,13 @@ public final class HoleScope implements AutoCloseable
         }
     }
 
-    private static Places placesOf(ShaderProgram shader)
+    private static Places placesOf(ShaderInstance shader)
     {
         Places places = PLACES.get(shader);
 
-        if (places == null || places.program() != shader.getGlRef())
+        if (places == null || places.program() != shader.getId())
         {
-            places = Places.of(shader.getGlRef());
+            places = Places.of(shader.getId());
             PLACES.put(shader, places);
         }
 
@@ -60,7 +60,7 @@ public final class HoleScope implements AutoCloseable
     }
 
     /** @return the attribute a program takes the place of a vertex from: one of its own, or the one of the overlay */
-    static int slotOf(ShaderProgram shader)
+    static int slotOf(ShaderInstance shader)
     {
         int slot = placesOf(shader).slot();
 
@@ -68,13 +68,13 @@ public final class HoleScope implements AutoCloseable
     }
 
     /** @return whether the only texture there is for the holes has the silhouette of the body now */
-    static boolean isTaken(ShaderProgram shader)
+    static boolean isTaken(ShaderInstance shader)
     {
-        return placesOf(shader).shared() && GL20.glGetUniformi(shader.getGlRef(), GL20.glGetUniformLocation(shader.getGlRef(), "bbsUseMask")) != 0;
+        return placesOf(shader).shared() && GL20.glGetUniformi(shader.getId(), GL20.glGetUniformLocation(shader.getId(), "bbsUseMask")) != 0;
     }
 
     /** @return whether the program leaves out what falls on the holes */
-    public static boolean supports(ShaderProgram shader)
+    public static boolean supports(ShaderInstance shader)
     {
         return shader != null && placesOf(shader).areThere();
     }
@@ -86,7 +86,7 @@ public final class HoleScope implements AutoCloseable
      * @param rests   the overlay (or the light of a text) of each group, whose place in the vertices is taken
      * @param grouped whether the vertices say which group they are of
      */
-    HoleScope(ShaderProgram shader, int texture, List<HoleAmounts> amounts, int[] rests, boolean grouped)
+    HoleScope(ShaderInstance shader, int texture, List<HoleAmounts> amounts, int[] rests, boolean grouped)
     {
         this.places = placesOf(shader);
         /* The one that is only for the holes can stay as it is left */

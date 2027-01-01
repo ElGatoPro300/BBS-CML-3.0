@@ -1,9 +1,10 @@
 package mchorse.bbs_mod.graphics.window;
 
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Camera;
 
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 /**
  * Stable scene view contract; native Fabric context shapes belong to adapters.
@@ -12,7 +13,7 @@ public interface SceneContext
 {
     Object nativeContext();
 
-    MatrixStack matrixStack();
+    PoseStack matrixStack();
 
     Camera camera();
 

@@ -5,7 +5,7 @@ import mchorse.bbs_mod.ui.forms.editors.utils.UIParticleSettings;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 public class UIParticleSettingsKeyframeFactory extends UIKeyframeFactory<ParticleSettings>
 {
@@ -33,7 +33,7 @@ public class UIParticleSettingsKeyframeFactory extends UIKeyframeFactory<Particl
         }
 
         @Override
-        protected void setParticle(Identifier id)
+        protected void setParticle(ResourceLocation id)
         {
             this.editor.keyframe.preNotify();
             super.setParticle(id);

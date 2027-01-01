@@ -7,8 +7,8 @@ import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
 import mchorse.bbs_mod.modifiers.particleeffects.ParticleEffectsModifier;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.particle.ParticleEffect;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.world.entity.Entity;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -68,7 +68,7 @@ final class EntityParticleCapture
      *
      * @return whether the take records it, so nothing else does; {@code false} for a status that another clip of the take shows
      */
-    boolean note(Entity entity, int status, Replay replay, ParticleEffect effect, double x, double y, double z, double vx, double vy, double vz, int tick)
+    boolean note(Entity entity, int status, Replay replay, ParticleOptions effect, double x, double y, double z, double vx, double vy, double vz, int tick)
     {
         if (LEFT_TO_OTHERS.contains(status) || replay == null)
         {

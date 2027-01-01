@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.advancement.Advancement;
-import net.minecraft.client.toast.AdvancementToast;
+import net.minecraft.advancements.Advancement;
+import net.minecraft.client.gui.components.toasts.AdvancementToast;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;

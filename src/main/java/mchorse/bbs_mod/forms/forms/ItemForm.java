@@ -8,8 +8,8 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.render.model.json.ModelTransformationMode;
-import net.minecraft.registry.Registries;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.ItemDisplayContext;
 
 public class ItemForm extends Form
 {
@@ -20,7 +20,7 @@ public class ItemForm extends Form
     public static final int GLINT_OFF = 2;
 
     public final ValueItemStack stack = new ValueItemStack("item_stack");
-    public final ValueModelTransformationMode modelTransform = new ValueModelTransformationMode("modelTransform", ModelTransformationMode.NONE);
+    public final ValueModelTransformationMode modelTransform = new ValueModelTransformationMode("modelTransform", ItemDisplayContext.NONE);
     public final ValueColor color = new ValueColor("color", Color.white());
     public final ValueBoolean using = new ValueBoolean("using", false);
     public final ValueFloat useProgress = new ValueFloat("use_progress", 0F, 0F, 1F);
@@ -45,6 +45,6 @@ public class ItemForm extends Form
     @Override
     protected String getDefaultDisplayName()
     {
-        return Registries.ITEM.getId(this.stack.get().getItem()).toString();
+        return BuiltInRegistries.ITEM.getKey(this.stack.get().getItem()).toString();
     }
 }

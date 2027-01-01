@@ -5,17 +5,17 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.GameRenderer;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
 
@@ -28,9 +28,9 @@ public final class ChromaSkyRenderer
         if (!BBSRendering.isChromaSkyEnabled() || distance <= 0F) return;
         Integer override = BBSRendering.getChromaSkyColorArgb();
         Color color = Color.rgba(override == null ? BBSSettings.chromaSkyColor.get() : override);
-        MatrixStack stack = new MatrixStack();
+        PoseStack stack = new PoseStack();
         /* Cancel the active model-view transform: the quad is authored in view space. */
-        stack.peek().getPositionMatrix().set(RenderSystem.getModelViewMatrix()).invert();
+        stack.last().pose().set(RenderSystem.getModelViewMatrix()).invert();
         stack.translate(0F, 0F, -distance);
         Matrix4f projection = RenderSystem.getProjectionMatrix();
         float width = distance / Math.abs(projection.m00()) * 1.01F;
@@ -39,12 +39,12 @@ public final class ChromaSkyRenderer
         try
         {
             RenderSystem.enableDepthTest();
-            BufferBuilder builder = Tessellator.getInstance().getBuffer();
-            builder.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+            BufferBuilder builder = Tesselator.getInstance().getBuilder();
+            builder.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
             Draw.fillQuad(builder, stack, -width, -height, 0F, width, -height, 0F,
                 width, height, 0F, -width, height, 0F, color.r, color.g, color.b, 1F);
-            RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-            BufferRenderer.drawWithGlobalProgram(builder.end());
+            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            BufferUploader.drawWithShader(builder.end());
         }
         finally
         {

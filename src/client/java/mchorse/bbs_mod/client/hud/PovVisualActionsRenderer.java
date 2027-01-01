@@ -11,7 +11,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 
-import net.minecraft.client.util.math.MatrixStack;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 public final class PovVisualActionsRenderer
 {
@@ -22,7 +22,7 @@ public final class PovVisualActionsRenderer
                 .anyMatch(clip -> (clip instanceof PovMenuClip || clip instanceof PovGuiClip) && clip.enabled.get());
     }
 
-    public static void render(MatrixStack matrices, Batcher2D batcher, PovPlaybackFrame frame, ClipContext playback)
+    public static void render(PoseStack matrices, Batcher2D batcher, PovPlaybackFrame frame, ClipContext playback)
     {
         if (frame.clip() != null && !frame.clip().actions.get())
         {

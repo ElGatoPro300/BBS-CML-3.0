@@ -10,8 +10,8 @@ import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.FriendlyByteBuf;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -35,15 +35,15 @@ public final class CollabLockClientNetwork
 
     public static void sendAssetLock(AssetLockType type, String assetId, AssetLockMode mode, Map<UUID, String> members)
     {
-        if (!BbsOpClientState.isConnected() || type == null || assetId == null || MinecraftClient.getInstance().player == null)
+        if (!BbsOpClientState.isConnected() || type == null || assetId == null || Minecraft.getInstance().player == null)
         {
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
-        buf.writeString(type.id);
-        buf.writeString(assetId);
+        buf.writeUtf(type.id);
+        buf.writeUtf(assetId);
         buf.writeInt(mode == null ? -1 : mode.ordinal());
 
         if (mode == null || members == null)
@@ -64,15 +64,15 @@ public final class CollabLockClientNetwork
                     break;
                 }
 
-                buf.writeUuid(entry.getKey());
-                buf.writeString(entry.getValue() == null ? "" : entry.getValue());
+                buf.writeUUID(entry.getKey());
+                buf.writeUtf(entry.getValue() == null ? "" : entry.getValue());
             }
         }
 
         ClientPlayNetworking.send(CollabLockNetwork.SERVER_ASSET_LOCK, buf);
     }
 
-    private static void handleAssetLocks(MinecraftClient client, PacketByteBuf buf)
+    private static void handleAssetLocks(Minecraft client, FriendlyByteBuf buf)
     {
         int count = Math.max(0, Math.min(buf.readInt(), AssetLockStore.MAX_LOCKS));
         List<AssetLock> locks = new ArrayList<>(count);
@@ -81,10 +81,10 @@ public final class CollabLockClientNetwork
         {
             try
             {
-                AssetLockType type = AssetLockType.byId(buf.readString(32));
-                String assetId = buf.readString(512);
-                String owner = buf.readString(64);
-                String ownerName = buf.readString(64);
+                AssetLockType type = AssetLockType.byId(buf.readUtf(32));
+                String assetId = buf.readUtf(512);
+                String owner = buf.readUtf(64);
+                String ownerName = buf.readUtf(64);
                 AssetLockMode mode = AssetLockMode.byOrdinal(buf.readInt());
 
                 if (type == null || mode == null)
@@ -127,14 +127,14 @@ public final class CollabLockClientNetwork
         client.execute(() -> AssetLockClient.sync(locks, knownPlayers));
     }
 
-    private static void readMembers(PacketByteBuf buf, Map<UUID, String> target, int max)
+    private static void readMembers(FriendlyByteBuf buf, Map<UUID, String> target, int max)
     {
         int count = Math.max(0, Math.min(buf.readInt(), max));
 
         for (int i = 0; i < count; i++)
         {
-            UUID id = buf.readUuid();
-            String name = buf.readString(64);
+            UUID id = buf.readUUID();
+            String name = buf.readUtf(64);
 
             target.put(id, name);
         }

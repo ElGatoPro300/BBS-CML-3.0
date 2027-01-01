@@ -14,9 +14,9 @@ import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.gl.GlUniform;
-import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.renderer.ShaderInstance;
 
+import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.BufferUtils;
@@ -67,20 +67,20 @@ public class StencilFormFramebuffer
     public void renderPreview(UIContext context, Area area, int index, int color)
     {
         Texture texture = this.getFramebuffer().getMainTexture();
-        ShaderProgram program = BBSShaders.getPickerPreviewProgram();
-        GlUniform target = program.getUniform("Target");
+        ShaderInstance program = BBSShaders.getPickerPreviewProgram();
+        Uniform target = program.getUniform("Target");
 
         if (target != null)
         {
             target.set(index);
         }
 
-        GlUniform highlight = program.getUniform("HighlightColor");
+        Uniform highlight = program.getUniform("HighlightColor");
 
         if (highlight != null)
         {
             int tint = index < StencilMap.OBJECT_OFFSET ? BBSSettings.stencilHighlightColor.get() : color;
-            highlight.set(Colors.getR(tint), Colors.getG(tint), Colors.getB(tint), Colors.getA(tint));
+            highlight.setMat2x2(Colors.getR(tint), Colors.getG(tint), Colors.getB(tint), Colors.getA(tint));
         }
 
         RenderSystem.enableBlend();

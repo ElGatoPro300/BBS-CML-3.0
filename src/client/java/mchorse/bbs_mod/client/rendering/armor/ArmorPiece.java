@@ -2,12 +2,13 @@ package mchorse.bbs_mod.client.rendering.armor;
 
 import mchorse.bbs_mod.cubic.bend.BendStrips;
 
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -33,42 +34,42 @@ public final class ArmorPiece
     }
 
     /** @param scale the size of a shell around the armor (its trim) */
-    public void render(MatrixStack matrices, VertexConsumer consumer, int light, float scale)
+    public void render(PoseStack matrices, VertexConsumer consumer, int light, float scale)
     {
         this.render(matrices, consumer, light, scale, 1F, 1F, 1F);
     }
 
     /** @param scale the size of a shell around the armor (its trim) */
-    public void render(MatrixStack matrices, VertexConsumer consumer, int light, float scale, float red, float green, float blue)
+    public void render(PoseStack matrices, VertexConsumer consumer, int light, float scale, float red, float green, float blue)
     {
         if (this.strips != null)
         {
-            this.forEachCuboid(matrices, scale, (entry, path, index, cuboid) -> cuboid.renderCuboid(entry, consumer, light, OverlayTexture.DEFAULT_UV, red, green, blue, 1F));
+            this.forEachCuboid(matrices, scale, (entry, path, index, cuboid) -> cuboid.compile(entry, consumer, light, OverlayTexture.NO_OVERLAY, red, green, blue, 1F));
 
             return;
         }
 
-        matrices.push();
+        matrices.pushPose();
         matrices.scale(scale, scale, scale);
-        this.part.render(matrices, consumer, light, OverlayTexture.DEFAULT_UV, red, green, blue, 1F);
-        matrices.pop();
+        this.part.render(matrices, consumer, light, OverlayTexture.NO_OVERLAY, red, green, blue, 1F);
+        matrices.popPose();
     }
 
-    public void forEachCuboid(MatrixStack matrices, float scale, ModelPart.CuboidConsumer consumer)
+    public void forEachCuboid(PoseStack matrices, float scale, ModelPart.Visitor consumer)
     {
         if (this.strips == null)
         {
-            matrices.push();
+            matrices.pushPose();
             matrices.scale(scale, scale, scale);
-            this.part.forEachCuboid(matrices, consumer);
-            matrices.pop();
+            this.part.visit(matrices, consumer);
+            matrices.popPose();
 
             return;
         }
 
         for (Cube cube : this.bent.computeIfAbsent(scale, this::bend))
         {
-            consumer.accept(matrices.peek(), cube.path(), cube.index(), cube.cuboid());
+            consumer.visit(matrices.last(), cube.path(), cube.index(), cube.cuboid());
         }
     }
 
@@ -76,11 +77,11 @@ public final class ArmorPiece
     private List<Cube> bend(float scale)
     {
         List<Cube> cubes = new ArrayList<>();
-        MatrixStack stack = new MatrixStack();
+        PoseStack stack = new PoseStack();
 
         stack.scale(scale, scale, scale);
-        this.part.forEachCuboid(stack, (entry, path, index, cuboid) ->
-            cubes.add(new Cube(path, index, BentCuboid.create(cuboid, new Matrix4f(entry.getPositionMatrix()), this.strips)))
+        this.part.visit(stack, (entry, path, index, cuboid) ->
+            cubes.add(new Cube(path, index, BentCuboid.create(cuboid, new Matrix4f(entry.pose()), this.strips)))
         );
 
         return cubes;

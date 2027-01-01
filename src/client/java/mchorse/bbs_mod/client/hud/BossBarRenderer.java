@@ -5,12 +5,12 @@ import mchorse.bbs_mod.camera.clips.hud.BossBarContent;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 /** Vanilla sprites and centered text, composed through the shared HUD surface. */
 public final class BossBarRenderer
@@ -18,18 +18,18 @@ public final class BossBarRenderer
     private BossBarRenderer()
     {}
 
-    public static void renderFrame(MatrixStack stack, Batcher2D batcher, BossBarClip.Frame frame)
+    public static void renderFrame(PoseStack stack, Batcher2D batcher, BossBarClip.Frame frame)
     {
         HudSurfaceRenderer.render(stack, batcher, Link.bbs("boss_bar_surface"), frame.clip().layout,
             context -> draw(context, frame.state()));
     }
 
-    public static void draw(DrawContext context, BossBarContent.State state)
+    public static void draw(GuiGraphics context, BossBarContent.State state)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
-        int textWidth = client.textRenderer.getWidth(state.text());
+        Minecraft client = Minecraft.getInstance();
+        int textWidth = client.font.width(state.text());
         float scale = textWidth == 0 ? state.textSize() : Math.min(state.textSize(), BossBarClip.WIDTH / (float) textWidth);
-        int barY = state.text().isEmpty() ? 0 : (int) Math.ceil(client.textRenderer.fontHeight * scale) + 2;
+        int barY = state.text().isEmpty() ? 0 : (int) Math.ceil(client.font.lineHeight * scale) + 2;
         String palette = switch (state.palette())
         {
             case 1 -> "blue";
@@ -42,7 +42,7 @@ public final class BossBarRenderer
         };
         int filled = Math.max(0, Math.min(BossBarClip.WIDTH, (int) (state.progress() * BossBarClip.WIDTH)));
         int tint = state.tint();
-        context.setShaderColor(((tint >> 16) & 255) / 255F, ((tint >> 8) & 255) / 255F, (tint & 255) / 255F, ((tint >>> 24) & 255) / 255F);
+        context.setColor(((tint >> 16) & 255) / 255F, ((tint >> 8) & 255) / 255F, (tint & 255) / 255F, ((tint >>> 24) & 255) / 255F);
         sprite(context, palette + "_background", barY, BossBarClip.WIDTH);
         String notched = "";
         if (state.style() > 0)
@@ -62,35 +62,35 @@ public final class BossBarRenderer
         {
             sprite(context, notched + "_progress", barY, filled);
         }
-        context.draw();
-        context.setShaderColor(1F, 1F, 1F, 1F);
+        context.flush();
+        context.setColor(1F, 1F, 1F, 1F);
         if (!state.text().isEmpty() && (state.textColor() >>> 24) != 0)
         {
-            MatrixStack matrices = context.getMatrices();
-            matrices.push();
+            PoseStack matrices = context.pose();
+            matrices.pushPose();
             try
             {
                 matrices.translate((BossBarClip.WIDTH - textWidth * scale) / 2F, 0F, 0F);
                 matrices.scale(scale, scale, 1F);
-                context.setShaderColor(1F, 1F, 1F, (state.textColor() >>> 24) / 255F);
-                context.drawText(client.textRenderer, state.text(), 0, 0, state.textColor() | 0xFF000000, state.shadow());
-                context.draw();
+                context.setColor(1F, 1F, 1F, (state.textColor() >>> 24) / 255F);
+                context.drawString(client.font, state.text(), 0, 0, state.textColor() | 0xFF000000, state.shadow());
+                context.flush();
             }
             finally
             {
-                matrices.pop();
-                context.setShaderColor(1F, 1F, 1F, 1F);
+                matrices.popPose();
+                context.setColor(1F, 1F, 1F, 1F);
             }
         }
     }
 
-    private static void sprite(DrawContext context, String name, int y, int width)
+    private static void sprite(GuiGraphics context, String name, int y, int width)
     {
         if (width > 0)
         {
             RenderSystem.enableBlend();
-            RenderSystem.blendFuncSeparate(GlStateManager.SrcFactor.SRC_ALPHA, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA,
-                GlStateManager.SrcFactor.ONE, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA);
+            RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
             HudAtlasSprites.bossBar(context, name, y, width);
         }
     }

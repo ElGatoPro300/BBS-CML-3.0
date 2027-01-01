@@ -12,8 +12,8 @@ import mchorse.bbs_mod.ui.windows.DetachedWindow;
 import mchorse.bbs_mod.ui.windows.DetachedWindowManager;
 import mchorse.bbs_mod.utils.input.MouseLookTracker;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.Mouse;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -32,12 +32,12 @@ public class FilmFlightLook
     private boolean canCapture()
     {
         UIContext context = this.panel.getContext();
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         DetachedWindow window = BBSModClient.getWindows().getPreview(this.panel);
         UIBaseMenu currentMenu = window != null && window.getMenu().isPreview() && window.getMenu().getFilm() == this.panel
             ? this.panel.dashboard
             : UIScreen.getCurrentMenu();
-        boolean focused = window == null ? client.isWindowFocused() : window.isFocused();
+        boolean focused = window == null ? client.isWindowActive() : window.isFocused();
 
         return BBSSettings.editorFlightFreeLook.get() && this.panel.isFlying()
             && !this.panel.getController().isControlling() && !this.panel.recorder.isRecording()
@@ -172,9 +172,9 @@ public class FilmFlightLook
             return;
         }
 
-        Mouse mouse = MinecraftClient.getInstance().mouse;
+        MouseHandler mouse = Minecraft.getInstance().mouseHandler;
 
-        if (!this.look.sample(mouse.getX(), mouse.getY()))
+        if (!this.look.sample(mouse.xpos(), mouse.ypos()))
         {
             return;
         }

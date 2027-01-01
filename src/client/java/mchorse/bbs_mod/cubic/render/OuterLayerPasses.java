@@ -5,9 +5,8 @@ import mchorse.bbs_mod.forms.renderers.model.SoftFaceReplay;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 
-import net.minecraft.client.util.math.MatrixStack;
-
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 
@@ -32,9 +31,9 @@ public final class OuterLayerPasses
         return translucent || !Texture.isWithoutTranslucency(RenderSystem.getShaderTexture(0));
     }
 
-    public static void run(MatrixStack stack, Runnable base, Runnable outer)
+    public static void run(PoseStack stack, Runnable base, Runnable outer)
     {
-        boolean flip = SoftFaceReplay.flipsWinding(RenderSystem.getModelViewMatrix(), stack.peek().getPositionMatrix());
+        boolean flip = SoftFaceReplay.flipsWinding(RenderSystem.getModelViewMatrix(), stack.last().pose());
 
         base.run();
         SoftFaceReplay.single(true, flip, outer);

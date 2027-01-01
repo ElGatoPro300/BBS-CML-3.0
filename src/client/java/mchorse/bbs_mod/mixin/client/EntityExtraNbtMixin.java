@@ -4,8 +4,8 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.NbtPathOverlay;
 import mchorse.bbs_mod.forms.renderers.mob.ExtraNbtHolder;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.Entity;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -21,16 +21,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class EntityExtraNbtMixin implements ExtraNbtHolder
 {
     @Unique
-    private NbtCompound bbs$extraNbt;
+    private CompoundTag bbs$extraNbt;
 
     @Override
-    public void bbs$setExtraNbt(NbtCompound extra)
+    public void bbs$setExtraNbt(CompoundTag extra)
     {
         this.bbs$extraNbt = extra;
     }
 
-    @Inject(method = "writeNbt", at = @At("RETURN"))
-    private void bbs$appendExtraNbt(NbtCompound nbt, CallbackInfoReturnable<NbtCompound> info)
+    @Inject(method = "saveWithoutId", at = @At("RETURN"))
+    private void bbs$appendExtraNbt(CompoundTag nbt, CallbackInfoReturnable<CompoundTag> info)
     {
         if (this.bbs$extraNbt != null && BBSSettings.recordingMobNbtForTextureMods.get())
         {

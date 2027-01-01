@@ -7,12 +7,13 @@ import mchorse.bbs_mod.text.depth.GlyphSides;
 import mchorse.bbs_mod.text.render.GlyphSidesCache;
 import mchorse.bbs_mod.text.render.ITextArt;
 
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -31,7 +32,7 @@ public final class LabelSides
     private static final float BOTTOM = 0.6F;
     private static final float SIDE = 0.8F;
 
-    private final Map<RenderLayer, List<Wall>> walls;
+    private final Map<RenderType, List<Wall>> walls;
     private final float thickness;
 
     /** In pixels of the font. The alpha is the one of its letter. */
@@ -48,11 +49,11 @@ public final class LabelSides
             return NONE;
         }
 
-        Map<RenderLayer, Letters> letters = new LinkedHashMap<>();
+        Map<RenderType, Letters> letters = new LinkedHashMap<>();
 
-        art.draw(0F, 0F, 0xFFFFFFFF, new Matrix4f(), (layer) -> letters.computeIfAbsent(layer, (key) -> new Letters()), LightmapTextureManager.MAX_LIGHT_COORDINATE);
+        art.draw(0F, 0F, 0xFFFFFFFF, new Matrix4f(), (layer) -> letters.computeIfAbsent(layer, (key) -> new Letters()), LightTexture.FULL_BRIGHT);
 
-        Map<RenderLayer, List<Wall>> walls = new LinkedHashMap<>();
+        Map<RenderType, List<Wall>> walls = new LinkedHashMap<>();
         GlyphSidesCache cache = BBSModClient.getFonts().getSides();
 
         try (OutlineTextQuads.Atlases atlases = new OutlineTextQuads.Atlases())
@@ -115,7 +116,7 @@ public final class LabelSides
         return alpha << 24 | (int) ((argb >> 16 & 0xFF) * shade) << 16 | (int) ((argb >> 8 & 0xFF) * shade) << 8 | (int) ((argb & 0xFF) * shade);
     }
 
-    private LabelSides(Map<RenderLayer, List<Wall>> walls, float thickness)
+    private LabelSides(Map<RenderType, List<Wall>> walls, float thickness)
     {
         this.walls = walls;
         this.thickness = thickness;
@@ -128,7 +129,7 @@ public final class LabelSides
     }
 
     /** @param shaded whether the ones that look down are darker than the ones that look up */
-    public void draw(int argb, boolean shaded, Matrix4f matrix, VertexConsumerProvider provider, int light)
+    public void draw(int argb, boolean shaded, Matrix4f matrix, MultiBufferSource provider, int light)
     {
         this.walls.forEach((layer, walls) ->
         {
@@ -148,10 +149,10 @@ public final class LabelSides
                     continue;
                 }
 
-                consumer.vertex(matrix, wall.x1(), wall.y1(), 0F).color(color).texture(wall.u(), wall.v()).light(light).next();
-                consumer.vertex(matrix, wall.x2(), wall.y2(), 0F).color(color).texture(wall.u(), wall.v()).light(light).next();
-                consumer.vertex(matrix, wall.x2(), wall.y2(), -this.thickness).color(color).texture(wall.u(), wall.v()).light(light).next();
-                consumer.vertex(matrix, wall.x1(), wall.y1(), -this.thickness).color(color).texture(wall.u(), wall.v()).light(light).next();
+                consumer.vertex(matrix, wall.x1(), wall.y1(), 0F).color(color).uv(wall.u(), wall.v()).uv2(light).endVertex();
+                consumer.vertex(matrix, wall.x2(), wall.y2(), 0F).color(color).uv(wall.u(), wall.v()).uv2(light).endVertex();
+                consumer.vertex(matrix, wall.x2(), wall.y2(), -this.thickness).color(color).uv(wall.u(), wall.v()).uv2(light).endVertex();
+                consumer.vertex(matrix, wall.x1(), wall.y1(), -this.thickness).color(color).uv(wall.u(), wall.v()).uv2(light).endVertex();
             }
         });
     }
@@ -180,7 +181,7 @@ public final class LabelSides
         }
 
         @Override
-        public VertexConsumer texture(float u, float v)
+        public VertexConsumer uv(float u, float v)
         {
             this.current[2] = u;
             this.current[3] = v;
@@ -189,13 +190,13 @@ public final class LabelSides
         }
 
         @Override
-        public VertexConsumer overlay(int u, int v)
+        public VertexConsumer overlayCoords(int u, int v)
         {
             return this;
         }
 
         @Override
-        public VertexConsumer light(int u, int v)
+        public VertexConsumer uv2(int u, int v)
         {
             return this;
         }
@@ -207,15 +208,15 @@ public final class LabelSides
         }
 
         @Override
-        public void next()
+        public void endVertex()
         {}
 
         @Override
-        public void fixedColor(int red, int green, int blue, int alpha)
+        public void defaultColor(int red, int green, int blue, int alpha)
         {}
 
         @Override
-        public void unfixColor()
+        public void unsetDefaultColor()
         {}
     }
 }

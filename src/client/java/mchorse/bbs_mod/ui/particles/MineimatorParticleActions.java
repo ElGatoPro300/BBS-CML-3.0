@@ -6,8 +6,8 @@ import mchorse.bbs_mod.film.project.MineimatorParticleFile;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.utils.NativeFolderPicker;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 
 import org.slf4j.LoggerFactory;
 
@@ -48,7 +48,7 @@ public final class MineimatorParticleActions
             {
                 throw new IllegalArgumentException(exception.getMessage(), exception);
             }
-        }, Util.getIoWorkerExecutor()).whenComplete((effects, error) -> MinecraftClient.getInstance().execute(() -> finish(panel, file, effects, error)));
+        }, Util.ioPool()).whenComplete((effects, error) -> Minecraft.getInstance().execute(() -> finish(panel, file, effects, error)));
     }
 
     private static void finish(UIParticleSchemePanel panel, File file, List<String> effects, Throwable error)

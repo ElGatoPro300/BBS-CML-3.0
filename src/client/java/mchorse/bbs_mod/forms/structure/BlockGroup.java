@@ -2,11 +2,12 @@ package mchorse.bbs_mod.forms.structure;
 
 import mchorse.bbs_mod.rendering.soft.SoftRange;
 
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -31,11 +32,11 @@ record BlockGroup(int layer, int first, int count, boolean translucent, float x,
      * face on the cell boundary stays in its own block. Layers that are not made
      * of quads become one group around their center.
      */
-    static List<BlockGroup> split(int layerIndex, ByteBuffer buf, int count, VertexFormat.DrawMode mode, boolean translucent)
+    static List<BlockGroup> split(int layerIndex, ByteBuffer buf, int count, VertexFormat.Mode mode, boolean translucent)
     {
         List<BlockGroup> out = new ArrayList<>();
 
-        if (mode != VertexFormat.DrawMode.QUADS)
+        if (mode != VertexFormat.Mode.QUADS)
         {
             float x = 0F;
             float y = 0F;

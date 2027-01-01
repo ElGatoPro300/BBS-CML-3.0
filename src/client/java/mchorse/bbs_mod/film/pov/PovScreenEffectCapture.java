@@ -9,17 +9,17 @@ import mchorse.bbs_mod.mixin.client.PovOverlayCaptureInvoker;
 import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.registry.tag.FluidTags;
-import net.minecraft.world.border.WorldBorder;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.border.WorldBorder;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -46,58 +46,58 @@ public final class PovScreenEffectCapture
         this.floatingTime = 0;
     }
 
-    public void capture(MinecraftClient client, int tick)
+    public void capture(Minecraft client, int tick)
     {
         this.sampled.clear();
-        ClientPlayerEntity player = client.player;
+        LocalPlayer player = client.player;
         float phase = ((PovEffectCaptureAccessor) client.gameRenderer).bbs$getPovRendererTicks();
         this.write(client, "fire", !player.isSpectator() && (player.isOnFire() || player.isInLava()) ? 1F : 0F, phase, tick, clip -> {});
-        this.write(client, "frost", player.getFreezingScale(), phase, tick, clip -> {});
-        this.write(client, "pumpkin", player.getEquippedStack(EquipmentSlot.HEAD).isOf(Items.CARVED_PUMPKIN) ? 1F : 0F, phase, tick, clip -> {});
-        this.write(client, "spyglass", player.isUsingSpyglass() ? 1F : 0F, phase, tick,
-            clip -> PovRecording.write(clip.scale, tick - clip.tick.get(), ((PovHudEffectAccessor) client.inGameHud).bbs$getPovSpyglassScale()));
-        BlockState block = player.noClip ? null : PovOverlayCaptureInvoker.bbs$getPovInWallBlock(player);
+        this.write(client, "frost", player.getPercentFrozen(), phase, tick, clip -> {});
+        this.write(client, "pumpkin", player.getItemBySlot(EquipmentSlot.HEAD).is(Items.CARVED_PUMPKIN) ? 1F : 0F, phase, tick, clip -> {});
+        this.write(client, "spyglass", player.isScoping() ? 1F : 0F, phase, tick,
+            clip -> PovRecording.write(clip.scale, tick - clip.tick.get(), ((PovHudEffectAccessor) client.gui).bbs$getPovSpyglassScale()));
+        BlockState block = player.noPhysics ? null : PovOverlayCaptureInvoker.bbs$getPovInWallBlock(player);
         this.write(client, "suffocation", block == null ? 0F : 1F, phase, tick,
             clip -> PovRecording.write(clip.block, tick - clip.tick.get(), PovClientBlocks.capture(block)));
-        this.write(client, "underwater", !player.isSpectator() && player.isSubmergedIn(FluidTags.WATER) ? 0.1F : 0F, phase, tick, clip ->
+        this.write(client, "underwater", !player.isSpectator() && player.isEyeInFluid(FluidTags.WATER) ? 0.1F : 0F, phase, tick, clip ->
         {
             int local = tick - clip.tick.get();
-            PovRecording.write(clip.offsetX, local, -player.getYaw() / 64F);
-            PovRecording.write(clip.offsetY, local, player.getPitch() / 64F);
+            PovRecording.write(clip.offsetX, local, -player.getYRot() / 64F);
+            PovRecording.write(clip.offsetY, local, player.getXRot() / 64F);
         });
-        boolean nausea = player.hasStatusEffect(StatusEffects.NAUSEA);
-        float distortion = client.options.getDistortionEffectScale().getValue().floatValue();
-        this.write(client, "portal", nausea ? 0F : player.nauseaIntensity, phase, tick,
+        boolean nausea = player.hasEffect(MobEffects.CONFUSION);
+        float distortion = client.options.screenEffectScale().get().floatValue();
+        this.write(client, "portal", nausea ? 0F : player.spinningEffectIntensity, phase, tick,
             clip -> PovRecording.write(clip.scale, tick - clip.tick.get(), distortion * distortion));
-        this.write(client, "nausea", nausea ? player.nauseaIntensity : 0F, phase, tick,
+        this.write(client, "nausea", nausea ? player.spinningEffectIntensity : 0F, phase, tick,
             clip -> PovRecording.write(clip.scale, tick - clip.tick.get(), distortion * distortion));
-        this.write(client, "night_vision", player.hasStatusEffect(StatusEffects.NIGHT_VISION) ? GameRenderer.getNightVisionStrength(player, 0F) : 0F, phase, tick, clip -> {});
-        StatusEffectInstance blind = player.getStatusEffect(StatusEffects.BLINDNESS);
-        this.write(client, "blindness", blind == null ? 0F : blind.isInfinite() ? 1F : Math.min(1F, blind.getDuration() / 20F), phase, tick, clip -> {});
-        StatusEffectInstance darkness = player.getStatusEffect(StatusEffects.DARKNESS);
-        this.write(client, "darkness", darkness == null ? 0F : darkness.getFactorCalculationData().map(data -> data.lerp(player, 0F)).orElse(0F), player.age, tick, clip -> {});
+        this.write(client, "night_vision", player.hasEffect(MobEffects.NIGHT_VISION) ? GameRenderer.getNightVisionScale(player, 0F) : 0F, phase, tick, clip -> {});
+        MobEffectInstance blind = player.getEffect(MobEffects.BLINDNESS);
+        this.write(client, "blindness", blind == null ? 0F : blind.isInfiniteDuration() ? 1F : Math.min(1F, blind.getDuration() / 20F), phase, tick, clip -> {});
+        MobEffectInstance darkness = player.getEffect(MobEffects.DARKNESS);
+        this.write(client, "darkness", darkness == null ? 0F : darkness.getFactorData().map(data -> data.getFactor(player, 0F)).orElse(0F), player.tickCount, tick, clip -> {});
         this.vignette(client, phase, tick);
         this.floating(client, tick);
         this.active.keySet().retainAll(this.sampled);
     }
 
-    private void vignette(MinecraftClient client, float phase, int tick)
+    private void vignette(Minecraft client, float phase, int tick)
     {
-        if (!MinecraftClient.isFancyGraphicsOrBetter())
+        if (!Minecraft.useFancyGraphics())
         {
             return;
         }
-        WorldBorder border = client.world.getWorldBorder();
-        double warning = Math.max(border.getWarningBlocks(), Math.min(border.getShrinkingSpeed() * border.getWarningTime() * 1000D,
-            Math.abs(border.getSizeLerpTarget() - border.getSize())));
-        double distance = border.getDistanceInsideBorder(client.player);
+        WorldBorder border = client.level.getWorldBorder();
+        double warning = Math.max(border.getWarningBlocks(), Math.min(border.getLerpSpeed() * border.getWarningTime() * 1000D,
+            Math.abs(border.getLerpTarget() - border.getSize())));
+        double distance = border.getDistanceToBorder(client.player);
         boolean red = warning > 0D && distance < warning;
-        float value = red ? (float) (1D - distance / warning) : client.inGameHud.vignetteDarkness;
+        float value = red ? (float) (1D - distance / warning) : client.gui.vignetteBrightness;
         this.write(client, "vignette", value, phase, tick, clip ->
             PovRecording.write(clip.tint, tick - clip.tick.get(), red ? new Color(0F, 1F, 1F) : Color.white()));
     }
 
-    private void floating(MinecraftClient client, int tick)
+    private void floating(Minecraft client, int tick)
     {
         PovEffectCaptureAccessor renderer = (PovEffectCaptureAccessor) client.gameRenderer;
         int time = renderer.bbs$getPovFloatingTime();
@@ -116,7 +116,7 @@ public final class PovScreenEffectCapture
         });
     }
 
-    private void write(MinecraftClient client, String type, float intensity, float phase, int tick, Consumer<PovScreenEffectClip> details)
+    private void write(Minecraft client, String type, float intensity, float phase, int tick, Consumer<PovScreenEffectClip> details)
     {
         if (intensity <= 0.001F)
         {
@@ -124,8 +124,8 @@ public final class PovScreenEffectCapture
         }
         this.sampled.add(type);
         PovScreenEffectClip clip = this.active.get(type);
-        int width = client.getWindow().getScaledWidth();
-        int height = client.getWindow().getScaledHeight();
+        int width = client.getWindow().getGuiScaledWidth();
+        int height = client.getWindow().getGuiScaledHeight();
         if (clip == null || clip.canvasWidth.get() != width || clip.canvasHeight.get() != height)
         {
             clip = new PovScreenEffectClip();

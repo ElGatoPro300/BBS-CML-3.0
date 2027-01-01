@@ -15,11 +15,12 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Hand;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.world.InteractionHand;
 
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 /** Reuses configured model first-person arm slots instead of duplicating model rendering. */
 public final class PovArmRenderer
@@ -35,7 +36,7 @@ public final class PovArmRenderer
         return (right ? frame.replay().pov.hand.rightHandVisible : frame.replay().pov.hand.leftHandVisible).interpolate(frame.tick(), true);
     }
 
-    public static void applyArmPose(PovPlaybackFrame frame, MatrixStack matrices, boolean right)
+    public static void applyArmPose(PovPlaybackFrame frame, PoseStack matrices, boolean right)
     {
         PoseTransform pose = (right ? frame.replay().pov.hand.rightPose : frame.replay().pov.hand.leftPose).interpolate(frame.tick());
 
@@ -59,11 +60,11 @@ public final class PovArmRenderer
             {
                 scope.apply(form, frame.replay().pov.hand, frame.tick());
             }
-            return model.renderArm(context, right ? Hand.MAIN_HAND : Hand.OFF_HAND);
+            return model.renderArm(context, right ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
         }
     }
 
-    public static boolean renderPlayback(PovPlaybackFrame frame, AbstractClientPlayerEntity player, MatrixStack stack, int light, boolean right)
+    public static boolean renderPlayback(PovPlaybackFrame frame, AbstractClientPlayer player, PoseStack stack, int light, boolean right)
     {
         Form form = form(frame);
         FormRenderer<?> renderer = FormUtilsClient.getRenderer(form);
@@ -74,7 +75,7 @@ public final class PovArmRenderer
         try (PovArmFormScope scope = new PovArmFormScope())
         {
             scope.apply(form, frame.replay().pov.hand, frame.tick());
-            return renderer.renderArm(stack, light, player, right ? Hand.MAIN_HAND : Hand.OFF_HAND);
+            return renderer.renderArm(stack, light, player, right ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
         }
     }
 
@@ -83,7 +84,7 @@ public final class PovArmRenderer
         return FormUtilsClient.getRenderer(form(frame)) instanceof ModelFormRenderer;
     }
 
-    public static String collectMatrices(PovPlaybackFrame frame, MatrixStack stack, boolean right, MatrixCache result,
+    public static String collectMatrices(PovPlaybackFrame frame, PoseStack stack, boolean right, MatrixCache result,
         Form morph, KeyframeChannel<?> edited, Transform preview)
     {
         Form form = morph == null ? form(frame) : morph;
@@ -97,7 +98,7 @@ public final class PovArmRenderer
             {
                 scope.apply(form, frame.replay().pov.hand, frame.tick(), edited, preview);
             }
-            Hand hand = right ? Hand.MAIN_HAND : Hand.OFF_HAND;
+            InteractionHand hand = right ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
             renderer.collectArmMatrices(frame.entity(), stack, result, hand, 0F);
             if (renderer.getModel() == null)
             {

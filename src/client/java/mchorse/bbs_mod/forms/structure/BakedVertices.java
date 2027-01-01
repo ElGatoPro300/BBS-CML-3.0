@@ -1,12 +1,13 @@
 package mchorse.bbs_mod.forms.structure;
 
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
+
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import java.nio.ByteBuffer;
 
@@ -55,7 +56,7 @@ final class BakedVertices
             int lightV = picking ? 0 : (skyOccluded ? Math.min(bakedSky, contextSky) : contextSky);
 
             emitVertex(out, position.x, position.y, position.z, r, g, b, a, u, v,
-                spots == null ? OverlayTexture.DEFAULT_UV : spots[i], lightU, lightV, normal.x, normal.y, normal.z);
+                spots == null ? OverlayTexture.NO_OVERLAY : spots[i], lightU, lightV, normal.x, normal.y, normal.z);
         }
     }
 
@@ -64,10 +65,10 @@ final class BakedVertices
     {
         out.vertex(x, y, z)
             .color(r, g, b, a)
-            .texture(u, v)
-            .overlay(overlay)
-            .light(blockLight, skyLight)
+            .uv(u, v)
+            .overlayCoords(overlay)
+            .uv2(blockLight, skyLight)
             .normal(nx, ny, nz)
-            .next();
+            .endVertex();
     }
 }

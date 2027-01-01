@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.forms.particles;
 
+import net.minecraft.client.Camera;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.renderer.LightTexture;
 
 import java.util.List;
 
@@ -17,5 +17,5 @@ public interface IsolatedParticleHost
 
     void bbs$moveFilmDepth(int change);
 
-    void bbs$renderIsolated(List<Particle> particles, LightmapTextureManager lightmap, Camera camera, float transition, boolean translucent);
+    void bbs$renderIsolated(List<Particle> particles, LightTexture lightmap, Camera camera, float transition, boolean translucent);
 }

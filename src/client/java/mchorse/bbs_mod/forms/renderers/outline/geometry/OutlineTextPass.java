@@ -4,7 +4,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 
-import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.renderer.LightTexture;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -130,7 +130,7 @@ public final class OutlineTextPass
             float tg = (emission > 0F ? (tint >> 8 & 255) / 255F : 1F) * dim;
             float tb = (emission > 0F ? (tint & 255) / 255F : 1F) * dim;
             int argb = ((int) (color[3] * 255F + 0.5F) << 24) | ((int) (color[0] * tr * 255F + 0.5F) << 16) | ((int) (color[1] * tg * 255F + 0.5F) << 8) | (int) (color[2] * tb * 255F + 0.5F);
-            int lit = layer.style().luminous() ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light;
+            int lit = layer.style().luminous() ? LightTexture.FULL_BRIGHT : light;
 
             float depth = BEHIND + LAYER * (layers.size() - 1 - i);
 

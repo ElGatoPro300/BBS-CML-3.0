@@ -46,13 +46,12 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
-import net.minecraft.client.util.math.MatrixStack;
-
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.systems.VertexSorter;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexSorting;
 
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.GL11;
@@ -561,18 +560,18 @@ public class FilmPickingController implements GizmoViewport
         /* Cache the global stuff */
         MatrixStackUtils.cacheMatrices();
 
-        RenderSystem.setProjectionMatrix(this.host.panel().lastProjection, VertexSorter.BY_Z);
+        RenderSystem.setProjectionMatrix(this.host.panel().lastProjection, VertexSorting.ORTHOGRAPHIC_Z);
         RenderSystem.setInverseViewRotationMatrix(new Matrix3f(this.host.panel().lastView).invert());
 
         /* Render the stencil */
-        MatrixStack worldStack = this.worldRenderContext.matrixStack();
+        PoseStack worldStack = this.worldRenderContext.matrixStack();
 
         Gizmo.INSTANCE.setViewportHeight(area.h);
-        worldStack.push();
-        worldStack.loadIdentity();
+        worldStack.pushPose();
+        worldStack.setIdentity();
         MatrixStackUtils.multiply(worldStack, this.host.panel().lastView);
         this.renderStencil(this.worldRenderContext, context, altPressed);
-        worldStack.pop();
+        worldStack.popPose();
 
         /* Return back to orthographic projection */
         MatrixStackUtils.restoreMatrices();

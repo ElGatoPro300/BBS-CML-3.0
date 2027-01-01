@@ -8,13 +8,13 @@ import mchorse.bbs_mod.graphics.window.MeshMode;
 import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
 
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.RotationAxis;
-
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 /**
  * Editor-only camera body and a short field-of-view pyramid.
@@ -34,7 +34,7 @@ public final class FreeCameraMarker
 
     public static void render(SceneContext context, Position pose, float aspect, int color)
     {
-        if (SceneRenderBackend.cameraPosition(context.camera()).squaredDistanceTo(pose.point.x, pose.point.y, pose.point.z) < NEAREST * NEAREST)
+        if (SceneRenderBackend.cameraPosition(context.camera()).distanceToSqr(pose.point.x, pose.point.y, pose.point.z) < NEAREST * NEAREST)
         {
             return;
         }
@@ -42,24 +42,24 @@ public final class FreeCameraMarker
         float red = (color >> 16 & 255) / 255F;
         float green = (color >> 8 & 255) / 255F;
         float blue = (color & 255) / 255F;
-        MatrixStack stack = context.matrixStack();
+        PoseStack stack = context.matrixStack();
         SceneViewCamera camera = new SceneViewCamera();
 
         camera.configure(pose);
-        stack.push();
+        stack.pushPose();
 
         try (RenderPassState state = new RenderPassState())
         {
             stack.translate(pose.point.x - SceneRenderBackend.cameraPosition(context.camera()).x,
                 pose.point.y - SceneRenderBackend.cameraPosition(context.camera()).y,
                 pose.point.z - SceneRenderBackend.cameraPosition(context.camera()).z);
-            stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-camera.getYaw() - 180F));
-            stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-camera.getPitch()));
-            stack.multiply(RotationAxis.NEGATIVE_Z.rotationDegrees(pose.angle.roll));
+            stack.mulPose(Axis.YP.rotationDegrees(-camera.getYRot() - 180F));
+            stack.mulPose(Axis.XP.rotationDegrees(-camera.getXRot()));
+            stack.mulPose(Axis.ZN.rotationDegrees(pose.angle.roll));
             RenderBackend.enableDepthTest();
             RenderBackend.colorShader();
 
-            BufferBuilder builder = RenderBackend.begin(MeshMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+            BufferBuilder builder = RenderBackend.begin(MeshMode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
             Draw.fillBox(builder, stack, -0.16F, -0.1F, -0.12F, 0.16F, 0.1F, 0.14F, red * 0.5F, green * 0.7F, blue * 0.8F, 1F);
             Draw.fillBox(builder, stack, -0.08F, -0.06F, -0.22F, 0.08F, 0.06F, -0.12F, red, green, blue, 1F);
@@ -84,31 +84,31 @@ public final class FreeCameraMarker
         }
         finally
         {
-            stack.pop();
+            stack.popPose();
         }
     }
 
     /** Draws what is in focus: a cross and the frame of the picture at that distance. */
     public static void renderFocus(SceneContext context, Position pose, float aspect, float distance, int color)
     {
-        MatrixStack stack = context.matrixStack();
+        PoseStack stack = context.matrixStack();
         SceneViewCamera camera = new SceneViewCamera();
 
         camera.configure(pose);
-        stack.push();
+        stack.pushPose();
 
         try (RenderPassState state = new RenderPassState())
         {
             stack.translate(pose.point.x - SceneRenderBackend.cameraPosition(context.camera()).x,
                 pose.point.y - SceneRenderBackend.cameraPosition(context.camera()).y,
                 pose.point.z - SceneRenderBackend.cameraPosition(context.camera()).z);
-            stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-camera.getYaw() - 180F));
-            stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-camera.getPitch()));
-            stack.multiply(RotationAxis.NEGATIVE_Z.rotationDegrees(pose.angle.roll));
+            stack.mulPose(Axis.YP.rotationDegrees(-camera.getYRot() - 180F));
+            stack.mulPose(Axis.XP.rotationDegrees(-camera.getXRot()));
+            stack.mulPose(Axis.ZN.rotationDegrees(pose.angle.roll));
             RenderBackend.enableDepthTest();
             RenderBackend.colorShader();
 
-            BufferBuilder builder = RenderBackend.begin(MeshMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+            BufferBuilder builder = RenderBackend.begin(MeshMode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
             float h = (float) Math.tan(Math.toRadians(pose.angle.fov) / 2D) * distance;
             float w = h * aspect;
             float cross = Math.min(h, w) * 0.15F;
@@ -124,13 +124,13 @@ public final class FreeCameraMarker
         }
         finally
         {
-            stack.pop();
+            stack.popPose();
         }
     }
 
     private static void segment(
         BufferBuilder builder,
-        MatrixStack stack,
+        PoseStack stack,
         float x1,
         float y1,
         float z1,
@@ -147,11 +147,11 @@ public final class FreeCameraMarker
             return;
         }
 
-        stack.push();
+        stack.pushPose();
         stack.translate(x1, y1, z1);
-        stack.multiply(new Quaternionf().rotationTo(new Vector3f(0F, 0F, 1F), direction.div(length)));
+        stack.mulPose(new Quaternionf().rotationTo(new Vector3f(0F, 0F, 1F), direction.div(length)));
         Draw.fillBox(builder, stack, -0.004F, -0.004F, 0F, 0.004F, 0.004F, length,
             (color >> 16 & 255) / 255F, (color >> 8 & 255) / 255F, (color & 255) / 255F, 1F);
-        stack.pop();
+        stack.popPose();
     }
 }

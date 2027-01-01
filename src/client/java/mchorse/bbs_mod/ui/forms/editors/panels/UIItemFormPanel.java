@@ -17,7 +17,7 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.render.model.json.ModelTransformationMode;
+import net.minecraft.world.item.ItemDisplayContext;
 
 public class UIItemFormPanel extends UIFormPanel<ItemForm>
 {
@@ -49,7 +49,7 @@ public class UIItemFormPanel extends UIFormPanel<ItemForm>
         {
             this.getContext().replaceContextMenu((menu) ->
             {
-                for (ModelTransformationMode value : ModelTransformationMode.values())
+                for (ItemDisplayContext value : ItemDisplayContext.values())
                 {
                     IKey label = labelForTransform(value);
 
@@ -122,7 +122,7 @@ public class UIItemFormPanel extends UIFormPanel<ItemForm>
         );
     }
 
-    private static IKey labelForTransform(ModelTransformationMode mode)
+    private static IKey labelForTransform(ItemDisplayContext mode)
     {
         return switch (mode)
         {
@@ -138,7 +138,7 @@ public class UIItemFormPanel extends UIFormPanel<ItemForm>
         };
     }
 
-    private void setModelTransform(ModelTransformationMode value)
+    private void setModelTransform(ItemDisplayContext value)
     {
         this.form.modelTransform.set(value);
         this.modelTransform.label = labelForTransform(value);

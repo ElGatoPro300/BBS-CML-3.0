@@ -7,20 +7,20 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovMenuButton;
 import mchorse.bbs_mod.film.replays.pov.actions.PovMenuClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovText;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.util.Mth;
 
 /** Saved menu painting only: no real screens, button callbacks, respawns or disconnections. */
 public final class PovMenuRenderer
 {
-    public static void draw(DrawContext context, PovMenuClip source, float tick)
+    public static void draw(GuiGraphics context, PovMenuClip source, float tick)
     {
         draw(context, source, tick, null, tick);
     }
 
-    public static void draw(DrawContext context, PovMenuClip source, float tick, PovHudTracks style, float styleTick)
+    public static void draw(GuiGraphics context, PovMenuClip source, float tick, PovHudTracks style, float styleTick)
     {
         PovMenuClip clip = source;
         if (!clip.recorded.get() && clip.buttons.getList().isEmpty())
@@ -28,10 +28,10 @@ public final class PovMenuRenderer
             clip = new PovMenuClip();
             PovMenuPresets.apply(clip, source.type.get(), source.canvasWidth.get(), source.canvasHeight.get());
         }
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         int width = source.canvasWidth.get();
         int height = source.canvasHeight.get();
-        float shade = MathHelper.clamp(clip.shade.interpolate(tick, 1F), 0F, 1F);
+        float shade = Mth.clamp(clip.shade.interpolate(tick, 1F), 0F, 1F);
         String type = clip.type.get();
         if (type.equals("sleep"))
         {
@@ -42,22 +42,22 @@ public final class PovMenuRenderer
             boolean death = type.equals("death");
             context.fillGradient(0, 0, width, height, (int) ((death ? 96F : 160F) * shade) << 24 | (death ? 0x500000 : 0x101010),
                 (int) (160F * shade) << 24 | (death ? 0x803030 : 0x101010));
-            context.getMatrices().push();
+            context.pose().pushPose();
             try
             {
                 float scale = death ? 2F : 1F;
-                context.getMatrices().scale(scale, scale, 1F);
-                context.drawCenteredTextWithShadow(client.textRenderer, PovClientText.resolve(clip.heading.interpolate(tick, PovText.empty())),
+                context.pose().scale(scale, scale, 1F);
+                context.drawCenteredString(client.font, PovClientText.resolve(clip.heading.interpolate(tick, PovText.empty())),
                     (int) (width / (2F * scale)), death ? 30 : 40, 0xFFFFFFFF);
             }
             finally
             {
-                context.getMatrices().pop();
+                context.pose().popPose();
             }
             if (death)
             {
-                context.drawCenteredTextWithShadow(client.textRenderer, PovClientText.resolve(clip.message.interpolate(tick, PovText.empty())), width / 2, 85, 0xFFFFFFFF);
-                context.drawCenteredTextWithShadow(client.textRenderer, PovClientText.resolve(clip.score.interpolate(tick, PovText.empty())), width / 2, 100, 0xFFFFFFFF);
+                context.drawCenteredString(client.font, PovClientText.resolve(clip.message.interpolate(tick, PovText.empty())), width / 2, 85, 0xFFFFFFFF);
+                context.drawCenteredString(client.font, PovClientText.resolve(clip.score.interpolate(tick, PovText.empty())), width / 2, 100, 0xFFFFFFFF);
             }
         }
         boolean pointer = source.cursorVisible.interpolate(tick, false);
@@ -69,8 +69,8 @@ public final class PovMenuRenderer
             {
                 continue;
             }
-            ButtonWidget button = ButtonWidget.builder(PovClientText.resolve(data.text.interpolate(tick, PovText.empty())), widget -> {})
-                .dimensions((int) Math.round(data.x.interpolate(tick, 0D)), (int) Math.round(data.y.interpolate(tick, 0D)),
+            Button button = Button.builder(PovClientText.resolve(data.text.interpolate(tick, PovText.empty())), widget -> {})
+                .bounds((int) Math.round(data.x.interpolate(tick, 0D)), (int) Math.round(data.y.interpolate(tick, 0D)),
                     Math.max(1, (int) Math.round(data.width.interpolate(tick, 200D))), Math.max(1, (int) Math.round(data.height.interpolate(tick, 20D)))).build();
             button.active = data.active.interpolate(tick, true);
             button.render(context, mouseX, mouseY, 0F);

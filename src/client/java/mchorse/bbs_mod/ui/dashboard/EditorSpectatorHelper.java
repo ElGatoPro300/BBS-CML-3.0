@@ -5,9 +5,9 @@ import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanel;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerInteractionManager;
-import net.minecraft.world.GameMode;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.MultiPlayerGameMode;
+import net.minecraft.world.level.GameType;
 
 /**
  * Spectator mode for the Film panel, so the player's body does not collide with the replays
@@ -17,7 +17,7 @@ import net.minecraft.world.GameMode;
  */
 public final class EditorSpectatorHelper
 {
-    private static GameMode savedMode;
+    private static GameType savedMode;
     private static boolean spectatorApplied;
     private static boolean controlSuspended;
     /** Whether the player was flying before the editor, as spectator leaves the flying flag on. */
@@ -33,7 +33,7 @@ public final class EditorSpectatorHelper
      */
     public static boolean flyingForFov(boolean flying)
     {
-        return spectatorApplied && savedMode != GameMode.SPECTATOR ? savedFlying : flying;
+        return spectatorApplied && savedMode != GameType.SPECTATOR ? savedFlying : flying;
     }
 
     public static boolean isSpectatorEditorPanel(UIDashboardPanel panel)
@@ -65,9 +65,9 @@ public final class EditorSpectatorHelper
 
     public static void enterSpectator()
     {
-        ClientPlayerInteractionManager interactions = MinecraftClient.getInstance().interactionManager;
+        MultiPlayerGameMode interactions = Minecraft.getInstance().gameMode;
 
-        if (BBSSettings.autoSpectatorInEditors == null || !BBSSettings.autoSpectatorInEditors.get() || interactions == null || MinecraftClient.getInstance().player == null)
+        if (BBSSettings.autoSpectatorInEditors == null || !BBSSettings.autoSpectatorInEditors.get() || interactions == null || Minecraft.getInstance().player == null)
         {
             return;
         }
@@ -78,14 +78,14 @@ public final class EditorSpectatorHelper
             return;
         }
 
-        GameMode current = interactions.getCurrentGameMode();
+        GameType current = interactions.getPlayerMode();
 
-        if (current == GameMode.SPECTATOR)
+        if (current == GameType.SPECTATOR)
         {
             if (!spectatorApplied)
             {
                 /* Already spectator before opening the editor: keep that on restore */
-                savedMode = GameMode.SPECTATOR;
+                savedMode = GameType.SPECTATOR;
                 spectatorApplied = true;
             }
 
@@ -95,12 +95,12 @@ public final class EditorSpectatorHelper
         if (!spectatorApplied)
         {
             savedMode = current;
-            savedFlying = MinecraftClient.getInstance().player.getAbilities().flying;
+            savedFlying = Minecraft.getInstance().player.getAbilities().flying;
         }
 
         spectatorApplied = true;
         controlSuspended = false;
-        applyGameMode(GameMode.SPECTATOR);
+        applyGameMode(GameType.SPECTATOR);
     }
 
     /**
@@ -128,9 +128,9 @@ public final class EditorSpectatorHelper
      */
     public static void ensurePlayableForControl()
     {
-        ClientPlayerInteractionManager interactions = MinecraftClient.getInstance().interactionManager;
+        MultiPlayerGameMode interactions = Minecraft.getInstance().gameMode;
 
-        if (controlSuspended && interactions != null && interactions.getCurrentGameMode() == GameMode.SPECTATOR)
+        if (controlSuspended && interactions != null && interactions.getPlayerMode() == GameType.SPECTATOR)
         {
             applyGameMode(playableMode());
         }
@@ -150,7 +150,7 @@ public final class EditorSpectatorHelper
 
         if (spectatorApplied)
         {
-            applyGameMode(GameMode.SPECTATOR);
+            applyGameMode(GameType.SPECTATOR);
         }
     }
 
@@ -161,7 +161,7 @@ public final class EditorSpectatorHelper
             return;
         }
 
-        GameMode restoreTo = savedMode == null ? GameMode.CREATIVE : savedMode;
+        GameType restoreTo = savedMode == null ? GameType.CREATIVE : savedMode;
 
         spectatorApplied = false;
         controlSuspended = false;
@@ -172,15 +172,15 @@ public final class EditorSpectatorHelper
         applyGameMode(restoreTo, savedFlying ? 1 : 0);
     }
 
-    private static GameMode playableMode()
+    private static GameType playableMode()
     {
-        return savedMode == null || savedMode == GameMode.SPECTATOR ? GameMode.CREATIVE : savedMode;
+        return savedMode == null || savedMode == GameType.SPECTATOR ? GameType.CREATIVE : savedMode;
     }
 
     /**
      * Apply it locally first so the next click can attack immediately, then tell the server
      */
-    private static void applyGameMode(GameMode mode)
+    private static void applyGameMode(GameType mode)
     {
         applyGameMode(mode, -1);
     }
@@ -189,23 +189,23 @@ public final class EditorSpectatorHelper
      * @param flying 1 or 0 sets the flying flag after the change, -1 leaves it as it is. Leaving
      *               spectator keeps the flag on, so the real state is given back explicitly.
      */
-    private static void applyGameMode(GameMode mode, int flying)
+    private static void applyGameMode(GameType mode, int flying)
     {
         if (!ClientNetwork.isIsBBSModOnServer())
         {
             return;
         }
 
-        ClientPlayerInteractionManager interactions = MinecraftClient.getInstance().interactionManager;
+        MultiPlayerGameMode interactions = Minecraft.getInstance().gameMode;
 
-        if (interactions != null && interactions.getCurrentGameMode() != mode)
+        if (interactions != null && interactions.getPlayerMode() != mode)
         {
-            interactions.setGameMode(mode);
+            interactions.setLocalMode(mode);
         }
 
-        if (flying >= 0 && MinecraftClient.getInstance().player != null)
+        if (flying >= 0 && Minecraft.getInstance().player != null)
         {
-            MinecraftClient.getInstance().player.getAbilities().flying = flying == 1 && MinecraftClient.getInstance().player.getAbilities().allowFlying;
+            Minecraft.getInstance().player.getAbilities().flying = flying == 1 && Minecraft.getInstance().player.getAbilities().mayfly;
         }
 
         ClientNetwork.sendSetGameMode(mode, flying);

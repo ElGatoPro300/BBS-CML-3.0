@@ -2,7 +2,7 @@ package mchorse.bbs_mod.forms.renderers.utils;
 
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.render.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /**
  * Multiplies incoming vertex colors by a form tint.
@@ -57,21 +57,21 @@ public class RecolorVertexConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer texture(float u, float v)
+    public VertexConsumer uv(float u, float v)
     {
-        return this.consumer.texture(u, v);
+        return this.consumer.uv(u, v);
     }
 
     @Override
-    public VertexConsumer overlay(int u, int v)
+    public VertexConsumer overlayCoords(int u, int v)
     {
-        return this.consumer.overlay(u, v);
+        return this.consumer.overlayCoords(u, v);
     }
 
     @Override
-    public VertexConsumer light(int u, int v)
+    public VertexConsumer uv2(int u, int v)
     {
-        return this.consumer.light(u, v);
+        return this.consumer.uv2(u, v);
     }
 
     @Override
@@ -81,20 +81,20 @@ public class RecolorVertexConsumer implements VertexConsumer
     }
 
     @Override
-    public void next()
+    public void endVertex()
     {
-        this.consumer.next();
+        this.consumer.endVertex();
     }
 
     @Override
-    public void fixedColor(int red, int green, int blue, int alpha)
+    public void defaultColor(int red, int green, int blue, int alpha)
     {
-        this.consumer.fixedColor(red, green, blue, alpha);
+        this.consumer.defaultColor(red, green, blue, alpha);
     }
 
     @Override
-    public void unfixColor()
+    public void unsetDefaultColor()
     {
-        this.consumer.unfixColor();
+        this.consumer.unsetDefaultColor();
     }
 }

@@ -2,13 +2,13 @@ package mchorse.bbs_mod.film.capture;
 
 import mchorse.bbs_mod.entity.ActorEntity;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.math.Box;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -43,9 +43,9 @@ public final class MobCaptureAreaScanner
     public static Map<String, TypeBucket> scan(CaptureConditions area, boolean includePlayers)
     {
         Map<String, TypeBucket> buckets = new LinkedHashMap<>();
-        MinecraftClient client = MinecraftClient.getInstance();
-        ClientPlayerEntity player = client.player;
-        ClientWorld world = client.world;
+        Minecraft client = Minecraft.getInstance();
+        LocalPlayer player = client.player;
+        ClientLevel world = client.level;
 
         if (player == null || world == null)
         {
@@ -53,20 +53,20 @@ public final class MobCaptureAreaScanner
         }
 
         double radius = area.size;
-        Box box = area.includeHeight
-            ? new Box(area.originX - radius, area.originY - radius, area.originZ - radius, area.originX + radius, area.originY + radius, area.originZ + radius)
-            : new Box(area.originX - radius, world.getBottomY(), area.originZ - radius, area.originX + radius, world.getBottomY() + world.getDimension().logicalHeight(), area.originZ + radius);
+        AABB box = area.includeHeight
+            ? new AABB(area.originX - radius, area.originY - radius, area.originZ - radius, area.originX + radius, area.originY + radius, area.originZ + radius)
+            : new AABB(area.originX - radius, world.getMinBuildHeight(), area.originZ - radius, area.originX + radius, world.getMinBuildHeight() + world.dimensionType().logicalHeight(), area.originZ + radius);
 
-        for (Entity entity : world.getOtherEntities(player, box, (entity) -> canScan(entity, includePlayers)))
+        for (Entity entity : world.getEntities(player, box, (entity) -> canScan(entity, includePlayers)))
         {
             if (!area.contains(entity.getX(), entity.getY(), entity.getZ()))
             {
                 continue;
             }
 
-            String typeId = Registries.ENTITY_TYPE.getId(entity.getType()).toString();
+            String typeId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString();
 
-            buckets.computeIfAbsent(typeId, (id) -> new TypeBucket(id, entity.getType().getName().getString())).entities.add(entity);
+            buckets.computeIfAbsent(typeId, (id) -> new TypeBucket(id, entity.getType().getDescription().getString())).entities.add(entity);
         }
 
         Comparator<Entity> nearest = Comparator.comparingDouble((entity) -> area.distanceSq(entity.getX(), entity.getY(), entity.getZ()));
@@ -92,6 +92,6 @@ public final class MobCaptureAreaScanner
     /** What the overlay lists: the film actors are already replays, and players only when they are wanted. */
     private static boolean canScan(Entity entity, boolean includePlayers)
     {
-        return !(entity instanceof ActorEntity) && (includePlayers || !(entity instanceof PlayerEntity));
+        return !(entity instanceof ActorEntity) && (includePlayers || !(entity instanceof Player));
     }
 }

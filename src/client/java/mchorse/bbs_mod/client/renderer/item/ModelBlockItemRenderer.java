@@ -17,15 +17,15 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.model.json.ModelTransformationMode;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.HashMap;
 import java.util.Iterator;
@@ -67,7 +67,7 @@ public class ModelBlockItemRenderer implements BuiltinItemRendererRegistry.Dynam
     }
 
     @Override
-    public void render(ItemStack stack, ModelTransformationMode mode, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay)
+    public void render(ItemStack stack, ItemDisplayContext mode, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay)
     {
         long freeze = ItemTimeShift.frozenKey();
         Item item = freeze == ItemTimeShift.NOT_FROZEN ? this.get(stack) : this.getFrozen(stack, freeze);
@@ -88,12 +88,12 @@ public class ModelBlockItemRenderer implements BuiltinItemRendererRegistry.Dynam
 
                 Transform transform = properties.getTransform(mode);
 
-                matrices.push();
+                matrices.pushPose();
                 matrices.translate(0.5F, 0F, 0.5F);
                 ItemEditorGizmo.capture(stack, mode, transform, matrices);
                 MatrixStackUtils.applyTransform(matrices, transform);
 
-                float partial = freeze == ItemTimeShift.NOT_FROZEN ? MinecraftClient.getInstance().getTickDelta() : 0F;
+                float partial = freeze == ItemTimeShift.NOT_FROZEN ? Minecraft.getInstance().getFrameTime() : 0F;
                 int age = item.formEntity.getAge();
                 float delay = freeze == ItemTimeShift.NOT_FROZEN ? ItemTimeShift.delay() : 0F;
 
@@ -114,7 +114,7 @@ public class ModelBlockItemRenderer implements BuiltinItemRendererRegistry.Dynam
                     RenderSystem.enableDepthTest();
                     FormRenderingContext context = new FormRenderingContext()
                         .set(FormRenderType.fromModelMode(mode), item.formEntity, matrices, light, overlay, partial)
-                        .camera(MinecraftClient.getInstance().gameRenderer.getCamera());
+                        .camera(Minecraft.getInstance().gameRenderer.getMainCamera());
 
                     /* Held by a form: the item takes its colour and opacity (a copy of a Trail fades it too) */
                     if (HeldItemTint.isActive())
@@ -129,7 +129,7 @@ public class ModelBlockItemRenderer implements BuiltinItemRendererRegistry.Dynam
                     item.formEntity.setAge(age);
                 }
 
-                matrices.pop();
+                matrices.popPose();
             }
         }
     }
@@ -177,7 +177,7 @@ public class ModelBlockItemRenderer implements BuiltinItemRendererRegistry.Dynam
         {
             Item candidate = entry.getValue();
 
-            if (candidate.liveFrame >= this.frame - 2 && ItemStack.areEqual(entry.getKey(), stack) && (source == null || candidate.liveFrame > source.liveFrame))
+            if (candidate.liveFrame >= this.frame - 2 && ItemStack.matches(entry.getKey(), stack) && (source == null || candidate.liveFrame > source.liveFrame))
             {
                 source = candidate;
             }
@@ -204,17 +204,17 @@ public class ModelBlockItemRenderer implements BuiltinItemRendererRegistry.Dynam
 
     private Item create(ItemStack stack)
     {
-        ModelBlockEntity entity = new ModelBlockEntity(BlockPos.ORIGIN, BBSMod.MODEL_BLOCK.getDefaultState());
+        ModelBlockEntity entity = new ModelBlockEntity(BlockPos.ZERO, BBSMod.MODEL_BLOCK.defaultBlockState());
         Item item = new Item(entity);
 
-        NbtCompound nbt = stack.getNbt();
+        CompoundTag nbt = stack.getTag();
 
         if (nbt == null)
         {
             return item;
         }
 
-        entity.readNbt(nbt.getCompound("BlockEntityTag"));
+        entity.load(nbt.getCompound("BlockEntityTag"));
 
         /* The equipment is copied to the form entity now, not at the next tick: the first frame already wears it. */
         entity.getProperties().update(item.formEntity);
@@ -236,7 +236,7 @@ public class ModelBlockItemRenderer implements BuiltinItemRendererRegistry.Dynam
         public Item(ModelBlockEntity entity)
         {
             this.entity = entity;
-            this.formEntity = new StubEntity(MinecraftClient.getInstance().world);
+            this.formEntity = new StubEntity(Minecraft.getInstance().level);
         }
     }
 }

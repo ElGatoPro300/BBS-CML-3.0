@@ -10,7 +10,7 @@ import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.DataPath;
 import mchorse.bbs_mod.utils.shaders.ShaderMenu;
 
-import net.minecraft.client.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.AbstractTexture;
 
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.api.v0.IrisApi;
@@ -318,7 +318,7 @@ public class IrisUtils
             return null;
         }
 
-        return new int[] {hasSpecular ? specular.getGlId() : 0, hasNormal ? normal.getGlId() : 0};
+        return new int[] {hasSpecular ? specular.getId() : 0, hasNormal ? normal.getId() : 0};
     }
 
     /** Tells Iris that the color texture of a framebuffer form has a specular companion: the third attachment of its buffer. Once per buffer (the ids do not change). */

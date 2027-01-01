@@ -8,15 +8,16 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.resources.FilteredLink;
 import mchorse.bbs_mod.utils.resources.MultiLink;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.EntityRenderer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -34,15 +35,15 @@ public final class MobDefaultTextureResolver
 
     public static Link resolve(Entity entity, MobForm form)
     {
-        if (entity == null || MinecraftClient.getInstance().world == null)
+        if (entity == null || Minecraft.getInstance().level == null)
         {
             return null;
         }
 
         Map<Link, Integer> captured = new LinkedHashMap<>();
-        VertexConsumerProvider provider = (RenderLayer layer) ->
+        MultiBufferSource provider = (RenderType layer) ->
         {
-            Identifier texture = entitySkinTexture(layer);
+            ResourceLocation texture = entitySkinTexture(layer);
 
             if (texture == null)
             {
@@ -61,7 +62,7 @@ public final class MobDefaultTextureResolver
 
         try (MobAnimationRenderScope scope = new MobAnimationRenderScope(entity, form, 0F))
         {
-            MobDispatch.draw(entity, 0F, new MatrixStack(), provider, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+            MobDispatch.draw(entity, 0F, new PoseStack(), provider, LightTexture.FULL_BRIGHT);
         }
         catch (Exception ignored)
         {}
@@ -91,18 +92,18 @@ public final class MobDefaultTextureResolver
         return multi;
     }
 
-    public static boolean isEntitySkinLayer(RenderLayer layer)
+    public static boolean isEntitySkinLayer(RenderType layer)
     {
         return entitySkinTexture(layer) != null;
     }
 
     /** Layers already looked at, by identity: a shader pack wraps the layers (iris_wrapped:...), so the water mask is not always the one of the game. */
-    private static final Map<RenderLayer, Boolean> WATER_MASKS = new IdentityHashMap<>();
+    private static final Map<RenderType, Boolean> WATER_MASKS = new IdentityHashMap<>();
 
     /** Whether the layer is the water mask of a boat, wrapped by a shader pack or not. */
-    private static boolean isWaterMask(RenderLayer layer)
+    private static boolean isWaterMask(RenderType layer)
     {
-        if (layer == RenderLayer.getWaterMask())
+        if (layer == RenderType.waterMask())
         {
             return true;
         }
@@ -119,17 +120,17 @@ public final class MobDefaultTextureResolver
      * @param only the main texture of the mob when {@code customTexture} is no texture of the form's own but images the modifiers
      *             laid over that one: then nothing is discarded, as which features a mob has is for its data to say
      */
-    public static VertexConsumerProvider filterProvider(VertexConsumerProvider base, Link customTexture, Link only)
+    public static MultiBufferSource filterProvider(MultiBufferSource base, Link customTexture, Link only)
     {
         /* The water mask of a boat is held until the film has drawn all its forms, see BoatMaskQueue */
         boolean skins = customTexture != null && only == null;
-        Identifier[] primaryTexture = {null};
+        ResourceLocation[] primaryTexture = {null};
 
-        return (RenderLayer layer) ->
+        return (RenderType layer) ->
         {
             if (isWaterMask(layer))
             {
-                return BoatMaskQueue.consumer(RenderLayer.getWaterMask(), base);
+                return BoatMaskQueue.consumer(RenderType.waterMask(), base);
             }
 
             if (!skins)
@@ -137,7 +138,7 @@ public final class MobDefaultTextureResolver
                 return base.getBuffer(layer);
             }
 
-            Identifier texture = entitySkinTexture(layer);
+            ResourceLocation texture = entitySkinTexture(layer);
 
             if (texture != null)
             {
@@ -160,28 +161,28 @@ public final class MobDefaultTextureResolver
      *
      * @param only the one texture it takes the place of, or {@code null} for the one of every skin layer
      */
-    public static boolean replaces(RenderLayer layer, Link only)
+    public static boolean replaces(RenderType layer, Link only)
     {
-        Identifier texture = entitySkinTexture(layer);
+        ResourceLocation texture = entitySkinTexture(layer);
 
         return texture != null && (only == null || only.equals(new Link(texture.getNamespace(), texture.getPath())));
     }
 
-    static Identifier entitySkinTexture(RenderLayer layer)
+    static ResourceLocation entitySkinTexture(RenderType layer)
     {
         if (layer == null || GlintLayers.isVanillaGlint(layer) || GlintLayers.isNotGeometry(layer))
         {
             return null;
         }
 
-        Optional<Identifier> idOpt = GlintLayers.textureOf(layer);
+        Optional<ResourceLocation> idOpt = GlintLayers.textureOf(layer);
 
         if (idOpt.isEmpty())
         {
             return null;
         }
 
-        Identifier id = idOpt.get();
+        ResourceLocation id = idOpt.get();
         String path = id.getPath();
 
         if (!path.endsWith(".png")
@@ -207,14 +208,14 @@ public final class MobDefaultTextureResolver
     {
         try
         {
-            EntityRenderer<Entity> renderer = (EntityRenderer<Entity>) MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(entity);
+            EntityRenderer<Entity> renderer = (EntityRenderer<Entity>) Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity);
 
             if (renderer == null)
             {
                 return null;
             }
 
-            Identifier texture = renderer.getTexture(entity);
+            ResourceLocation texture = renderer.getTextureLocation(entity);
 
             if (texture == null)
             {
@@ -269,19 +270,19 @@ public final class MobDefaultTextureResolver
         }
 
         @Override
-        public VertexConsumer texture(float u, float v)
+        public VertexConsumer uv(float u, float v)
         {
             return this;
         }
 
         @Override
-        public VertexConsumer overlay(int u, int v)
+        public VertexConsumer overlayCoords(int u, int v)
         {
             return this;
         }
 
         @Override
-        public VertexConsumer light(int u, int v)
+        public VertexConsumer uv2(int u, int v)
         {
             return this;
         }
@@ -293,19 +294,19 @@ public final class MobDefaultTextureResolver
         }
 
         @Override
-        public void next()
+        public void endVertex()
         {
             this.hasVertex = false;
         }
 
         @Override
-        public void fixedColor(int red, int green, int blue, int alpha)
+        public void defaultColor(int red, int green, int blue, int alpha)
         {
             this.color(red, green, blue, alpha);
         }
 
         @Override
-        public void unfixColor()
+        public void unsetDefaultColor()
         {}
     }
 }

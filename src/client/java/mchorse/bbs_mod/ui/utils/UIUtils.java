@@ -6,9 +6,9 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.utils.OS;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.sound.PositionedSoundInstance;
-import net.minecraft.sound.SoundEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvents;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -118,11 +118,11 @@ public class UIUtils
 
     public static int[] viewportArea(Area area)
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        float scale = (float) mc.getWindow().getScaleFactor();
+        Minecraft mc = Minecraft.getInstance();
+        float scale = (float) mc.getWindow().getGuiScale();
 
         int vx = Math.round(area.x * scale);
-        int vy = Math.round(mc.getWindow().getFramebufferHeight() - (area.y + area.h) * scale);
+        int vy = Math.round(mc.getWindow().getHeight() - (area.y + area.h) * scale);
         int vw = Math.round(area.w * scale);
         int vh = Math.round(area.h * scale);
 
@@ -139,15 +139,15 @@ public class UIUtils
      */
     public static int[] viewportAreaModelPreview(Area area, int menuWidth, int menuHeight)
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         int menuW = Math.max(1, menuWidth);
         int menuH = Math.max(1, menuHeight);
-        double rx = mc.getWindow().getWidth() / (double) menuW;
-        double ry = mc.getWindow().getHeight() / (double) menuH;
+        double rx = mc.getWindow().getScreenWidth() / (double) menuW;
+        double ry = mc.getWindow().getScreenHeight() / (double) menuH;
         float size = BBSModClient.getOriginalFramebufferScale();
 
         int fbx = (int) Math.round(area.x * rx * size);
-        int fby = (int) Math.round((mc.getWindow().getHeight() - (area.y + area.h) * ry) * size);
+        int fby = (int) Math.round((mc.getWindow().getScreenHeight() - (area.y + area.h) * ry) * size);
         int fbw = Math.max(1, (int) Math.round(area.w * rx * size));
         int fbh = Math.max(1, (int) Math.round(area.h * ry * size));
 
@@ -172,11 +172,11 @@ public class UIUtils
     {
         if (BBSSettings.clickSound.get())
         {
-            MinecraftClient.getInstance().getSoundManager().play(PositionedSoundInstance.master(BBSMod.CLICK, pitch));
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(BBSMod.CLICK, pitch));
         }
         else
         {
-            MinecraftClient.getInstance().getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, pitch));
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, pitch));
         }
     }
 }

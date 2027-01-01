@@ -3,12 +3,12 @@ package mchorse.bbs_mod.forms.renderers.mob;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.mixin.client.EntityShadowInvoker;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityDimensions;
-import net.minecraft.entity.EntityPose;
-import net.minecraft.entity.mob.SlimeEntity;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.monster.Slime;
+import net.minecraft.world.entity.player.Player;
 
 /** The sizes the game gives a mob, for the settings of the form and the replay that show it. */
 public final class MobSizes
@@ -19,7 +19,7 @@ public final class MobSizes
     /** Gives the custom hitbox of the form the size and eye height of the entity, without turning it on. */
     public static void fitHitbox(MobForm form, Entity entity)
     {
-        EntityDimensions dimensions = entity.getDimensions(EntityPose.STANDING);
+        EntityDimensions dimensions = entity.getDimensions(Pose.STANDING);
 
         if (dimensions.height <= 0F)
         {
@@ -27,23 +27,23 @@ public final class MobSizes
         }
 
         /* Only players crouch */
-        float sneak = entity instanceof PlayerEntity ? entity.getDimensions(EntityPose.CROUCHING).height / dimensions.height : 1F;
+        float sneak = entity instanceof Player ? entity.getDimensions(Pose.CROUCHING).height / dimensions.height : 1F;
 
         form.hitboxWidth.set(dimensions.width);
         form.hitboxHeight.set(dimensions.height);
         form.hitboxSneakMultiplier.set(sneak);
-        form.hitboxEyeHeight.set(entity.getEyeHeight(EntityPose.STANDING) / dimensions.height);
+        form.hitboxEyeHeight.set(entity.getEyeHeight(Pose.STANDING) / dimensions.height);
     }
 
     /** The radius of the shadow the game draws under the entity. */
     public static float shadowRadius(Entity entity)
     {
         /* The slimes (and magma cubes) only size their shadow while they are drawn */
-        if (entity instanceof SlimeEntity slime)
+        if (entity instanceof Slime slime)
         {
             return 0.25F * slime.getSize();
         }
 
-        return ((EntityShadowInvoker) MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(entity)).bbs$getShadowRadius();
+        return ((EntityShadowInvoker) Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity)).bbs$getShadowRadius();
     }
 }

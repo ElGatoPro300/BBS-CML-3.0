@@ -9,14 +9,14 @@ import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.mob.MobSizes;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.ExperienceOrbEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -48,7 +48,7 @@ final class OrbCapture
     private static final class Flight
     {
         private final Replay replay;
-        private Vec3d place;
+        private Vec3 place;
 
         private Flight(Replay replay)
         {
@@ -74,8 +74,8 @@ final class OrbCapture
 
     void record(MobCaptureRecorder recorder, Film film, int tick)
     {
-        ClientWorld world = MinecraftClient.getInstance().world;
-        ClientPlayerEntity self = MinecraftClient.getInstance().player;
+        ClientLevel world = Minecraft.getInstance().level;
+        LocalPlayer self = Minecraft.getInstance().player;
 
         if (film == null || world == null || self == null || tick < 0)
         {
@@ -84,8 +84,8 @@ final class OrbCapture
 
         boolean changed = false;
 
-        for (ExperienceOrbEntity orb : world.getEntitiesByClass(ExperienceOrbEntity.class, self.getBoundingBox().expand(SCAN_RADIUS),
-            (found) -> found.isAlive() && found.age <= MAX_AGE && !this.seen.contains(found.getId())))
+        for (ExperienceOrb orb : world.getEntitiesOfClass(ExperienceOrb.class, self.getBoundingBox().inflate(SCAN_RADIUS),
+            (found) -> found.isAlive() && found.tickCount <= MAX_AGE && !this.seen.contains(found.getId())))
         {
             this.seen.add(orb.getId());
 
@@ -108,11 +108,11 @@ final class OrbCapture
         {
             Map.Entry<Integer, Flight> entry = iterator.next();
             Flight flight = entry.getValue();
-            Entity orb = world.getEntityById(entry.getKey());
+            Entity orb = world.getEntity(entry.getKey());
 
             if (orb != null && !orb.isRemoved())
             {
-                flight.place = orb.getPos();
+                flight.place = orb.position();
                 this.key(flight.replay, tick, flight.place);
             }
             else
@@ -130,7 +130,7 @@ final class OrbCapture
     }
 
     /** A replay for the orb, there from the tick on; {@code null} when it has no form. */
-    private Replay add(Film film, ExperienceOrbEntity orb, int tick)
+    private Replay add(Film film, ExperienceOrb orb, int tick)
     {
         Form form = EntityFormCapture.capture(orb);
 
@@ -149,7 +149,7 @@ final class OrbCapture
             mobForm.hitbox.set(true);
             replay.form.set(mobForm);
             replay.label.set(orb.getName().getString());
-            replay.category.set(EntityType.getId(orb.getType()).toString());
+            replay.category.set(EntityType.getKey(orb.getType()).toString());
             replay.shadowSize.set(MobSizes.shadowRadius(orb));
             replay.shadowSizeZ.set(MobSizes.shadowRadius(orb));
             MobDeathCapture.appear(replay, tick);
@@ -160,7 +160,7 @@ final class OrbCapture
     }
 
     /* Only the place: the picture of an orb faces the camera, which a turn of the replay would undo */
-    private void key(Replay replay, int tick, Vec3d place)
+    private void key(Replay replay, int tick, Vec3 place)
     {
         BaseValue.edit(replay.keyframes, (keyframes) ->
         {
@@ -171,10 +171,10 @@ final class OrbCapture
     }
 
     /** The orb is gone: into the player that is by it, or just away. */
-    private void end(MobCaptureRecorder recorder, ClientWorld world, Flight flight, int tick)
+    private void end(MobCaptureRecorder recorder, ClientLevel world, Flight flight, int tick)
     {
-        PlayerEntity taker = flight.place == null ? null
-            : world.getClosestPlayer(flight.place.x, flight.place.y, flight.place.z, TAKEN_REACH, false);
+        Player taker = flight.place == null ? null
+            : world.getNearestPlayer(flight.place.x, flight.place.y, flight.place.z, TAKEN_REACH, false);
 
         if (taker == null)
         {
@@ -183,7 +183,7 @@ final class OrbCapture
             return;
         }
 
-        Vec3d into = taker.getPos().add(0D, taker.getHeight() * TAKEN_HEIGHT, 0D);
+        Vec3 into = taker.position().add(0D, taker.getBbHeight() * TAKEN_HEIGHT, 0D);
 
         this.key(flight.replay, tick + TAKEN_TICKS - 1, into);
         MobDeathCapture.disappear(flight.replay, tick + TAKEN_TICKS, false);
@@ -194,7 +194,7 @@ final class OrbCapture
         }
     }
 
-    private void pickupSound(Replay replay, int tick, Vec3d place, ClientWorld world)
+    private void pickupSound(Replay replay, int tick, Vec3 place, ClientLevel world)
     {
         BaseValue.edit(replay.actions, (actions) ->
         {

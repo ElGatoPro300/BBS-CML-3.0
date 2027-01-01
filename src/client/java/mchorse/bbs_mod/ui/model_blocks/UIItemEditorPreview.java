@@ -10,12 +10,12 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.DiffuseLighting;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.ItemStack;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.item.ItemStack;
 
+import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 
@@ -111,8 +111,8 @@ public class UIItemEditorPreview extends UIElement
             return;
         }
 
-        DrawContext draw = context.batcher.getContext();
-        MatrixStack matrices = draw.getMatrices();
+        GuiGraphics draw = context.batcher.getContext();
+        PoseStack matrices = draw.pose();
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         float scale = Math.min((this.viewport.w - 24) / (float) ItemInventoryPreview.WIDTH,
             (this.viewport.h - 24) / (float) ItemInventoryPreview.HEIGHT);
@@ -124,7 +124,7 @@ public class UIItemEditorPreview extends UIElement
         boolean previousDepthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         boolean previousUI = consumers.isUI();
 
-        matrices.push();
+        matrices.pushPose();
 
         try
         {
@@ -138,14 +138,14 @@ public class UIItemEditorPreview extends UIElement
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
             RenderSystem.depthMask(true);
             RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, false);
-            DiffuseLighting.enableGuiDepthLighting();
+            Lighting.setupFor3DItems();
             ItemInventoryPreview.items(draw, this.stack);
         }
         finally
         {
             consumers.setUI(previousUI);
-            DiffuseLighting.disableGuiDepthLighting();
-            matrices.pop();
+            Lighting.setupForFlatItems();
+            matrices.popPose();
             context.batcher.unclip(context);
             RenderSystem.depthMask(previousDepthMask);
             RenderSystem.depthFunc(previousDepthFunction);

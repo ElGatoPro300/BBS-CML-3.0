@@ -7,7 +7,7 @@ import mchorse.bbs_mod.modifiers.glint.GlintColor;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintStyle;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
 
@@ -40,9 +40,9 @@ public final class GlintUniforms
      */
     public static Matrix4f matrix(GlintStyle style, GlintFamily family, boolean mirror)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         long time = GlintClock.timeMs(style, RenderClock.measuringTimeMs());
-        long cycle = GlintClock.cycle(time, GlintClock.speedFactor(followPlayerOptions(), client.options.getGlintSpeed().getValue(), style.speed()));
+        long cycle = GlintClock.cycle(time, GlintClock.speedFactor(followPlayerOptions(), client.options.glintSpeed().get(), style.speed()));
 
         return new Matrix4f()
             .translation(-GlintClock.offsetU(cycle), GlintClock.offsetV(cycle), 0F)
@@ -60,6 +60,6 @@ public final class GlintUniforms
     /** @return the glint alpha (the strength) of the draw */
     public static float strength(GlintStyle style)
     {
-        return GlintClock.strength(followPlayerOptions(), MinecraftClient.getInstance().options.getGlintStrength().getValue(), style.intensity());
+        return GlintClock.strength(followPlayerOptions(), Minecraft.getInstance().options.glintStrength().get(), style.intensity());
     }
 }

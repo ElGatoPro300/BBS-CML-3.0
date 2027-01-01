@@ -2,9 +2,9 @@ package mchorse.bbs_mod.actions;
 
 import mchorse.bbs_mod.film.capture.CaptureConditions;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -23,9 +23,9 @@ final class CaptureListeners
     /** Above 0 while entities are spawned that are not births: the successor of a conversion, what a film puts back. */
     private int paused;
 
-    void start(ServerPlayerEntity player, boolean births)
+    void start(ServerPlayer player, boolean births)
     {
-        this.players.put(player.getUuid(), births);
+        this.players.put(player.getUUID(), births);
     }
 
     void stop(UUID player)
@@ -44,9 +44,9 @@ final class CaptureListeners
         return this.players.isEmpty();
     }
 
-    boolean contains(ServerPlayerEntity player)
+    boolean contains(ServerPlayer player)
     {
-        return this.players.containsKey(player.getUuid());
+        return this.players.containsKey(player.getUUID());
     }
 
     /** Runs something whose spawned entities are not births. */
@@ -65,16 +65,16 @@ final class CaptureListeners
     }
 
     /** Gives the players that can capture an entity that was just spawned. */
-    void born(Entity entity, Consumer<ServerPlayerEntity> consumer)
+    void born(Entity entity, Consumer<ServerPlayer> consumer)
     {
-        if (this.isEmpty() || this.paused > 0 || !(entity.getWorld() instanceof ServerWorld world) || !CapturableSpawns.accepts(entity))
+        if (this.isEmpty() || this.paused > 0 || !(entity.level() instanceof ServerLevel world) || !CapturableSpawns.accepts(entity))
         {
             return;
         }
 
-        for (ServerPlayerEntity player : world.getPlayers())
+        for (ServerPlayer player : world.players())
         {
-            if (this.players.getOrDefault(player.getUuid(), false) && player.squaredDistanceTo(entity) <= CaptureConditions.MAX_SIZE * CaptureConditions.MAX_SIZE)
+            if (this.players.getOrDefault(player.getUUID(), false) && player.distanceToSqr(entity) <= CaptureConditions.MAX_SIZE * CaptureConditions.MAX_SIZE)
             {
                 consumer.accept(player);
             }

@@ -20,9 +20,9 @@ import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.mob.ZombieEntity;
-import net.minecraft.entity.passive.PassiveEntity;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.monster.Zombie;
 
 public class UIGeneralFormPanel extends UIFormPanel
 {
@@ -286,8 +286,8 @@ public class UIGeneralFormPanel extends UIFormPanel
         /* The baby property only applies with the manual animation, like when the mob is drawn */
         if (mobForm.mobAnimationEnabled.get())
         {
-            if (entity instanceof PassiveEntity passive) passive.setBaby(mobForm.mobBaby.get());
-            else if (entity instanceof ZombieEntity zombie) zombie.setBaby(mobForm.mobBaby.get());
+            if (entity instanceof AgeableMob passive) passive.setBaby(mobForm.mobBaby.get());
+            else if (entity instanceof Zombie zombie) zombie.setBaby(mobForm.mobBaby.get());
         }
 
         MobSizes.fitHitbox(mobForm, entity);

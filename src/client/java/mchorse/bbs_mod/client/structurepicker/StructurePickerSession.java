@@ -2,7 +2,7 @@ package mchorse.bbs_mod.client.structurepicker;
 
 import mchorse.bbs_mod.items.StructurePickerRegion;
 
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -229,7 +229,7 @@ public class StructurePickerSession
 
         if (this.subtract)
         {
-            this.firstCorner = pos.toImmutable();
+            this.firstCorner = pos.immutable();
 
             return;
         }
@@ -361,7 +361,7 @@ public class StructurePickerSession
 
     public void beginBox(BlockPos corner)
     {
-        this.firstCorner = corner.toImmutable();
+        this.firstCorner = corner.immutable();
     }
 
     public void finishBox(BlockPos second)
@@ -376,7 +376,7 @@ public class StructurePickerSession
 
     public void paint(BlockPos pos)
     {
-        this.stroke.add(pos.toImmutable());
+        this.stroke.add(pos.immutable());
     }
 
     public void finishStroke()

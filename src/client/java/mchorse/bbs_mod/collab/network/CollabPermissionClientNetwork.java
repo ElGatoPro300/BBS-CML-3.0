@@ -6,8 +6,8 @@ import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.FriendlyByteBuf;
 
 import java.util.EnumSet;
 import java.util.Set;
@@ -33,9 +33,9 @@ public final class CollabPermissionClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
-        buf.writeUuid(targetId);
+        buf.writeUUID(targetId);
         buf.writeInt(level);
 
         ClientPlayNetworking.send(CollabPermissionNetwork.SERVER_SET_BBSOP, buf);
@@ -49,16 +49,16 @@ public final class CollabPermissionClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
-        buf.writeUuid(targetId);
-        buf.writeString(domainId);
+        buf.writeUUID(targetId);
+        buf.writeUtf(domainId);
         buf.writeBoolean(allow);
 
         ClientPlayNetworking.send(CollabPermissionNetwork.SERVER_SET_BBSOP_GRANT, buf);
     }
 
-    private static void handleBbsOpSync(MinecraftClient client, PacketByteBuf buf)
+    private static void handleBbsOpSync(Minecraft client, FriendlyByteBuf buf)
     {
         int level = buf.readInt();
         boolean whitelistMode = buf.readBoolean();
@@ -70,7 +70,7 @@ public final class CollabPermissionClientNetwork
 
             for (int i = 0; i < count; i++)
             {
-                BbsOpDomain domain = BbsOpDomain.byId(buf.readString());
+                BbsOpDomain domain = BbsOpDomain.byId(buf.readUtf());
 
                 if (domain != null)
                 {

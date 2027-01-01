@@ -7,9 +7,9 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.skin.SkinManager;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.world.entity.player.Player;
 
 import com.mojang.authlib.GameProfile;
 
@@ -39,7 +39,7 @@ public final class PlayerCaptureForms
     private PlayerCaptureForms()
     {}
 
-    public static Form create(PlayerEntity target, boolean modelForm)
+    public static Form create(Player target, boolean modelForm)
     {
         if (target == null)
         {
@@ -49,21 +49,21 @@ public final class PlayerCaptureForms
         return modelForm ? createModelForm(target) : createMobForm(target);
     }
 
-    private static boolean isSlim(PlayerEntity target)
+    private static boolean isSlim(Player target)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        if (client.getNetworkHandler() == null)
+        if (client.getConnection() == null)
         {
             return false;
         }
 
-        PlayerListEntry entry = client.getNetworkHandler().getPlayerListEntry(target.getUuid());
+        PlayerInfo entry = client.getConnection().getPlayerInfo(target.getUUID());
 
-        return entry != null && "slim".equals(entry.getModel());
+        return entry != null && "slim".equals(entry.getModelName());
     }
 
-    private static MobForm createMobForm(PlayerEntity target)
+    private static MobForm createMobForm(Player target)
     {
         MobForm form = new MobForm();
         GameProfile profile = target.getGameProfile();
@@ -77,7 +77,7 @@ public final class PlayerCaptureForms
         return form;
     }
 
-    private static ModelForm createModelForm(PlayerEntity target)
+    private static ModelForm createModelForm(Player target)
     {
         ModelForm form = new ModelForm();
         GameProfile profile = target.getGameProfile();
@@ -115,7 +115,7 @@ public final class PlayerCaptureForms
                 file.getParentFile().mkdirs();
                 Files.write(file.toPath(), bytes);
 
-                MinecraftClient.getInstance().execute(() ->
+                Minecraft.getInstance().execute(() ->
                 {
                     Link link = BBSMod.getProvider().getLink(file);
 

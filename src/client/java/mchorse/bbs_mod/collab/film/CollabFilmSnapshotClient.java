@@ -9,7 +9,7 @@ import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.util.UUID;
 
@@ -43,7 +43,7 @@ public final class CollabFilmSnapshotClient
 
         Film film = panel.getData();
 
-        if (!filmId.equals(film.getId()) || MinecraftClient.getInstance().player == null)
+        if (!filmId.equals(film.getId()) || Minecraft.getInstance().player == null)
         {
             return;
         }
@@ -160,7 +160,7 @@ public final class CollabFilmSnapshotClient
 
         if (film != null && film.getId() != null && !film.getId().isEmpty())
         {
-            boolean remote = MinecraftClient.getInstance().getServer() == null;
+            boolean remote = Minecraft.getInstance().getSingleplayerServer() == null;
 
             if (remote && panel.hasUnsavedChanges())
             {
@@ -257,7 +257,7 @@ public final class CollabFilmSnapshotClient
                 return;
             }
 
-            MinecraftClient.getInstance().execute(() ->
+            Minecraft.getInstance().execute(() ->
             {
                 if (!CollabFilmClientNetwork.isConnected() || panel == null || !panel.isVisible() || panel.getData() == null)
                 {

@@ -15,8 +15,8 @@ import mchorse.bbs_mod.ui.input.GamepadMotion;
 import mchorse.bbs_mod.ui.input.GamepadSnapshot;
 import mchorse.bbs_mod.utils.MathUtils;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 
 /**
  * Moves the camera in flight and the controlled actor with the sticks.
@@ -70,7 +70,7 @@ final class GamepadDriver
 
     void control(UIFilmPanel film, GamepadSnapshot snapshot, boolean sprinting, float delta)
     {
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
         FilmActorControl control = film.getController().actorControl;
 
         this.motion.clear();
@@ -101,7 +101,7 @@ final class GamepadDriver
 
         if (this.look[0] != 0F || this.look[1] != 0F)
         {
-            player.changeLookDirection(this.look[0] / DEGREES_PER_LOOK_UNIT, this.look[1] / DEGREES_PER_LOOK_UNIT);
+            player.turn(this.look[0] / DEGREES_PER_LOOK_UNIT, this.look[1] / DEGREES_PER_LOOK_UNIT);
         }
     }
 
@@ -157,12 +157,12 @@ final class GamepadDriver
 
     private void changeSlot(int direction)
     {
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
 
         if (player != null)
         {
             /* A wheel moved up goes to the previous slot */
-            player.getInventory().scrollInHotbar(-direction);
+            player.getInventory().swapPaint(-direction);
         }
     }
 

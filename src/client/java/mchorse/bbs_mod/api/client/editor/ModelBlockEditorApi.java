@@ -16,7 +16,8 @@ import mchorse.bbs_mod.ui.forms.UIFormPalette;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockPanel;
 
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
 
 import java.util.Comparator;
 import java.util.List;
@@ -33,8 +34,8 @@ public final class ModelBlockEditorApi
     {
         FilmEditorApi.requireThread();
 
-        return BBSRendering.capturedModelBlocks.stream().map(ModelBlockEntity::getPos)
-            .sorted(Comparator.comparingInt(BlockPos::getX).thenComparingInt(BlockPos::getY).thenComparingInt(BlockPos::getZ)).toList();
+        return BBSRendering.capturedModelBlocks.stream().map(ModelBlockEntity::getBlockPos)
+            .sorted(Comparator.comparingInt(Vec3i::getX).thenComparingInt(Vec3i::getY).thenComparingInt(Vec3i::getZ)).toList();
     }
 
     /** @return a copy of the properties of the block, as they are saved */
@@ -48,7 +49,7 @@ public final class ModelBlockEditorApi
         ModelBlockEntity block = find(pos);
 
         return BbsOpClientState.canEdit(BbsOpDomain.MODEL_BLOCKS)
-            && AssetLockClient.canEdit(AssetLockType.MODEL_BLOCK, AssetLockManager.modelBlockId(block.getWorld(), block.getPos()));
+            && AssetLockClient.canEdit(AssetLockType.MODEL_BLOCK, AssetLockManager.modelBlockId(block.getLevel(), block.getBlockPos()));
     }
 
     /**
@@ -83,7 +84,7 @@ public final class ModelBlockEditorApi
 
         for (ModelBlockEntity block : BBSRendering.capturedModelBlocks)
         {
-            if (!block.isRemoved() && block.getPos().equals(pos))
+            if (!block.isRemoved() && block.getBlockPos().equals(pos))
             {
                 return block;
             }

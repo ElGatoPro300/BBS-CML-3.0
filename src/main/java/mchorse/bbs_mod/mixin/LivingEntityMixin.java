@@ -5,13 +5,13 @@ import mchorse.bbs_mod.actions.types.AttackActionClip;
 import mchorse.bbs_mod.forms.structure.ModelBlockSolidCollisions;
 import mchorse.bbs_mod.network.ServerNetwork;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.damage.DamageTypes;
-import net.minecraft.entity.projectile.ProjectileEntity;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.Projectile;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,16 +22,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(LivingEntity.class)
 public class LivingEntityMixin
 {
-    @Inject(method = "applyDamage", at = @At("HEAD"))
+    @Inject(method = "actuallyHurt", at = @At("HEAD"))
     public void onApplyDamage(DamageSource source, float amount, CallbackInfo info)
     {
-        Entity attacker = source.getAttacker();
+        Entity attacker = source.getEntity();
         BBSMod.getActions().changedEntity((Entity) (Object) this);
         BBSMod.getActions().attackedWith(attacker);
 
-        if (!source.isIndirect() && attacker != null && attacker.getClass() == ServerPlayerEntity.class)
+        if (!source.isIndirect() && attacker != null && attacker.getClass() == ServerPlayer.class)
         {
-            BBSMod.getActions().addAction((ServerPlayerEntity) attacker, () ->
+            BBSMod.getActions().addAction((ServerPlayer) attacker, () ->
             {
                 AttackActionClip clip = new AttackActionClip();
 
@@ -53,7 +53,7 @@ public class LivingEntityMixin
     {
         LivingEntity target = (LivingEntity) (Object) this;
 
-        if (!(target.getWorld() instanceof ServerWorld serverWorld) || !BBSMod.getActions().isCapturing(serverWorld))
+        if (!(target.level() instanceof ServerLevel serverWorld) || !BBSMod.getActions().isCapturing(serverWorld))
         {
             return;
         }
@@ -61,13 +61,13 @@ public class LivingEntityMixin
         byte kind = ServerNetwork.MOB_COMBAT_KIND_DAMAGE;
         int sourceEntityId = -1;
         int projectileEntityId = -1;
-        Entity sourceEntity = source.getSource();
+        Entity sourceEntity = source.getDirectEntity();
 
-        if (source.isOf(DamageTypes.THORNS))
+        if (source.is(DamageTypes.THORNS))
         {
             kind = ServerNetwork.MOB_COMBAT_KIND_DAMAGE;
         }
-        else if (sourceEntity instanceof ProjectileEntity projectile)
+        else if (sourceEntity instanceof Projectile projectile)
         {
             Entity owner = projectile.getOwner();
 
@@ -78,7 +78,7 @@ public class LivingEntityMixin
                 projectileEntityId = projectile.getId();
             }
         }
-        else if (source.getSource() == source.getAttacker() && attacker instanceof LivingEntity)
+        else if (source.getDirectEntity() == source.getEntity() && attacker instanceof LivingEntity)
         {
             kind = ServerNetwork.MOB_COMBAT_KIND_MELEE;
             sourceEntityId = attacker.getId();
@@ -91,7 +91,7 @@ public class LivingEntityMixin
      * LivingEntity overrides Entity#getStepHeight(), so the boost must live here
      * so players receive the higher step for short solid hitboxes (slabs/steps).
      */
-    @Inject(method = "getStepHeight", at = @At("RETURN"), cancellable = true)
+    @Inject(method = "maxUpStep", at = @At("RETURN"), cancellable = true)
     private void bbs$boostSolidHitboxStepHeight(CallbackInfoReturnable<Float> info)
     {
         Entity entity = (Entity) (Object) this;
@@ -103,8 +103,8 @@ public class LivingEntityMixin
         }
     }
 
-    /* @Inject(method = "swingHand(Lnet/minecraft/util/Hand;Z)V", at = @At("HEAD"), cancellable = true)
-    public void onSwingHand(Hand hand, boolean fromServerPlayer, CallbackInfo info)
+    /* @Inject(method = "swing(Lnet/minecraft/world/InteractionHand;Z)V", at = @At("HEAD"), cancellable = true)
+    public void onSwingHand(InteractionHand hand, boolean fromServerPlayer, CallbackInfo info)
     {
         info.cancel();
     } */

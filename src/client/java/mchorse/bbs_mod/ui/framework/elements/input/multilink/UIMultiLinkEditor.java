@@ -27,10 +27,10 @@ import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.resources.FilteredLink;
 
-import net.minecraft.client.gl.GlUniform;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.ShaderInstance;
 
+import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 /**
@@ -295,22 +295,22 @@ public class UIMultiLinkEditor extends UICanvasEditor
                 Area area = this.calculate(-this.w / 2 + child.shiftX, -this.h / 2 + child.shiftY, -this.w / 2 + child.shiftX + ww, -this.h / 2 + child.shiftY + hh);
                 boolean needsMultLinkShader = child.pixelate > 1 || child.erase;
 
-                ShaderProgram shader = GameRenderer.getPositionTexColorProgram();
+                ShaderInstance shader = GameRenderer.getPositionTexColorShader();
 
                 if (needsMultLinkShader)
                 {
                     shader = BBSShaders.getMultilinkProgram();
 
-                    GlUniform size = shader.getUniform("Size");
-                    GlUniform filters = shader.getUniform("Filters");
+                    Uniform size = shader.getUniform("Size");
+                    Uniform filters = shader.getUniform("Filters");
 
                     size.set((float) ow, (float) oh);
-                    filters.set((float) child.pixelate, child.erase ? 1F : 0F, 0F, 0F);
+                    filters.setMat2x2((float) child.pixelate, child.erase ? 1F : 0F, 0F, 0F);
                 }
 
                 RenderSystem.setShaderTexture(3, context.render.getTextures().getTexture(Icons.ATLAS).id);
 
-                final ShaderProgram finalProgram = shader;
+                final ShaderInstance finalProgram = shader;
 
                 context.batcher.texturedBox(() -> finalProgram, texture.id, child.color, area.x, area.y, area.w, area.h, 0, 0, texture.width, texture.height, texture.width, texture.height);
 

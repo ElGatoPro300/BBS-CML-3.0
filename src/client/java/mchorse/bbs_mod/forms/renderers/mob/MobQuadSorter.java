@@ -1,12 +1,11 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
-import net.minecraft.client.render.VertexConsumer;
-
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -195,7 +194,7 @@ public final class MobQuadSorter implements AutoCloseable
         }
 
         @Override
-        public VertexConsumer texture(float u, float v)
+        public VertexConsumer uv(float u, float v)
         {
             this.floats[this.count * FLOATS + 3] = u;
             this.floats[this.count * FLOATS + 4] = v;
@@ -204,7 +203,7 @@ public final class MobQuadSorter implements AutoCloseable
         }
 
         @Override
-        public VertexConsumer overlay(int u, int v)
+        public VertexConsumer overlayCoords(int u, int v)
         {
             this.ints[this.count * INTS + 4] = u;
             this.ints[this.count * INTS + 5] = v;
@@ -213,7 +212,7 @@ public final class MobQuadSorter implements AutoCloseable
         }
 
         @Override
-        public VertexConsumer light(int u, int v)
+        public VertexConsumer uv2(int u, int v)
         {
             this.ints[this.count * INTS + 6] = u;
             this.ints[this.count * INTS + 7] = v;
@@ -294,25 +293,25 @@ public final class MobQuadSorter implements AutoCloseable
 
             target.vertex(this.floats[f], this.floats[f + 1], this.floats[f + 2]);
             target.color(this.ints[i], this.ints[i + 1], this.ints[i + 2], this.ints[i + 3]);
-            target.texture(this.floats[f + 3], this.floats[f + 4]);
-            target.overlay(this.ints[i + 4], this.ints[i + 5]);
-            target.light(this.ints[i + 6], this.ints[i + 7]);
+            target.uv(this.floats[f + 3], this.floats[f + 4]);
+            target.overlayCoords(this.ints[i + 4], this.ints[i + 5]);
+            target.uv2(this.ints[i + 6], this.ints[i + 7]);
             target.normal(this.floats[f + 5], this.floats[f + 6], this.floats[f + 7]);
             /* The formats with room for the place of the holes have it after all the rest (PlacedFormats); a buffer whose vertex is whole already ignores it */
-            target.overlay(this.ints[i + 4], this.ints[i + 5]);
-            target.next();
+            target.overlayCoords(this.ints[i + 4], this.ints[i + 5]);
+            target.endVertex();
         }
 
         @Override
-        public void next()
+        public void endVertex()
         {}
 
         @Override
-        public void fixedColor(int red, int green, int blue, int alpha)
+        public void defaultColor(int red, int green, int blue, int alpha)
         {}
 
         @Override
-        public void unfixColor()
+        public void unsetDefaultColor()
         {}
     }
 }

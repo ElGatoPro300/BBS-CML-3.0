@@ -12,10 +12,10 @@ import mchorse.bbs_mod.collab.utils.AssetPaths;
 import mchorse.bbs_mod.collab.utils.ModelPathUtils;
 import mchorse.bbs_mod.data.types.MapType;
 
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.io.File;
 import java.io.IOException;
@@ -44,18 +44,18 @@ final class CollabAssetUploadServer
     private CollabAssetUploadServer()
     {}
 
-    static void handleUpload(MinecraftServer server, ServerPlayerEntity player, byte[] slice, PacketByteBuf header)
+    static void handleUpload(MinecraftServer server, ServerPlayer player, byte[] slice, FriendlyByteBuf header)
     {
         if (server == null || player == null || slice == null || header == null || !header.isReadable())
         {
             return;
         }
 
-        String relPath = header.readString();
+        String relPath = header.readUtf();
         int seq = header.readInt();
         int totalSlices = header.readInt();
         long totalSize = header.readLong();
-        String expectedSha1 = header.readString();
+        String expectedSha1 = header.readUtf();
         long clientMtime = header.isReadable(8) ? header.readLong() : 0L;
         long baseMtime = header.isReadable(8) ? header.readLong() : 0L;
 
@@ -81,13 +81,13 @@ final class CollabAssetUploadServer
         {
             if (seq == 0)
             {
-                server.execute(() -> player.sendMessage(Text.translatable("bbs.collab.assets.upload_rejected", relPath), false));
+                server.execute(() -> player.displayClientMessage(Component.translatable("bbs.collab.assets.upload_rejected", relPath), false));
             }
 
             return;
         }
 
-        String uploadKey = player.getUuid() + "|" + relPath;
+        String uploadKey = player.getUUID() + "|" + relPath;
 
         CollabAssetSyncServer.WRITE_EXECUTOR.execute(() -> processSlice(server, player, uploadKey, relPath, seq, totalSlices, totalSize, expectedSha1, clientMtime, baseMtime, slice));
     }
@@ -152,7 +152,7 @@ final class CollabAssetUploadServer
         PENDING_UPLOADS.clear();
     }
 
-    private static void processSlice(MinecraftServer server, ServerPlayerEntity player, String uploadKey, String relPath, int seq, int totalSlices, long totalSize, String expectedSha1, long clientMtime, long baseMtime, byte[] slice)
+    private static void processSlice(MinecraftServer server, ServerPlayer player, String uploadKey, String relPath, int seq, int totalSlices, long totalSize, String expectedSha1, long clientMtime, long baseMtime, byte[] slice)
     {
         File assetsFolder = BBSMod.getAssetsFolder();
 
@@ -173,8 +173,8 @@ final class CollabAssetUploadServer
             if (seq == 0)
             {
                 closeQuietly(PENDING_UPLOADS.remove(uploadKey));
-                AssetUploadTransfer transfer = new AssetUploadTransfer(dest, player.getUuid(), totalSlices, totalSize, CollabAssetSyncServer.getMaxAssetBytes());
-                PENDING_UPLOADS.put(uploadKey, new PendingUpload(player.getUuid(), transfer, expectedSha1, clientMtime, baseMtime));
+                AssetUploadTransfer transfer = new AssetUploadTransfer(dest, player.getUUID(), totalSlices, totalSize, CollabAssetSyncServer.getMaxAssetBytes());
+                PENDING_UPLOADS.put(uploadKey, new PendingUpload(player.getUUID(), transfer, expectedSha1, clientMtime, baseMtime));
             }
 
             PendingUpload pending = PENDING_UPLOADS.get(uploadKey);
@@ -209,7 +209,7 @@ final class CollabAssetUploadServer
         }
     }
 
-    private static void finalizeUpload(MinecraftServer server, ServerPlayerEntity player, Path tmp, Path dest, String relPath, long totalSize, String expectedSha1, long clientMtime, long baseMtime) throws IOException
+    private static void finalizeUpload(MinecraftServer server, ServerPlayer player, Path tmp, Path dest, String relPath, long totalSize, String expectedSha1, long clientMtime, long baseMtime) throws IOException
     {
         if (Files.size(tmp) != totalSize)
         {
@@ -267,9 +267,9 @@ final class CollabAssetUploadServer
         server.execute(() -> onUploadCommitted(server, player, relPath, actualSha1, finalSize, finalMtime));
     }
 
-    private static void onUploadCommitted(MinecraftServer server, ServerPlayerEntity uploader, String relPath, String sha1, long size, long mtime)
+    private static void onUploadCommitted(MinecraftServer server, ServerPlayer uploader, String relPath, String sha1, long size, long mtime)
     {
-        CollabAssetSyncServer.OWNED_ASSETS.computeIfAbsent(uploader.getUuid(), (id) -> new HashMap<>()).put(relPath, sha1);
+        CollabAssetSyncServer.OWNED_ASSETS.computeIfAbsent(uploader.getUUID(), (id) -> new HashMap<>()).put(relPath, sha1);
 
         MapType hintPayload = new MapType();
         MapType entry = new MapType();
@@ -279,18 +279,18 @@ final class CollabAssetUploadServer
         entry.putLong("mtime", mtime);
         hintPayload.put(relPath, entry);
 
-        for (ServerPlayerEntity other : server.getPlayerManager().getPlayerList())
+        for (ServerPlayer other : server.getPlayerList().getPlayers())
         {
             if (other == uploader)
             {
                 continue;
             }
 
-            Boolean wantsPush = CollabAssetSyncServer.RECEIVE_PUSH.get(other.getUuid());
+            Boolean wantsPush = CollabAssetSyncServer.RECEIVE_PUSH.get(other.getUUID());
 
             if (wantsPush == null || wantsPush)
             {
-                if (!sha1.equalsIgnoreCase(CollabAssetSyncServer.getOwnedSha1(other.getUuid(), relPath)))
+                if (!sha1.equalsIgnoreCase(CollabAssetSyncServer.getOwnedSha1(other.getUUID(), relPath)))
                 {
                     CollabAssetNetwork.sendAssetHint(other, hintPayload);
                 }

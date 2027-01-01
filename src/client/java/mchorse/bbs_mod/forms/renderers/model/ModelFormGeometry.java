@@ -13,9 +13,9 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.BoneDeform;
 import mchorse.bbs_mod.modifiers.geometry.mesh.GeometryQuads;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
-import net.minecraft.client.util.math.MatrixStack;
-
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -107,7 +107,7 @@ public final class ModelFormGeometry extends FormGeometry
      * @param body   measures what is going to be drawn when it has sides of its own (a sword), or {@code null} for what only covers the limb
      * @return what is left to do to its points while it is drawn (see {@code CustomVertexConsumerProvider#deforming}), or {@code null} for nothing
      */
-    GeometryStream shape(MatrixStack stack, String bone, Matrix4f placed, Consumer<List<GeometryPiece.Part>> body)
+    GeometryStream shape(PoseStack stack, String bone, Matrix4f placed, Consumer<List<GeometryPiece.Part>> body)
     {
         String limb = this.model == null ? null : this.limbOf(bone);
         GeometryChain chain = limb == null ? null : this.chain(limb);
@@ -125,6 +125,6 @@ public final class ModelFormGeometry extends FormGeometry
             MatrixStackUtils.deform(stack, matrix);
         }
 
-        return faces == null ? null : GeometryStream.of(this.quads.computeIfAbsent(limb, GeometryQuads::new), faces, new Matrix4f(stack.peek().getPositionMatrix()).mul(placed));
+        return faces == null ? null : GeometryStream.of(this.quads.computeIfAbsent(limb, GeometryQuads::new), faces, new Matrix4f(stack.last().pose()).mul(placed));
     }
 }

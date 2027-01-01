@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.client.hud;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.ScreenRect;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -10,29 +10,29 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 
 /** Widget scissors and tooltip bounds belong to the painted surface, independently of the real window. */
-public final class HudDrawContext extends DrawContext
+public final class HudDrawContext extends GuiGraphics
 {
     public static final int SCALE = 2;
 
     private final int width;
     private final int height;
-    private final Deque<ScreenRect> scissors = new ArrayDeque<>();
+    private final Deque<ScreenRectangle> scissors = new ArrayDeque<>();
 
     public HudDrawContext(int width, int height)
     {
-        super(MinecraftClient.getInstance(), MinecraftClient.getInstance().getBufferBuilders().getEntityVertexConsumers());
+        super(Minecraft.getInstance(), Minecraft.getInstance().renderBuffers().bufferSource());
         this.width = width;
         this.height = height;
     }
 
     @Override
-    public int getScaledWindowWidth()
+    public int guiWidth()
     {
         return this.width;
     }
 
     @Override
-    public int getScaledWindowHeight()
+    public int guiHeight()
     {
         return this.height;
     }
@@ -40,11 +40,11 @@ public final class HudDrawContext extends DrawContext
     @Override
     public void enableScissor(int x1, int y1, int x2, int y2)
     {
-        ScreenRect rect = new ScreenRect(x1, y1, Math.max(0, x2 - x1), Math.max(0, y2 - y1));
+        ScreenRectangle rect = new ScreenRectangle(x1, y1, Math.max(0, x2 - x1), Math.max(0, y2 - y1));
         if (!this.scissors.isEmpty())
         {
-            ScreenRect intersection = rect.intersection(this.scissors.peekLast());
-            rect = intersection == null ? ScreenRect.empty() : intersection;
+            ScreenRectangle intersection = rect.intersection(this.scissors.peekLast());
+            rect = intersection == null ? ScreenRectangle.empty() : intersection;
         }
         this.scissors.addLast(rect);
         this.applyScissor();
@@ -64,22 +64,22 @@ public final class HudDrawContext extends DrawContext
             return true;
         }
 
-        ScreenRect rect = this.scissors.peekLast();
+        ScreenRectangle rect = this.scissors.peekLast();
 
-        return x >= rect.getLeft() && x < rect.getRight() && y >= rect.getTop() && y < rect.getBottom();
+        return x >= rect.left() && x < rect.right() && y >= rect.top() && y < rect.bottom();
     }
 
     private void applyScissor()
     {
-        this.draw();
+        this.flush();
         if (this.scissors.isEmpty())
         {
             RenderSystem.disableScissor();
         }
         else
         {
-            ScreenRect rect = this.scissors.peekLast();
-            RenderSystem.enableScissor(rect.getLeft() * SCALE, (this.height - rect.getBottom()) * SCALE,
+            ScreenRectangle rect = this.scissors.peekLast();
+            RenderSystem.enableScissor(rect.left() * SCALE, (this.height - rect.bottom()) * SCALE,
                 rect.width() * SCALE, rect.height() * SCALE);
         }
     }

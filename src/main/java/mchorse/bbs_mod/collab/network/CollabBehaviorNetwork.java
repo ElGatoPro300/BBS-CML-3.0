@@ -8,10 +8,10 @@ import mchorse.bbs_mod.network.ServerNetwork;
 
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.util.UUID;
 
@@ -21,10 +21,10 @@ import java.util.UUID;
  */
 public final class CollabBehaviorNetwork
 {
-    public static final Identifier CLIENT_BEHAVIOR_SNAPSHOT = new Identifier(BBSMod.MOD_ID, "collab_behavior_snapshot");
-    public static final Identifier SERVER_BEHAVIOR_QUERY = new Identifier(BBSMod.MOD_ID, "collab_behavior_query");
-    public static final Identifier SERVER_SET_OPERATOR = new Identifier(BBSMod.MOD_ID, "collab_set_operator");
-    public static final Identifier SERVER_REMOVE_PLAYER_LOGS = new Identifier(BBSMod.MOD_ID, "collab_remove_player_logs");
+    public static final ResourceLocation CLIENT_BEHAVIOR_SNAPSHOT = new ResourceLocation(BBSMod.MOD_ID, "collab_behavior_snapshot");
+    public static final ResourceLocation SERVER_BEHAVIOR_QUERY = new ResourceLocation(BBSMod.MOD_ID, "collab_behavior_query");
+    public static final ResourceLocation SERVER_SET_OPERATOR = new ResourceLocation(BBSMod.MOD_ID, "collab_set_operator");
+    public static final ResourceLocation SERVER_REMOVE_PLAYER_LOGS = new ResourceLocation(BBSMod.MOD_ID, "collab_remove_player_logs");
 
     public static void registerServer()
     {
@@ -43,7 +43,7 @@ public final class CollabBehaviorNetwork
         );
     }
 
-    private static void handleBehaviorQuery(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    private static void handleBehaviorQuery(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         if (buf.readableBytes() < 16)
         {
@@ -61,14 +61,14 @@ public final class CollabBehaviorNetwork
         });
     }
 
-    private static void handleSetOperator(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    private static void handleSetOperator(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         if (buf.readableBytes() < 17)
         {
             return;
         }
 
-        UUID targetId = buf.readUuid();
+        UUID targetId = buf.readUUID();
         boolean op = buf.readBoolean();
 
         server.execute(() ->
@@ -85,14 +85,14 @@ public final class CollabBehaviorNetwork
         });
     }
 
-    private static void handleRemovePlayerLogs(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    private static void handleRemovePlayerLogs(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
         if (buf.readableBytes() < 16)
         {
             return;
         }
 
-        UUID targetId = buf.readUuid();
+        UUID targetId = buf.readUUID();
 
         server.execute(() ->
         {

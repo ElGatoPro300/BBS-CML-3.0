@@ -6,8 +6,8 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAOData;
 
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.util.math.MatrixStack;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.List;
 import java.util.Map;
@@ -52,15 +52,15 @@ public class CubicVAOBuilderRenderer implements ICubicRenderer
     }
 
     @Override
-    public void applyParentBend(MatrixStack stack, ModelGroup group)
+    public void applyParentBend(PoseStack stack, ModelGroup group)
     {}
 
     @Override
-    public void applyGroupTransformations(MatrixStack stack, ModelGroup group)
+    public void applyGroupTransformations(PoseStack stack, ModelGroup group)
     {}
 
     @Override
-    public boolean renderGroup(BufferBuilder builder, MatrixStack stack, ModelGroup group, Model model)
+    public boolean renderGroup(BufferBuilder builder, PoseStack stack, ModelGroup group, Model model)
     {
         LimbTriangles triangles = LimbTriangles.of(group, model, null);
 

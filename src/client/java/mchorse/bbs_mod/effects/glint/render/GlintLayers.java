@@ -11,15 +11,15 @@ import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 
 import net.fabricmc.loader.api.FabricLoader;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderPhase;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.render.item.ItemRenderer;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderStateShard;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.resources.ResourceLocation;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -35,16 +35,16 @@ import java.util.Optional;
  */
 public final class GlintLayers
 {
-    private static final Map<GlintFamily, RenderLayer> LAYERS = new EnumMap<>(GlintFamily.class);
-    private static final Map<GlintFamily, RenderLayer> SOFT_LAYERS = new EnumMap<>(GlintFamily.class);
-    private static final Map<List<Object>, RenderLayer> MASKED = new HashMap<>();
+    private static final Map<GlintFamily, RenderType> LAYERS = new EnumMap<>(GlintFamily.class);
+    private static final Map<GlintFamily, RenderType> SOFT_LAYERS = new EnumMap<>(GlintFamily.class);
+    private static final Map<List<Object>, RenderType> MASKED = new HashMap<>();
     private static boolean masking;
 
     private GlintLayers()
     {}
 
     /** @return the glint layer of a family: the item one (scale 8) or the entity one (scale 0.16, used by armor) */
-    public static RenderLayer layerOf(GlintFamily family)
+    public static RenderType layerOf(GlintFamily family)
     {
         return layerOf(family, false);
     }
@@ -53,13 +53,13 @@ public final class GlintLayers
      * @param soft whether what is under the glint wrote no depth (a form that is not fully opaque): the glint then tests
      *             less-or-equal instead of equal, as the soft armor does
      */
-    public static RenderLayer layerOf(GlintFamily family, boolean soft)
+    public static RenderType layerOf(GlintFamily family, boolean soft)
     {
         return (soft ? SOFT_LAYERS : LAYERS).computeIfAbsent(family, (f) -> build(f, soft));
     }
 
     /** @return whether a layer is a glint layer of vanilla (or of soft armor), which a glint-only redraw leaves out */
-    public static boolean isVanillaGlint(RenderLayer layer)
+    public static boolean isVanillaGlint(RenderType layer)
     {
         return !LAYERS.containsValue(layer) && !SOFT_LAYERS.containsValue(layer) && !MASKED.containsValue(layer) && String.valueOf(layer).toLowerCase().contains("glint");
     }
@@ -68,7 +68,7 @@ public final class GlintLayers
      * @return whether a layer is not the geometry of an entity: its shadow, its name tag, the debug lines and the leash,
      *         which the dispatcher of entities draws in the same call and a glint-only redraw leaves out
      */
-    public static boolean isNotGeometry(RenderLayer layer)
+    public static boolean isNotGeometry(RenderType layer)
     {
         String name = String.valueOf(layer).toLowerCase();
 
@@ -135,9 +135,9 @@ public final class GlintLayers
      * @return the glint layer that opens the mask of the program of the pack with the texture of {@code original}, or the plain glint layer when the program has no mask or the layer has no
      *         texture
      */
-    public static RenderLayer maskedLayerOf(GlintFamily family, boolean soft, RenderLayer original)
+    public static RenderType maskedLayerOf(GlintFamily family, boolean soft, RenderType original)
     {
-        Optional<Identifier> texture = textureOf(original);
+        Optional<ResourceLocation> texture = textureOf(original);
 
         if (texture.isEmpty())
         {
@@ -159,7 +159,7 @@ public final class GlintLayers
     }
 
     /** @return the texture the layer binds, when it is a layer made of phases with one texture */
-    public static Optional<Identifier> textureOf(RenderLayer layer)
+    public static Optional<ResourceLocation> textureOf(RenderType layer)
     {
         /* Iris wraps the layers of the entities: the texture is in the layer the game made */
         if (FabricLoader.getInstance().isModLoaded("iris"))
@@ -172,7 +172,7 @@ public final class GlintLayers
             return Optional.empty();
         }
 
-        RenderLayer.MultiPhaseParameters phases = layers.bbs$phases();
+        RenderType.CompositeState phases = layers.bbs$phases();
 
         if (phases == null)
         {
@@ -185,47 +185,47 @@ public final class GlintLayers
     }
 
     /** The glint of a soft item without a pack: the program of BBS, which only draws where the texture of the item (the second sampler) is not transparent, with the blend and the matrix of the glint of vanilla. */
-    private static RenderLayer buildSoftItem(Identifier mask)
+    private static RenderType buildSoftItem(ResourceLocation mask)
     {
         String name = "bbs_enchant_item_soft_mask_" + mask;
-        RenderLayer.MultiPhaseParameters parameters = RenderLayer.MultiPhaseParameters.builder()
-            .program(new RenderPhase.ShaderProgram(BBSShaders::getSoftArmorGlint))
-            .texture(RenderPhase.Textures.create().add(ItemRenderer.ITEM_ENCHANTMENT_GLINT, true, false).add(mask, false, false).build())
-            .writeMaskState(RenderPhase.COLOR_MASK)
-            .cull(RenderPhase.ENABLE_CULLING)
-            .depthTest(RenderPhase.LEQUAL_DEPTH_TEST)
-            .transparency(RenderPhase.GLINT_TRANSPARENCY)
-            .texturing(new RenderPhase.Texturing(name + "_texturing", () -> GlintContext.begin(GlintFamily.ITEM), GlintContext::end))
-            .build(false);
+        RenderType.CompositeState parameters = RenderType.CompositeState.builder()
+            .setShaderState(new RenderStateShard.ShaderStateShard(BBSShaders::getSoftArmorGlint))
+            .setTextureState(RenderStateShard.MultiTextureStateShard.builder().add(ItemRenderer.ENCHANTED_GLINT_ITEM, true, false).add(mask, false, false).build())
+            .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+            .setCullState(RenderStateShard.CULL)
+            .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
+            .setTransparencyState(RenderStateShard.GLINT_TRANSPARENCY)
+            .setTexturingState(new RenderStateShard.TexturingStateShard(name + "_texturing", () -> GlintContext.begin(GlintFamily.ITEM), GlintContext::end))
+            .createCompositeState(false);
 
-        return RenderLayer.of(name, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.QUADS, 1536, parameters);
+        return RenderType.create(name, DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, parameters);
     }
 
-    private static RenderLayer build(GlintFamily family, boolean soft)
+    private static RenderType build(GlintFamily family, boolean soft)
     {
         return build(family, soft, null);
     }
 
     /** @param mask the texture of the layer this one replaces, whose alpha cuts the glint, or {@code null} */
-    private static RenderLayer build(GlintFamily family, boolean soft, Identifier mask)
+    private static RenderType build(GlintFamily family, boolean soft, ResourceLocation mask)
     {
         boolean item = family == GlintFamily.ITEM;
         String name = (item ? "bbs_enchant_item" : "bbs_enchant_entity") + (soft ? "_soft" : "") + (mask == null ? "" : "_masked_" + mask);
-        RenderLayer.MultiPhaseParameters.Builder builder = RenderLayer.MultiPhaseParameters.builder()
-            .program(item ? RenderPhase.GLINT_PROGRAM : RenderPhase.ARMOR_ENTITY_GLINT_PROGRAM)
-            .texture(new RenderPhase.Texture(item ? ItemRenderer.ITEM_ENCHANTMENT_GLINT : ItemRenderer.ENTITY_ENCHANTMENT_GLINT, true, false))
-            .writeMaskState(RenderPhase.COLOR_MASK)
+        RenderType.CompositeState.CompositeStateBuilder builder = RenderType.CompositeState.builder()
+            .setShaderState(item ? RenderStateShard.RENDERTYPE_GLINT_SHADER : RenderStateShard.RENDERTYPE_ARMOR_ENTITY_GLINT_SHADER)
+            .setTextureState(new RenderStateShard.TextureStateShard(item ? ItemRenderer.ENCHANTED_GLINT_ITEM : ItemRenderer.ENCHANTED_GLINT_ENTITY, true, false))
+            .setWriteMaskState(RenderStateShard.COLOR_WRITE)
             /* The layers that replace the ones of a mob (they carry the mask) draw the faces that look at the viewer only: the two faces of a flat limb are in one plane, and the far one showed as a ghost */
-            .cull(mask == null ? RenderPhase.DISABLE_CULLING : RenderPhase.ENABLE_CULLING)
-            .depthTest(soft ? RenderPhase.LEQUAL_DEPTH_TEST : RenderPhase.EQUAL_DEPTH_TEST)
-            .transparency(RenderPhase.GLINT_TRANSPARENCY)
-            .texturing(new RenderPhase.Texturing(name + "_texturing", () ->
+            .setCullState(mask == null ? RenderStateShard.NO_CULL : RenderStateShard.CULL)
+            .setDepthTestState(soft ? RenderStateShard.LEQUAL_DEPTH_TEST : RenderStateShard.EQUAL_DEPTH_TEST)
+            .setTransparencyState(RenderStateShard.GLINT_TRANSPARENCY)
+            .setTexturingState(new RenderStateShard.TexturingStateShard(name + "_texturing", () ->
             {
                 GlintContext.begin(family);
 
                 if (mask != null)
                 {
-                    GlintAlphaMask.begin(family, MinecraftClient.getInstance().getTextureManager().getTexture(mask).getGlId());
+                    GlintAlphaMask.begin(family, Minecraft.getInstance().getTextureManager().getTexture(mask).getId());
                 }
             }, () ->
             {
@@ -235,9 +235,9 @@ public final class GlintLayers
 
         if (!item)
         {
-            builder.layering(RenderPhase.VIEW_OFFSET_Z_LAYERING);
+            builder.setLayeringState(RenderStateShard.VIEW_OFFSET_Z_LAYERING);
         }
 
-        return RenderLayer.of(name, VertexFormats.POSITION_TEXTURE, VertexFormat.DrawMode.QUADS, 1536, builder.build(false));
+        return RenderType.create(name, DefaultVertexFormat.POSITION_TEX, VertexFormat.Mode.QUADS, 1536, builder.createCompositeState(false));
     }
 }

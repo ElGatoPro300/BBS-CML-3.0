@@ -3,8 +3,8 @@ package mchorse.bbs_mod.utils.iris;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.entities.IEntity;
 
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.trim.ArmorTrim;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.armortrim.ArmorTrim;
 
 /**
  * Iris-optional entry points for the entity, item and trim ids of armor and

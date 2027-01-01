@@ -12,9 +12,9 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.NativeFolderPicker;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
 
 import org.joml.Vector3d;
 
@@ -49,8 +49,8 @@ public final class MineimatorProjectActions
 
     public static void importProject(UIFilmPanel panel, File file)
     {
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
-        BlockPos block = player == null ? BlockPos.ORIGIN : player.getBlockPos();
+        LocalPlayer player = Minecraft.getInstance().player;
+        BlockPos block = player == null ? BlockPos.ZERO : player.blockPosition();
         /* A project has no place in the world: its center goes where the player is */
         Vector3d origin = new Vector3d(block.getX(), block.getY(), block.getZ());
         MineimatorReport report = new MineimatorReport();

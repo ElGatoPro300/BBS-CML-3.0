@@ -7,7 +7,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.utils.RegistryNamespaceCatalog;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.HashMap;
 import java.util.List;
@@ -27,7 +27,7 @@ public abstract class UIParticleIdList extends UIStringList
     {
         ParticleSettings settings = new ParticleSettings();
 
-        settings.particle = Identifier.tryParse(id);
+        settings.particle = ResourceLocation.tryParse(id);
 
         return new VanillaParticleIcon(settings);
     }

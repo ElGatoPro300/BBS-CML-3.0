@@ -29,8 +29,8 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
 import java.util.Set;
@@ -336,7 +336,7 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
         UIParticleSettings widget = new UIParticleSettings()
         {
             @Override
-            protected void setParticle(Identifier picked)
+            protected void setParticle(ResourceLocation picked)
             {
                 super.setParticle(picked);
                 UIFishingLineModifierPanel.this.writeLine(idParam, picked.toString(), id);
@@ -390,7 +390,7 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
     {
         ParticleSettings settings = new ParticleSettings();
 
-        settings.particle = id.isEmpty() ? null : Identifier.tryParse(id);
+        settings.particle = id.isEmpty() ? null : ResourceLocation.tryParse(id);
         settings.arguments = arguments;
 
         return settings;
@@ -446,8 +446,8 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
     {
         Set<String> ids = new TreeSet<>();
 
-        Registries.BLOCK.getIds().forEach((id) -> ids.add(id.toString()));
-        Registries.FLUID.getIds().forEach((id) -> ids.add(id.toString()));
+        BuiltInRegistries.BLOCK.keySet().forEach((id) -> ids.add(id.toString()));
+        BuiltInRegistries.FLUID.keySet().forEach((id) -> ids.add(id.toString()));
 
         UIOverlay.addOverlay(this.getContext(), new UIStringOverlayPanel(RopeLabels.own("add_block"), false, ids,
             (id) -> this.changePlaces(id, true)));

@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.client.rendering.soft;
 
-import net.minecraft.client.render.FogShape;
-
+import com.mojang.blaze3d.shaders.FogShape;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 /**

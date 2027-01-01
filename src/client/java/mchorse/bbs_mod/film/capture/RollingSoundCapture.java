@@ -3,18 +3,18 @@ package mchorse.bbs_mod.film.capture;
 import mchorse.bbs_mod.mixin.client.SoundManagerAccessor;
 import mchorse.bbs_mod.mixin.client.SoundSystemAccessor;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.sound.Sound;
-import net.minecraft.client.sound.SoundInstance;
-import net.minecraft.client.sound.SoundManager;
-import net.minecraft.client.sound.SoundSystem;
-import net.minecraft.client.sound.WeightedSoundSet;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.vehicle.AbstractMinecartEntity;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.random.Random;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.Sound;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.sounds.SoundEngine;
+import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.client.sounds.WeighedSoundEvents;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.vehicle.AbstractMinecart;
 
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -80,7 +80,7 @@ final class RollingSoundCapture
      */
     void note(Entity entity, int tick, Consumer<RecordedSound> sink, Stretch stretch)
     {
-        if (!(entity instanceof AbstractMinecartEntity cart) || cart.isSilent())
+        if (!(entity instanceof AbstractMinecart cart) || cart.isSilent())
         {
             return;
         }
@@ -89,14 +89,14 @@ final class RollingSoundCapture
         float real = realVolume(cart);
 
         /* The loop the game plays for the cart says the volume it is heard at; when it cannot be found, the speed gives the volume the game would */
-        float heard = real >= 0F ? real : RollingSoundPlan.volumeAt(cart.getVelocity().horizontalLength());
+        float heard = real >= 0F ? real : RollingSoundPlan.volumeAt(cart.getDeltaMovement().horizontalDistance());
 
         if (heard >= RollingSoundPlan.MIN_VOLUME)
         {
             if (this.sounding.add(cart))
             {
                 plan.begin(tick, heard);
-                sink.accept(new RecordedSound(cart.getId(), tick, SoundEvents.ENTITY_MINECART_RIDING.getId().toString(), SoundCategory.NEUTRAL.name(),
+                sink.accept(new RecordedSound(cart.getId(), tick, SoundEvents.MINECART_RIDING.getLocation().toString(), SoundSource.NEUTRAL.name(),
                     cart.getX(), cart.getY(), cart.getZ(), heard, 1F, 0L, true));
             }
             else
@@ -111,16 +111,16 @@ final class RollingSoundCapture
     }
 
     /** The volume of the loop the game is playing for a cart, or a negative number when there is none near it. */
-    private static float realVolume(AbstractMinecartEntity cart)
+    private static float realVolume(AbstractMinecart cart)
     {
-        SoundSystem system = ((SoundManagerAccessor) MinecraftClient.getInstance().getSoundManager()).bbs$getSoundSystem();
-        Identifier id = SoundEvents.ENTITY_MINECART_RIDING.getId();
+        SoundEngine system = ((SoundManagerAccessor) Minecraft.getInstance().getSoundManager()).bbs$getSoundSystem();
+        ResourceLocation id = SoundEvents.MINECART_RIDING.getLocation();
         double nearest = MAX_DISTANCE * MAX_DISTANCE;
         float volume = -1F;
 
         for (SoundInstance instance : ((SoundSystemAccessor) system).bbs$getSources().keySet())
         {
-            if (!instance.isRepeatable() || !instance.getId().equals(id))
+            if (!instance.isLooping() || !instance.getLocation().equals(id))
             {
                 continue;
             }
@@ -146,21 +146,21 @@ final class RollingSoundCapture
     {
         if (this.period < 0)
         {
-            this.period = measure(SoundEvents.ENTITY_MINECART_RIDING.getId());
+            this.period = measure(SoundEvents.MINECART_RIDING.getLocation());
         }
 
         return this.period;
     }
 
-    private static int measure(Identifier id)
+    private static int measure(ResourceLocation id)
     {
         try
         {
-            MinecraftClient client = MinecraftClient.getInstance();
-            WeightedSoundSet set = client.getSoundManager().get(id);
-            Sound sound = set == null ? null : set.getSound(Random.create(0L));
+            Minecraft client = Minecraft.getInstance();
+            WeighedSoundEvents set = client.getSoundManager().getSoundEvent(id);
+            Sound sound = set == null ? null : set.getSound(RandomSource.create(0L));
 
-            if (sound == null || sound == SoundManager.MISSING_SOUND)
+            if (sound == null || sound == SoundManager.EMPTY_SOUND)
             {
                 return FALLBACK_PERIOD;
             }

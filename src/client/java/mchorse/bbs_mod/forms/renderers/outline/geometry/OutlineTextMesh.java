@@ -3,10 +3,10 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 
-import net.minecraft.client.render.VertexConsumer;
-
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import java.util.Arrays;
 import java.util.List;
@@ -61,7 +61,7 @@ final class OutlineTextMesh
         }
 
         @Override
-        public VertexConsumer texture(float u, float v)
+        public VertexConsumer uv(float u, float v)
         {
             this.put(6, u, v);
 
@@ -69,13 +69,13 @@ final class OutlineTextMesh
         }
 
         @Override
-        public VertexConsumer overlay(int u, int v)
+        public VertexConsumer overlayCoords(int u, int v)
         {
             return this;
         }
 
         @Override
-        public VertexConsumer light(int u, int v)
+        public VertexConsumer uv2(int u, int v)
         {
             return this;
         }
@@ -90,15 +90,15 @@ final class OutlineTextMesh
         }
 
         @Override
-        public void next()
+        public void endVertex()
         {}
 
         @Override
-        public void fixedColor(int red, int green, int blue, int alpha)
+        public void defaultColor(int red, int green, int blue, int alpha)
         {}
 
         @Override
-        public void unfixColor()
+        public void unsetDefaultColor()
         {}
     }
 
@@ -120,9 +120,9 @@ final class OutlineTextMesh
             {
                 matrix.transformPosition(position.set(quad.x()[corner], quad.y()[corner], 0F));
                 consumer.vertex(position.x, position.y, position.z);
-                consumer.texture(quad.u()[corner], quad.v()[corner]);
+                consumer.uv(quad.u()[corner], quad.v()[corner]);
                 consumer.normal(normal.x, normal.y, normal.z);
-                consumer.next();
+                consumer.endVertex();
             }
         }
 

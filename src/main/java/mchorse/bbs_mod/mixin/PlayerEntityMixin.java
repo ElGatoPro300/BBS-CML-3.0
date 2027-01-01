@@ -6,13 +6,13 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.morphing.IMorphProvider;
 import mchorse.bbs_mod.morphing.Morph;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityDimensions;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.player.Player;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -28,24 +28,24 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
  * then the world will be locked for some reason... by extracting write/read NBT method to
  * a separate mixin fixes it...
  */
-@Mixin(PlayerEntity.class)
+@Mixin(Player.class)
 public class PlayerEntityMixin
 {
-    @WrapMethod(method = "interact")
-    private ActionResult bbs$recordEntityInteraction(Entity entity, Hand hand, Operation<ActionResult> original)
+    @WrapMethod(method = "interactOn")
+    private InteractionResult bbs$recordEntityInteraction(Entity entity, InteractionHand hand, Operation<InteractionResult> original)
     {
-        return EntityInteractionCapture.record((PlayerEntity) (Object) this, entity, hand, null, () -> original.call(entity, hand));
+        return EntityInteractionCapture.record((Player) (Object) this, entity, hand, null, () -> original.call(entity, hand));
     }
 
     /** A player is not damaged through the method of the other living entities. */
-    @Inject(method = "applyDamage(Lnet/minecraft/entity/damage/DamageSource;F)V", at = @At("HEAD"))
+    @Inject(method = "actuallyHurt(Lnet/minecraft/world/damagesource/DamageSource;F)V", at = @At("HEAD"))
     private void bbs$saveAttacker(DamageSource source, float amount, CallbackInfo info)
     {
-        BBSMod.getActions().attackedWith(source.getAttacker());
+        BBSMod.getActions().attackedWith(source.getEntity());
     }
 
-    @Inject(method = "writeCustomDataToNbt", at = @At("TAIL"))
-    public void onWriteCustomDataToNbt(NbtCompound nbt, CallbackInfo info)
+    @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
+    public void onWriteCustomDataToNbt(CompoundTag nbt, CallbackInfo info)
     {
         if (this instanceof IMorphProvider provider)
         {
@@ -53,8 +53,8 @@ public class PlayerEntityMixin
         }
     }
 
-    @Inject(method = "readCustomDataFromNbt", at = @At("TAIL"))
-    public void onReadCustomDataFromNbt(NbtCompound nbt, CallbackInfo info)
+    @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
+    public void onReadCustomDataFromNbt(CompoundTag nbt, CallbackInfo info)
     {
         if (this instanceof IMorphProvider provider)
         {
@@ -74,9 +74,9 @@ public class PlayerEntityMixin
 
             if (form != null && form.hitbox.get())
             {
-                PlayerEntity player = (PlayerEntity) (Object) this;
+                Player player = (Player) (Object) this;
                 EntityDimensions dimensions = info.getReturnValue();
-                float height = form.hitboxHeight.get() * (player.isSneaking() ? form.hitboxSneakMultiplier.get() : 1F);
+                float height = form.hitboxHeight.get() * (player.isShiftKeyDown() ? form.hitboxSneakMultiplier.get() : 1F);
 
                 if (dimensions.fixed)
                 {
@@ -84,13 +84,13 @@ public class PlayerEntityMixin
                 }
                 else
                 {
-                    info.setReturnValue(EntityDimensions.changing(form.hitboxWidth.get(), height));
+                    info.setReturnValue(EntityDimensions.scalable(form.hitboxWidth.get(), height));
                 }
             }
         }
     }
 
-    @Inject(method = "getActiveEyeHeight", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "getStandingEyeHeight", at = @At("HEAD"), cancellable = true)
     public void getActiveEyeHeight(CallbackInfoReturnable<Float> info)
     {
         if (this instanceof IMorphProvider provider)
@@ -103,8 +103,8 @@ public class PlayerEntityMixin
 
                 if (form != null && form.hitbox.get())
                 {
-                    PlayerEntity player = (PlayerEntity) (Object) this;
-                    float height = form.hitboxHeight.get() * (player.isSneaking() ? form.hitboxSneakMultiplier.get() : 1F);
+                    Player player = (Player) (Object) this;
+                    float height = form.hitboxHeight.get() * (player.isShiftKeyDown() ? form.hitboxSneakMultiplier.get() : 1F);
 
                     info.setReturnValue(form.hitboxEyeHeight.get() * height);
                 }

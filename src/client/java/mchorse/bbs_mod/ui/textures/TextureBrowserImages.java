@@ -6,7 +6,7 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 
 import org.lwjgl.opengl.GL11;
 
@@ -92,7 +92,7 @@ public final class TextureBrowserImages
 
             this.requests++;
             entry = new Entry();
-            entry.pending = CompletableFuture.supplyAsync(() -> decode(link), Util.getIoWorkerExecutor());
+            entry.pending = CompletableFuture.supplyAsync(() -> decode(link), Util.ioPool());
             this.entries.put(link, entry);
 
             while (this.entries.size() > 128)

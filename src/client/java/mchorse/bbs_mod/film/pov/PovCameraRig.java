@@ -9,10 +9,10 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 import org.joml.Matrix4d;
 import org.joml.Matrix4f;
@@ -120,21 +120,21 @@ public final class PovCameraRig
         if (perspective != 0)
         {
             double direction = perspective == 1 ? 1D : -1D;
-            Vec3d start = new Vec3d(x, y, z);
-            Vec3d end = start.add(Math.sin(radians) * Math.cos(Math.toRadians(pitch)) * 4D * direction,
+            Vec3 start = new Vec3(x, y, z);
+            Vec3 end = start.add(Math.sin(radians) * Math.cos(Math.toRadians(pitch)) * 4D * direction,
                 Math.sin(Math.toRadians(pitch)) * 4D * direction,
                 -Math.cos(radians) * Math.cos(Math.toRadians(pitch)) * 4D * direction);
-            MinecraftClient client = MinecraftClient.getInstance();
+            Minecraft client = Minecraft.getInstance();
 
-            if (client.world != null && client.player != null)
+            if (client.level != null && client.player != null)
             {
-                HitResult hit = client.world.raycast(new RaycastContext(start, end,
-                    RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, client.player));
+                HitResult hit = client.level.clip(new ClipContext(start, end,
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, client.player));
 
                 if (hit.getType() == HitResult.Type.BLOCK)
                 {
                     double length = start.distanceTo(end);
-                    end = start.lerp(end, Math.max(0D, (start.distanceTo(hit.getPos()) - 0.1D) / length));
+                    end = start.lerp(end, Math.max(0D, (start.distanceTo(hit.getLocation()) - 0.1D) / length));
                 }
             }
 

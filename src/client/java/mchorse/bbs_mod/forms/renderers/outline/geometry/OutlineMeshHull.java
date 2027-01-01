@@ -9,12 +9,12 @@ import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAOData;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 
-import net.minecraft.client.util.math.MatrixStack;
-
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -331,13 +331,13 @@ public final class OutlineMeshHull
     {
         static Transform of(ModelMesh mesh)
         {
-            MatrixStack stack = new MatrixStack();
+            PoseStack stack = new PoseStack();
 
             CubicCubeRenderer.moveToPivot(stack, mesh.origin);
             CubicCubeRenderer.rotate(stack, mesh.rotate);
             CubicCubeRenderer.moveBackFromPivot(stack, mesh.origin);
 
-            return new Transform(new Matrix4f(stack.peek().getPositionMatrix()), new Matrix3f(stack.peek().getNormalMatrix()));
+            return new Transform(new Matrix4f(stack.last().pose()), new Matrix3f(stack.last().normal()));
         }
 
         void position(Vector3f vertex, float[] out, int at)

@@ -6,16 +6,16 @@ import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.film.capture.MobCaptureHooks;
 import mchorse.bbs_mod.ui.film.controller.FilmEditorController;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.particle.ParticleEffect;
+import net.minecraft.core.particles.ParticleOptions;
 
 /** Resolve the existing recorder on demand; lifecycle/state remains owned by the take. */
 public final class PovParticleCaptureHooks
 {
-    public static void record(ParticleEffect effect, Particle particle, double x, double y, double z, double vx, double vy, double vz)
+    public static void record(ParticleOptions effect, Particle particle, double x, double y, double z, double vx, double vy, double vz)
     {
-        if (!MinecraftClient.getInstance().isOnThread() || BBSModClient.getFilms() == null)
+        if (!Minecraft.getInstance().isSameThread() || BBSModClient.getFilms() == null)
         {
             return;
         }

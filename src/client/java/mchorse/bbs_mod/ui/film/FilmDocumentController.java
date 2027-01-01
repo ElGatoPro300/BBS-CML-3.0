@@ -29,7 +29,7 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.Clips;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 /**
  * Handles film document loading, default initialization, collab save/sync, undo/redo,
@@ -86,9 +86,9 @@ final class FilmDocumentController
     {
         IdleClip clip = new IdleClip();
         Camera camera = new Camera();
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
-        camera.set(mc.player, MathUtils.toRad(mc.options.getFov().getValue()));
+        camera.set(mc.player, MathUtils.toRad(mc.options.fov().get()));
 
         clip.layer.set(8);
         clip.duration.set(BBSSettings.getDefaultDuration());
@@ -186,7 +186,7 @@ final class FilmDocumentController
     {
         return closingPanel
             && CollabFilmClientNetwork.isConnected()
-            && MinecraftClient.getInstance().getServer() == null
+            && Minecraft.getInstance().getSingleplayerServer() == null
             && !CollabEditSyncQueue.hasDirtyEdits();
     }
 

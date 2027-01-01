@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.client.gui.screen.DeathScreen;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.screens.DeathScreen;
+import net.minecraft.network.chat.Component;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
@@ -9,9 +9,9 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(DeathScreen.class)
 public interface PovDeathScreenAccessor
 {
-    @Accessor("message")
-    Text bbs$getPovDeathMessage();
+    @Accessor("causeOfDeath")
+    Component bbs$getPovDeathMessage();
 
-    @Accessor("scoreText")
-    Text bbs$getPovScoreText();
+    @Accessor("deathScore")
+    Component bbs$getPovScoreText();
 }

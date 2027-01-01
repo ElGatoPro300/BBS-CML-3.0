@@ -1,30 +1,30 @@
 package mchorse.bbs_mod.client.hud;
 
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
 
 /** Maps HUD sprite identifiers to the vanilla 1.20.1 texture atlases. */
 public final class HudAtlasSprites
 {
-    private static final Identifier ICONS = new Identifier("minecraft", "textures/gui/icons.png");
-    private static final Identifier WIDGETS = new Identifier("minecraft", "textures/gui/widgets.png");
-    private static final Identifier BARS = new Identifier("minecraft", "textures/gui/bars.png");
+    private static final ResourceLocation ICONS = new ResourceLocation("minecraft", "textures/gui/icons.png");
+    private static final ResourceLocation WIDGETS = new ResourceLocation("minecraft", "textures/gui/widgets.png");
+    private static final ResourceLocation BARS = new ResourceLocation("minecraft", "textures/gui/bars.png");
 
     private HudAtlasSprites()
     {}
 
-    public static void hud(DrawContext context, String name, int x, int y, int width, int height)
+    public static void hud(GuiGraphics context, String name, int x, int y, int width, int height)
     {
         hud(context, name, 0, 0, x, y, width, height);
     }
 
-    public static void hud(DrawContext context, String name, int offsetX, int offsetY, int x, int y, int width, int height)
+    public static void hud(GuiGraphics context, String name, int offsetX, int offsetY, int x, int y, int width, int height)
     {
         Region region = region(name);
         draw(context, region, offsetX, offsetY, x, y, width, height);
     }
 
-    public static void bossBar(DrawContext context, String name, int y, int width)
+    public static void bossBar(GuiGraphics context, String name, int y, int width)
     {
         String base = name.replace("_background", "").replace("_progress", "");
         int row = switch (base)
@@ -111,16 +111,16 @@ public final class HudAtlasSprites
         return new Region(ICONS, u, v, 9, 9);
     }
 
-    private static void draw(DrawContext context, Region region, int offsetX, int offsetY, int x, int y, int width, int height)
+    private static void draw(GuiGraphics context, Region region, int offsetX, int offsetY, int x, int y, int width, int height)
     {
         int croppedWidth = Math.min(width, region.width() - offsetX);
         int croppedHeight = Math.min(height, region.height() - offsetY);
         if (croppedWidth > 0 && croppedHeight > 0)
         {
-            context.drawTexture(region.texture(), x, y, region.u() + offsetX, region.v() + offsetY, croppedWidth, croppedHeight);
+            context.blit(region.texture(), x, y, region.u() + offsetX, region.v() + offsetY, croppedWidth, croppedHeight);
         }
     }
 
-    private record Region(Identifier texture, int u, int v, int width, int height)
+    private record Region(ResourceLocation texture, int u, int v, int width, int height)
     {}
 }

@@ -1,9 +1,9 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.client.gl.VertexBuffer;
-
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
+
+import com.mojang.blaze3d.vertex.VertexBuffer;
 
 @Mixin(VertexBuffer.class)
 public interface VertexBufferAccessor

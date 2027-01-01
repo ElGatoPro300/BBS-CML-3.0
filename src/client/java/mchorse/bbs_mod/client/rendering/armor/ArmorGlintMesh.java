@@ -2,17 +2,18 @@ package mchorse.bbs_mod.client.rendering.armor;
 
 import mchorse.bbs_mod.rendering.armor.GlintTexelRects;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.resource.Resource;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.Resource;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -33,7 +34,7 @@ public final class ArmorGlintMesh
 {
     private static final int OPAQUE = 26;
 
-    private static final Map<ModelPart.Cuboid, Map<Identifier, float[]>> CACHE = new WeakHashMap<>();
+    private static final Map<ModelPart.Cube, Map<ResourceLocation, float[]>> CACHE = new WeakHashMap<>();
 
     private ArmorGlintMesh()
     {}
@@ -47,10 +48,10 @@ public final class ArmorGlintMesh
     /**
      * @return whether the mesh was written; {@code false} when the texture cannot be read, and the caller draws the whole cube
      */
-    public static boolean emit(ModelPart.Cuboid cuboid, MatrixStack.Entry entry, Identifier texture, VertexConsumer out)
+    public static boolean emit(ModelPart.Cube cuboid, PoseStack.Pose entry, ResourceLocation texture, VertexConsumer out)
     {
         BentCuboid bent = cuboid instanceof BentCuboid found ? found : null;
-        ModelPart.Cuboid source = bent == null ? cuboid : bent.getSource();
+        ModelPart.Cube source = bent == null ? cuboid : bent.getSource();
         float[] mesh = CACHE.computeIfAbsent(source, (key) -> new HashMap<>()).computeIfAbsent(texture, (id) -> build(source, id));
 
         if (mesh.length == 0)
@@ -63,7 +64,7 @@ public final class ArmorGlintMesh
             mesh = bent.bend(mesh);
         }
 
-        Matrix4f matrix = entry.getPositionMatrix();
+        Matrix4f matrix = entry.pose();
         Vector3f position = new Vector3f();
 
         for (int i = 0; i < mesh.length; i += 5)
@@ -71,15 +72,15 @@ public final class ArmorGlintMesh
             matrix.transformPosition(mesh[i], mesh[i + 1], mesh[i + 2], position);
 
             out.vertex(position.x, position.y, position.z);
-            out.texture(mesh[i + 3], mesh[i + 4]);
-            out.next();
+            out.uv(mesh[i + 3], mesh[i + 4]);
+            out.endVertex();
         }
 
         return true;
     }
 
     /** Five floats per vertex (x, y, z, u, v), four vertices per quad; empty when the texture cannot be read. */
-    private static float[] build(ModelPart.Cuboid cuboid, Identifier texture)
+    private static float[] build(ModelPart.Cube cuboid, ResourceLocation texture)
     {
         NativeImage image = read(texture);
 
@@ -96,7 +97,7 @@ public final class ArmorGlintMesh
         {
             for (int x = 0; x < width; x++)
             {
-                opaque[y * width + x] = (image.getColor(x, y) >>> 24) >= OPAQUE;
+                opaque[y * width + x] = (image.getPixelRGBA(x, y) >>> 24) >= OPAQUE;
             }
         }
 
@@ -120,16 +121,16 @@ public final class ArmorGlintMesh
         return mesh;
     }
 
-    private static NativeImage read(Identifier texture)
+    private static NativeImage read(ResourceLocation texture)
     {
-        Optional<Resource> resource = MinecraftClient.getInstance().getResourceManager().getResource(texture);
+        Optional<Resource> resource = Minecraft.getInstance().getResourceManager().getResource(texture);
 
         if (resource.isEmpty())
         {
             return null;
         }
 
-        try (InputStream stream = resource.get().getInputStream())
+        try (InputStream stream = resource.get().open())
         {
             return NativeImage.read(stream);
         }
@@ -140,11 +141,11 @@ public final class ArmorGlintMesh
     }
 
     /** The quads of the cube in its own space: four vertices of five floats each. */
-    static Recorder record(ModelPart.Cuboid cuboid)
+    static Recorder record(ModelPart.Cube cuboid)
     {
         Recorder recorder = new Recorder();
 
-        cuboid.renderCuboid(new MatrixStack().peek(), recorder, 0, OverlayTexture.DEFAULT_UV, 1F, 1F, 1F, 1F);
+        cuboid.compile(new PoseStack().last(), recorder, 0, OverlayTexture.NO_OVERLAY, 1F, 1F, 1F, 1F);
 
         return recorder;
     }
@@ -248,7 +249,7 @@ public final class ArmorGlintMesh
         }
 
         @Override
-        public VertexConsumer texture(float u, float v)
+        public VertexConsumer uv(float u, float v)
         {
             this.quad[this.count * 5 + 3] = u;
             this.quad[this.count * 5 + 4] = v;
@@ -257,13 +258,13 @@ public final class ArmorGlintMesh
         }
 
         @Override
-        public VertexConsumer overlay(int u, int v)
+        public VertexConsumer overlayCoords(int u, int v)
         {
             return this;
         }
 
         @Override
-        public VertexConsumer light(int u, int v)
+        public VertexConsumer uv2(int u, int v)
         {
             return this;
         }
@@ -277,15 +278,15 @@ public final class ArmorGlintMesh
         }
 
         @Override
-        public void fixedColor(int red, int green, int blue, int alpha)
+        public void defaultColor(int red, int green, int blue, int alpha)
         {}
 
         @Override
-        public void unfixColor()
+        public void unsetDefaultColor()
         {}
 
         @Override
-        public void next()
+        public void endVertex()
         {
             this.count += 1;
 

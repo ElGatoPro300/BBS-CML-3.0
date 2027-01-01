@@ -8,9 +8,9 @@ import mchorse.bbs_mod.data.types.MapType;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.Identifier;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,20 +24,20 @@ import java.util.UUID;
  */
 public final class CollabCoopNetwork
 {
-    public static final Identifier SERVER_COOP_INVITE = new Identifier(BBSMod.MOD_ID, "collab_coop_invite_c2s");
-    public static final Identifier SERVER_COOP_RESPOND = new Identifier(BBSMod.MOD_ID, "collab_coop_respond_c2s");
-    public static final Identifier SERVER_COOP_PICK = new Identifier(BBSMod.MOD_ID, "collab_coop_pick_c2s");
-    public static final Identifier SERVER_COOP_LEAVE = new Identifier(BBSMod.MOD_ID, "collab_coop_leave_c2s");
-    public static final Identifier SERVER_COOP_START = new Identifier(BBSMod.MOD_ID, "collab_coop_start_c2s");
-    public static final Identifier SERVER_COOP_CANCEL = new Identifier(BBSMod.MOD_ID, "collab_coop_cancel_c2s");
-    public static final Identifier SERVER_COOP_MOUSE = new Identifier(BBSMod.MOD_ID, "collab_coop_mouse_c2s");
+    public static final ResourceLocation SERVER_COOP_INVITE = new ResourceLocation(BBSMod.MOD_ID, "collab_coop_invite_c2s");
+    public static final ResourceLocation SERVER_COOP_RESPOND = new ResourceLocation(BBSMod.MOD_ID, "collab_coop_respond_c2s");
+    public static final ResourceLocation SERVER_COOP_PICK = new ResourceLocation(BBSMod.MOD_ID, "collab_coop_pick_c2s");
+    public static final ResourceLocation SERVER_COOP_LEAVE = new ResourceLocation(BBSMod.MOD_ID, "collab_coop_leave_c2s");
+    public static final ResourceLocation SERVER_COOP_START = new ResourceLocation(BBSMod.MOD_ID, "collab_coop_start_c2s");
+    public static final ResourceLocation SERVER_COOP_CANCEL = new ResourceLocation(BBSMod.MOD_ID, "collab_coop_cancel_c2s");
+    public static final ResourceLocation SERVER_COOP_MOUSE = new ResourceLocation(BBSMod.MOD_ID, "collab_coop_mouse_c2s");
 
-    public static final Identifier CLIENT_COOP_REQUEST = new Identifier(BBSMod.MOD_ID, "collab_coop_request");
-    public static final Identifier CLIENT_COOP_REQUEST_CLOSED = new Identifier(BBSMod.MOD_ID, "collab_coop_request_closed");
-    public static final Identifier CLIENT_COOP_ROOM = new Identifier(BBSMod.MOD_ID, "collab_coop_room");
-    public static final Identifier CLIENT_COOP_END = new Identifier(BBSMod.MOD_ID, "collab_coop_end");
-    public static final Identifier CLIENT_COOP_BEGIN = new Identifier(BBSMod.MOD_ID, "collab_coop_begin");
-    public static final Identifier CLIENT_COOP_MOUSE = new Identifier(BBSMod.MOD_ID, "collab_coop_mouse");
+    public static final ResourceLocation CLIENT_COOP_REQUEST = new ResourceLocation(BBSMod.MOD_ID, "collab_coop_request");
+    public static final ResourceLocation CLIENT_COOP_REQUEST_CLOSED = new ResourceLocation(BBSMod.MOD_ID, "collab_coop_request_closed");
+    public static final ResourceLocation CLIENT_COOP_ROOM = new ResourceLocation(BBSMod.MOD_ID, "collab_coop_room");
+    public static final ResourceLocation CLIENT_COOP_END = new ResourceLocation(BBSMod.MOD_ID, "collab_coop_end");
+    public static final ResourceLocation CLIENT_COOP_BEGIN = new ResourceLocation(BBSMod.MOD_ID, "collab_coop_begin");
+    public static final ResourceLocation CLIENT_COOP_MOUSE = new ResourceLocation(BBSMod.MOD_ID, "collab_coop_mouse");
 
     private static final int MAX_TARGETS = 32;
 
@@ -52,7 +52,7 @@ public final class CollabCoopNetwork
     {
         ServerPlayNetworking.registerGlobalReceiver(SERVER_COOP_INVITE, (server, player, handler, buf, responder) ->
         {
-            String filmId = buf.readString(256);
+            String filmId = buf.readUtf(256);
             int count = buf.readInt();
 
             if (count < 0 || count > MAX_TARGETS)
@@ -64,10 +64,10 @@ public final class CollabCoopNetwork
 
             for (int i = 0; i < count; i++)
             {
-                targets.add(buf.readUuid());
+                targets.add(buf.readUUID());
             }
 
-            ServerPlayerEntity host = player;
+            ServerPlayer host = player;
 
             server.execute(() -> CoopSessionManager.invite(server, host, filmId, targets));
         });
@@ -79,7 +79,7 @@ public final class CollabCoopNetwork
             {
                 long sessionId = header.readLong();
                 boolean accept = header.readBoolean();
-                String sentBranch = header.isReadable() ? header.readString(256) : "";
+                String sentBranch = header.isReadable() ? header.readUtf(256) : "";
                 MapType incomingFilm = CollabCommitNetwork.readFilmPayload(bytes);
 
                 server.execute(() -> CoopSessionManager.respond(server, player, sessionId, accept, incomingFilm, sentBranch));
@@ -125,71 +125,71 @@ public final class CollabCoopNetwork
         });
     }
 
-    public static void sendRequest(ServerPlayerEntity player, CoopSession session, String hostName, long remainingMs)
+    public static void sendRequest(ServerPlayer player, CoopSession session, String hostName, long remainingMs)
     {
-        PacketByteBuf out = PacketByteBufs.create();
+        FriendlyByteBuf out = PacketByteBufs.create();
 
         out.writeLong(session.id);
-        out.writeUuid(session.host);
-        out.writeString(hostName, 256);
-        out.writeString(session.filmId, 256);
+        out.writeUUID(session.host);
+        out.writeUtf(hostName, 256);
+        out.writeUtf(session.filmId, 256);
         out.writeLong(remainingMs);
-        out.writeString(session.branch == null ? "" : session.branch, 256);
+        out.writeUtf(session.branch == null ? "" : session.branch, 256);
         CollabFilmNetwork.send(player, CLIENT_COOP_REQUEST, out);
     }
 
-    public static void sendRoom(ServerPlayerEntity player, CoopSession session, List<String> labels)
+    public static void sendRoom(ServerPlayer player, CoopSession session, List<String> labels)
     {
-        PacketByteBuf out = PacketByteBufs.create();
+        FriendlyByteBuf out = PacketByteBufs.create();
 
         out.writeLong(session.id);
         out.writeByte(session.wirePhase());
-        out.writeString(session.filmId, 256);
-        out.writeUuid(session.host);
+        out.writeUtf(session.filmId, 256);
+        out.writeUUID(session.host);
         out.writeInt(labels.size());
 
         for (String label : labels)
         {
-            out.writeString(label, 256);
+            out.writeUtf(label, 256);
         }
 
         out.writeInt(session.members.size());
 
         for (CoopSession.Member member : session.members.values())
         {
-            out.writeUuid(member.uuid);
-            out.writeString(member.name, 256);
+            out.writeUUID(member.uuid);
+            out.writeUtf(member.name, 256);
             out.writeInt(member.pick);
         }
 
         CollabFilmNetwork.send(player, CLIENT_COOP_ROOM, out);
     }
 
-    public static void sendBegin(ServerPlayerEntity player, long sessionId, String filmId, int replayIndex)
+    public static void sendBegin(ServerPlayer player, long sessionId, String filmId, int replayIndex)
     {
-        PacketByteBuf out = PacketByteBufs.create();
+        FriendlyByteBuf out = PacketByteBufs.create();
 
         out.writeLong(sessionId);
-        out.writeString(filmId, 256);
+        out.writeUtf(filmId, 256);
         out.writeInt(replayIndex);
         CollabFilmNetwork.send(player, CLIENT_COOP_BEGIN, out);
     }
 
-    public static void sendEnd(ServerPlayerEntity player, long sessionId, int reason)
+    public static void sendEnd(ServerPlayer player, long sessionId, int reason)
     {
-        PacketByteBuf out = PacketByteBufs.create();
+        FriendlyByteBuf out = PacketByteBufs.create();
 
         out.writeLong(sessionId);
         out.writeByte((byte) reason);
         CollabFilmNetwork.send(player, CLIENT_COOP_END, out);
     }
 
-    public static void sendMouse(ServerPlayerEntity player, long sessionId, UUID senderId, float nx, float ny)
+    public static void sendMouse(ServerPlayer player, long sessionId, UUID senderId, float nx, float ny)
     {
-        PacketByteBuf out = PacketByteBufs.create();
+        FriendlyByteBuf out = PacketByteBufs.create();
 
         out.writeLong(sessionId);
-        out.writeUuid(senderId);
+        out.writeUUID(senderId);
         out.writeFloat(nx);
         out.writeFloat(ny);
         CollabFilmNetwork.send(player, CLIENT_COOP_MOUSE, out);

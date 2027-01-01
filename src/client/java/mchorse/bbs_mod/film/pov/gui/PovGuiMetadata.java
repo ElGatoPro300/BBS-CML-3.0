@@ -7,29 +7,29 @@ import mchorse.bbs_mod.mixin.client.PovMerchantScreenAccessor;
 import mchorse.bbs_mod.mixin.client.PovRecipeBookAccessor;
 import mchorse.bbs_mod.mixin.client.PovTextFieldAccessor;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.Element;
-import net.minecraft.client.gui.ParentElement;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.ingame.BookEditScreen;
-import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen;
-import net.minecraft.client.gui.screen.ingame.EnchantmentScreen;
-import net.minecraft.client.gui.screen.ingame.HorseScreen;
-import net.minecraft.client.gui.screen.ingame.MerchantScreen;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.item.ItemGroup;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.NbtString;
-import net.minecraft.nbt.StringNbtReader;
-import net.minecraft.recipe.book.RecipeBookOptions;
-import net.minecraft.registry.Registries;
-import net.minecraft.screen.MerchantScreenHandler;
-import net.minecraft.util.Identifier;
-import net.minecraft.village.TradeOfferList;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.events.ContainerEventHandler;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.BookEditScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.EnchantmentScreen;
+import net.minecraft.client.gui.screens.inventory.HorseInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.MerchantScreen;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.stats.RecipeBookSettings;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.inventory.MerchantMenu;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.trading.MerchantOffers;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,45 +38,45 @@ import java.util.Set;
 /** Native codecs preserve recipe/merchant components; opaque metadata is not exposed as raw JSON in the UI. */
 public final class PovGuiMetadata
 {
-    public static String capture(MinecraftClient client, Screen screen)
+    public static String capture(Minecraft client, Screen screen)
     {
-        NbtCompound data = new NbtCompound();
-        NbtCompound recipes = new NbtCompound();
-        client.player.getRecipeBook().getOptions().writeNbt(recipes);
-        NbtList known = new NbtList();
-        for (Identifier id : ((PovRecipeBookAccessor) client.player.getRecipeBook()).bbs$getPovKnownRecipes())
+        CompoundTag data = new CompoundTag();
+        CompoundTag recipes = new CompoundTag();
+        client.player.getRecipeBook().getBookSettings().write(recipes);
+        ListTag known = new ListTag();
+        for (ResourceLocation id : ((PovRecipeBookAccessor) client.player.getRecipeBook()).bbs$getPovKnownRecipes())
         {
-            known.add(NbtString.of(id.toString()));
+            known.add(StringTag.valueOf(id.toString()));
         }
         recipes.put("known", known);
         data.put("recipes", recipes);
-        NbtList fields = new NbtList();
-        for (TextFieldWidget field : fields(screen))
+        ListTag fields = new ListTag();
+        for (EditBox field : fields(screen))
         {
-            NbtCompound entry = new NbtCompound();
-            entry.putString("text", field.getText());
-            entry.putInt("cursor", field.getCursor());
+            CompoundTag entry = new CompoundTag();
+            entry.putString("text", field.getValue());
+            entry.putInt("cursor", field.getCursorPosition());
             entry.putInt("selection", ((PovTextFieldAccessor) field).bbs$getPovSelectionEnd());
             entry.putBoolean("focused", field.isFocused());
             fields.add(entry);
         }
         data.put("fields", fields);
-        if (screen instanceof CreativeInventoryScreen creative)
+        if (screen instanceof CreativeModeInventoryScreen creative)
         {
             PovCreativeScreenAccessor source = (PovCreativeScreenAccessor) creative;
-            data.putString("tab", Registries.ITEM_GROUP.getId(PovCreativeScreenAccessor.bbs$getPovTab()).toString());
+            data.putString("tab", BuiltInRegistries.CREATIVE_MODE_TAB.getKey(PovCreativeScreenAccessor.bbs$getPovTab()).toString());
             data.putFloat("scroll", source.bbs$getPovScroll());
             data.putBoolean("operator_tab", source.bbs$hasPovOperatorTab());
-            data.putInt("entries", creative.getScreenHandler().itemList.size());
+            data.putInt("entries", creative.getMenu().items.size());
         }
         if (screen instanceof MerchantScreen merchant)
         {
-            MerchantScreenHandler handler = merchant.getScreenHandler();
-            data.put("offers", handler.getRecipes().toNbt());
-            data.putInt("experience", handler.getExperience());
-            data.putInt("merchant_level", handler.getLevelProgress());
-            data.putBoolean("leveled", handler.isLeveled());
-            data.putBoolean("refresh", handler.canRefreshTrades());
+            MerchantMenu handler = merchant.getMenu();
+            data.put("offers", handler.getOffers().createTag());
+            data.putInt("experience", handler.getTraderXp());
+            data.putInt("merchant_level", handler.getTraderLevel());
+            data.putBoolean("leveled", handler.showProgressBar());
+            data.putBoolean("refresh", handler.canRestock());
             data.putInt("trade", ((PovMerchantScreenAccessor) merchant).bbs$getPovTrade());
             data.putInt("trade_scroll", ((PovMerchantScreenAccessor) merchant).bbs$getPovTradeScroll());
         }
@@ -84,107 +84,107 @@ public final class PovGuiMetadata
         return data.toString();
     }
 
-    public static NbtCompound decode(String text)
+    public static CompoundTag decode(String text)
     {
         try
         {
-            return text.isEmpty() ? new NbtCompound() : StringNbtReader.parse(text);
+            return text.isEmpty() ? new CompoundTag() : TagParser.parseTag(text);
         }
         catch (Exception ignored)
         {
-            return new NbtCompound();
+            return new CompoundTag();
         }
     }
 
-    public static void prepare(PovGuiPlayer player, NbtCompound data)
+    public static void prepare(PovGuiPlayer player, CompoundTag data)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
-        NbtCompound recipes = data.getCompound("recipes");
-        player.getRecipeBook().setOptions(RecipeBookOptions.fromNbt(recipes));
-        Set<Identifier> known = ((PovRecipeBookAccessor) player.getRecipeBook()).bbs$getPovKnownRecipes();
+        Minecraft client = Minecraft.getInstance();
+        CompoundTag recipes = data.getCompound("recipes");
+        player.getRecipeBook().setBookSettings(RecipeBookSettings.read(recipes));
+        Set<ResourceLocation> known = ((PovRecipeBookAccessor) player.getRecipeBook()).bbs$getPovKnownRecipes();
         known.clear();
-        for (NbtElement entry : recipes.getList("known", NbtElement.STRING_TYPE))
+        for (Tag entry : recipes.getList("known", Tag.TAG_STRING))
         {
-            Identifier id = Identifier.tryParse(entry.asString());
+            ResourceLocation id = ResourceLocation.tryParse(entry.getAsString());
             if (id != null)
             {
                 known.add(id);
             }
         }
-        player.getRecipeBook().reload(client.getNetworkHandler().getRecipeManager().values(), client.world.getRegistryManager());
+        player.getRecipeBook().setupCollections(client.getConnection().getRecipeManager().getRecipes(), client.level.registryAccess());
     }
 
-    public static void apply(Screen screen, NbtCompound data)
+    public static void apply(Screen screen, CompoundTag data)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (screen instanceof CreativeInventoryScreen creative)
+        Minecraft client = Minecraft.getInstance();
+        if (screen instanceof CreativeModeInventoryScreen creative)
         {
             PovCreativeScreenAccessor target = (PovCreativeScreenAccessor) creative;
-            Identifier id = Identifier.tryParse(data.getString("tab"));
-            ItemGroup tab = id == null ? null : Registries.ITEM_GROUP.get(id);
+            ResourceLocation id = ResourceLocation.tryParse(data.getString("tab"));
+            CreativeModeTab tab = id == null ? null : BuiltInRegistries.CREATIVE_MODE_TAB.get(id);
             if (tab != null)
             {
                 target.bbs$selectPovTab(tab);
             }
             target.bbs$setPovScroll(data.getFloat("scroll"));
-            creative.getScreenHandler().itemList.clear();
+            creative.getMenu().items.clear();
             for (int i = 0; i < Math.min(20000, data.getInt("entries")); i++)
             {
-                creative.getScreenHandler().itemList.add(ItemStack.EMPTY);
+                creative.getMenu().items.add(ItemStack.EMPTY);
             }
         }
         if (screen instanceof MerchantScreen merchant)
         {
-            MerchantScreenHandler handler = merchant.getScreenHandler();
-            handler.setOffers(data.contains("offers", NbtElement.COMPOUND_TYPE)
-                ? new TradeOfferList(data.getCompound("offers")) : new TradeOfferList());
-            handler.setExperienceFromServer(data.getInt("experience"));
-            handler.setLevelProgress(data.getInt("merchant_level"));
-            handler.setLeveled(data.getBoolean("leveled"));
-            handler.setCanRefreshTrades(data.getBoolean("refresh"));
+            MerchantMenu handler = merchant.getMenu();
+            handler.setOffers(data.contains("offers", Tag.TAG_COMPOUND)
+                ? new MerchantOffers(data.getCompound("offers")) : new MerchantOffers());
+            handler.setXp(data.getInt("experience"));
+            handler.setMerchantLevel(data.getInt("merchant_level"));
+            handler.setShowProgressBar(data.getBoolean("leveled"));
+            handler.setCanRestock(data.getBoolean("refresh"));
             int index = data.getInt("trade");
-            handler.setRecipeIndex(index);
+            handler.setSelectionHint(index);
             ((PovMerchantScreenAccessor) merchant).bbs$setPovTrade(index);
             ((PovMerchantScreenAccessor) merchant).bbs$setPovTradeScroll(data.getInt("trade_scroll"));
         }
         applyFields(screen, data);
     }
 
-    public static void applyFields(Screen screen, NbtCompound data)
+    public static void applyFields(Screen screen, CompoundTag data)
     {
-        List<TextFieldWidget> fields = fields(screen);
-        NbtList entries = data.getList("fields", NbtElement.COMPOUND_TYPE);
+        List<EditBox> fields = fields(screen);
+        ListTag entries = data.getList("fields", Tag.TAG_COMPOUND);
         for (int i = 0; i < Math.min(fields.size(), entries.size()); i++)
         {
-            TextFieldWidget field = fields.get(i);
-            NbtCompound entry = entries.getCompound(i);
-            if (!field.getText().equals(entry.getString("text")))
+            EditBox field = fields.get(i);
+            CompoundTag entry = entries.getCompound(i);
+            if (!field.getValue().equals(entry.getString("text")))
             {
-                field.setText(entry.getString("text"));
+                field.setValue(entry.getString("text"));
             }
-            field.setCursor(entry.getInt("cursor"));
-            field.setSelectionEnd(entry.getInt("selection"));
+            field.moveCursorTo(entry.getInt("cursor"));
+            field.setHighlightPos(entry.getInt("selection"));
             field.setFocused(entry.getBoolean("focused"));
         }
     }
 
-    public static void selectTab(NbtCompound data)
+    public static void selectTab(CompoundTag data)
     {
-        Identifier id = Identifier.tryParse(data.getString("tab"));
-        ItemGroup tab = id == null ? null : Registries.ITEM_GROUP.get(id);
+        ResourceLocation id = ResourceLocation.tryParse(data.getString("tab"));
+        CreativeModeTab tab = id == null ? null : BuiltInRegistries.CREATIVE_MODE_TAB.get(id);
         if (tab != null)
         {
             PovCreativeScreenAccessor.bbs$setPovTab(tab);
         }
     }
 
-    public static String captureEffects(MinecraftClient client)
+    public static String captureEffects(Minecraft client)
     {
-        NbtCompound data = new NbtCompound();
-        NbtList list = new NbtList();
-        for (StatusEffectInstance effect : client.player.getStatusEffects())
+        CompoundTag data = new CompoundTag();
+        ListTag list = new ListTag();
+        for (MobEffectInstance effect : client.player.getActiveEffects())
         {
-            list.add(effect.writeNbt(new NbtCompound()));
+            list.add(effect.save(new CompoundTag()));
         }
         data.put("values", list);
         return data.toString();
@@ -192,20 +192,20 @@ public final class PovGuiMetadata
 
     public static String captureAnimation(Screen screen)
     {
-        NbtCompound data = new NbtCompound();
-        if (screen instanceof HorseScreen)
+        CompoundTag data = new CompoundTag();
+        if (screen instanceof HorseInventoryScreen)
         {
-            data.putInt("ticks", ((PovHorseScreenAccessor) screen).bbs$getPovHorse().age);
+            data.putInt("ticks", ((PovHorseScreenAccessor) screen).bbs$getPovHorse().tickCount);
         }
         if (screen instanceof EnchantmentScreen book)
         {
-            data.putInt("ticks", book.ticks);
-            data.putFloat("next_page_angle", book.nextPageAngle);
-            data.putFloat("page_angle", book.pageAngle);
-            data.putFloat("approximate_page_angle", book.approximatePageAngle);
-            data.putFloat("page_rotation_speed", book.pageRotationSpeed);
-            data.putFloat("next_page_turning_speed", book.nextPageTurningSpeed);
-            data.putFloat("page_turning_speed", book.pageTurningSpeed);
+            data.putInt("ticks", book.time);
+            data.putFloat("next_page_angle", book.flip);
+            data.putFloat("page_angle", book.oFlip);
+            data.putFloat("approximate_page_angle", book.flipT);
+            data.putFloat("page_rotation_speed", book.flipA);
+            data.putFloat("next_page_turning_speed", book.open);
+            data.putFloat("page_turning_speed", book.oOpen);
         }
         else if (screen instanceof BookEditScreen editor)
         {
@@ -216,20 +216,20 @@ public final class PovGuiMetadata
 
     public static void applyAnimation(Screen screen, String text)
     {
-        if (screen instanceof HorseScreen)
+        if (screen instanceof HorseInventoryScreen)
         {
-            ((PovHorseScreenAccessor) screen).bbs$getPovHorse().age = decode(text).getInt("ticks");
+            ((PovHorseScreenAccessor) screen).bbs$getPovHorse().tickCount = decode(text).getInt("ticks");
         }
         if (screen instanceof EnchantmentScreen book)
         {
-            NbtCompound data = decode(text);
-            book.ticks = data.getInt("ticks");
-            book.nextPageAngle = data.getFloat("next_page_angle");
-            book.pageAngle = data.getFloat("page_angle");
-            book.approximatePageAngle = data.getFloat("approximate_page_angle");
-            book.pageRotationSpeed = data.getFloat("page_rotation_speed");
-            book.nextPageTurningSpeed = data.getFloat("next_page_turning_speed");
-            book.pageTurningSpeed = data.getFloat("page_turning_speed");
+            CompoundTag data = decode(text);
+            book.time = data.getInt("ticks");
+            book.flip = data.getFloat("next_page_angle");
+            book.oFlip = data.getFloat("page_angle");
+            book.flipT = data.getFloat("approximate_page_angle");
+            book.flipA = data.getFloat("page_rotation_speed");
+            book.open = data.getFloat("next_page_turning_speed");
+            book.oOpen = data.getFloat("page_turning_speed");
         }
         else if (screen instanceof BookEditScreen editor)
         {
@@ -239,14 +239,14 @@ public final class PovGuiMetadata
 
     public static void applyEffects(PovGuiPlayer player, String text)
     {
-        NbtCompound data = decode(text);
-        List<StatusEffectInstance> effects = new ArrayList<>();
-        if (data.contains("values", NbtElement.LIST_TYPE))
+        CompoundTag data = decode(text);
+        List<MobEffectInstance> effects = new ArrayList<>();
+        if (data.contains("values", Tag.TAG_LIST))
         {
-            NbtList list = data.getList("values", NbtElement.COMPOUND_TYPE);
+            ListTag list = data.getList("values", Tag.TAG_COMPOUND);
             for (int i = 0; i < list.size(); i++)
             {
-                StatusEffectInstance effect = StatusEffectInstance.fromNbt(list.getCompound(i));
+                MobEffectInstance effect = MobEffectInstance.load(list.getCompound(i));
                 if (effect != null)
                 {
                     effects.add(effect);
@@ -256,22 +256,22 @@ public final class PovGuiMetadata
         player.setEffects(effects);
     }
 
-    private static List<TextFieldWidget> fields(ParentElement parent)
+    private static List<EditBox> fields(ContainerEventHandler parent)
     {
-        List<TextFieldWidget> result = new ArrayList<>();
+        List<EditBox> result = new ArrayList<>();
         collect(parent, result);
         return result;
     }
 
-    private static void collect(ParentElement parent, List<TextFieldWidget> result)
+    private static void collect(ContainerEventHandler parent, List<EditBox> result)
     {
-        for (Element element : parent.children())
+        for (GuiEventListener element : parent.children())
         {
-            if (element instanceof TextFieldWidget field)
+            if (element instanceof EditBox field)
             {
                 result.add(field);
             }
-            else if (element instanceof ParentElement child)
+            else if (element instanceof ContainerEventHandler child)
             {
                 collect(child, result);
             }

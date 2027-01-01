@@ -7,10 +7,10 @@ import mchorse.bbs_mod.rendering.soft.SoftBatch;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
@@ -91,10 +91,10 @@ public class SoftFlushScheduler
             return;
         }
 
-        Framebuffer target = MinecraftClient.getInstance().getFramebuffer();
+        RenderTarget target = Minecraft.getInstance().getMainRenderTarget();
         boolean useDepth = BBSSettings.postCompositeDepth == null || BBSSettings.postCompositeDepth.get();
 
-        target.beginWrite(false);
+        target.bindWrite(false);
 
         boolean opaque = false;
         boolean depthTest = useDepth && this.depth.restoreInto(target, opaque);
@@ -142,12 +142,12 @@ public class SoftFlushScheduler
     /** The entries enable the lightmap and the overlay for their draw; the live pipeline switches them off after it, and so does a flush. */
     private void releaseLightmap()
     {
-        GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
+        GameRenderer gameRenderer = Minecraft.getInstance().gameRenderer;
 
         if (gameRenderer != null)
         {
-            gameRenderer.getLightmapTextureManager().disable();
-            gameRenderer.getOverlayTexture().teardownOverlayColor();
+            gameRenderer.lightTexture().turnOffLightLayer();
+            gameRenderer.overlayTexture().teardownOverlayColor();
         }
     }
 
@@ -157,7 +157,7 @@ public class SoftFlushScheduler
         {
             this.flush(null);
         }
-        else if (MinecraftClient.isFabulousGraphicsOrBetter())
+        else if (Minecraft.useShaderTransparency())
         {
             this.flush(this.translucentTarget());
         }
@@ -167,19 +167,19 @@ public class SoftFlushScheduler
     {
         if (!BBSRendering.isIrisShadersEnabled())
         {
-            this.flush(MinecraftClient.getInstance().getFramebuffer());
+            this.flush(Minecraft.getInstance().getMainRenderTarget());
         }
     }
 
-    private Framebuffer translucentTarget()
+    private RenderTarget translucentTarget()
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
-        return mc.worldRenderer == null ? null : mc.worldRenderer.getTranslucentFramebuffer();
+        return mc.levelRenderer == null ? null : mc.levelRenderer.getTranslucentTarget();
     }
 
     /** @param target the framebuffer to draw into, or {@code null} to keep the one that is bound */
-    private void flush(Framebuffer target)
+    private void flush(RenderTarget target)
     {
         if (this.queue.isEmpty() || this.queue.isFlushing())
         {
@@ -188,7 +188,7 @@ public class SoftFlushScheduler
 
         if (target != null)
         {
-            target.beginWrite(false);
+            target.bindWrite(false);
         }
 
         List<SoftBatch.Entry<SoftDrawEntry>> entries = this.queue.beginFlush();

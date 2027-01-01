@@ -2,10 +2,10 @@ package mchorse.bbs_mod.mixin;
 
 import mchorse.bbs_mod.entity.IStepSoundSource;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.Entity;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.state.BlockState;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -50,7 +50,7 @@ public abstract class EntityStepSoundMixin implements IStepSoundSource
         return steps;
     }
 
-    @Inject(method = "playSound(Lnet/minecraft/sound/SoundEvent;FF)V", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "playSound(Lnet/minecraft/sounds/SoundEvent;FF)V", at = @At("HEAD"), cancellable = true)
     private void bbs$collectStep(SoundEvent sound, float volume, float pitch, CallbackInfo info)
     {
         if (this.bbs$steps == null)

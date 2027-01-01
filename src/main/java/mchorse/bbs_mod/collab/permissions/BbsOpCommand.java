@@ -1,12 +1,12 @@
 package mchorse.bbs_mod.collab.permissions;
 
-import net.minecraft.command.CommandSource;
-import net.minecraft.command.EntitySelector;
-import net.minecraft.command.argument.EntityArgumentType;
-import net.minecraft.server.command.CommandManager;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.selector.EntitySelector;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -21,7 +21,7 @@ import java.util.Collection;
  */
 public final class BbsOpCommand
 {
-    private static final SuggestionProvider<ServerCommandSource> DOMAIN_SUGGESTIONS = (ctx, builder) ->
+    private static final SuggestionProvider<CommandSourceStack> DOMAIN_SUGGESTIONS = (ctx, builder) ->
     {
         for (BbsOpDomain domain : BbsOpDomain.values())
         {
@@ -31,111 +31,111 @@ public final class BbsOpCommand
         return builder.buildFuture();
     };
 
-    private static final SuggestionProvider<ServerCommandSource> MODE_SUGGESTIONS = (ctx, builder) ->
-        CommandSource.suggestMatching(new String[]{"allow", "deny", "reset"}, builder);
+    private static final SuggestionProvider<CommandSourceStack> MODE_SUGGESTIONS = (ctx, builder) ->
+        SharedSuggestionProvider.suggest(new String[]{"allow", "deny", "reset"}, builder);
 
-    public static LiteralArgumentBuilder<ServerCommandSource> buildNode()
+    public static LiteralArgumentBuilder<CommandSourceStack> buildNode()
     {
-        RequiredArgumentBuilder<ServerCommandSource, EntitySelector> target = CommandManager.argument("targets", EntityArgumentType.players())
-            .executes((ctx) -> queryLevels(ctx.getSource(), EntityArgumentType.getPlayers(ctx, "targets")));
+        RequiredArgumentBuilder<CommandSourceStack, EntitySelector> target = Commands.argument("targets", EntityArgument.players())
+            .executes((ctx) -> queryLevels(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets")));
 
-        target.then(CommandManager.argument("level", IntegerArgumentType.integer(BbsOpStore.LEVEL_VIEW_ONLY, BbsOpStore.LEVEL_ADMIN))
+        target.then(Commands.argument("level", IntegerArgumentType.integer(BbsOpStore.LEVEL_VIEW_ONLY, BbsOpStore.LEVEL_ADMIN))
             .executes((ctx) -> setLevels(
                 ctx.getSource(),
-                EntityArgumentType.getPlayers(ctx, "targets"),
+                EntityArgument.getPlayers(ctx, "targets"),
                 IntegerArgumentType.getInteger(ctx, "level")
             )));
 
-        LiteralArgumentBuilder<ServerCommandSource> grant = CommandManager.literal("grant");
+        LiteralArgumentBuilder<CommandSourceStack> grant = Commands.literal("grant");
 
-        grant.then(CommandManager.literal("reset")
-            .executes((ctx) -> resetGrants(ctx.getSource(), EntityArgumentType.getPlayers(ctx, "targets"))));
+        grant.then(Commands.literal("reset")
+            .executes((ctx) -> resetGrants(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets"))));
 
-        grant.then(CommandManager.argument("domain", StringArgumentType.word())
+        grant.then(Commands.argument("domain", StringArgumentType.word())
             .suggests(DOMAIN_SUGGESTIONS)
-            .then(CommandManager.literal("reset")
-                .executes((ctx) -> resetGrants(ctx.getSource(), EntityArgumentType.getPlayers(ctx, "targets"))))
-            .then(CommandManager.argument("mode", StringArgumentType.word())
+            .then(Commands.literal("reset")
+                .executes((ctx) -> resetGrants(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets"))))
+            .then(Commands.argument("mode", StringArgumentType.word())
                 .suggests(MODE_SUGGESTIONS)
                 .executes((ctx) -> setGrant(
                     ctx.getSource(),
-                    EntityArgumentType.getPlayers(ctx, "targets"),
+                    EntityArgument.getPlayers(ctx, "targets"),
                     StringArgumentType.getString(ctx, "domain"),
                     StringArgumentType.getString(ctx, "mode")
                 ))));
 
         target.then(grant);
 
-        return CommandManager.literal("op")
+        return Commands.literal("op")
             .requires(BbsOpCommand::canUseBbsOp)
             .then(target);
     }
 
-    private static boolean canUseBbsOp(ServerCommandSource source)
+    private static boolean canUseBbsOp(CommandSourceStack source)
     {
-        if (!source.isExecutedByPlayer())
+        if (!source.isPlayer())
         {
             return true;
         }
 
-        if (source.hasPermissionLevel(2))
+        if (source.hasPermission(2))
         {
             return true;
         }
 
-        ServerPlayerEntity player = source.getPlayer();
+        ServerPlayer player = source.getPlayer();
 
         return player != null && BbsOpManager.getLevel(player) >= BbsOpStore.LEVEL_ADMIN;
     }
 
-    private static int queryLevels(ServerCommandSource source, Collection<ServerPlayerEntity> players)
+    private static int queryLevels(CommandSourceStack source, Collection<ServerPlayer> players)
     {
-        for (ServerPlayerEntity player : players)
+        for (ServerPlayer player : players)
         {
             int level = BbsOpManager.getLevel(player);
             String name = player.getGameProfile().getName();
 
-            source.sendFeedback(() -> Text.translatable("bbs.collab.bbsop.query", name, level), false);
+            source.sendSuccess(() -> Component.translatable("bbs.collab.bbsop.query", name, level), false);
         }
 
         return players.size();
     }
 
-    private static int setLevels(ServerCommandSource source, Collection<ServerPlayerEntity> players, int level)
+    private static int setLevels(CommandSourceStack source, Collection<ServerPlayer> players, int level)
     {
-        for (ServerPlayerEntity player : players)
+        for (ServerPlayer player : players)
         {
-            BbsOpManager.setLevel(source.getServer(), player.getUuid(), level);
+            BbsOpManager.setLevel(source.getServer(), player.getUUID(), level);
 
             String name = player.getGameProfile().getName();
 
-            source.sendFeedback(() -> Text.translatable("bbs.collab.bbsop.set", name, level), true);
+            source.sendSuccess(() -> Component.translatable("bbs.collab.bbsop.set", name, level), true);
         }
 
         return players.size();
     }
 
-    private static int resetGrants(ServerCommandSource source, Collection<ServerPlayerEntity> players)
+    private static int resetGrants(CommandSourceStack source, Collection<ServerPlayer> players)
     {
-        for (ServerPlayerEntity player : players)
+        for (ServerPlayer player : players)
         {
-            BbsOpManager.resetGrants(source.getServer(), player.getUuid());
+            BbsOpManager.resetGrants(source.getServer(), player.getUUID());
 
             String name = player.getGameProfile().getName();
 
-            source.sendFeedback(() -> Text.translatable("bbs.collab.bbsop.command.grants_reset", name), true);
+            source.sendSuccess(() -> Component.translatable("bbs.collab.bbsop.command.grants_reset", name), true);
         }
 
         return players.size();
     }
 
-    private static int setGrant(ServerCommandSource source, Collection<ServerPlayerEntity> players, String domainId, String mode)
+    private static int setGrant(CommandSourceStack source, Collection<ServerPlayer> players, String domainId, String mode)
     {
         BbsOpDomain domain = BbsOpDomain.byId(domainId);
 
         if (domain == null)
         {
-            source.sendError(Text.translatable("bbs.collab.bbsop.command.unknown_domain", domainId));
+            source.sendFailure(Component.translatable("bbs.collab.bbsop.command.unknown_domain", domainId));
 
             return 0;
         }
@@ -149,19 +149,19 @@ public final class BbsOpCommand
 
         if (allow == null)
         {
-            source.sendError(Text.translatable("bbs.collab.bbsop.command.invalid_mode"));
+            source.sendFailure(Component.translatable("bbs.collab.bbsop.command.invalid_mode"));
 
             return 0;
         }
 
-        for (ServerPlayerEntity player : players)
+        for (ServerPlayer player : players)
         {
-            BbsOpManager.setGrant(source.getServer(), player.getUuid(), domain, allow);
+            BbsOpManager.setGrant(source.getServer(), player.getUUID(), domain, allow);
 
             String name = player.getGameProfile().getName();
             String key = allow ? "bbs.collab.bbsop.command.grant_allowed" : "bbs.collab.bbsop.command.grant_denied";
 
-            source.sendFeedback(() -> Text.translatable(key, domain.id, name), true);
+            source.sendSuccess(() -> Component.translatable(key, domain.id, name), true);
         }
 
         return players.size();

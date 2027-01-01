@@ -6,7 +6,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.systems.VertexSorter;
+import com.mojang.blaze3d.vertex.VertexSorting;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -31,14 +31,14 @@ public final class HudRenderScope implements AutoCloseable
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.state.draw);
         GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.state.read);
         this.state.restoreViewport();
-        RenderSystem.setProjectionMatrix(this.projection, VertexSorter.BY_Z);
+        RenderSystem.setProjectionMatrix(this.projection, VertexSorting.ORTHOGRAPHIC_Z);
     }
 
     @Override
     public void close()
     {
         this.state.close();
-        RenderSystem.setProjectionMatrix(this.projection, VertexSorter.BY_Z);
+        RenderSystem.setProjectionMatrix(this.projection, VertexSorting.ORTHOGRAPHIC_Z);
         RenderSystem.setShaderColor(this.color[0], this.color[1], this.color[2], this.color[3]);
         RenderSystem.clearColor(this.clearColor[0], this.clearColor[1], this.clearColor[2], this.clearColor[3]);
         RenderSystem.setShaderLights(this.light0, this.light1);

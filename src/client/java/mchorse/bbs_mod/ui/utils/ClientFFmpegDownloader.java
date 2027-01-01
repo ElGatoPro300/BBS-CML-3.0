@@ -6,7 +6,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.utils.FFMpegUtils;
 import mchorse.bbs_mod.utils.ffmpeg.FFmpegInstaller;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -103,7 +103,7 @@ public final class ClientFFmpegDownloader
 
         this.cancelled.set(false);
 
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         Path targetDir = FFMpegUtils.getManagedDirectory();
 
         Thread worker = new Thread(() ->

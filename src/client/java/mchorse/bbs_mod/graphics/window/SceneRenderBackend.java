@@ -6,27 +6,27 @@ import mchorse.bbs_mod.utils.sodium.SodiumUtils;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.render.BackgroundRenderer;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.Util;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.Util;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.FogRenderer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 /** Minecraft world and camera rendering adapters. */
 public final class SceneRenderBackend
 {
     public static float delta()
     {
-        return MinecraftClient.getInstance().getTickDelta();
+        return Minecraft.getInstance().getFrameTime();
     }
 
     public static float delta(SceneContext context)
@@ -36,42 +36,42 @@ public final class SceneRenderBackend
 
     public static void frustum(Camera camera, Matrix4f view, Matrix4f projection)
     {
-        MatrixStack stack = new MatrixStack();
+        PoseStack stack = new PoseStack();
 
-        stack.multiplyPositionMatrix(view);
-        MinecraftClient.getInstance().worldRenderer.setupFrustum(stack, camera.getPos(), projection);
+        stack.mulPoseMatrix(view);
+        Minecraft.getInstance().levelRenderer.prepareCullFrustum(stack, camera.getPosition(), projection);
     }
 
     public static void fog(Camera camera, float delta)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        BackgroundRenderer.render(camera, delta, client.world, client.options.getViewDistance().getValue(), 0F);
-        BackgroundRenderer.setFogBlack();
+        FogRenderer.setupColor(camera, delta, client.level, client.options.renderDistance().get(), 0F);
+        FogRenderer.levelFogColor();
     }
 
     public static void renderWorld(Camera camera, Matrix4f view, Matrix4f projection)
     {
         float delta = delta();
         fog(camera, delta);
-        MinecraftClient client = MinecraftClient.getInstance();
-        MatrixStack stack = new MatrixStack();
+        Minecraft client = Minecraft.getInstance();
+        PoseStack stack = new PoseStack();
 
-        stack.multiplyPositionMatrix(view);
-        view.normal(stack.peek().getNormalMatrix());
+        stack.mulPoseMatrix(view);
+        view.normal(stack.last().normal());
         RenderSystem.setInverseViewRotationMatrix(new Matrix3f(view).invert());
-        client.worldRenderer.render(stack, delta, Util.getMeasuringTimeNano(), false, camera, client.gameRenderer,
-            client.gameRenderer.getLightmapTextureManager(), projection);
+        client.levelRenderer.renderLevel(stack, delta, Util.getNanos(), false, camera, client.gameRenderer,
+            client.gameRenderer.lightTexture(), projection);
     }
 
     /** Draws the world where things look the same from anywhere, so nothing can be left out by where the camera is. */
     public static void renderParallelWorld(Camera camera, Matrix4f view, Matrix4f projection)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
-        boolean culling = client.chunkCullingEnabled;
+        Minecraft client = Minecraft.getInstance();
+        boolean culling = client.smartCull;
         boolean faces = BBSRendering.isSodiumLoaded() && SodiumUtils.setBlockFaceCulling(false);
 
-        client.chunkCullingEnabled = false;
+        client.smartCull = false;
 
         try
         {
@@ -79,7 +79,7 @@ public final class SceneRenderBackend
         }
         finally
         {
-            client.chunkCullingEnabled = culling;
+            client.smartCull = culling;
 
             if (faces)
             {
@@ -101,16 +101,16 @@ public final class SceneRenderBackend
 
     public static void worldChanges(Runnable changed, Runnable unloaded)
     {
-        ClientWorld[] last = new ClientWorld[1];
+        ClientLevel[] last = new ClientLevel[1];
 
         ClientTickEvents.END_CLIENT_TICK.register(client ->
         {
-            if (client.world != last[0])
+            if (client.level != last[0])
             {
-                last[0] = client.world;
+                last[0] = client.level;
                 changed.run();
 
-                if (client.world == null)
+                if (client.level == null)
                 {
                     unloaded.run();
                 }
@@ -124,27 +124,27 @@ public final class SceneRenderBackend
         }));
     }
 
-    public static Vec3d cameraPosition(Camera camera)
+    public static Vec3 cameraPosition(Camera camera)
     {
-        return camera.getPos();
+        return camera.getPosition();
     }
 
-    public static Vec3d previousPosition(Entity entity)
+    public static Vec3 previousPosition(Entity entity)
     {
-        return new Vec3d(entity.prevX, entity.prevY, entity.prevZ);
+        return new Vec3(entity.xo, entity.yo, entity.zo);
     }
 
     public static Screen currentScreen()
     {
-        return MinecraftClient.getInstance().currentScreen;
+        return Minecraft.getInstance().screen;
     }
 
     public static Matrix4f cameraView(Camera camera, float roll)
     {
         return new Matrix4f()
             .rotateZ((float) Math.toRadians(roll))
-            .rotateX((float) Math.toRadians(camera.getPitch()))
-            .rotateY((float) Math.toRadians(camera.getYaw() + 180F));
+            .rotateX((float) Math.toRadians(camera.getXRot()))
+            .rotateY((float) Math.toRadians(camera.getYRot() + 180F));
     }
 
     private SceneRenderBackend()

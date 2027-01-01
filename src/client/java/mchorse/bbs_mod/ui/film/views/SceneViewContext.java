@@ -5,36 +5,37 @@ import mchorse.bbs_mod.graphics.window.SceneContext;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.Frustum;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.WorldRenderer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.util.profiler.Profiler;
+import net.minecraft.client.Camera;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.util.profiling.ProfilerFiller;
 
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 /**
  * Fabric reuses its context for the primary pass; retain the secondary perspective explicitly.
  */
 public record SceneViewContext(
-    WorldRenderer worldRenderer,
-    MatrixStack matrixStack,
+    LevelRenderer worldRenderer,
+    PoseStack matrixStack,
     float tickDelta,
     long limitTime,
     boolean blockOutlines,
     Camera camera,
     GameRenderer gameRenderer,
-    LightmapTextureManager lightmapTextureManager,
+    LightTexture lightmapTextureManager,
     Matrix4f projectionMatrix,
     Matrix4f positionMatrix,
-    ClientWorld world,
-    Profiler profiler,
+    ClientLevel world,
+    ProfilerFiller profiler,
     boolean advancedTranslucency,
-    VertexConsumerProvider consumers,
+    MultiBufferSource consumers,
     Frustum frustum) implements WorldRenderContext, SceneContext
 {
     static SceneViewContext capture(SceneContext frame, Position pose)
@@ -44,9 +45,9 @@ public record SceneViewContext(
 
         camera.configure(pose);
 
-        return new SceneViewContext(context.worldRenderer(), new MatrixStack(), context.tickDelta(), context.limitTime(), false,
+        return new SceneViewContext(context.worldRenderer(), new PoseStack(), context.tickDelta(), context.limitTime(), false,
             camera, context.gameRenderer(), context.lightmapTextureManager(), new Matrix4f(context.projectionMatrix()),
-            new Matrix4f(context.matrixStack().peek().getPositionMatrix()), context.world(), context.profiler(), context.advancedTranslucency(),
+            new Matrix4f(context.matrixStack().last().pose()), context.world(), context.profiler(), context.advancedTranslucency(),
             context.consumers(), context.frustum());
     }
 
@@ -54,7 +55,7 @@ public record SceneViewContext(
     {
         return new SceneViewContext(context.worldRenderer(), context.matrixStack(), context.tickDelta(), context.limitTime(), context.blockOutlines(),
             context.camera(), context.gameRenderer(), context.lightmapTextureManager(), new Matrix4f(context.projectionMatrix()),
-            new Matrix4f(context.matrixStack().peek().getPositionMatrix()), context.world(), context.profiler(), context.advancedTranslucency(),
+            new Matrix4f(context.matrixStack().last().pose()), context.world(), context.profiler(), context.advancedTranslucency(),
             context.consumers(), context.frustum());
     }
 

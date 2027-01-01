@@ -9,13 +9,13 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.MathUtils;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.decoration.LeashKnotEntity;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.decoration.LeashFenceKnotEntity;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -52,8 +52,8 @@ final class LeashCapture
     /** @param playerReplayIndex the replay the player is recorded in */
     void record(MobCaptureRecorder recorder, Film film, int tick, int playerReplayIndex)
     {
-        ClientWorld world = MinecraftClient.getInstance().world;
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        ClientLevel world = Minecraft.getInstance().level;
+        LocalPlayer player = Minecraft.getInstance().player;
 
         if (film == null || world == null || player == null || tick < 0)
         {
@@ -65,11 +65,11 @@ final class LeashCapture
             this.startTick = tick;
         }
 
-        List<MobEntity> led = new ArrayList<>();
+        List<Mob> led = new ArrayList<>();
 
-        for (Entity entity : world.getEntities())
+        for (Entity entity : world.entitiesForRendering())
         {
-            if (entity instanceof MobEntity mob && mob.isAlive() && mob.getHoldingEntity() != null && !mob.getHoldingEntity().isRemoved())
+            if (entity instanceof Mob mob && mob.isAlive() && mob.getLeashHolder() != null && !mob.getLeashHolder().isRemoved())
             {
                 led.add(mob);
             }
@@ -77,7 +77,7 @@ final class LeashCapture
 
         Set<Integer> held = new HashSet<>();
 
-        for (MobEntity mob : led)
+        for (Mob mob : led)
         {
             if (this.follow(recorder, film, tick, mob, player, playerReplayIndex))
             {
@@ -100,10 +100,10 @@ final class LeashCapture
     }
 
     /** Keeps the modifier of the lead of this mob up to date; false when the lead is not part of the film. */
-    private boolean follow(MobCaptureRecorder recorder, Film film, int tick, MobEntity mob, ClientPlayerEntity player, int playerReplayIndex)
+    private boolean follow(MobCaptureRecorder recorder, Film film, int tick, Mob mob, LocalPlayer player, int playerReplayIndex)
     {
-        Entity holder = mob.getHoldingEntity();
-        boolean knot = holder instanceof LeashKnotEntity;
+        Entity holder = mob.getLeashHolder();
+        boolean knot = holder instanceof LeashFenceKnotEntity;
         boolean byPlayer = holder == player;
 
         if (recorder.replayIndexFor(mob.getId()) < 0)
@@ -138,7 +138,7 @@ final class LeashCapture
 
         Form form = formOf(owner);
         String uid = knot ? "" : led.ensureUid();
-        Vec3d point = knot ? holder.getLeashPos(1F) : null;
+        Vec3 point = knot ? holder.getRopeHoldPosition(1F) : null;
         LeashModifier modifier = knot
             ? RopeCaptureWriter.findToPoint(form, point.x, point.y, point.z)
             : RopeCaptureWriter.findToReplay(form, uid);
@@ -213,7 +213,7 @@ final class LeashCapture
         return replay.form.get();
     }
 
-    private static LeashModifier add(Replay owner, MobEntity mob, String uid, Vec3d point)
+    private static LeashModifier add(Replay owner, Mob mob, String uid, Vec3 point)
     {
         LeashModifier[] added = new LeashModifier[1];
 
@@ -225,7 +225,7 @@ final class LeashCapture
             }
             else
             {
-                Vec3d start = ledOffset(mob);
+                Vec3 start = ledOffset(mob);
 
                 added[0] = RopeCaptureWriter.addToPoint(value.get(), point.x, point.y, point.z, (float) start.x, (float) start.y, (float) start.z);
             }
@@ -235,9 +235,9 @@ final class LeashCapture
     }
 
     /** From the point a mob would hold a lead with to the one it is led by, turned with its body. */
-    private static Vec3d ledOffset(MobEntity mob)
+    private static Vec3 ledOffset(Mob mob)
     {
-        Vec3d holds = mob.getLeashPos(1F).subtract(mob.getLerpedPos(1F)).rotateY(MathUtils.toRad(mob.getBodyYaw()));
+        Vec3 holds = mob.getRopeHoldPosition(1F).subtract(mob.getPosition(1F)).yRot(MathUtils.toRad(mob.getVisualRotationYInDegrees()));
 
         return mob.getLeashOffset(1F).subtract(holds);
     }

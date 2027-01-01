@@ -8,10 +8,10 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.IOUtils;
 import mchorse.bbs_mod.utils.NaturalOrderComparator;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.resource.Resource;
-import net.minecraft.resource.ResourceManager;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -101,7 +101,7 @@ public final class VanillaSoundSource
 
     public static List<Entry> getResourceSounds()
     {
-        ResourceManager manager = MinecraftClient.getInstance().getResourceManager();
+        ResourceManager manager = Minecraft.getInstance().getResourceManager();
 
         if (cachedResourceSounds != null && cachedResourceManager == manager)
         {
@@ -112,7 +112,7 @@ public final class VanillaSoundSource
 
         if (manager != null)
         {
-            for (String namespace : manager.getAllNamespaces())
+            for (String namespace : manager.getNamespaces())
             {
                 collectNamespaceSounds(manager, namespace, discovered);
             }
@@ -196,7 +196,7 @@ public final class VanillaSoundSource
             return AudioReader.read(BBSMod.getProvider(), link);
         }
 
-        ResourceManager manager = MinecraftClient.getInstance().getResourceManager();
+        ResourceManager manager = Minecraft.getInstance().getResourceManager();
         Optional<Resource> resource = resolveOggResource(manager, entry);
 
         if (resource.isEmpty())
@@ -204,7 +204,7 @@ public final class VanillaSoundSource
             return null;
         }
 
-        try (InputStream stream = resource.get().getInputStream())
+        try (InputStream stream = resource.get().open())
         {
             return VorbisReader.read(Link.create(entry.id()), stream);
         }
@@ -233,7 +233,7 @@ public final class VanillaSoundSource
             return Link.create(existing);
         }
 
-        ResourceManager manager = MinecraftClient.getInstance().getResourceManager();
+        ResourceManager manager = Minecraft.getInstance().getResourceManager();
         Optional<Resource> resource = resolveOggResource(manager, entry);
 
         if (resource.isEmpty())
@@ -263,7 +263,7 @@ public final class VanillaSoundSource
             }
         }
 
-        try (InputStream stream = resource.get().getInputStream())
+        try (InputStream stream = resource.get().open())
         {
             Files.copy(stream, target.toPath(), StandardCopyOption.REPLACE_EXISTING);
         }
@@ -365,25 +365,25 @@ public final class VanillaSoundSource
         }
 
         String cleanPath = SoundCatalog.stripExtension(entry.soundPath());
-        Identifier resourceId = Identifier.tryParse(entry.namespace() + ":sounds/" + cleanPath + ".ogg");
+        ResourceLocation resourceId = ResourceLocation.tryParse(entry.namespace() + ":sounds/" + cleanPath + ".ogg");
 
         return resourceId == null ? Optional.empty() : manager.getResource(resourceId);
     }
 
     private static void collectNamespaceSounds(ResourceManager manager, String namespace, Map<String, Entry> out)
     {
-        Identifier soundsJsonId = Identifier.tryParse(namespace + ":sounds.json");
+        ResourceLocation soundsJsonId = ResourceLocation.tryParse(namespace + ":sounds.json");
 
         if (soundsJsonId == null)
         {
             return;
         }
 
-        List<Resource> resources = manager.getAllResources(soundsJsonId);
+        List<Resource> resources = manager.getResourceStack(soundsJsonId);
 
         for (Resource resource : resources)
         {
-            try (InputStream stream = resource.getInputStream())
+            try (InputStream stream = resource.open())
             {
                 String json = IOUtils.readText(stream);
                 JsonElement parsed = JsonParser.parseString(json);

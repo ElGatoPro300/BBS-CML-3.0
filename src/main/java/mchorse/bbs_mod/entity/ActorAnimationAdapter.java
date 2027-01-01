@@ -5,7 +5,7 @@ import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
 
 /** Transports replay animation snapshots through Minecraft's entity tracker. */
 public final class ActorAnimationAdapter
@@ -21,9 +21,9 @@ public final class ActorAnimationAdapter
         actor.updateAnimationPose();
     }
 
-    public static NbtCompound capture(MCEntity entity)
+    public static CompoundTag capture(MCEntity entity)
     {
-        NbtCompound data = new NbtCompound();
+        CompoundTag data = new CompoundTag();
         PlayerAnimationState current = entity.getRecordedPlayerAnimationState();
 
         data.putInt("hurt", entity.getHurtTimer());
@@ -40,7 +40,7 @@ public final class ActorAnimationAdapter
         return data;
     }
 
-    public static void apply(NbtCompound data, MCEntity entity)
+    public static void apply(CompoundTag data, MCEntity entity)
     {
         entity.setRecordedHurtTimer(data.getInt("hurt"));
 
@@ -56,9 +56,9 @@ public final class ActorAnimationAdapter
         entity.setAge(data.getInt("age"));
     }
 
-    private static NbtCompound encode(PlayerAnimationState state)
+    private static CompoundTag encode(PlayerAnimationState state)
     {
-        NbtCompound data = new NbtCompound();
+        CompoundTag data = new CompoundTag();
 
         data.putString("pose", state.pose());
         data.putInt("flags", state.flags());
@@ -73,7 +73,7 @@ public final class ActorAnimationAdapter
         return data;
     }
 
-    private static PlayerAnimationState decode(NbtCompound data)
+    private static PlayerAnimationState decode(CompoundTag data)
     {
         return new PlayerAnimationState(data.getString("pose"), data.getInt("flags"), data.getInt("use"),
             data.getInt("flight"), data.getInt("death"), data.getFloat("lean"), data.getFloat("swing"),

@@ -1,28 +1,28 @@
 package mchorse.bbs_mod.mixin;
 
-import net.minecraft.entity.LimbAnimator;
+import net.minecraft.world.entity.WalkAnimationState;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(LimbAnimator.class)
+@Mixin(WalkAnimationState.class)
 public interface LimbAnimatorAccessor
 {
-    @Accessor
+    @Accessor("speedOld")
     public float getPrevSpeed();
 
-    @Accessor
+    @Accessor("speedOld")
     public void setPrevSpeed(float v);
 
-    @Accessor
+    @Accessor("speed")
     public float getSpeed();
 
-    @Accessor
+    @Accessor("speed")
     public void setSpeed(float v);
 
-    @Accessor
+    @Accessor("position")
     public float getPos();
 
-    @Accessor
+    @Accessor("position")
     public void setPos(float v);
 }

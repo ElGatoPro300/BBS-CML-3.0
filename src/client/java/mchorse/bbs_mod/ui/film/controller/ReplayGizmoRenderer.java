@@ -5,10 +5,10 @@ import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.utils.Axis;
 
-import net.minecraft.client.util.math.MatrixStack;
-
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.EnumSet;
 
@@ -21,13 +21,13 @@ public final class ReplayGizmoRenderer
     private ReplayGizmoRenderer()
     {}
 
-    public static void render(MatrixStack stack, StencilMap stencil, Matrix4f view)
+    public static void render(PoseStack stack, StencilMap stencil, Matrix4f view)
     {
-        stack.push();
+        stack.pushPose();
 
         if (stencil == null)
         {
-            Gizmo.bakeModelViewForCapture(stack.peek().getPositionMatrix());
+            Gizmo.bakeModelViewForCapture(stack.last().pose());
         }
 
         /* A fresh identity: a shared matrix can be written by anything that draws before the gizmo and would turn its axes */
@@ -42,6 +42,6 @@ public final class ReplayGizmoRenderer
             Gizmo.INSTANCE.renderStencil(stack, stencil, MASK);
         }
 
-        stack.pop();
+        stack.popPose();
     }
 }

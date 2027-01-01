@@ -25,8 +25,8 @@ import mchorse.bbs_mod.utils.clips.Clip;
 
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.FriendlyByteBuf;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -225,11 +225,11 @@ public final class CollabFilmSyncClient
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeBytes(payload);
 
-        String filmId = buf.readString();
+        String filmId = buf.readUtf();
         int count = Math.max(0, Math.min(buf.readInt(), 256));
         List<List<String>> paths = new ArrayList<>(count);
         List<BaseType> datas = new ArrayList<>(count);
@@ -241,7 +241,7 @@ public final class CollabFilmSyncClient
 
             for (int j = 0; j < pathSize; j++)
             {
-                path.add(buf.readString());
+                path.add(buf.readUtf());
             }
 
             int len = Math.max(0, buf.readInt());
@@ -258,7 +258,7 @@ public final class CollabFilmSyncClient
             }
         }
 
-        MinecraftClient.getInstance().execute(() ->
+        Minecraft.getInstance().execute(() ->
         {
             for (int i = 0; i < paths.size(); i++)
             {

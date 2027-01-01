@@ -18,11 +18,11 @@ import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.PlayerUtils;
 import mchorse.bbs_mod.utils.RayTracing;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.world.World;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 
 import org.joml.Vector3d;
 import org.joml.Vector3f;
@@ -124,17 +124,17 @@ public final class ReplayViewportInput
         float headYaw = replay.keyframes.headYaw.interpolate(tick).floatValue();
         float bodyYaw = replay.keyframes.bodyYaw.interpolate(tick).floatValue();
         float pitch = replay.keyframes.pitch.interpolate(tick).floatValue();
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
 
         if (!PlayerUtils.teleport(x, y, z, headYaw, pitch))
         {
             return;
         }
 
-        player.setYaw(yaw);
-        player.setHeadYaw(headYaw);
-        player.setBodyYaw(bodyYaw);
-        player.setPitch(pitch);
+        player.setYRot(yaw);
+        player.setYHeadRot(headYaw);
+        player.setYBodyRot(bodyYaw);
+        player.setXRot(pitch);
     }
 
     private static boolean handleStencilPick(UIReplaysEditor editor, UIFilmPanel filmPanel, UIContext context, Pair<Form, String> pair)
@@ -210,7 +210,7 @@ public final class ReplayViewportInput
     /** The point of the world under the pointer, snapped to the block with Shift, or null when there is only sky. */
     public static Vector3d traceWorld(UIFilmPanel filmPanel, UIContext context, Area area)
     {
-        World world = MinecraftClient.getInstance().world;
+        Level world = Minecraft.getInstance().level;
         Camera camera = filmPanel.getCamera();
 
         Vector3f offset = new Vector3f();
@@ -223,9 +223,9 @@ public final class ReplayViewportInput
         }
 
         Vector3d vec = new Vector3d(
-            blockHitResult.getPos().x,
-            blockHitResult.getPos().y,
-            blockHitResult.getPos().z
+            blockHitResult.getLocation().x,
+            blockHitResult.getLocation().y,
+            blockHitResult.getLocation().z
         );
 
         if (Window.isShiftPressed())

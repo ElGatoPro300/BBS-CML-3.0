@@ -4,12 +4,12 @@ import mchorse.bbs_mod.mixin.client.EntityRendererDispatcherInvoker;
 import mchorse.bbs_mod.mixin.client.PovCreativeScreenAccessor;
 import mchorse.bbs_mod.mixin.client.PovInteractionModeAccessor;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.item.ItemGroup;
-import net.minecraft.item.ItemStack;
-import net.minecraft.world.GameMode;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 
 import org.joml.Quaternionf;
 
@@ -19,29 +19,29 @@ import java.util.List;
 /** Scoped vanilla dependencies; the live player/handler and vanilla creative presentation are restored on failure too. */
 public final class PovGuiScope implements AutoCloseable
 {
-    private final MinecraftClient client;
-    private final ClientPlayerEntity previous;
-    private final GameMode mode;
-    private final ItemGroup tab;
+    private final Minecraft client;
+    private final LocalPlayer previous;
+    private final GameType mode;
+    private final CreativeModeTab tab;
     private final Quaternionf rotation;
     private final boolean shadows;
     private final List<ItemStack> creativeItems = new ArrayList<>();
 
     public PovGuiScope(PovGuiPlayer player, boolean creative)
     {
-        this.client = MinecraftClient.getInstance();
+        this.client = Minecraft.getInstance();
         this.previous = this.client.player;
-        this.mode = ((PovInteractionModeAccessor) this.client.interactionManager).bbs$getPovGameMode();
+        this.mode = ((PovInteractionModeAccessor) this.client.gameMode).bbs$getPovGameMode();
         this.tab = PovCreativeScreenAccessor.bbs$getPovTab();
-        this.rotation = new Quaternionf(this.client.getEntityRenderDispatcher().getRotation());
+        this.rotation = new Quaternionf(this.client.getEntityRenderDispatcher().cameraOrientation());
         this.shadows = ((EntityRendererDispatcherInvoker) this.client.getEntityRenderDispatcher()).bbs$getRenderShadows();
-        SimpleInventory inventory = PovCreativeScreenAccessor.bbs$getPovSharedInventory();
-        for (int i = 0; i < inventory.size(); i++)
+        SimpleContainer inventory = PovCreativeScreenAccessor.bbs$getPovSharedInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++)
         {
-            this.creativeItems.add(inventory.getStack(i).copy());
+            this.creativeItems.add(inventory.getItem(i).copy());
         }
-        player.getAbilities().creativeMode = creative;
-        ((PovInteractionModeAccessor) this.client.interactionManager).bbs$setPovGameMode(creative ? GameMode.CREATIVE : GameMode.SURVIVAL);
+        player.getAbilities().instabuild = creative;
+        ((PovInteractionModeAccessor) this.client.gameMode).bbs$setPovGameMode(creative ? GameType.CREATIVE : GameType.SURVIVAL);
         this.client.player = player;
     }
 
@@ -51,24 +51,24 @@ public final class PovGuiScope implements AutoCloseable
         try
         {
             PovCreativeScreenAccessor.bbs$setPovTab(this.tab);
-            SimpleInventory inventory = PovCreativeScreenAccessor.bbs$getPovSharedInventory();
+            SimpleContainer inventory = PovCreativeScreenAccessor.bbs$getPovSharedInventory();
             for (int i = 0; i < this.creativeItems.size(); i++)
             {
-                inventory.setStack(i, this.creativeItems.get(i));
+                inventory.setItem(i, this.creativeItems.get(i));
             }
         }
         finally
         {
             try
             {
-                this.client.getEntityRenderDispatcher().setRotation(this.rotation);
-                this.client.getEntityRenderDispatcher().setRenderShadows(this.shadows);
+                this.client.getEntityRenderDispatcher().overrideCameraOrientation(this.rotation);
+                this.client.getEntityRenderDispatcher().setRenderShadow(this.shadows);
             }
             finally
             {
                 try
                 {
-                    ((PovInteractionModeAccessor) this.client.interactionManager).bbs$setPovGameMode(this.mode);
+                    ((PovInteractionModeAccessor) this.client.gameMode).bbs$setPovGameMode(this.mode);
                 }
                 finally
                 {

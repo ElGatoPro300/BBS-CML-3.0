@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.client.toast.RecipeToast;
-import net.minecraft.recipe.Recipe;
+import net.minecraft.client.gui.components.toasts.RecipeToast;
+import net.minecraft.world.item.crafting.Recipe;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;

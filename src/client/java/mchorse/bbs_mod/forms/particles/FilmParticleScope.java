@@ -2,8 +2,8 @@ package mchorse.bbs_mod.forms.particles;
 
 import mchorse.bbs_mod.BBSModClient;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.Entity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.Entity;
 
 /** The particles of the game that are made while it is open are of a film, and not of the world. */
 public final class FilmParticleScope implements AutoCloseable
@@ -29,7 +29,7 @@ public final class FilmParticleScope implements AutoCloseable
 
     private FilmParticleScope(boolean film)
     {
-        this.host = film && MinecraftClient.getInstance().particleManager instanceof IsolatedParticleHost host ? host : null;
+        this.host = film && Minecraft.getInstance().particleEngine instanceof IsolatedParticleHost host ? host : null;
 
         if (this.host != null)
         {

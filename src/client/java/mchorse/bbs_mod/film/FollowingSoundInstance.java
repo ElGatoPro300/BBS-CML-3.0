@@ -7,13 +7,13 @@ import mchorse.bbs_mod.mixin.client.SoundManagerAccessor;
 import mchorse.bbs_mod.mixin.client.SoundSystemAccessor;
 import mchorse.bbs_mod.mixin.client.SourceAccessor;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.sound.Channel;
-import net.minecraft.client.sound.MovingSoundInstance;
-import net.minecraft.client.sound.Sound;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.util.math.random.Random;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
+import net.minecraft.client.resources.sounds.Sound;
+import net.minecraft.client.sounds.ChannelAccess;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 
 import org.lwjgl.openal.AL10;
 import org.lwjgl.openal.AL11;
@@ -25,7 +25,7 @@ import java.util.function.BooleanSupplier;
  * sounds (as the game's own sounds do for the entity that makes them) or stays at its place. It can start in the middle of its file, for a
  * loop that is joined while it plays, and it can be stopped from outside.
  */
-public final class FollowingSoundInstance extends MovingSoundInstance implements ClientSoundBridge.Handle
+public final class FollowingSoundInstance extends AbstractTickableSoundInstance implements ClientSoundBridge.Handle
 {
     /** The ticks the sound system is waited for to give the sound its source, before the phase is given up. */
     private static final int PHASE_TRIES = 40;
@@ -64,14 +64,14 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
     /** Set on the sound thread once the source was really paused. */
     private volatile boolean pauseApplied;
 
-    public FollowingSoundInstance(SoundEvent event, SoundCategory category, IEntity entity, boolean moves, boolean loop, double x, double y, double z, float volume, ClientSoundBridge.VolumeCurve curve, float pitch, Random random, int lifetime, int phase, BooleanSupplier alive)
+    public FollowingSoundInstance(SoundEvent event, SoundSource category, IEntity entity, boolean moves, boolean loop, double x, double y, double z, float volume, ClientSoundBridge.VolumeCurve curve, float pitch, RandomSource random, int lifetime, int phase, BooleanSupplier alive)
     {
         super(event, category, random);
 
         this.entity = entity;
         this.moves = moves;
-        this.repeat = loop;
-        this.repeatDelay = 0;
+        this.looping = loop;
+        this.delay = 0;
         this.curve = curve;
         this.lifetime = lifetime;
         this.phase = phase;
@@ -111,7 +111,7 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
     {
         this.stopping = true;
         this.volume = 0F;
-        MinecraftClient.getInstance().getSoundManager().stop(this);
+        Minecraft.getInstance().getSoundManager().stop(this);
     }
 
     /**
@@ -137,29 +137,29 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
         this.pauseApplied = false;
         this.volume = this.curve != null ? this.curve.at(this.age) : this.startVolume;
 
-        Channel.SourceManager source = this.source();
+        ChannelAccess.ChannelHandle source = this.source();
 
         if (applied && source != null)
         {
-            source.run((handle) -> AL10.alSourcePlay(((SourceAccessor) handle).bbs$getPointer()));
+            source.execute((handle) -> AL10.alSourcePlay(((SourceAccessor) handle).bbs$getPointer()));
         }
     }
 
-    private Channel.SourceManager source()
+    private ChannelAccess.ChannelHandle source()
     {
-        return ((SoundSystemAccessor) ((SoundManagerAccessor) MinecraftClient.getInstance().getSoundManager()).bbs$getSoundSystem()).bbs$getSources().get(this);
+        return ((SoundSystemAccessor) ((SoundManagerAccessor) Minecraft.getInstance().getSoundManager()).bbs$getSoundSystem()).bbs$getSources().get(this);
     }
 
     private void applyPause()
     {
-        Channel.SourceManager source = this.source();
+        ChannelAccess.ChannelHandle source = this.source();
 
         if (source == null)
         {
             return;
         }
 
-        source.run((handle) ->
+        source.execute((handle) ->
         {
             int pointer = ((SourceAccessor) handle).bbs$getPointer();
 
@@ -176,10 +176,10 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
     {
         if (this.paused)
         {
-            return !this.stopping && !this.isDone();
+            return !this.stopping && !this.isStopped();
         }
 
-        return !this.stopping && !this.isDone() && MinecraftClient.getInstance().getSoundManager().isPlaying(this);
+        return !this.stopping && !this.isStopped() && Minecraft.getInstance().getSoundManager().isActive(this);
     }
 
     /**
@@ -190,7 +190,7 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
     {
         Sound sound = this.getSound();
 
-        if (this.phase <= 0 || sound == null || !sound.isStreamed())
+        if (this.phase <= 0 || sound == null || !sound.shouldStream())
         {
             return 0D;
         }
@@ -198,7 +198,7 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
         double seconds = SoundFileLength.secondsOf(sound);
         double played = this.phase * 0.05D * this.pitch;
 
-        return seconds > 0D && this.repeat ? played % seconds : played;
+        return seconds > 0D && this.looping ? played % seconds : played;
     }
 
     /**
@@ -229,7 +229,7 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
             return;
         }
 
-        Channel.SourceManager source = ((SoundSystemAccessor) ((SoundManagerAccessor) MinecraftClient.getInstance().getSoundManager()).bbs$getSoundSystem()).bbs$getSources().get(this);
+        ChannelAccess.ChannelHandle source = ((SoundSystemAccessor) ((SoundManagerAccessor) Minecraft.getInstance().getSoundManager()).bbs$getSoundSystem()).bbs$getSources().get(this);
 
         if (source == null)
         {
@@ -238,7 +238,7 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
 
         double seconds = SoundFileLength.secondsOf(sound);
 
-        if (sound.isStreamed() || seconds <= 0D)
+        if (sound.shouldStream() || seconds <= 0D)
         {
             /* A streamed sound was already given its start by the loader of its stream */
             this.phased = true;
@@ -249,7 +249,7 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
         double played = this.phase * 0.05D * this.pitch;
 
         /* A sound that is not a loop and has already ended where the clip is joined is not heard */
-        if (!this.repeat && played >= seconds)
+        if (!this.looping && played >= seconds)
         {
             this.phased = true;
             this.stopPlaying();
@@ -260,7 +260,7 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
         float offset = (float) (played % seconds);
 
         /* The source only has its sound once the game has loaded the file, and the offset is lost before that: it is tried again until it is playing */
-        source.run((handle) ->
+        source.execute((handle) ->
         {
             int pointer = ((SourceAccessor) handle).bbs$getPointer();
 
@@ -297,11 +297,11 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
         if (this.stopping)
         {
             this.volume = 0F;
-            MinecraftClient.getInstance().getSoundManager().stop(this);
+            Minecraft.getInstance().getSoundManager().stop(this);
 
             if (++this.stopTicks >= STOP_TICKS)
             {
-                this.setDone();
+                this.stop();
             }
 
             return;
@@ -309,7 +309,7 @@ public final class FollowingSoundInstance extends MovingSoundInstance implements
 
         if (this.alive != null && !this.alive.getAsBoolean() || this.lifetime > 0 && this.age >= this.lifetime)
         {
-            this.setDone();
+            this.stop();
 
             return;
         }

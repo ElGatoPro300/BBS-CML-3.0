@@ -7,20 +7,20 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.utils.UI;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.PotionItem;
-import net.minecraft.item.TippedArrowItem;
-import net.minecraft.item.trim.ArmorTrim;
-import net.minecraft.item.trim.ArmorTrimMaterial;
-import net.minecraft.item.trim.ArmorTrimPattern;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.potion.PotionUtil;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.PotionItem;
+import net.minecraft.world.item.TippedArrowItem;
+import net.minecraft.world.item.alchemy.PotionUtils;
+import net.minecraft.world.item.armortrim.ArmorTrim;
+import net.minecraft.world.item.armortrim.TrimMaterial;
+import net.minecraft.world.item.armortrim.TrimPattern;
 
 import java.util.function.Consumer;
 
@@ -66,16 +66,16 @@ public class UIItemComponentsSection extends UIElement
 
         if (this.isPotionColored(this.stack))
         {
-            int rgb = PotionUtil.getColor(this.stack);
+            int rgb = PotionUtils.getColor(this.stack);
 
             this.dyeColor.setColor(rgb & 0xFFFFFF);
         }
         else
         {
-            NbtCompound display = this.stack.getSubNbt(ItemStack.DISPLAY_KEY);
+            CompoundTag display = this.stack.getTagElement(ItemStack.TAG_DISPLAY);
 
-            this.dyeColor.setColor(display != null && display.contains(ItemStack.COLOR_KEY, 99)
-                ? display.getInt(ItemStack.COLOR_KEY) & 0xFFFFFF : 0xA06540);
+            this.dyeColor.setColor(display != null && display.contains(ItemStack.TAG_COLOR, 99)
+                ? display.getInt(ItemStack.TAG_COLOR) & 0xFFFFFF : 0xA06540);
         }
     }
 
@@ -96,11 +96,11 @@ public class UIItemComponentsSection extends UIElement
 
         if (this.isPotionColored(updated))
         {
-            updated.getOrCreateNbt().putInt("CustomPotionColor", rgb);
+            updated.getOrCreateTag().putInt("CustomPotionColor", rgb);
         }
         else
         {
-            updated.getOrCreateSubNbt(ItemStack.DISPLAY_KEY).putInt(ItemStack.COLOR_KEY, rgb);
+            updated.getOrCreateTagElement(ItemStack.TAG_DISPLAY).putInt(ItemStack.TAG_COLOR, rgb);
         }
 
         this.commit(updated);
@@ -117,15 +117,15 @@ public class UIItemComponentsSection extends UIElement
 
         if (this.isPotionColored(updated))
         {
-            updated.removeSubNbt("CustomPotionColor");
+            updated.removeTagKey("CustomPotionColor");
         }
         else
         {
-            NbtCompound display = updated.getSubNbt(ItemStack.DISPLAY_KEY);
+            CompoundTag display = updated.getTagElement(ItemStack.TAG_DISPLAY);
 
             if (display != null)
             {
-                display.remove(ItemStack.COLOR_KEY);
+                display.remove(ItemStack.TAG_COLOR);
             }
         }
 
@@ -134,40 +134,40 @@ public class UIItemComponentsSection extends UIElement
 
     private void openTrimPatternPicker()
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
-        if (mc.world == null || this.stack.isEmpty())
+        if (mc.level == null || this.stack.isEmpty())
         {
             return;
         }
 
-        Registry<ArmorTrimPattern> patterns = mc.world.getRegistryManager().get(RegistryKeys.TRIM_PATTERN);
-        Registry<ArmorTrimMaterial> materials = mc.world.getRegistryManager().get(RegistryKeys.TRIM_MATERIAL);
-        ArmorTrim existing = ArmorTrim.getTrim(mc.world.getRegistryManager(), this.stack).orElse(null);
-        String currentId = existing != null && existing.getPattern().getKey().isPresent()
-            ? existing.getPattern().getKey().get().getValue().toString()
+        Registry<TrimPattern> patterns = mc.level.registryAccess().registryOrThrow(Registries.TRIM_PATTERN);
+        Registry<TrimMaterial> materials = mc.level.registryAccess().registryOrThrow(Registries.TRIM_MATERIAL);
+        ArmorTrim existing = ArmorTrim.getTrim(mc.level.registryAccess(), this.stack).orElse(null);
+        String currentId = existing != null && existing.pattern().unwrapKey().isPresent()
+            ? existing.pattern().unwrapKey().get().location().toString()
             : "";
 
         UITrimOverlayPanel.openPattern(this.getContext(), patterns, currentId, (value) ->
         {
-            Identifier id = Identifier.tryParse(value);
-            RegistryEntry<ArmorTrimPattern> patternEntry = id == null ? null : patterns.getEntry(RegistryKey.of(RegistryKeys.TRIM_PATTERN, id)).orElse(null);
+            ResourceLocation id = ResourceLocation.tryParse(value);
+            Holder<TrimPattern> patternEntry = id == null ? null : patterns.getHolder(ResourceKey.create(Registries.TRIM_PATTERN, id)).orElse(null);
 
             if (patternEntry == null)
             {
                 return;
             }
 
-            ArmorTrim currentTrim = ArmorTrim.getTrim(mc.world.getRegistryManager(), this.stack).orElse(null);
-            RegistryEntry<ArmorTrimMaterial> materialEntry = currentTrim != null
-                ? currentTrim.getMaterial()
-                : materials.streamEntries().findFirst().orElse(null);
+            ArmorTrim currentTrim = ArmorTrim.getTrim(mc.level.registryAccess(), this.stack).orElse(null);
+            Holder<TrimMaterial> materialEntry = currentTrim != null
+                ? currentTrim.material()
+                : materials.holders().findFirst().orElse(null);
 
             if (materialEntry != null)
             {
                 ItemStack updated = this.stack.copy();
 
-                ArmorTrim.apply(mc.world.getRegistryManager(), updated, new ArmorTrim(materialEntry, patternEntry));
+                ArmorTrim.setTrim(mc.level.registryAccess(), updated, new ArmorTrim(materialEntry, patternEntry));
                 this.commit(updated);
             }
         });
@@ -175,40 +175,40 @@ public class UIItemComponentsSection extends UIElement
 
     private void openTrimMaterialPicker()
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
-        if (mc.world == null || this.stack.isEmpty())
+        if (mc.level == null || this.stack.isEmpty())
         {
             return;
         }
 
-        Registry<ArmorTrimPattern> patterns = mc.world.getRegistryManager().get(RegistryKeys.TRIM_PATTERN);
-        Registry<ArmorTrimMaterial> materials = mc.world.getRegistryManager().get(RegistryKeys.TRIM_MATERIAL);
-        ArmorTrim existing = ArmorTrim.getTrim(mc.world.getRegistryManager(), this.stack).orElse(null);
-        String currentId = existing != null && existing.getMaterial().getKey().isPresent()
-            ? existing.getMaterial().getKey().get().getValue().toString()
+        Registry<TrimPattern> patterns = mc.level.registryAccess().registryOrThrow(Registries.TRIM_PATTERN);
+        Registry<TrimMaterial> materials = mc.level.registryAccess().registryOrThrow(Registries.TRIM_MATERIAL);
+        ArmorTrim existing = ArmorTrim.getTrim(mc.level.registryAccess(), this.stack).orElse(null);
+        String currentId = existing != null && existing.material().unwrapKey().isPresent()
+            ? existing.material().unwrapKey().get().location().toString()
             : "";
 
         UITrimOverlayPanel.openMaterial(this.getContext(), materials, currentId, (value) ->
         {
-            Identifier id = Identifier.tryParse(value);
-            RegistryEntry<ArmorTrimMaterial> materialEntry = id == null ? null : materials.getEntry(RegistryKey.of(RegistryKeys.TRIM_MATERIAL, id)).orElse(null);
+            ResourceLocation id = ResourceLocation.tryParse(value);
+            Holder<TrimMaterial> materialEntry = id == null ? null : materials.getHolder(ResourceKey.create(Registries.TRIM_MATERIAL, id)).orElse(null);
 
             if (materialEntry == null)
             {
                 return;
             }
 
-            ArmorTrim currentTrim = ArmorTrim.getTrim(mc.world.getRegistryManager(), this.stack).orElse(null);
-            RegistryEntry<ArmorTrimPattern> patternEntry = currentTrim != null
-                ? currentTrim.getPattern()
-                : patterns.streamEntries().findFirst().orElse(null);
+            ArmorTrim currentTrim = ArmorTrim.getTrim(mc.level.registryAccess(), this.stack).orElse(null);
+            Holder<TrimPattern> patternEntry = currentTrim != null
+                ? currentTrim.pattern()
+                : patterns.holders().findFirst().orElse(null);
 
             if (patternEntry != null)
             {
                 ItemStack updated = this.stack.copy();
 
-                ArmorTrim.apply(mc.world.getRegistryManager(), updated, new ArmorTrim(materialEntry, patternEntry));
+                ArmorTrim.setTrim(mc.level.registryAccess(), updated, new ArmorTrim(materialEntry, patternEntry));
                 this.commit(updated);
             }
         });
@@ -223,7 +223,7 @@ public class UIItemComponentsSection extends UIElement
 
         ItemStack updated = this.stack.copy();
 
-        updated.removeSubNbt(ArmorTrim.NBT_KEY);
+        updated.removeTagKey(ArmorTrim.TAG_TRIM_ID);
         this.commit(updated);
     }
 

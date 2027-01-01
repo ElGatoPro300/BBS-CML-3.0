@@ -2,25 +2,26 @@ package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.client.BBSShaders;
 
-import net.minecraft.client.gl.GlBlendState;
-import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.renderer.ShaderInstance;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-@Mixin(ShaderProgram.class)
+import com.mojang.blaze3d.shaders.BlendMode;
+
+@Mixin(ShaderInstance.class)
 public class ShaderProgramBlendMixin
 {
     @Redirect(
-        method = "bind",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gl/GlBlendState;enable()V")
+        method = "apply",
+        at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/shaders/BlendMode;apply()V")
     )
-    private void bbs$preserveCallerBlend(GlBlendState blendState)
+    private void bbs$preserveCallerBlend(BlendMode blendState)
     {
-        if (!BBSShaders.keepsCallerBlend((ShaderProgram) (Object) this))
+        if (!BBSShaders.keepsCallerBlend((ShaderInstance) (Object) this))
         {
-            blendState.enable();
+            blendState.apply();
         }
     }
 }

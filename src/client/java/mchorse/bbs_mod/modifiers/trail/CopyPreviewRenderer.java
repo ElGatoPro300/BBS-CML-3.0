@@ -12,9 +12,9 @@ import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 import mchorse.bbs_mod.modifiers.motion.MotionScene;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 
-import net.minecraft.client.util.math.MatrixStack;
-
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.List;
 import java.util.Map;
@@ -115,7 +115,7 @@ public final class CopyPreviewRenderer
         CopyLimbFilter limbs = CopyLimbFilter.apply(reach);
         InstanceDrawState state = CopyRenderer.stateOf(source.generator(), instance, source.ordered(), source.generators(), ModifierKeyframeContext.FORM_DEFAULTS, null, now);
         FormRenderingContext copy = CopyAdapters.copyOf(context);
-        MatrixStack stack = context.stack;
+        PoseStack stack = context.stack;
 
         /* A copy that keeps only its position reads the pose and the clock of the preview as they are now */
         boolean live = instance.livePose();
@@ -128,14 +128,14 @@ public final class CopyPreviewRenderer
             copy.previewTick = (float) (live ? context.previewTick - (instance.frozen() ? 0D : instance.poseLag()) : context.previewTick - offset);
         }
 
-        stack.push();
+        stack.pushPose();
 
         if (source.isRoot())
         {
             stack.translate(state.translateX(), state.translateY(), state.translateZ());
         }
 
-        Matrix4f actor = new Matrix4f(stack.peek().getPositionMatrix());
+        Matrix4f actor = new Matrix4f(stack.last().pose());
 
         CopyRenderer.place(stack, source, state);
 
@@ -151,7 +151,7 @@ public final class CopyPreviewRenderer
         finally
         {
             MotionBakes.end(form);
-            stack.pop();
+            stack.popPose();
             limbs.restore();
             frames.restore();
         }

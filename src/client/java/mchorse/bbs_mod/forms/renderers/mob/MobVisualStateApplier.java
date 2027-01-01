@@ -7,24 +7,24 @@ import mchorse.bbs_mod.mixin.client.LivingEntityLeaningAccessor;
 import mchorse.bbs_mod.mixin.client.WolfCollarInvoker;
 import mchorse.bbs_mod.utils.MathUtils;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityPose;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.mob.CreeperEntity;
-import net.minecraft.entity.mob.EndermanEntity;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.mob.ShulkerEntity;
-import net.minecraft.entity.passive.CatEntity;
-import net.minecraft.entity.passive.SheepEntity;
-import net.minecraft.entity.passive.WolfEntity;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.state.property.Property;
-import net.minecraft.util.DyeColor;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.animal.Cat;
+import net.minecraft.world.entity.animal.Sheep;
+import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.entity.monster.Shulker;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
 
 import java.util.List;
 import java.util.Optional;
@@ -115,32 +115,32 @@ public final class MobVisualStateApplier
         {
             boolean prevFire = entity.isOnFire();
 
-            restore.add(() -> entity.setOnFire(prevFire));
-            entity.setOnFire(true);
+            restore.add(() -> entity.setSharedFlagOnFire(prevFire));
+            entity.setSharedFlagOnFire(true);
         }
 
         float frozen = MathUtils.clamp(state.frozen(), 0F, 1F);
 
         if (frozen > 0F)
         {
-            int prevFrozen = entity.getFrozenTicks();
+            int prevFrozen = entity.getTicksFrozen();
 
-            restore.add(() -> entity.setFrozenTicks(prevFrozen));
-            entity.setFrozenTicks(Math.round(frozen * entity.getMinFreezeDamageTicks()));
+            restore.add(() -> entity.setTicksFrozen(prevFrozen));
+            entity.setTicksFrozen(Math.round(frozen * entity.getTicksRequiredToFreeze()));
         }
 
         if (state.sneaking())
         {
-            boolean prevSneak = entity.isSneaking();
-            EntityPose prevPose = entity.getPose();
+            boolean prevSneak = entity.isShiftKeyDown();
+            Pose prevPose = entity.getPose();
 
             restore.add(() ->
             {
-                entity.setSneaking(prevSneak);
+                entity.setShiftKeyDown(prevSneak);
                 entity.setPose(prevPose);
             });
-            entity.setSneaking(true);
-            entity.setPose(EntityPose.CROUCHING);
+            entity.setShiftKeyDown(true);
+            entity.setPose(Pose.CROUCHING);
         }
 
         if (entity instanceof LivingEntity living)
@@ -148,13 +148,13 @@ public final class MobVisualStateApplier
             applyLiving(living, state, restore);
         }
 
-        if (state.charged() && entity instanceof CreeperEntity creeper)
+        if (state.charged() && entity instanceof Creeper creeper)
         {
-            TrackedData<Boolean> key = CreeperAnimationAccessor.bbs$getCharged();
-            boolean prevCharged = creeper.getDataTracker().get(key);
+            EntityDataAccessor<Boolean> key = CreeperAnimationAccessor.bbs$getCharged();
+            boolean prevCharged = creeper.getEntityData().get(key);
 
-            restore.add(() -> creeper.getDataTracker().set(key, prevCharged));
-            creeper.getDataTracker().set(key, true);
+            restore.add(() -> creeper.getEntityData().set(key, prevCharged));
+            creeper.getEntityData().set(key, true);
         }
 
         if (state.dyeColor() >= 0 && state.dyeColor() <= 15)
@@ -173,12 +173,12 @@ public final class MobVisualStateApplier
             living.hurtTime = 10;
         }
 
-        if (state.aggressive() && living instanceof MobEntity mob)
+        if (state.aggressive() && living instanceof Mob mob)
         {
-            boolean prevAggressive = mob.isAttacking();
+            boolean prevAggressive = mob.isAggressive();
 
-            restore.add(() -> mob.setAttacking(prevAggressive));
-            mob.setAttacking(true);
+            restore.add(() -> mob.setAggressive(prevAggressive));
+            mob.setAggressive(true);
         }
 
         if (state.deathTime() > 0F)
@@ -196,7 +196,7 @@ public final class MobVisualStateApplier
             LivingEntityLeaningAccessor leaning = (LivingEntityLeaningAccessor) living;
             float prevLean = leaning.bbs$getLeaningPitch();
             float prevLastLean = leaning.bbs$getLastLeaningPitch();
-            EntityPose prevPose = living.getPose();
+            Pose prevPose = living.getPose();
 
             restore.add(() ->
             {
@@ -209,7 +209,7 @@ public final class MobVisualStateApplier
 
             if (swim >= 0.5F)
             {
-                living.setPose(EntityPose.SWIMMING);
+                living.setPose(Pose.SWIMMING);
             }
         }
 
@@ -220,7 +220,7 @@ public final class MobVisualStateApplier
         applySlot(living, EquipmentSlot.LEGS, state.legs(), restore);
         applySlot(living, EquipmentSlot.FEET, state.feet(), restore);
 
-        if (living instanceof EndermanEntity enderman)
+        if (living instanceof EnderMan enderman)
         {
             applyCarriedBlock(enderman, restore);
         }
@@ -230,9 +230,9 @@ public final class MobVisualStateApplier
      * An enderman shows no items in its hands, only the block it carries, so a block in its main hand is carried.
      * Anything else leaves the block of its data alone.
      */
-    private static void applyCarriedBlock(EndermanEntity enderman, List<Runnable> restore)
+    private static void applyCarriedBlock(EnderMan enderman, List<Runnable> restore)
     {
-        ItemStack stack = enderman.getEquippedStack(EquipmentSlot.MAINHAND);
+        ItemStack stack = enderman.getItemBySlot(EquipmentSlot.MAINHAND);
 
         if (!(stack.getItem() instanceof BlockItem item))
         {
@@ -242,22 +242,22 @@ public final class MobVisualStateApplier
         BlockState previous = enderman.getCarriedBlock();
 
         restore.add(() -> enderman.setCarriedBlock(previous));
-        enderman.setCarriedBlock(withStateTag(item.getBlock().getDefaultState(), stack));
+        enderman.setCarriedBlock(withStateTag(item.getBlock().defaultBlockState(), stack));
     }
 
     /** The block of the item with the properties of its BlockStateTag, as the item carries them in this version of the game. */
     private static BlockState withStateTag(BlockState state, ItemStack stack)
     {
-        NbtCompound tag = stack.getNbt() == null ? null : stack.getNbt().getCompound("BlockStateTag");
+        CompoundTag tag = stack.getTag() == null ? null : stack.getTag().getCompound("BlockStateTag");
 
         if (tag == null)
         {
             return state;
         }
 
-        for (String key : tag.getKeys())
+        for (String key : tag.getAllKeys())
         {
-            Property<?> property = state.getBlock().getStateManager().getProperty(key);
+            Property<?> property = state.getBlock().getStateDefinition().getProperty(key);
 
             if (property != null)
             {
@@ -270,7 +270,7 @@ public final class MobVisualStateApplier
 
     private static <T extends Comparable<T>> BlockState withProperty(BlockState state, Property<T> property, String value)
     {
-        return property.parse(value).map((parsed) -> state.with(property, parsed)).orElse(state);
+        return property.getValue(value).map((parsed) -> state.setValue(property, parsed)).orElse(state);
     }
 
     private static void applySlot(LivingEntity living, EquipmentSlot slot, ItemStack stack, List<Runnable> restore)
@@ -280,36 +280,36 @@ public final class MobVisualStateApplier
             return;
         }
 
-        ItemStack previous = living.getEquippedStack(slot).copy();
+        ItemStack previous = living.getItemBySlot(slot).copy();
 
-        restore.add(() -> living.equipStack(slot, previous));
-        living.equipStack(slot, stack.copy());
+        restore.add(() -> living.setItemSlot(slot, previous));
+        living.setItemSlot(slot, stack.copy());
     }
 
     private static void applyDyeColor(Entity entity, DyeColor dye, List<Runnable> restore)
     {
-        if (entity instanceof SheepEntity sheep)
+        if (entity instanceof Sheep sheep)
         {
             DyeColor prev = sheep.getColor();
 
             restore.add(() -> sheep.setColor(prev));
             sheep.setColor(dye);
         }
-        else if (entity instanceof WolfEntity wolf)
+        else if (entity instanceof Wolf wolf)
         {
             DyeColor prev = wolf.getCollarColor();
 
             restore.add(() -> ((WolfCollarInvoker) wolf).bbs$setCollarColor(prev));
             ((WolfCollarInvoker) wolf).bbs$setCollarColor(dye);
         }
-        else if (entity instanceof CatEntity cat)
+        else if (entity instanceof Cat cat)
         {
             DyeColor prev = cat.getCollarColor();
 
             restore.add(() -> ((CatCollarInvoker) cat).bbs$setCollarColor(prev));
             ((CatCollarInvoker) cat).bbs$setCollarColor(dye);
         }
-        else if (entity instanceof ShulkerEntity shulker)
+        else if (entity instanceof Shulker shulker)
         {
             Optional<DyeColor> prev = shulker.getVariant();
 

@@ -10,9 +10,9 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.network.ServerNetwork;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.Entity;
 
 /**
  * Writes the hits the server reports into the action clips of the captured mobs: a captured
@@ -28,8 +28,8 @@ final class MobActionCapture
     /** @param recordsActions whether the take records the actions of the player, its hits among them: the ones of the editor do not */
     static void handleCombat(Film film, int tick, MobCaptureRecorder capture, ProjectileCapture projectiles, boolean recordsActions, int victimId, int sourceId, int projectileId, float amount, byte kind)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
-        ClientWorld world = client.world;
+        Minecraft client = Minecraft.getInstance();
+        ClientLevel world = client.level;
 
         if (film == null || world == null || client.player == null || tick < 0 || amount <= 0F)
         {
@@ -41,7 +41,7 @@ final class MobActionCapture
             return;
         }
 
-        Entity victim = world.getEntityById(victimId);
+        Entity victim = world.getEntity(victimId);
         int victimIndex = capture.replayIndexFor(victimId);
         int sourceIndex = sourceId >= 0 ? capture.replayIndexFor(sourceId) : -1;
 

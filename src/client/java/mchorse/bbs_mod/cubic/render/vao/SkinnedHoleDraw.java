@@ -8,8 +8,8 @@ import mchorse.bbs_mod.modifiers.geometry.mesh.HolePicture;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedCut;
 import mchorse.bbs_mod.modifiers.geometry.mesh.SkinnedHoles;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.lwjgl.opengl.GL30;
 
@@ -59,7 +59,7 @@ public final class SkinnedHoleDraw
 
         for (int batch = 0; batch < this.amounts.size(); batch++)
         {
-            Holes holes = this.holesOf(batch, OverlayTexture.DEFAULT_UV);
+            Holes holes = this.holesOf(batch, OverlayTexture.NO_OVERLAY);
 
             if (this.amounts.size() == 1)
             {
@@ -89,7 +89,7 @@ public final class SkinnedHoleDraw
     }
 
     /** Draws some vertices, with the program and the vertices already bound. */
-    void draw(ShaderProgram program, int overlay, int first, int count)
+    void draw(ShaderInstance program, int overlay, int first, int count)
     {
         for (int batch = 0; batch < this.amounts.size(); batch++)
         {

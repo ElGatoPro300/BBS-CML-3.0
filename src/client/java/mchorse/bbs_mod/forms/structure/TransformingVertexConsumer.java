@@ -1,11 +1,11 @@
 package mchorse.bbs_mod.forms.structure;
 
-import net.minecraft.client.render.VertexConsumer;
-
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
+
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /**
  * TransformingVertexConsumer
@@ -60,25 +60,25 @@ public class TransformingVertexConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer texture(float u, float v)
+    public VertexConsumer uv(float u, float v)
     {
-        this.delegate.texture(u, v);
+        this.delegate.uv(u, v);
 
         return this;
     }
 
     @Override
-    public VertexConsumer overlay(int u, int v)
+    public VertexConsumer overlayCoords(int u, int v)
     {
-        this.delegate.overlay(u, v);
+        this.delegate.overlayCoords(u, v);
 
         return this;
     }
 
     @Override
-    public VertexConsumer light(int u, int v)
+    public VertexConsumer uv2(int u, int v)
     {
-        this.delegate.light(u, v);
+        this.delegate.uv2(u, v);
 
         return this;
     }
@@ -94,20 +94,20 @@ public class TransformingVertexConsumer implements VertexConsumer
     }
 
     @Override
-    public void next()
+    public void endVertex()
     {
-        this.delegate.next();
+        this.delegate.endVertex();
     }
 
     @Override
-    public void fixedColor(int red, int green, int blue, int alpha)
+    public void defaultColor(int red, int green, int blue, int alpha)
     {
-        this.delegate.fixedColor(red, green, blue, alpha);
+        this.delegate.defaultColor(red, green, blue, alpha);
     }
 
     @Override
-    public void unfixColor()
+    public void unsetDefaultColor()
     {
-        this.delegate.unfixColor();
+        this.delegate.unsetDefaultColor();
     }
 }

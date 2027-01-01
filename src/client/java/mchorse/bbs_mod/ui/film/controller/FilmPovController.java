@@ -16,9 +16,9 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.RayTracing;
 import mchorse.bbs_mod.utils.joml.Matrices;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.world.World;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.HitResult;
 
 import org.joml.Vector3d;
 import org.joml.Vector3f;
@@ -167,7 +167,7 @@ public class FilmPovController
         float distance = 5F;
         boolean front = mode == UIFilmController.CAMERA_MODE_THIRD_PERSON_FRONT;
         Vector3f rotate = Matrices.rotation(rotation.x * (front ? 1 : -1), (front ? 0F : MathUtils.PI) - rotation.y);
-        World world = MinecraftClient.getInstance().world;
+        Level world = Minecraft.getInstance().level;
 
         HitResult result = RayTracing.rayTraceEntity(
             world,
@@ -178,7 +178,7 @@ public class FilmPovController
 
         if (result.getType() == HitResult.Type.BLOCK)
         {
-            distance = (float) position.distance(result.getPos().x, result.getPos().y, result.getPos().z) - 0.1F;
+            distance = (float) position.distance(result.getLocation().x, result.getLocation().y, result.getLocation().z) - 0.1F;
         }
 
         rotate.mul(distance);

@@ -12,10 +12,10 @@ import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,11 +37,11 @@ public final class CollabCoopClientNetwork
         ClientPlayNetworking.registerGlobalReceiver(CollabCoopNetwork.CLIENT_COOP_REQUEST, (client, handler, buf, responseSender) ->
         {
             long id = buf.readLong();
-            UUID host = buf.readUuid();
-            String hostName = buf.readString(256);
-            String filmId = buf.readString(256);
+            UUID host = buf.readUUID();
+            String hostName = buf.readUtf(256);
+            String filmId = buf.readUtf(256);
             long durationMs = buf.readLong();
-            String hostBranch = buf.isReadable() ? buf.readString(256) : "";
+            String hostBranch = buf.isReadable() ? buf.readUtf(256) : "";
 
             client.execute(() -> CoopSessionClient.handleRequest(id, host, hostName, filmId, durationMs, hostBranch));
         });
@@ -57,14 +57,14 @@ public final class CollabCoopClientNetwork
         {
             long id = buf.readLong();
             int phase = buf.readByte();
-            String filmId = buf.readString(256);
-            UUID host = buf.readUuid();
+            String filmId = buf.readUtf(256);
+            UUID host = buf.readUUID();
             int labelCount = buf.readInt();
             List<String> labels = new ArrayList<>(labelCount);
 
             for (int i = 0; i < labelCount; i++)
             {
-                labels.add(buf.readString(256));
+                labels.add(buf.readUtf(256));
             }
 
             int memberCount = buf.readInt();
@@ -72,7 +72,7 @@ public final class CollabCoopClientNetwork
 
             for (int i = 0; i < memberCount; i++)
             {
-                members.add(new CoopSessionClient.RoomMember(buf.readUuid(), buf.readString(256), buf.readInt()));
+                members.add(new CoopSessionClient.RoomMember(buf.readUUID(), buf.readUtf(256), buf.readInt()));
             }
 
             client.execute(() -> CoopSessionClient.handleRoom(id, phase, filmId, host, labels, members));
@@ -89,7 +89,7 @@ public final class CollabCoopClientNetwork
         ClientPlayNetworking.registerGlobalReceiver(CollabCoopNetwork.CLIENT_COOP_MOUSE, (client, handler, buf, responseSender) ->
         {
             long id = buf.readLong();
-            UUID uuid = buf.readUuid();
+            UUID uuid = buf.readUUID();
             float nx = buf.readFloat();
             float ny = buf.readFloat();
 
@@ -99,7 +99,7 @@ public final class CollabCoopClientNetwork
         ClientPlayNetworking.registerGlobalReceiver(CollabCoopNetwork.CLIENT_COOP_BEGIN, (client, handler, buf, responseSender) ->
         {
             long id = buf.readLong();
-            String filmId = buf.readString(256);
+            String filmId = buf.readUtf(256);
             int replayIndex = buf.readInt();
 
             client.execute(() -> CoopSessionClient.handleBegin(id, filmId, replayIndex));
@@ -113,14 +113,14 @@ public final class CollabCoopClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
-        buf.writeString(filmId, 256);
+        buf.writeUtf(filmId, 256);
         buf.writeInt(targets.size());
 
         for (UUID target : targets)
         {
-            buf.writeUuid(target);
+            buf.writeUUID(target);
         }
 
         send(CollabCoopNetwork.SERVER_COOP_INVITE, buf);
@@ -133,7 +133,7 @@ public final class CollabCoopClientNetwork
             return;
         }
 
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
         if (mc.player == null)
         {
@@ -143,11 +143,11 @@ public final class CollabCoopClientNetwork
         BaseType payload = filmToCommit == null ? new MapType() : filmToCommit.toData();
         String branchValue = branch == null ? "" : branch;
 
-        CollabFilmClientNetwork.crusher().send((PlayerEntity) mc.player, CollabCoopNetwork.SERVER_COOP_RESPOND, payload, (buf) ->
+        CollabFilmClientNetwork.crusher().send((Player) mc.player, CollabCoopNetwork.SERVER_COOP_RESPOND, payload, (buf) ->
         {
             buf.writeLong(sessionId);
             buf.writeBoolean(accept);
-            buf.writeString(branchValue, 256);
+            buf.writeUtf(branchValue, 256);
         });
     }
 
@@ -158,7 +158,7 @@ public final class CollabCoopClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeLong(sessionId);
         buf.writeInt(index);
@@ -172,7 +172,7 @@ public final class CollabCoopClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeLong(sessionId);
         send(CollabCoopNetwork.SERVER_COOP_LEAVE, buf);
@@ -185,7 +185,7 @@ public final class CollabCoopClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeLong(sessionId);
         send(CollabCoopNetwork.SERVER_COOP_START, buf);
@@ -198,7 +198,7 @@ public final class CollabCoopClientNetwork
             return;
         }
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeLong(sessionId);
         send(CollabCoopNetwork.SERVER_COOP_CANCEL, buf);
@@ -215,7 +215,7 @@ public final class CollabCoopClientNetwork
 
         lastMouseSentMs = now;
 
-        PacketByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = PacketByteBufs.create();
 
         buf.writeLong(sessionId);
         buf.writeFloat(nx);
@@ -243,7 +243,7 @@ public final class CollabCoopClientNetwork
         return CoopSession.PHASE_RECORDING;
     }
 
-    private static void send(Identifier channel, PacketByteBuf buf)
+    private static void send(ResourceLocation channel, FriendlyByteBuf buf)
     {
         CollabFilmClientNetwork.send(channel, buf);
     }

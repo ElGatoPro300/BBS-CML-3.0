@@ -9,11 +9,11 @@ import mchorse.bbs_mod.mixin.client.PovChatSuggestionsAccessor;
 import mchorse.bbs_mod.mixin.client.PovChatSuggestorAccessor;
 import mchorse.bbs_mod.mixin.client.PovTextFieldAccessor;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.client.util.math.Rect2i;
-import net.minecraft.text.Texts;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.network.chat.ComponentUtils;
 
 import com.mojang.brigadier.suggestion.Suggestion;
 
@@ -32,9 +32,9 @@ public final class PovChatAssistanceCapture
             return;
         }
         PovChatInputAccessor chat = (PovChatInputAccessor) screen;
-        TextFieldWidget field = chat.bbs$getPovChatInput();
+        EditBox field = chat.bbs$getPovChatInput();
         PovChatSuggestorAccessor suggestor = (PovChatSuggestorAccessor) chat.bbs$getPovChatSuggestor();
-        PovRecording.write(clip.formattedInput, tick, PovClientText.capture(suggestor.bbs$formatPovInput(field.getText(), 0)));
+        PovRecording.write(clip.formattedInput, tick, PovClientText.capture(suggestor.bbs$formatPovInput(field.getValue(), 0)));
         List<PovText> messages = suggestor.bbs$getPovMessages().stream().limit(10).map(PovClientText::capture).toList();
         List<PovChatSuggestions.Entry> entries = new ArrayList<>();
         int start = 0;
@@ -52,14 +52,14 @@ public final class PovChatAssistanceCapture
             for (Suggestion suggestion : suggestions.subList(first, last))
             {
                 entries.add(new PovChatSuggestions.Entry(suggestion.getText(), suggestion.getTooltip() == null
-                    ? PovText.empty() : PovClientText.capture(Texts.toText(suggestion.getTooltip()))));
+                    ? PovText.empty() : PovClientText.capture(ComponentUtils.fromMessage(suggestion.getTooltip()))));
             }
             if (!suggestions.isEmpty()) start = suggestions.get(0).getRange().getStart();
             selected = window.bbs$getPovSelection() - first;
             Rect2i area = window.bbs$getPovArea();
-            MinecraftClient client = MinecraftClient.getInstance();
-            int x = (int) (client.mouse.getX() * screen.width / client.getWindow().getWidth());
-            int y = (int) (client.mouse.getY() * screen.height / client.getWindow().getHeight());
+            Minecraft client = Minecraft.getInstance();
+            int x = (int) (client.mouseHandler.xpos() * screen.width / client.getWindow().getScreenWidth());
+            int y = (int) (client.mouseHandler.ypos() * screen.height / client.getWindow().getScreenHeight());
             if (area.contains(x, y)) hovered = offset - first + (y - area.getY()) / 12;
             offset -= first;
         }
