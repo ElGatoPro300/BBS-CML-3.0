@@ -6,6 +6,7 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.platform.GameRegistries;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.settings.values.ui.KeyFavorites;
@@ -33,6 +34,7 @@ import mchorse.bbs_mod.utils.RegistryNamespaceCatalog;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
@@ -46,7 +48,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.brigadier.StringReader;
 
 import java.util.List;
@@ -333,16 +334,16 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
 
                 if (!preview.isEmpty())
                 {
-                    PoseStack matrices = context.batcher.getContext().pose();
+                    GuiGraphics graphics = context.batcher.getContext();
                     CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
-                    matrices.pushPose();
-                    matrices.translate(slotX + 1, slotY + 1, 0F);
-                    matrices.scale(2F, 2F, 1F);
+                    GuiMatrices.push(graphics);
+                    GuiMatrices.translate(graphics, slotX + 1, slotY + 1);
+                    GuiMatrices.scale(graphics, 2F, 2F);
                     consumers.setUI(true);
                     context.batcher.getContext().renderItem(preview, 0, 0);
                     consumers.setUI(false);
-                    matrices.popPose();
+                    GuiMatrices.pop(graphics);
                 }
 
                 super.render(context);

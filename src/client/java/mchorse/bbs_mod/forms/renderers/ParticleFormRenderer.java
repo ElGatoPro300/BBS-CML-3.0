@@ -26,6 +26,7 @@ import mchorse.bbs_mod.modifiers.step.ParticleStepClock;
 import mchorse.bbs_mod.particles.ParticleScheme;
 import mchorse.bbs_mod.particles.emitter.ParticleEmitter;
 import mchorse.bbs_mod.particles.emitter.ParticleStepHold;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.platform.Poses;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -123,7 +124,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
         if (emitter != null)
         {
-            PoseStack stack = context.batcher.getContext().pose();
+            PoseStack stack = GuiMatrices.space(context.batcher.getContext());
             int scale = (y2 - y1) / 2;
 
             stack.pushPose();

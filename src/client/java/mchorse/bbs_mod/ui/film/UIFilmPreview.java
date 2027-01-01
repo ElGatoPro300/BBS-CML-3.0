@@ -14,6 +14,7 @@ import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.platform.ModelViews;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -659,7 +660,7 @@ public class UIFilmPreview extends UIElement
     {
         net.minecraft.client.Camera mcCamera = Minecraft.getInstance().gameRenderer.getMainCamera();
         ModelViews.push();
-        ModelViews.mul(new Matrix4f(context.batcher.getContext().pose().last().pose())
+        ModelViews.mul(new Matrix4f(GuiMatrices.matrix(context.batcher.getContext()))
             .translate(area.x + 16, area.ey() - 12, 0F)
             .rotate(Axis.XN.rotationDegrees(mcCamera.getXRot()))
             .rotate(Axis.YP.rotationDegrees(mcCamera.getYRot()))

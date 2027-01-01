@@ -1,11 +1,7 @@
 package mchorse.bbs_mod.graphics.line;
 
-import mchorse.bbs_mod.platform.Vertices;
+import mchorse.bbs_mod.platform.GuiFill;
 import mchorse.bbs_mod.utils.colors.Color;
-
-import org.joml.Matrix4f;
-
-import com.mojang.blaze3d.vertex.BufferBuilder;
 
 public class SolidColorLineRenderer implements ILineRenderer
 {
@@ -38,8 +34,8 @@ public class SolidColorLineRenderer implements ILineRenderer
     }
 
     @Override
-    public void render(BufferBuilder builder, Matrix4f matrix, LinePoint point)
+    public void render(GuiFill fill, LinePoint point)
     {
-        Vertices.positionColor(builder, matrix, point.x, point.y, 0F, this.color.r, this.color.g, this.color.b, this.color.a);
+        fill.corner(point.x, point.y, this.color.r, this.color.g, this.color.b, this.color.a);
     }
 }

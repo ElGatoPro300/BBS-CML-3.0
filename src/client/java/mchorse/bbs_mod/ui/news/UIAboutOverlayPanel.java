@@ -7,6 +7,7 @@ import mchorse.bbs_mod.news.AboutEntry;
 import mchorse.bbs_mod.news.AboutManifest;
 import mchorse.bbs_mod.news.AboutQuickLink;
 import mchorse.bbs_mod.news.AboutSection;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.listing.ListingChrome;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -25,7 +26,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.fabricmc.loader.api.FabricLoader;
 
-import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.gui.GuiGraphics;
 
 /** Modernized About window displaying online community banners with offline fallback. */
 public final class UIAboutOverlayPanel extends UIWindowOverlayPanel
@@ -203,15 +204,15 @@ public final class UIAboutOverlayPanel extends UIWindowOverlayPanel
                 context.batcher.box(x, y, ex, y + 2, BBSSettings.primaryColor(Colors.A100));
                 context.batcher.outline(x, y, ex, ey, BBSSettings.outlineFor(BBSSettings.neutralDarkest()));
 
-                PoseStack matrices = context.batcher.getContext().pose();
+                GuiGraphics graphics = context.batcher.getContext();
                 String brand = "BBS CML";
                 float brandScale = 2.2F;
 
-                matrices.pushPose();
-                matrices.translate(this.area.mx(), y + 14F, 0F);
-                matrices.scale(brandScale, brandScale, 1F);
+                GuiMatrices.push(graphics);
+                GuiMatrices.translate(graphics, this.area.mx(), y + 14F);
+                GuiMatrices.scale(graphics, brandScale, brandScale);
                 context.batcher.textShadow(brand, -font.getWidth(brand) / 2, 0, Colors.WHITE);
-                matrices.popPose();
+                GuiMatrices.pop(graphics);
 
                 String version = UIKeys.ABOUT_VERSION.format(UIAboutOverlayPanel.this.modVersion).get();
                 context.batcher.textShadow(version, this.area.mx() - font.getWidth(version) / 2, y + 38, Colors.LIGHTER_GRAY);

@@ -13,6 +13,7 @@ import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.GpuUniform;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.platform.Poses;
 import mchorse.bbs_mod.platform.ProjectionKind;
 import mchorse.bbs_mod.resources.Link;
@@ -24,6 +25,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -225,16 +227,16 @@ public final class UISubtitleRenderer
             /* Vanilla text rendering substitutes opaque alpha for values below four. */
             if (!line.isEmpty() && Colors.getA(subtitle.color) > 3F / 255F)
             {
-                PoseStack textStack = batcher.getContext().pose();
-                textStack.pushPose();
+                GuiGraphics graphics = batcher.getContext();
+                GuiMatrices.push(graphics);
                 try
                 {
-                    textStack.translate(textX + (measured.textWidth() - font.getWidth(line)) * subtitle.alignment, textY, 0F);
+                    GuiMatrices.translate(graphics, textX + (measured.textWidth() - font.getWidth(line)) * subtitle.alignment, textY);
                     batcher.text(font, line, 0F, 0F, subtitle.color, subtitle.textShadow);
                 }
                 finally
                 {
-                    textStack.popPose();
+                    GuiMatrices.pop(graphics);
                 }
             }
             textY += subtitle.lineHeight;

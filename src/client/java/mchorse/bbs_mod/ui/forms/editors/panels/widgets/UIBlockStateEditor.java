@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.forms.editors.panels.widgets;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -12,13 +13,12 @@ import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-
-import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.function.Consumer;
 
@@ -95,15 +95,15 @@ public class UIBlockStateEditor extends UIElement
 
         if (!stack.isEmpty())
         {
-            PoseStack matrices = context.batcher.getContext().pose();
+            GuiGraphics graphics = context.batcher.getContext();
             CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
-            matrices.pushPose();
+            GuiMatrices.push(graphics);
             consumers.setUI(true);
             context.batcher.getContext().renderItem(stack, this.area.mx() - 8, this.area.my() - 8);
             context.batcher.getContext().renderItemDecorations(context.batcher.getFont().getRenderer(), stack, this.area.mx() - 8, this.area.my() - 8);
             consumers.setUI(false);
-            matrices.popPose();
+            GuiMatrices.pop(graphics);
         }
 
         super.render(context);

@@ -65,6 +65,7 @@ import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
 import mchorse.bbs_mod.modifiers.trail.MobStateBake;
 import mchorse.bbs_mod.platform.EntityDraws;
 import mchorse.bbs_mod.platform.GameRegistries;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.Spawning;
 import mchorse.bbs_mod.platform.TextureBinds;
@@ -586,7 +587,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             return;
         }
 
-        PoseStack stack = context.batcher.getContext().pose();
+        PoseStack stack = GuiMatrices.space(context.batcher.getContext());
 
         stack.pushPose();
 

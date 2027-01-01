@@ -5,6 +5,7 @@ import mchorse.bbs_mod.film.replays.pov.PovOverlayTracks;
 import mchorse.bbs_mod.film.replays.pov.PovTrackSampling;
 import mchorse.bbs_mod.platform.Effects;
 import mchorse.bbs_mod.platform.GuiDraws;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.platform.HudSprites;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
@@ -78,15 +79,15 @@ public final class PovOverlayRenderer
             {
                 continue;
             }
-            context.pose().pushPose();
+            GuiMatrices.push(context);
             try
             {
-                context.pose().translate(0F, count++ * 24F, 0F);
+                GuiMatrices.translate(context, 0F, count++ * 24F);
                 BossBarRenderer.draw(context, boss.content.sample(tick, true));
             }
             finally
             {
-                context.pose().popPose();
+                GuiMatrices.pop(context);
             }
         }
     }

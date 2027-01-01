@@ -44,6 +44,7 @@ import mchorse.bbs_mod.modifiers.geometry.DrawnParts;
 import mchorse.bbs_mod.modifiers.geometry.GeometryPiece;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
@@ -434,7 +435,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         context.batcher.getContext().flush();
 
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-        PoseStack matrices = context.batcher.getContext().pose();
+        PoseStack matrices = GuiMatrices.space(context.batcher.getContext());
         Matrix4f uiMatrix = ModelFormRenderer.getUIMatrix(context, x1, y1, x2, y2);
 
         float maxDim = Math.max(size.getX(), Math.max(size.getY(), size.getZ()));

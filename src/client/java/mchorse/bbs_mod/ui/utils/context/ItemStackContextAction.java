@@ -3,14 +3,14 @@ package mchorse.bbs_mod.ui.utils.context;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.item.ItemStack;
-
-import com.mojang.blaze3d.vertex.PoseStack;
 
 public class ItemStackContextAction extends ContextAction
 {
@@ -30,15 +30,15 @@ public class ItemStackContextAction extends ContextAction
 
         if (this.stack != null && !this.stack.isEmpty())
         {
-            PoseStack matrices = context.batcher.getContext().pose();
+            GuiGraphics graphics = context.batcher.getContext();
             CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
-            matrices.pushPose();
+            GuiMatrices.push(graphics);
             consumers.setUI(true);
             context.batcher.getContext().renderItem(this.stack, x + 2, y + 2);
             context.batcher.getContext().renderItemDecorations(context.batcher.getFont().getRenderer(), this.stack, x + 2, y + 2);
             consumers.setUI(false);
-            matrices.popPose();
+            GuiMatrices.pop(graphics);
         }
 
         context.batcher.text(this.label.get(), x + 22, y + (h - font.getHeight()) / 2 + 1, Colors.WHITE, false);

@@ -5,12 +5,9 @@ import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
 import mchorse.bbs_mod.collab.presence.CollabPresenceClient;
 import mchorse.bbs_mod.collab.presence.CollabTimelineCursorRenderer;
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickVisuals;
-import mchorse.bbs_mod.platform.BuiltMesh;
-import mchorse.bbs_mod.platform.Meshes;
-import mchorse.bbs_mod.platform.Programs;
+import mchorse.bbs_mod.platform.GuiFill;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
@@ -24,10 +21,6 @@ import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
-import org.joml.Matrix4f;
-
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.ArrayList;
@@ -98,10 +91,9 @@ final class DopeSheetGraphRenderer
         this.owner.updateScrollSize();
 
         Area area = this.owner.getKeyframes().graphArea;
-        Matrix4f matrix = context.batcher.getContext().pose().last().pose();
 
         context.batcher.clip(area, context);
-        this.renderElements(context, matrix, area, elements, 0, this.owner.getDopeSheetY());
+        this.renderElements(context, area, elements, 0, this.owner.getDopeSheetY());
         context.batcher.unclip(context);
     }
 
@@ -258,7 +250,7 @@ final class DopeSheetGraphRenderer
         context.batcher.box(x - r, y - r, x + r, y + r, color == Colors.WHITE ? BBSSettings.keyframePreviewHighlight(pulse) : Colors.setA(color, pulse + 0.5F));
     }
 
-    private int renderElements(UIContext context, Matrix4f matrix, Area area, List<UIKeyframeElement> elements, int offset, int y)
+    private int renderElements(UIContext context, Area area, List<UIKeyframeElement> elements, int offset, int y)
     {
         int th = (int) this.owner.getTrackHeight();
 
@@ -268,17 +260,17 @@ final class DopeSheetGraphRenderer
             {
                 if (this.hierarchy.isVisible(sheet))
                 {
-                    this.renderSheet(context, matrix, area, sheet, offset, y);
+                    this.renderSheet(context, area, sheet, offset, y);
                 }
             }
             else if (element instanceof UIKeyframeGroup group)
             {
-                this.renderGroup(context, matrix, area, group, offset, y);
+                this.renderGroup(context, area, group, offset, y);
             }
 
             if (element instanceof UIKeyframeGroup group)
             {
-                this.renderElements(context, matrix, area, group.getVisibleChildren(), offset + 10, y + th);
+                this.renderElements(context, area, group.getVisibleChildren(), offset + 10, y + th);
             }
 
             y += this.hierarchy.getElementHeight(element);
@@ -287,7 +279,7 @@ final class DopeSheetGraphRenderer
         return y;
     }
 
-    private void renderGroup(UIContext context, Matrix4f matrix, Area area, UIKeyframeGroup group, int offset, int y)
+    private void renderGroup(UIContext context, Area area, UIKeyframeGroup group, int offset, int y)
     {
         double trackHeight = this.owner.getTrackHeight();
 
@@ -298,7 +290,7 @@ final class DopeSheetGraphRenderer
 
         if (group.packageSheet != null)
         {
-            this.renderSheet(context, matrix, area, group.packageSheet, offset, y);
+            this.renderSheet(context, area, group.packageSheet, offset, y);
 
             return;
         }
@@ -306,7 +298,7 @@ final class DopeSheetGraphRenderer
         boolean hover = area.isInside(context) && context.mouseY >= y && context.mouseY < y + trackHeight;
         int th = (int) trackHeight;
 
-        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        GuiFill fill = GuiFill.begin(context.batcher.getContext(), VertexFormat.Mode.QUADS);
 
         int rowIdx = Math.abs((y - this.owner.getDopeSheetY()) / Math.max(1, th));
         int laneBg = (rowIdx % 2 == 0) ? 0x05ffffff : 0x00000000;
@@ -318,21 +310,14 @@ final class DopeSheetGraphRenderer
 
         if ((laneBg & Colors.A100) != 0)
         {
-            context.batcher.fillRect(builder, matrix, area.x, y, area.w, th, laneBg, laneBg, laneBg, laneBg);
+            context.batcher.fillRect(fill, area.x, y, area.w, th, laneBg, laneBg, laneBg, laneBg);
         }
 
         int dividerColor = 0x0cffffff;
 
-        context.batcher.fillRect(builder, matrix, area.x, y + th - 1, area.w, 1, dividerColor, dividerColor, dividerColor, dividerColor);
+        context.batcher.fillRect(fill, area.x, y + th - 1, area.w, 1, dividerColor, dividerColor, dividerColor, dividerColor);
 
-        BuiltMesh built = Meshes.build(builder);
-
-        if (built != null)
-        {
-            GlState.enableBlend();
-            Programs.use(Programs::positionColor);
-            Meshes.draw(built);
-        }
+        fill.draw();
 
         if (group.emptyHint != null && group.children.isEmpty())
         {
@@ -349,7 +334,7 @@ final class DopeSheetGraphRenderer
     }
 
     @SuppressWarnings("rawtypes")
-    private void renderSheet(UIContext context, Matrix4f matrix, Area area, UIKeyframeSheet sheet, int offset, int y)
+    private void renderSheet(UIContext context, Area area, UIKeyframeSheet sheet, int offset, int y)
     {
         double trackHeight = this.owner.getTrackHeight();
 
@@ -366,7 +351,7 @@ final class DopeSheetGraphRenderer
         int th = (int) trackHeight;
         int trackWidth = BBSSettings.editorTrackWidth.get();
 
-        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        GuiFill fill = GuiFill.begin(context.batcher.getContext(), VertexFormat.Mode.QUADS);
 
         int rowIdx = Math.abs((y - this.owner.getDopeSheetY()) / Math.max(1, th));
         int laneBg = (rowIdx % 2 == 0) ? 0x05ffffff : 0x00000000;
@@ -388,12 +373,12 @@ final class DopeSheetGraphRenderer
 
         if ((laneBg & Colors.A100) != 0)
         {
-            context.batcher.fillRect(builder, matrix, area.x, y, area.w, th, laneBg, laneBg, laneBg, laneBg);
+            context.batcher.fillRect(fill, area.x, y, area.w, th, laneBg, laneBg, laneBg, laneBg);
         }
 
         int dividerColor = 0x0cffffff;
 
-        context.batcher.fillRect(builder, matrix, area.x, y + th - 1, area.w, 1, dividerColor, dividerColor, dividerColor, dividerColor);
+        context.batcher.fillRect(fill, area.x, y + th - 1, area.w, 1, dividerColor, dividerColor, dividerColor, dividerColor);
 
         if (BBSSettings.editorTrackLines.get())
         {
@@ -411,7 +396,7 @@ final class DopeSheetGraphRenderer
             int lineColor = Colors.setA(sheet.color, lineAlpha);
             int lineH = Math.max(1, trackWidth);
 
-            context.batcher.fillRect(builder, matrix, area.x, my - lineH / 2, area.w, lineH, lineColor, lineColor, lineColor, lineColor);
+            context.batcher.fillRect(fill, area.x, my - lineH / 2, area.w, lineH, lineColor, lineColor, lineColor, lineColor);
         }
 
         /* Render bars indicating same values */
@@ -428,14 +413,14 @@ final class DopeSheetGraphRenderer
             {
                 int w = Math.max(3, trackWidth + 1);
 
-                context.batcher.fillRect(builder, matrix, xx, my - w / 2, uiKeyframes.toGraphX(frame.getTick()) - xx, w, c, c, c, c);
+                context.batcher.fillRect(fill, xx, my - w / 2, uiKeyframes.toGraphX(frame.getTick()) - xx, w, c, c, c, c);
             }
 
             if (Math.abs(xxx - xx) < 5)
             {
                 int cc = Colors.setA(kc, 0.60F);
 
-                context.batcher.fillRect(builder, matrix, xx - 2, my + 4, xxx - xx + 4, 2, cc, cc, cc, cc);
+                context.batcher.fillRect(fill, xx - 2, my + 4, xxx - xx + 4, 2, cc, cc, cc, cc);
             }
         }
 
@@ -445,10 +430,10 @@ final class DopeSheetGraphRenderer
             float alpha = 0.35F + 0.55F * (0.5F + 0.5F * (float) Math.sin(context.getTickTransition() * 0.3D));
             int color = Colors.setA(sheet.color, alpha);
 
-            context.batcher.fillRect(builder, matrix, x - 5, my - 5, 10, 1, color, color, color, color);
-            context.batcher.fillRect(builder, matrix, x - 5, my + 4, 10, 1, color, color, color, color);
-            context.batcher.fillRect(builder, matrix, x - 5, my - 4, 1, 8, color, color, color, color);
-            context.batcher.fillRect(builder, matrix, x + 4, my - 4, 1, 8, color, color, color, color);
+            context.batcher.fillRect(fill, x - 5, my - 5, 10, 1, color, color, color, color);
+            context.batcher.fillRect(fill, x - 5, my + 4, 10, 1, color, color, color, color);
+            context.batcher.fillRect(fill, x - 5, my - 4, 1, 8, color, color, color, color);
+            context.batcher.fillRect(fill, x + 4, my - 4, 1, 8, color, color, color, color);
         }
 
         /* Draw keyframe handles (outer) */
@@ -467,9 +452,9 @@ final class DopeSheetGraphRenderer
                 int y1 = my - 8 + (forcedIndex % 2 == 1 ? -4 : 0);
                 int color = sheet.selection.has(j) ? Colors.WHITE : Colors.setA(Colors.mulRGB(sheet.color, 0.9F), 0.75F);
 
-                context.batcher.fillRect(builder, matrix, x1, y1 - 2, 1, 5, color, color, color, color);
-                context.batcher.fillRect(builder, matrix, x2, y1 - 2, 1, 5, color, color, color, color);
-                context.batcher.fillRect(builder, matrix, x1 + 1, y1, x2 - x1, 1, color, color, color, color);
+                context.batcher.fillRect(fill, x1, y1 - 2, 1, 5, color, color, color, color);
+                context.batcher.fillRect(fill, x2, y1 - 2, 1, 5, color, color, color, color);
+                context.batcher.fillRect(fill, x1 + 1, y1, x2 - x1, 1, color, color, color, color);
 
                 forcedIndex += 1;
             }
@@ -494,13 +479,13 @@ final class DopeSheetGraphRenderer
             {
                 int extColor = sheetHighlights.get(j) | Colors.A100;
 
-                UIKeyframeDopeSheet.renderShape(frame, context, builder, matrix, x1, my, 5, extColor);
+                UIKeyframeDopeSheet.renderShape(frame, context, fill, x1, my, 5, extColor);
             }
 
             /* A keyframe that holds only some components is smaller */
             int pointOffset = toRemove ? 4 : frame.keys.isAll() ? 3 : 2;
 
-            UIKeyframeDopeSheet.renderShape(frame, context, builder, matrix, x1, my, pointOffset, c);
+            UIKeyframeDopeSheet.renderShape(frame, context, fill, x1, my, pointOffset, c);
         }
 
         /* Render keyframe handles (inner) */
@@ -511,18 +496,11 @@ final class DopeSheetGraphRenderer
             int mx = uiKeyframes.toGraphX(frame.getTick());
             int mc = c | Colors.A100;
             int inner = frame.keys.isAll() ? 2 : 1;
-            IKeyframeShapeRenderer shapeResult = UIKeyframeDopeSheet.renderShape(frame, context, builder, matrix, mx, my, inner, mc);
+            IKeyframeShapeRenderer shapeResult = UIKeyframeDopeSheet.renderShape(frame, context, fill, mx, my, inner, mc);
 
-            shapeResult.renderKeyframeBackground(context, builder, matrix, mx, my, inner, mc);
+            shapeResult.renderKeyframeBackground(context, fill, mx, my, inner, mc);
         }
 
-        BuiltMesh built = Meshes.build(builder);
-
-        if (built != null)
-        {
-            GlState.enableBlend();
-            Programs.use(Programs::positionColor);
-            Meshes.draw(built);
-        }
+        fill.draw();
     }
 }

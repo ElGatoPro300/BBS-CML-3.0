@@ -13,6 +13,7 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.models.editor.ModelSettings;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIFormRenderer;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -206,7 +207,7 @@ public final class UIModelSettingsPreview extends UIFormRenderer
     {
         if (this.geometry != null)
         {
-            this.geometry.viewport.render(context, context.batcher.getContext().pose());
+            this.geometry.viewport.render(context, GuiMatrices.space(context.batcher.getContext()));
             return;
         }
         if (this.preview == null || this.form == null)
@@ -225,7 +226,7 @@ public final class UIModelSettingsPreview extends UIFormRenderer
         }
         ModelFormRenderer renderer = (ModelFormRenderer) FormUtilsClient.getRenderer(this.form);
         renderer.ensureAnimator(this.getPreviewTransition(context));
-        PoseStack stack = context.batcher.getContext().pose();
+        PoseStack stack = GuiMatrices.space(context.batcher.getContext());
         Map<ModelGroup, Boolean> visibility = new LinkedHashMap<>();
         for (ModelGroup group : this.preview.model.getAllGroups())
         {

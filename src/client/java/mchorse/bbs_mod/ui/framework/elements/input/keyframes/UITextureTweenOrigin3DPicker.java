@@ -9,6 +9,7 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.tween.ModelBindingGeometry;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.ProjectionKind;
@@ -430,7 +431,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEv
     private void applyViewport(UIContext context)
     {
         Minecraft mc = Minecraft.getInstance();
-        Matrix4f guiMatrix = context.batcher.getContext().pose().last().pose();
+        Matrix4f guiMatrix = GuiMatrices.matrix(context.batcher.getContext());
         float screenX = this.area.x + guiMatrix.m30();
         float screenY = this.area.y + guiMatrix.m31();
 

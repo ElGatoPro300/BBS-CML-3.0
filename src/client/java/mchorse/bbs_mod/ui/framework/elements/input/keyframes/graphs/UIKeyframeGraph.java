@@ -3,13 +3,10 @@ package mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.data.types.MapType;
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.line.LineBuilder;
 import mchorse.bbs_mod.graphics.line.SolidColorLineRenderer;
 import mchorse.bbs_mod.graphics.window.Window;
-import mchorse.bbs_mod.platform.BuiltMesh;
-import mchorse.bbs_mod.platform.Meshes;
-import mchorse.bbs_mod.platform.Programs;
+import mchorse.bbs_mod.platform.GuiFill;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
@@ -25,10 +22,6 @@ import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 
-import org.joml.Matrix4f;
-
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.Collections;
@@ -694,8 +687,7 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
             return;
         }
 
-        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        Matrix4f matrix = context.batcher.getContext().pose().last().pose();
+        GuiFill fill = GuiFill.begin(context.batcher.getContext(), VertexFormat.Mode.QUADS);
 
         KeyframeSegment segment = new KeyframeSegment();
 
@@ -804,9 +796,9 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
                 int y1 = y - 8 + (forcedIndex % 2 == 1 ? -4 : 0);
                 int color = this.isSelected(frame, i) ? Colors.WHITE :  Colors.setA(Colors.mulRGB(this.curveColor(), 0.9F), 0.75F);
 
-                context.batcher.fillRect(builder, matrix, x1, y1 - 2, 1, 5, color, color, color, color);
-                context.batcher.fillRect(builder, matrix, x2, y1 - 2, 1, 5, color, color, color, color);
-                context.batcher.fillRect(builder, matrix, x1 + 1, y1, x2 - x1, 1, color, color, color, color);
+                context.batcher.fillRect(fill, x1, y1 - 2, 1, 5, color, color, color, color);
+                context.batcher.fillRect(fill, x2, y1 - 2, 1, 5, color, color, color, color);
+                context.batcher.fillRect(fill, x1 + 1, y1, x2 - x1, 1, color, color, color, color);
 
                 forcedIndex += 1;
             }
@@ -829,14 +821,14 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
 
             int offset = toRemove ? 4 : 3;
 
-            UIKeyframeDopeSheet.renderShape(frame, context, builder, matrix, x1, y, offset, c);
+            UIKeyframeDopeSheet.renderShape(frame, context, fill, x1, y, offset, c);
 
             if (this.hasHandle(frame, false))
             {
                 int rx = this.keyframes.toGraphX(this.handleX(frame, false));
                 int ry = this.toGraphY(this.handleY(frame, false));
 
-                UIKeyframeDopeSheet.renderShape(frame, context, builder, matrix, rx, ry, 3, c);
+                UIKeyframeDopeSheet.renderShape(frame, context, fill, rx, ry, 3, c);
             }
 
             if (this.hasHandle(frame, true))
@@ -844,7 +836,7 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
                 int lx = this.keyframes.toGraphX(this.handleX(frame, true));
                 int ly = this.toGraphY(this.handleY(frame, true));
 
-                UIKeyframeDopeSheet.renderShape(frame, context, builder, matrix, lx, ly, 3, c);
+                UIKeyframeDopeSheet.renderShape(frame, context, fill, lx, ly, 3, c);
             }
         }
 
@@ -858,17 +850,17 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
             int c = this.isSelected(frame, j) ? Colors.ACTIVE : 0;
             int mx = this.keyframes.toGraphX(frame.getTick());
             int mc = c | Colors.A100;
-            IKeyframeShapeRenderer shapeResult = UIKeyframeDopeSheet.renderShape(frame, context, builder, matrix, mx, y, 2, mc);
+            IKeyframeShapeRenderer shapeResult = UIKeyframeDopeSheet.renderShape(frame, context, fill, mx, y, 2, mc);
 
-            shapeResult.renderKeyframeBackground(context, builder, matrix, mx, y, 2, mc);
+            shapeResult.renderKeyframeBackground(context, fill, mx, y, 2, mc);
 
             if (this.hasHandle(frame, false))
             {
                 int rx = this.keyframes.toGraphX(this.handleX(frame, false));
                 int ry = this.toGraphY(this.handleY(frame, false));
 
-                shapeResult = UIKeyframeDopeSheet.renderShape(frame, context, builder, matrix, rx, ry, 2, c | Colors.A100);
-                shapeResult.renderKeyframeBackground(context, builder, matrix, rx, ry, 2, c | Colors.A100);
+                shapeResult = UIKeyframeDopeSheet.renderShape(frame, context, fill, rx, ry, 2, c | Colors.A100);
+                shapeResult.renderKeyframeBackground(context, fill, rx, ry, 2, c | Colors.A100);
             }
 
             if (this.hasHandle(frame, true))
@@ -876,19 +868,12 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
                 int lx = this.keyframes.toGraphX(this.handleX(frame, true));
                 int ly = this.toGraphY(this.handleY(frame, true));
 
-                shapeResult = UIKeyframeDopeSheet.renderShape(frame, context, builder, matrix, lx, ly, 2, c | Colors.A100);
-                shapeResult.renderKeyframeBackground(context, builder, matrix, lx, ly, 2, c | Colors.A100);
+                shapeResult = UIKeyframeDopeSheet.renderShape(frame, context, fill, lx, ly, 2, c | Colors.A100);
+                shapeResult.renderKeyframeBackground(context, fill, lx, ly, 2, c | Colors.A100);
             }
         }
 
-        BuiltMesh built = Meshes.build(builder);
-
-        if (built != null)
-        {
-            GlState.enableBlend();
-            Programs.use(Programs::positionColor);
-            Meshes.draw(built);
-        }
+        fill.draw();
     }
 
     @Override

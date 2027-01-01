@@ -1,14 +1,11 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes;
 
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.GuiFill;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
-
-import org.joml.Matrix4f;
-
-import com.mojang.blaze3d.vertex.BufferBuilder;
 
 public class SquareKeyframeShapeRenderer implements IKeyframeShapeRenderer
 {
@@ -25,8 +22,8 @@ public class SquareKeyframeShapeRenderer implements IKeyframeShapeRenderer
     }
 
     @Override
-    public void renderKeyframe(UIContext uiContext, BufferBuilder builder, Matrix4f matrix4f, int x, int y, int offset, int c)
+    public void renderKeyframe(UIContext uiContext, GuiFill fill, int x, int y, int offset, int c)
     {
-        uiContext.batcher.fillRect(builder, matrix4f, x - offset, y - offset, offset * 2, offset * 2, c, c, c, c);
+        uiContext.batcher.fillRect(fill, x - offset, y - offset, offset * 2, offset * 2, c, c, c, c);
     }
 }

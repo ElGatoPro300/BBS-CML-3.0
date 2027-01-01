@@ -8,9 +8,9 @@ import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.platform.GuiDraws;
-import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.GuiFill;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.platform.Programs;
-import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.text.RtlAwtTextRenderer;
 import mchorse.bbs_mod.text.RtlFontManager;
 import mchorse.bbs_mod.text.RtlTextEngine;
@@ -31,8 +31,6 @@ import net.minecraft.client.renderer.LightTexture;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
@@ -149,19 +147,16 @@ public class Batcher2D
 
     public void box(float x, float y, float w, float h, int color1, int color2, int color3, int color4)
     {
-        Matrix4f matrix4f = this.context.pose().last().pose();
-        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        GuiFill fill = GuiFill.begin(this.context, VertexFormat.Mode.QUADS);
 
-        this.fillRect(builder, matrix4f, x, y, w, h, color1, color2, color3, color4);
+        this.fillRect(fill, x, y, w, h, color1, color2, color3, color4);
 
-        GlState.enableBlend();
-        Programs.use(Programs::positionColor);
-        Meshes.draw(builder);
+        fill.draw();
 
         this.context.flush();
     }
 
-    public void fillRect(BufferBuilder builder, Matrix4f matrix4f, float x, float y, float w, float h, int color1, int color2, int color3, int color4)
+    public void fillRect(GuiFill fill, float x, float y, float w, float h, int color1, int color2, int color3, int color4)
     {
         color1 = this.applyOpacity(color1);
         color2 = this.applyOpacity(color2);
@@ -170,10 +165,10 @@ public class Batcher2D
         /* c1 ---- c2
          * |        |
          * c3 ---- c4 */
-        Vertices.positionColor(builder, matrix4f, x, y, 0, color1);
-        Vertices.positionColor(builder, matrix4f, x, y + h, 0, color3);
-        Vertices.positionColor(builder, matrix4f, x + w, y + h, 0, color4);
-        Vertices.positionColor(builder, matrix4f, x + w, y, 0, color2);
+        fill.corner(x, y, color1);
+        fill.corner(x, y + h, color3);
+        fill.corner(x + w, y + h, color4);
+        fill.corner(x + w, y, color2);
     }
 
     public void dropShadow(int left, int top, int right, int bottom, int offset, int opaque, int shadow)
@@ -185,42 +180,39 @@ public class Batcher2D
         right += offset;
         bottom += offset;
 
-        Matrix4f matrix4f = this.context.pose().last().pose();
-        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        GuiFill fill = GuiFill.begin(this.context, VertexFormat.Mode.QUADS);
 
         /* Draw opaque part */
-        Vertices.positionColor(builder, matrix4f, left + offset, top + offset, 0, opaque);
-        Vertices.positionColor(builder, matrix4f, left + offset, bottom - offset, 0, opaque);
-        Vertices.positionColor(builder, matrix4f, right - offset, bottom - offset, 0, opaque);
-        Vertices.positionColor(builder, matrix4f, right - offset, top + offset, 0, opaque);
+        fill.corner(left + offset, top + offset, opaque);
+        fill.corner(left + offset, bottom - offset, opaque);
+        fill.corner(right - offset, bottom - offset, opaque);
+        fill.corner(right - offset, top + offset, opaque);
 
         /* Draw top shadow */
-        Vertices.positionColor(builder, matrix4f, left, top, 0, shadow);
-        Vertices.positionColor(builder, matrix4f, left + offset, top + offset, 0, opaque);
-        Vertices.positionColor(builder, matrix4f, right - offset, top + offset, 0, opaque);
-        Vertices.positionColor(builder, matrix4f, right, top, 0, shadow);
+        fill.corner(left, top, shadow);
+        fill.corner(left + offset, top + offset, opaque);
+        fill.corner(right - offset, top + offset, opaque);
+        fill.corner(right, top, shadow);
 
         /* Draw bottom shadow */
-        Vertices.positionColor(builder, matrix4f, left + offset, bottom - offset, 0, opaque);
-        Vertices.positionColor(builder, matrix4f, left, bottom, 0, shadow);
-        Vertices.positionColor(builder, matrix4f, right, bottom, 0, shadow);
-        Vertices.positionColor(builder, matrix4f, right - offset, bottom - offset, 0, opaque);
+        fill.corner(left + offset, bottom - offset, opaque);
+        fill.corner(left, bottom, shadow);
+        fill.corner(right, bottom, shadow);
+        fill.corner(right - offset, bottom - offset, opaque);
 
         /* Draw left shadow */
-        Vertices.positionColor(builder, matrix4f, left, top, 0, shadow);
-        Vertices.positionColor(builder, matrix4f, left, bottom, 0, shadow);
-        Vertices.positionColor(builder, matrix4f, left + offset, bottom - offset, 0, opaque);
-        Vertices.positionColor(builder, matrix4f, left + offset, top + offset, 0, opaque);
+        fill.corner(left, top, shadow);
+        fill.corner(left, bottom, shadow);
+        fill.corner(left + offset, bottom - offset, opaque);
+        fill.corner(left + offset, top + offset, opaque);
 
         /* Draw right shadow */
-        Vertices.positionColor(builder, matrix4f, right - offset, top + offset, 0, opaque);
-        Vertices.positionColor(builder, matrix4f, right - offset, bottom - offset, 0, opaque);
-        Vertices.positionColor(builder, matrix4f, right, bottom, 0, shadow);
-        Vertices.positionColor(builder, matrix4f, right, top, 0, shadow);
+        fill.corner(right - offset, top + offset, opaque);
+        fill.corner(right - offset, bottom - offset, opaque);
+        fill.corner(right, bottom, shadow);
+        fill.corner(right, top, shadow);
 
-        GlState.enableBlend();
-        Programs.use(Programs::positionColor);
-        Meshes.draw(builder);
+        fill.draw();
     }
 
     /* Gradients */
@@ -239,22 +231,18 @@ public class Batcher2D
     {
         opaque = this.applyOpacity(opaque);
         shadow = this.applyOpacity(shadow);
-        Matrix4f matrix4f = this.context.pose().last().pose();
 
-        GlState.enableBlend();
-        Programs.use(Programs::positionColor);
-
-        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_COLOR);
-        Vertices.positionColor(builder, matrix4f, x, y, 0F, opaque);
+        GuiFill fill = GuiFill.begin(this.context, VertexFormat.Mode.TRIANGLE_FAN);
+        fill.corner(x, y, opaque);
 
         for (int i = 0; i <= segments; i ++)
         {
             double a = i / (double) segments * Math.PI * 2 - Math.PI / 2;
 
-            Vertices.positionColor(builder, matrix4f, (float) (x - Math.cos(a) * radius), (float) (y + Math.sin(a) * radius), 0F, shadow);
+            fill.corner((float) (x - Math.cos(a) * radius), (float) (y + Math.sin(a) * radius), shadow);
         }
 
-        Meshes.draw(builder);
+        fill.draw();
     }
 
     public void dropCircleShadow(int x, int y, int radius, int offset, int segments, int opaque, int shadow)
@@ -268,41 +256,37 @@ public class Batcher2D
 
         opaque = this.applyOpacity(opaque);
         shadow = this.applyOpacity(shadow);
-        Matrix4f matrix4f = this.context.pose().last().pose();
-
-        GlState.enableBlend();
-        Programs.use(Programs::positionColor);
 
         /* Draw opaque base */
-        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_COLOR);
-        Vertices.positionColor(builder, matrix4f, x, y, 0F, opaque);
+        GuiFill fill = GuiFill.begin(this.context, VertexFormat.Mode.TRIANGLE_FAN);
+        fill.corner(x, y, opaque);
 
         for (int i = 0; i <= segments; i ++)
         {
             double a = i / (double) segments * Math.PI * 2 - Math.PI / 2;
 
-            Vertices.positionColor(builder, matrix4f, (int) (x - Math.cos(a) * offset), (int) (y + Math.sin(a) * offset), 0F, opaque);
+            fill.corner((int) (x - Math.cos(a) * offset), (int) (y + Math.sin(a) * offset), opaque);
         }
 
-        Meshes.draw(builder);
+        fill.draw();
 
         /* Draw outer shadow */
-        builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        fill = GuiFill.begin(this.context, VertexFormat.Mode.TRIANGLES);
 
         for (int i = 0; i < segments; i ++)
         {
             double alpha1 = i / (double) segments * Math.PI * 2 - Math.PI / 2;
             double alpha2 = (i + 1) / (double) segments * Math.PI * 2 - Math.PI / 2;
 
-            Vertices.positionColor(builder, matrix4f, (float) (x - Math.cos(alpha2) * offset), (float) (y + Math.sin(alpha2) * offset), 0F, opaque);
-            Vertices.positionColor(builder, matrix4f, (float) (x - Math.cos(alpha1) * offset), (float) (y + Math.sin(alpha1) * offset), 0F, opaque);
-            Vertices.positionColor(builder, matrix4f, (float) (x - Math.cos(alpha1) * radius), (float) (y + Math.sin(alpha1) * radius), 0F, shadow);
-            Vertices.positionColor(builder, matrix4f, (float) (x - Math.cos(alpha2) * offset), (float) (y + Math.sin(alpha2) * offset), 0F, opaque);
-            Vertices.positionColor(builder, matrix4f, (float) (x - Math.cos(alpha1) * radius), (float) (y + Math.sin(alpha1) * radius), 0F, shadow);
-            Vertices.positionColor(builder, matrix4f, (float) (x - Math.cos(alpha2) * radius), (float) (y + Math.sin(alpha2) * radius), 0F, shadow);
+            fill.corner((float) (x - Math.cos(alpha2) * offset), (float) (y + Math.sin(alpha2) * offset), opaque);
+            fill.corner((float) (x - Math.cos(alpha1) * offset), (float) (y + Math.sin(alpha1) * offset), opaque);
+            fill.corner((float) (x - Math.cos(alpha1) * radius), (float) (y + Math.sin(alpha1) * radius), shadow);
+            fill.corner((float) (x - Math.cos(alpha2) * offset), (float) (y + Math.sin(alpha2) * offset), opaque);
+            fill.corner((float) (x - Math.cos(alpha1) * radius), (float) (y + Math.sin(alpha1) * radius), shadow);
+            fill.corner((float) (x - Math.cos(alpha2) * radius), (float) (y + Math.sin(alpha2) * radius), shadow);
         }
 
-        Meshes.draw(builder);
+        fill.draw();
     }
 
     /* Outline methods */
@@ -461,16 +445,10 @@ public class Batcher2D
 
     public void texturedBox(Texture texture, int color, float x, float y, float w, float h, float u1, float v1, float u2, float v2, int textureW, int textureH)
     {
-        DrawLook.setTexture(0, texture.id);
+        GuiFill fill = GuiFill.textured(this.context, VertexFormat.Mode.TRIANGLES, texture.id);
+        this.fillTexturedBox(fill, color, x, y, w, h, u1, v1, u2, v2, textureW, textureH);
 
-        Matrix4f matrix = this.context.pose().last().pose();
-
-        Programs.use(Programs::positionTexColor);
-
-        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX_COLOR);
-        this.fillTexturedBox(builder, matrix, color, x, y, w, h, u1, v1, u2, v2, textureW, textureH);
-
-        Meshes.draw(builder);
+        fill.draw(Programs::positionTexColor);
     }
 
     public void texturedBox(int texture, int color, float x, float y, float w, float h, float u1, float v1, float u2, float v2, int textureW, int textureH)
@@ -480,27 +458,21 @@ public class Batcher2D
 
     public void texturedBox(Supplier<GpuProgram> shader, int texture, int color, float x, float y, float w, float h, float u1, float v1, float u2, float v2, int textureW, int textureH)
     {
-        DrawLook.setTexture(0, texture);
+        GuiFill fill = GuiFill.textured(this.context, VertexFormat.Mode.TRIANGLES, texture);
+        this.fillTexturedBox(fill, color, x, y, w, h, u1, v1, u2, v2, textureW, textureH);
 
-        Matrix4f matrix = this.context.pose().last().pose();
-
-        Programs.use(shader);
-
-        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX_COLOR);
-        this.fillTexturedBox(builder, matrix, color, x, y, w, h, u1, v1, u2, v2, textureW, textureH);
-
-        Meshes.draw(builder);
+        fill.draw(shader);
     }
 
-    private void fillTexturedBox(BufferBuilder builder, Matrix4f matrix, int color, float x, float y, float w, float h, float u1, float v1, float u2, float v2, int textureW, int textureH)
+    private void fillTexturedBox(GuiFill fill, int color, float x, float y, float w, float h, float u1, float v1, float u2, float v2, int textureW, int textureH)
     {
         color = this.applyOpacity(color);
-        Vertices.positionTextureColor(builder, matrix, x, y + h, 0F, u1 / (float) textureW, v2 / (float) textureH, color);
-        Vertices.positionTextureColor(builder, matrix, x + w, y + h, 0F, u2 / (float) textureW, v2 / (float) textureH, color);
-        Vertices.positionTextureColor(builder, matrix, x + w, y, 0F, u2 / (float) textureW, v1 / (float) textureH, color);
-        Vertices.positionTextureColor(builder, matrix, x, y + h, 0F, u1 / (float) textureW, v2 / (float) textureH, color);
-        Vertices.positionTextureColor(builder, matrix, x + w, y, 0F, u2 / (float) textureW, v1 / (float) textureH, color);
-        Vertices.positionTextureColor(builder, matrix, x, y, 0F, u1 / (float) textureW, v1 / (float) textureH, color);
+        fill.corner(x, y + h, u1 / (float) textureW, v2 / (float) textureH, color);
+        fill.corner(x + w, y + h, u2 / (float) textureW, v2 / (float) textureH, color);
+        fill.corner(x + w, y, u2 / (float) textureW, v1 / (float) textureH, color);
+        fill.corner(x, y + h, u1 / (float) textureW, v2 / (float) textureH, color);
+        fill.corner(x + w, y, u2 / (float) textureW, v1 / (float) textureH, color);
+        fill.corner(x, y, u1 / (float) textureW, v1 / (float) textureH, color);
     }
 
     /* Repeatable textured box */
@@ -521,12 +493,7 @@ public class Batcher2D
         float fillerX = w - (countX - 1) * tileW;
         float fillerY = h - (countY - 1) * tileH;
 
-        Matrix4f matrix = this.context.pose().last().pose();
-
-        Programs.use(Programs::positionTexColor);
-        DrawLook.setTexture(0, texture.id);
-
-        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX_COLOR);
+        GuiFill fill = GuiFill.textured(this.context, VertexFormat.Mode.TRIANGLES, texture.id);
 
         for (int i = 0, c = countX * countY; i < c; i ++)
         {
@@ -537,10 +504,10 @@ public class Batcher2D
             float xw = ix == countX - 1 ? fillerX : tileW;
             float yh = iy == countY - 1 ? fillerY : tileH;
 
-            this.fillTexturedBox(builder, matrix, color, xx, yy, xw, yh, u, v, u + xw, v + yh, tw, th);
+            this.fillTexturedBox(fill, color, xx, yy, xw, yh, u, v, u + xw, v + yh, tw, th);
         }
 
-        Meshes.draw(builder);
+        fill.draw(Programs::positionTexColor);
     }
 
     /* Text with default font */
@@ -610,7 +577,7 @@ public class Batcher2D
     /** Draws letters that were placed one by one. */
     public void text(StyledTextArt art, float x, float y, int color, float brightness)
     {
-        Matrix4f matrix = this.context.pose().last().pose();
+        Matrix4f matrix = GuiMatrices.matrix(this.context);
 
         GuiDraws.special(this.context, (consumers) -> art.draw(x, y, this.applyOpacity(color), brightness, matrix, consumers, LightTexture.FULL_BRIGHT));
 
@@ -622,7 +589,7 @@ public class Batcher2D
     {
         int gradient = this.applyOpacity(art.getStyle().get(TextStyleFields.GRADIENT_COLOR).getARGBColor());
 
-        GuiDraws.special(this.context, (consumers) -> art.drawFill(x, y, this.applyOpacity(color), gradient, this.context.pose().last().pose(), consumers, LightTexture.FULL_BRIGHT));
+        GuiDraws.special(this.context, (consumers) -> art.drawFill(x, y, this.applyOpacity(color), gradient, GuiMatrices.matrix(this.context), consumers, LightTexture.FULL_BRIGHT));
 
         GlState.depthFunc(GL11.GL_ALWAYS);
     }
@@ -632,7 +599,7 @@ public class Batcher2D
     {
         int color = this.applyOpacity(layer.color().getARGBColor());
 
-        GuiDraws.special(this.context, (consumers) -> art.drawLayer(x, y, layer, color, this.context.pose().last().pose(), consumers, LightTexture.FULL_BRIGHT));
+        GuiDraws.special(this.context, (consumers) -> art.drawLayer(x, y, layer, color, GuiMatrices.matrix(this.context), consumers, LightTexture.FULL_BRIGHT));
 
         GlState.depthFunc(GL11.GL_ALWAYS);
     }
@@ -645,21 +612,18 @@ public class Batcher2D
             return;
         }
 
-        Matrix4f matrix = this.context.pose().last().pose();
-        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        GuiFill fill = GuiFill.begin(this.context, VertexFormat.Mode.QUADS);
         int argb = this.applyOpacity(color);
 
         for (float[] quad : quads)
         {
             for (int i = 0; i < quad.length; i += 2)
             {
-                Vertices.positionColor(builder, matrix, quad[i], quad[i + 1], 0F, argb);
+                fill.corner(quad[i], quad[i + 1], argb);
             }
         }
 
-        GlState.enableBlend();
-        Programs.use(Programs::positionColor);
-        Meshes.draw(builder);
+        fill.draw();
     }
 
     /* Text helpers */

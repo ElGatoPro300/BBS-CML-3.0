@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.film.replays.pov.PovCursorMetrics;
 import mchorse.bbs_mod.film.replays.pov.PovHudTracks;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -46,7 +47,7 @@ public final class PovPointerRenderer
     {
         PovCursorMetrics size = pointer.metrics();
         context.flush();
-        PovEffectTextures.quad(context.pose().last().pose(), pointer.texture(), x, y, size.width(), size.height(), 0F,
+        PovEffectTextures.quad(GuiMatrices.matrix(context), pointer.texture(), x, y, size.width(), size.height(), 0F,
             size.u(), size.v(), size.uw(), size.vh(), Color.white());
     }
 

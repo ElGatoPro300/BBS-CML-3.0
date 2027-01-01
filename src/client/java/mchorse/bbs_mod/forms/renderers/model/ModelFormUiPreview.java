@@ -19,6 +19,7 @@ import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.GpuProgram;
 import mchorse.bbs_mod.platform.GuiDraws;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -85,7 +86,7 @@ public final class ModelFormUiPreview
 
         if (animator != null && model != null)
         {
-            PoseStack stack = context.batcher.getContext().pose();
+            PoseStack stack = GuiMatrices.space(context.batcher.getContext());
 
             stack.pushPose();
 

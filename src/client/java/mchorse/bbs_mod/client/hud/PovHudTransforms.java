@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.client.hud;
 
 import mchorse.bbs_mod.film.replays.pov.PovHudTracks;
-import mchorse.bbs_mod.utils.MatrixStackUtils;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.pose.Transform;
 
@@ -25,12 +25,12 @@ public final class PovHudTransforms
 
     public static void draw(GuiGraphics context, Transform transform, Runnable draw)
     {
-        context.pose().pushPose();
+        GuiMatrices.push(context);
         try
         {
             if (transform != null)
             {
-                MatrixStackUtils.applyTransform(context.pose(), transform);
+                GuiMatrices.transform(context, transform);
             }
             draw.run();
         }
@@ -43,7 +43,7 @@ public final class PovHudTransforms
             }
             finally
             {
-                context.pose().popPose();
+                GuiMatrices.pop(context);
             }
         }
     }

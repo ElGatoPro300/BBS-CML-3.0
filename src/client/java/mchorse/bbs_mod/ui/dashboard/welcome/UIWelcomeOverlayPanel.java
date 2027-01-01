@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.dashboard.welcome;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.ui.dashboard.panels.UIOceanBackground;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
@@ -14,7 +15,7 @@ import mchorse.bbs_mod.ui.utils.animation.UIAnimations;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.gui.GuiGraphics;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -275,9 +276,9 @@ public class UIWelcomeOverlayPanel extends UIElement
                 float cardAlpha = reveal;
                 float dy = (1.0F - reveal) * 16.0F;
 
-                PoseStack matrices = context.batcher.getContext().pose();
-                matrices.pushPose();
-                matrices.translate(0F, dy, 0F);
+                GuiGraphics graphics = context.batcher.getContext();
+                GuiMatrices.push(graphics);
+                GuiMatrices.translate(graphics, 0F, dy);
 
                 GlState.enableBlend();
                 DrawLook.setColor(1.0F, 1.0F, 1.0F, cardAlpha);
@@ -291,7 +292,7 @@ public class UIWelcomeOverlayPanel extends UIElement
 
                 super.render(context);
 
-                matrices.popPose();
+                GuiMatrices.pop(graphics);
                 DrawLook.setColor(1.0F, 1.0F, 1.0F, 1.0F);
             }
 
@@ -318,11 +319,11 @@ public class UIWelcomeOverlayPanel extends UIElement
                 float cx = this.slideContainer.area.mx();
                 float cy = this.slideContainer.area.my();
 
-                PoseStack matrices = context.batcher.getContext().pose();
-                matrices.pushPose();
-                matrices.translate(cx, cy, 0F);
-                matrices.scale(scale, scale, 1.0F);
-                matrices.translate(-cx, -cy + dy, 0F);
+                GuiGraphics graphics = context.batcher.getContext();
+                GuiMatrices.push(graphics);
+                GuiMatrices.translate(graphics, cx, cy);
+                GuiMatrices.scale(graphics, scale, scale);
+                GuiMatrices.translate(graphics, -cx, -cy + dy);
 
                 GlState.enableBlend();
                 DrawLook.setColor(1.0F, 1.0F, 1.0F, Math.max(0.0F, cardAlpha));
@@ -336,7 +337,7 @@ public class UIWelcomeOverlayPanel extends UIElement
 
                 super.render(context);
 
-                matrices.popPose();
+                GuiMatrices.pop(graphics);
                 DrawLook.setColor(1.0F, 1.0F, 1.0F, 1.0F);
             }
         }

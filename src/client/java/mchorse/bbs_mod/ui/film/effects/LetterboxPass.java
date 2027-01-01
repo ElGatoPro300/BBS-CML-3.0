@@ -1,12 +1,12 @@
 package mchorse.bbs_mod.ui.film.effects;
 
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
+import net.minecraft.client.gui.GuiGraphics;
 
 import java.util.Map;
 
@@ -42,16 +42,16 @@ public class LetterboxPass
         }
 
         boolean transformed = rotation != 0F || zoom != 1F || offsetX != 0F || offsetY != 0F;
-        PoseStack stack = batcher.getContext().pose();
+        GuiGraphics graphics = batcher.getContext();
 
         if (transformed)
         {
-            stack.pushPose();
-            stack.translate(offsetX * screenW, offsetY * screenH, 0F);
-            stack.translate(screenW / 2F, screenH / 2F, 0F);
-            stack.mulPose(Axis.ZP.rotation(MathUtils.toRad(rotation)));
-            stack.scale(zoom <= 0F ? 1F : zoom, zoom <= 0F ? 1F : zoom, 1F);
-            stack.translate(-screenW / 2F, -screenH / 2F, 0F);
+            GuiMatrices.push(graphics);
+            GuiMatrices.translate(graphics, offsetX * screenW, offsetY * screenH);
+            GuiMatrices.translate(graphics, screenW / 2F, screenH / 2F);
+            GuiMatrices.rotate(graphics, MathUtils.toRad(rotation));
+            GuiMatrices.scale(graphics, zoom <= 0F ? 1F : zoom, zoom <= 0F ? 1F : zoom);
+            GuiMatrices.translate(graphics, -screenW / 2F, -screenH / 2F);
         }
 
         /* Bars that are turned or moved go on out of the picture, so its corners are covered too */
@@ -70,7 +70,7 @@ public class LetterboxPass
 
         if (transformed)
         {
-            stack.popPose();
+            GuiMatrices.pop(graphics);
         }
     }
 }

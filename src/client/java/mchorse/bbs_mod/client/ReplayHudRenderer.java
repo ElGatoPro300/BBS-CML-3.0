@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -229,10 +230,10 @@ public final class ReplayHudRenderer
 
     private static void drawScaledText(GuiGraphics drawContext, Batcher2D batcher2D, String text, int x, int y, float scale, int color)
     {
-        drawContext.pose().pushPose();
-        drawContext.pose().scale(scale, scale, 1F);
+        GuiMatrices.push(drawContext);
+        GuiMatrices.scale(drawContext, scale, scale);
         batcher2D.textShadow(text, x / scale, y / scale, color);
-        drawContext.pose().popPose();
+        GuiMatrices.pop(drawContext);
     }
 
     private static void renderForm(GuiGraphics drawContext, Form form, int x, int y, int size)

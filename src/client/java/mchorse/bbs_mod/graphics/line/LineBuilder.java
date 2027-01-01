@@ -1,15 +1,8 @@
 package mchorse.bbs_mod.graphics.line;
 
-import mchorse.bbs_mod.graphics.GlState;
-import mchorse.bbs_mod.platform.BuiltMesh;
-import mchorse.bbs_mod.platform.Meshes;
-import mchorse.bbs_mod.platform.Programs;
+import mchorse.bbs_mod.platform.GuiFill;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
-import org.joml.Matrix4f;
-
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.ArrayList;
@@ -81,7 +74,6 @@ public class LineBuilder <T>
 
     public void render(Batcher2D batcher2D, ILineRenderer<T> renderer)
     {
-        Matrix4f matrix = batcher2D.getContext().pose().last().pose();
         List<List<LinePoint<T>>> build = this.build();
 
         for (List<LinePoint<T>> points : build)
@@ -91,21 +83,14 @@ public class LineBuilder <T>
                 continue;
             }
 
-            Programs.use(Programs::positionColor);
-            GlState.enableBlend();
-            BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_COLOR);
+            GuiFill fill = GuiFill.begin(batcher2D.getContext(), VertexFormat.Mode.TRIANGLE_STRIP);
 
             for (LinePoint<T> point : points)
             {
-                renderer.render(builder, matrix, point);
+                renderer.render(fill, point);
             }
 
-            BuiltMesh built = Meshes.build(builder);
-
-            if (built != null)
-            {
-                Meshes.draw(built);
-            }
+            fill.draw();
         }
     }
 }

@@ -4,14 +4,14 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.LightForm;
 import mchorse.bbs_mod.platform.GameRegistries;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.platform.Stacks;
 import mchorse.bbs_mod.ui.framework.UIContext;
 
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
-
-import com.mojang.blaze3d.vertex.PoseStack;
 
 /** The form has no geometry: the form picker shows the light item at the level, and nothing is drawn in the world. */
 public class LightFormRenderer extends FormRenderer<LightForm>
@@ -38,20 +38,20 @@ public class LightFormRenderer extends FormRenderer<LightForm>
         Stacks.setBlockProperty(stack, "level", Integer.toString(Math.max(0, Math.min(15, this.form.level.get()))));
 
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-        PoseStack matrices = context.batcher.getContext().pose();
+        GuiGraphics graphics = context.batcher.getContext();
         float cellW = x2 - x1;
         float cellH = y2 - y1;
         float scale = Math.min(cellW, cellH) / 16F * 0.8F * this.form.uiScale.get();
 
-        matrices.pushPose();
-        matrices.translate(x1 + cellW / 2F, y1 + cellH / 2F, 0F);
-        matrices.scale(scale, scale, 1F);
+        GuiMatrices.push(graphics);
+        GuiMatrices.translate(graphics, x1 + cellW / 2F, y1 + cellH / 2F);
+        GuiMatrices.scale(graphics, scale, scale);
 
         consumers.setUI(true);
         context.batcher.getContext().renderItem(stack, -8, -8);
         context.batcher.getContext().renderItemDecorations(context.batcher.getFont().getRenderer(), stack, -8, -8);
         consumers.setUI(false);
-        matrices.popPose();
+        GuiMatrices.pop(graphics);
     }
 
     @Override

@@ -1,13 +1,9 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes;
 
 import mchorse.bbs_mod.l10n.keys.IKey;
-import mchorse.bbs_mod.platform.Vertices;
+import mchorse.bbs_mod.platform.GuiFill;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
-
-import org.joml.Matrix4f;
-
-import com.mojang.blaze3d.vertex.BufferBuilder;
 
 public class StarsKeyframeShapeRenderer implements IKeyframeShapeRenderer
 {
@@ -35,7 +31,7 @@ public class StarsKeyframeShapeRenderer implements IKeyframeShapeRenderer
     }
 
     @Override
-    public void renderKeyframe(UIContext uiContext, BufferBuilder builder, Matrix4f matrix, int x, int y, int offset, int c)
+    public void renderKeyframe(UIContext uiContext, GuiFill fill, int x, int y, int offset, int c)
     {
         float fOffset = offset * 2F;
         float baseWidth = fOffset * 0.5F;
@@ -59,22 +55,22 @@ public class StarsKeyframeShapeRenderer implements IKeyframeShapeRenderer
             float tipRight_x = (float) x + fOffset * cos + tipWidth * sin;
             float tipRight_y = (float) y + fOffset * sin - tipWidth * cos;
 
-            Vertices.positionColor(builder, matrix, baseLeft_x, baseLeft_y, 0, c);
-            Vertices.positionColor(builder, matrix, tipLeft_x, tipLeft_y, 0, c);
-            Vertices.positionColor(builder, matrix, tipRight_x, tipRight_y, 0, c);
-            Vertices.positionColor(builder, matrix, baseRight_x, baseRight_y, 0, c);
+            fill.corner(baseLeft_x, baseLeft_y, c);
+            fill.corner(tipLeft_x, tipLeft_y, c);
+            fill.corner(tipRight_x, tipRight_y, c);
+            fill.corner(baseRight_x, baseRight_y, c);
         }
     }
 
     @Override
-    public void renderKeyframeBackground(UIContext uiContext, BufferBuilder builder, Matrix4f matrix, int x, int y, int offset, int c)
+    public void renderKeyframeBackground(UIContext uiContext, GuiFill fill, int x, int y, int offset, int c)
     {
         float centerSize = offset * 0.2F;
         float half = centerSize * 1.25F;
 
-        Vertices.positionColor(builder, matrix, x - half, y - half, 0F, c);
-        Vertices.positionColor(builder, matrix, x - half, y + half, 0F, c);
-        Vertices.positionColor(builder, matrix, x + half, y + half, 0F, c);
-        Vertices.positionColor(builder, matrix, x + half, y - half, 0F, c);
+        fill.corner(x - half, y - half, c);
+        fill.corner(x - half, y + half, c);
+        fill.corner(x + half, y + half, c);
+        fill.corner(x + half, y - half, c);
     }
 }

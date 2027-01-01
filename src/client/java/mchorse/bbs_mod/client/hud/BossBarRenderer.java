@@ -4,6 +4,7 @@ import mchorse.bbs_mod.camera.clips.hud.BossBarClip;
 import mchorse.bbs_mod.camera.clips.hud.BossBarContent;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.platform.GuiDraws;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.platform.HudSprites;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
@@ -69,19 +70,18 @@ public final class BossBarRenderer
         GuiDraws.color(context, 1F, 1F, 1F, 1F);
         if (!state.text().isEmpty() && (state.textColor() >>> 24) != 0)
         {
-            PoseStack matrices = context.pose();
-            matrices.pushPose();
+            GuiMatrices.push(context);
             try
             {
-                matrices.translate((BossBarClip.WIDTH - textWidth * scale) / 2F, 0F, 0F);
-                matrices.scale(scale, scale, 1F);
+                GuiMatrices.translate(context, (BossBarClip.WIDTH - textWidth * scale) / 2F, 0F);
+                GuiMatrices.scale(context, scale, scale);
                 GuiDraws.color(context, 1F, 1F, 1F, (state.textColor() >>> 24) / 255F);
                 context.drawString(client.font, state.text(), 0, 0, state.textColor() | 0xFF000000, state.shadow());
                 context.flush();
             }
             finally
             {
-                matrices.popPose();
+                GuiMatrices.pop(context);
                 GuiDraws.color(context, 1F, 1F, 1F, 1F);
             }
         }

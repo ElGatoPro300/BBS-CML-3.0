@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.forms.editors.utils;
 import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
 import mchorse.bbs_mod.forms.particles.VanillaParticleEffects;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -13,13 +14,12 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-
-import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.List;
 
@@ -187,13 +187,13 @@ public final class UIVanillaParticlePreview extends UIElement
 
     private void renderScaledStack(UIContext context, int centerX, int centerY)
     {
-        PoseStack matrices = context.batcher.getContext().pose();
+        GuiGraphics graphics = context.batcher.getContext();
 
-        matrices.pushPose();
-        matrices.translate(centerX, centerY, 0F);
-        matrices.scale(3F, 3F, 1F);
+        GuiMatrices.push(graphics);
+        GuiMatrices.translate(graphics, centerX, centerY);
+        GuiMatrices.scale(graphics, 3F, 3F);
         context.batcher.getContext().renderItem(this.previewStack, -8, -8);
-        matrices.popPose();
+        GuiMatrices.pop(graphics);
     }
 
     private void renderStatusBadge(UIContext context, int frameIndex)

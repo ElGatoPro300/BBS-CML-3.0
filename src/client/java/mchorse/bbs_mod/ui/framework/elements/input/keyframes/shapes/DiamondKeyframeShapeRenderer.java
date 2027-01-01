@@ -1,15 +1,11 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes;
 
 import mchorse.bbs_mod.l10n.keys.IKey;
-import mchorse.bbs_mod.platform.Vertices;
+import mchorse.bbs_mod.platform.GuiFill;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
-
-import org.joml.Matrix4f;
-
-import com.mojang.blaze3d.vertex.BufferBuilder;
 
 public class DiamondKeyframeShapeRenderer implements IKeyframeShapeRenderer
 {
@@ -26,13 +22,13 @@ public class DiamondKeyframeShapeRenderer implements IKeyframeShapeRenderer
     }
 
     @Override
-    public void renderKeyframe(UIContext uiContext, BufferBuilder builder, Matrix4f matrix, int x, int y, int offset, int c)
+    public void renderKeyframe(UIContext uiContext, GuiFill fill, int x, int y, int offset, int c)
     {
         float fOffset = offset * 1.5F;
 
-        Vertices.positionColor(builder, matrix, x, y - fOffset, 0F, c);
-        Vertices.positionColor(builder, matrix, x - fOffset, y, 0F, c);
-        Vertices.positionColor(builder, matrix, x, y + fOffset, 0F, c);
-        Vertices.positionColor(builder, matrix, x + fOffset, y, 0F, c);
+        fill.corner(x, y - fOffset, c);
+        fill.corner(x - fOffset, y, c);
+        fill.corner(x, y + fOffset, c);
+        fill.corner(x + fOffset, y, c);
     }
 }

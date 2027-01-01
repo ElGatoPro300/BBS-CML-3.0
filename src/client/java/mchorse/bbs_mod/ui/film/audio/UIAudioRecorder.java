@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.audio.wav.WaveWriter;
 import mchorse.bbs_mod.camera.clips.misc.AudioClientClip;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.listing.ListingChrome;
@@ -26,8 +27,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.minecraft.client.Minecraft;
-
-import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.gui.GuiGraphics;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -344,13 +344,13 @@ public class UIAudioRecorder extends UIElement
 
         String timer = formatElapsed(this.recorder.getTime());
         float timerScale = 1.5F;
-        PoseStack matrices = context.batcher.getContext().pose();
+        GuiGraphics graphics = context.batcher.getContext();
 
-        matrices.pushPose();
-        matrices.translate(ex - CARD_PAD, y + 13F, 0F);
-        matrices.scale(timerScale, timerScale, 1F);
+        GuiMatrices.push(graphics);
+        GuiMatrices.translate(graphics, ex - CARD_PAD, y + 13F);
+        GuiMatrices.scale(graphics, timerScale, timerScale);
         context.batcher.textShadow(timer, -font.getWidth(timer), 0, paused ? COLOR_PAUSED : Colors.WHITE);
-        matrices.popPose();
+        GuiMatrices.pop(graphics);
     }
 
     private void renderErrorBox(UIContext context, int x, int y, int w, int h)

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.framework.elements.overlay;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.settings.values.ui.KeyFavorites;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -23,7 +24,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.gui.GuiGraphics;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -460,13 +461,13 @@ public class UIFontOverlayPanel extends UIOverlayPanel
 
             int availW = Math.max(20, Math.round((this.area.w - 20) / scale));
             List<String> lines = font.wrap(text, availW);
-            PoseStack stack = context.batcher.getContext().pose();
+            GuiGraphics graphics = context.batcher.getContext();
             int lineHeight = font.getHeight() + 2;
             int maxLines = scale >= 1.8F ? 2 : 3;
 
-            stack.pushPose();
-            stack.translate(x, y, 0F);
-            stack.scale(scale, scale, 1F);
+            GuiMatrices.push(graphics);
+            GuiMatrices.translate(graphics, x, y);
+            GuiMatrices.scale(graphics, scale, scale);
 
             int drawn = 0;
 
@@ -481,7 +482,7 @@ public class UIFontOverlayPanel extends UIOverlayPanel
                 drawn += 1;
             }
 
-            stack.popPose();
+            GuiMatrices.pop(graphics);
 
             return y + Math.round(Math.max(1, drawn) * lineHeight * scale);
         }

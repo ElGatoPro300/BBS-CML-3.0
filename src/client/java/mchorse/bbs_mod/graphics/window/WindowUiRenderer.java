@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.graphics.window;
 
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.UIRenderingContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIModelRenderer;
@@ -36,17 +37,17 @@ public final class WindowUiRenderer
 
     public static PoseStack thumbnailStack(UIContext context)
     {
-        return context.batcher.getContext().pose();
+        return GuiMatrices.space(context.batcher.getContext());
     }
 
     public static PoseStack modelStack(UIModelRenderer renderer, UIContext context)
     {
-        return context.batcher.getContext().pose();
+        return GuiMatrices.space(context.batcher.getContext());
     }
 
     public static void shifted(UIContext context, Runnable render)
     {
-        PoseStack stack = context.batcher.getContext().pose();
+        PoseStack stack = GuiMatrices.space(context.batcher.getContext());
 
         stack.pushPose();
 

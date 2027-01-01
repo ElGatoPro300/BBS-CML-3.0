@@ -1,12 +1,10 @@
 package mchorse.bbs_mod.ui.dashboard.panels;
 
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.texture.Texture;
-import mchorse.bbs_mod.platform.Meshes;
+import mchorse.bbs_mod.platform.GuiFill;
 import mchorse.bbs_mod.platform.Programs;
-import mchorse.bbs_mod.platform.Vertices;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Area;
@@ -14,10 +12,6 @@ import mchorse.bbs_mod.utils.background.BackgroundImageFit;
 import mchorse.bbs_mod.utils.background.BackgroundLayoutMath;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import org.joml.Matrix4f;
-
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 /**
@@ -69,26 +63,23 @@ final class UIBackgroundModeRenderer
         int veilRgb = resolveVeilRgb(BBSSettings.backgroundColor.get());
         int veilAlpha = Math.round(dim * 255F);
 
-        Matrix4f mat = context.batcher.getContext().pose().last().pose();
-        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        GuiFill fill = GuiFill.begin(context.batcher.getContext(), VertexFormat.Mode.QUADS);
 
         if (veilAlpha > 0)
         {
             int veil = (veilAlpha << 24) | veilRgb;
 
-            pushQuad(builder, mat, area.x, area.y, area.ex(), area.ey(), veil, veil, veil, veil);
+            pushQuad(fill, area.x, area.y, area.ex(), area.ey(), veil, veil, veil, veil);
         }
 
         int vignetteH = Math.min(110, area.h / 3);
         int topVignette = (Math.round(Math.min(1F, dim + 0.18F) * 140F) << 24);
         int botVignette = (Math.round(Math.min(1F, dim + 0.22F) * 165F) << 24);
 
-        pushQuad(builder, mat, area.x, area.y, area.ex(), area.y + vignetteH, topVignette, topVignette, 0, 0);
-        pushQuad(builder, mat, area.x, area.ey() - vignetteH, area.ex(), area.ey(), 0, 0, botVignette, botVignette);
+        pushQuad(fill, area.x, area.y, area.ex(), area.y + vignetteH, topVignette, topVignette, 0, 0);
+        pushQuad(fill, area.x, area.ey() - vignetteH, area.ex(), area.ey(), 0, 0, botVignette, botVignette);
 
-        GlState.enableBlend();
-        Programs.use(Programs::positionColor);
-        Meshes.draw(builder);
+        fill.draw();
         context.batcher.getContext().flush();
     }
 
@@ -106,19 +97,16 @@ final class UIBackgroundModeRenderer
         int bl = Colors.A100 | BackgroundLayoutMath.blendRgb(bottomRgb, topRgb, 0.15F);
         int br = Colors.A100 | bottomRgb;
 
-        Matrix4f mat = context.batcher.getContext().pose().last().pose();
-        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        GuiFill fill = GuiFill.begin(context.batcher.getContext(), VertexFormat.Mode.QUADS);
 
-        pushQuad(builder, mat, area.x, area.y, area.ex(), area.ey(), tl, tr, bl, br);
+        pushQuad(fill, area.x, area.y, area.ex(), area.ey(), tl, tr, bl, br);
 
         int vignetteH = Math.min(140, area.h / 3);
 
-        pushQuad(builder, mat, area.x, area.y, area.ex(), area.y + vignetteH, 0x38000000, 0x38000000, 0, 0);
-        pushQuad(builder, mat, area.x, area.ey() - vignetteH, area.ex(), area.ey(), 0, 0, 0x4c000000, 0x4c000000);
+        pushQuad(fill, area.x, area.y, area.ex(), area.y + vignetteH, 0x38000000, 0x38000000, 0, 0);
+        pushQuad(fill, area.x, area.ey() - vignetteH, area.ex(), area.ey(), 0, 0, 0x4c000000, 0x4c000000);
 
-        GlState.enableBlend();
-        Programs.use(Programs::positionColor);
-        Meshes.draw(builder);
+        fill.draw();
         context.batcher.getContext().flush();
     }
 
@@ -205,24 +193,20 @@ final class UIBackgroundModeRenderer
         float startX = area.x - offsetX;
         float startY = area.y - offsetY;
 
-        DrawLook.setTexture(0, texture.id);
-        Programs.use(Programs::positionTexColor);
-
-        Matrix4f mat = context.batcher.getContext().pose().last().pose();
-        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        GuiFill fill = GuiFill.textured(context.batcher.getContext(), VertexFormat.Mode.QUADS, texture.id);
 
         for (float y = startY; y < area.ey(); y += tileH)
         {
             for (float x = startX; x < area.ex(); x += tileW)
             {
-                Vertices.positionTextureColor(builder, mat, x, y, 0F, 0F, 0F, Colors.WHITE);
-                Vertices.positionTextureColor(builder, mat, x, y + tileH, 0F, 0F, 1F, Colors.WHITE);
-                Vertices.positionTextureColor(builder, mat, x + tileW, y + tileH, 0F, 1F, 1F, Colors.WHITE);
-                Vertices.positionTextureColor(builder, mat, x + tileW, y, 0F, 1F, 0F, Colors.WHITE);
+                fill.corner(x, y, 0F, 0F, Colors.WHITE);
+                fill.corner(x, y + tileH, 0F, 1F, Colors.WHITE);
+                fill.corner(x + tileW, y + tileH, 1F, 1F, Colors.WHITE);
+                fill.corner(x + tileW, y, 1F, 0F, Colors.WHITE);
             }
         }
 
-        Meshes.draw(builder);
+        fill.draw(Programs::positionTexColor);
         context.batcher.getContext().flush();
     }
 
@@ -232,32 +216,29 @@ final class UIBackgroundModeRenderer
         int scrimAlpha = Math.round(dim * 255F);
         int scrimRgb = resolveVeilRgb(BBSSettings.backgroundColor.get());
 
-        Matrix4f mat = context.batcher.getContext().pose().last().pose();
-        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        GuiFill fill = GuiFill.begin(context.batcher.getContext(), VertexFormat.Mode.QUADS);
 
         if (scrimAlpha > 0)
         {
             int scrim = (scrimAlpha << 24) | scrimRgb;
 
-            pushQuad(builder, mat, area.x, area.y, area.ex(), area.ey(), scrim, scrim, scrim, scrim);
+            pushQuad(fill, area.x, area.y, area.ex(), area.ey(), scrim, scrim, scrim, scrim);
         }
 
         int vignetteH = Math.min(120, area.h / 3);
 
-        pushQuad(builder, mat, area.x, area.y, area.ex(), area.y + vignetteH, 0x36000000, 0x36000000, 0, 0);
-        pushQuad(builder, mat, area.x, area.ey() - vignetteH, area.ex(), area.ey(), 0, 0, 0x48000000, 0x48000000);
+        pushQuad(fill, area.x, area.y, area.ex(), area.y + vignetteH, 0x36000000, 0x36000000, 0, 0);
+        pushQuad(fill, area.x, area.ey() - vignetteH, area.ex(), area.ey(), 0, 0, 0x48000000, 0x48000000);
 
-        GlState.enableBlend();
-        Programs.use(Programs::positionColor);
-        Meshes.draw(builder);
+        fill.draw();
         context.batcher.getContext().flush();
     }
 
-    private static void pushQuad(BufferBuilder builder, Matrix4f mat, float x1, float y1, float x2, float y2, int cTL, int cTR, int cBL, int cBR)
+    private static void pushQuad(GuiFill fill, float x1, float y1, float x2, float y2, int cTL, int cTR, int cBL, int cBR)
     {
-        Vertices.positionColor(builder, mat, x1, y1, 0F, cTL);
-        Vertices.positionColor(builder, mat, x1, y2, 0F, cBL);
-        Vertices.positionColor(builder, mat, x2, y2, 0F, cBR);
-        Vertices.positionColor(builder, mat, x2, y1, 0F, cTR);
+        fill.corner(x1, y1, cTL);
+        fill.corner(x1, y2, cBL);
+        fill.corner(x2, y2, cBR);
+        fill.corner(x2, y1, cTR);
     }
 }

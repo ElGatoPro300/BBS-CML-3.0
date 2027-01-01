@@ -5,6 +5,7 @@ import mchorse.bbs_mod.graphics.window.Cursors;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.platform.GuiDraws;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.ui.framework.elements.IFocusedUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
@@ -565,7 +566,7 @@ public class UIContext implements IViewportStack
     public void shiftX(int x)
     {
         this.mouseX += x;
-        this.render.batcher.getContext().pose().translate(-x, 0, 0);
+        GuiMatrices.translate(this.render.batcher.getContext(), -x, 0);
         this.viewportStack.shiftX(x);
     }
 
@@ -573,7 +574,7 @@ public class UIContext implements IViewportStack
     public void shiftY(int y)
     {
         this.mouseY += y;
-        this.render.batcher.getContext().pose().translate(0, -y, 0);
+        GuiMatrices.translate(this.render.batcher.getContext(), 0, -y);
         this.viewportStack.shiftY(y);
     }
 
@@ -598,7 +599,7 @@ public class UIContext implements IViewportStack
         {
             this.mouseX += shiftX;
             this.mouseY += shiftY;
-            this.render.batcher.getContext().pose().translate(-shiftX, -shiftY, 0);
+            GuiMatrices.translate(this.render.batcher.getContext(), -shiftX, -shiftY);
         }
     }
 
@@ -610,7 +611,7 @@ public class UIContext implements IViewportStack
 
     public void resetMatrix()
     {
-        this.render.batcher.getContext().pose().setIdentity();
+        GuiMatrices.reset(this.render.batcher.getContext());
     }
 
     public void update()

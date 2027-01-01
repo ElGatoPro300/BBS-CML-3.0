@@ -19,6 +19,7 @@ import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.ModifierProfiler;
 import mchorse.bbs_mod.platform.FrameTime;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.platform.WorldContexts;
 import mchorse.bbs_mod.platform.WorldLights;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -131,8 +132,8 @@ final class BBSRenderingWorldPass
             GuiGraphics drawContext = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
             Batcher2D batcher = new Batcher2D(drawContext);
 
-            effectsRenderer.renderEffects(batcher.getContext().pose(), batcher, controller.getContext());
-            ScreenOverlayRenderer.render(batcher.getContext().pose(), batcher, controller.getContext(), HotbarRenderer.resolveFilm(controller.getContext()));
+            effectsRenderer.renderEffects(GuiMatrices.space(batcher.getContext()), batcher, controller.getContext());
+            ScreenOverlayRenderer.render(GuiMatrices.space(batcher.getContext()), batcher, controller.getContext(), HotbarRenderer.resolveFilm(controller.getContext()));
         }
 
         if (!fb.isCustomSize())
@@ -147,8 +148,8 @@ final class BBSRenderingWorldPass
 
         if (currentMenu instanceof UIDashboard dashboard && dashboard.getPanels().panel instanceof UIFilmPanel panel)
         {
-            effectsRenderer.renderEffects(currentMenu.context.batcher.getContext().pose(), currentMenu.context.batcher, panel.getRunner().getContext());
-            ScreenOverlayRenderer.render(currentMenu.context.batcher.getContext().pose(), currentMenu.context.batcher, panel.getRunner().getContext(), panel.getData());
+            effectsRenderer.renderEffects(GuiMatrices.space(currentMenu.context.batcher.getContext()), currentMenu.context.batcher, panel.getRunner().getContext());
+            ScreenOverlayRenderer.render(GuiMatrices.space(currentMenu.context.batcher.getContext()), currentMenu.context.batcher, panel.getRunner().getContext(), panel.getData());
         }
 
         WorldContexts.end();
@@ -159,7 +160,7 @@ final class BBSRenderingWorldPass
     private static void renderScreenOverlays(Minecraft mc)
     {
         Batcher2D batcher = new Batcher2D(new GuiGraphics(mc, mc.renderBuffers().bufferSource()));
-        PoseStack matrices = batcher.getContext().pose();
+        PoseStack matrices = GuiMatrices.space(batcher.getContext());
 
         if (BBSModClient.getCameraController().getCurrent() instanceof PlayCameraController controller)
         {

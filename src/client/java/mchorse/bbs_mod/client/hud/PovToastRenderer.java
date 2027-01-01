@@ -3,6 +3,7 @@ package mchorse.bbs_mod.client.hud;
 import mchorse.bbs_mod.film.pov.PovClientText;
 import mchorse.bbs_mod.film.replays.pov.actions.PovText;
 import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.platform.HudSprites;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -49,10 +50,10 @@ public final class PovToastRenderer
         float enter = Mth.clamp(tick / 12F, 0F, 1F);
         float exit = Mth.clamp((clip.sourceOffset.get() + clip.duration.get() - tick) / 12F, 0F, 1F);
         float slide = Math.min(enter * enter, exit * exit);
-        context.pose().pushPose();
+        GuiMatrices.push(context);
         try
         {
-            context.pose().translate(card.width() * (1F - slide), 0F, 0F);
+            GuiMatrices.translate(context, card.width() * (1F - slide), 0F);
             HudSprites.toast(context, type, card.width(), card.height());
             boolean dark = type.equals("recipe") || type.equals("tutorial");
             int color = clip.headingColor.interpolate(tick, Color.rgba(dark ? 0xFF500050 : 0xFFFFFF00)).getARGBColor();
@@ -94,7 +95,7 @@ public final class PovToastRenderer
         }
         finally
         {
-            context.pose().popPose();
+            GuiMatrices.pop(context);
         }
     }
 

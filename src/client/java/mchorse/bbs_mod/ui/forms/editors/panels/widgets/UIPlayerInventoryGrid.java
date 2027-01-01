@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -14,12 +15,11 @@ import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-
-import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -178,15 +178,15 @@ public class UIPlayerInventoryGrid extends UIElement
 
         if (!entry.stack.isEmpty())
         {
-            PoseStack matrices = context.batcher.getContext().pose();
+            GuiGraphics graphics = context.batcher.getContext();
             CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
-            matrices.pushPose();
+            GuiMatrices.push(graphics);
             consumers.setUI(true);
             context.batcher.getContext().renderItem(entry.stack, entry.x + 1, entry.y + 1);
             context.batcher.getContext().renderItemDecorations(context.batcher.getFont().getRenderer(), entry.stack, entry.x + 1, entry.y + 1);
             consumers.setUI(false);
-            matrices.popPose();
+            GuiMatrices.pop(graphics);
         }
     }
 

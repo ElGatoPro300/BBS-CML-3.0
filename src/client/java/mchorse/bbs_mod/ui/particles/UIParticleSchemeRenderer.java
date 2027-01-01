@@ -6,6 +6,7 @@ import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.particles.ParticleScheme;
 import mchorse.bbs_mod.particles.components.expiration.ParticleComponentKillPlane;
 import mchorse.bbs_mod.particles.emitter.ParticleEmitter;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Poses;
 import mchorse.bbs_mod.platform.Programs;
@@ -76,7 +77,7 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
 
         Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
 
-        PoseStack stack = context.batcher.getContext().pose();
+        PoseStack stack = GuiMatrices.space(context.batcher.getContext());
 
         stack.pushPose();
         stack.setIdentity();
@@ -100,7 +101,7 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
 
     private void renderPlane(UIContext context, float a, float b, float c, float d)
     {
-        Matrix4f matrix = context.batcher.getContext().pose().last().pose();
+        Matrix4f matrix = GuiMatrices.space(context.batcher.getContext()).last().pose();
         final float alpha = 0.5F;
 
         BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
@@ -156,7 +157,7 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
 
         if (UIBaseMenu.renderAxes)
         {
-            Draw.coolerAxes(context.batcher.getContext().pose(), 1F, 0.01F, 1.01F, 0.02F);
+            Draw.coolerAxes(GuiMatrices.space(context.batcher.getContext()), 1F, 0.01F, 1.01F, 0.02F);
         }
     }
 }

@@ -9,8 +9,7 @@ import mchorse.bbs_mod.math.molang.expressions.MolangExpression;
 import mchorse.bbs_mod.math.molang.expressions.MolangValue;
 import mchorse.bbs_mod.particles.ParticleCurve;
 import mchorse.bbs_mod.particles.ParticleCurveType;
-import mchorse.bbs_mod.platform.Meshes;
-import mchorse.bbs_mod.platform.Vertices;
+import mchorse.bbs_mod.platform.GuiFill;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -23,11 +22,8 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
-import org.joml.Matrix4f;
 import org.joml.Vector2d;
 
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 public class UICurve extends UIElement
@@ -258,24 +254,23 @@ public class UICurve extends UIElement
 
     private void drawGraph(UIContext context)
     {
-        Matrix4f matrix = context.batcher.getContext().pose().last().pose();
         int c = this.curve.nodes.size();
 
-        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
+        GuiFill fill = GuiFill.begin(context.batcher.getContext(), VertexFormat.Mode.DEBUG_LINES);
 
         /* Top and bottom */
-        Vertices.positionColor(builder, matrix, this.area.x, this.graph.y, 0F, 0.5F, 0.5F, 0.5F, 0.5F);
-        Vertices.positionColor(builder, matrix, this.area.ex(), this.graph.y, 0F, 0.5F, 0.5F, 0.5F, 0.5F);
+        fill.corner(this.area.x, this.graph.y, 0.5F, 0.5F, 0.5F, 0.5F);
+        fill.corner(this.area.ex(), this.graph.y, 0.5F, 0.5F, 0.5F, 0.5F);
 
-        Vertices.positionColor(builder, matrix, this.area.x, this.graph.ey(), 0F, 0.5F, 0.5F, 0.5F, 0.5F);
-        Vertices.positionColor(builder, matrix, this.area.ex(), this.graph.ey(), 0F, 0.5F, 0.5F, 0.5F, 0.5F);
+        fill.corner(this.area.x, this.graph.ey(), 0.5F, 0.5F, 0.5F, 0.5F);
+        fill.corner(this.area.ex(), this.graph.ey(), 0.5F, 0.5F, 0.5F, 0.5F);
 
         /* Left and right */
-        Vertices.positionColor(builder, matrix, this.graph.x, this.area.y, 0F, 0.5F, 0.5F, 0.5F, 0.5F);
-        Vertices.positionColor(builder, matrix, this.graph.x, this.area.ey(), 0F, 0.5F, 0.5F, 0.5F, 0.5F);
+        fill.corner(this.graph.x, this.area.y, 0.5F, 0.5F, 0.5F, 0.5F);
+        fill.corner(this.graph.x, this.area.ey(), 0.5F, 0.5F, 0.5F, 0.5F);
 
-        Vertices.positionColor(builder, matrix, this.graph.ex(), this.area.y, 0F, 0.5F, 0.5F, 0.5F, 0.5F);
-        Vertices.positionColor(builder, matrix, this.graph.ex(), this.area.ey(), 0F, 0.5F, 0.5F, 0.5F, 0.5F);
+        fill.corner(this.graph.ex(), this.area.y, 0.5F, 0.5F, 0.5F, 0.5F);
+        fill.corner(this.graph.ex(), this.area.ey(), 0.5F, 0.5F, 0.5F, 0.5F);
 
         if (this.curve.type == ParticleCurveType.HERMITE && c >= 4)
         {
@@ -283,14 +278,14 @@ public class UICurve extends UIElement
             Vector2d last = this.getVector(c - 2, this.range.x, this.range.y);
 
             /* Hermite bounds */
-            Vertices.positionColor(builder, matrix, (float) first.x, this.graph.y, 0F, 0.25F, 0.25F, 0.25F, 0.5F);
-            Vertices.positionColor(builder, matrix, (float) first.x, this.graph.ey(), 0F, 0.25F, 0.25F, 0.25F, 0.5F);
+            fill.corner((float) first.x, this.graph.y, 0.25F, 0.25F, 0.25F, 0.5F);
+            fill.corner((float) first.x, this.graph.ey(), 0.25F, 0.25F, 0.25F, 0.5F);
 
-            Vertices.positionColor(builder, matrix, (float) last.x, this.graph.y, 0F, 0.25F, 0.25F, 0.25F, 0.5F);
-            Vertices.positionColor(builder, matrix, (float) last.x, this.graph.ey(), 0F, 0.25F, 0.25F, 0.25F, 0.5F);
+            fill.corner((float) last.x, this.graph.y, 0.25F, 0.25F, 0.25F, 0.5F);
+            fill.corner((float) last.x, this.graph.ey(), 0.25F, 0.25F, 0.25F, 0.5F);
         }
 
-        Meshes.draw(builder);
+        fill.draw();
 
         Color color = Colors.COLOR;
         LineBuilder line = new LineBuilder(0.75F);

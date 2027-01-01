@@ -7,6 +7,7 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovScreenEffectClip;
 import mchorse.bbs_mod.graphics.DrawLook;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.platform.GuiDraws;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.platform.ProjectionKind;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
@@ -96,7 +97,7 @@ public final class PovScreenEffectRenderer
     {
         Link link = clip.texture.interpolate(local, null);
         Texture texture = PovEffectTextures.sample(link == null ? new Link("minecraft", path) : link, phase);
-        PovEffectTextures.quad(context.pose().last().pose(), texture, x, y, width, height, 0F, u, v, uw, vh, color);
+        PovEffectTextures.quad(GuiMatrices.matrix(context), texture, x, y, width, height, 0F, u, v, uw, vh, color);
     }
 
     private static void spyglass(GuiGraphics context, PovScreenEffectClip clip, float local, float phase, Color color)

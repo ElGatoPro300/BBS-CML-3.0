@@ -2,6 +2,7 @@ package mchorse.bbs_mod.client.hud;
 
 import mchorse.bbs_mod.camera.clips.hud.HotbarMotion;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.platform.HudSprites;
 
 import net.minecraft.client.Minecraft;
@@ -121,15 +122,15 @@ public final class HotbarPainter
             if (pulse > 0F)
             {
                 float scale = 1F + pulse / 5F;
-                this.context.pose().pushPose();
-                this.context.pose().translate(x + 8F, y + 12F, 0F);
-                this.context.pose().scale(1F / scale, (scale + 1F) / 2F, 1F);
-                this.context.pose().translate(-x - 8F, -y - 12F, 0F);
+                GuiMatrices.push(this.context);
+                GuiMatrices.translate(this.context, x + 8F, y + 12F);
+                GuiMatrices.scale(this.context, 1F / scale, (scale + 1F) / 2F);
+                GuiMatrices.translate(this.context, -x - 8F, -y - 12F);
             }
             this.context.renderItem(stack, x, y);
             if (pulse > 0F)
             {
-                this.context.pose().popPose();
+                GuiMatrices.pop(this.context);
             }
             this.context.renderItemDecorations(Minecraft.getInstance().font, stack, x, y);
         }

@@ -6,6 +6,7 @@ import mchorse.bbs_mod.film.replays.pov.PovHudTracks;
 import mchorse.bbs_mod.film.replays.pov.actions.PovMenuButton;
 import mchorse.bbs_mod.film.replays.pov.actions.PovMenuClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovText;
+import mchorse.bbs_mod.platform.GuiMatrices;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -42,17 +43,17 @@ public final class PovMenuRenderer
             boolean death = type.equals("death");
             context.fillGradient(0, 0, width, height, (int) ((death ? 96F : 160F) * shade) << 24 | (death ? 0x500000 : 0x101010),
                 (int) (160F * shade) << 24 | (death ? 0x803030 : 0x101010));
-            context.pose().pushPose();
+            GuiMatrices.push(context);
             try
             {
                 float scale = death ? 2F : 1F;
-                context.pose().scale(scale, scale, 1F);
+                GuiMatrices.scale(context, scale, scale);
                 context.drawCenteredString(client.font, PovClientText.resolve(clip.heading.interpolate(tick, PovText.empty())),
                     (int) (width / (2F * scale)), death ? 30 : 40, 0xFFFFFFFF);
             }
             finally
             {
-                context.pose().popPose();
+                GuiMatrices.pop(context);
             }
             if (death)
             {

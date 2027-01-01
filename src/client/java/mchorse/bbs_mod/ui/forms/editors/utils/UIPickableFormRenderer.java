@@ -18,6 +18,7 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.modifiers.motion.LiveMotion;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 import mchorse.bbs_mod.modifiers.trail.CopyPreviewRenderer;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.forms.editors.UIFormEditor;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
@@ -326,7 +327,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
         FormRenderType previewType = worldAlignedGizmos ? FormRenderType.ENTITY : FormRenderType.PREVIEW;
 
         FormRenderingContext formContext = new FormRenderingContext()
-            .set(previewType, previewEntity, context.batcher.getContext().pose(), previewLight, OverlayTexture.NO_OVERLAY, this.getPreviewTransition(context))
+            .set(previewType, previewEntity, GuiMatrices.space(context.batcher.getContext()), previewLight, OverlayTexture.NO_OVERLAY, this.getPreviewTransition(context))
             .camera(this.camera)
             .previewTick(this.formEditor.getPreviewTick(context))
             .modelRenderer()
@@ -392,7 +393,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
                 this.drawPreview(formContext.stencilMap(this.stencilMap));
                 StencilFormFramebuffer.rebindActive();
                 Matrix4f matrix = this.formEditor.getOrigin(context.getTransition());
-                PoseStack stack = context.render.batcher.getContext().pose();
+                PoseStack stack = GuiMatrices.space(context.render.batcher.getContext());
                 stack.pushPose();
                 try
                 {
@@ -419,7 +420,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
     private void renderAxes(UIContext context)
     {
         Matrix4f matrix = this.formEditor.getOrigin(context.getTransition());
-        PoseStack stack = context.render.batcher.getContext().pose();
+        PoseStack stack = GuiMatrices.space(context.render.batcher.getContext());
 
         stack.pushPose();
 
@@ -448,10 +449,10 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
 
         /* Draw look vector */
         final float thickness = 0.01F;
-        Draw.renderBox(context.batcher.getContext().pose(), -thickness, -thickness + eyeHeight, -thickness, thickness, thickness, 2F, 1F, 0F, 0F);
+        Draw.renderBox(GuiMatrices.space(context.batcher.getContext()), -thickness, -thickness + eyeHeight, -thickness, thickness, thickness, 2F, 1F, 0F, 0F);
 
         /* Draw hitbox */
-        Draw.renderBox(context.batcher.getContext().pose(), -hitboxW / 2, 0, -hitboxW / 2, hitboxW, hitboxH, hitboxW);
+        Draw.renderBox(GuiMatrices.space(context.batcher.getContext()), -hitboxW / 2, 0, -hitboxW / 2, hitboxW, hitboxH, hitboxW);
     }
 
     @Override

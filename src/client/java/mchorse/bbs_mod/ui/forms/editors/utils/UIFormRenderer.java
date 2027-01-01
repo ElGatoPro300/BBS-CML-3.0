@@ -11,6 +11,7 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.modifiers.motion.LiveMotion;
 import mchorse.bbs_mod.modifiers.motion.MotionBakes;
 import mchorse.bbs_mod.modifiers.trail.CopyPreviewRenderer;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIModelRenderer;
 import mchorse.bbs_mod.utils.PreviewTickClock;
@@ -63,7 +64,7 @@ public class UIFormRenderer extends UIModelRenderer
         int previewLight = this.getPreviewLight();
 
         FormRenderingContext formContext = new FormRenderingContext()
-            .set(FormRenderType.PREVIEW, this.entity, context.batcher.getContext().pose(), previewLight, OverlayTexture.NO_OVERLAY, this.getPreviewTransition(context))
+            .set(FormRenderType.PREVIEW, this.entity, GuiMatrices.space(context.batcher.getContext()), previewLight, OverlayTexture.NO_OVERLAY, this.getPreviewTransition(context))
             .camera(this.camera)
             .previewTick(this.getPreviewTick(context))
             .modelRenderer()

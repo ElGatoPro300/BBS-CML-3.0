@@ -38,6 +38,7 @@ import mchorse.bbs_mod.modifiers.geometry.ShapedStack;
 import mchorse.bbs_mod.modifiers.motionlines.MotionLinesAbove;
 import mchorse.bbs_mod.modifiers.trail.CopyReach;
 import mchorse.bbs_mod.platform.FillState;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.platform.ModelViews;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.ProjectionKind;
@@ -202,7 +203,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         }
         else
         {
-            PoseStack stack = context.batcher.getContext().pose();
+            PoseStack stack = GuiMatrices.space(context.batcher.getContext());
             Matrix4f uiMatrix = ModelFormRenderer.getUIMatrix(context, x1, y1, x2, y2);
 
             GlState.depthFunc(GL11.GL_LEQUAL);

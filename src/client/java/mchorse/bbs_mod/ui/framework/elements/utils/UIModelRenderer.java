@@ -10,6 +10,7 @@ import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.platform.GuiDraws;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.platform.Meshes;
 import mchorse.bbs_mod.platform.Programs;
 import mchorse.bbs_mod.platform.ProjectionKind;
@@ -252,7 +253,7 @@ public abstract class UIModelRenderer extends UIElement
             depth.prepare();
             this.setupPosition();
             this.setupViewport(context);
-            PoseStack stack = context.render.batcher.getContext().pose();
+            PoseStack stack = GuiMatrices.space(context.render.batcher.getContext());
             MatrixStackUtils.cacheMatrices();
             stack.pushPose();
             try
@@ -380,7 +381,7 @@ public abstract class UIModelRenderer extends UIElement
      */
     protected void renderGrid(UIContext context)
     {
-        Matrix4f matrix4f = context.batcher.getContext().pose().last().pose();
+        Matrix4f matrix4f = GuiMatrices.space(context.batcher.getContext()).last().pose();
 
         Programs.use(Programs::positionColor);
         BufferBuilder builder = Meshes.begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);

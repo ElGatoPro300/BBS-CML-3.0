@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.forms.editors.panels.widgets;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.platform.GameRegistries;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.platform.Ids;
 import mchorse.bbs_mod.settings.values.ui.KeyFavorites;
 import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
@@ -14,6 +15,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -21,8 +23,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
-
-import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -205,15 +205,15 @@ final class UIRegistryIdList extends UIStringList
 
         if (!stack.isEmpty())
         {
-            PoseStack matrices = context.batcher.getContext().pose();
+            GuiGraphics graphics = context.batcher.getContext();
             CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
-            matrices.pushPose();
+            GuiMatrices.push(graphics);
             consumers.setUI(true);
             context.batcher.getContext().renderItem(stack, iconLeft + 1, iconTop + 1);
             context.batcher.getContext().renderItemDecorations(context.batcher.getFont().getRenderer(), stack, iconLeft + 1, iconTop + 1);
             consumers.setUI(false);
-            matrices.popPose();
+            GuiMatrices.pop(graphics);
         }
 
         int scrollbar = this.scroll.scrollSize > this.area.h ? 8 : 0;

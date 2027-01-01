@@ -6,6 +6,7 @@ import mchorse.bbs_mod.mixin.client.RenderLayerMultiPhaseAccessor;
 import mchorse.bbs_mod.mixin.client.RenderLayerParametersAccessor;
 import mchorse.bbs_mod.mixin.client.RenderPhaseTextureInvoker;
 import mchorse.bbs_mod.platform.GuiDraws;
+import mchorse.bbs_mod.platform.GuiMatrices;
 import mchorse.bbs_mod.platform.LayerStates;
 import mchorse.bbs_mod.ui.framework.UIScreenScale;
 
@@ -60,7 +61,7 @@ final class UISharpText
                     y,
                     color,
                     shadow,
-                    context.pose().last().pose(),
+                    GuiMatrices.matrix(context),
                     wrapped,
                     Font.DisplayMode.NORMAL,
                     0,

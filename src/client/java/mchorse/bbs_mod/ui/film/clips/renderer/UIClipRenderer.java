@@ -2,9 +2,7 @@ package mchorse.bbs_mod.ui.film.clips.renderer;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.clips.ClipFactoryData;
-import mchorse.bbs_mod.platform.BuiltMesh;
-import mchorse.bbs_mod.platform.Meshes;
-import mchorse.bbs_mod.platform.Vertices;
+import mchorse.bbs_mod.platform.GuiFill;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIClips;
@@ -20,11 +18,8 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
-import org.joml.Matrix4f;
 import org.joml.Vector2f;
 
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
@@ -119,34 +114,27 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
      */
     private void renderEnvelope(UIContext context, Envelope envelope, int duration, int x1, int y1, int x2, int y2)
     {
-        Matrix4f matrix = context.batcher.getContext().pose().last().pose();
-
-        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        GuiFill fill = GuiFill.begin(context.batcher.getContext(), VertexFormat.Mode.TRIANGLES);
 
         if (envelope.keyframes.get())
         {
             if (!envelope.channel.isEmpty())
             {
-                this.renderEnvelopesKeyframes(builder, matrix, envelope.channel, duration, x1, y1, x2, y2);
+                this.renderEnvelopesKeyframes(fill, envelope.channel, duration, x1, y1, x2, y2);
             }
         }
         else
         {
-            this.renderSimpleEnvelope(builder, matrix, envelope, duration, x1, y1, x2, y2);
+            this.renderSimpleEnvelope(fill, envelope, duration, x1, y1, x2, y2);
         }
 
-        BuiltMesh built = Meshes.build(builder);
-
-        if (built != null)
-        {
-            Meshes.draw(built);
-        }
+        fill.draw();
     }
 
     /**
      * Render keyframe based envelope.
      */
-    private void renderEnvelopesKeyframes(BufferBuilder builder, Matrix4f matrix, KeyframeChannel<Double> channel, int duration, int x1, int y1, int x2, int y2)
+    private void renderEnvelopesKeyframes(GuiFill fill, KeyframeChannel<Double> channel, int duration, int x1, int y1, int x2, int y2)
     {
         Keyframe<Double> prevKeyframe = null;
         int c = ENVELOPE_COLOR.getARGBColor();
@@ -158,13 +146,13 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
                 Vector2f point = this.calculateEnvelopePoint(vector, (int) keyframe.getTick(), keyframe.getValue().floatValue(), duration, x1, y1, x2, y2);
                 Vector2f prevPoint = this.calculateEnvelopePoint(previous, (int) prevKeyframe.getTick(), prevKeyframe.getValue().floatValue(), duration, x1, y1, x2, y2);
 
-                Vertices.positionColor(builder, matrix, prevPoint.x, y2, 0F, c);
-                Vertices.positionColor(builder, matrix, point.x, point.y, 0F, c);
-                Vertices.positionColor(builder, matrix, prevPoint.x, prevPoint.y, 0F, c);
+                fill.corner(prevPoint.x, y2, c);
+                fill.corner(point.x, point.y, c);
+                fill.corner(prevPoint.x, prevPoint.y, c);
 
-                Vertices.positionColor(builder, matrix, point.x, y2, 0F, c);
-                Vertices.positionColor(builder, matrix, point.x, point.y, 0F, c);
-                Vertices.positionColor(builder, matrix, prevPoint.x, y2, 0F, c);
+                fill.corner(point.x, y2, c);
+                fill.corner(point.x, point.y, c);
+                fill.corner(prevPoint.x, y2, c);
             }
 
             prevKeyframe = keyframe;
@@ -175,49 +163,49 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
         {
             Vector2f point = this.calculateEnvelopePoint(vector, (int) prevKeyframe.getTick(), prevKeyframe.getValue().floatValue(), duration, x1, y1, x2, y2);
 
-            Vertices.positionColor(builder, matrix, point.x, y2, 0F, c);
-            Vertices.positionColor(builder, matrix, x2, point.y, 0F, c);
-            Vertices.positionColor(builder, matrix, point.x, point.y, 0F, c);
+            fill.corner(point.x, y2, c);
+            fill.corner(x2, point.y, c);
+            fill.corner(point.x, point.y, c);
 
-            Vertices.positionColor(builder, matrix, x2, y2, 0F, c);
-            Vertices.positionColor(builder, matrix, x2, point.y, 0F, c);
-            Vertices.positionColor(builder, matrix, point.x, y2, 0F, c);
+            fill.corner(x2, y2, c);
+            fill.corner(x2, point.y, c);
+            fill.corner(point.x, y2, c);
         }
     }
 
     /**
      * Render simple envelope (using start and end values).
      */
-    protected void renderSimpleEnvelope(BufferBuilder builder, Matrix4f matrix, Envelope envelope, int duration, int x1, int y1, int x2, int y2)
+    protected void renderSimpleEnvelope(GuiFill fill, Envelope envelope, int duration, int x1, int y1, int x2, int y2)
     {
         /* First triangle */
         int c = ENVELOPE_COLOR.getARGBColor();
         Vector2f point = this.calculateEnvelopePoint(vector, (int) envelope.getStartX(duration), 0, duration, x1, y1, x2, y2);
-        Vertices.positionColor(builder, matrix, point.x, point.y, 0F, c);
+        fill.corner(point.x, point.y, c);
 
         previous.set(point);
         point = this.calculateEnvelopePoint(vector, (int) envelope.getStartDuration(duration), 1, duration, x1, y1, x2, y2);
-        Vertices.positionColor(builder, matrix, point.x, y2, 0F, c);
-        Vertices.positionColor(builder, matrix, point.x, point.y, 0F, c);
+        fill.corner(point.x, y2, c);
+        fill.corner(point.x, point.y, c);
 
         /* Second triangle */
         previous.set(point);
         point = this.calculateEnvelopePoint(vector, (int) envelope.getEndDuration(duration), 1, duration, x1, y1, x2, y2);
-        Vertices.positionColor(builder, matrix, point.x, point.y, 0F, c);
-        Vertices.positionColor(builder, matrix, previous.x, y2, 0F, c);
-        Vertices.positionColor(builder, matrix, point.x, y2, 0F, c);
+        fill.corner(point.x, point.y, c);
+        fill.corner(previous.x, y2, c);
+        fill.corner(point.x, y2, c);
 
         /* Third triangle */
-        Vertices.positionColor(builder, matrix, point.x, point.y, 0F, c);
-        Vertices.positionColor(builder, matrix, previous.x, previous.y, 0F, c);
-        Vertices.positionColor(builder, matrix, previous.x, y2, 0F, c);
+        fill.corner(point.x, point.y, c);
+        fill.corner(previous.x, previous.y, c);
+        fill.corner(previous.x, y2, c);
 
         /* Fourth triangle */
         previous.set(point);
         point = this.calculateEnvelopePoint(vector, (int) envelope.getEndX(duration), 0, duration, x1, y1, x2, y2);
-        Vertices.positionColor(builder, matrix, previous.x, previous.y, 0F, c);
-        Vertices.positionColor(builder, matrix, previous.x, y2, 0F, c);
-        Vertices.positionColor(builder, matrix, point.x, point.y, 0F, c);
+        fill.corner(previous.x, previous.y, c);
+        fill.corner(previous.x, y2, c);
+        fill.corner(point.x, point.y, c);
     }
 
     protected Vector2f calculateEnvelopePoint(Vector2f vector, int tick, float value, int duration, int x1, int y1, int x2, int y2)

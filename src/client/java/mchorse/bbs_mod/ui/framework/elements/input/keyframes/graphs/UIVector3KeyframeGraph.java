@@ -1,12 +1,9 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs;
 
-import mchorse.bbs_mod.graphics.GlState;
 import mchorse.bbs_mod.graphics.line.LineBuilder;
 import mchorse.bbs_mod.graphics.line.SolidColorLineRenderer;
 import mchorse.bbs_mod.graphics.window.Window;
-import mchorse.bbs_mod.platform.BuiltMesh;
-import mchorse.bbs_mod.platform.Meshes;
-import mchorse.bbs_mod.platform.Programs;
+import mchorse.bbs_mod.platform.GuiFill;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
@@ -20,11 +17,8 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 
-import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.List;
@@ -108,23 +102,15 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
         }
 
         /* Render track bars (horizontal lines) */
-        Matrix4f matrix = context.batcher.getContext().pose().last().pose();
         
-        BufferBuilder builder = Meshes.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        GuiFill fill = GuiFill.begin(context.batcher.getContext(), VertexFormat.Mode.QUADS);
 
         for (int axis = 0; axis < 3; axis++)
         {
-            this.renderGraphPoints(context, builder, matrix, axis);
+            this.renderGraphPoints(context, fill, axis);
         }
         
-        BuiltMesh built = Meshes.build(builder);
-
-        if (built != null)
-        {
-            GlState.enableBlend();
-            Programs.use(Programs::positionColor);
-            Meshes.draw(built);
-        }
+        fill.draw();
     }
 
     private void renderGraphLine(UIContext context, int axis, KeyframeSegment segment)
@@ -224,7 +210,7 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
         }
     }
 
-    private void renderGraphPoints(UIContext context, BufferBuilder builder, Matrix4f matrix, int axis)
+    private void renderGraphPoints(UIContext context, GuiFill fill, int axis)
     {
         List<Keyframe> keyframes = this.sheet.channel.getKeyframes();
 
@@ -253,14 +239,14 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
 
             int offset = toRemove ? 4 : 3;
 
-            UIKeyframeDopeSheet.renderShape(frame, context, builder, matrix, x1, y, offset, c);
+            UIKeyframeDopeSheet.renderShape(frame, context, fill, x1, y, offset, c);
 
             if (frame.getInterpolation().getInterp() == Interpolations.BEZIER)
             {
                 int rx = this.keyframes.toGraphX(frame.getTick() + frame.getRx(axis));
                 int ry = this.toGraphY(this.getValue(frame.getValue(), axis) + frame.getRy(axis));
 
-                UIKeyframeDopeSheet.renderShape(frame, context, builder, matrix, rx, ry, 3, c);
+                UIKeyframeDopeSheet.renderShape(frame, context, fill, rx, ry, 3, c);
             }
 
             if (prev != null && prev.getInterpolation().getInterp() == Interpolations.BEZIER)
@@ -268,7 +254,7 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
                 int lx = this.keyframes.toGraphX(frame.getTick() - frame.getLx(axis));
                 int ly = this.toGraphY(this.getValue(frame.getValue(), axis) + frame.getLy(axis));
 
-                UIKeyframeDopeSheet.renderShape(frame, context, builder, matrix, lx, ly, 3, c);
+                UIKeyframeDopeSheet.renderShape(frame, context, fill, lx, ly, 3, c);
             }
         }
     }
