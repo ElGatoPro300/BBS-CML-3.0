@@ -7,11 +7,11 @@ import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.Comparator;
 import java.util.UUID;
@@ -43,8 +43,8 @@ public final class EntityActionTarget extends ValueGroup
 
     public void capture(Entity entity)
     {
-        this.uuid.set(entity.getUuidAsString());
-        this.type.set(EntityType.getId(entity.getType()).toString());
+        this.uuid.set(entity.getStringUUID());
+        this.type.set(EntityType.getKey(entity.getType()).toString());
         this.x.set(entity.getX());
         this.y.set(entity.getY());
         this.z.set(entity.getZ());
@@ -52,7 +52,7 @@ public final class EntityActionTarget extends ValueGroup
 
     public boolean matches(Entity entity)
     {
-        return !entity.isRemoved() && EntityType.getId(entity.getType()).toString().equals(this.type.get());
+        return !entity.isRemoved() && EntityType.getKey(entity.getType()).toString().equals(this.type.get());
     }
 
     /** Whether the target says anything: an entity of the world by what it was, or a replay of the film. */
@@ -81,7 +81,7 @@ public final class EntityActionTarget extends ValueGroup
         {
             return null;
         }
-        return this.find(player.getServerWorld(), filter);
+        return this.find(player.serverLevel(), filter);
     }
 
     private boolean isCaptured(Film film)
@@ -91,12 +91,12 @@ public final class EntityActionTarget extends ValueGroup
         return id != null && CapturedMobs.contains(film, id);
     }
 
-    public Entity find(ServerWorld world)
+    public Entity find(ServerLevel world)
     {
         return this.find(world, entity -> true);
     }
 
-    public Entity find(ServerWorld world, Predicate<Entity> filter)
+    public Entity find(ServerLevel world, Predicate<Entity> filter)
     {
         try
         {
@@ -115,11 +115,11 @@ public final class EntityActionTarget extends ValueGroup
             return null;
         }
 
-        Vec3d position = new Vec3d(this.x.get(), this.y.get(), this.z.get());
+        Vec3 position = new Vec3(this.x.get(), this.y.get(), this.z.get());
         double radius = this.radius.get();
-        return world.getOtherEntities(null, new Box(position, position).expand(radius), entity -> this.matches(entity) && filter.test(entity)
-            && entity.squaredDistanceTo(position) <= radius * radius).stream()
-            .min(Comparator.comparingDouble(entity -> entity.squaredDistanceTo(position))).orElse(null);
+        return world.getEntities((Entity) null, new AABB(position, position).inflate(radius), entity -> this.matches(entity) && filter.test(entity)
+            && entity.distanceToSqr(position) <= radius * radius).stream()
+            .min(Comparator.comparingDouble(entity -> entity.distanceToSqr(position))).orElse(null);
     }
 
     public void shift(double dx, double dy, double dz)

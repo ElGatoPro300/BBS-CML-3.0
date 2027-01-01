@@ -8,7 +8,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 public class UIParticleSettings extends UIElement
 {
@@ -44,7 +44,7 @@ public class UIParticleSettings extends UIElement
         this.particle.label = settings.particle == null ? UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_EDITOR_PICK : IKey.constant(settings.particle.toString());
     }
 
-    protected void setParticle(Identifier id)
+    protected void setParticle(ResourceLocation id)
     {
         this.settings.particle = id;
         this.particle.label = IKey.constant(id.toString());

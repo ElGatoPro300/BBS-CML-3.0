@@ -10,9 +10,9 @@ import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.input.GamepadMotion;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.input.KeyboardInput;
-import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.KeyboardInput;
+import net.minecraft.client.player.LocalPlayer;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -32,16 +32,16 @@ public class KeyboardInputMixin
     /** The stick goes as is, so the actor can walk slower than with the keys. */
     private void applyGamepad(KeyboardInput input, GamepadMotion motion)
     {
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
 
-        input.movementForward = motion.getForward();
-        input.movementSideways = motion.getLeft();
-        input.pressingForward = motion.getForward() > 0F;
-        input.pressingBack = motion.getForward() < 0F;
-        input.pressingLeft = motion.getLeft() > 0F;
-        input.pressingRight = motion.getLeft() < 0F;
+        input.forwardImpulse = motion.getForward();
+        input.leftImpulse = motion.getLeft();
+        input.up = motion.getForward() > 0F;
+        input.down = motion.getForward() < 0F;
+        input.left = motion.getLeft() > 0F;
+        input.right = motion.getLeft() < 0F;
 
-        if (player != null && motion.isSprinting() && input.movementForward >= 0.8F && !input.sneaking)
+        if (player != null && motion.isSprinting() && input.forwardImpulse >= 0.8F && !input.shiftKeyDown)
         {
             player.setSprinting(true);
         }
@@ -53,14 +53,14 @@ public class KeyboardInputMixin
         KeyboardInput input = (KeyboardInput) (Object) this;
         if (PovPlaybackInput.isLocked())
         {
-            input.movementForward = 0F;
-            input.movementSideways = 0F;
-            input.pressingForward = false;
-            input.pressingBack = false;
-            input.pressingLeft = false;
-            input.pressingRight = false;
+            input.forwardImpulse = 0F;
+            input.leftImpulse = 0F;
+            input.up = false;
+            input.down = false;
+            input.left = false;
+            input.right = false;
             input.jumping = false;
-            input.sneaking = false;
+            input.shiftKeyDown = false;
             return;
         }
         UIBaseMenu menu = UIScreen.getCurrentMenu();
@@ -71,14 +71,14 @@ public class KeyboardInputMixin
             filmPanel.getController().isControlling() &&
             ClientNetwork.isIsBBSModOnServer()
         ) {
-            input.pressingForward = Window.isKeyPressed(GLFW.GLFW_KEY_W);
-            input.pressingBack = Window.isKeyPressed(GLFW.GLFW_KEY_S);
-            input.pressingLeft = Window.isKeyPressed(GLFW.GLFW_KEY_A);
-            input.pressingRight = Window.isKeyPressed(GLFW.GLFW_KEY_D);
-            input.movementForward = getMovementMultiplier(input.pressingForward, input.pressingBack);
-            input.movementSideways = getMovementMultiplier(input.pressingLeft, input.pressingRight);
+            input.up = Window.isKeyPressed(GLFW.GLFW_KEY_W);
+            input.down = Window.isKeyPressed(GLFW.GLFW_KEY_S);
+            input.left = Window.isKeyPressed(GLFW.GLFW_KEY_A);
+            input.right = Window.isKeyPressed(GLFW.GLFW_KEY_D);
+            input.forwardImpulse = getMovementMultiplier(input.up, input.down);
+            input.leftImpulse = getMovementMultiplier(input.left, input.right);
             input.jumping = Window.isKeyPressed(GLFW.GLFW_KEY_SPACE);
-            input.sneaking = Window.isKeyPressed(GLFW.GLFW_KEY_LEFT_SHIFT);
+            input.shiftKeyDown = Window.isKeyPressed(GLFW.GLFW_KEY_LEFT_SHIFT);
 
             GamepadMotion motion = BBSModClient.getGamepad().getMotion();
 
@@ -89,8 +89,8 @@ public class KeyboardInputMixin
 
             if (slowDown)
             {
-                input.movementSideways *= slowDownFactor;
-                input.movementForward *= slowDownFactor;
+                input.leftImpulse *= slowDownFactor;
+                input.forwardImpulse *= slowDownFactor;
             }
         }
     }

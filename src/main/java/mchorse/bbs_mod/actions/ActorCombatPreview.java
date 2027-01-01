@@ -12,9 +12,9 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
-import net.minecraft.entity.EntityType;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -152,15 +152,15 @@ public final class ActorCombatPreview
     {
         boolean targeted = !clip.target.type.get().isEmpty();
 
-        if (targeted && !clip.target.type.get().equals(EntityType.getId(BBSMod.ACTOR_ENTITY).toString()))
+        if (targeted && !clip.target.type.get().equals(EntityType.getKey(BBSMod.ACTOR_ENTITY).toString()))
         {
             return null;
         }
 
         int local = attacker.getTick(tick);
-        Vec3d origin = new Vec3d(attacker.keyframes.x.interpolate(local), attacker.keyframes.y.interpolate(local) + EYE_HEIGHT, attacker.keyframes.z.interpolate(local));
-        Vec3d end = origin.add(Vec3d.fromPolar(attacker.keyframes.pitch.interpolate(local).floatValue(), attacker.keyframes.yaw.interpolate(local).floatValue()).multiply(REACH));
-        Vec3d aim = new Vec3d(clip.target.x.get(), clip.target.y.get(), clip.target.z.get());
+        Vec3 origin = new Vec3(attacker.keyframes.x.interpolate(local), attacker.keyframes.y.interpolate(local) + EYE_HEIGHT, attacker.keyframes.z.interpolate(local));
+        Vec3 end = origin.add(Vec3.directionFromRotation(attacker.keyframes.pitch.interpolate(local).floatValue(), attacker.keyframes.yaw.interpolate(local).floatValue()).scale(REACH));
+        Vec3 aim = new Vec3(clip.target.x.get(), clip.target.y.get(), clip.target.z.get());
         double radius = clip.target.radius.get();
         String best = null;
         double bestDistance = Double.MAX_VALUE;
@@ -173,12 +173,12 @@ public final class ActorCombatPreview
             }
 
             int at = replay.getTick(tick);
-            Vec3d position = new Vec3d(replay.keyframes.x.interpolate(at), replay.keyframes.y.interpolate(at), replay.keyframes.z.interpolate(at));
+            Vec3 position = new Vec3(replay.keyframes.x.interpolate(at), replay.keyframes.y.interpolate(at), replay.keyframes.z.interpolate(at));
             double distance;
 
             if (targeted)
             {
-                distance = position.squaredDistanceTo(aim);
+                distance = position.distanceToSqr(aim);
 
                 if (distance > radius * radius)
                 {
@@ -190,15 +190,15 @@ public final class ActorCombatPreview
                 Form form = replay.form.get();
                 double width = form != null && form.hitbox.get() ? form.hitboxWidth.get() : 0.6D;
                 double height = form != null && form.hitbox.get() ? form.hitboxHeight.get() : 1.8D;
-                Box box = new Box(position.x - width / 2D, position.y, position.z - width / 2D, position.x + width / 2D, position.y + height, position.z + width / 2D).expand(MARGIN);
-                Optional<Vec3d> hit = box.raycast(origin, end);
+                AABB box = new AABB(position.x - width / 2D, position.y, position.z - width / 2D, position.x + width / 2D, position.y + height, position.z + width / 2D).inflate(MARGIN);
+                Optional<Vec3> hit = box.clip(origin, end);
 
                 if (hit.isEmpty())
                 {
                     continue;
                 }
 
-                distance = hit.get().squaredDistanceTo(origin);
+                distance = hit.get().distanceToSqr(origin);
             }
 
             if (distance < bestDistance)

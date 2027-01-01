@@ -19,11 +19,11 @@ public abstract class ParticleOwnershipMixin implements ManagedVanillaParticle
     @Unique private VanillaParticleEmitter bbs$emitter;
     @Unique private boolean bbs$freeOfWater;
     @Unique private boolean bbs$ofFilm;
-    @Shadow protected float red;
-    @Shadow protected float green;
-    @Shadow protected float blue;
+    @Shadow protected float rCol;
+    @Shadow protected float gCol;
+    @Shadow protected float bCol;
     @Shadow protected float alpha;
-    @Shadow protected boolean collidesWithWorld;
+    @Shadow protected boolean hasPhysics;
     @Shadow protected int age;
     @Unique private float bbs$red;
     @Unique private float bbs$green;
@@ -70,33 +70,33 @@ public abstract class ParticleOwnershipMixin implements ManagedVanillaParticle
     @Override
     public void bbs$saveColor()
     {
-        this.bbs$red = this.red;
-        this.bbs$green = this.green;
-        this.bbs$blue = this.blue;
+        this.bbs$red = this.rCol;
+        this.bbs$green = this.gCol;
+        this.bbs$blue = this.bCol;
         this.bbs$alpha = this.alpha;
     }
 
     @Override
     public void bbs$restoreColor()
     {
-        this.red = this.bbs$red;
-        this.green = this.bbs$green;
-        this.blue = this.bbs$blue;
+        this.rCol = this.bbs$red;
+        this.gCol = this.bbs$green;
+        this.bCol = this.bbs$blue;
         this.alpha = this.bbs$alpha;
     }
 
     @Override
     public void bbs$setCollision(boolean collision)
     {
-        this.collidesWithWorld = collision;
+        this.hasPhysics = collision;
     }
 
     @Override
     public void bbs$tint(float red, float green, float blue, float alpha)
     {
-        this.red = this.bbs$red * red;
-        this.green = this.bbs$green * green;
-        this.blue = this.bbs$blue * blue;
+        this.rCol = this.bbs$red * red;
+        this.gCol = this.bbs$green * green;
+        this.bCol = this.bbs$blue * blue;
         this.alpha = this.bbs$alpha * alpha;
     }
 
@@ -133,13 +133,13 @@ public abstract class ParticleOwnershipMixin implements ManagedVanillaParticle
     @Override
     public void bbs$setColor(float red, float green, float blue, float alpha)
     {
-        this.red = red;
-        this.green = green;
-        this.blue = blue;
+        this.rCol = red;
+        this.gCol = green;
+        this.bCol = blue;
         this.alpha = alpha;
     }
 
-    @Inject(method = "getBrightness", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "getLightColor", at = @At("HEAD"), cancellable = true)
     private void bbs$viewLight(float transition, CallbackInfoReturnable<Integer> info)
     {
         Integer light = VanillaParticleScope.light();

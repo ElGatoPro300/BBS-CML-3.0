@@ -5,16 +5,16 @@ import mchorse.bbs_mod.film.converter.domain.mineimator.MineimatorProjectReader;
 import mchorse.bbs_mod.utils.resources.StructureIds;
 
 import net.minecraft.SharedConstants;
-import net.minecraft.datafixer.Schemas;
-import net.minecraft.datafixer.TypeReferences;
-import net.minecraft.datafixer.fix.BlockStateFlattening;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtInt;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.NbtSizeTracker;
+import net.minecraft.nbt.Tag;
+import net.minecraft.util.datafix.DataFixers;
+import net.minecraft.util.datafix.fixes.BlockStateData;
+import net.minecraft.util.datafix.fixes.References;
 
 import org.joml.Vector3d;
 
@@ -95,9 +95,9 @@ final class MineimatorSceneries
         {
             try
             {
-                NbtCompound root = NbtIo.readCompressed(file, NbtSizeTracker.ofUnlimitedBytes());
+                CompoundTag root = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
                 boolean legacy = lower.endsWith(LEGACY);
-                NbtCompound structure = legacy ? flatten(root) : root;
+                CompoundTag structure = legacy ? flatten(root) : root;
                 String path = FOLDER + this.files.createName(FOLDER, file.getFileName().toString()) + (legacy ? StructureIds.DEFAULT_EXTENSION : lower.substring(lower.lastIndexOf('.')));
 
                 if (legacy)
@@ -122,18 +122,18 @@ final class MineimatorSceneries
         return null;
     }
 
-    private static Vector3d getSize(NbtCompound root)
+    private static Vector3d getSize(CompoundTag root)
     {
-        NbtList size = root.getList("size", NbtElement.INT_TYPE);
+        ListTag size = root.getList("size", Tag.TAG_INT);
 
         if (size.size() == 3)
         {
             return new Vector3d(size.getInt(0), size.getInt(2), size.getInt(1));
         }
 
-        NbtCompound schematic = root.contains("Schematic", NbtElement.COMPOUND_TYPE) ? root.getCompound("Schematic") : root;
+        CompoundTag schematic = root.contains("Schematic", Tag.TAG_COMPOUND) ? root.getCompound("Schematic") : root;
 
-        if (schematic.contains("Metadata", NbtElement.COMPOUND_TYPE) && root.contains("Regions", NbtElement.COMPOUND_TYPE))
+        if (schematic.contains("Metadata", Tag.TAG_COMPOUND) && root.contains("Regions", Tag.TAG_COMPOUND))
         {
             schematic = schematic.getCompound("Metadata").getCompound("EnclosingSize");
 
@@ -144,7 +144,7 @@ final class MineimatorSceneries
     }
 
     /** A structure of the game out of a schematic whose blocks are numbers. */
-    private static NbtCompound flatten(NbtCompound root)
+    private static CompoundTag flatten(CompoundTag root)
     {
         int width = root.getShort("Width") & 0xFFFF;
         int height = root.getShort("Height") & 0xFFFF;
@@ -152,7 +152,7 @@ final class MineimatorSceneries
         byte[] ids = root.getByteArray("Blocks");
         byte[] data = root.getByteArray("Data");
         byte[] more = root.getByteArray("AddBlocks");
-        int version = SharedConstants.getGameVersion().getSaveVersion().getId();
+        int version = SharedConstants.getCurrentVersion().getDataVersion().getVersion();
 
         if (ids.length == 0 || (long) width * height * length > ids.length)
         {
@@ -160,8 +160,8 @@ final class MineimatorSceneries
         }
 
         Map<Integer, Integer> places = new HashMap<>();
-        NbtList palette = new NbtList();
-        NbtList blocks = new NbtList();
+        ListTag palette = new ListTag();
+        ListTag blocks = new ListTag();
 
         for (int i = 0; i < width * height * length; i++)
         {
@@ -175,37 +175,37 @@ final class MineimatorSceneries
 
             int place = places.computeIfAbsent(state, (key) ->
             {
-                Dynamic<?> old = BlockStateFlattening.lookupState(key);
+                Dynamic<?> old = BlockStateData.getTag(key);
 
-                palette.add(Schemas.getFixer().update(TypeReferences.BLOCK_STATE, old.convert(NbtOps.INSTANCE), FLATTENED, version).getValue());
+                palette.add(DataFixers.getDataFixer().update(References.BLOCK_STATE, old.convert(NbtOps.INSTANCE), FLATTENED, version).getValue());
 
                 return palette.size() - 1;
             });
-            NbtCompound block = new NbtCompound();
+            CompoundTag block = new CompoundTag();
 
             block.put("pos", createVector(i % width, i / (width * length), i / width % length));
             block.putInt("state", place);
             blocks.add(block);
         }
 
-        NbtCompound structure = new NbtCompound();
+        CompoundTag structure = new CompoundTag();
 
         structure.put("size", createVector(width, height, length));
         structure.put("palette", palette);
         structure.put("blocks", blocks);
-        structure.put("entities", new NbtList());
+        structure.put("entities", new ListTag());
         structure.putInt("DataVersion", version);
 
         return structure;
     }
 
-    private static NbtList createVector(int x, int y, int z)
+    private static ListTag createVector(int x, int y, int z)
     {
-        NbtList list = new NbtList();
+        ListTag list = new ListTag();
 
-        list.add(NbtInt.of(x));
-        list.add(NbtInt.of(y));
-        list.add(NbtInt.of(z));
+        list.add(IntTag.valueOf(x));
+        list.add(IntTag.valueOf(y));
+        list.add(IntTag.valueOf(z));
 
         return list;
     }

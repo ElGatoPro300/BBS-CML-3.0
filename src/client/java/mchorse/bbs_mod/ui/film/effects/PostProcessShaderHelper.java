@@ -4,8 +4,7 @@ import mchorse.bbs_mod.graphics.OffscreenTextures;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 
-import net.minecraft.client.gl.Framebuffer;
-
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -153,10 +152,10 @@ public final class PostProcessShaderHelper
         return new int[] {vao, vbo};
     }
 
-    public static Texture captureFramebuffer(Framebuffer fb, Texture tempTex)
+    public static Texture captureFramebuffer(RenderTarget fb, Texture tempTex)
     {
-        int fbW = fb.textureWidth;
-        int fbH = fb.textureHeight;
+        int fbW = fb.width;
+        int fbH = fb.height;
 
         if (tempTex == null)
         {
@@ -167,7 +166,7 @@ public final class PostProcessShaderHelper
         }
 
         /* beginRead() only binds the texture of the framebuffer, and the copy reads whatever framebuffer was bound last */
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, fb.fbo);
+        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, fb.frameBufferId);
         tempTex.bind();
 
         if (tempTex.width != fbW || tempTex.height != fbH)
@@ -177,7 +176,7 @@ public final class PostProcessShaderHelper
 
         GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, fbW, fbH);
         tempTex.unbind();
-        fb.beginWrite(false);
+        fb.bindWrite(false);
 
         return tempTex;
     }

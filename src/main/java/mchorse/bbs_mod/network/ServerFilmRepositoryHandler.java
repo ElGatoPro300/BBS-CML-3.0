@@ -27,9 +27,9 @@ import mchorse.bbs_mod.utils.PermissionUtils;
 import mchorse.bbs_mod.utils.manager.BackupPolicy;
 import mchorse.bbs_mod.utils.repos.RepositoryOperation;
 
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -42,9 +42,9 @@ final class ServerFilmRepositoryHandler
     private ServerFilmRepositoryHandler()
     {}
 
-    static void handleManagerDataPacket(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
+    static void handleManagerDataPacket(MinecraftServer server, ServerPlayer player, FriendlyByteBuf buf)
     {
-        ServerCrusherPool.get(player.getUuid()).receive(buf, (bytes, packetByteBuf) ->
+        ServerCrusherPool.get(player.getUUID()).receive(buf, (bytes, packetByteBuf) ->
         {
             MapType data = (MapType) DataStorageUtils.readFromBytes(bytes);
             int callbackId = packetByteBuf.readInt();
@@ -83,8 +83,8 @@ final class ServerFilmRepositoryHandler
                 if (renamed)
                 {
                     AssetLockManager.rename(server, AssetLockType.FILM, from, to);
-                    CollabFilmServer.markFilmRenamed(server, from, to, player.getUuid());
-                    CollabFilmServer.broadcastFilmListChanged(server, player.getUuid());
+                    CollabFilmServer.markFilmRenamed(server, from, to, player.getUUID());
+                    CollabFilmServer.broadcastFilmListChanged(server, player.getUUID());
                 }
 
                 if (callbackId >= 0) ServerNetwork.sendManagerData(player, callbackId, op, new ByteType(renamed));
@@ -97,8 +97,8 @@ final class ServerFilmRepositoryHandler
                 if (deleted)
                 {
                     AssetLockManager.removeForAsset(server, AssetLockType.FILM, id);
-                    CollabFilmServer.markFilmDeleted(server, id, player.getUuid());
-                    CollabFilmServer.broadcastFilmListChanged(server, player.getUuid());
+                    CollabFilmServer.markFilmDeleted(server, id, player.getUUID());
+                    CollabFilmServer.broadcastFilmListChanged(server, player.getUUID());
                 }
 
                 if (callbackId >= 0) ServerNetwork.sendManagerData(player, callbackId, op, new ByteType(deleted));
@@ -115,7 +115,7 @@ final class ServerFilmRepositoryHandler
 
                 if (added)
                 {
-                    CollabFilmServer.broadcastFilmListChanged(server, player.getUuid());
+                    CollabFilmServer.broadcastFilmListChanged(server, player.getUUID());
                 }
 
                 ServerNetwork.sendManagerData(player, callbackId, op, new ByteType(added));
@@ -132,8 +132,8 @@ final class ServerFilmRepositoryHandler
                     AssetLockManager.renamePrefix(server, AssetLockType.FILM, from, to);
 
                     /* Their commits, branches and unsaved edits are kept by film id, which changed with the folder */
-                    moved.forEach((oldId, newId) -> CollabFilmServer.markFilmRenamed(server, oldId, newId, player.getUuid()));
-                    CollabFilmServer.broadcastFilmListChanged(server, player.getUuid());
+                    moved.forEach((oldId, newId) -> CollabFilmServer.markFilmRenamed(server, oldId, newId, player.getUUID()));
+                    CollabFilmServer.broadcastFilmListChanged(server, player.getUUID());
                 }
 
                 ServerNetwork.sendManagerData(player, callbackId, op, new ByteType(renamed));
@@ -144,7 +144,7 @@ final class ServerFilmRepositoryHandler
 
                 if (deleted)
                 {
-                    CollabFilmServer.broadcastFilmListChanged(server, player.getUuid());
+                    CollabFilmServer.broadcastFilmListChanged(server, player.getUUID());
                 }
 
                 ServerNetwork.sendManagerData(player, callbackId, op, new ByteType(deleted));
@@ -189,7 +189,7 @@ final class ServerFilmRepositoryHandler
 
     private static boolean checkWriteAccess(
         MinecraftServer server,
-        ServerPlayerEntity player,
+        ServerPlayer player,
         FilmManager films,
         RepositoryOperation op,
         MapType data,
@@ -231,7 +231,7 @@ final class ServerFilmRepositoryHandler
                 || (AssetLockManager.canEdit(player, AssetLockType.FILM, source)
                     && (destination.equals(source) || AssetLockManager.canEdit(player, AssetLockType.FILM, destination))));
 
-        if (!lockAllowed || CollabFilmWriteGuard.isExtraLocked(source, CollabFilmBranchBridge.branchOf(source, player.getUuid())))
+        if (!lockAllowed || CollabFilmWriteGuard.isExtraLocked(source, CollabFilmBranchBridge.branchOf(source, player.getUUID())))
         {
             if (!lockAllowed)
             {
@@ -246,7 +246,7 @@ final class ServerFilmRepositoryHandler
             return false;
         }
 
-        FilmRepositoryRequestEvent event = new FilmRepositoryRequestEvent(films, player.getUuid(), op, source, destination);
+        FilmRepositoryRequestEvent event = new FilmRepositoryRequestEvent(films, player.getUUID(), op, source, destination);
 
         BBSMod.events.post(event);
 
@@ -263,7 +263,7 @@ final class ServerFilmRepositoryHandler
         return true;
     }
 
-    private static void handleLoad(ServerPlayerEntity player, FilmManager films, MapType data, int callbackId, RepositoryOperation op)
+    private static void handleLoad(ServerPlayer player, FilmManager films, MapType data, int callbackId, RepositoryOperation op)
     {
         String id = data.getString("id");
         Film film;
@@ -288,14 +288,14 @@ final class ServerFilmRepositoryHandler
             MapType loaded = film.toData().asMap();
 
             loaded.putString(FilmLoadEvent.LOADED_ID, film.getId());
-            CollabCommitNetwork.markBranchStateDelivered(player, id, CollabFilmBranchBridge.branchOf(id, player.getUuid()));
+            CollabCommitNetwork.markBranchStateDelivered(player, id, CollabFilmBranchBridge.branchOf(id, player.getUUID()));
             ServerNetwork.sendManagerData(player, callbackId, op, loaded);
         }
     }
 
     private static void handleSave(
         MinecraftServer server,
-        ServerPlayerEntity player,
+        ServerPlayer player,
         FilmManager films,
         MapType data,
         int callbackId,
@@ -322,12 +322,12 @@ final class ServerFilmRepositoryHandler
             CollabFilmServer.unmarkFilmDeleted(id);
             BehaviorLogManager.record(player, BehaviorType.EDIT.id, BehaviorType.SUB_EDIT_FILM, id, null, null);
 
-            String branch = CollabFilmBranchBridge.branchOf(id, player.getUuid());
+            String branch = CollabFilmBranchBridge.branchOf(id, player.getUUID());
 
             CollabFilmServer.onAuthoritativeSave(id, branch, filmData);
             CollabCommitNetwork.commitAfterSave(server, player, id, branch, filmData);
-            CollabFilmServer.broadcastFilmSaved(server, id, branch, filmData, player.getUuid());
-            CollabFilmServer.broadcastFilmListChanged(server, player.getUuid());
+            CollabFilmServer.broadcastFilmSaved(server, id, branch, filmData, player.getUUID());
+            CollabFilmServer.broadcastFilmListChanged(server, player.getUUID());
         }
 
         if (callbackId >= 0)
@@ -336,7 +336,7 @@ final class ServerFilmRepositoryHandler
         }
     }
 
-    private static void handleListBackups(ServerPlayerEntity player, FilmManager films, MapType data, int callbackId, RepositoryOperation op)
+    private static void handleListBackups(ServerPlayer player, FilmManager films, MapType data, int callbackId, RepositoryOperation op)
     {
         String id = data.getString("id");
         ListType list = new ListType();
@@ -357,7 +357,7 @@ final class ServerFilmRepositoryHandler
         }
     }
 
-    private static void handleLoadBackup(ServerPlayerEntity player, FilmManager films, MapType data, int callbackId, RepositoryOperation op)
+    private static void handleLoadBackup(ServerPlayer player, FilmManager films, MapType data, int callbackId, RepositoryOperation op)
     {
         String id = data.getString("id");
         String fileName = data.getString("file");

@@ -1,17 +1,17 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.client.network.ClientPlayerInteractionManager;
-import net.minecraft.world.GameMode;
+import net.minecraft.client.multiplayer.MultiPlayerGameMode;
+import net.minecraft.world.level.GameType;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(ClientPlayerInteractionManager.class)
+@Mixin(MultiPlayerGameMode.class)
 public interface PovInteractionModeAccessor
 {
-    @Accessor("gameMode")
-    GameMode bbs$getPovGameMode();
+    @Accessor("localPlayerMode")
+    GameType bbs$getPovGameMode();
 
-    @Accessor("gameMode")
-    void bbs$setPovGameMode(GameMode mode);
+    @Accessor("localPlayerMode")
+    void bbs$setPovGameMode(GameType mode);
 }

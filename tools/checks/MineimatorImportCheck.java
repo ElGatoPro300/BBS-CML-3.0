@@ -28,7 +28,7 @@ import mchorse.bbs_mod.models.mineimator.MineimatorRig;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
-import net.minecraft.client.util.math.MatrixStack;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.joml.Matrix4d;
 import org.joml.Matrix4f;
@@ -473,7 +473,7 @@ public final class MineimatorImportCheck
 
             CubicMatrixRenderer renderer = new CubicMatrixRenderer(model);
 
-            CubicRenderer.processRenderModel(renderer, null, new MatrixStack(), model);
+            CubicRenderer.processRenderModel(renderer, null, new PoseStack(), model);
 
             for (MineimatorSkeleton.Bone bone : skeleton.getBones())
             {
@@ -516,7 +516,7 @@ public final class MineimatorImportCheck
 
         model.resetPose();
         model.getGroup("arm").current.scale.y = 0.4F;
-        CubicRenderer.processRenderModel(renderer, null, new MatrixStack(), model);
+        CubicRenderer.processRenderModel(renderer, null, new PoseStack(), model);
 
         return new Matrix4f(renderer.matrices.get(hand.index)).translate(pivot);
     }

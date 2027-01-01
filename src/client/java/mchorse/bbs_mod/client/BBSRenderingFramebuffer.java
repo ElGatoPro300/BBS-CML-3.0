@@ -15,11 +15,11 @@ import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 import mchorse.bbs_mod.ui.structurepicker.UIStructurePickerMenu;
 import mchorse.bbs_mod.utils.VideoRecorder;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.gl.WindowFramebuffer;
-import net.minecraft.client.util.Window;
+import net.minecraft.client.Minecraft;
 
+import com.mojang.blaze3d.pipeline.MainTarget;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.platform.Window;
 import com.mojang.logging.LogUtils;
 
 import org.lwjgl.opengl.GL11;
@@ -42,8 +42,8 @@ final class BBSRenderingFramebuffer
     private int height;
 
     private boolean toggleFramebuffer;
-    private Framebuffer framebuffer;
-    private Framebuffer clientFramebuffer;
+    private RenderTarget framebuffer;
+    private RenderTarget clientFramebuffer;
     private Texture texture;
 
     private Runnable pendingExportResolutionAction;
@@ -119,53 +119,53 @@ final class BBSRenderingFramebuffer
         return this.texture;
     }
 
-    Framebuffer getFramebuffer()
+    RenderTarget getFramebuffer()
     {
         return this.framebuffer;
     }
 
     void setupFramebuffer()
     {
-        Window window = MinecraftClient.getInstance().getWindow();
+        Window window = Minecraft.getInstance().getWindow();
 
-        this.framebuffer = new WindowFramebuffer(window.getFramebufferWidth(), window.getFramebufferHeight());
+        this.framebuffer = new MainTarget(window.getWidth(), window.getHeight());
     }
 
     void resizeExtraFramebuffers()
     {
-        Set<Framebuffer> buffers = new HashSet<>();
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Set<RenderTarget> buffers = new HashSet<>();
+        Minecraft mc = Minecraft.getInstance();
 
-        buffers.add(mc.worldRenderer.getEntityOutlinesFramebuffer());
-        buffers.add(mc.worldRenderer.getTranslucentFramebuffer());
-        buffers.add(mc.worldRenderer.getEntityFramebuffer());
-        buffers.add(mc.worldRenderer.getParticlesFramebuffer());
-        buffers.add(mc.worldRenderer.getWeatherFramebuffer());
-        buffers.add(mc.worldRenderer.getCloudsFramebuffer());
+        buffers.add(mc.levelRenderer.entityTarget());
+        buffers.add(mc.levelRenderer.getTranslucentTarget());
+        buffers.add(mc.levelRenderer.getItemEntityTarget());
+        buffers.add(mc.levelRenderer.getParticlesTarget());
+        buffers.add(mc.levelRenderer.getWeatherTarget());
+        buffers.add(mc.levelRenderer.getCloudsTarget());
 
-        for (Framebuffer buffer : buffers)
+        for (RenderTarget buffer : buffers)
         {
             this.resizeFramebuffer(buffer);
         }
     }
 
-    void resizeFramebuffer(Framebuffer framebuffer)
+    void resizeFramebuffer(RenderTarget framebuffer)
     {
         if (framebuffer == null)
         {
             return;
         }
 
-        MinecraftClient mc = MinecraftClient.getInstance();
-        int w = mc.getWindow().getFramebufferWidth();
-        int h = mc.getWindow().getFramebufferHeight();
+        Minecraft mc = Minecraft.getInstance();
+        int w = mc.getWindow().getWidth();
+        int h = mc.getWindow().getHeight();
 
-        if (framebuffer.textureWidth == w && framebuffer.textureHeight == h)
+        if (framebuffer.width == w && framebuffer.height == h)
         {
             return;
         }
 
-        framebuffer.resize(w, h, MinecraftClient.IS_SYSTEM_MAC);
+        framebuffer.resize(w, h, Minecraft.ON_OSX);
     }
 
     void toggleFramebuffer(boolean toggleFramebuffer)
@@ -175,34 +175,34 @@ final class BBSRenderingFramebuffer
             return;
         }
 
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         Window window = mc.getWindow();
 
         this.toggleFramebuffer = toggleFramebuffer;
 
         if (toggleFramebuffer)
         {
-            int w = mc.getWindow().getFramebufferWidth();
-            int h = mc.getWindow().getFramebufferHeight();
+            int w = mc.getWindow().getWidth();
+            int h = mc.getWindow().getHeight();
 
             this.resizeExtraFramebuffers();
 
-            if (this.framebuffer.textureWidth != w || this.framebuffer.textureHeight != h)
+            if (this.framebuffer.width != w || this.framebuffer.height != h)
             {
-                this.framebuffer.resize(w, h, MinecraftClient.IS_SYSTEM_MAC);
+                this.framebuffer.resize(w, h, Minecraft.ON_OSX);
             }
 
-            this.clientFramebuffer = mc.getFramebuffer();
+            this.clientFramebuffer = mc.getMainRenderTarget();
             this.reassignFramebuffer(this.framebuffer);
-            this.framebuffer.beginWrite(true);
+            this.framebuffer.bindWrite(true);
         }
         else
         {
-            int drawW = window.getFramebufferWidth();
-            int drawH = window.getFramebufferHeight();
+            int drawW = window.getWidth();
+            int drawH = window.getHeight();
 
             this.reassignFramebuffer(this.clientFramebuffer);
-            mc.getFramebuffer().beginWrite(true);
+            mc.getMainRenderTarget().bindWrite(true);
 
             if (this.width != 0)
             {
@@ -215,7 +215,7 @@ final class BBSRenderingFramebuffer
 
                 if (!previewPanelShowing)
                 {
-                    this.framebuffer.draw(drawW, drawH);
+                    this.framebuffer.blitToScreen(drawW, drawH);
                 }
             }
         }
@@ -225,8 +225,8 @@ final class BBSRenderingFramebuffer
     {
         Texture tex = this.getTexture();
         VideoRecorder recorder = BBSModClient.getVideoRecorder();
-        int textureWidth = this.framebuffer.textureWidth;
-        int textureHeight = this.framebuffer.textureHeight;
+        int textureWidth = this.framebuffer.width;
+        int textureHeight = this.framebuffer.height;
         boolean resize = tex.width != textureWidth || tex.height != textureHeight;
         boolean copy = this.customSize || UIScreen.getCurrentMenu() != null || recorder.isRecording();
 
@@ -259,7 +259,7 @@ final class BBSRenderingFramebuffer
             Runnable action = this.pendingExportResolutionAction;
 
             this.pendingExportResolutionAction = null;
-            MinecraftClient.getInstance().execute(action);
+            Minecraft.getInstance().execute(action);
         }
     }
 
@@ -268,8 +268,8 @@ final class BBSRenderingFramebuffer
         this.pendingExportResolutionAction = action;
     }
 
-    private void reassignFramebuffer(Framebuffer framebuffer)
+    private void reassignFramebuffer(RenderTarget framebuffer)
     {
-        MinecraftClient.getInstance().framebuffer = framebuffer;
+        Minecraft.getInstance().mainRenderTarget = framebuffer;
     }
 }

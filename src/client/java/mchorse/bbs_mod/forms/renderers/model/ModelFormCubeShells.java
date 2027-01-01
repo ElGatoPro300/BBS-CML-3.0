@@ -23,12 +23,12 @@ import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.ShaderInstance;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.Map;
 import java.util.function.Consumer;
@@ -47,10 +47,10 @@ import java.util.function.Supplier;
  */
 record ModelFormCubeShells(
     ModelInstance model,
-    MatrixStack stack,
+    PoseStack stack,
     ColorElementPlans elements,
     ColorBounds bounds,
-    Supplier<ShaderProgram> program,
+    Supplier<ShaderInstance> program,
     Color color,
     int light,
     int overlay,
@@ -247,10 +247,10 @@ record ModelFormCubeShells(
 
         return SoftFlatDraw.deferPostComposite(false, false, true, () -> SoftFlatDraw.eyeDistanceSq(kept.stack), () -> pose.accept(() -> VanillaFormColorPass.forcingNativePrograms(() ->
         {
-            GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
+            GameRenderer gameRenderer = Minecraft.getInstance().gameRenderer;
 
-            gameRenderer.getLightmapTextureManager().enable();
-            gameRenderer.getOverlayTexture().setupOverlayColor();
+            gameRenderer.lightTexture().turnOnLightLayer();
+            gameRenderer.overlayTexture().setupOverlayColor();
 
             try
             {
@@ -262,8 +262,8 @@ record ModelFormCubeShells(
             finally
             {
                 RenderSystem.setShaderTexture(3, 0);
-                gameRenderer.getOverlayTexture().teardownOverlayColor();
-                gameRenderer.getLightmapTextureManager().disable();
+                gameRenderer.overlayTexture().teardownOverlayColor();
+                gameRenderer.lightTexture().turnOffLightLayer();
             }
         })));
     }

@@ -5,10 +5,10 @@ import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.utils.iris.IrisVertexAttributes;
 
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL30;
 
@@ -686,9 +686,9 @@ public class ModelVAO implements IModelVAO
     {
         boolean hasShaders = isShadersEnabled();
         /* A program that takes no normal (the glint, an image with no light) has its own layout, with or without a shader pack */
-        boolean colored = format == VertexFormats.POSITION_TEXTURE_COLOR;
-        boolean flat = colored || format == VertexFormats.POSITION_TEXTURE || format == VertexFormats.POSITION_TEXTURE_LIGHT_COLOR;
-        int vao = !flat && (hasShaders || format == VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL) ? this.vao : this.vao2;
+        boolean colored = format == DefaultVertexFormat.POSITION_TEX_COLOR;
+        boolean flat = colored || format == DefaultVertexFormat.POSITION_TEX || format == DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR;
+        int vao = !flat && (hasShaders || format == DefaultVertexFormat.NEW_ENTITY) ? this.vao : this.vao2;
 
         GL30.glBindVertexArray(vao);
 

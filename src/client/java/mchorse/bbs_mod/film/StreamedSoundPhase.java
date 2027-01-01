@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.film;
 
-import net.minecraft.client.sound.SoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
 
 /**
  * The sound the sound system is starting right now. The system asks for the stream of a long sound inside the call that starts it, on the

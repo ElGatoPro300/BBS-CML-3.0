@@ -29,7 +29,7 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -452,9 +452,9 @@ public class UICreatorImporter
 
         if (rootArea.w <= 0 || rootArea.h <= 0)
         {
-            MinecraftClient mc = MinecraftClient.getInstance();
-            int winW = mc != null && mc.getWindow() != null ? mc.getWindow().getScaledWidth() : 854;
-            int winH = mc != null && mc.getWindow() != null ? mc.getWindow().getScaledHeight() : 480;
+            Minecraft mc = Minecraft.getInstance();
+            int winW = mc != null && mc.getWindow() != null ? mc.getWindow().getGuiScaledWidth() : 854;
+            int winH = mc != null && mc.getWindow() != null ? mc.getWindow().getGuiScaledHeight() : 480;
             rootArea.set(0, 0, winW, winH);
         }
 

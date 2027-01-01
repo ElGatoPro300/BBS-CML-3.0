@@ -7,13 +7,13 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovText;
 import mchorse.bbs_mod.mixin.client.PovBookEditAccessor;
 import mchorse.bbs_mod.mixin.client.PovBookScreenAccessor;
 
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.ingame.BookEditScreen;
-import net.minecraft.client.gui.screen.ingame.BookScreen;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.text.Text;
-import net.minecraft.util.Hand;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.BookEditScreen;
+import net.minecraft.client.gui.screens.inventory.BookViewScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,10 +23,10 @@ public final class PovGuiBookAdapter
 {
     public static void capture(PovGuiBooks book, Screen screen, int tick)
     {
-        if (screen instanceof BookScreen reader)
+        if (screen instanceof BookViewScreen reader)
         {
             PovBookScreenAccessor source = (PovBookScreenAccessor) reader;
-            List<Text> pages = source.bbs$getPovBookContents().pages();
+            List<Component> pages = source.bbs$getPovBookContents().pages();
             for (int i = 0; i < pages.size(); i++)
             {
                 PovRecording.write(book.page(i).text, tick, PovClientText.capture(pages.get(i)));
@@ -47,10 +47,10 @@ public final class PovGuiBookAdapter
             PovRecording.write(book.title, tick, source.bbs$getPovBookTitle());
             PovRecording.write(book.signing, tick, source.bbs$isPovSigning());
             PovRecording.write(book.signedBy, tick, PovClientText.capture(source.bbs$getPovSignedBy()));
-            PovRecording.write(book.cursor, tick, source.bbs$getPovPageSelection().getSelectionStart());
-            PovRecording.write(book.selection, tick, source.bbs$getPovPageSelection().getSelectionEnd());
-            PovRecording.write(book.titleCursor, tick, source.bbs$getPovTitleSelection().getSelectionStart());
-            PovRecording.write(book.titleSelection, tick, source.bbs$getPovTitleSelection().getSelectionEnd());
+            PovRecording.write(book.cursor, tick, source.bbs$getPovPageSelection().getCursorPos());
+            PovRecording.write(book.selection, tick, source.bbs$getPovPageSelection().getSelectionPos());
+            PovRecording.write(book.titleCursor, tick, source.bbs$getPovTitleSelection().getCursorPos());
+            PovRecording.write(book.titleSelection, tick, source.bbs$getPovTitleSelection().getSelectionPos());
         }
     }
 
@@ -58,26 +58,26 @@ public final class PovGuiBookAdapter
     {
         if (editable)
         {
-            return new BookEditScreen(player, new ItemStack(Items.WRITABLE_BOOK), Hand.MAIN_HAND);
+            return new BookEditScreen(player, new ItemStack(Items.WRITABLE_BOOK), InteractionHand.MAIN_HAND);
         }
-        List<Text> pages = new ArrayList<>();
+        List<Component> pages = new ArrayList<>();
         for (PovText page : book.pages())
         {
             pages.add(PovClientText.resolve(page));
         }
-        return new BookScreen(new BookScreen.Contents(pages));
+        return new BookViewScreen(new BookViewScreen.BookAccess(pages));
     }
 
     public static void apply(Screen screen, PovGuiBooks.State book)
     {
-        if (screen instanceof BookScreen reader)
+        if (screen instanceof BookViewScreen reader)
         {
-            List<Text> pages = new ArrayList<>();
+            List<Component> pages = new ArrayList<>();
             for (PovText page : book.pages())
             {
                 pages.add(PovClientText.resolve(page));
             }
-            reader.setPageProvider(new BookScreen.Contents(pages));
+            reader.setBookAccess(new BookViewScreen.BookAccess(pages));
             reader.setPage(book.page());
         }
         else if (screen instanceof BookEditScreen editor)
@@ -95,8 +95,8 @@ public final class PovGuiBookAdapter
             target.bbs$setPovBookPage(book.page());
             target.bbs$setPovBookTitle(book.title());
             target.bbs$setPovSigning(book.signing());
-            target.bbs$getPovPageSelection().setSelection(book.cursor(), book.selection());
-            target.bbs$getPovTitleSelection().setSelection(book.titleCursor(), book.titleSelection());
+            target.bbs$getPovPageSelection().setSelectionRange(book.cursor(), book.selection());
+            target.bbs$getPovTitleSelection().setSelectionRange(book.titleCursor(), book.titleSelection());
             if (!book.signedBy().rich().isEmpty() || !book.signedBy().plain().isEmpty())
             {
                 target.bbs$setPovSignedBy(PovClientText.resolve(book.signedBy()));

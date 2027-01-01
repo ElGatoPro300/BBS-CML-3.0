@@ -4,9 +4,9 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.ShaderInstance;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -20,18 +20,18 @@ public final class FadedPrograms
     {}
 
     /** An image with no light. */
-    public static ShaderProgram image()
+    public static ShaderInstance image()
     {
-        ShaderProgram faded = BBSShaders.getFadedImage();
+        ShaderInstance faded = BBSShaders.getFadedImage();
 
-        return BBSRendering.isIrisWorldShadersEnabled() || faded == null ? GameRenderer.getPositionTexColorProgram() : faded;
+        return BBSRendering.isIrisWorldShadersEnabled() || faded == null ? GameRenderer.getPositionTexColorShader() : faded;
     }
 
-    public static ShaderProgram particle()
+    public static ShaderInstance particle()
     {
-        ShaderProgram faded = BBSShaders.getFadedParticle();
+        ShaderInstance faded = BBSShaders.getFadedParticle();
 
-        return BBSRendering.isIrisWorldShadersEnabled() || faded == null ? GameRenderer.getParticleProgram() : faded;
+        return BBSRendering.isIrisWorldShadersEnabled() || faded == null ? GameRenderer.getParticleShader() : faded;
     }
 
     /** Changes the program a render layer of the game has just set, if it would leave out what is being faded now. */
@@ -42,21 +42,21 @@ public final class FadedPrograms
             return;
         }
 
-        ShaderProgram program = RenderSystem.getShader();
+        ShaderInstance program = RenderSystem.getShader();
 
         if (program == null)
         {
             return;
         }
 
-        if (program == GameRenderer.getRenderTypeEntityTranslucentCullProgram() || program == GameRenderer.getRenderTypeItemEntityTranslucentCullProgram()
-            || program == GameRenderer.getRenderTypeArmorCutoutNoCullProgram())
+        if (program == GameRenderer.getRendertypeEntityTranslucentCullShader() || program == GameRenderer.getRendertypeItemEntityTranslucentCullShader()
+            || program == GameRenderer.getRendertypeArmorCutoutNoCullShader())
         {
             /* This one reads the overlay, which those layers do not set */
-            MinecraftClient.getInstance().gameRenderer.getOverlayTexture().setupOverlayColor();
-            RenderSystem.setShader(GameRenderer::getRenderTypeEntityTranslucentProgram);
+            Minecraft.getInstance().gameRenderer.overlayTexture().setupOverlayColor();
+            RenderSystem.setShader(GameRenderer::getRendertypeEntityTranslucentShader);
         }
-        else if (program == GameRenderer.getRenderTypeTextProgram() && BBSShaders.getTextSoft() != null)
+        else if (program == GameRenderer.getRendertypeTextShader() && BBSShaders.getTextSoft() != null)
         {
             RenderSystem.setShader(BBSShaders::getTextSoft);
         }

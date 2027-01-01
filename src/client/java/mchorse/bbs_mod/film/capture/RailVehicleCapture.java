@@ -2,9 +2,9 @@ package mchorse.bbs_mod.film.capture;
 
 import mchorse.bbs_mod.forms.entities.MCEntity;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.vehicle.AbstractMinecartEntity;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -30,7 +30,7 @@ final class RailVehicleCapture
 
     MCEntity read(Entity entity)
     {
-        if (!(entity instanceof AbstractMinecartEntity cart))
+        if (!(entity instanceof AbstractMinecart cart))
         {
             return new MCEntity(entity);
         }
@@ -38,27 +38,27 @@ final class RailVehicleCapture
         double x = cart.getX();
         double y = cart.getY();
         double z = cart.getZ();
-        Vec3d snapped = cart.snapPositionToRail(x, y, z);
-        Vec3d ahead = cart.snapPositionToRailWithOffset(x, y, z, REACH);
-        Vec3d behind = cart.snapPositionToRailWithOffset(x, y, z, -REACH);
+        Vec3 snapped = cart.getPos(x, y, z);
+        Vec3 ahead = cart.getPosOffs(x, y, z, REACH);
+        Vec3 behind = cart.getPosOffs(x, y, z, -REACH);
         float[] angles = RailAngles.of(place(snapped), place(ahead), place(behind));
 
         /* The renderer draws the cart on its rail: the place is the one on the rail, and its height the middle of the two points along it */
-        Vec3d onRail = snapped == null ? null : new Vec3d(snapped.x, ((ahead == null ? snapped : ahead).y + (behind == null ? snapped : behind).y) / 2D, snapped.z);
+        Vec3 onRail = snapped == null ? null : new Vec3(snapped.x, ((ahead == null ? snapped : ahead).y + (behind == null ? snapped : behind).y) / 2D, snapped.z);
 
         if (angles == null)
         {
-            return onRail == null ? new MCEntity(entity) : new RailVehicleEntity(entity, cart.getYaw(), cart.getPitch(), onRail);
+            return onRail == null ? new MCEntity(entity) : new RailVehicleEntity(entity, cart.getYRot(), cart.getXRot(), onRail);
         }
 
-        float yaw = RailAngles.unwrap(angles[0], this.last.getOrDefault(cart, cart.getYaw()));
+        float yaw = RailAngles.unwrap(angles[0], this.last.getOrDefault(cart, cart.getYRot()));
 
         this.last.put(cart, yaw);
 
         return new RailVehicleEntity(entity, yaw, angles[1], onRail);
     }
 
-    private static double[] place(Vec3d point)
+    private static double[] place(Vec3 point)
     {
         return point == null ? null : new double[] {point.x, point.y, point.z};
     }

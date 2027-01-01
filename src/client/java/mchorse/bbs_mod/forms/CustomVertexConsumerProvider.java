@@ -14,13 +14,13 @@ import mchorse.bbs_mod.modifiers.bevel.RoundingVertexConsumer;
 import mchorse.bbs_mod.modifiers.geometry.CutQuads;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.util.BufferAllocator;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
 
@@ -34,15 +34,15 @@ import java.util.function.Function;
  * Immediate vertex consumer with optional per-draw layer hijack and color substitute.
  *
  * <p>Layer hijack callbacks are thread-local so an aborted form draw cannot leave a
- * stale {@link RenderLayer} hook for later draws (Phase D4).</p>
+ * stale {@link RenderType} hook for later draws (Phase D4).</p>
  */
-public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immediate
+public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
 {
-    private static final ThreadLocal<Consumer<RenderLayer>> RUNNABLES = new ThreadLocal<>();
-    private static RenderLayer lastLayer;
+    private static final ThreadLocal<Consumer<RenderType>> RUNNABLES = new ThreadLocal<>();
+    private static RenderType lastLayer;
 
     private Function<VertexConsumer, VertexConsumer> substitute;
-    private Function<RenderLayer, RenderLayer> layerSubstitute;
+    private Function<RenderType, RenderType> layerSubstitute;
     private GeometryStream stream;
     /** How much the edges of what is drawn now are rounded, or {@code null}. */
     private EdgeAmount rounding;
@@ -54,9 +54,9 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
     /** Whether the draw in progress only says where its points go ({@link #foresee}). */
     private boolean tracing;
 
-    public static void drawLayer(RenderLayer layer)
+    public static void drawLayer(RenderType layer)
     {
-        Consumer<RenderLayer> runnable = RUNNABLES.get();
+        Consumer<RenderType> runnable = RUNNABLES.get();
 
         if (runnable != null)
         {
@@ -70,18 +70,18 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
     }
 
     /** @return the layer the last buffer was asked for, which the cuboid that is about to be drawn goes into */
-    public static RenderLayer lastLayer()
+    public static RenderType lastLayer()
     {
         return lastLayer;
     }
 
-    public static void hijackVertexFormat(Consumer<RenderLayer> runnable)
+    public static void hijackVertexFormat(Consumer<RenderType> runnable)
     {
         RUNNABLES.set(runnable);
     }
 
     /** @return the hook that is set for the draw in progress, or {@code null} (to compose another one with it) */
-    public static Consumer<RenderLayer> getHijack()
+    public static Consumer<RenderType> getHijack()
     {
         return RUNNABLES.get();
     }
@@ -91,7 +91,7 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         RUNNABLES.remove();
     }
 
-    public CustomVertexConsumerProvider(BufferAllocator allocator, SequencedMap<RenderLayer, BufferAllocator> layers)
+    public CustomVertexConsumerProvider(ByteBufferBuilder allocator, SequencedMap<RenderType, ByteBufferBuilder> layers)
     {
         super(allocator, layers);
     }
@@ -110,7 +110,7 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
      * Draws every layer that is asked for as another one: the function returns the layer to use, or {@code null} to leave
      * that layer's vertices out (a glint-only redraw of an item drops the vanilla glint it already drew).
      */
-    public void setLayerSubstitute(Function<RenderLayer, RenderLayer> layerSubstitute)
+    public void setLayerSubstitute(Function<RenderType, RenderType> layerSubstitute)
     {
         this.layerSubstitute = layerSubstitute;
     }
@@ -259,11 +259,11 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
     }
 
     @Override
-    public VertexConsumer getBuffer(RenderLayer renderLayer)
+    public VertexConsumer getBuffer(RenderType renderLayer)
     {
         VertexConsumer buffer = this.getBuffer(renderLayer, this.stream == null ? this.holes != null : this.stream.isHoled());
 
-        if (this.rounding == null || renderLayer.getDrawMode() != VertexFormat.DrawMode.QUADS)
+        if (this.rounding == null || renderLayer.mode() != VertexFormat.Mode.QUADS)
         {
             return buffer;
         }
@@ -276,13 +276,13 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
     }
 
     /** @param holed whether what is going to be written can lose something, and gives all its vertices an overlay to say where if the layer it goes to asks for it ({@link HoleTarget#needsPlace}) */
-    public VertexConsumer getBuffer(RenderLayer renderLayer, boolean holed)
+    public VertexConsumer getBuffer(RenderType renderLayer, boolean holed)
     {
         this.flushBoxes();
 
         if (this.tracing)
         {
-            return this.stream == null || renderLayer.getDrawMode() != VertexFormat.DrawMode.QUADS ? DiscardingVertexConsumer.create() : this.stream.wrap(DiscardingVertexConsumer.create());
+            return this.stream == null || renderLayer.mode() != VertexFormat.Mode.QUADS ? DiscardingVertexConsumer.create() : this.stream.wrap(DiscardingVertexConsumer.create());
         }
 
         /* Asking for another layer closes (draws) the buffer of the previous one: what a translucent mob has recorded for it must be written first. */
@@ -295,7 +295,7 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
 
         if (this.layerSubstitute != null)
         {
-            RenderLayer mapped = this.layerSubstitute.apply(renderLayer);
+            RenderType mapped = this.layerSubstitute.apply(renderLayer);
 
             if (mapped == null)
             {
@@ -305,7 +305,7 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
             renderLayer = mapped;
         }
 
-        if (holed && renderLayer.getDrawMode() == VertexFormat.DrawMode.QUADS)
+        if (holed && renderLayer.mode() == VertexFormat.Mode.QUADS)
         {
             renderLayer = PlacedLayer.of(renderLayer);
         }
@@ -315,7 +315,7 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         if (HoleBatch.ownOf(renderLayer) != (this.stream == null ? this.holes : null))
         {
             /* What has a picture of its own shares its draw with nothing */
-            this.draw(renderLayer);
+            this.endBatch(renderLayer);
             HoleBatch.forget(renderLayer);
         }
 
@@ -334,10 +334,10 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         }
 
         /* Only faces can be cut: a layer of lines goes as it is */
-        return this.stream == null || renderLayer.getDrawMode() != VertexFormat.DrawMode.QUADS ? buffer : this.stream.wrap(buffer, CutQuads.of(renderLayer), HoleTarget.take());
+        return this.stream == null || renderLayer.mode() != VertexFormat.Mode.QUADS ? buffer : this.stream.wrap(buffer, CutQuads.of(renderLayer), HoleTarget.take());
     }
 
-    public void draw()
+    public void endBatch()
     {
         this.flushBoxes();
         this.boxes.clear();
@@ -352,7 +352,7 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
             return;
         }
 
-        super.draw();
+        super.endBatch();
 
         if (this.ui)
         {

@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.film;
 
-import net.minecraft.client.sound.AudioStream;
+import net.minecraft.client.sounds.AudioStream;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;

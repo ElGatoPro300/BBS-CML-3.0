@@ -30,14 +30,14 @@ import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
 
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
@@ -319,7 +319,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
 
         IEntity previewEntity = this.target == null ? this.entity : this.target;
         int previewLight = this.previewLight == null
-            ? BBSRendering.resolveEntityBlockLight(previewEntity, LightmapTextureManager.pack(15, 15))
+            ? BBSRendering.resolveEntityBlockLight(previewEntity, LightTexture.pack(15, 15))
             : this.previewLight.getAsInt();
         /* F7 / world mesh on: seed world stack like ENTITY (player/block pose) and match
          * Framebuffer look-at to the live world draw. Orbit mesh-only keeps PREVIEW. */
@@ -327,7 +327,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
         FormRenderType previewType = worldAlignedGizmos ? FormRenderType.ENTITY : FormRenderType.PREVIEW;
 
         FormRenderingContext formContext = new FormRenderingContext()
-            .set(previewType, previewEntity, context.batcher.getContext().getMatrices(), previewLight, OverlayTexture.DEFAULT_UV, this.getPreviewTransition(context))
+            .set(previewType, previewEntity, context.batcher.getContext().pose(), previewLight, OverlayTexture.NO_OVERLAY, this.getPreviewTransition(context))
             .camera(this.camera)
             .previewTick(this.formEditor.getPreviewTick(context))
             .modelRenderer()
@@ -392,8 +392,8 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
                 this.stencil.apply();
                 this.drawPreview(formContext.stencilMap(this.stencilMap));
                 Matrix4f matrix = this.formEditor.getOrigin(context.getTransition());
-                MatrixStack stack = context.render.batcher.getContext().getMatrices();
-                stack.push();
+                PoseStack stack = context.render.batcher.getContext().pose();
+                stack.pushPose();
                 try
                 {
                     if (matrix != null) MatrixStackUtils.multiply(stack, MatrixStackUtils.stripScale(matrix));
@@ -402,7 +402,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
                 }
                 finally
                 {
-                    stack.pop();
+                    stack.popPose();
                 }
                 this.stencil.pickGUI(context, this.area, BBSSettings.gizmoHoverTolerance.get(), Gizmo.STENCIL_MAX);
                 this.stencil.unbind(this.stencilMap);
@@ -419,9 +419,9 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
     private void renderAxes(UIContext context)
     {
         Matrix4f matrix = this.formEditor.getOrigin(context.getTransition());
-        MatrixStack stack = context.render.batcher.getContext().getMatrices();
+        PoseStack stack = context.render.batcher.getContext().pose();
 
-        stack.push();
+        stack.pushPose();
 
         if (matrix != null)
         {
@@ -437,7 +437,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
             RenderSystem.enableDepthTest();
         }
 
-        stack.pop();
+        stack.popPose();
     }
 
     private void renderFormHitbox(UIContext context)
@@ -448,10 +448,10 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
 
         /* Draw look vector */
         final float thickness = 0.01F;
-        Draw.renderBox(context.batcher.getContext().getMatrices(), -thickness, -thickness + eyeHeight, -thickness, thickness, thickness, 2F, 1F, 0F, 0F);
+        Draw.renderBox(context.batcher.getContext().pose(), -thickness, -thickness + eyeHeight, -thickness, thickness, thickness, 2F, 1F, 0F, 0F);
 
         /* Draw hitbox */
-        Draw.renderBox(context.batcher.getContext().getMatrices(), -hitboxW / 2, 0, -hitboxW / 2, hitboxW, hitboxH, hitboxW);
+        Draw.renderBox(context.batcher.getContext().pose(), -hitboxW / 2, 0, -hitboxW / 2, hitboxW, hitboxH, hitboxW);
     }
 
     @Override

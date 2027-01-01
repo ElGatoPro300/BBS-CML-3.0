@@ -11,10 +11,11 @@ import mchorse.bbs_mod.mixin.client.MouseAccessor;
 import mchorse.bbs_mod.ui.framework.input.GamepadPointer;
 import mchorse.bbs_mod.ui.windows.DetachedWindow;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.Mouse;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.util.InputUtil;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
+import net.minecraft.client.gui.screens.Screen;
+
+import com.mojang.blaze3d.platform.InputConstants;
 
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWErrorCallback;
@@ -40,7 +41,7 @@ public class Window
             return handle;
         }
 
-        return MinecraftClient.getInstance().getWindow().getHandle();
+        return Minecraft.getInstance().getWindow().getWindow();
     }
 
     public static void setVerticalScroll(int scroll)
@@ -105,7 +106,7 @@ public class Window
             return window.isKeyPressed(key);
         }
 
-        return InputUtil.isKeyPressed(getWindow(), key);
+        return InputConstants.isKeyDown(getWindow(), key);
     }
 
     public static String getClipboard()
@@ -261,7 +262,7 @@ public class Window
     }
 
     /**
-     * Center the GLFW cursor and force-sync Minecraft's {@link Mouse} to the same
+     * Center the GLFW cursor and force-sync Minecraft's {@link MouseHandler} to the same
      * point, clearing accumulated cursor deltas. Actor control reads
      * {@code Mouse.getX/Y()} for look deltas; without this sync those values can
      * still sit on a UI click for a frame after the warp, which makes the first
@@ -269,15 +270,15 @@ public class Window
      */
     public static void centerCursor()
     {
-        net.minecraft.client.util.Window window = MinecraftClient.getInstance().getWindow();
+        com.mojang.blaze3d.platform.Window window = Minecraft.getInstance().getWindow();
 
         if (window == null)
         {
             return;
         }
 
-        double x = window.getWidth() / 2D;
-        double y = window.getHeight() / 2D;
+        double x = window.getScreenWidth() / 2D;
+        double y = window.getScreenHeight() / 2D;
 
         moveCursor((int) x, (int) y);
         syncClientMouseTo(x, y);
@@ -298,7 +299,7 @@ public class Window
 
     public static void syncClientMouseTo(double x, double y)
     {
-        Mouse mouse = MinecraftClient.getInstance().mouse;
+        MouseHandler mouse = Minecraft.getInstance().mouseHandler;
 
         if (!(mouse instanceof MouseAccessor accessor))
         {

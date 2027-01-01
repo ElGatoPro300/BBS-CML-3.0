@@ -17,13 +17,13 @@ import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.ShaderInstance;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.function.Supplier;
 
@@ -34,10 +34,10 @@ import java.util.function.Supplier;
  * @param normal how strong the relief of its material is
  * @param specular how strong the shine of its material is
  */
-public record VaoPass(Supplier<ModelVAO> mesh, MatrixStack stack, int overlay, float normal, float specular)
+public record VaoPass(Supplier<ModelVAO> mesh, PoseStack stack, int overlay, float normal, float specular)
 {
     /** The program that such a form is drawn with when it is not picked. */
-    public static Supplier<ShaderProgram> getProgram(FormRenderingContext context, boolean shading)
+    public static Supplier<ShaderInstance> getProgram(FormRenderingContext context, boolean shading)
     {
         /* An image drawn into the buffer of a framebuffer form under a pack: with the program of the model, flat, and writing the attachments of its PBR when it has any (see FramebufferEmission) */
         if (context.stencilMap == null && !context.ui && FramebufferEmission.inFill() && BBSRendering.isFramebufferContentUnlit())
@@ -45,10 +45,10 @@ public record VaoPass(Supplier<ModelVAO> mesh, MatrixStack stack, int overlay, f
             return BBSShaders::getModel;
         }
 
-        return isShaded(shading) ? GameRenderer::getRenderTypeEntityTranslucentProgram : FadedPrograms::image;
+        return isShaded(shading) ? GameRenderer::getRendertypeEntityTranslucentShader : FadedPrograms::image;
     }
 
-    public static Supplier<ShaderProgram> getPicker(boolean shading)
+    public static Supplier<ShaderInstance> getPicker(boolean shading)
     {
         return isShaded(shading) ? BBSShaders::getPickerBillboardProgram : BBSShaders::getPickerBillboardNoShadingProgram;
     }
@@ -59,15 +59,15 @@ public record VaoPass(Supplier<ModelVAO> mesh, MatrixStack stack, int overlay, f
     }
 
     /** The form once per pass of the colour effects; with none it is the one draw there always was. */
-    public void effects(ColorPassPlan plan, ColorBounds bounds, Supplier<ShaderProgram> shader, Color tint, int light)
+    public void effects(ColorPassPlan plan, ColorBounds bounds, Supplier<ShaderInstance> shader, Color tint, int light)
     {
         VanillaFormColorPass.run(plan, bounds, this.stack, tint, light, shader, (program, shade, illumination) ->
         {
-            ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
+            ShaderInstance effect = VanillaFormColorPass.shaderOf(program);
 
-            Supplier<ShaderProgram> used = effect == null ? shader : () -> effect;
+            Supplier<ShaderInstance> used = effect == null ? shader : () -> effect;
             /* The one of the game for an image with no light has no room for the holes */
-            Supplier<ShaderProgram> able = used.get() != null && used.get().getFormat() == VertexFormats.POSITION_TEXTURE_COLOR ? BBSShaders::getFlatImage : used;
+            Supplier<ShaderInstance> able = used.get() != null && used.get().getVertexFormat() == DefaultVertexFormat.POSITION_TEX_COLOR ? BBSShaders::getFlatImage : used;
             ModelVAO shown = this.mesh.get();
 
             this.draw(shown == null || shown.getHoles() == null ? used : able, shown, shade, illumination);
@@ -79,19 +79,19 @@ public record VaoPass(Supplier<ModelVAO> mesh, MatrixStack stack, int overlay, f
     {
         GlintModelPass.supportingFormUv(() -> GlintModelPass.render(glint, opacity, GlintFamily.ENTITY, null, this.stack, maskTexture, light, (program, tint, illumination) ->
         {
-            GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
+            GameRenderer gameRenderer = Minecraft.getInstance().gameRenderer;
 
             ModelVAO shown = this.mesh.get();
 
-            gameRenderer.getLightmapTextureManager().enable();
+            gameRenderer.lightTexture().turnOnLightLayer();
             ModelVAORenderer.render(program.get(), GlintModelPass.isFormUv() ? shown.formUv() : shown, this.stack, 1F, 1F, 1F, 1F, illumination, this.overlay);
-            gameRenderer.getLightmapTextureManager().disable();
+            gameRenderer.lightTexture().turnOffLightLayer();
         }));
     }
 
-    private void draw(Supplier<ShaderProgram> shader, ModelVAO data, Color color, int light)
+    private void draw(Supplier<ShaderInstance> shader, ModelVAO data, Color color, int light)
     {
-        GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
+        GameRenderer gameRenderer = Minecraft.getInstance().gameRenderer;
 
         /* A redraw of an effect (a glow adds, a darkening one multiplies) brings its own blend, which this must not put the default one over */
         boolean redrawing = ModelSurfaceColorPass.isRedrawing();
@@ -103,10 +103,10 @@ public record VaoPass(Supplier<ModelVAO> mesh, MatrixStack stack, int overlay, f
             RenderSystem.defaultBlendFunc();
         }
 
-        gameRenderer.getLightmapTextureManager().enable();
-        gameRenderer.getOverlayTexture().setupOverlayColor();
+        gameRenderer.lightTexture().turnOnLightLayer();
+        gameRenderer.overlayTexture().setupOverlayColor();
 
-        ShaderProgram program = shader.get();
+        ShaderInstance program = shader.get();
 
         /* The normal and specular intensity of the form in the program that draws it, as a model form does with its materials */
         try (MaterialUniformScope intensity = new MaterialUniformScope(program, this.normal, this.specular))
@@ -119,7 +119,7 @@ public record VaoPass(Supplier<ModelVAO> mesh, MatrixStack stack, int overlay, f
             RenderSystem.disableBlend();
         }
 
-        gameRenderer.getLightmapTextureManager().disable();
-        gameRenderer.getOverlayTexture().teardownOverlayColor();
+        gameRenderer.lightTexture().turnOffLightLayer();
+        gameRenderer.overlayTexture().teardownOverlayColor();
     }
 }

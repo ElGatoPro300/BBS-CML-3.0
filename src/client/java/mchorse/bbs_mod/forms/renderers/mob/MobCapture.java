@@ -6,14 +6,15 @@ import mchorse.bbs_mod.client.rendering.holes.PlacedLayer;
 import mchorse.bbs_mod.client.rendering.holes.Spots;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -96,9 +97,9 @@ public final class MobCapture implements AutoCloseable
     }
 
     /** What the draw to capture writes into. */
-    public VertexConsumerProvider provider()
+    public MultiBufferSource provider()
     {
-        return (RenderLayer layer) ->
+        return (RenderType layer) ->
         {
             Segment segment = POOL.get().poll();
 
@@ -194,7 +195,7 @@ public final class MobCapture implements AutoCloseable
      *                  others (a layer that glows) keep their own
      * @param sorted    whether the quads of a cuboid go through the sorter that is open, to be written back to front
      */
-    public void replay(VertexConsumerProvider consumers, int piece, int baseLight, int light, boolean sorted)
+    public void replay(MultiBufferSource consumers, int piece, int baseLight, int light, boolean sorted)
     {
         for (Segment segment : this.segments)
         {
@@ -244,7 +245,7 @@ public final class MobCapture implements AutoCloseable
         private static final int NORMAL = 16;
 
         private MobCapture capture;
-        private RenderLayer layer;
+        private RenderType layer;
         private float[] floats = new float[FLOATS * 64];
         private int[] ints = new int[INTS * 64];
         private int[] runTags = new int[8];
@@ -258,7 +259,7 @@ public final class MobCapture implements AutoCloseable
         private HoleBatch holes;
         private HoleBatch.Taken taken;
 
-        private void start(MobCapture capture, RenderLayer layer)
+        private void start(MobCapture capture, RenderType layer)
         {
             this.capture = capture;
             this.layer = layer;
@@ -325,23 +326,23 @@ public final class MobCapture implements AutoCloseable
                     int f = vertex * FLOATS;
                     int i = vertex * INTS;
 
-                    target.vertex(this.floats[f], this.floats[f + 1], this.floats[f + 2]);
+                    target.addVertex(this.floats[f], this.floats[f + 1], this.floats[f + 2]);
 
                     if ((this.seen & COLOR) != 0)
                     {
-                        target.color(this.ints[i], this.ints[i + 1], this.ints[i + 2], this.ints[i + 3]);
+                        target.setColor(this.ints[i], this.ints[i + 1], this.ints[i + 2], this.ints[i + 3]);
                     }
 
                     if ((this.seen & TEXTURE) != 0)
                     {
-                        target.texture(this.floats[f + 3], this.floats[f + 4]);
+                        target.setUv(this.floats[f + 3], this.floats[f + 4]);
                     }
 
                     if ((this.seen & OVERLAY) != 0)
                     {
                         int overlay = this.lit ? this.ints[i + 4] & 0xFFFF | this.ints[i + 5] << 16 : this.place(this.ints[i + 4], this.ints[i + 5], baseLight, light);
 
-                        target.overlay(overlay & 0xFFFF, overlay >>> 16);
+                        target.setUv1(overlay & 0xFFFF, overlay >>> 16);
                     }
 
                     if ((this.seen & LIGHT) != 0)
@@ -349,19 +350,19 @@ public final class MobCapture implements AutoCloseable
                         boolean replaced = override && this.ints[i + 6] == baseU && this.ints[i + 7] == baseV;
                         int lightmap = replaced ? light : this.lit ? this.place(this.ints[i + 6], this.ints[i + 7], baseLight, light) : this.ints[i + 6] & 0xFFFF | this.ints[i + 7] << 16;
 
-                        target.light(lightmap & 0xFFFF, lightmap >>> 16);
+                        target.setUv2(lightmap & 0xFFFF, lightmap >>> 16);
                     }
 
                     if ((this.seen & NORMAL) != 0)
                     {
-                        target.normal(this.floats[f + 5], this.floats[f + 6], this.floats[f + 7]);
+                        target.setNormal(this.floats[f + 5], this.floats[f + 6], this.floats[f + 7]);
                     }
                 }
             }
         }
 
         @Override
-        public VertexConsumer vertex(float x, float y, float z)
+        public VertexConsumer addVertex(float x, float y, float z)
         {
             int tag = this.capture.inside ? this.capture.current : -1;
             int vertex = this.count;
@@ -389,8 +390,8 @@ public final class MobCapture implements AutoCloseable
             this.floats[vertex * FLOATS + 1] = y;
             this.floats[vertex * FLOATS + 2] = z;
             /* Not all the quads of a layer have to say it */
-            this.ints[vertex * INTS + 4] = OverlayTexture.DEFAULT_UV & 0xFFFF;
-            this.ints[vertex * INTS + 5] = OverlayTexture.DEFAULT_UV >>> 16;
+            this.ints[vertex * INTS + 4] = OverlayTexture.NO_OVERLAY & 0xFFFF;
+            this.ints[vertex * INTS + 5] = OverlayTexture.NO_OVERLAY >>> 16;
             this.count += 1;
             this.capture.measure(tag, x, y, z);
 
@@ -398,7 +399,7 @@ public final class MobCapture implements AutoCloseable
         }
 
         @Override
-        public VertexConsumer color(int red, int green, int blue, int alpha)
+        public VertexConsumer setColor(int red, int green, int blue, int alpha)
         {
             int i = (this.count - 1) * INTS;
 
@@ -412,7 +413,7 @@ public final class MobCapture implements AutoCloseable
         }
 
         @Override
-        public VertexConsumer texture(float u, float v)
+        public VertexConsumer setUv(float u, float v)
         {
             int f = (this.count - 1) * FLOATS;
 
@@ -424,7 +425,7 @@ public final class MobCapture implements AutoCloseable
         }
 
         @Override
-        public VertexConsumer overlay(int u, int v)
+        public VertexConsumer setUv1(int u, int v)
         {
             int i = (this.count - 1) * INTS;
 
@@ -436,7 +437,7 @@ public final class MobCapture implements AutoCloseable
         }
 
         @Override
-        public VertexConsumer light(int u, int v)
+        public VertexConsumer setUv2(int u, int v)
         {
             int i = (this.count - 1) * INTS;
 
@@ -448,7 +449,7 @@ public final class MobCapture implements AutoCloseable
         }
 
         @Override
-        public VertexConsumer normal(float x, float y, float z)
+        public VertexConsumer setNormal(float x, float y, float z)
         {
             int f = (this.count - 1) * FLOATS;
 

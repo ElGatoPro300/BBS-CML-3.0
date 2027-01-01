@@ -18,15 +18,15 @@ import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
@@ -45,10 +45,10 @@ final class OutlineLayerPaint
     @FunctionalInterface
     interface ShellDraw
     {
-        void draw(ShaderProgram program, MatrixStack stack, float r, float g, float b, float a, int light, int overlay, float[] faces);
+        void draw(ShaderInstance program, PoseStack stack, float r, float g, float b, float a, int light, int overlay, float[] faces);
     }
 
-    private final ShaderProgram program;
+    private final ShaderInstance program;
     /** Whether the program is the vanilla one of a shader pack: no uniforms of its own, so the color is the one of the vertices. */
     private final boolean pack;
     /** The box of the form, where the gradient is measured. */
@@ -78,7 +78,7 @@ final class OutlineLayerPaint
     /** Whether the draw in course is the second of a gradient that multiplies a texture (see {@link #drawLayer}): full light, and no boost. */
     private boolean multiplying;
 
-    OutlineLayerPaint(ShaderProgram program, boolean pack, ColorBounds bounds, boolean color, Color tint, OutlineGeometryRenderer.Redraw redraw, int mask, int light, Link texture, int gameTexture, Matrix4f base, boolean hull)
+    OutlineLayerPaint(ShaderInstance program, boolean pack, ColorBounds bounds, boolean color, Color tint, OutlineGeometryRenderer.Redraw redraw, int mask, int light, Link texture, int gameTexture, Matrix4f base, boolean hull)
     {
         this.program = program;
         this.pack = pack;
@@ -205,7 +205,7 @@ final class OutlineLayerPaint
      * @param meshed whether the geometry is a mesh, whose sides are in its vertices: the Faces mode then gives the vertices their
      *               colors with the own program too (the shader of the shells of cubes reads the side from the UV)
      */
-    void drawLayer(MatrixStack stack, OutlineLayerPaint.ShellDraw shell, boolean meshed, OutlineGeometryStyle style, float inflate, float opacity)
+    void drawLayer(PoseStack stack, OutlineLayerPaint.ShellDraw shell, boolean meshed, OutlineGeometryStyle style, float inflate, float opacity)
     {
         this.cut = OutlineCut.of(this.mask, OutlineGeometryPaint.overBody(style));
         OutlineGeometryPaint.plainUv(this.hull);
@@ -264,7 +264,7 @@ final class OutlineLayerPaint
      * geometry and depth test): Add sums it, Screen is one minus the product of what is left of each, and Mix goes from the color to the
      * texture by the mix amount (a constant for the blending).
      */
-    private void drawBlended(MatrixStack stack, ShellDraw shell, boolean meshed, OutlineGeometryStyle style, float inflate, float opacity)
+    private void drawBlended(PoseStack stack, ShellDraw shell, boolean meshed, OutlineGeometryStyle style, float inflate, float opacity)
     {
         this.paintLayer(stack, shell, meshed, style.withoutTexture(), inflate, opacity);
 
@@ -308,7 +308,7 @@ final class OutlineLayerPaint
      * The texture of the outline lit by the program as it is, and then the gradient multiplying it: the same geometry with the gradient as the
      * texture (exact for every pixel, as without the texture), the blending in multiply and the depth test of the first draw (the color pass writes no depth, so the test cannot ask for the same depth).
      */
-    private void drawMultiplied(MatrixStack stack, ShellDraw shell, boolean meshed, OutlineGeometryStyle style, float inflate, float opacity)
+    private void drawMultiplied(PoseStack stack, ShellDraw shell, boolean meshed, OutlineGeometryStyle style, float inflate, float opacity)
     {
         this.paintLayer(stack, shell, meshed, style.withoutColors(), inflate, opacity);
 
@@ -337,7 +337,7 @@ final class OutlineLayerPaint
      *
      * @return the colors to give, or {@code null} when the layer does not take this route
      */
-    private OutlineGradientPaint.Vertices gradientVertices(MatrixStack stack, OutlineGeometryStyle style, float inflate, float opacity, boolean image)
+    private OutlineGradientPaint.Vertices gradientVertices(PoseStack stack, OutlineGeometryStyle style, float inflate, float opacity, boolean image)
     {
         OutlineGradient spread = style.asGradient(OutlineGeometryPaint.clock(style));
 
@@ -346,7 +346,7 @@ final class OutlineLayerPaint
             return null;
         }
 
-        Matrix4f groupToModel = new Matrix4f(this.base).invert().mul(stack.peek().getPositionMatrix());
+        Matrix4f groupToModel = new Matrix4f(this.base).invert().mul(stack.last().pose());
         Vector4f row = OutlineGradientPaint.row(spread, grown(this.bounds, inflate), groupToModel);
         boolean imageOnly = image && style.textureMode() == OutlineTextureMode.TEXTURE;
 
@@ -384,7 +384,7 @@ final class OutlineLayerPaint
         return new ColorBounds(bounds.minX() - by, bounds.minY() - along, bounds.minZ() - by, bounds.maxX() + by, bounds.maxY() + along, bounds.maxZ() + by);
     }
 
-    private void paintLayer(MatrixStack stack, ShellDraw shell, boolean meshed, OutlineGeometryStyle style, float inflate, float opacity)
+    private void paintLayer(PoseStack stack, ShellDraw shell, boolean meshed, OutlineGeometryStyle style, float inflate, float opacity)
     {
         float[] color = {1F, 1F, 1F, 1F};
         float[] faces = null;
@@ -399,7 +399,7 @@ final class OutlineLayerPaint
 
             if (faded != null)
             {
-                shell.draw(this.program, stack, this.tint.r, this.tint.g, this.tint.b, faded[3], this.light, OverlayTexture.DEFAULT_UV, null);
+                shell.draw(this.program, stack, this.tint.r, this.tint.g, this.tint.b, faded[3], this.light, OverlayTexture.NO_OVERLAY, null);
             }
 
             return;
@@ -419,12 +419,12 @@ final class OutlineLayerPaint
             this.silhouettes(cutsByImages);
 
 
-            ShaderProgram capture = this.program == BBSShaders.getGlowCapture() && OutlineGeometryPaint.varies(style, meshed) ? BBSShaders.getOutlineGeometryCapture() : null;
+            ShaderInstance capture = this.program == BBSShaders.getGlowCapture() && OutlineGeometryPaint.varies(style, meshed) ? BBSShaders.getOutlineGeometryCapture() : null;
 
             /* The capture of the halo of a layer whose color varies: the own program, so the halo has the color of each fragment */
             if (capture != null)
             {
-                float[] own = OutlineGeometryPaint.apply(capture, style, opacity, () -> new Matrix4f(this.base).invert().mul(stack.peek().getPositionMatrix()), this.bounds);
+                float[] own = OutlineGeometryPaint.apply(capture, style, opacity, () -> new Matrix4f(this.base).invert().mul(stack.last().pose()), this.bounds);
 
                 if (own != null)
                 {
@@ -450,7 +450,7 @@ final class OutlineLayerPaint
 
                     try
                     {
-                        shell.draw(capture, stack, own[0] * tr, own[1] * tg, own[2] * tb, own[3], LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, null);
+                        shell.draw(capture, stack, own[0] * tr, own[1] * tg, own[2] * tb, own[3], LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null);
                     }
                     finally
                     {
@@ -486,7 +486,7 @@ final class OutlineLayerPaint
                     RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
                 }
 
-                shell.draw(this.program, stack, (sides != null ? 1F : visible[0]) * tr, (sides != null ? 1F : visible[1]) * tg, (sides != null ? 1F : visible[2]) * tb, sides != null ? opacity : visible[3], LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, sides);
+                shell.draw(this.program, stack, (sides != null ? 1F : visible[0]) * tr, (sides != null ? 1F : visible[1]) * tg, (sides != null ? 1F : visible[2]) * tb, sides != null ? opacity : visible[3], LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, sides);
             }
 
             return;
@@ -537,7 +537,7 @@ final class OutlineLayerPaint
         {
             color = this.pack
                 ? OutlineGeometryPaint.flat(style, opacity, image)
-                : OutlineGeometryPaint.apply(this.program, style, opacity, () -> new Matrix4f(this.base).invert().mul(stack.peek().getPositionMatrix()), grown(this.bounds, inflate));
+                : OutlineGeometryPaint.apply(this.program, style, opacity, () -> new Matrix4f(this.base).invert().mul(stack.last().pose()), grown(this.bounds, inflate));
             /* The own program was painted for this layer: inside a framebuffer form it may write its own colors as emission (see OutlineGeometryPaint#emission) */
             ownColors = !this.pack;
 
@@ -557,7 +557,7 @@ final class OutlineLayerPaint
         if (this.tint != null)
         {
             /* In the first draw a luminous layer ignores the light of the form, as its own pass does */
-            int lit = this.redraw == OutlineGeometryRenderer.Redraw.FIRST && style.luminous() ? LightmapTextureManager.MAX_LIGHT_COORDINATE : this.light;
+            int lit = this.redraw == OutlineGeometryRenderer.Redraw.FIRST && style.luminous() ? LightTexture.FULL_BRIGHT : this.light;
 
             if (faces != null)
             {
@@ -583,7 +583,7 @@ final class OutlineLayerPaint
                 {
                     float[] sides = faces;
 
-                    BBSRendering.runFramebufferContentUnlit(() -> shell.draw(this.program, stack, shown[0], shown[1], shown[2], shown[3], lit, OverlayTexture.DEFAULT_UV, sides));
+                    BBSRendering.runFramebufferContentUnlit(() -> shell.draw(this.program, stack, shown[0], shown[1], shown[2], shown[3], lit, OverlayTexture.NO_OVERLAY, sides));
 
                     return;
                 }
@@ -602,7 +602,7 @@ final class OutlineLayerPaint
 
                 try (PackEmission boost = boosted ? new PackEmission(this.program, emission) : null)
                 {
-                    shell.draw(this.program, stack, shown[0], shown[1], shown[2], shown[3], lit, OverlayTexture.DEFAULT_UV, faces);
+                    shell.draw(this.program, stack, shown[0], shown[1], shown[2], shown[3], lit, OverlayTexture.NO_OVERLAY, faces);
                 }
             }
             finally
@@ -624,7 +624,7 @@ final class OutlineLayerPaint
             this.cut.apply(this.program);
         }
 
-        int light = this.color && !style.luminous() && !this.multiplying ? this.light : LightmapTextureManager.MAX_LIGHT_COORDINATE;
+        int light = this.color && !style.luminous() && !this.multiplying ? this.light : LightTexture.FULL_BRIGHT;
 
         /* Luminous under a shader pack: the redraw of the luminous paint of the color modifiers, if the program of the pack takes it;
          * a textured outline keeps the texture instead, since that redraw is one flat color */
@@ -637,12 +637,12 @@ final class OutlineLayerPaint
         if (this.pack && this.color && faces == null && this.vertices == null && !boosted && style.luminous() && !(image && style.textureMode() != OutlineTextureMode.REPLACE) && MaskedModelColorPass.supportsRedraw(this.program))
         {
             SurfaceColor paint = new SurfaceColor(color[0], color[1], color[2], 1F, SpatialColorMask.DISABLED);
-            MatrixStack root = new MatrixStack();
+            PoseStack root = new PoseStack();
             float alpha = color[3];
 
-            root.peek().getPositionMatrix().set(this.base);
+            root.last().pose().set(this.base);
             MaskedModelColorPass.renderSurface(paint, 3, ColorPassPlan.EMPTY, null, root, () -> this.program, ColorShaders.ENTITY, (selected) ->
-                shell.draw(selected.get(), stack, 1F, 1F, 1F, alpha, light, OverlayTexture.DEFAULT_UV, null));
+                shell.draw(selected.get(), stack, 1F, 1F, 1F, alpha, light, OverlayTexture.NO_OVERLAY, null));
 
             return;
         }
@@ -663,7 +663,7 @@ final class OutlineLayerPaint
 
             try
             {
-                shell.draw(this.program, stack, color[0] * tr, color[1] * tg, color[2] * tb, color[3], light, OverlayTexture.DEFAULT_UV, faces);
+                shell.draw(this.program, stack, color[0] * tr, color[1] * tg, color[2] * tb, color[3], light, OverlayTexture.NO_OVERLAY, faces);
             }
             finally
             {

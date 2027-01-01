@@ -12,15 +12,15 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.StringNbtReader;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 import com.mojang.brigadier.StringReader;
 
@@ -42,9 +42,9 @@ public class UIItemStackOverlayPanel extends UIOverlayPanel
 
     static
     {
-        for (RegistryKey<Item> key : Registries.ITEM.getKeys())
+        for (ResourceKey<Item> key : BuiltInRegistries.ITEM.registryKeySet())
         {
-            itemIDs.add(key.getValue().toString());
+            itemIDs.add(key.location().toString());
         }
 
         itemIDs.sort(String::compareToIgnoreCase);
@@ -60,27 +60,27 @@ public class UIItemStackOverlayPanel extends UIOverlayPanel
         this.stack = stack.copy();
         this.name = new UITextbox(1000, (v) ->
         {
-            this.stack.set(DataComponentTypes.CUSTOM_NAME, Text.literal(v));
+            this.stack.set(DataComponents.CUSTOM_NAME, Component.literal(v));
             this.pickItemStack(this.stack);
             this.updateNbt();
         });
-        this.name.setText(stack.getName().getString());
+        this.name.setText(stack.getHoverName().getString());
         this.count = new UITrackpad((v) ->
         {
             this.stack.setCount(v.intValue());
             this.pickItemStack(this.stack);
             this.updateNbt();
         });
-        this.count.limit(1.0, stack.getMaxCount(), true).setValue(stack.getCount());
+        this.count.limit(1.0, stack.getMaxStackSize(), true).setValue(stack.getCount());
         this.nbt = new UITextarea<>((v) ->
         {
             try
             {
-                NbtCompound nbtCompound = new StringNbtReader(new StringReader(v)).parseCompound();
+                CompoundTag nbtCompound = new TagParser(new StringReader(v)).readStruct();
                 ItemStack itemStack = KeyframeFactories.ITEM_STACK.fromData(DataStorageUtils.fromNbt(nbtCompound));
 
                 this.pickItemStack(itemStack);
-                this.itemList.list.setCurrentScroll(Registries.ITEM.getId(this.stack.getItem()).toString());
+                this.itemList.list.setCurrentScroll(BuiltInRegistries.ITEM.getKey(this.stack.getItem()).toString());
             }
             catch (Exception e)
             {
@@ -94,7 +94,7 @@ public class UIItemStackOverlayPanel extends UIOverlayPanel
         this.itemList.label(UIKeys.GENERAL_SEARCH).list.background();
         this.itemList.list.clear();
         this.itemList.list.add(itemIDs);
-        this.itemList.list.setCurrentScroll(Registries.ITEM.getId(stack.getItem()).toString());
+        this.itemList.list.setCurrentScroll(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
 
         UIElement element = UI.column(5, 6, this.name, this.count);
 
@@ -107,7 +107,7 @@ public class UIItemStackOverlayPanel extends UIOverlayPanel
 
     private void updateNbt()
     {
-        this.nbt.setText(DataStorageUtils.toNbt(KeyframeFactories.ITEM_STACK.toData(this.stack)).asString());
+        this.nbt.setText(DataStorageUtils.toNbt(KeyframeFactories.ITEM_STACK.toData(this.stack)).getAsString());
     }
 
     private void pickItemStack(ItemStack itemStack)
@@ -120,7 +120,7 @@ public class UIItemStackOverlayPanel extends UIOverlayPanel
 
     private void setItem(String s)
     {
-        this.stack = new ItemStack(Registries.ITEM.get(Identifier.of(s)));
+        this.stack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(s)));
 
         this.pickItemStack(this.stack);
         this.updateNbt();

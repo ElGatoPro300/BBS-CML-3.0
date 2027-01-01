@@ -3,9 +3,9 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
+import net.minecraft.client.Minecraft;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
@@ -115,9 +115,9 @@ public final class OutlineBodyMask
         owner[slot] = null;
         deep[slot] = withDepth;
 
-        Framebuffer main = MinecraftClient.getInstance().getFramebuffer();
+        RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
 
-        if (!ensure(slot, main.textureWidth, main.textureHeight))
+        if (!ensure(slot, main.width, main.height))
         {
             return 0;
         }
@@ -212,8 +212,8 @@ public final class OutlineBodyMask
             }
 
             RenderSystem.setShaderColor(shaderColor[0], shaderColor[1], shaderColor[2], shaderColor[3]);
-            MinecraftClient.getInstance().gameRenderer.getLightmapTextureManager().enable();
-            MinecraftClient.getInstance().gameRenderer.getOverlayTexture().setupOverlayColor();
+            Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
+            Minecraft.getInstance().gameRenderer.overlayTexture().setupOverlayColor();
         }
 
         return texture[slot];

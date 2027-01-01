@@ -1,38 +1,39 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.item.HeldItemRenderer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Arm;
-import net.minecraft.util.Hand;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.ItemInHandRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ItemStack;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-@Mixin(HeldItemRenderer.class)
+import com.mojang.blaze3d.vertex.PoseStack;
+
+@Mixin(ItemInHandRenderer.class)
 public interface PovHeldItemAccessor
 {
-    @Accessor("mainHand")
+    @Accessor("mainHandItem")
     ItemStack bbs$getPovMainItem();
 
-    @Accessor("offHand")
+    @Accessor("offHandItem")
     ItemStack bbs$getPovOffItem();
 
-    @Accessor("equipProgressMainHand")
+    @Accessor("mainHandHeight")
     float bbs$getPovMainEquip();
 
-    @Accessor("equipProgressOffHand")
+    @Accessor("offHandHeight")
     float bbs$getPovOffEquip();
 
-    @Invoker("renderFirstPersonItem")
-    void bbs$drawPovHand(AbstractClientPlayerEntity player, float delta, float pitch, Hand hand,
-        float swing, ItemStack stack, float equip, MatrixStack matrices,
-        VertexConsumerProvider consumers, int light);
+    @Invoker("renderArmWithItem")
+    void bbs$drawPovHand(AbstractClientPlayer player, float delta, float pitch, InteractionHand hand,
+        float swing, ItemStack stack, float equip, PoseStack matrices,
+        MultiBufferSource consumers, int light);
 
-    @Invoker("renderArmHoldingItem")
-    void bbs$drawPovEmptyArm(MatrixStack matrices, VertexConsumerProvider consumers, int light,
-        float equip, float swing, Arm arm);
+    @Invoker("renderPlayerArm")
+    void bbs$drawPovEmptyArm(PoseStack matrices, MultiBufferSource consumers, int light,
+        float equip, float swing, HumanoidArm arm);
 }

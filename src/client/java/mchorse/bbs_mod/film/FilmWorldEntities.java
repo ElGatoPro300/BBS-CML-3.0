@@ -3,8 +3,8 @@ package mchorse.bbs_mod.film;
 import mchorse.bbs_mod.actions.RecordedWorldItem;
 import mchorse.bbs_mod.entity.ActorEntity;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.projectile.ProjectileEntity;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.projectile.Projectile;
 
 import java.util.HashSet;
 import java.util.Map;
@@ -53,7 +53,7 @@ public final class FilmWorldEntities
             return true;
         }
 
-        return entity instanceof ProjectileEntity projectile && projectile.getOwner() != null && projectile.getOwner() != entity && this.contains(projectile.getOwner());
+        return entity instanceof Projectile projectile && projectile.getOwner() != null && projectile.getOwner() != entity && this.contains(projectile.getOwner());
     }
 
     private boolean plays(BaseFilmController controller, Entity entity)

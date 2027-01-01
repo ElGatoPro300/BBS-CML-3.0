@@ -2,7 +2,7 @@ package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.film.pov.PovPlaybackInput;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Scripted POV presentation cannot execute the real player's attack or use actions. */
-@Mixin(MinecraftClient.class)
+@Mixin(Minecraft.class)
 public class PovClientInputMixin
 {
     @Inject(method = "tick", at = @At("HEAD"))
@@ -20,7 +20,7 @@ public class PovClientInputMixin
         PovPlaybackInput.clearLiveUse();
     }
 
-    @Inject(method = "doAttack", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
     private void bbs$blockAttack(CallbackInfoReturnable<Boolean> info)
     {
         if (PovPlaybackInput.isLocked())
@@ -29,7 +29,7 @@ public class PovClientInputMixin
         }
     }
 
-    @Inject(method = "doItemUse", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
     private void bbs$blockUse(CallbackInfo info)
     {
         if (PovPlaybackInput.isLocked())
@@ -38,7 +38,7 @@ public class PovClientInputMixin
         }
     }
 
-    @Inject(method = "handleBlockBreaking", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)
     private void bbs$blockBreaking(boolean breaking, CallbackInfo info)
     {
         if (PovPlaybackInput.isLocked())

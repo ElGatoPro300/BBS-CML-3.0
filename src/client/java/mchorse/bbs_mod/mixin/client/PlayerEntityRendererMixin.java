@@ -12,14 +12,13 @@ import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.ui.film.pov.FilmPovHandEditor;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.PlayerEntityRenderer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.Vec3;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -34,14 +33,16 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import org.joml.Matrix4f;
 
-@Mixin(PlayerEntityRenderer.class)
+import com.mojang.blaze3d.vertex.PoseStack;
+
+@Mixin(PlayerRenderer.class)
 public class PlayerEntityRendererMixin
 {
     @Unique
     private boolean bbs$posingPovArm;
 
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
-    public void onRender(AbstractClientPlayerEntity abstractClientPlayerEntity, float f, float g, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int i, CallbackInfo info)
+    public void onRender(AbstractClientPlayer abstractClientPlayerEntity, float f, float g, PoseStack matrixStack, MultiBufferSource vertexConsumerProvider, int i, CallbackInfo info)
     {
         if (MorphRenderer.renderPlayer(abstractClientPlayerEntity, f, g, matrixStack, vertexConsumerProvider, i))
         {
@@ -49,25 +50,25 @@ public class PlayerEntityRendererMixin
         }
     }
 
-    @Inject(method = "getPositionOffset", at = @At("HEAD"), cancellable = true)
-    public void onPositionOffset(AbstractClientPlayerEntity abstractClientPlayerEntity, float f, CallbackInfoReturnable<Vec3d> info)
+    @Inject(method = "getRenderOffset", at = @At("HEAD"), cancellable = true)
+    public void onPositionOffset(AbstractClientPlayer abstractClientPlayerEntity, float f, CallbackInfoReturnable<Vec3> info)
     {
         Morph morph = Morph.getMorph(abstractClientPlayerEntity);
 
         if (morph != null && morph.getForm() != null)
         {
-            info.setReturnValue(Vec3d.ZERO);
+            info.setReturnValue(Vec3.ZERO);
         }
     }
 
-    @WrapMethod(method = "renderArm")
-    private void bbs$renderArm(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, AbstractClientPlayerEntity player, ModelPart arm, ModelPart sleeve, Operation<Void> original)
+    @WrapMethod(method = "renderHand")
+    private void bbs$renderArm(PoseStack matrices, MultiBufferSource vertexConsumers, int light, AbstractClientPlayer player, ModelPart arm, ModelPart sleeve, Operation<Void> original)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         PovPlaybackFrame pov = player == client.player
-            ? PovPlaybackFrame.current(client.gameRenderer.getCamera().getLastTickDelta()) : null;
+            ? PovPlaybackFrame.current(client.gameRenderer.getMainCamera().getPartialTickTime()) : null;
 
-        boolean right = ((PlayerEntityRenderer) (Object) this).getModel().rightArm == arm;
+        boolean right = ((PlayerRenderer) (Object) this).getModel().rightArm == arm;
         if (pov == null || !pov.hands())
         {
             if (this.bbs$renderMorphArm(matrices, light, player, right) == null)
@@ -77,7 +78,7 @@ public class PlayerEntityRendererMixin
             return;
         }
 
-        PovAnchorPlayback.captureArm(pov, right, matrices.peek().getPositionMatrix());
+        PovAnchorPlayback.captureArm(pov, right, matrices.last().pose());
 
         if (!PovArmRenderer.visible(pov, right))
         {
@@ -86,7 +87,7 @@ public class PlayerEntityRendererMixin
 
         FilmPovHandEditor editor = FilmPovHandEditor.capturing(pov);
         Matrix4f base = editor == null ? null : editor.captureBase(matrices);
-        matrices.push();
+        matrices.pushPose();
         try
         {
             PovArmRenderer.applyArmPose(pov, matrices, right);
@@ -114,7 +115,7 @@ public class PlayerEntityRendererMixin
                 }
                 if (editor != null)
                 {
-                    editor.captureArm(pov, right, base, light, PovVanillaArmMesh.capture(arm, sleeve, player.getSkinTextures().texture()), null);
+                    editor.captureArm(pov, right, base, light, PovVanillaArmMesh.capture(arm, sleeve, player.getSkin().texture()), null);
                 }
             }
             else if (editor != null && morph instanceof ModelFormRenderer)
@@ -124,20 +125,20 @@ public class PlayerEntityRendererMixin
         }
         finally
         {
-            matrices.pop();
+            matrices.popPose();
         }
     }
 
-    @WrapOperation(method = "setModelPose", at = @At(value = "INVOKE",
-        target = "Lnet/minecraft/client/network/AbstractClientPlayerEntity;isSpectator()Z"))
-    private boolean bbs$hideSpectatorModel(AbstractClientPlayerEntity player, Operation<Boolean> original)
+    @WrapOperation(method = "setModelProperties", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/client/player/AbstractClientPlayer;isSpectator()Z"))
+    private boolean bbs$hideSpectatorModel(AbstractClientPlayer player, Operation<Boolean> original)
     {
         /* Film may use a spectator as the viewer of a different replay's visible hands. */
         return !this.bbs$posingPovArm && original.call(player);
     }
 
     @Unique
-    private FormRenderer<?> bbs$renderMorphArm(MatrixStack matrices, int light, AbstractClientPlayerEntity player, boolean right)
+    private FormRenderer<?> bbs$renderMorphArm(PoseStack matrices, int light, AbstractClientPlayer player, boolean right)
     {
         Morph morph = Morph.getMorph(player);
 
@@ -148,7 +149,7 @@ public class PlayerEntityRendererMixin
             if (form != null)
             {
                 FormRenderer renderer = FormUtilsClient.getRenderer(form);
-                Hand hand = right ? Hand.MAIN_HAND : Hand.OFF_HAND;
+                InteractionHand hand = right ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
 
                 if (renderer != null && renderer.renderArm(matrices, light, player, hand))
                 {

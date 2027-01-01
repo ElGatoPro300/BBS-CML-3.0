@@ -9,7 +9,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 
 import org.joml.Vector4f;
 
@@ -37,16 +37,16 @@ public final class PovPointerRenderer
         return new Pointer(BBSModClient.getTextures().getTexture(icon.texture), atlas);
     }
 
-    public static void draw(DrawContext context, PovHudTracks style, float tick, int x, int y)
+    public static void draw(GuiGraphics context, PovHudTracks style, float tick, int x, int y)
     {
         draw(context, sample(style, tick), x, y);
     }
 
-    public static void draw(DrawContext context, Pointer pointer, int x, int y)
+    public static void draw(GuiGraphics context, Pointer pointer, int x, int y)
     {
         PovCursorMetrics size = pointer.metrics();
-        context.draw();
-        PovEffectTextures.quad(context.getMatrices().peek().getPositionMatrix(), pointer.texture(), x, y, size.width(), size.height(), 0F,
+        context.flush();
+        PovEffectTextures.quad(context.pose().last().pose(), pointer.texture(), x, y, size.width(), size.height(), 0F,
             size.u(), size.v(), size.uw(), size.vh(), Color.white());
     }
 

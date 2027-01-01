@@ -4,8 +4,8 @@ import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.pov.PovScreenEffects;
 import mchorse.bbs_mod.film.replays.pov.actions.PovEffectMath;
 
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.GameRenderer;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -21,19 +21,19 @@ import org.joml.Vector3f;
 @Mixin(GameRenderer.class)
 public class PovGameEffectsMixin
 {
-    @WrapOperation(method = "renderWorld", at = @At(value = "FIELD", target = "Lnet/minecraft/client/network/ClientPlayerEntity;nauseaIntensity:F"))
-    private float bbs$ignoreLiveNausea(ClientPlayerEntity player, Operation<Float> original)
+    @WrapOperation(method = "renderLevel", at = @At(value = "FIELD", target = "Lnet/minecraft/client/player/LocalPlayer;spinningEffectIntensity:F"))
+    private float bbs$ignoreLiveNausea(LocalPlayer player, Operation<Float> original)
     {
         return PovScreenEffects.current() == null ? original.call(player) : 0F;
     }
 
-    @WrapOperation(method = "renderWorld", at = @At(value = "FIELD", target = "Lnet/minecraft/client/network/ClientPlayerEntity;prevNauseaIntensity:F"))
-    private float bbs$ignorePreviousNausea(ClientPlayerEntity player, Operation<Float> original)
+    @WrapOperation(method = "renderLevel", at = @At(value = "FIELD", target = "Lnet/minecraft/client/player/LocalPlayer;oSpinningEffectIntensity:F"))
+    private float bbs$ignorePreviousNausea(LocalPlayer player, Operation<Float> original)
     {
         return PovScreenEffects.current() == null ? original.call(player) : 0F;
     }
 
-    @WrapOperation(method = "renderWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/GameRenderer;loadProjectionMatrix(Lorg/joml/Matrix4f;)V"))
+    @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;resetProjectionMatrix(Lorg/joml/Matrix4f;)V"))
     private void bbs$recordedDistortion(GameRenderer renderer, Matrix4f projection, Operation<Void> original)
     {
         PovPlaybackFrame frame = PovScreenEffects.current();
@@ -51,7 +51,7 @@ public class PovGameEffectsMixin
         original.call(renderer, projection);
     }
 
-    @Inject(method = {"renderFloatingItem", "renderNausea"}, at = @At("HEAD"), cancellable = true)
+    @Inject(method = {"renderItemActivationAnimation", "renderConfusionOverlay"}, at = @At("HEAD"), cancellable = true)
     private void bbs$ignoreLivePresentation(CallbackInfo info)
     {
         if (PovScreenEffects.current() != null)

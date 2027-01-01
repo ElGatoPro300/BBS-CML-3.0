@@ -1,10 +1,11 @@
 package mchorse.bbs_mod.client.rendering.holes;
 
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.resource.Resource;
-import net.minecraft.resource.ResourceFactory;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceProvider;
+
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
@@ -55,12 +56,12 @@ public final class HoleSources
      */
     public static String slotOf(VertexFormat format)
     {
-        if (format.getAttributeNames().contains(OVERLAY))
+        if (format.getElementAttributeNames().contains(OVERLAY))
         {
             return OVERLAY;
         }
 
-        return format.equals(VertexFormats.POSITION_COLOR_TEXTURE_LIGHT) ? LIGHT : null;
+        return format.equals(DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP) ? LIGHT : null;
     }
 
     /** @return the same for a program: some take it from an attribute of its own ({@link HoleSourcePatch#PLACE}). The one of the mask of an outline has the marks of the cubes in the overlay */
@@ -70,12 +71,12 @@ public final class HoleSources
     }
 
     /** @param slot the one of the program that is being loaded */
-    public static ResourceFactory of(ResourceFactory factory, String slot)
+    public static ResourceProvider of(ResourceProvider factory, String slot)
     {
         return (id) -> factory.getResource(id).map((resource) -> patched(id, resource, slot));
     }
 
-    private static Resource patched(Identifier id, Resource resource, String slot)
+    private static Resource patched(ResourceLocation id, Resource resource, String slot)
     {
         boolean vertex = id.getPath().endsWith(".vsh");
 
@@ -84,12 +85,12 @@ public final class HoleSources
             return resource;
         }
 
-        try (InputStream stream = resource.getInputStream())
+        try (InputStream stream = resource.open())
         {
             String source = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
             String patched = source.contains(IRIS) ? source : vertex ? HoleSourcePatch.vertex(source, slot) : HoleSourcePatch.fragment(source);
 
-            return patched.equals(source) ? resource : new Resource(resource.getPack(), () -> new ByteArrayInputStream(patched.getBytes(StandardCharsets.UTF_8)));
+            return patched.equals(source) ? resource : new Resource(resource.source(), () -> new ByteArrayInputStream(patched.getBytes(StandardCharsets.UTF_8)));
         }
         catch (IOException e)
         {

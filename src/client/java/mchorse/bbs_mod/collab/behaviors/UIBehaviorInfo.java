@@ -21,7 +21,7 @@ import mchorse.bbs_mod.ui.utils.Scroll;
 import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -387,7 +387,7 @@ public class UIBehaviorInfo extends UIElement
             {
                 for (ModelBlockEntity entity : BBSRendering.capturedModelBlocks)
                 {
-                    if (targetPos.equals(entity.getPos()))
+                    if (targetPos.equals(entity.getBlockPos()))
                     {
                         this.dashboard.setPanel(modelBlockPanel);
                         modelBlockPanel.fill(entity, true);

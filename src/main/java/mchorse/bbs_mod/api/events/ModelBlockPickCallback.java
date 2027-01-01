@@ -3,8 +3,8 @@ package mchorse.bbs_mod.api.events;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
 
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.WorldView;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.LevelReader;
 
 /**
  * Callback queried by {@link mchorse.bbs_mod.blocks.ModelBlock} before copying block entity NBT
@@ -28,5 +28,5 @@ public interface ModelBlockPickCallback
         };
     });
 
-    public boolean allowPick(WorldView world, BlockPos pos);
+    public boolean allowPick(LevelReader world, BlockPos pos);
 }

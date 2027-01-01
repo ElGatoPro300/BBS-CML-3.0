@@ -8,9 +8,9 @@ import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.controller.UIFilmController;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.network.packet.s2c.play.ParticleS2CPacket;
-import net.minecraft.particle.ParticleEffect;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.world.entity.Entity;
 
 /** Where the game tells the capture that the player touched an entity. */
 public final class MobCaptureHooks
@@ -66,7 +66,7 @@ public final class MobCaptureHooks
         capture.announceBirth(entityId);
     }
 
-    public static void onParticlePacket(ParticleS2CPacket packet)
+    public static void onParticlePacket(ClientboundLevelParticlesPacket packet)
     {
         Take take = take();
 
@@ -103,7 +103,7 @@ public final class MobCaptureHooks
     }
 
     /** Whether the particle being made is one an entity of the take makes with a status, which the take records, so nothing else does. */
-    public static boolean takesStatusParticle(ParticleEffect effect, double x, double y, double z, double vx, double vy, double vz)
+    public static boolean takesStatusParticle(ParticleOptions effect, double x, double y, double z, double vx, double vy, double vz)
     {
         Entity entity = ParticleOrigin.statusOf();
         Take take = entity == null ? null : take();
@@ -112,7 +112,7 @@ public final class MobCaptureHooks
     }
 
     /** An emitter of the game was started on an entity: the take records it if the entity is one of its own. */
-    public static void noteEmitter(Entity entity, ParticleEffect effect, int age)
+    public static void noteEmitter(Entity entity, ParticleOptions effect, int age)
     {
         Take take = take();
 

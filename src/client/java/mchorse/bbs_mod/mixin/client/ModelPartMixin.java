@@ -13,9 +13,7 @@ import mchorse.bbs_mod.forms.renderers.mob.MobShape;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.modifiers.bevel.RoundingVertexConsumer;
 
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.model.geom.ModelPart;
 
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -27,6 +25,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import java.util.Map;
 
@@ -66,25 +67,25 @@ public class ModelPartMixin implements MobModelPart
         this.bbs$parent = parent;
     }
 
-    @Inject(method = "rotate(Lnet/minecraft/client/util/math/MatrixStack;)V", at = @At("HEAD"))
-    private void bbs$beforeRotate(MatrixStack matrices, CallbackInfo info)
+    @Inject(method = "translateAndRotate(Lcom/mojang/blaze3d/vertex/PoseStack;)V", at = @At("HEAD"))
+    private void bbs$beforeRotate(PoseStack matrices, CallbackInfo info)
     {
         MobPoseRenderContext.beforeRotate((ModelPart) (Object) this, matrices);
     }
 
-    @Inject(method = "rotate(Lnet/minecraft/client/util/math/MatrixStack;)V", at = @At("RETURN"))
-    private void bbs$afterRotate(MatrixStack matrices, CallbackInfo info)
+    @Inject(method = "translateAndRotate(Lcom/mojang/blaze3d/vertex/PoseStack;)V", at = @At("RETURN"))
+    private void bbs$afterRotate(PoseStack matrices, CallbackInfo info)
     {
         MobPoseRenderContext.afterRotate((ModelPart) (Object) this, matrices);
     }
-    @Inject(method = "copyTransform", at = @At("RETURN"))
+    @Inject(method = "copyFrom", at = @At("RETURN"))
     private void bbs$copiedTransform(ModelPart source, CallbackInfo info)
     {
         MobPoseRenderContext.copiedTransform((ModelPart) (Object) this, source);
     }
 
-    @Inject(method = "render(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumer;III)V", at = @At("HEAD"))
-    private void bbs$prepareLayer(MatrixStack matrices, VertexConsumer vertices, int light, int overlay, int color, CallbackInfo info)
+    @Inject(method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V", at = @At("HEAD"))
+    private void bbs$prepareLayer(PoseStack matrices, VertexConsumer vertices, int light, int overlay, int color, CallbackInfo info)
     {
         MobPoseRenderContext.prepare((ModelPart) (Object) this);
     }
@@ -94,10 +95,10 @@ public class ModelPartMixin implements MobModelPart
      * writes them sorted by distance instead (see MobQuadSorter), and a picking draw changes the light to the bone id.
      */
     @WrapOperation(
-        method = "render(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumer;III)V",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/ModelPart;renderCuboids(Lnet/minecraft/client/util/math/MatrixStack$Entry;Lnet/minecraft/client/render/VertexConsumer;III)V")
+        method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/geom/ModelPart;compile(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V")
     )
-    private void bbs$renderCuboids(ModelPart part, MatrixStack.Entry entry, VertexConsumer vertices, int light, int overlay, int color, Operation<Void> original)
+    private void bbs$renderCuboids(ModelPart part, PoseStack.Pose entry, VertexConsumer vertices, int light, int overlay, int color, Operation<Void> original)
     {
         /* A modifier in the Limb scope draws the mob bone by bone: the cuboids of a bone it does not reach are skipped, its children are not */
         if (!MobLimbFilter.allows(part))
@@ -119,10 +120,10 @@ public class ModelPartMixin implements MobModelPart
 
     /** Tells a capture where each cuboid of a mob starts and ends (see MobCapture), so a translucent mob can be queued by cuboid. */
     @WrapOperation(
-        method = "renderCuboids(Lnet/minecraft/client/util/math/MatrixStack$Entry;Lnet/minecraft/client/render/VertexConsumer;III)V",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/ModelPart$Cuboid;renderCuboid(Lnet/minecraft/client/util/math/MatrixStack$Entry;Lnet/minecraft/client/render/VertexConsumer;III)V")
+        method = "compile(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/geom/ModelPart$Cube;compile(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V")
     )
-    private void bbs$renderCuboid(ModelPart.Cuboid cuboid, MatrixStack.Entry entry, VertexConsumer vertices, int light, int overlay, int color, Operation<Void> original)
+    private void bbs$renderCuboid(ModelPart.Cube cuboid, PoseStack.Pose entry, VertexConsumer vertices, int light, int overlay, int color, Operation<Void> original)
     {
         if (MobMeasure.isActive())
         {

@@ -4,9 +4,9 @@ import mchorse.bbs_mod.film.FollowingSoundInstance;
 import mchorse.bbs_mod.film.SkippingAudioStream;
 import mchorse.bbs_mod.film.StreamedSoundPhase;
 
-import net.minecraft.client.sound.AudioStream;
-import net.minecraft.client.sound.SoundLoader;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.sounds.AudioStream;
+import net.minecraft.client.sounds.SoundBufferLibrary;
+import net.minecraft.resources.ResourceLocation;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -16,11 +16,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.concurrent.CompletableFuture;
 
 /** The stream of a long sound that a loop joined in the middle starts is given without the part that would have played already. */
-@Mixin(SoundLoader.class)
+@Mixin(SoundBufferLibrary.class)
 public class SoundLoaderStreamMixin
 {
-    @Inject(method = "loadStreamed", at = @At("RETURN"), cancellable = true)
-    private void bbs$skip(Identifier id, boolean repeatInstantly, CallbackInfoReturnable<CompletableFuture<AudioStream>> info)
+    @Inject(method = "getStream", at = @At("RETURN"), cancellable = true)
+    private void bbs$skip(ResourceLocation id, boolean repeatInstantly, CallbackInfoReturnable<CompletableFuture<AudioStream>> info)
     {
         if (StreamedSoundPhase.current instanceof FollowingSoundInstance sound)
         {

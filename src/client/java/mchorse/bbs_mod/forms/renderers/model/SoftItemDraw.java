@@ -9,8 +9,9 @@ import mchorse.bbs_mod.modifiers.trail.ItemTimeShift;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
 
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.item.ItemStack;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.function.Consumer;
 
@@ -34,10 +35,10 @@ final class SoftItemDraw
      * @param stack the stack placed at the item; the body may move it freely
      * @param body  the whole draw, which sets up and undoes its own consumer state
      */
-    static void run(IEntity target, ItemStack item, float alpha, boolean ui, MatrixStack stack, Consumer<MatrixStack> drawing)
+    static void run(IEntity target, ItemStack item, float alpha, boolean ui, PoseStack stack, Consumer<PoseStack> drawing)
     {
         /* The draw of a copy of a Trail may run after the copy is done: it keeps the delay of the items it was made with */
-        Consumer<MatrixStack> body = SoftTransparencyBrightness.nesting(ItemTimeShift.carry(drawing));
+        Consumer<PoseStack> body = SoftTransparencyBrightness.nesting(ItemTimeShift.carry(drawing));
 
         if (!SoftArmorPolicy.isVisible(alpha))
         {
@@ -46,7 +47,7 @@ final class SoftItemDraw
 
         if (SoftArmorPolicy.isSoft(alpha))
         {
-            MatrixStack copy = SoftFlatDraw.copyOf(stack);
+            PoseStack copy = SoftFlatDraw.copyOf(stack);
 
             if (SoftFlatDraw.tryDefer(alpha, ui, false, false, () -> SoftFlatDraw.eyeDistanceSq(copy), () -> replay(target, item, ui, copy, body)))
             {
@@ -57,7 +58,7 @@ final class SoftItemDraw
         live(target, item, stack, body);
     }
 
-    private static void replay(IEntity target, ItemStack item, boolean ui, MatrixStack stack, Consumer<MatrixStack> body)
+    private static void replay(IEntity target, ItemStack item, boolean ui, PoseStack stack, Consumer<PoseStack> body)
     {
         try (RenderStateGuard guard = new RenderStateGuard())
         {
@@ -71,7 +72,7 @@ final class SoftItemDraw
     }
 
     /** Skulls do not go through the item renderer, so the ids Iris would take from it are set here. */
-    private static void live(IEntity target, ItemStack item, MatrixStack stack, Consumer<MatrixStack> body)
+    private static void live(IEntity target, ItemStack item, PoseStack stack, Consumer<PoseStack> body)
     {
         try (IrisArmorHooks.Scope ignored = IrisArmorHooks.beginEquippedItem(target, item))
         {

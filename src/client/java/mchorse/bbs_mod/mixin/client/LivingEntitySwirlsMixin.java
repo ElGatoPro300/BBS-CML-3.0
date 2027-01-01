@@ -2,7 +2,7 @@ package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.film.capture.ParticleOrigin;
 
-import net.minecraft.entity.LivingEntity;
+import net.minecraft.world.entity.LivingEntity;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -13,18 +13,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LivingEntity.class)
 public abstract class LivingEntitySwirlsMixin
 {
-    @Inject(method = "tickStatusEffects", at = @At("HEAD"))
+    @Inject(method = "tickEffects", at = @At("HEAD"))
     private void bbs$enterSwirls(CallbackInfo info)
     {
         LivingEntity entity = (LivingEntity) (Object) this;
 
-        if (entity.getWorld().isClient)
+        if (entity.level().isClientSide)
         {
             ParticleOrigin.enterSwirls(entity);
         }
     }
 
-    @Inject(method = "tickStatusEffects", at = @At("RETURN"))
+    @Inject(method = "tickEffects", at = @At("RETURN"))
     private void bbs$exitSwirls(CallbackInfo info)
     {
         ParticleOrigin.exitSwirls();

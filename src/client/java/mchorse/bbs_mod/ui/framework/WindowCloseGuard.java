@@ -5,8 +5,8 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIWindowCloseConfirmOverlayPanel;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -31,14 +31,14 @@ public final class WindowCloseGuard
             return false;
         }
 
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        if (client == null || !client.isOnThread() || client.getOverlay() != null)
+        if (client == null || !client.isSameThread() || client.getOverlay() != null)
         {
             return false;
         }
 
-        if (client.currentScreen == null && client.world == null)
+        if (client.screen == null && client.level == null)
         {
             return false;
         }
@@ -80,11 +80,11 @@ public final class WindowCloseGuard
                 {
                     confirmedExit = true;
 
-                    MinecraftClient client = MinecraftClient.getInstance();
+                    Minecraft client = Minecraft.getInstance();
 
                     if (client != null)
                     {
-                        client.scheduleStop();
+                        client.stop();
                     }
                 }
                 else if (onDismiss != null)
@@ -95,9 +95,9 @@ public final class WindowCloseGuard
         );
     }
 
-    private static void openConfirmation(MinecraftClient client)
+    private static void openConfirmation(Minecraft client)
     {
-        if (client.currentScreen instanceof UIScreen uiScreen)
+        if (client.screen instanceof UIScreen uiScreen)
         {
             UIWindowCloseConfirmOverlayPanel panel = createPanel(null);
 
@@ -107,7 +107,7 @@ public final class WindowCloseGuard
             return;
         }
 
-        Screen previousScreen = client.currentScreen;
+        Screen previousScreen = client.screen;
 
         UIScreen.open(new UIWindowCloseMenu(previousScreen));
     }

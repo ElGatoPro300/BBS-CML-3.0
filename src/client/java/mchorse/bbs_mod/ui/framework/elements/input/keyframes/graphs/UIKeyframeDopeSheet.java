@@ -20,9 +20,9 @@ import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeShape;
 
-import net.minecraft.client.render.BufferBuilder;
-
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.vertex.BufferBuilder;
 
 import java.util.ArrayList;
 import java.util.Collections;

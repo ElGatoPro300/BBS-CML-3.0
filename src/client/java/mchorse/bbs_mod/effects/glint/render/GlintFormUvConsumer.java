@@ -1,10 +1,10 @@
 package mchorse.bbs_mod.effects.glint.render;
 
-import net.minecraft.client.render.VertexConsumer;
-
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /**
  * Replaces the UV of every vertex by the position of the vertex in the space of the form, projected on the plane its face looks
@@ -37,7 +37,7 @@ public final class GlintFormUvConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer vertex(float x, float y, float z)
+    public VertexConsumer addVertex(float x, float y, float z)
     {
         this.position.set(x, y, z);
 
@@ -45,32 +45,32 @@ public final class GlintFormUvConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer color(int red, int green, int blue, int alpha)
+    public VertexConsumer setColor(int red, int green, int blue, int alpha)
     {
         return this;
     }
 
     @Override
-    public VertexConsumer texture(float u, float v)
+    public VertexConsumer setUv(float u, float v)
     {
         return this;
     }
 
     @Override
-    public VertexConsumer overlay(int u, int v)
+    public VertexConsumer setUv1(int u, int v)
     {
         return this;
     }
 
     @Override
-    public VertexConsumer light(int u, int v)
+    public VertexConsumer setUv2(int u, int v)
     {
         return this;
     }
 
     /** The normal ends the vertex in the order the forms write it, so the vertex is written here, once its face is known. */
     @Override
-    public VertexConsumer normal(float x, float y, float z)
+    public VertexConsumer setNormal(float x, float y, float z)
     {
         this.normal.set(x, y, z).mul(this.normalToForm);
         this.toForm.transformPosition(this.position, this.local);
@@ -97,7 +97,7 @@ public final class GlintFormUvConsumer implements VertexConsumer
             v = this.local.y;
         }
 
-        this.consumer.vertex(this.position.x, this.position.y, this.position.z).texture(u * UNITS_PER_BLOCK, v * UNITS_PER_BLOCK);
+        this.consumer.addVertex(this.position.x, this.position.y, this.position.z).setUv(u * UNITS_PER_BLOCK, v * UNITS_PER_BLOCK);
 
         return this;
     }

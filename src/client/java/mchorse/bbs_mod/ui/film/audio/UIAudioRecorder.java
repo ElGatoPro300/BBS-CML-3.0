@@ -25,8 +25,9 @@ import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -117,7 +118,7 @@ public class UIAudioRecorder extends UIElement
                 int clipTick = holder[0] != null && holder[0].isInsertAtCursor() ? startCursor : 0;
                 int clipDuration = Math.max(1, (int) Math.round(wave.getDuration() * 20D));
 
-                MinecraftClient.getInstance().execute(() ->
+                Minecraft.getInstance().execute(() ->
                 {
                     AudioClientClip clip = new AudioClientClip();
                     Clips clips = filmPanel.cameraEditor.clips.getClips();
@@ -343,13 +344,13 @@ public class UIAudioRecorder extends UIElement
 
         String timer = formatElapsed(this.recorder.getTime());
         float timerScale = 1.5F;
-        MatrixStack matrices = context.batcher.getContext().getMatrices();
+        PoseStack matrices = context.batcher.getContext().pose();
 
-        matrices.push();
+        matrices.pushPose();
         matrices.translate(ex - CARD_PAD, y + 13F, 0F);
         matrices.scale(timerScale, timerScale, 1F);
         context.batcher.textShadow(timer, -font.getWidth(timer), 0, paused ? COLOR_PAUSED : Colors.WHITE);
-        matrices.pop();
+        matrices.popPose();
     }
 
     private void renderErrorBox(UIContext context, int x, int y, int w, int h)

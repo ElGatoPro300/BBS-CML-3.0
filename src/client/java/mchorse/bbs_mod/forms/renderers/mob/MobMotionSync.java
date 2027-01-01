@@ -16,13 +16,12 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityPose;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -137,7 +136,7 @@ public final class MobMotionSync
 
     public static Runnable syncHeldMotion(LivingEntity mob, IEntity target)
     {
-        if (!(mob.limbAnimator instanceof LimbAnimatorAccessor own) || !(target.getLimbAnimator() instanceof LimbAnimatorAccessor source))
+        if (!(mob.walkAnimation instanceof LimbAnimatorAccessor own) || !(target.getLimbAnimator() instanceof LimbAnimatorAccessor source))
         {
             return null;
         }
@@ -145,43 +144,43 @@ public final class MobMotionSync
         float pos = own.getPos();
         float speed = own.getSpeed();
         float prevSpeed = own.getPrevSpeed();
-        int age = mob.age;
-        float headYaw = mob.headYaw;
-        float prevHeadYaw = mob.prevHeadYaw;
-        float pitch = mob.getPitch();
-        float prevPitch = mob.prevPitch;
+        int age = mob.tickCount;
+        float headYaw = mob.yHeadRot;
+        float prevHeadYaw = mob.yHeadRotO;
+        float pitch = mob.getXRot();
+        float prevPitch = mob.xRotO;
 
-        mob.headYaw = target.getHeadYaw() - target.getBodyYaw();
-        mob.prevHeadYaw = target.getPrevHeadYaw() - target.getPrevBodyYaw();
-        mob.setPitch(target.getPitch());
-        mob.prevPitch = target.getPrevPitch();
+        mob.yHeadRot = target.getHeadYaw() - target.getBodyYaw();
+        mob.yHeadRotO = target.getPrevHeadYaw() - target.getPrevBodyYaw();
+        mob.setXRot(target.getPitch());
+        mob.xRotO = target.getPrevPitch();
         own.setPos(source.getPos());
         own.setSpeed(source.getSpeed());
         own.setPrevSpeed(source.getPrevSpeed());
-        mob.age = target.getAge();
+        mob.tickCount = target.getAge();
 
         return () ->
         {
             own.setPos(pos);
             own.setSpeed(speed);
             own.setPrevSpeed(prevSpeed);
-            mob.age = age;
-            mob.headYaw = headYaw;
-            mob.prevHeadYaw = prevHeadYaw;
-            mob.setPitch(pitch);
-            mob.prevPitch = prevPitch;
+            mob.tickCount = age;
+            mob.yHeadRot = headYaw;
+            mob.yHeadRotO = prevHeadYaw;
+            mob.setXRot(pitch);
+            mob.xRotO = prevPitch;
         };
     }
 
     public static Runnable applyMotion(LivingEntity mob, MobMotion motion)
     {
-        int age = mob.age;
+        int age = mob.tickCount;
 
-        mob.age = motion.age();
+        mob.tickCount = motion.age();
 
-        if (!(mob.limbAnimator instanceof LimbAnimatorAccessor own))
+        if (!(mob.walkAnimation instanceof LimbAnimatorAccessor own))
         {
-            return () -> mob.age = age;
+            return () -> mob.tickCount = age;
         }
 
         float pos = own.getPos();
@@ -194,7 +193,7 @@ public final class MobMotionSync
 
         return () ->
         {
-            mob.age = age;
+            mob.tickCount = age;
             own.setPos(pos);
             own.setSpeed(speed);
             own.setPrevSpeed(prevSpeed);
@@ -225,8 +224,8 @@ public final class MobMotionSync
         }
 
         return new float[] {
-            MathHelper.lerpAngleDegrees(tickDelta, source.getPrevYaw(), source.getYaw()),
-            MathHelper.lerpAngleDegrees(tickDelta, source.getPrevHeadYaw(), source.getHeadYaw())
+            Mth.rotLerp(tickDelta, source.getPrevYaw(), source.getYaw()),
+            Mth.rotLerp(tickDelta, source.getPrevHeadYaw(), source.getHeadYaw())
         };
     }
 
@@ -234,42 +233,42 @@ public final class MobMotionSync
     {
         SOURCES.put(mob, new WeakReference<>(source));
         mob.tick();
-        mob.prevPitch = this.prevPitch;
-        mob.prevYaw = 0F;
+        mob.xRotO = this.prevPitch;
+        mob.yRotO = 0F;
 
         if (mob instanceof LivingEntity livingEntity)
         {
             this.syncLivingAnimation(livingEntity, source);
         }
 
-        mob.setYaw(0F);
-        mob.setHeadYaw(source.getHeadYaw() - source.getBodyYaw());
-        mob.setPitch(source.getPitch());
-        mob.setBodyYaw(0F);
+        mob.setYRot(0F);
+        mob.setYHeadRot(source.getHeadYaw() - source.getBodyYaw());
+        mob.setXRot(source.getPitch());
+        mob.setYBodyRot(0F);
         /* setPos alone leaves the bounding box where the mob was, and the game draws its hitbox (F3 + B) from that box */
-        mob.setPosition(source.getX(), source.getY(), source.getZ());
+        mob.setPos(source.getX(), source.getY(), source.getZ());
 
         mob.setOnGround(source.isOnGround());
-        mob.setSneaking(source.isSneaking());
+        mob.setShiftKeyDown(source.isSneaking());
         mob.setSprinting(source.isSprinting());
-        EntityPose pose = source.getEntityPose();
+        net.minecraft.world.entity.Pose pose = source.getEntityPose();
 
         /* A rider, or a replay that sits alone, is drawn sitting */
-        mob.setPose((source.isRiding() || source.isSitting()) && pose == EntityPose.STANDING ? EntityPose.SITTING : pose);
+        mob.setPose((source.isRiding() || source.isSitting()) && pose == net.minecraft.world.entity.Pose.STANDING ? net.minecraft.world.entity.Pose.SITTING : pose);
 
         if (mob instanceof LivingEntity living)
         {
-            living.equipStack(EquipmentSlot.MAINHAND, source.getEquipmentStack(EquipmentSlot.MAINHAND));
-            living.equipStack(EquipmentSlot.OFFHAND, source.getEquipmentStack(EquipmentSlot.OFFHAND));
-            living.equipStack(EquipmentSlot.HEAD, source.getEquipmentStack(EquipmentSlot.HEAD));
-            living.equipStack(EquipmentSlot.CHEST, source.getEquipmentStack(EquipmentSlot.CHEST));
-            living.equipStack(EquipmentSlot.LEGS, source.getEquipmentStack(EquipmentSlot.LEGS));
-            living.equipStack(EquipmentSlot.FEET, source.getEquipmentStack(EquipmentSlot.FEET));
+            living.setItemSlot(EquipmentSlot.MAINHAND, source.getEquipmentStack(EquipmentSlot.MAINHAND));
+            living.setItemSlot(EquipmentSlot.OFFHAND, source.getEquipmentStack(EquipmentSlot.OFFHAND));
+            living.setItemSlot(EquipmentSlot.HEAD, source.getEquipmentStack(EquipmentSlot.HEAD));
+            living.setItemSlot(EquipmentSlot.CHEST, source.getEquipmentStack(EquipmentSlot.CHEST));
+            living.setItemSlot(EquipmentSlot.LEGS, source.getEquipmentStack(EquipmentSlot.LEGS));
+            living.setItemSlot(EquipmentSlot.FEET, source.getEquipmentStack(EquipmentSlot.FEET));
             this.applyItemUse(living, source);
         }
 
-        mob.age = source.getAge();
-        mob.noClip = true;
+        mob.tickCount = source.getAge();
+        mob.noPhysics = true;
 
         this.prevYawHead = source.getHeadYaw() - source.getBodyYaw();
         this.prevPitch = source.getPitch();
@@ -284,7 +283,7 @@ public final class MobMotionSync
         PlayerAnimationState state = source.getPlayerAnimationState();
         LivingEntityItemAccessor accessor = (LivingEntityItemAccessor) living;
         boolean offHand = state.has(PlayerAnimationState.USING_OFFHAND);
-        ItemStack stack = living.getStackInHand(offHand ? Hand.OFF_HAND : Hand.MAIN_HAND);
+        ItemStack stack = living.getItemInHand(offHand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
 
         if (!state.has(PlayerAnimationState.USING_ITEM) || stack.isEmpty())
         {
@@ -302,15 +301,15 @@ public final class MobMotionSync
         accessor.setActiveItemStack(stack);
         accessor.bbs$setLivingFlag(1, true);
         accessor.bbs$setLivingFlag(2, offHand);
-        accessor.setItemUseTimeLeft(Math.max(1, stack.getMaxUseTime(living) - state.useTicks()));
+        accessor.setItemUseTimeLeft(Math.max(1, stack.getUseDuration(living) - state.useTicks()));
     }
 
     private void syncLivingAnimation(LivingEntity livingEntity, IEntity source)
     {
-        livingEntity.prevHeadYaw = this.prevYawHead;
-        livingEntity.prevBodyYaw = 0F;
+        livingEntity.yHeadRotO = this.prevYawHead;
+        livingEntity.yBodyRotO = 0F;
 
-        if (livingEntity.limbAnimator instanceof LimbAnimatorAccessor a && source.getLimbAnimator() instanceof LimbAnimatorAccessor b)
+        if (livingEntity.walkAnimation instanceof LimbAnimatorAccessor a && source.getLimbAnimator() instanceof LimbAnimatorAccessor b)
         {
             a.setPrevSpeed(b.getPrevSpeed());
             a.setSpeed(b.getSpeed());
@@ -319,9 +318,9 @@ public final class MobMotionSync
 
         /* The swing is copied rather than started again on the mob, which would trail the replay by a few ticks and
          * only advance on the mobs that tick their arm. The hand tells the biped models which arm it is */
-        livingEntity.preferredHand = Hand.MAIN_HAND;
-        livingEntity.lastHandSwingProgress = source.getHandSwingProgress(0F);
-        livingEntity.handSwingProgress = source.getHandSwingProgress(1F);
+        livingEntity.swingingArm = InteractionHand.MAIN_HAND;
+        livingEntity.oAttackAnim = source.getHandSwingProgress(0F);
+        livingEntity.attackAnim = source.getHandSwingProgress(1F);
     }
 
     public record TintGroup(Color color, Set<String> bones)

@@ -27,9 +27,9 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.StringNbtReader;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.world.entity.Entity;
 
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -67,7 +67,7 @@ final class NbtKeyEntry
         {
             try
             {
-                flat(entity.writeNbt(new NbtCompound())).forEach(written::putIfAbsent);
+                flat(entity.saveWithoutId(new CompoundTag())).forEach(written::putIfAbsent);
             }
             catch (RuntimeException exception)
             {}
@@ -103,11 +103,11 @@ final class NbtKeyEntry
 
     void pasteClipboard()
     {
-        NbtCompound compound = null;
+        CompoundTag compound = null;
 
         try
         {
-            compound = StringNbtReader.parse(Window.getClipboard());
+            compound = TagParser.parseTag(Window.getClipboard());
         }
         catch (Exception exception)
         {}
@@ -147,7 +147,7 @@ final class NbtKeyEntry
     /** An entity of the mob of the form with the NBT the replay gives it at the tick. */
     private Entity entityAt(float tick)
     {
-        NbtCompound compound = MobNbtSnapshot.of(this.replay, tick);
+        CompoundTag compound = MobNbtSnapshot.of(this.replay, tick);
 
         if (compound == null)
         {
@@ -168,7 +168,7 @@ final class NbtKeyEntry
         return flat(MobNbtSnapshot.of(this.replay, tick));
     }
 
-    private static Map<String, BaseType> flat(NbtCompound compound)
+    private static Map<String, BaseType> flat(CompoundTag compound)
     {
         return compound != null && DataStorageUtils.fromNbt(compound) instanceof MapType map ? FlatNbt.flatten(map) : new LinkedHashMap<>();
     }
@@ -211,7 +211,7 @@ final class NbtKeyEntry
                 continue;
             }
 
-            Object value = existing != null && !existing.isEmpty() ? existing.interpolate(tick) : entry.read((shown == null ? entity : shown).getDataTracker());
+            Object value = existing != null && !existing.isEmpty() ? existing.interpolate(tick) : entry.read((shown == null ? entity : shown).getEntityData());
 
             if (value != null)
             {
@@ -234,7 +234,7 @@ final class NbtKeyEntry
         Map<String, BaseType> now = this.current(tick);
         NbtPaste plan = NbtPaste.plan(this.form.mobID.get(), now, source, this.replay.excludedNbtKeys.get(), everyKey);
         Entity entity = this.freshEntity();
-        int freezeTicks = entity == null ? 140 : entity.getMinFreezeDamageTicks();
+        int freezeTicks = entity == null ? 140 : entity.getTicksRequiredToFreeze();
         int[] created = {0};
 
         BaseValue.edit(this.replay.properties, (properties) ->

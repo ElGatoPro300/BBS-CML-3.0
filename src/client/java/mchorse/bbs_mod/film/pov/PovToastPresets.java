@@ -4,10 +4,10 @@ import mchorse.bbs_mod.client.hud.HotbarClientItems;
 import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.Registries;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
@@ -74,47 +74,47 @@ public final class PovToastPresets
         return ENTRIES;
     }
 
-    public static Text label(Entry entry)
+    public static Component label(Entry entry)
     {
-        return entry.type().equals("recipe") ? item(entry).getName() : message(entry);
+        return entry.type().equals("recipe") ? item(entry).getHoverName() : message(entry);
     }
 
     private static ItemStack item(Entry entry)
     {
-        return entry.item().isEmpty() ? ItemStack.EMPTY : new ItemStack(Registries.ITEM.get(Identifier.ofVanilla(entry.item())));
+        return entry.item().isEmpty() ? ItemStack.EMPTY : new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(entry.item())));
     }
 
-    private static Text heading(Entry entry)
+    private static Component heading(Entry entry)
     {
         return switch (entry.type())
         {
-            case "advancement" -> Text.translatable("advancements.toast." + entry.frame());
-            case "recipe" -> Text.translatable("recipe.toast.title");
+            case "advancement" -> Component.translatable("advancements.toast." + entry.frame());
+            case "recipe" -> Component.translatable("recipe.toast.title");
             case "tutorial" -> message(entry);
             default -> message(entry);
         };
     }
 
-    private static Text message(Entry entry)
+    private static Component message(Entry entry)
     {
         if (entry.type().equals("recipe"))
         {
-            return item(entry).getName();
+            return item(entry).getHoverName();
         }
         if (entry.id().equals("screenshot"))
         {
-            return Text.translatable(entry.messageKey(), Text.literal("screenshot.png"));
+            return Component.translatable(entry.messageKey(), Component.literal("screenshot.png"));
         }
         if (entry.type().equals("tutorial"))
         {
             return switch (entry.id())
             {
-                case "move" -> Text.translatable(entry.messageKey(), Text.keybind("key.forward"), Text.keybind("key.left"),
-                    Text.keybind("key.back"), Text.keybind("key.right"));
-                default -> Text.translatable(entry.messageKey());
+                case "move" -> Component.translatable(entry.messageKey(), Component.keybind("key.forward"), Component.keybind("key.left"),
+                    Component.keybind("key.back"), Component.keybind("key.right"));
+                default -> Component.translatable(entry.messageKey());
             };
         }
-        return Text.translatable(entry.messageKey());
+        return Component.translatable(entry.messageKey());
     }
 
     public static void apply(PovToastClip clip, Entry entry)
@@ -129,14 +129,14 @@ public final class PovToastPresets
         clip.progressVisible.removeAll();
         clip.headingColor.removeAll();
         clip.heading.insert(tick, PovClientText.capture(heading(entry)));
-        Text message = entry.type().equals("tutorial") ? switch (entry.id())
+        Component message = entry.type().equals("tutorial") ? switch (entry.id())
         {
-            case "move" -> Text.translatable("tutorial.move.description", Text.keybind("key.jump"));
-            case "punch_tree" -> Text.translatable("tutorial.punch_tree.description", Text.keybind("key.attack"));
-            case "open_inventory" -> Text.translatable("tutorial.open_inventory.description", Text.keybind("key.inventory"));
-            case "craft_workbench" -> Text.translatable("recipe.toast.description");
-            default -> Text.translatable("tutorial." + entry.id() + ".description");
-        } : entry.type().equals("system") ? Text.empty() : message(entry);
+            case "move" -> Component.translatable("tutorial.move.description", Component.keybind("key.jump"));
+            case "punch_tree" -> Component.translatable("tutorial.punch_tree.description", Component.keybind("key.attack"));
+            case "open_inventory" -> Component.translatable("tutorial.open_inventory.description", Component.keybind("key.inventory"));
+            case "craft_workbench" -> Component.translatable("recipe.toast.description");
+            default -> Component.translatable("tutorial." + entry.id() + ".description");
+        } : entry.type().equals("system") ? Component.empty() : message(entry);
         clip.message.insert(tick, PovClientText.capture(message));
         clip.item.insert(tick, HotbarClientItems.encode(item(entry)));
         boolean dark = entry.type().equals("recipe") || entry.type().equals("tutorial");

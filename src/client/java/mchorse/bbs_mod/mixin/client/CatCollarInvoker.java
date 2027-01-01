@@ -1,12 +1,12 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.entity.passive.CatEntity;
-import net.minecraft.util.DyeColor;
+import net.minecraft.world.entity.animal.Cat;
+import net.minecraft.world.item.DyeColor;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-@Mixin(CatEntity.class)
+@Mixin(Cat.class)
 public interface CatCollarInvoker
 {
     @Invoker("setCollarColor")

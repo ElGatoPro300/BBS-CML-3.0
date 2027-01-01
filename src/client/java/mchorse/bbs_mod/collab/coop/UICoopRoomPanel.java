@@ -21,7 +21,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.util.UUID;
 
@@ -254,9 +254,9 @@ public class UICoopRoomPanel extends UIWindowOverlayPanel
 
     private static UUID selfUuid()
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
-        return mc == null || mc.player == null ? null : mc.player.getUuid();
+        return mc == null || mc.player == null ? null : mc.player.getUUID();
     }
 
     private static RoomMember claimerOf(Room room, int index)

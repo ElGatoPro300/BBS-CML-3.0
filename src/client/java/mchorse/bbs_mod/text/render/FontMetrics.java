@@ -3,7 +3,7 @@ package mchorse.bbs_mod.text.render;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.text.style.ITextMetrics;
 
-import net.minecraft.client.font.FontStorage;
+import net.minecraft.client.gui.font.FontSet;
 
 /** The fonts of the game and the ones of the fonts folder, measured for a layout. */
 public final class FontMetrics implements ITextMetrics
@@ -11,9 +11,9 @@ public final class FontMetrics implements ITextMetrics
     @Override
     public float advance(String font, int codePoint, boolean bold)
     {
-        FontStorage storage = BBSModClient.getFonts().getFontStorage(font);
+        FontSet storage = BBSModClient.getFonts().getFontStorage(font);
 
-        return storage == null ? 0F : storage.getGlyph(codePoint, false).getAdvance(bold);
+        return storage == null ? 0F : storage.getGlyphInfo(codePoint, false).getAdvance(bold);
     }
 
     @Override

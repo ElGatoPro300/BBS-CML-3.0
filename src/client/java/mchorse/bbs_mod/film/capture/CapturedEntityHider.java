@@ -11,14 +11,14 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.mixin.client.EntityTrackingSoundInstanceAccessor;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.sound.EntityTrackingSoundInstance;
-import net.minecraft.client.sound.SoundInstance;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.resources.sounds.EntityBoundSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -97,8 +97,8 @@ public final class CapturedEntityHider
     /** Whether an entity is not drawn. The entity that a mob form draws has the same UUID, but is not in the world. */
     public static boolean hides(Entity entity)
     {
-        return !hidden.isEmpty() && hidden.contains(entity.getUuid()) && !(entity instanceof PlayerEntity)
-            && entity.getWorld() instanceof ClientWorld world && world.getEntityById(entity.getId()) == entity && !isBeingCaptured(entity);
+        return !hidden.isEmpty() && hidden.contains(entity.getUUID()) && !(entity instanceof Player)
+            && entity.level() instanceof ClientLevel world && world.getEntity(entity.getId()) == entity && !isBeingCaptured(entity);
     }
 
     private static boolean isBeingCaptured(Entity entity)
@@ -112,29 +112,29 @@ public final class CapturedEntityHider
     /** Whether a sound that is about to start is one that a hidden entity makes. Most of them come with a place and no entity: it is of the closest one. */
     public static boolean silences(SoundInstance sound)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        if (hidden.isEmpty() || client.world == null || !client.isOnThread() || ClientSoundBridge.isPlaying() || sound.isRelative())
+        if (hidden.isEmpty() || client.level == null || !client.isSameThread() || ClientSoundBridge.isPlaying() || sound.isRelative())
         {
             return false;
         }
 
-        if (sound instanceof EntityTrackingSoundInstance tracking)
+        if (sound instanceof EntityBoundSoundInstance tracking)
         {
             return hides(((EntityTrackingSoundInstanceAccessor) tracking).bbs$getEntity());
         }
 
-        if (!MobSoundFilter.isEntityCategory(sound.getCategory().name()))
+        if (!MobSoundFilter.isEntityCategory(sound.getSource().name()))
         {
             return false;
         }
 
-        Vec3d place = new Vec3d(sound.getX(), sound.getY(), sound.getZ());
+        Vec3 place = new Vec3(sound.getX(), sound.getY(), sound.getZ());
         double closest = SOUND_DISTANCE;
         double other = Double.MAX_VALUE;
 
         /* The box is wider than the distance: an entity can be drawn behind where the server has it */
-        for (Entity entity : client.world.getOtherEntities(null, Box.of(place, 8D, 8D, 8D), (entity) -> true))
+        for (Entity entity : client.level.getEntities((Entity) null, AABB.ofSize(place, 8D, 8D, 8D), (entity) -> true))
         {
             double distance = distance(entity, place);
 
@@ -152,8 +152,8 @@ public final class CapturedEntityHider
     }
 
     /** The distance to where the server has the entity, or to where it is drawn when that is closer (a rider only has the second). */
-    private static double distance(Entity entity, Vec3d place)
+    private static double distance(Entity entity, Vec3 place)
     {
-        return Math.min(entity.getTrackedPosition().getPos().distanceTo(place), entity.getPos().distanceTo(place));
+        return Math.min(entity.getPositionCodec().getBase().distanceTo(place), entity.position().distanceTo(place));
     }
 }

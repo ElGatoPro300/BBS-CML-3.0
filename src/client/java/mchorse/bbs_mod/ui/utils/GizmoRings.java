@@ -6,13 +6,7 @@ import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MathUtils;
 
-import net.minecraft.client.gl.VertexBuffer;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.GameRenderer;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -21,6 +15,12 @@ import org.joml.Vector2f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexBuffer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 /**
  * The round parts of the gizmo: rotation rings, camera-facing view ring, and inner sphere.
@@ -36,7 +36,7 @@ public class GizmoRings
     private final static float RING_FACE_ON_BIAS = 0.18F;
     private final static float RING_TAPER_DEGREES = 22F;
 
-    private static final MatrixStack IDENTITY = new MatrixStack();
+    private static final PoseStack IDENTITY = new PoseStack();
 
     private VertexBuffer sphereVbo;
     private final Circle viewRing = new Circle();
@@ -80,11 +80,11 @@ public class GizmoRings
             this.sphereVbo = new VertexBuffer(VertexBuffer.Usage.STATIC);
 
             float radius = SPHERE_RADIUS * scale;
-            BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+            BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
-            Draw.sphere(builder, new MatrixStack(), radius, 24, 24, 1F, 1F, 1F, 1F);
+            Draw.sphere(builder, new PoseStack(), radius, 24, 24, 1F, 1F, 1F, 1F);
             this.sphereVbo.bind();
-            this.sphereVbo.upload(builder.end());
+            this.sphereVbo.upload(builder.buildOrThrow());
             VertexBuffer.unbind();
 
             this.lastScale = scale;
@@ -108,11 +108,11 @@ public class GizmoRings
 
         circle.vbo = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
 
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         Draw.arc3D(builder, IDENTITY, Axis.Y, radius, thickness, 1F, 1F, 1F, 0F, 360F);
         circle.vbo.bind();
-        circle.vbo.upload(builder.end());
+        circle.vbo.upload(builder.buildOrThrow());
         VertexBuffer.unbind();
 
         circle.radius = radius;
@@ -147,12 +147,12 @@ public class GizmoRings
 
         RenderSystem.setShaderColor(r, g, b, a);
         this.sphereVbo.bind();
-        this.sphereVbo.draw(matrix, projection, GameRenderer.getPositionColorProgram());
+        this.sphereVbo.drawWithShader(matrix, projection, GameRenderer.getPositionColorShader());
         VertexBuffer.unbind();
         RenderSystem.setShaderColor(pr, pg, pb, pa);
     }
 
-    public void drawOccluded(MatrixStack stack, Axis axis, float radius, float thickness, float r, float g, float b)
+    public void drawOccluded(PoseStack stack, Axis axis, float radius, float thickness, float r, float g, float b)
     {
         Vector2f arc = this.arcScratch;
 
@@ -171,11 +171,11 @@ public class GizmoRings
                 slot.vbo = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
             }
 
-            BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+            BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
             Draw.arc3D(builder, IDENTITY, Axis.Y, radius, thickness, 1F, 1F, 1F, arc.x, arc.y,
                 64, 12, arc.y < 360F ? RING_TAPER_DEGREES : 0F);
             slot.vbo.bind();
-            slot.vbo.upload(builder.end());
+            slot.vbo.upload(builder.buildOrThrow());
             VertexBuffer.unbind();
 
             slot.radius = radius;
@@ -184,7 +184,7 @@ public class GizmoRings
             slot.sweep = arc.y;
         }
 
-        Matrix4f matrix = new Matrix4f(stack.peek().getPositionMatrix());
+        Matrix4f matrix = new Matrix4f(stack.last().pose());
 
         if (axis == Axis.X)
         {
@@ -203,7 +203,7 @@ public class GizmoRings
 
         RenderSystem.setShaderColor(r, g, b, pa);
         slot.vbo.bind();
-        slot.vbo.draw(matrix, RenderSystem.getProjectionMatrix(), GameRenderer.getPositionColorProgram());
+        slot.vbo.drawWithShader(matrix, RenderSystem.getProjectionMatrix(), GameRenderer.getPositionColorShader());
         VertexBuffer.unbind();
         RenderSystem.setShaderColor(pr, pg, pb, pa);
     }
@@ -212,24 +212,24 @@ public class GizmoRings
      * Camera-facing view ring at {@code radius} with the same tube {@code thickness} as XYZ rings
      * (no matrix scale — that would fatten the tube when the ring sits outside the cage).
      */
-    public void drawBillboard(MatrixStack stack, float radius, float thickness, float r, float g, float b, float a)
+    public void drawBillboard(PoseStack stack, float radius, float thickness, float r, float g, float b, float a)
     {
         this.drawCircle(this.viewRing, stack, radius, thickness, r, g, b, a);
     }
 
     /** The white circle of the centre, also facing the camera. */
-    public void drawCentre(MatrixStack stack, float radius, float thickness, float a)
+    public void drawCentre(PoseStack stack, float radius, float thickness, float a)
     {
         this.drawCircle(this.centre, stack, radius, thickness, 1F, 1F, 1F, a);
     }
 
-    private void drawCircle(Circle circle, MatrixStack stack, float radius, float thickness, float r, float g, float b, float a)
+    private void drawCircle(Circle circle, PoseStack stack, float radius, float thickness, float r, float g, float b, float a)
     {
         this.ensureCircle(circle, radius, thickness);
 
-        stack.push();
+        stack.pushPose();
 
-        Matrix4f matrix = stack.peek().getPositionMatrix();
+        Matrix4f matrix = stack.last().pose();
         Vector3f toCamera = CameraUtils.isParallel(RenderSystem.getProjectionMatrix()) ? new Vector3f(0F, 0F, 1F) : matrix.getTranslation(new Vector3f()).negate();
         Matrix3f inverse = GizmoJacobian.inverse(matrix.get3x3(new Matrix3f()));
 
@@ -241,19 +241,19 @@ public class GizmoRings
         if (toCamera.lengthSquared() > 1.0E-8F)
         {
             toCamera.normalize();
-            stack.multiply(new Quaternionf().rotationTo(0F, 1F, 0F, toCamera.x, toCamera.y, toCamera.z));
+            stack.mulPose(new Quaternionf().rotationTo(0F, 1F, 0F, toCamera.x, toCamera.y, toCamera.z));
         }
 
         RenderSystem.setShaderColor(r, g, b, a);
         circle.vbo.bind();
-        circle.vbo.draw(stack.peek().getPositionMatrix(), RenderSystem.getProjectionMatrix(), GameRenderer.getPositionColorProgram());
+        circle.vbo.drawWithShader(stack.last().pose(), RenderSystem.getProjectionMatrix(), GameRenderer.getPositionColorShader());
         VertexBuffer.unbind();
         RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
 
-        stack.pop();
+        stack.popPose();
     }
 
-    private void visibleArc(MatrixStack stack, Axis axis, Vector2f out)
+    private void visibleArc(PoseStack stack, Axis axis, Vector2f out)
     {
         if (BBSSettings.gizmoFullRotationRings != null && BBSSettings.gizmoFullRotationRings.get())
         {
@@ -270,7 +270,7 @@ public class GizmoRings
             return;
         }
 
-        Matrix4f matrix = stack.peek().getPositionMatrix();
+        Matrix4f matrix = stack.last().pose();
 
         Vector3f camera = matrix.getTranslation(new Vector3f()).negate();
         Matrix3f inverse = GizmoJacobian.inverse(matrix.get3x3(new Matrix3f()));

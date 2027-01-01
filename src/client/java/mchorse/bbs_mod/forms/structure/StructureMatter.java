@@ -4,12 +4,11 @@ import mchorse.bbs_mod.forms.renderers.utils.AverageColors;
 import mchorse.bbs_mod.modifiers.geometry.PieceMatter;
 import mchorse.bbs_mod.utils.AABB;
 
-import net.minecraft.block.BlockRenderType;
-import net.minecraft.block.BlockState;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.shape.VoxelShape;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 import org.joml.Vector3f;
 
@@ -63,7 +62,7 @@ public final class StructureMatter implements PieceMatter
 
     private boolean isSeen(BlockState state)
     {
-        return state.getRenderType() != BlockRenderType.INVISIBLE || this.fluids && !state.getFluidState().isEmpty();
+        return state.getRenderShape() != RenderShape.INVISIBLE || this.fluids && !state.getFluidState().isEmpty();
     }
 
     private void gather()
@@ -85,15 +84,15 @@ public final class StructureMatter implements PieceMatter
         this.gather();
 
         List<BlockPos> sides = new ArrayList<>();
-        BlockPos.Mutable next = new BlockPos.Mutable();
-        BlockPos.Mutable min = new BlockPos.Mutable(Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE);
-        BlockPos.Mutable max = new BlockPos.Mutable(Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE);
+        BlockPos.MutableBlockPos next = new BlockPos.MutableBlockPos();
+        BlockPos.MutableBlockPos min = new BlockPos.MutableBlockPos(Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE);
+        BlockPos.MutableBlockPos max = new BlockPos.MutableBlockPos(Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE);
 
         this.states.forEach((pos, state) ->
         {
             for (Direction side : this.isSeen(state) ? Direction.values() : new Direction[0])
             {
-                if (!this.isCovered(next.set(pos, side)))
+                if (!this.isCovered(next.setWithOffset(pos, side)))
                 {
                     sides.add(pos);
                     min.set(Math.min(min.getX(), pos.getX()), Math.min(min.getY(), pos.getY()), Math.min(min.getZ(), pos.getZ()));
@@ -106,7 +105,7 @@ public final class StructureMatter implements PieceMatter
 
         for (Direction.Axis axis : Direction.Axis.values())
         {
-            if (max.getComponentAlongAxis(axis) - min.getComponentAlongAxis(axis) > max.getComponentAlongAxis(longest) - min.getComponentAlongAxis(longest))
+            if (max.get(axis) - min.get(axis) > max.get(longest) - min.get(longest))
             {
                 longest = axis;
             }
@@ -116,7 +115,7 @@ public final class StructureMatter implements PieceMatter
 
         for (BlockPos pos : sides)
         {
-            slices.computeIfAbsent(pos.getComponentAlongAxis(longest), (key) -> new ArrayList<>()).add(pos);
+            slices.computeIfAbsent(pos.get(longest), (key) -> new ArrayList<>()).add(pos);
         }
 
         this.slices = new ArrayList<>(slices.values());
@@ -129,20 +128,20 @@ public final class StructureMatter implements PieceMatter
     {
         BlockState state = this.states.get(pos);
 
-        return state != null && this.isSeen(state) && state.isFullCube(this.world, pos);
+        return state != null && this.isSeen(state) && state.isCollisionShapeFullBlock(this.world, pos);
     }
 
     /** @return the box around a block, in its own space; the whole block for one that has none (water) */
     private AABB boxOf(BlockPos pos, BlockState state)
     {
-        VoxelShape shape = state.getOutlineShape(this.world, pos);
+        VoxelShape shape = state.getShape(this.world, pos);
 
         if (shape.isEmpty())
         {
             return new AABB(0D, 0D, 0D, 1D, 1D, 1D);
         }
 
-        Box box = shape.getBoundingBox();
+        net.minecraft.world.phys.AABB box = shape.bounds();
 
         return AABB.fromTwoPoints(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
     }
@@ -155,7 +154,7 @@ public final class StructureMatter implements PieceMatter
         /* A point on a side of a block can be of either of two of them on each axis */
         for (int corner = 0; corner < 8; corner++)
         {
-            BlockPos pos = BlockPos.ofFloored(
+            BlockPos pos = BlockPos.containing(
                 point.x + ((corner & 1) == 0 ? -EDGE : EDGE), point.y + ((corner & 2) == 0 ? -EDGE : EDGE), point.z + ((corner & 4) == 0 ? -EDGE : EDGE)
             );
             BlockState state = this.states.get(pos);
@@ -209,7 +208,7 @@ public final class StructureMatter implements PieceMatter
         for (int corner = -1; corner < 8; corner++)
         {
             float edge = corner < 0 ? 0F : EDGE;
-            BlockPos pos = BlockPos.ofFloored(point.x + ((corner & 1) == 0 ? -edge : edge), point.y + ((corner & 2) == 0 ? -edge : edge), point.z + ((corner & 4) == 0 ? -edge : edge));
+            BlockPos pos = BlockPos.containing(point.x + ((corner & 1) == 0 ? -edge : edge), point.y + ((corner & 2) == 0 ? -edge : edge), point.z + ((corner & 4) == 0 ? -edge : edge));
             BlockState state = this.states.get(pos);
 
             if (state != null && this.isSeen(state))

@@ -1,14 +1,14 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.client.sound.Source;
-
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
+import com.mojang.blaze3d.audio.Channel;
+
 /** The OpenAL source of a sound that is playing, to set where in its file it is. */
-@Mixin(Source.class)
+@Mixin(Channel.class)
 public interface SourceAccessor
 {
-    @Accessor("pointer")
+    @Accessor("source")
     int bbs$getPointer();
 }

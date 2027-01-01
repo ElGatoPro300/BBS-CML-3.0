@@ -4,7 +4,7 @@ import mchorse.bbs_mod.forms.forms.BlockForm;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.LightForm;
 
-import net.minecraft.block.BlockState;
+import net.minecraft.world.level.block.state.BlockState;
 
 /** The light a form makes its holder emit: the one place that model blocks and dynamic lights agree on. */
 public final class FormLightLevel
@@ -26,7 +26,7 @@ public final class FormLightLevel
 
             if (state != null)
             {
-                return Math.max(0, Math.min(15, Math.min(state.getLuminance(), blockForm.lightIntensity.get())));
+                return Math.max(0, Math.min(15, Math.min(state.getLightEmission(), blockForm.lightIntensity.get())));
             }
         }
 

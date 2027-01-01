@@ -7,22 +7,22 @@ import mchorse.bbs_mod.forms.renderers.strip.RenderStrip;
 import mchorse.bbs_mod.forms.renderers.strip.StripPaint;
 import mchorse.bbs_mod.modifiers.rope.BobberSettings;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
 
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
 
@@ -33,7 +33,7 @@ import org.lwjgl.opengl.GL11;
 final class RopeBobber
 {
     /** Bound through the manager of the game, so the resource packs that are on apply. */
-    private static final Identifier GAME_TEXTURE = Identifier.ofVanilla("textures/entity/fishing_hook.png");
+    private static final ResourceLocation GAME_TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/fishing_hook.png");
 
     private RopeBobber()
     {}
@@ -86,7 +86,7 @@ final class RopeBobber
         /* In the world, as the game: turned as the camera is, flat to the screen, and not towards the place of the camera */
         if (space.matrix() == null)
         {
-            Quaternionf turn = MinecraftClient.getInstance().gameRenderer.getCamera().getRotation();
+            Quaternionf turn = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
 
             turn.transform(right);
             turn.transform(up);
@@ -107,7 +107,7 @@ final class RopeBobber
             corner(strip, center, right, up, -1F, 1F, color, light);
             corner(strip, center, right, up, 1F, 1F, color, light);
 
-            int texture = bobbers.texture() == null ? MinecraftClient.getInstance().getTextureManager().getTexture(GAME_TEXTURE).getGlId()
+            int texture = bobbers.texture() == null ? Minecraft.getInstance().getTextureManager().getTexture(GAME_TEXTURE).getId()
                 : BBSModClient.getTextures().getTexture(bobbers.texture()).id;
 
             paint.draw(strip, texture, space.vertices(), light, alpha);
@@ -115,18 +115,18 @@ final class RopeBobber
             return;
         }
 
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
 
         corner(builder, space, center, right, up, -1F, -1F, color, light);
         corner(builder, space, center, right, up, 1F, -1F, color, light);
         corner(builder, space, center, right, up, 1F, 1F, color, light);
         corner(builder, space, center, right, up, -1F, 1F, color, light);
 
-        GameRenderer renderer = MinecraftClient.getInstance().gameRenderer;
+        GameRenderer renderer = Minecraft.getInstance().gameRenderer;
         boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
-        RenderSystem.setShader(GameRenderer::getRenderTypeEntityTranslucentProgram);
+        RenderSystem.setShader(GameRenderer::getRendertypeEntityTranslucentShader);
         RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
 
         if (bobbers.texture() == null)
@@ -142,13 +142,13 @@ final class RopeBobber
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableCull();
-        renderer.getLightmapTextureManager().enable();
-        renderer.getOverlayTexture().setupOverlayColor();
+        renderer.lightTexture().turnOnLightLayer();
+        renderer.overlayTexture().setupOverlayColor();
 
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        BufferUploader.drawWithShader(builder.buildOrThrow());
 
-        renderer.getOverlayTexture().teardownOverlayColor();
-        renderer.getLightmapTextureManager().disable();
+        renderer.overlayTexture().teardownOverlayColor();
+        renderer.lightTexture().turnOffLightLayer();
 
         if (cull)
         {
@@ -164,7 +164,7 @@ final class RopeBobber
     private static void corner(RenderStrip strip, Vector3f center, Vector3f right, Vector3f up, float x, float y, int color, int light)
     {
         strip.add(center.x + right.x * x + up.x * y, center.y + right.y * x + up.y * y, center.z + right.z * x + up.z * y,
-            (x + 1F) / 2F, (1F - y) / 2F, color, light == 0 ? LightmapTextureManager.pack(0, 0) : light);
+            (x + 1F) / 2F, (1F - y) / 2F, color, light == 0 ? LightTexture.pack(0, 0) : light);
     }
 
     /** @param x -1 for the left edge, 1 for the right one; {@code y} the same for the bottom and the top */
@@ -177,14 +177,14 @@ final class RopeBobber
 
         if (space.vertices() == null)
         {
-            builder.vertex(px, py, pz);
+            builder.addVertex(px, py, pz);
         }
         else
         {
-            builder.vertex(space.vertices(), px, py, pz);
+            builder.addVertex(space.vertices(), px, py, pz);
         }
 
-        builder.color(color).texture((x + 1F) / 2F, (1F - y) / 2F).overlay(OverlayTexture.DEFAULT_UV)
-            .light(light == 0 ? LightmapTextureManager.pack(0, 0) : light).normal(0F, 1F, 0F);
+        builder.setColor(color).setUv((x + 1F) / 2F, (1F - y) / 2F).setOverlay(OverlayTexture.NO_OVERLAY)
+            .setLight(light == 0 ? LightTexture.pack(0, 0) : light).setNormal(0F, 1F, 0F);
     }
 }

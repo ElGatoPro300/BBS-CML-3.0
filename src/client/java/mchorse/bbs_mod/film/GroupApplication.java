@@ -12,9 +12,9 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.util.math.MatrixStack;
-
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.List;
 import java.util.function.Function;
@@ -62,7 +62,7 @@ public final class GroupApplication
     }
 
     /** Puts the transforms of the groups on the stack, outermost first, as the parent of the form. */
-    public static void applyTransforms(MatrixStack stack, Replay replay, float tick)
+    public static void applyTransforms(PoseStack stack, Replay replay, float tick)
     {
         for (Replay group : ancestors(replay))
         {
@@ -91,11 +91,11 @@ public final class GroupApplication
             return null;
         }
 
-        MatrixStack stack = new MatrixStack();
+        PoseStack stack = new PoseStack();
 
         applyTransforms(stack, replay, tick);
 
-        return stack.peek().getPositionMatrix();
+        return stack.last().pose();
     }
 
     /** Combines ancestor group {@code shadow_size} keyframes onto a member's shadow radius along X. */

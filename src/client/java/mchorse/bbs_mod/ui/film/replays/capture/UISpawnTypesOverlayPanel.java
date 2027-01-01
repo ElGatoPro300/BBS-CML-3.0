@@ -17,10 +17,10 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.EntityType;
-import net.minecraft.registry.Registries;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.EntityType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -143,15 +143,15 @@ public final class UISpawnTypesOverlayPanel extends UIOverlayPanel
     private static List<String> capturableTypes()
     {
         List<String> types = new ArrayList<>();
-        ClientWorld world = MinecraftClient.getInstance().world;
+        ClientLevel world = Minecraft.getInstance().level;
 
         if (world != null)
         {
-            for (EntityType<?> type : Registries.ENTITY_TYPE)
+            for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE)
             {
                 if (CapturableSpawns.accepts(type, world))
                 {
-                    types.add(EntityType.getId(type).toString());
+                    types.add(EntityType.getKey(type).toString());
                 }
             }
         }

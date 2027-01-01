@@ -5,13 +5,9 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.renderer.SkyPictureRenderer;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.WorldRenderer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.client.world.ClientWorld;
+import net.minecraft.client.Camera;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.LevelRenderer;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -27,9 +23,13 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /** What the {@link SkyCurves} change of the sky and the clouds of the game. */
-@Mixin(value = WorldRenderer.class, priority = 1100)
+@Mixin(value = LevelRenderer.class, priority = 1100)
 public class SkyRendererMixin
 {
     /** How many blocks the clouds move in a tick, and after how many they are at the same place. */
@@ -39,7 +39,7 @@ public class SkyRendererMixin
     @Shadow private int ticks;
 
     /** Shader packs draw their own sky. */
-    @Inject(method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V", at = @At("HEAD"), cancellable = true)
     private void bbs$drawPicture(Matrix4f view, Matrix4f projection, float delta, Camera camera, boolean thickFog, Runnable fog, CallbackInfo info)
     {
         if (!BBSRendering.isChromaSkyEnabled() && !BBSRendering.isIrisShadersEnabled() && SkyPictureRenderer.render(projection))
@@ -49,7 +49,7 @@ public class SkyRendererMixin
     }
 
     /** The stars are the last that has a color of its own. */
-    @WrapOperation(method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V",
+    @WrapOperation(method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V",
         at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;setShaderColor(FFFF)V", ordinal = 3))
     private void bbs$colorStars(float red, float green, float blue, float alpha, Operation<Void> original)
     {
@@ -69,9 +69,9 @@ public class SkyRendererMixin
     }
 
     /** The sun is over the center of the sky and the moon under it. */
-    @WrapOperation(method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V",
-        slice = @Slice(from = @At(value = "FIELD", target = "Lnet/minecraft/client/render/WorldRenderer;SUN:Lnet/minecraft/util/Identifier;")),
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/BufferBuilder;vertex(Lorg/joml/Matrix4f;FFF)Lnet/minecraft/client/render/VertexConsumer;"))
+    @WrapOperation(method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V",
+        slice = @Slice(from = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/LevelRenderer;SUN_LOCATION:Lnet/minecraft/resources/ResourceLocation;")),
+        at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/BufferBuilder;addVertex(Lorg/joml/Matrix4f;FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;"))
     private VertexConsumer bbs$placeSunAndMoon(BufferBuilder builder, Matrix4f matrix, float x, float y, float z, Operation<VertexConsumer> original)
     {
         boolean sun = y > 0F;
@@ -91,23 +91,23 @@ public class SkyRendererMixin
         return original.call(builder, matrix, (float) (x * cos - z * sin), y, (float) (x * sin + z * cos));
     }
 
-    @WrapOperation(method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/BufferRenderer;drawWithGlobalProgram(Lnet/minecraft/client/render/BuiltBuffer;)V", ordinal = 1))
-    private void bbs$colorSun(BuiltBuffer buffer, Operation<Void> original)
+    @WrapOperation(method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V",
+        at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(Lcom/mojang/blaze3d/vertex/MeshData;)V", ordinal = 1))
+    private void bbs$colorSun(MeshData buffer, Operation<Void> original)
     {
         bbs$draw(SkyCurves.SUN, SkyCurves.SUN_COLOR, buffer, original);
     }
 
-    @WrapOperation(method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/BufferRenderer;drawWithGlobalProgram(Lnet/minecraft/client/render/BuiltBuffer;)V", ordinal = 2))
-    private void bbs$colorMoon(BuiltBuffer buffer, Operation<Void> original)
+    @WrapOperation(method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V",
+        at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(Lcom/mojang/blaze3d/vertex/MeshData;)V", ordinal = 2))
+    private void bbs$colorMoon(MeshData buffer, Operation<Void> original)
     {
         bbs$draw(SkyCurves.MOON, SkyCurves.MOON_COLOR, buffer, original);
     }
 
-    @WrapOperation(method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/world/ClientWorld;getMoonPhase()I"))
-    private int bbs$pickMoonPhase(ClientWorld world, Operation<Integer> original)
+    @WrapOperation(method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;getMoonPhase()I"))
+    private int bbs$pickMoonPhase(ClientLevel world, Operation<Integer> original)
     {
         Double phase = BBSRendering.getSkyNumber(SkyCurves.MOON_PHASE);
 
@@ -115,7 +115,7 @@ public class SkyRendererMixin
     }
 
     @Unique
-    private static void bbs$draw(String shown, String tint, BuiltBuffer buffer, Operation<Void> original)
+    private static void bbs$draw(String shown, String tint, MeshData buffer, Operation<Void> original)
     {
         Double visible = BBSRendering.getSkyNumber(shown);
         Integer argb = BBSRendering.getSkyColor(tint);
@@ -143,9 +143,9 @@ public class SkyRendererMixin
     }
 
     /** From outside, as Sodium has clouds of its own. */
-    @WrapOperation(method = "render", at = @At(value = "INVOKE",
-        target = "Lnet/minecraft/client/render/WorldRenderer;renderClouds(Lnet/minecraft/client/util/math/MatrixStack;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FDDD)V"))
-    private void bbs$moveClouds(WorldRenderer renderer, MatrixStack stack, Matrix4f view, Matrix4f projection, float delta, double x, double y, double z, Operation<Void> original)
+    @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/client/renderer/LevelRenderer;renderClouds(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FDDD)V"))
+    private void bbs$moveClouds(LevelRenderer renderer, PoseStack stack, Matrix4f view, Matrix4f projection, float delta, double x, double y, double z, Operation<Void> original)
     {
         Double shown = BBSRendering.getSkyNumber(SkyCurves.CLOUDS);
         Double offset = BBSRendering.getSkyNumber(SkyCurves.CLOUDS_OFFSET);

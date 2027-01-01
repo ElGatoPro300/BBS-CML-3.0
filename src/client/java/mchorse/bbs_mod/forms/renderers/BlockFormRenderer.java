@@ -27,14 +27,14 @@ import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.level.block.state.BlockState;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.List;
 import java.util.function.DoubleSupplier;
@@ -68,7 +68,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
             },
             (matrices, consumers) -> this.meshDrawer.draw(
                 this.form, state, matrices, consumers,
-                LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV,
+                LightTexture.FULL_BLOCK, OverlayTexture.NO_OVERLAY,
                 context.getTransition(), true
             )
         );
@@ -99,7 +99,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
         GeometryStream stream = consumers.getStream();
 
         /* Its faces and its outline are measured from the corner of the block, so the same pixels of both dissolve */
-        consumers.deforming(stream == null ? null : stream.at(new Matrix4f(context.stack.peek().getPositionMatrix()).translate(-0.5F, 0F, -0.5F)), () -> this.renderBlock(context));
+        consumers.deforming(stream == null ? null : stream.at(new Matrix4f(context.stack.last().pose()).translate(-0.5F, 0F, -0.5F)), () -> this.renderBlock(context));
     }
 
     private void renderBlock(FormRenderingContext context)
@@ -108,7 +108,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
         Color tint = new Color().set(context.color);
         BlockState state = this.form.blockState.get();
         int light = picking ? 0 : this.resolveLight(context.light);
-        int overlay = OverlayTexture.DEFAULT_UV;
+        int overlay = OverlayTexture.NO_OVERLAY;
         float transition = context.getTransition();
 
         tint.mul(this.form.color.get());
@@ -121,10 +121,10 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
 
         ColorPassPlan colorPlan = VanillaFormColorPass.layerEffectsOf(formPlan, VanillaFormColorPass.BLOCK);
         GlintTable glint = picking ? null : GlintModifierPlans.bodyTableOf(this.form);
-        EdgeAmount edges = FormBevels.whole(this.form, context.stack.peek().getPositionMatrix());
-        MatrixStack rootStack = colorPlan.isEmpty() ? null : SoftFlatDraw.copyOf(context.stack);
+        EdgeAmount edges = FormBevels.whole(this.form, context.stack.last().pose());
+        PoseStack rootStack = colorPlan.isEmpty() ? null : SoftFlatDraw.copyOf(context.stack);
 
-        context.stack.push();
+        context.stack.pushPose();
 
         try
         {
@@ -152,7 +152,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
                 return;
             }
 
-            MatrixStack drawStack = SoftFlatDraw.copyOf(context.stack);
+            PoseStack drawStack = SoftFlatDraw.copyOf(context.stack);
             DoubleSupplier distance = () -> SoftFlatDraw.eyeDistanceSq(drawStack, 0.5F, 0.5F, 0.5F);
 
             OutlineBlockHulls.capture(this.form, state, drawStack);
@@ -177,13 +177,13 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
         }
         finally
         {
-            context.stack.pop();
+            context.stack.popPose();
             RenderSystem.enableDepthTest();
         }
     }
 
     /** The block waits in a queue: what is stuck to it can ask where its faces are. */
-    private void foresee(BlockState state, MatrixStack matrices, int light, int overlay, float transition, EdgeAmount edges)
+    private void foresee(BlockState state, PoseStack matrices, int light, int overlay, float transition, EdgeAmount edges)
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
@@ -204,7 +204,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
 
     private void drawBlock(
         BlockState state,
-        MatrixStack stack,
+        PoseStack stack,
         Color tint,
         int light,
         int overlay,
@@ -212,7 +212,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
         FormRenderingContext picking,
         SoftDrawMode mode,
         ColorPassPlan plan,
-        MatrixStack root,
+        PoseStack root,
         GlintTable glint,
         float formOpacity,
         EdgeAmount edges
@@ -261,12 +261,12 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
                 GlintAtlasPass.render(glint, tint.a, stack, mode.queued(), light, () ->
                 {
                     glintMesh.draw(stack, consumers, light, overlay);
-                    consumers.draw();
+                    consumers.endBatch();
                 }, (program, style, glintImage, mask) ->
                 {
                     CustomVertexConsumerProvider.hijackVertexFormat((layer) -> GlintAtlasPass.setup(program, style, glintImage, mask));
                     glintMesh.draw(stack, consumers, light, overlay);
-                    consumers.draw();
+                    consumers.endBatch();
                     CustomVertexConsumerProvider.clearRunnables();
                     GlintAtlasPass.finish();
                 });

@@ -3,7 +3,7 @@ package mchorse.bbs_mod.mcp.server;
 import mchorse.bbs_mod.api.client.editor.FilmEditorException;
 import mchorse.bbs_mod.mcp.tools.McpToolException;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -20,7 +20,7 @@ public final class ClientThreadCall
     /** Runs on the client thread. @return what it returned */
     public static <T> T run(Supplier<T> action) throws InterruptedException
     {
-        return wait(MinecraftClient.getInstance().submit(action));
+        return wait(Minecraft.getInstance().submit(action));
     }
 
     public static void run(Runnable action) throws InterruptedException

@@ -1,6 +1,6 @@
 # One branch for every Minecraft version — unification plan
 
-> **Status:** planned, not started. No code or Gradle file changes until the entry conditions of section 4 are met and the project owner says to begin.
+> **Status:** U1 started (2027-01-01) on the branch `master-for-smart`, with the approval of the project owner: 1.21.1 uses the official names and its jar matches the reference. Left in U1: the test in the game, and the other four Yarn versions. Nothing of U2 to U8 is started.
 >
 > **Goal:** `master` holds the code of all nine Minecraft versions, and one command builds the nine jars. The version branches stop being used.
 
@@ -137,6 +137,8 @@ Done in the current branches, with the usual merges. It can start before the fre
 
 - Test first on 1.21.1, in a throwaway branch: migrate, build, compare the jar with the reference and open the game.
 - If it works, migrate 1.20.1, 1.20.4, 1.21.1, 1.21.4 and 1.21.11 on the same day. Each branch is migrated on its own and the merge between them is recorded without taking its changes, so the usual merges keep working.
+- **1.21.1, done outside of the game:** 17 of about 6600 classes differ from the reference, all expected. Three mixins compiled but had lost their target (`ServerPlayerEntityMixin`, `ClientWorldFilmParticlesMixin`, `IsolatedParticleSoundMixin`): only the comparison of the jars and the `Cannot remap` lines show it, so both are read in each version.
+- **Estimate for all the versions** (sources of 2026-12-31 renamed by a tool): files that differ between 1.21.11 and 26.1 go from 1086 to 359, between 1.21.11 and 26.3 from 1256 to 728, and in the nine versions from 1442 to 1210. In 1.20.1 to 1.21.11 they go up from 873 to 904, from about 18 names that Mojang changed.
 - Measure section 1 again and update it. U5 is planned with the new numbers.
 
 **Done when:** the five jars match their references except for expected differences.

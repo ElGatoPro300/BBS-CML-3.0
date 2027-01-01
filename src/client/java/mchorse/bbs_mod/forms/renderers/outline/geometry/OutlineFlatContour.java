@@ -11,14 +11,13 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
-
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,7 +35,7 @@ public final class OutlineFlatContour
     {}
 
     /** Gives the contour the quad of a flat form ({@link #quad}), with the texture its silhouette is read from. */
-    public static void capture(MatrixStack drawStack, FlatMesh surface, Color color, int texture)
+    public static void capture(PoseStack drawStack, FlatMesh surface, Color color, int texture)
     {
         ModelOutlineRenderer.get().captureLayer(() ->
         {
@@ -51,11 +50,11 @@ public final class OutlineFlatContour
      *
      * @param color the colour of the vertices; its alpha is what the mask cuts by, unless the contour has an opacity of its own
      */
-    private static BuiltBuffer quad(MatrixStack drawStack, FlatMesh whole, Color color)
+    private static MeshData quad(PoseStack drawStack, FlatMesh whole, Color color)
     {
         FlatMesh surface = whole.outlined();
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
-        MatrixStack.Entry entry = drawStack.peek();
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
+        PoseStack.Pose entry = drawStack.last();
 
         for (int side = 0; side < 2; side++)
         {
@@ -67,17 +66,17 @@ public final class OutlineFlatContour
                 {
                     int at = corner * GeometrySheet.CORNER;
 
-                    builder.vertex(entry.getPositionMatrix(), quad[at], quad[at + 1], quad[at + 2])
-                        .color(color.r, color.g, color.b, color.a)
-                        .texture(surface.u(quad[at + 6], quad[at + 7]), surface.v(quad[at + 6], quad[at + 7]))
-                        .overlay(surface.sheet().spot(quad[at + 6], quad[at + 7], OVERLAY))
-                        .light(0)
-                        .normal(entry, quad[at + 3], quad[at + 4], quad[at + 5]);
+                    builder.addVertex(entry.pose(), quad[at], quad[at + 1], quad[at + 2])
+                        .setColor(color.r, color.g, color.b, color.a)
+                        .setUv(surface.u(quad[at + 6], quad[at + 7]), surface.v(quad[at + 6], quad[at + 7]))
+                        .setOverlay(surface.sheet().spot(quad[at + 6], quad[at + 7], OVERLAY))
+                        .setLight(0)
+                        .setNormal(entry, quad[at + 3], quad[at + 4], quad[at + 5]);
                 }
             });
         }
 
-        return builder.endNullable();
+        return builder.build();
     }
 
     /**
@@ -86,7 +85,7 @@ public final class OutlineFlatContour
      *
      * @param still whether the image never changes, so the field of its silhouette is kept
      */
-    public static void captureShells(Form form, MatrixStack drawStack, FlatMesh surface, Texture texture, boolean still)
+    public static void captureShells(Form form, PoseStack drawStack, FlatMesh surface, Texture texture, boolean still)
     {
         if (texture != null)
         {
@@ -95,7 +94,7 @@ public final class OutlineFlatContour
     }
 
     /** The same for an image that is not a {@link Texture} of the mod (the atlas of the game, where the sprite of an item is). */
-    public static void captureShells(Form form, MatrixStack drawStack, FlatMesh whole, OutlineFlatImage image, boolean still)
+    public static void captureShells(Form form, PoseStack drawStack, FlatMesh whole, OutlineFlatImage image, boolean still)
     {
         FlatMesh surface = whole.outlined();
 
@@ -111,10 +110,10 @@ public final class OutlineFlatContour
             return;
         }
 
-        MatrixStack copy = new MatrixStack();
+        PoseStack copy = new PoseStack();
 
-        copy.peek().getPositionMatrix().set(drawStack.peek().getPositionMatrix());
-        copy.peek().getNormalMatrix().set(drawStack.peek().getNormalMatrix());
+        copy.last().pose().set(drawStack.last().pose());
+        copy.last().normal().set(drawStack.last().normal());
 
         ModelOutlineRenderer.get().captureFlatShells(shells, (membership) ->
         {
@@ -152,11 +151,11 @@ public final class OutlineFlatContour
     }
 
     /** The ring of the outermost shell, and the texture the mask reads (the silhouette of the image grown by the width) bound for the draw that follows. */
-    private static BuiltBuffer ringBuffer(MatrixStack drawStack, FlatMesh surface, OutlineFlatImage image, boolean still, float grow)
+    private static MeshData ringBuffer(PoseStack drawStack, FlatMesh surface, OutlineFlatImage image, boolean still, float grow)
     {
         /* The same mesh the shell is drawn with: hollow, with the UV that read the silhouette; the program reads its texture alpha, so no colour is asked of it */
         OutlineFlatPass.Prepared prepared = OutlineFlatPass.prepare(null, true, false, true, null, surface, image, still, grow, 1, false, null);
 
-        return OutlineFlatPass.buffer(drawStack, drawStack.peek().getPositionMatrix(), surface.sheet(), prepared.mesh(), null, new float[] {1F, 1F, 1F, 1F}, 0, true);
+        return OutlineFlatPass.buffer(drawStack, drawStack.last().pose(), surface.sheet(), prepared.mesh(), null, new float[] {1F, 1F, 1F, 1F}, 0, true);
     }
 }

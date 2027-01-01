@@ -2,9 +2,9 @@ package mchorse.bbs_mod.modifiers.bevel;
 
 import mchorse.bbs_mod.cubic.round.QuadBox;
 
-import net.minecraft.client.render.VertexConsumer;
-
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -76,31 +76,31 @@ public final class RoundingVertexConsumer implements VertexConsumer
     /** One statement per call and never a chain: some consumers give back the one they wrap. */
     private void write(Vector3f position, Vector3f normal, int first, float[] weights)
     {
-        this.consumer.vertex(position.x, position.y, position.z);
+        this.consumer.addVertex(position.x, position.y, position.z);
 
         if ((this.has & COLOR) != 0)
         {
-            this.consumer.color(this.mix(0, first, weights), this.mix(1, first, weights), this.mix(2, first, weights), this.mix(3, first, weights));
+            this.consumer.setColor(this.mix(0, first, weights), this.mix(1, first, weights), this.mix(2, first, weights), this.mix(3, first, weights));
         }
 
         if ((this.has & TEXTURE) != 0)
         {
-            this.consumer.texture(this.mixUv(0, first, weights), this.mixUv(1, first, weights));
+            this.consumer.setUv(this.mixUv(0, first, weights), this.mixUv(1, first, weights));
         }
 
         if ((this.has & OVERLAY) != 0)
         {
-            this.consumer.overlay(this.mix(4, first, weights), this.mix(5, first, weights));
+            this.consumer.setUv1(this.mix(4, first, weights), this.mix(5, first, weights));
         }
 
         if ((this.has & LIGHT) != 0)
         {
-            this.consumer.light(this.mix(6, first, weights), this.mix(7, first, weights));
+            this.consumer.setUv2(this.mix(6, first, weights), this.mix(7, first, weights));
         }
 
         if ((this.has & NORMAL) != 0)
         {
-            this.consumer.normal(normal.x, normal.y, normal.z);
+            this.consumer.setNormal(normal.x, normal.y, normal.z);
         }
     }
 
@@ -136,7 +136,7 @@ public final class RoundingVertexConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer vertex(float x, float y, float z)
+    public VertexConsumer addVertex(float x, float y, float z)
     {
         this.positions.add(new Vector3f(x, y, z));
         this.normals.add(new Vector3f());
@@ -153,7 +153,7 @@ public final class RoundingVertexConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer color(int red, int green, int blue, int alpha)
+    public VertexConsumer setColor(int red, int green, int blue, int alpha)
     {
         this.has |= this.set(COLOR, 0, red) | this.set(COLOR, 1, green) | this.set(COLOR, 2, blue) | this.set(COLOR, 3, alpha);
 
@@ -161,7 +161,7 @@ public final class RoundingVertexConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer texture(float u, float v)
+    public VertexConsumer setUv(float u, float v)
     {
         int at = Math.max(this.positions.size() - 1, 0) * 2;
 
@@ -173,7 +173,7 @@ public final class RoundingVertexConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer overlay(int u, int v)
+    public VertexConsumer setUv1(int u, int v)
     {
         this.has |= this.set(OVERLAY, 4, u) | this.set(OVERLAY, 5, v);
 
@@ -181,7 +181,7 @@ public final class RoundingVertexConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer light(int u, int v)
+    public VertexConsumer setUv2(int u, int v)
     {
         this.has |= this.set(LIGHT, 6, u) | this.set(LIGHT, 7, v);
 
@@ -189,7 +189,7 @@ public final class RoundingVertexConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer normal(float x, float y, float z)
+    public VertexConsumer setNormal(float x, float y, float z)
     {
         if (!this.normals.isEmpty())
         {

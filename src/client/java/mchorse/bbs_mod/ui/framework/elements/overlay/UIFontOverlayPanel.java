@@ -23,7 +23,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.util.math.MatrixStack;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -460,11 +460,11 @@ public class UIFontOverlayPanel extends UIOverlayPanel
 
             int availW = Math.max(20, Math.round((this.area.w - 20) / scale));
             List<String> lines = font.wrap(text, availW);
-            MatrixStack stack = context.batcher.getContext().getMatrices();
+            PoseStack stack = context.batcher.getContext().pose();
             int lineHeight = font.getHeight() + 2;
             int maxLines = scale >= 1.8F ? 2 : 3;
 
-            stack.push();
+            stack.pushPose();
             stack.translate(x, y, 0F);
             stack.scale(scale, scale, 1F);
 
@@ -481,7 +481,7 @@ public class UIFontOverlayPanel extends UIOverlayPanel
                 drawn += 1;
             }
 
-            stack.pop();
+            stack.popPose();
 
             return y + Math.round(Math.max(1, drawn) * lineHeight * scale);
         }

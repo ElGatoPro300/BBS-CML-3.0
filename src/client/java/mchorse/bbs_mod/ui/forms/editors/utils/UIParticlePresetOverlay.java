@@ -22,7 +22,7 @@ import mchorse.bbs_mod.ui.utils.context.ContextAction;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -182,7 +182,7 @@ public final class UIParticlePresetOverlay extends UIOverlayPanel
     private static ParticleSettings settingsOf(ParticlePreset.Emitter emitter)
     {
         ParticleSettings settings = new ParticleSettings();
-        settings.particle = Identifier.tryParse(ParticlePresetEntries.particleId(emitter.particle()));
+        settings.particle = ResourceLocation.tryParse(ParticlePresetEntries.particleId(emitter.particle()));
         settings.arguments = emitter.arguments();
 
         return settings;

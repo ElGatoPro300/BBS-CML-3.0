@@ -14,19 +14,19 @@ import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
 
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.texture.Sprite;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.trim.ArmorTrim;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.armortrim.ArmorTrim;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import org.lwjgl.opengl.GL11;
 
@@ -52,11 +52,11 @@ final class SoftArmorDeferred
     {}
 
     /** What the draws share: the wearer, the stack the pack ids come from, and how the piece is drawn. */
-    record Piece(IEntity entity, ItemStack stack, int light, float alpha, boolean ui, List<SoftArmorPolicy.LimbPoint> limbs, List<SoftArmorPass.Surface> surfaces, Sprite trim, ArmorTrim trimData, boolean glint)
+    record Piece(IEntity entity, ItemStack stack, int light, float alpha, boolean ui, List<SoftArmorPolicy.LimbPoint> limbs, List<SoftArmorPass.Surface> surfaces, TextureAtlasSprite trim, ArmorTrim trimData, boolean glint)
     {}
 
     /** One cube of one part with the matrices it is drawn with in one layer. */
-    private record Cube(String id, ModelPart.Cuboid cuboid, Matrix4f position, Matrix3f normal)
+    private record Cube(String id, ModelPart.Cube cuboid, Matrix4f position, Matrix3f normal)
     {}
 
     /** The eye distance of the center of a cube and the half of its largest side, in eye units. */
@@ -64,7 +64,7 @@ final class SoftArmorDeferred
     {}
 
     /** @return whether the piece was queued and must not be drawn live */
-    static boolean tryDefer(List<ArmorPiece> parts, MatrixStack matrices, Piece piece)
+    static boolean tryDefer(List<ArmorPiece> parts, PoseStack matrices, Piece piece)
     {
         boolean depthWrite = SoftArmorPolicy.writesDepth(piece.alpha());
         GeometryStream stream = FormUtilsClient.getProvider().getStream();
@@ -141,7 +141,7 @@ final class SoftArmorDeferred
     }
 
     /** The cubes of the parts at the scale of a layer; for the near base also their extents in the eye space. */
-    private static List<Cube> collect(List<ArmorPiece> parts, MatrixStack matrices, SoftArmorPolicy.Layer layer, Map<String, Extent> extents, List<SoftArmorPolicy.LimbPoint> limbs, GeometryStream stream)
+    private static List<Cube> collect(List<ArmorPiece> parts, PoseStack matrices, SoftArmorPolicy.Layer layer, Map<String, Extent> extents, List<SoftArmorPolicy.LimbPoint> limbs, GeometryStream stream)
     {
         List<Cube> cubes = new ArrayList<>();
         Matrix4f eye = new Matrix4f(RenderSystem.getModelViewMatrix());
@@ -154,11 +154,11 @@ final class SoftArmorDeferred
             {
                 String id = part + "/" + path + "/" + index;
 
-                cubes.add(new Cube(id, cuboid, new Matrix4f(entry.getPositionMatrix()), new Matrix3f(entry.getNormalMatrix())));
+                cubes.add(new Cube(id, cuboid, new Matrix4f(entry.pose()), new Matrix3f(entry.normal())));
 
                 if (extents != null)
                 {
-                    Matrix4f drawn = stream == null ? entry.getPositionMatrix() : stream.follow(entry.getPositionMatrix(), centerOf(cuboid));
+                    Matrix4f drawn = stream == null ? entry.pose() : stream.follow(entry.pose(), centerOf(cuboid));
 
                     extents.put(id, extent(new Matrix4f(eye).mul(drawn), cuboid, limbs));
                 }
@@ -168,12 +168,12 @@ final class SoftArmorDeferred
         return cubes;
     }
 
-    private static Vector3f centerOf(ModelPart.Cuboid cuboid)
+    private static Vector3f centerOf(ModelPart.Cube cuboid)
     {
         return new Vector3f((cuboid.minX + cuboid.maxX) / 32F, (cuboid.minY + cuboid.maxY) / 32F, (cuboid.minZ + cuboid.maxZ) / 32F);
     }
 
-    private static Extent extent(Matrix4f toEye, ModelPart.Cuboid cuboid, List<SoftArmorPolicy.LimbPoint> limbs)
+    private static Extent extent(Matrix4f toEye, ModelPart.Cube cuboid, List<SoftArmorPolicy.LimbPoint> limbs)
     {
         Vector3f center = toEye.transformPosition(centerOf(cuboid));
         double distance = Math.sqrt(SoftSortKey.lengthSq(center.x, center.y, center.z));
@@ -223,10 +223,10 @@ final class SoftArmorDeferred
     private static void replay(SoftArmorPolicy.Layer layer, Cube cube, Piece piece, boolean depthWrite)
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-        MatrixStack stack = new MatrixStack();
+        PoseStack stack = new PoseStack();
 
-        stack.peek().getPositionMatrix().set(cube.position());
-        stack.peek().getNormalMatrix().set(cube.normal());
+        stack.last().pose().set(cube.position());
+        stack.last().normal().set(cube.normal());
 
         try (RenderStateGuard guard = new RenderStateGuard(); IrisArmorHooks.Scope ignored = IrisArmorHooks.beginEquippedItem(piece.entity(), piece.stack()))
         {
@@ -262,16 +262,16 @@ final class SoftArmorDeferred
                         SoftArmorPass.glintColor(piece.alpha());
 
                         /* Under a shader pack the glint has no mask: cut it to the opaque texels of the armor texture. */
-                        if (BBSRendering.isIrisShadersEnabled() && ArmorGlintMesh.emit(cube.cuboid(), stack.peek(), surface.texture(), consumer))
+                        if (BBSRendering.isIrisShadersEnabled() && ArmorGlintMesh.emit(cube.cuboid(), stack.last(), surface.texture(), consumer))
                         {
-                            consumers.draw();
+                            consumers.endBatch();
 
                             continue;
                         }
                     }
 
-                    cube.cuboid().renderCuboid(stack.peek(), consumer, piece.light(), OverlayTexture.DEFAULT_UV, 0xFFFFFFFF);
-                    consumers.draw();
+                    cube.cuboid().compile(stack.last(), consumer, piece.light(), OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+                    consumers.endBatch();
                 }
             }
             finally

@@ -4,10 +4,9 @@ import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
 
-import net.minecraft.client.render.Frustum;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.EntityRenderDispatcher;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 
 import net.irisshaders.iris.mixin.LevelRendererAccessor;
 import net.irisshaders.iris.shadows.ShadowRenderer;
@@ -16,6 +15,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayList;
 
@@ -27,7 +28,7 @@ import java.util.ArrayList;
 public class ShadowRendererMixin
 {
     @Inject(method = "renderEntities", at = @At("TAIL"), require = 0)
-    private void bbs$renderModelBlocksShadows(LevelRendererAccessor levelRenderer, EntityRenderDispatcher dispatcher, VertexConsumerProvider.Immediate consumers, MatrixStack shadowStack, float tickDelta, Frustum frustum, double camX, double camY, double camZ, CallbackInfoReturnable<Integer> info)
+    private void bbs$renderModelBlocksShadows(LevelRendererAccessor levelRenderer, EntityRenderDispatcher dispatcher, MultiBufferSource.BufferSource consumers, PoseStack shadowStack, float tickDelta, Frustum frustum, double camX, double camY, double camZ, CallbackInfoReturnable<Integer> info)
     {
         if (!ShadowRenderer.ACTIVE)
         {
@@ -41,6 +42,6 @@ public class ShadowRendererMixin
             ModelBlockEntityRenderer.renderIntoShadowMap(modelBlock, shadowStack, tickDelta, camX, camY, camZ);
         }
 
-        consumers.draw();
+        consumers.endBatch();
     }
 }

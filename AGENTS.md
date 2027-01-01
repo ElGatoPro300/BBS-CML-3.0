@@ -91,6 +91,14 @@ Checks are pruned so they do not pile up: keep one only when a silent break woul
 
 **Do not modify gradle configuration** — this is an explicit rule from CONTRIBUTING.md.
 
+## Names of Minecraft
+
+The code uses the **official Mojang names** (`Minecraft`, `PoseStack`, `ResourceLocation`), never the ones of Yarn. This also holds for the text targets of the mixins and for `bbs.accesswidener`.
+
+- A wrong text target of a mixin still compiles. Read the `Cannot remap` lines of the build: a new one is a mixin that does nothing in the game. Only `method_34586`, in `ExtendedShaderFadeMixin`, is expected. The ones whose target is a `class_…` come from other mods, when Loom prepares them.
+- When two methods share their official name (`playSeededSound`, `drop`, `getEntities`), write the whole descriptor in the mixin.
+- An `@Accessor` names its field (`@Accessor("speedOld")`), so its own name does not change with the version.
+
 ## Code Style (from CONTRIBUTING.md — strictly enforced)
 
 - Braces on new lines: `if (condition)\n{\n    ...\n}`

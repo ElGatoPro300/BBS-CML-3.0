@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.text.render;
 
-import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.renderer.MultiBufferSource;
 
 import org.joml.Matrix4f;
 
@@ -8,10 +8,10 @@ import org.joml.Matrix4f;
 public interface ITextArt
 {
     /** Draws the letters. Their formatting colors go over the given one. */
-    void draw(float dx, float dy, int argb, Matrix4f matrix, VertexConsumerProvider provider, int light);
+    void draw(float dx, float dy, int argb, Matrix4f matrix, MultiBufferSource provider, int light);
 
     /** Draws the letters with the fill of their style: the given color, or from it to the other one. */
-    default void drawFill(int argb, int gradient, Matrix4f matrix, VertexConsumerProvider provider, int light)
+    default void drawFill(int argb, int gradient, Matrix4f matrix, MultiBufferSource provider, int light)
     {
         this.draw(0F, 0F, argb, matrix, provider, light);
     }

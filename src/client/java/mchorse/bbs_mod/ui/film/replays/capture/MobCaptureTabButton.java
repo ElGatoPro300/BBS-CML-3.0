@@ -7,7 +7,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIClickable;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.util.function.Consumer;
 
@@ -31,7 +31,7 @@ final class MobCaptureTabButton extends UIClickable<MobCaptureTabButton>
         this.icon = icon;
 
         this.h(HEIGHT);
-        this.w(ICON_SPACE + MinecraftClient.getInstance().textRenderer.getWidth(label.get()) + PADDING);
+        this.w(ICON_SPACE + Minecraft.getInstance().font.width(label.get()) + PADDING);
     }
 
     void setSelected(boolean selected)

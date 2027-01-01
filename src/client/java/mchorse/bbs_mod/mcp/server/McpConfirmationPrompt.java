@@ -9,7 +9,7 @@ import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import com.google.gson.JsonObject;
 
@@ -42,7 +42,7 @@ final class McpConfirmationPrompt implements McpToolRunner.Confirmation
         {
             /* What the user presses from here on is about a call that is over */
             answer.complete(false);
-            MinecraftClient.getInstance().execute(() ->
+            Minecraft.getInstance().execute(() ->
             {
                 if (panel.hasParent())
                 {
@@ -56,9 +56,9 @@ final class McpConfirmationPrompt implements McpToolRunner.Confirmation
     {
         if (UIScreen.getCurrentMenu() == null)
         {
-            MinecraftClient client = MinecraftClient.getInstance();
+            Minecraft client = Minecraft.getInstance();
 
-            if (client.currentScreen != null || client.world == null)
+            if (client.screen != null || client.level == null)
             {
                 throw new McpToolException("The user has to accept this call, and BBS is not on screen: ask them to open it");
             }

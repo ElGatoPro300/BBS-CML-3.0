@@ -8,15 +8,15 @@ import mchorse.bbs_mod.collab.locks.AssetLockType;
 import mchorse.bbs_mod.collab.locks.ModelBlockBreakHint;
 import mchorse.bbs_mod.film.capture.MobCaptureHooks;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerInteractionManager;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.MultiPlayerGameMode;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.EntityHitResult;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -24,11 +24,11 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(ClientPlayerInteractionManager.class)
+@Mixin(MultiPlayerGameMode.class)
 public class ClientPlayerInteractionManagerMixin
 {
-    @Inject(method = "stopUsingItem", at = @At("HEAD"), cancellable = true)
-    private void bbs$keepFirstPersonReplayItemUse(PlayerEntity player, CallbackInfo info)
+    @Inject(method = "releaseUsingItem", at = @At("HEAD"), cancellable = true)
+    private void bbs$keepFirstPersonReplayItemUse(Player player, CallbackInfo info)
     {
         if (ItemUseRenderState.isDrivingLocalPlayerUse())
         {
@@ -36,25 +36,25 @@ public class ClientPlayerInteractionManagerMixin
         }
     }
 
-    @Inject(method = "attackEntity", at = @At("HEAD"))
-    private void bbs$captureMobOnAttack(PlayerEntity player, Entity target, CallbackInfo info)
+    @Inject(method = "attack", at = @At("HEAD"))
+    private void bbs$captureMobOnAttack(Player player, Entity target, CallbackInfo info)
     {
         MobCaptureHooks.onEntityInteraction(target);
     }
 
-    @Inject(method = "interactEntity", at = @At("HEAD"))
-    private void bbs$captureMobOnInteract(PlayerEntity player, Entity entity, Hand hand, CallbackInfoReturnable<ActionResult> info)
+    @Inject(method = "interact", at = @At("HEAD"))
+    private void bbs$captureMobOnInteract(Player player, Entity entity, InteractionHand hand, CallbackInfoReturnable<InteractionResult> info)
     {
         MobCaptureHooks.onEntityInteraction(entity);
     }
 
-    @Inject(method = "interactEntityAtLocation", at = @At("HEAD"))
-    private void bbs$captureMobOnInteractAt(PlayerEntity player, Entity entity, EntityHitResult hitResult, Hand hand, CallbackInfoReturnable<ActionResult> info)
+    @Inject(method = "interactAt", at = @At("HEAD"))
+    private void bbs$captureMobOnInteractAt(Player player, Entity entity, EntityHitResult hitResult, InteractionHand hand, CallbackInfoReturnable<InteractionResult> info)
     {
         MobCaptureHooks.onEntityInteraction(entity);
     }
 
-    @Inject(method = "attackBlock", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "startDestroyBlock", at = @At("HEAD"), cancellable = true)
     private void bbs$blockLockedModelAttack(BlockPos pos, Direction direction, CallbackInfoReturnable<Boolean> cir)
     {
         if (this.bbs$isLockedModelBlock(pos))
@@ -63,7 +63,7 @@ public class ClientPlayerInteractionManagerMixin
         }
     }
 
-    @Inject(method = "updateBlockBreakingProgress", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "continueDestroyBlock", at = @At("HEAD"), cancellable = true)
     private void bbs$blockLockedModelProgress(BlockPos pos, Direction direction, CallbackInfoReturnable<Boolean> cir)
     {
         if (this.bbs$isLockedModelBlock(pos))
@@ -72,7 +72,7 @@ public class ClientPlayerInteractionManagerMixin
         }
     }
 
-    @Inject(method = "breakBlock", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "destroyBlock", at = @At("HEAD"), cancellable = true)
     private void bbs$blockLockedModelBreak(BlockPos pos, CallbackInfoReturnable<Boolean> cir)
     {
         if (this.bbs$isLockedModelBlock(pos))
@@ -83,19 +83,19 @@ public class ClientPlayerInteractionManagerMixin
 
     private boolean bbs$isLockedModelBlock(BlockPos pos)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        if (pos == null || client.world == null || client.player == null)
+        if (pos == null || client.level == null || client.player == null)
         {
             return false;
         }
 
-        if (!(client.world.getBlockState(pos).getBlock() instanceof ModelBlock))
+        if (!(client.level.getBlockState(pos).getBlock() instanceof ModelBlock))
         {
             return false;
         }
 
-        String id = AssetLockManager.modelBlockId(client.world, pos);
+        String id = AssetLockManager.modelBlockId(client.level, pos);
 
         if (AssetLockClient.canEdit(AssetLockType.MODEL_BLOCK, id))
         {

@@ -3,9 +3,9 @@ package mchorse.bbs_mod.text.render;
 import mchorse.bbs_mod.text.style.TextGlyph;
 import mchorse.bbs_mod.text.style.TextGradient;
 
-import net.minecraft.client.render.VertexConsumer;
-
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /** Gives each corner of a letter the color its place in the text has. */
 final class GradientConsumer implements VertexConsumer
@@ -27,26 +27,26 @@ final class GradientConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer vertex(Matrix4f matrix, float x, float y, float z)
+    public VertexConsumer addVertex(Matrix4f matrix, float x, float y, float z)
     {
         this.amount = this.gradient.at(this.glyph.x() + x * this.glyph.scale(), this.glyph.y() + y * this.glyph.scale());
-        this.target.vertex(matrix, x, y, z);
+        this.target.addVertex(matrix, x, y, z);
 
         return this;
     }
 
     @Override
-    public VertexConsumer vertex(float x, float y, float z)
+    public VertexConsumer addVertex(float x, float y, float z)
     {
-        this.target.vertex(x, y, z);
+        this.target.addVertex(x, y, z);
 
         return this;
     }
 
     @Override
-    public VertexConsumer color(int red, int green, int blue, int alpha)
+    public VertexConsumer setColor(int red, int green, int blue, int alpha)
     {
-        this.target.color(this.mix(16), this.mix(8), this.mix(0), this.mix(24));
+        this.target.setColor(this.mix(16), this.mix(8), this.mix(0), this.mix(24));
 
         return this;
     }
@@ -60,33 +60,33 @@ final class GradientConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer texture(float u, float v)
+    public VertexConsumer setUv(float u, float v)
     {
-        this.target.texture(u, v);
+        this.target.setUv(u, v);
 
         return this;
     }
 
     @Override
-    public VertexConsumer overlay(int u, int v)
+    public VertexConsumer setUv1(int u, int v)
     {
-        this.target.overlay(u, v);
+        this.target.setUv1(u, v);
 
         return this;
     }
 
     @Override
-    public VertexConsumer light(int u, int v)
+    public VertexConsumer setUv2(int u, int v)
     {
-        this.target.light(u, v);
+        this.target.setUv2(u, v);
 
         return this;
     }
 
     @Override
-    public VertexConsumer normal(float x, float y, float z)
+    public VertexConsumer setNormal(float x, float y, float z)
     {
-        this.target.normal(x, y, z);
+        this.target.setNormal(x, y, z);
 
         return this;
     }

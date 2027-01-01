@@ -6,22 +6,22 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.network.ServerNetwork;
 
-import net.minecraft.block.Blocks;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.command.argument.BlockPosArgumentType;
-import net.minecraft.command.argument.PosArgument;
-import net.minecraft.command.argument.Vec3ArgumentType;
-import net.minecraft.server.command.CommandManager;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.structure.StructureTemplate;
-import net.minecraft.structure.StructureTemplateManager;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.InvalidIdentifierException;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
+import net.minecraft.ResourceLocationException;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
+import net.minecraft.commands.arguments.coordinates.Coordinates;
+import net.minecraft.commands.arguments.coordinates.Vec3Argument;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+import net.minecraft.world.phys.Vec3;
 
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.FloatArgumentType;
@@ -38,9 +38,9 @@ import java.util.function.Predicate;
  */
 public final class WorldCommands
 {
-    public static LiteralArgumentBuilder<ServerCommandSource> buildNode(Predicate<ServerCommandSource> hasPermissions)
+    public static LiteralArgumentBuilder<CommandSourceStack> buildNode(Predicate<CommandSourceStack> hasPermissions)
     {
-        LiteralArgumentBuilder<ServerCommandSource> world = CommandManager.literal("world")
+        LiteralArgumentBuilder<CommandSourceStack> world = Commands.literal("world")
             .requires(hasPermissions);
 
         world.then(buildModelBlockNode());
@@ -50,15 +50,15 @@ public final class WorldCommands
         return world;
     }
 
-    private static LiteralArgumentBuilder<ServerCommandSource> buildModelBlockNode()
+    private static LiteralArgumentBuilder<CommandSourceStack> buildModelBlockNode()
     {
-        LiteralArgumentBuilder<ServerCommandSource> modelBlock = CommandManager.literal("model_block");
-        RequiredArgumentBuilder<ServerCommandSource, PosArgument> coords = CommandManager.argument("coords", BlockPosArgumentType.blockPos());
-        RequiredArgumentBuilder<ServerCommandSource, String> state = CommandManager.argument("state", StringArgumentType.string())
+        LiteralArgumentBuilder<CommandSourceStack> modelBlock = Commands.literal("model_block");
+        RequiredArgumentBuilder<CommandSourceStack, Coordinates> coords = Commands.argument("coords", BlockPosArgument.blockPos());
+        RequiredArgumentBuilder<CommandSourceStack, String> state = Commands.argument("state", StringArgumentType.string())
             .suggests((ctx, builder) ->
             {
-                BlockPos pos = BlockPosArgumentType.getBlockPos(ctx, "coords");
-                BlockEntity blockEntity = ctx.getSource().getWorld().getBlockEntity(pos);
+                BlockPos pos = BlockPosArgument.getBlockPos(ctx, "coords");
+                BlockEntity blockEntity = ctx.getSource().getLevel().getBlockEntity(pos);
 
                 if (blockEntity instanceof ModelBlockEntity block)
                 {
@@ -78,46 +78,46 @@ public final class WorldCommands
                 return builder.buildFuture();
             });
 
-        modelBlock.then(CommandManager.literal("play_state")
+        modelBlock.then(Commands.literal("play_state")
             .then(coords.then(state.executes(WorldCommands::playModelBlockState))));
 
-        modelBlock.then(CommandManager.literal("refresh")
-            .then(CommandManager.argument("random_range", IntegerArgumentType.integer())
+        modelBlock.then(Commands.literal("refresh")
+            .then(Commands.argument("random_range", IntegerArgumentType.integer())
                 .executes(WorldCommands::refreshModelBlocks)));
 
         return modelBlock;
     }
 
-    private static LiteralArgumentBuilder<ServerCommandSource> buildStructuresNode()
+    private static LiteralArgumentBuilder<CommandSourceStack> buildStructuresNode()
     {
-        return CommandManager.literal("structures")
-            .then(CommandManager.literal("save")
-                .then(CommandManager.argument("name", StringArgumentType.word())
-                    .then(CommandManager.argument("from", BlockPosArgumentType.blockPos())
-                        .then(CommandManager.argument("to", BlockPosArgumentType.blockPos())
+        return Commands.literal("structures")
+            .then(Commands.literal("save")
+                .then(Commands.argument("name", StringArgumentType.word())
+                    .then(Commands.argument("from", BlockPosArgument.blockPos())
+                        .then(Commands.argument("to", BlockPosArgument.blockPos())
                             .executes(WorldCommands::saveStructure)))));
     }
 
-    private static LiteralArgumentBuilder<ServerCommandSource> buildBoomNode()
+    private static LiteralArgumentBuilder<CommandSourceStack> buildBoomNode()
     {
-        return CommandManager.literal("boom")
-            .then(CommandManager.argument("pos", Vec3ArgumentType.vec3())
-                .then(CommandManager.argument("radius", FloatArgumentType.floatArg(1F))
-                    .then(CommandManager.argument("fire", BoolArgumentType.bool())
+        return Commands.literal("boom")
+            .then(Commands.argument("pos", Vec3Argument.vec3())
+                .then(Commands.argument("radius", FloatArgumentType.floatArg(1F))
+                    .then(Commands.argument("fire", BoolArgumentType.bool())
                         .executes(WorldCommands::createExplosion))));
     }
 
-    private static int playModelBlockState(CommandContext<ServerCommandSource> ctx)
+    private static int playModelBlockState(CommandContext<CommandSourceStack> ctx)
     {
-        BlockPos pos = BlockPosArgumentType.getBlockPos(ctx, "coords");
+        BlockPos pos = BlockPosArgument.getBlockPos(ctx, "coords");
         String animationState = StringArgumentType.getString(ctx, "state");
-        BlockEntity blockEntity = ctx.getSource().getWorld().getBlockEntity(pos);
+        BlockEntity blockEntity = ctx.getSource().getLevel().getBlockEntity(pos);
 
         if (blockEntity instanceof ModelBlockEntity)
         {
-            for (ServerPlayerEntity player : ctx.getSource().getWorld().getPlayers())
+            for (ServerPlayer player : ctx.getSource().getLevel().players())
             {
-                if (player.getBlockPos().getSquaredDistance(pos) <= Math.pow(BBSSettings.modelBlockAnimationStateDistance.get(), 2))
+                if (player.blockPosition().distSqr(pos) <= Math.pow(BBSSettings.modelBlockAnimationStateDistance.get(), 2))
                 {
                     ServerNetwork.sendModelBlockState(player, pos, animationState);
                 }
@@ -129,11 +129,11 @@ public final class WorldCommands
         return 0;
     }
 
-    private static int refreshModelBlocks(CommandContext<ServerCommandSource> ctx)
+    private static int refreshModelBlocks(CommandContext<CommandSourceStack> ctx)
     {
         int range = IntegerArgumentType.getInteger(ctx, "random_range");
 
-        for (ServerPlayerEntity player : ctx.getSource().getServer().getPlayerManager().getPlayerList())
+        for (ServerPlayer player : ctx.getSource().getServer().getPlayerList().getPlayers())
         {
             ServerNetwork.sendReloadModelBlocks(player, range);
         }
@@ -141,52 +141,52 @@ public final class WorldCommands
         return 1;
     }
 
-    private static int saveStructure(CommandContext<ServerCommandSource> source)
+    private static int saveStructure(CommandContext<CommandSourceStack> source)
     {
         String name = StringArgumentType.getString(source, "name");
-        BlockPos from = BlockPosArgumentType.getBlockPos(source, "from");
-        BlockPos to = BlockPosArgumentType.getBlockPos(source, "to");
+        BlockPos from = BlockPosArgument.getBlockPos(source, "from");
+        BlockPos to = BlockPosArgument.getBlockPos(source, "to");
 
-        ServerWorld world = source.getSource().getWorld();
-        StructureTemplateManager structureTemplateManager = world.getStructureTemplateManager();
+        ServerLevel world = source.getSource().getLevel();
+        StructureTemplateManager structureTemplateManager = world.getStructureManager();
         StructureTemplate structureTemplate;
 
         try
         {
-            structureTemplate = structureTemplateManager.getTemplateOrBlank(Identifier.of(name));
+            structureTemplate = structureTemplateManager.getOrCreate(ResourceLocation.parse(name));
         }
-        catch (InvalidIdentifierException e)
+        catch (ResourceLocationException e)
         {
             return 0;
         }
 
         BlockPos min = new BlockPos(Math.min(from.getX(), to.getX()), Math.min(from.getY(), to.getY()), Math.min(from.getZ(), to.getZ()));
         BlockPos max = new BlockPos(Math.max(from.getX(), to.getX()), Math.max(from.getY(), to.getY()), Math.max(from.getZ(), to.getZ()));
-        BlockPos size = max.subtract(min).add(1, 1, 1);
+        BlockPos size = max.subtract(min).offset(1, 1, 1);
 
-        structureTemplate.saveFromWorld(world, min, size, true, Blocks.STRUCTURE_VOID);
+        structureTemplate.fillFromWorld(world, min, size, true, Blocks.STRUCTURE_VOID);
 
         try
         {
-            if (structureTemplateManager.saveTemplate(Identifier.of(name)))
+            if (structureTemplateManager.save(ResourceLocation.parse(name)))
             {
                 return 1;
             }
         }
-        catch (InvalidIdentifierException e)
+        catch (ResourceLocationException e)
         {}
 
         return 0;
     }
 
-    private static int createExplosion(CommandContext<ServerCommandSource> ctx)
+    private static int createExplosion(CommandContext<CommandSourceStack> ctx)
     {
-        ServerCommandSource source = ctx.getSource();
-        Vec3d pos = Vec3ArgumentType.getVec3(ctx, "pos");
+        CommandSourceStack source = ctx.getSource();
+        Vec3 pos = Vec3Argument.getVec3(ctx, "pos");
         float radius = FloatArgumentType.getFloat(ctx, "radius");
         boolean fire = BoolArgumentType.getBool(ctx, "fire");
 
-        source.getWorld().createExplosion(null, pos.x, pos.y, pos.z, radius, fire, World.ExplosionSourceType.BLOCK);
+        source.getLevel().explode(null, pos.x, pos.y, pos.z, radius, fire, Level.ExplosionInteraction.BLOCK);
 
         return 1;
     }

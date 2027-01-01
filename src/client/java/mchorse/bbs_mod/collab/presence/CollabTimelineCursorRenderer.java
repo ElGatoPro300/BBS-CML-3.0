@@ -15,7 +15,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDo
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -318,9 +318,9 @@ public final class CollabTimelineCursorRenderer
 
     private static UUID localUuid()
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
-        return mc.player == null ? null : mc.player.getUuid();
+        return mc.player == null ? null : mc.player.getUUID();
     }
 
     private CollabTimelineCursorRenderer()

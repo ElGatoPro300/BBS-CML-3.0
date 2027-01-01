@@ -13,7 +13,7 @@ import mchorse.bbs_mod.utils.VideoRecorder;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.iris.ShaderCurves;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.util.Map;
 import java.util.function.Function;
@@ -182,7 +182,7 @@ final class BBSRenderingCurves
 
     private static <T> T find(Function<ClipContext, Map<String, T>> getter, String key)
     {
-        if (!MinecraftClient.getInstance().isOnThread())
+        if (!Minecraft.getInstance().isSameThread())
         {
             return null;
         }

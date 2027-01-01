@@ -3,7 +3,7 @@ package mchorse.bbs_mod.client.rendering.shadow;
 import mchorse.bbs_mod.rendering.shadow.ShadowDitherSource;
 import mchorse.bbs_mod.utils.iris.ShadowDitherProcessor;
 
-import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.renderer.ShaderInstance;
 
 import org.lwjgl.opengl.GL20;
 
@@ -43,14 +43,14 @@ public class ShadowCasters
      * @param program the one it is going to be drawn with in the shadow pass, or {@code null}
      * @return almost none when the program makes the shadow as faint as what casts it (the setting is on and the pack is one of the patched ones), and half when a shadow is there or not
      */
-    public float faintest(ShaderProgram program)
+    public float faintest(ShaderInstance program)
     {
         return this.dithers(program) ? DITHERED : SOLID;
     }
 
-    private boolean dithers(ShaderProgram program)
+    private boolean dithers(ShaderInstance program)
     {
-        return this.isActive() && program != null && ShadowDitherProcessor.isEnabled() && GL20.glGetUniformLocation(program.getGlRef(), ShadowDitherSource.UNIFORM) >= 0;
+        return this.isActive() && program != null && ShadowDitherProcessor.isEnabled() && GL20.glGetUniformLocation(program.getId(), ShadowDitherSource.UNIFORM) >= 0;
     }
 
     /** Called right after a program is bound in the shadow pass; programs without the uniform are skipped. */

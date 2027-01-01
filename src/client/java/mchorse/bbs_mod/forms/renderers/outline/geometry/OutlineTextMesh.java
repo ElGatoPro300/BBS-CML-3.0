@@ -3,10 +3,10 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.modifiers.geometry.GeometryStream;
 
-import net.minecraft.client.render.VertexConsumer;
-
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import java.util.Arrays;
 import java.util.List;
@@ -39,7 +39,7 @@ final class OutlineTextMesh
         }
 
         @Override
-        public VertexConsumer vertex(float x, float y, float z)
+        public VertexConsumer addVertex(float x, float y, float z)
         {
             this.count += 1;
 
@@ -55,13 +55,13 @@ final class OutlineTextMesh
         }
 
         @Override
-        public VertexConsumer color(int red, int green, int blue, int alpha)
+        public VertexConsumer setColor(int red, int green, int blue, int alpha)
         {
             return this;
         }
 
         @Override
-        public VertexConsumer texture(float u, float v)
+        public VertexConsumer setUv(float u, float v)
         {
             this.put(6, u, v);
 
@@ -69,19 +69,19 @@ final class OutlineTextMesh
         }
 
         @Override
-        public VertexConsumer overlay(int u, int v)
+        public VertexConsumer setUv1(int u, int v)
         {
             return this;
         }
 
         @Override
-        public VertexConsumer light(int u, int v)
+        public VertexConsumer setUv2(int u, int v)
         {
             return this;
         }
 
         @Override
-        public VertexConsumer normal(float x, float y, float z)
+        public VertexConsumer setNormal(float x, float y, float z)
         {
             this.put(3, x, y);
             this.values[(this.count - 1) * SIZE + 5] = z;
@@ -107,9 +107,9 @@ final class OutlineTextMesh
             for (int corner = 0; corner < 4; corner++)
             {
                 matrix.transformPosition(position.set(quad.x()[corner], quad.y()[corner], 0F));
-                consumer.vertex(position.x, position.y, position.z);
-                consumer.texture(quad.u()[corner], quad.v()[corner]);
-                consumer.normal(normal.x, normal.y, normal.z);
+                consumer.addVertex(position.x, position.y, position.z);
+                consumer.setUv(quad.u()[corner], quad.v()[corner]);
+                consumer.setNormal(normal.x, normal.y, normal.z);
             }
         }
 

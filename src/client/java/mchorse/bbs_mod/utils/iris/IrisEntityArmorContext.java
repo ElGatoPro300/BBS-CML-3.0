@@ -4,14 +4,14 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.Entity;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.trim.ArmorTrim;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.armortrim.ArmorTrim;
+import net.minecraft.world.level.block.state.BlockState;
 
 import net.irisshaders.iris.helpers.EntityState;
 import net.irisshaders.iris.shaderpack.materialmap.NamespacedId;
@@ -117,7 +117,7 @@ final class IrisEntityArmorContext
 
             if (real != null)
             {
-                Identifier id = Registries.ENTITY_TYPE.getId(real.getType());
+                ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(real.getType());
 
                 return ids.applyAsInt(new NamespacedId(id.getNamespace(), id.getPath()));
             }
@@ -136,7 +136,7 @@ final class IrisEntityArmorContext
             return 0;
         }
 
-        Identifier id = Registries.ITEM.getId(item);
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
 
         return ids.applyAsInt(new NamespacedId(id.getNamespace(), id.getPath()));
     }
@@ -152,7 +152,7 @@ final class IrisEntityArmorContext
 
             if (blockIds != null)
             {
-                return blockIds.getOrDefault(blockItem.getBlock().getDefaultState(), 0);
+                return blockIds.getOrDefault(blockItem.getBlock().defaultBlockState(), 0);
             }
         }
 
@@ -168,7 +168,7 @@ final class IrisEntityArmorContext
             return 0;
         }
 
-        return ids.applyAsInt(new NamespacedId("minecraft", "trim_" + trim.getMaterial().value().assetName()));
+        return ids.applyAsInt(new NamespacedId("minecraft", "trim_" + trim.material().value().assetName()));
     }
 
     private static Object2IntFunction<NamespacedId> entityIds()

@@ -1,15 +1,15 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderPhase;
+import net.minecraft.client.renderer.RenderStateShard;
+import net.minecraft.client.renderer.RenderType;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 /** The texture phase of the parameters of a layer (see {@link RenderLayerMultiPhaseAccessor}). */
-@Mixin(RenderLayer.MultiPhaseParameters.class)
+@Mixin(RenderType.CompositeState.class)
 public interface RenderLayerParametersAccessor
 {
-    @Accessor("texture")
-    RenderPhase.TextureBase bbs$texture();
+    @Accessor("textureState")
+    RenderStateShard.EmptyTextureStateShard bbs$texture();
 }

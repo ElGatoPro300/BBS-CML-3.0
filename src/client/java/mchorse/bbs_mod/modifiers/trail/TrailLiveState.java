@@ -3,8 +3,8 @@ package mchorse.bbs_mod.modifiers.trail;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.forms.entities.IEntity;
 
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -44,7 +44,7 @@ public final class TrailLiveState
 
                 /* The same item keeps the same stack: what is drawn for a stack (an animated model block) is kept per stack, so a new one
                  * every tick would start it over every tick */
-                stacks.put(slot, before != null && ItemStack.areEqual(before, now) ? before : now.copy());
+                stacks.put(slot, before != null && ItemStack.matches(before, now) ? before : now.copy());
             }
 
             return new Held(stacks, entity.getPlayerAnimationState());

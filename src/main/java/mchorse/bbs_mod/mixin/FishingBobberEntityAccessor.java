@@ -1,19 +1,19 @@
 package mchorse.bbs_mod.mixin;
 
-import net.minecraft.entity.projectile.FishingBobberEntity;
+import net.minecraft.world.entity.projectile.FishingHook;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(FishingBobberEntity.class)
+@Mixin(FishingHook.class)
 public interface FishingBobberEntityAccessor
 {
-    @Accessor("caughtFish")
+    @Accessor("biting")
     boolean bbs$isCaughtFish();
 
-    @Accessor("luckBonus")
+    @Accessor("luck")
     int bbs$getLuckBonus();
 
-    @Accessor("waitTimeReductionTicks")
+    @Accessor("lureSpeed")
     int bbs$getWaitTimeReductionTicks();
 }

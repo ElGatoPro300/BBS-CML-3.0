@@ -3,7 +3,7 @@ package mchorse.bbs_mod.collab.locks;
 import mchorse.bbs_mod.BBSMod;
 
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.WorldSavePath;
+import net.minecraft.world.level.storage.LevelResource;
 
 import java.io.File;
 
@@ -26,7 +26,7 @@ public final class AssetTombstones
             return;
         }
 
-        File worldDir = server.getSavePath(WorldSavePath.ROOT).toFile();
+        File worldDir = server.getWorldPath(LevelResource.ROOT).toFile();
         File target = new File(new File(worldDir, BBSMod.MOD_ID), "asset_tombstones.json");
 
         STORE.load(target);

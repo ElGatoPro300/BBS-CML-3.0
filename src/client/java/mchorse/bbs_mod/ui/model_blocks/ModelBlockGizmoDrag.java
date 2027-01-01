@@ -8,9 +8,9 @@ import mchorse.bbs_mod.ui.utils.GizmoDrag;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -37,9 +37,9 @@ public class ModelBlockGizmoDrag
         }
 
         Transform transform = uiTransform.getTransform();
-        MinecraftClient mc = MinecraftClient.getInstance();
-        net.minecraft.client.render.Camera mcCamera = mc.gameRenderer.getCamera();
-        Vec3d camPos = mcCamera.getPos();
+        Minecraft mc = Minecraft.getInstance();
+        net.minecraft.client.Camera mcCamera = mc.gameRenderer.getMainCamera();
+        Vec3 camPos = mcCamera.getPosition();
 
         Camera camera = new Camera();
 
@@ -55,7 +55,7 @@ public class ModelBlockGizmoDrag
             return null;
         }
 
-        BlockPos pos = modelBlock.getPos();
+        BlockPos pos = modelBlock.getBlockPos();
         Matrix4f parentMatrix = new Matrix4f().translate(pos.getX() + 0.5F, pos.getY(), pos.getZ() + 0.5F);
 
         drag.setJacobian(GizmoDrag.computeTranslateJacobian(transform, () ->

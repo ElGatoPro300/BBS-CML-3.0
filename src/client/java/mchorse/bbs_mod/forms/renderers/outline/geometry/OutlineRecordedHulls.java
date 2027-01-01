@@ -33,16 +33,16 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
 import mchorse.bbs_mod.modifiers.runtime.PieceReach;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.texture.SpriteAtlasTexture;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 
@@ -184,18 +184,18 @@ public final class OutlineRecordedHulls
     {}
 
     /** @return what the geometry modifiers do to the points of a form that is drawn now, in the space of its hull, or {@code null} for nothing */
-    static BoneDeform deformOf(MatrixStack stack)
+    static BoneDeform deformOf(PoseStack stack)
     {
         GeometryStream stream = FormUtilsClient.getProvider().getStream();
 
-        return stream == null ? null : stream.within(stack.peek().getPositionMatrix());
+        return stream == null ? null : stream.within(stack.last().pose());
     }
 
     /** What is drawn of the hull at the width of a layer: with its points moved as the ones of the form are, if they are. */
     record Drawn(ModelVAO vao, float[] positions, int count)
     {
         /** @param stack the stack of the form */
-        static Drawn of(Handle handle, OutlineGeometryLayer layer, MatrixStack stack)
+        static Drawn of(Handle handle, OutlineGeometryLayer layer, PoseStack stack)
         {
             Shell shell = handle.shell(layer.inflate());
             boolean walls = layer.style().walls();
@@ -226,13 +226,13 @@ public final class OutlineRecordedHulls
      * @param writeDepth whether the hull writes depth (a draw replayed from a queue leaves it to the queue)
      * @param picking    whether the draw is a picking pass: nothing is drawn
      */
-    public static void draw(Form form, Object key, Supplier<OutlineRecordedMesh> source, boolean sprites, ColorBounds bounds, MatrixStack stack, float opacity, float formOpacity, int light, boolean writeDepth, boolean picking)
+    public static void draw(Form form, Object key, Supplier<OutlineRecordedMesh> source, boolean sprites, ColorBounds bounds, PoseStack stack, float opacity, float formOpacity, int light, boolean writeDepth, boolean picking)
     {
         drawGroups(form, bounds, stack, opacity, formOpacity, light, writeDepth, picking, () -> entryOf(key, source, sprites));
     }
 
     /** Draws the hull of the form once for each group of shells the render layers separate (once, when they do not), each with the effects and the opacity that reach it. */
-    private static void drawGroups(Form form, ColorBounds bounds, MatrixStack stack, float opacity, float formOpacity, int light, boolean writeDepth, boolean picking, Supplier<Handle> handle)
+    private static void drawGroups(Form form, ColorBounds bounds, PoseStack stack, float opacity, float formOpacity, int light, boolean writeDepth, boolean picking, Supplier<Handle> handle)
     {
         /* A body that is not opaque hides nothing (a translucent one lets the far faces of the hull be seen, a hidden one has none), whatever the opacity of the shells (a Color Alpha in their own render
          * layer leaves them opaque): the silhouette of the form hides them, as for a body that is only translucent */
@@ -262,14 +262,14 @@ public final class OutlineRecordedHulls
     private static final float FAINT = 0.17F;
 
     /** @return whether the draw of the hull was queued for after the frame (with the program of the mod, nothing of the pack) instead of being made now */
-    private static boolean deferFaint(Supplier<Handle> handle, List<OutlineGeometryLayer> layers, Form form, ColorBounds bounds, MatrixStack stack, ShellGroupPasses.Pass pass, int light, boolean picking, boolean bodyHidden)
+    private static boolean deferFaint(Supplier<Handle> handle, List<OutlineGeometryLayer> layers, Form form, ColorBounds bounds, PoseStack stack, ShellGroupPasses.Pass pass, int light, boolean picking, boolean bodyHidden)
     {
         if (pass.opacity() <= 0F || BBSModClient.getSoftTransparency().getQueue().isFlushing() || BBSModClient.getSoftTransparency().getPostComposite().isFlushing())
         {
             return false;
         }
 
-        MatrixStack kept = SoftFlatDraw.copyOf(stack);
+        PoseStack kept = SoftFlatDraw.copyOf(stack);
         Handle made = handle.get();
 
         return SoftFlatDraw.deferPostComposite(false, false, true, () -> SoftFlatDraw.eyeDistanceSq(kept), () -> VanillaFormColorPass.forcingNativePrograms(() -> OutlineAfterComposite.run(() ->
@@ -301,7 +301,7 @@ public final class OutlineRecordedHulls
     }
 
     /** Draws the outline of a form from a hull that it keeps (see {@link #own}), after the form; the arguments are those of the other {@code draw}. */
-    public static void draw(Form form, Handle handle, ColorBounds bounds, MatrixStack stack, float opacity, float formOpacity, int light, boolean writeDepth, boolean picking)
+    public static void draw(Form form, Handle handle, ColorBounds bounds, PoseStack stack, float opacity, float formOpacity, int light, boolean writeDepth, boolean picking)
     {
         drawGroups(form, bounds, stack, opacity, formOpacity, light, writeDepth, picking, () -> handle);
     }
@@ -310,13 +310,13 @@ public final class OutlineRecordedHulls
      * The contour of a form drawn through a key (a block, an item). It is asked by the renderer of the form when it submits the draw, before it is queued or drawn: a draw that is replayed from a
      * queue runs after the scope of the outline is closed.
      */
-    public static void capture(Form form, Object key, Supplier<OutlineRecordedMesh> source, boolean sprites, MatrixStack stack, boolean picking)
+    public static void capture(Form form, Object key, Supplier<OutlineRecordedMesh> source, boolean sprites, PoseStack stack, boolean picking)
     {
         captureContour(form, () -> entryOf(key, source, sprites), stack, picking);
     }
 
     /** The same for a hull that the form keeps itself (see {@link #own}). */
-    public static void capture(Form form, Handle handle, MatrixStack stack, boolean picking)
+    public static void capture(Form form, Handle handle, PoseStack stack, boolean picking)
     {
         captureContour(form, () -> handle, stack, picking);
     }
@@ -325,7 +325,7 @@ public final class OutlineRecordedHulls
      * The hull of the form in the silhouette of the Visual outlines that reach the render layers of each group of shells, by the same rule as every effect: the outermost layer of the group,
      * drawn with the mask program with the front faces culled, as the hull is drawn (the far side, whose rim peeks out past the form). A sprite takes the flat way.
      */
-    private static void captureContour(Form form, Supplier<Handle> source, MatrixStack stack, boolean picking)
+    private static void captureContour(Form form, Supplier<Handle> source, PoseStack stack, boolean picking)
     {
         if (picking || BBSRendering.isIrisShadowPass())
         {
@@ -362,20 +362,20 @@ public final class OutlineRecordedHulls
     }
 
     /** One draw of the hull of a layer into the mask of the contour, cut to the texels of the atlas when the layer asks for the transparency. */
-    private static void drawMask(Handle handle, MatrixStack stack, OutlineGeometryLayer layer)
+    private static void drawMask(Handle handle, PoseStack stack, OutlineGeometryLayer layer)
     {
         Drawn shell = Drawn.of(handle, layer, stack);
         int bound = RenderSystem.getShaderTexture(0);
         int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
         boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
-        RenderSystem.setShaderTexture(0, layer.style().alphaMask() ? handle.image.getAsInt() : MinecraftClient.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getGlId());
+        RenderSystem.setShaderTexture(0, layer.style().alphaMask() ? handle.image.getAsInt() : Minecraft.getInstance().getTextureManager().getTexture(OutlineGeometryPaint.WHITE).getId());
         RenderSystem.enableCull();
         GL11.glCullFace(GL11.GL_FRONT);
 
         try
         {
-            ModelVAORenderer.renderRange(BBSShaders.getOutlineMask(), shell.vao(), around(handle, stack, layer), 1F, 1F, 1F, 1F, LightmapTextureManager.MAX_LIGHT_COORDINATE, OutlineImmediateLayers.OVERLAY, 0, shell.count());
+            ModelVAORenderer.renderRange(BBSShaders.getOutlineMask(), shell.vao(), around(handle, stack, layer), 1F, 1F, 1F, 1F, LightTexture.FULL_BRIGHT, OutlineImmediateLayers.OVERLAY, 0, shell.count());
         }
         finally
         {
@@ -391,19 +391,19 @@ public final class OutlineRecordedHulls
     }
 
     /** @return a stack in the plane of a sprite, which knows what a geometry modifier does to all of it alike */
-    private static MatrixStack planeOf(OutlineFlatQuad flat, MatrixStack stack)
+    private static PoseStack planeOf(OutlineFlatQuad flat, PoseStack stack)
     {
         Matrix4f plane = new Matrix4f().set(flat.plane());
-        MatrixStack placed = ShapedStack.copyOf(stack);
+        PoseStack placed = ShapedStack.copyOf(stack);
 
-        placed.peek().getPositionMatrix().mul(plane);
-        placed.peek().getNormalMatrix().mul(new Matrix3f(plane));
+        placed.last().pose().mul(plane);
+        placed.last().normal().mul(new Matrix3f(plane));
 
         return placed;
     }
 
     /** The ring of a sprite in the plane of the sprite, as the flat forms give it to the contour. */
-    private static void captureSprite(Form form, Handle handle, MatrixStack stack)
+    private static void captureSprite(Form form, Handle handle, PoseStack stack)
     {
         OutlineFlatQuad flat = handle.flat;
 
@@ -416,7 +416,7 @@ public final class OutlineRecordedHulls
         OutlineAnimatedSprites.Union union = handle.union;
         OutlineFlatImage image = union != null ? union.image() : OutlineFlatImage.of(atlas());
         float[] uv = union != null ? union.uvXY() : flat.uvXY();
-        MatrixStack drawStack = planeOf(flat, stack);
+        PoseStack drawStack = planeOf(flat, stack);
 
         OutlineFlatContour.captureShells(form, drawStack, FlatMesh.of(drawStack, flat.quadXY(), uv, null), image, true);
     }
@@ -424,18 +424,18 @@ public final class OutlineRecordedHulls
     /** @return the GL id of the atlas of the blocks and the items, which the UV of the recorded meshes read */
     private static int atlas()
     {
-        return MinecraftClient.getInstance().getTextureManager().getTexture(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE).getGlId();
+        return Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getId();
     }
 
-    private static void drawHandle(Handle handle, List<OutlineGeometryLayer> own, Form form, ColorBounds bounds, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking, ColorPassPlan formPlan, GlintTable glint, boolean bodyHidden)
+    private static void drawHandle(Handle handle, List<OutlineGeometryLayer> own, Form form, ColorBounds bounds, PoseStack stack, float opacity, int light, boolean writeDepth, boolean picking, ColorPassPlan formPlan, GlintTable glint, boolean bodyHidden)
     {
         /* The hull is the owner of its group (it leaves its box and its matrix for the parts that draw after it) or a part of one (it takes where its gradients are laid) */
-        OutlineGradientAnchor anchor = picking || handle.hull == null ? null : OutlineGroupShells.anchorFor(form, () -> bounds, stack.peek().getPositionMatrix());
+        OutlineGradientAnchor anchor = picking || handle.hull == null ? null : OutlineGroupShells.anchorFor(form, () -> bounds, stack.last().pose());
 
         OutlineGradientAnchor.with(anchor, () -> drawHandleNow(handle, own, form, bounds, stack, opacity, light, writeDepth, picking, formPlan, glint, bodyHidden));
     }
 
-    private static void drawHandleNow(Handle handle, List<OutlineGeometryLayer> own, Form form, ColorBounds bounds, MatrixStack stack, float opacity, int light, boolean writeDepth, boolean picking, ColorPassPlan formPlan, GlintTable glint, boolean bodyHidden)
+    private static void drawHandleNow(Handle handle, List<OutlineGeometryLayer> own, Form form, ColorBounds bounds, PoseStack stack, float opacity, int light, boolean writeDepth, boolean picking, ColorPassPlan formPlan, GlintTable glint, boolean bodyHidden)
     {
         if (handle.flat != null)
         {
@@ -462,7 +462,7 @@ public final class OutlineRecordedHulls
         int whole = cut ? OutlineGroupShells.premask(depth) : 0;
         int mask = whole != 0 ? whole : bodyHidden || opacity < OPAQUE || handle.hull.isSeeThrough() ? maskOf(handle, stack, depth) : 0;
         int cull = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
-        Matrix4f base = new Matrix4f(stack.peek().getPositionMatrix());
+        Matrix4f base = new Matrix4f(stack.last().pose());
         int atlas = handle.image.getAsInt();
 
         GL11.glCullFace(GL11.GL_FRONT);
@@ -510,13 +510,13 @@ public final class OutlineRecordedHulls
      * Draws the hull of a form (or the image of a sprite), flat, into the silhouette of a group that is being made (see {@link OutlineGroupShells}). The picking draw of an item, a block or a
      * structure is not trusted for it, since with a shader pack it did not reach the mask.
      */
-    public static void drawIntoMask(Object key, Supplier<OutlineRecordedMesh> source, boolean sprites, MatrixStack stack)
+    public static void drawIntoMask(Object key, Supplier<OutlineRecordedMesh> source, boolean sprites, PoseStack stack)
     {
         drawIntoMask(entryOf(key, source, sprites), stack);
     }
 
     /** The same for a hull the form keeps itself (see {@link #own}). */
-    public static void drawIntoMask(Handle handle, MatrixStack stack)
+    public static void drawIntoMask(Handle handle, PoseStack stack)
     {
         if (handle.flat != null)
         {
@@ -529,7 +529,7 @@ public final class OutlineRecordedHulls
             }
 
             OutlineAnimatedSprites.Union union = handle.unionAny;
-            MatrixStack drawStack = planeOf(flat, stack);
+            PoseStack drawStack = planeOf(flat, stack);
 
             OutlineFlatPass.drawIntoMask(drawStack, FlatMesh.of(drawStack, flat.quadXY(), union != null ? union.uvXY() : flat.uvXY(), null), union != null ? union.image().id : atlas());
 
@@ -551,7 +551,7 @@ public final class OutlineRecordedHulls
 
             if (mesh != null)
             {
-                OutlineMobMask.drawInto(mesh, handle.hull.isSeeThrough() ? 0 : handle.image.getAsInt(), new Matrix4f(stack.peek().getPositionMatrix()));
+                OutlineMobMask.drawInto(mesh, handle.hull.isSeeThrough() ? 0 : handle.image.getAsInt(), new Matrix4f(stack.last().pose()));
             }
         }
     }
@@ -565,13 +565,13 @@ public final class OutlineRecordedHulls
     }
 
     /** The stack the hull of a layer is drawn with: as far from the form as without the geometry modifiers. */
-    static MatrixStack around(Handle handle, MatrixStack stack, OutlineGeometryLayer layer)
+    static PoseStack around(Handle handle, PoseStack stack, OutlineGeometryLayer layer)
     {
         return ShapedStack.around(stack, handle.hull.box(), layer.inflate() / 16F);
     }
 
     /** The geometry of a layer for the painter: the hull at the width of the layer, with the colors or the coordinate of the gradient the painter asks the vertices to carry. */
-    static OutlineLayerPaint.ShellDraw shellDraw(Handle handle, OutlineLayerPaint paint, OutlineGeometryLayer layer, MatrixStack stack)
+    static OutlineLayerPaint.ShellDraw shellDraw(Handle handle, OutlineLayerPaint paint, OutlineGeometryLayer layer, PoseStack stack)
     {
         Drawn shell = Drawn.of(handle, layer, stack);
 
@@ -615,7 +615,7 @@ public final class OutlineRecordedHulls
      * @param depth whether the mask keeps the depth of the form too (see {@link OutlineBodyMask#depthOf})
      * @return the texture of the silhouette of the form, which hides the faces of the outline that are behind it, or 0 when it could not be made
      */
-    static int maskOf(Handle handle, MatrixStack stack, boolean depth)
+    static int maskOf(Handle handle, PoseStack stack, boolean depth)
     {
         OutlineMobMask.Part moved = movedMaskOf(handle, stack);
 
@@ -632,11 +632,11 @@ public final class OutlineRecordedHulls
         }
 
         /* A form that is see-through (leaves, glass) has the silhouette of its boxes: the texels that let the background be seen are not holes in it, or the far faces of the hull would show there */
-        return OutlineMobMask.render(mesh, handle.hull.isSeeThrough() ? 0 : handle.image.getAsInt(), stack.peek().getPositionMatrix(), depth);
+        return OutlineMobMask.render(mesh, handle.hull.isSeeThrough() ? 0 : handle.image.getAsInt(), stack.last().pose(), depth);
     }
 
     /** @return the faces of the form where the geometry modifiers leave them now, or {@code null} when they do not move them */
-    private static OutlineMobMask.Part movedMaskOf(Handle handle, MatrixStack stack)
+    private static OutlineMobMask.Part movedMaskOf(Handle handle, PoseStack stack)
     {
         BoneDeform deform = deformOf(stack);
         OutlineRecordedHull hull = handle.hull;
@@ -665,7 +665,7 @@ public final class OutlineRecordedHulls
 
         for (int i = 0; i < drawn.length; i += 3)
         {
-            stack.peek().getPositionMatrix().transformPosition(position.set(drawn[i], drawn[i + 1], drawn[i + 2]));
+            stack.last().pose().transformPosition(position.set(drawn[i], drawn[i + 1], drawn[i + 2]));
             drawn[i] = position.x;
             drawn[i + 1] = position.y;
             drawn[i + 2] = position.z;
@@ -693,7 +693,7 @@ public final class OutlineRecordedHulls
     }
 
     /** A sprite: the flat pass draws its shell, cut to the silhouette of the texels, in the plane of the sprite. */
-    private static void drawFlat(Handle handle, List<OutlineGeometryLayer> own, Form form, GlintTable glint, ColorPassPlan formPlan, MatrixStack stack, float opacity, int light)
+    private static void drawFlat(Handle handle, List<OutlineGeometryLayer> own, Form form, GlintTable glint, ColorPassPlan formPlan, PoseStack stack, float opacity, int light)
     {
         OutlineFlatQuad flat = handle.flat;
 
@@ -713,7 +713,7 @@ public final class OutlineRecordedHulls
             return;
         }
 
-        MatrixStack drawStack = planeOf(flat, stack);
+        PoseStack drawStack = planeOf(flat, stack);
         FlatMesh surface = FlatMesh.of(drawStack, flat.quadXY(), uv, null);
 
         /* The color modifiers of the form, as the flat forms give them to their outline: the glow that reaches the whole form is in the glow of the layers, and the tint, paint and grade with
@@ -723,7 +723,7 @@ public final class OutlineRecordedHulls
 
         /* The sprite is the owner of its group (it leaves its box and its matrix for the parts that draw after it) or a part of one (it takes where its gradients are laid): the gradient of a flat
          * outline is measured in the rectangle of the sprite, whose matrix is the one of the plane */
-        OutlineGradientAnchor anchor = OutlineGroupShells.anchorFor(form, () -> OutlineFlatPass.gradientBounds(flat.quadXY(), 0F), drawStack.peek().getPositionMatrix());
+        OutlineGradientAnchor anchor = OutlineGroupShells.anchorFor(form, () -> OutlineFlatPass.gradientBounds(flat.quadXY(), 0F), drawStack.last().pose());
 
         /* The sheet is made from the exact shape of the sprite with the option on or off (the option decides the walls): the field of the silhouette of the old way is made for a whole image, and a
          * sprite of a few texels does not give the outline a width it can show */

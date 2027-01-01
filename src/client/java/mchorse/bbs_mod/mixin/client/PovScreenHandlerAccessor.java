@@ -1,16 +1,16 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.screen.Property;
-import net.minecraft.screen.ScreenHandler;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.DataSlot;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 import java.util.List;
 
-@Mixin(ScreenHandler.class)
+@Mixin(AbstractContainerMenu.class)
 public interface PovScreenHandlerAccessor
 {
-    @Accessor("properties")
-    List<Property> bbs$getPovProperties();
+    @Accessor("dataSlots")
+    List<DataSlot> bbs$getPovProperties();
 }

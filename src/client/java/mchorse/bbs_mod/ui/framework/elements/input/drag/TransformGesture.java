@@ -19,7 +19,7 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.Timer;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -636,8 +636,8 @@ public class TransformGesture implements DragContext
 
         if (!(context.menu instanceof DetachedPanelMenu))
         {
-            MinecraftClient mc = MinecraftClient.getInstance();
-            int w = mc.getWindow().getWidth();
+            Minecraft mc = Minecraft.getInstance();
+            int w = mc.getWindow().getScreenWidth();
 
             double rawX = Window.getCursorX();
             double fx = Math.ceil(w / (double) context.menu.width);
@@ -650,12 +650,12 @@ public class TransformGesture implements DragContext
 
                 if (rawX <= border)
                 {
-                    Window.moveCursor(w - borderPadding, (int) mc.mouse.getY());
+                    Window.moveCursor(w - borderPadding, (int) mc.mouseHandler.ypos());
                     wrapX = context.menu.width - (int) (borderPadding / fx);
                 }
                 else
                 {
-                    Window.moveCursor(borderPadding, (int) mc.mouse.getY());
+                    Window.moveCursor(borderPadding, (int) mc.mouseHandler.ypos());
                     wrapX = (int) (borderPadding / fx);
                 }
 

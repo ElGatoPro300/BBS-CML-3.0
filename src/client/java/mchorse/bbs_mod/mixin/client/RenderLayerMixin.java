@@ -6,38 +6,39 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.modifiers.geometry.CutQuads;
 
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.renderer.RenderType;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import com.mojang.blaze3d.vertex.MeshData;
+
 /**
- * Invokes BBS per-draw RenderLayer hooks (ThreadLocal; see {@link CustomVertexConsumerProvider}).
+ * Invokes BBS per-draw RenderType hooks (ThreadLocal; see {@link CustomVertexConsumerProvider}).
  */
-@Mixin(RenderLayer.class)
+@Mixin(RenderType.class)
 public class RenderLayerMixin
 {
-    @Inject(method = "draw", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/RenderLayer;startDrawing()V", ordinal = 0, shift = At.Shift.AFTER))
-    public void onDraw(BuiltBuffer buffer, CallbackInfo info)
+    @Inject(method = "draw", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/RenderType;setupRenderState()V", ordinal = 0, shift = At.Shift.AFTER))
+    public void onDraw(MeshData buffer, CallbackInfo info)
     {
-        CustomVertexConsumerProvider.drawLayer((RenderLayer) (Object) this);
+        CustomVertexConsumerProvider.drawLayer((RenderType) (Object) this);
 
-        CutQuads cuts = CutQuads.take((RenderLayer) (Object) this);
+        CutQuads cuts = CutQuads.take((RenderType) (Object) this);
 
         /* The glint redraws are not part of the silhouette: their layers hold the glint of the form, not its geometry */
         if (!GlintContext.isActive())
         {
-            ModelOutlineRenderer.get().captureLayer(buffer, cuts, HoleBatch.holesOf((RenderLayer) (Object) this));
+            ModelOutlineRenderer.get().captureLayer(buffer, cuts, HoleBatch.holesOf((RenderType) (Object) this));
         }
 
-        HoleBatch.begin((RenderLayer) (Object) this, buffer.getDrawParameters().format(), CustomVertexConsumerProvider.getHijack() != null);
+        HoleBatch.begin((RenderType) (Object) this, buffer.drawState().format(), CustomVertexConsumerProvider.getHijack() != null);
     }
 
-    @Inject(method = "draw(Lnet/minecraft/client/render/BuiltBuffer;)V", at = @At("RETURN"))
-    private void bbs$afterDraw(BuiltBuffer buffer, CallbackInfo info)
+    @Inject(method = "draw(Lcom/mojang/blaze3d/vertex/MeshData;)V", at = @At("RETURN"))
+    private void bbs$afterDraw(MeshData buffer, CallbackInfo info)
     {
         HoleBatch.end();
     }

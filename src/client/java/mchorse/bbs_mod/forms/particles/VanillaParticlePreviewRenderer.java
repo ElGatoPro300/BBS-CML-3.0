@@ -5,33 +5,33 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.structure.TransformingVertexConsumer;
 import mchorse.bbs_mod.graphics.RenderPassState;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.client.particle.ParticleTextureSheet;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.renderer.GameRenderer;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import java.util.List;
 
 /** Draws only the editor's particles under the viewport's projection and clipping. */
 public final class VanillaParticlePreviewRenderer
 {
-    private static final List<ParticleTextureSheet> SHEETS = List.of(
-        ParticleTextureSheet.TERRAIN_SHEET,
-        ParticleTextureSheet.PARTICLE_SHEET_OPAQUE,
-        ParticleTextureSheet.PARTICLE_SHEET_LIT,
-        ParticleTextureSheet.PARTICLE_SHEET_TRANSLUCENT,
-        ParticleTextureSheet.CUSTOM);
+    private static final List<ParticleRenderType> SHEETS = List.of(
+        ParticleRenderType.TERRAIN_SHEET,
+        ParticleRenderType.PARTICLE_SHEET_OPAQUE,
+        ParticleRenderType.PARTICLE_SHEET_LIT,
+        ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT,
+        ParticleRenderType.CUSTOM);
 
     private final PreviewCamera camera = new PreviewCamera();
     private final Matrix4f view = new Matrix4f();
@@ -44,7 +44,7 @@ public final class VanillaParticlePreviewRenderer
             return;
         }
 
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         Matrix4fStack modelView = RenderSystem.getModelViewStack();
         float[] color = RenderSystem.getShaderColor().clone();
 
@@ -59,18 +59,18 @@ public final class VanillaParticlePreviewRenderer
             RenderSystem.enableDepthTest();
             RenderSystem.disableCull();
             RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-            client.gameRenderer.getLightmapTextureManager().enable();
+            client.gameRenderer.lightTexture().turnOnLightLayer();
 
             try
             {
-                for (ParticleTextureSheet sheet : SHEETS)
+                for (ParticleRenderType sheet : SHEETS)
                 {
                     this.renderSheet(particles, sheet, client, transition);
                 }
             }
             finally
             {
-                client.gameRenderer.getLightmapTextureManager().disable();
+                client.gameRenderer.lightTexture().turnOffLightLayer();
                 modelView.popMatrix();
                 RenderSystem.applyModelViewMatrix();
                 RenderSystem.setShaderColor(color[0], color[1], color[2], color[3]);
@@ -78,15 +78,15 @@ public final class VanillaParticlePreviewRenderer
         }
     }
 
-    private void renderSheet(List<Particle> particles, ParticleTextureSheet sheet, MinecraftClient client, float transition)
+    private void renderSheet(List<Particle> particles, ParticleRenderType sheet, Minecraft client, float transition)
     {
-        if (particles.stream().noneMatch(particle -> particle.isAlive() && particle.getType() == sheet))
+        if (particles.stream().noneMatch(particle -> particle.isAlive() && particle.getRenderType() == sheet))
         {
             return;
         }
 
-        RenderSystem.setShader(GameRenderer::getParticleProgram);
-        BufferBuilder builder = sheet.begin(Tessellator.getInstance(), client.getTextureManager());
+        RenderSystem.setShader(GameRenderer::getParticleShader);
+        BufferBuilder builder = sheet.begin(Tesselator.getInstance(), client.getTextureManager());
 
         if (builder == null)
         {
@@ -98,29 +98,29 @@ public final class VanillaParticlePreviewRenderer
 
         for (Particle particle : particles)
         {
-            if (particle.isAlive() && particle.getType() == sheet)
+            if (particle.isAlive() && particle.getRenderType() == sheet)
             {
-                particle.buildGeometry(this.vertices, this.camera, transition);
+                particle.render(this.vertices, this.camera, transition);
             }
         }
 
-        BuiltBuffer buffer = builder.endNullable();
+        MeshData buffer = builder.build();
 
         if (buffer != null)
         {
-            BufferRenderer.drawWithGlobalProgram(buffer);
+            BufferUploader.drawWithShader(buffer);
         }
     }
 
-    private static final class PreviewCamera extends net.minecraft.client.render.Camera
+    private static final class PreviewCamera extends net.minecraft.client.Camera
     {
         private void prepare(Camera camera)
         {
-            this.setPos(camera.position.x, camera.position.y, camera.position.z);
-            this.getRotation().setFromNormalized(camera.view).conjugate();
-            this.getHorizontalPlane().set(1F, 0F, 0F).rotate(this.getRotation());
-            this.getVerticalPlane().set(0F, 1F, 0F).rotate(this.getRotation());
-            this.getDiagonalPlane().set(0F, 0F, 1F).rotate(this.getRotation());
+            this.setPosition(camera.position.x, camera.position.y, camera.position.z);
+            this.rotation().setFromNormalized(camera.view).conjugate();
+            this.getLookVector().set(1F, 0F, 0F).rotate(this.rotation());
+            this.getUpVector().set(0F, 1F, 0F).rotate(this.rotation());
+            this.getLeftVector().set(0F, 0F, 1F).rotate(this.rotation());
         }
     }
 
@@ -134,9 +134,9 @@ public final class VanillaParticlePreviewRenderer
         }
 
         @Override
-        public VertexConsumer light(int u, int v)
+        public VertexConsumer setUv2(int u, int v)
         {
-            return super.light(this.light & 0xFFFF, this.light >>> 16);
+            return super.setUv2(this.light & 0xFFFF, this.light >>> 16);
         }
     }
 }

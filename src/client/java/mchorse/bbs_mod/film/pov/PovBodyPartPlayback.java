@@ -11,19 +11,19 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.item.ItemStack;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 import org.lwjgl.opengl.GL11;
 
 /** Unbound root accessories use camera space independently of visible arms or held items. */
 public final class PovBodyPartPlayback
 {
-    public static void render(PovPlaybackFrame frame, MatrixStack parent, int light)
+    public static void render(PovPlaybackFrame frame, PoseStack parent, int light)
     {
         if (BBSRendering.isIrisShadersEnabled() && !PovIrisHandPass.accepts(ItemStack.EMPTY))
         {
@@ -54,12 +54,12 @@ public final class PovBodyPartPlayback
                 {
                     continue;
                 }
-                MatrixStack stack = new MatrixStack();
-                MatrixStackUtils.multiply(stack, parent.peek().getPositionMatrix());
+                PoseStack stack = new PoseStack();
+                MatrixStackUtils.multiply(stack, parent.last().pose());
                 stack.translate(0F, -0.75F, -1.2F);
-                stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180F));
+                stack.mulPose(Axis.YP.rotationDegrees(180F));
                 FormRenderingContext context = new FormRenderingContext().set(FormRenderType.ITEM_FP, frame.entity(),
-                    stack, light, OverlayTexture.DEFAULT_UV, frame.tick() - (float) Math.floor(frame.tick()));
+                    stack, light, OverlayTexture.NO_OVERLAY, frame.tick() - (float) Math.floor(frame.tick()));
                 context.animationTick = frame.tick();
                 renderer.renderBodyPart(part, context);
             }

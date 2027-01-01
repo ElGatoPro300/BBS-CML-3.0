@@ -27,15 +27,15 @@ import mchorse.bbs_mod.utils.Pair;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.MovementType;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 import org.joml.Matrix4f;
 
@@ -126,7 +126,7 @@ public abstract class BaseFilmController
         {
             if (replay.enabled.get())
             {
-                World world = MinecraftClient.getInstance().world;
+                Level world = Minecraft.getInstance().level;
                 IEntity entity = new StubEntity(world);
 
                 entity.setForm(FormUtils.copy(replay.form.get()));
@@ -219,26 +219,26 @@ public abstract class BaseFilmController
 
                     if (entityId != null)
                     {
-                        Entity anEntity = MinecraftClient.getInstance().world.getEntityById(entityId);
+                        Entity anEntity = Minecraft.getInstance().level.getEntity(entityId);
 
                         if (anEntity instanceof ActorEntity actor && actor.isAlive())
                         {
                             /* Force synchronize entity angles (incl. Replay Shake overlays). */
                             float syncTick = localTick;
 
-                            actor.setYaw(FilmModifierPlayback.overlayEntityChannel(
+                            actor.setYRot(FilmModifierPlayback.overlayEntityChannel(
                                 "yaw", replay.keyframes.yaw.interpolate(syncTick).floatValue(), replay, syncTick
                             ));
-                            actor.setHeadYaw(FilmModifierPlayback.overlayEntityChannel(
+                            actor.setYHeadRot(FilmModifierPlayback.overlayEntityChannel(
                                 "headYaw", replay.keyframes.headYaw.interpolate(syncTick).floatValue(), replay, syncTick
                             ));
-                            actor.setBodyYaw(FilmModifierPlayback.overlayEntityChannel(
+                            actor.setYBodyRot(FilmModifierPlayback.overlayEntityChannel(
                                 "bodyYaw", replay.keyframes.bodyYaw.interpolate(syncTick).floatValue(), replay, syncTick
                             ));
-                            actor.setPitch(FilmModifierPlayback.overlayEntityChannel(
+                            actor.setXRot(FilmModifierPlayback.overlayEntityChannel(
                                 "pitch", replay.keyframes.pitch.interpolate(syncTick).floatValue(), replay, syncTick
                             ));
-                            actor.setSneaking(replay.keyframes.sneaking.interpolate(localTick) > 0);
+                            actor.setShiftKeyDown(replay.keyframes.sneaking.interpolate(localTick) > 0);
                             actor.setSprinting(replay.keyframes.sprinting.interpolate(localTick) > 0);
 
                             /* The film draws the dust from the keyframes, so the body must not spray its own */
@@ -246,7 +246,7 @@ public abstract class BaseFilmController
                             ActorAnimationAdapter.applyReplay(localTick, replay.keyframes, actor);
                             replay.applyClientActions(localTick, actor.getEntity(), this.film, this.isClockRunning());
                         }
-                        else if (anEntity instanceof PlayerEntity player)
+                        else if (anEntity instanceof Player player)
                         {
                             double x = replay.keyframes.x.interpolate(localTick);
                             double y = replay.keyframes.y.interpolate(localTick);
@@ -255,7 +255,7 @@ public abstract class BaseFilmController
                             double prevY = replay.keyframes.y.interpolate(localTick - 1);
                             double prevZ = replay.keyframes.z.interpolate(localTick - 1);
 
-                            player.setVelocity(x - prevX, y - prevY, z - prevZ);
+                            player.setDeltaMovement(x - prevX, y - prevY, z - prevZ);
                         }
                     }
                 }
@@ -319,15 +319,15 @@ public abstract class BaseFilmController
      * person hides the replay body, so the keyframed damage goes onto the bound player.
      * A live hit is kept only when the actor damage settings allow it.
      */
-    private void syncFirstPersonHurt(ClientPlayerEntity player, IEntity entity)
+    private void syncFirstPersonHurt(LocalPlayer player, IEntity entity)
     {
         int hurt = entity.getHurtTimer();
 
         player.hurtTime = BBSSettings.replayActorDamageFlash.get() || BBSSettings.replayActorDamageAnimation.get() ? Math.max(player.hurtTime, hurt) : hurt;
 
-        if (player.hurtTime > 0 && player.maxHurtTime < player.hurtTime)
+        if (player.hurtTime > 0 && player.hurtDuration < player.hurtTime)
         {
-            player.maxHurtTime = Math.max(10, player.hurtTime);
+            player.hurtDuration = Math.max(10, player.hurtTime);
         }
     }
 
@@ -359,21 +359,21 @@ public abstract class BaseFilmController
 
                     if (entityId != null)
                     {
-                        Entity anEntity = MinecraftClient.getInstance().world.getEntityById(entityId);
+                        Entity anEntity = Minecraft.getInstance().level.getEntity(entityId);
 
-                        if (anEntity instanceof PlayerEntity player)
+                        if (anEntity instanceof Player player)
                         {
                             double x = replay.keyframes.x.interpolate(localTick);
                             double y = replay.keyframes.y.interpolate(localTick);
                             double z = replay.keyframes.z.interpolate(localTick);
                             boolean sneaking = replay.keyframes.sneaking.interpolate(localTick) > 0;
 
-                            Vec3d pos = player.getPos();
+                            Vec3 pos = player.position();
 
-                            player.move(MovementType.SELF, new Vec3d(x - pos.x, y - pos.y, z - pos.z));
-                            player.setPosition(x, y, z);
+                            player.move(MoverType.SELF, new Vec3(x - pos.x, y - pos.y, z - pos.z));
+                            player.setPos(x, y, z);
 
-                            player.setSneaking(sneaking);
+                            player.setShiftKeyDown(sneaking);
                             player.setOnGround(replay.keyframes.grounded.interpolate(localTick) > 0);
 
                             if (player instanceof ClientPlayerEntityAccessor accessor)
@@ -381,14 +381,14 @@ public abstract class BaseFilmController
                                 accessor.bbs$setIsSneakingPose(sneaking);
                             }
 
-                            if (player instanceof ClientPlayerEntity playerEntity)
+                            if (player instanceof LocalPlayer playerEntity)
                             {
-                                playerEntity.input.sneaking = sneaking;
+                                playerEntity.input.shiftKeyDown = sneaking;
                             }
 
                             player.fallDistance = replay.keyframes.fall.interpolate(localTick).floatValue();
 
-                            if (replay.fp.get() && player instanceof ClientPlayerEntity local)
+                            if (replay.fp.get() && player instanceof LocalPlayer local)
                             {
                                 ItemUseRenderState.syncLocalPlayer(local, entity);
                                 this.syncFirstPersonHurt(local, entity);
@@ -498,7 +498,7 @@ public abstract class BaseFilmController
 
                 if (entityId != null)
                 {
-                    Entity anEntity = MinecraftClient.getInstance().world.getEntityById(entityId);
+                    Entity anEntity = Minecraft.getInstance().level.getEntity(entityId);
 
                     if (anEntity instanceof ActorEntity actor && actor.isAlive())
                     {
@@ -512,7 +512,7 @@ public abstract class BaseFilmController
                             this.syncActorAngles(actor, replay, propertyTick);
                         }
                     }
-                    else if (anEntity instanceof PlayerEntity player)
+                    else if (anEntity instanceof Player player)
                     {
                         Morph morph = Morph.getMorph(player);
 
@@ -554,17 +554,17 @@ public abstract class BaseFilmController
             "bodyYaw", replay.keyframes.bodyYaw.interpolate(tick).floatValue(), replay, tick
         );
 
-        actor.setYaw(yaw);
-        actor.setPitch(pitch);
-        actor.setHeadYaw(headYaw);
-        actor.setBodyYaw(bodyYaw);
-        actor.prevYaw = yaw;
-        actor.prevPitch = pitch;
-        actor.prevHeadYaw = headYaw;
-        actor.prevBodyYaw = bodyYaw;
+        actor.setYRot(yaw);
+        actor.setXRot(pitch);
+        actor.setYHeadRot(headYaw);
+        actor.setYBodyRot(bodyYaw);
+        actor.yRotO = yaw;
+        actor.xRotO = pitch;
+        actor.yHeadRotO = headYaw;
+        actor.yBodyRotO = bodyYaw;
     }
 
-    private void syncPlayerAngles(PlayerEntity player, Replay replay, float tick)
+    private void syncPlayerAngles(Player player, Replay replay, float tick)
     {
         float yawHead = FilmModifierPlayback.overlayEntityChannel(
             "headYaw", replay.keyframes.headYaw.interpolate(tick).floatValue(), replay, tick
@@ -576,14 +576,14 @@ public abstract class BaseFilmController
             "pitch", replay.keyframes.pitch.interpolate(tick).floatValue(), replay, tick
         );
 
-        player.setYaw(yawHead);
-        player.setHeadYaw(yawHead);
-        player.setPitch(pitch);
-        player.setBodyYaw(yawBody);
-        player.prevYaw = yawHead;
-        player.prevHeadYaw = yawHead;
-        player.prevPitch = pitch;
-        player.prevBodyYaw = yawBody;
+        player.setYRot(yawHead);
+        player.setYHeadRot(yawHead);
+        player.setXRot(pitch);
+        player.setYBodyRot(yawBody);
+        player.yRotO = yawHead;
+        player.yHeadRotO = yawHead;
+        player.xRotO = pitch;
+        player.yBodyRotO = yawBody;
     }
 
     private void clearActorOrMorphPlayback(Map<String, Integer> actors, Replay replay)
@@ -595,18 +595,18 @@ public abstract class BaseFilmController
 
         Integer entityId = actors.get(replay.getId());
 
-        if (entityId == null || MinecraftClient.getInstance().world == null)
+        if (entityId == null || Minecraft.getInstance().level == null)
         {
             return;
         }
 
-        Entity anEntity = MinecraftClient.getInstance().world.getEntityById(entityId);
+        Entity anEntity = Minecraft.getInstance().level.getEntity(entityId);
 
         if (anEntity instanceof ActorEntity actor && actor.isAlive())
         {
             FilmModifierPlayback.clearTree(actor.getForm());
         }
-        else if (anEntity instanceof PlayerEntity player)
+        else if (anEntity instanceof Player player)
         {
             Morph morph = Morph.getMorph(player);
 
@@ -700,7 +700,7 @@ public abstract class BaseFilmController
 
     protected void renderEntity(WorldRenderContext context, Replay replay, IEntity entity)
     {
-        PovPlaybackFrame pov = PovPlaybackFrame.current(context.tickCounter().getTickDelta(false));
+        PovPlaybackFrame pov = PovPlaybackFrame.current(context.tickCounter().getGameTimeDeltaPartialTick(false));
 
         if (pov != null && pov.film() == this.film && !BBSRendering.isIrisShadowPass())
         {
@@ -724,7 +724,7 @@ public abstract class BaseFilmController
         {
             FilmControllerContext filmContext = getFilmControllerContext(context, replay, entity);
 
-            filmContext.transition = getTransition(entity, context.tickCounter().getTickDelta(false));
+            filmContext.transition = getTransition(entity, context.tickCounter().getGameTimeDeltaPartialTick(false));
 
             renderEntity(filmContext);
         }
@@ -733,7 +733,7 @@ public abstract class BaseFilmController
     /** The replay whose eyes the film is seen with is not drawn, its ropes are. */
     protected void renderFirstPersonRopes(WorldRenderContext context, Replay replay, IEntity entity)
     {
-        float transition = getTransition(entity, context.tickCounter().getTickDelta(false));
+        float transition = getTransition(entity, context.tickCounter().getGameTimeDeltaPartialTick(false));
 
         RopeRenderer.renderFirstPerson(this.film.replays.getList(), this.entities, replay, entity,
             replay.getTick(this.getTick()) + transition, context.camera(), transition);
@@ -758,7 +758,7 @@ public abstract class BaseFilmController
         FilmEvents.SHUTDOWN.invoker().onFilmShutdown(this);
     }
 
-    public void renderPovParticles(LightmapTextureManager lightmap, Camera camera, float transition)
+    public void renderPovParticles(LightTexture lightmap, Camera camera, float transition)
     {
         this.povParticles.render(this, lightmap, camera, transition);
         this.fishingParticles.render(this, lightmap, camera, transition);

@@ -10,8 +10,9 @@ import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.utils.VideoRecorder;
 import mchorse.bbs_mod.utils.WorldExportWindowSession;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.Window;
+import net.minecraft.client.Minecraft;
+
+import com.mojang.blaze3d.platform.Window;
 
 /**
  * Coordinates world video recording, delayed export warmup, window resizing,
@@ -64,7 +65,7 @@ final class ClientVideoExportController
         this.playFilmAndRecordFilmId = null;
     }
 
-    void keyRecordVideo(MinecraftClient mc, Films films, VideoRecorder videoRecorder)
+    void keyRecordVideo(Minecraft mc, Films films, VideoRecorder videoRecorder)
     {
         if (this.isVideoExportDelayPending())
         {
@@ -128,7 +129,7 @@ final class ClientVideoExportController
             return;
         }
 
-        Window window = MinecraftClient.getInstance().getWindow();
+        Window window = Minecraft.getInstance().getWindow();
         VideoSize videoSize = this.getWorldExportVideoSize(window);
 
         this.playFilmAndRecordFilmId = film.getId();
@@ -298,8 +299,8 @@ final class ClientVideoExportController
             return new VideoSize(width, height);
         }
 
-        int width = this.getEvenVideoDimension(window.getWidth());
-        int height = this.getEvenVideoDimension(window.getHeight());
+        int width = this.getEvenVideoDimension(window.getScreenWidth());
+        int height = this.getEvenVideoDimension(window.getScreenHeight());
 
         return new VideoSize(width, height);
     }

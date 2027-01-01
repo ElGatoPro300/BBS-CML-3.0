@@ -11,12 +11,11 @@ import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftRange;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 
-import net.minecraft.client.util.math.MatrixStack;
-
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 
@@ -205,13 +204,13 @@ public final class SoftFlatDraw
     }
 
     /** Squared distance from the camera to the draw root, in eye space (valid for both shader paths). */
-    public static double eyeDistanceSq(MatrixStack stack)
+    public static double eyeDistanceSq(PoseStack stack)
     {
         return eyeDistanceSq(stack, 0F, 0F, 0F);
     }
 
-    /** Same as {@link #eyeDistanceSq(MatrixStack)} for a point given in the local space of the stack. */
-    public static double eyeDistanceSq(MatrixStack stack, float x, float y, float z)
+    /** Same as {@link #eyeDistanceSq(PoseStack)} for a point given in the local space of the stack. */
+    public static double eyeDistanceSq(PoseStack stack, float x, float y, float z)
     {
         Vector3f position = new Vector3f(x, y, z);
 
@@ -221,15 +220,15 @@ public final class SoftFlatDraw
     }
 
     /** @return where a point of what is drawn with a stack is seen: the stack does not say it while the geometry modifiers move the points one by one */
-    public static Matrix4f seen(MatrixStack stack, Vector3f point)
+    public static Matrix4f seen(PoseStack stack, Vector3f point)
     {
         GeometryStream stream = FormUtilsClient.getProvider().getStream();
 
-        return stream == null ? stack.peek().getPositionMatrix() : stream.follow(stack.peek().getPositionMatrix(), point);
+        return stream == null ? stack.last().pose() : stream.follow(stack.last().pose(), point);
     }
 
     /** A stack of its own with the matrices of the top of {@code stack}, safe to keep after the caller moves on. */
-    public static MatrixStack copyOf(MatrixStack stack)
+    public static PoseStack copyOf(PoseStack stack)
     {
         return ShapedStack.copyOf(stack);
     }

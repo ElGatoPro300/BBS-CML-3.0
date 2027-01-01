@@ -18,13 +18,13 @@ import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.GlUniform;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.ShaderInstance;
 
+import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -66,7 +66,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
     public static ModelOutlineRenderer get()
     {
-        return ((Host) MinecraftClient.getInstance().gameRenderer).bbs$getModelOutlines();
+        return ((Host) Minecraft.getInstance().gameRenderer).bbs$getModelOutlines();
     }
 
     /**
@@ -203,17 +203,17 @@ public final class ModelOutlineRenderer implements AutoCloseable
         }
     }
 
-    public void captureModel(ModelInstance model, MatrixStack stack, Color color, int light, int overlay, ShapeKeys keys)
+    public void captureModel(ModelInstance model, PoseStack stack, Color color, int light, int overlay, ShapeKeys keys)
     {
         this.captureModel(model, stack, color, light, overlay, keys, Map.of(), true);
     }
 
-    public void captureModel(ModelInstance model, MatrixStack stack, Color color, int light, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
+    public void captureModel(ModelInstance model, PoseStack stack, Color color, int light, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
     {
         this.captureModel(model, stack, color, light, overlay, keys, textures, originalMaterials, MaterialDrawSettings.defaults());
     }
 
-    public void captureModel(ModelInstance model, MatrixStack stack, Color color, int light, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
+    public void captureModel(ModelInstance model, PoseStack stack, Color color, int light, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
     {
         OutlineCaptureGroup group = this.active;
 
@@ -269,7 +269,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
      * Adds the shells of an outline (Geometry) to the silhouette the contour of the Visual outlines that reach them by render layer is made from, by the same rule as every effect
      * (the layer 0 included: a shell in the layer 0 is in the contour of an outline that includes the layer 0, which is the default).
      */
-    public void captureShells(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, Link texture, int light, IntSupplier bodyMask)
+    public void captureShells(ModelInstance model, PoseStack stack, OutlineGeometryTable shells, Link texture, int light, IntSupplier bodyMask)
     {
         OutlineCaptureGroup group = this.active;
 
@@ -317,11 +317,11 @@ public final class ModelOutlineRenderer implements AutoCloseable
      * @param geometry the buffer of the shells of a group (the render layers they belong to), or {@code null} when it draws nothing; it is made when it is captured
      * @param holes    what is left out of them, or {@code null}
      */
-    public void captureFlatShells(OutlineGeometryTable shells, Function<RenderLayerSet, Supplier<BuiltBuffer>> geometry, Holes holes)
+    public void captureFlatShells(OutlineGeometryTable shells, Function<RenderLayerSet, Supplier<MeshData>> geometry, Holes holes)
     {
         for (RenderLayerSet membership : shells == null ? List.<RenderLayerSet>of() : shells.memberships())
         {
-            Supplier<BuiltBuffer> made = geometry.apply(membership);
+            Supplier<MeshData> made = geometry.apply(membership);
 
             if (made == null)
             {
@@ -329,7 +329,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
             }
 
             /* The ring is made once for the group, whatever number of outlines reach it */
-            BuiltBuffer[] cache = {null};
+            MeshData[] cache = {null};
             int[] texture = {0};
 
             try
@@ -396,13 +396,13 @@ public final class ModelOutlineRenderer implements AutoCloseable
     }
 
     /** Draws a buffer into the mask of the contour that is being captured (from inside a draw given to {@link #captureShellGroup}). */
-    public void drawIntoMask(BuiltBuffer buffer)
+    public void drawIntoMask(MeshData buffer)
     {
         this.drawIntoMask(buffer, null);
     }
 
     /** @param holes what is left out of it, or {@code null} */
-    public void drawIntoMask(BuiltBuffer buffer, Holes holes)
+    public void drawIntoMask(MeshData buffer, Holes holes)
     {
         this.layers.draw(buffer, BBSShaders.getOutlineMask(), null, holes);
     }
@@ -413,8 +413,8 @@ public final class ModelOutlineRenderer implements AutoCloseable
      */
     public void withBodyMask(int silhouette, Runnable draw)
     {
-        ShaderProgram mask = BBSShaders.getOutlineMask();
-        GlUniform uniform = silhouette != 0 && mask != null ? mask.getUniform("UseMask") : null;
+        ShaderInstance mask = BBSShaders.getOutlineMask();
+        Uniform uniform = silhouette != 0 && mask != null ? mask.getUniform("UseMask") : null;
 
         if (uniform == null)
         {
@@ -463,7 +463,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
      * @param cuts  the quads that were cut to make the ones of the buffer, or {@code null}
      * @param holes what is left out of the buffer, whose vertices say where they are on the picture of it, or {@code null}
      */
-    public void captureLayer(BuiltBuffer buffer, CutQuads cuts, Holes holes)
+    public void captureLayer(MeshData buffer, CutQuads cuts, Holes holes)
     {
         OutlineCaptureGroup group = this.active;
 
@@ -505,9 +505,9 @@ public final class ModelOutlineRenderer implements AutoCloseable
     }
 
     /** Draws a layer of the game into the mask, with the marks of its cubes when the outline goes around them. */
-    private void drawLayer(OutlineCaptureGroup.Entry entry, BuiltBuffer buffer, CutQuads cuts, Holes holes)
+    private void drawLayer(OutlineCaptureGroup.Entry entry, MeshData buffer, CutQuads cuts, Holes holes)
     {
-        ShaderProgram mask = BBSShaders.getOutlineMask();
+        ShaderInstance mask = BBSShaders.getOutlineMask();
         OutlineLayerCubes.Marks marks = entry.cubes.isVisible() ? this.layerCubes.of(entry, buffer, cuts) : null;
 
         if (marks == null)
@@ -517,7 +517,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
             return;
         }
 
-        GlUniform cube = mask.getUniform("OutlineCube");
+        Uniform cube = mask.getUniform("OutlineCube");
 
         cube.set((float) marks.base(), entry.cubes.opacity(), 1F);
 
@@ -634,16 +634,16 @@ public final class ModelOutlineRenderer implements AutoCloseable
     }
 
     /** The same, with the geometry built only when the capture runs (a draw that is deferred or skipped never builds it). */
-    public void captureLayer(Supplier<BuiltBuffer> geometry)
+    public void captureLayer(Supplier<MeshData> geometry)
     {
         this.captureLayer(geometry, null);
     }
 
     /** @param holes what is left out of it, or {@code null} */
-    public void captureLayer(Supplier<BuiltBuffer> geometry, Holes holes)
+    public void captureLayer(Supplier<MeshData> geometry, Holes holes)
     {
         /* One buffer made once, and the texture it was made with */
-        BuiltBuffer[] made = {null};
+        MeshData[] made = {null};
         int[] texture = {0};
 
         try
@@ -674,7 +674,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
     }
 
     /** Draws a buffer that several captures share: it is made the first time (with the texture it binds) and drawn again with that texture. */
-    private void drawShared(Supplier<BuiltBuffer> geometry, BuiltBuffer[] made, int[] texture, Holes holes)
+    private void drawShared(Supplier<MeshData> geometry, MeshData[] made, int[] texture, Holes holes)
     {
         int bound = RenderSystem.getShaderTexture(0);
 

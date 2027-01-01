@@ -17,9 +17,9 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.entity.Entity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.world.entity.Entity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -141,7 +141,7 @@ final class MobCaptureEntitiesTab extends UIElement
         {
             for (Entity entity : bucket.entities)
             {
-                picked += this.setup.selectedEntities.contains(entity.getUuid()) ? 1 : 0;
+                picked += this.setup.selectedEntities.contains(entity.getUUID()) ? 1 : 0;
             }
         }
 
@@ -150,7 +150,7 @@ final class MobCaptureEntitiesTab extends UIElement
 
     private void measureColumns()
     {
-        TextRenderer font = MinecraftClient.getInstance().textRenderer;
+        Font font = Minecraft.getInstance().font;
         String add = UIKeys.FILM_MOB_CAPTURE_COLUMN_ADD.get();
         String vanilla = UIKeys.FILM_MOB_CAPTURE_COLUMN_VA.get();
 
@@ -159,14 +159,14 @@ final class MobCaptureEntitiesTab extends UIElement
         this.columnHeight = Math.max(headerHeight(font, add, this.addWidth), headerHeight(font, vanilla, this.vanillaWidth));
     }
 
-    private static int columnWidth(TextRenderer font, String text)
+    private static int columnWidth(Font font, String text)
     {
-        return Math.min(COLUMN_MAX_WIDTH, Math.max(TOGGLE_WIDTH, font.getWidth(text) + 4));
+        return Math.min(COLUMN_MAX_WIDTH, Math.max(TOGGLE_WIDTH, font.width(text) + 4));
     }
 
-    private static int headerHeight(TextRenderer font, String text, int width)
+    private static int headerHeight(Font font, String text, int width)
     {
-        return Math.max(14, FontRenderer.wrap(font, text, Math.max(1, width - 2)).size() * font.fontHeight + 2);
+        return Math.max(14, FontRenderer.wrap(font, text, Math.max(1, width - 2)).size() * font.lineHeight + 2);
     }
 
     /** The names of the two columns, over their toggles. */
@@ -249,7 +249,7 @@ final class MobCaptureEntitiesTab extends UIElement
         });
         UILabel name = UI.label(IKey.constant(bucket.label + " (" + bucket.entities.size() + ")"));
 
-        int marked = (int) bucket.entities.stream().filter((entity) -> this.inFilm.contains(entity.getUuid())).count();
+        int marked = (int) bucket.entities.stream().filter((entity) -> this.inFilm.contains(entity.getUUID())).count();
         IKey tooltip = marked == 0 ? null : UIKeys.FILM_MOB_CAPTURE_TYPE_IN_FILM_TOOLTIP.format(String.valueOf(marked));
 
         return this.row(arrow, name.w(1F), this.filmMark(tooltip), this.addToggle(bucket.entities), this.vanillaToggle(bucket.entities));
@@ -261,7 +261,7 @@ final class MobCaptureEntitiesTab extends UIElement
         String name = entity.hasCustomName() ? entity.getCustomName().getString() : "#" + (index + 1);
         UILabel label = UI.label(IKey.constant(name + " (" + entity.getBlockX() + ", " + entity.getBlockY() + ", " + entity.getBlockZ() + ") \u00B7 " + distance));
 
-        IKey tooltip = this.inFilm.contains(entity.getUuid()) ? UIKeys.FILM_MOB_CAPTURE_IN_FILM_TOOLTIP : null;
+        IKey tooltip = this.inFilm.contains(entity.getUUID()) ? UIKeys.FILM_MOB_CAPTURE_IN_FILM_TOOLTIP : null;
 
         return this.row(new UIElement().w(ICON_COLUMN), label.w(1F), this.filmMark(tooltip), this.addToggle(List.of(entity)), this.vanillaToggle(List.of(entity)));
     }
@@ -336,7 +336,7 @@ final class MobCaptureEntitiesTab extends UIElement
 
         for (Entity entity : entities)
         {
-            all &= this.setup.selectedEntities.contains(entity.getUuid());
+            all &= this.setup.selectedEntities.contains(entity.getUUID());
         }
 
         UIToggle toggle = new UIToggle(IKey.EMPTY, all, (b) ->
@@ -345,12 +345,12 @@ final class MobCaptureEntitiesTab extends UIElement
             {
                 if (b.getValue())
                 {
-                    this.setup.selectedEntities.add(entity.getUuid());
+                    this.setup.selectedEntities.add(entity.getUUID());
                 }
                 else
                 {
-                    this.setup.selectedEntities.remove(entity.getUuid());
-                    this.setup.vanillaPlaybackEntities.remove(entity.getUuid());
+                    this.setup.selectedEntities.remove(entity.getUUID());
+                    this.setup.vanillaPlaybackEntities.remove(entity.getUUID());
                 }
             }
 
@@ -372,7 +372,7 @@ final class MobCaptureEntitiesTab extends UIElement
 
         for (Entity entity : entities)
         {
-            if (this.setup.selectedEntities.contains(entity.getUuid()) && MobCaptureRecorder.allowsVanillaPlayback(entity, this.setup.playerModelForms))
+            if (this.setup.selectedEntities.contains(entity.getUUID()) && MobCaptureRecorder.allowsVanillaPlayback(entity, this.setup.playerModelForms))
             {
                 eligible.add(entity);
             }
@@ -382,7 +382,7 @@ final class MobCaptureEntitiesTab extends UIElement
 
         for (Entity entity : eligible)
         {
-            all &= this.setup.vanillaPlaybackEntities.contains(entity.getUuid());
+            all &= this.setup.vanillaPlaybackEntities.contains(entity.getUUID());
         }
 
         UIToggle toggle = new UIToggle(IKey.EMPTY, all, (b) ->
@@ -391,11 +391,11 @@ final class MobCaptureEntitiesTab extends UIElement
             {
                 if (b.getValue())
                 {
-                    this.setup.vanillaPlaybackEntities.add(entity.getUuid());
+                    this.setup.vanillaPlaybackEntities.add(entity.getUUID());
                 }
                 else
                 {
-                    this.setup.vanillaPlaybackEntities.remove(entity.getUuid());
+                    this.setup.vanillaPlaybackEntities.remove(entity.getUUID());
                 }
             }
 

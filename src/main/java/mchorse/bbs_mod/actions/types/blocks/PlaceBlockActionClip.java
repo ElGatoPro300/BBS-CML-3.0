@@ -8,19 +8,19 @@ import mchorse.bbs_mod.settings.values.mc.ValueBlockState;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.utils.clips.Clip;
 
-import net.minecraft.block.BedBlock;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.enums.BedPart;
-import net.minecraft.block.enums.DoubleBlockHalf;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.nbt.StringNbtReader;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.state.property.Properties;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
@@ -39,13 +39,13 @@ public class PlaceBlockActionClip extends BlockActionClip
         this.add(this.blockEntityData);
     }
 
-    public void captureBlockEntity(ServerWorld world)
+    public void captureBlockEntity(ServerLevel world)
     {
         BlockEntity entity = world.getBlockEntity(new BlockPos(this.x.get(), this.y.get(), this.z.get()));
 
         if (entity != null)
         {
-            this.blockEntityData.set(entity.createNbtWithId(world.getRegistryManager()).toString());
+            this.blockEntityData.set(entity.saveWithId(world.registryAccess()).toString());
         }
     }
 
@@ -56,23 +56,23 @@ public class PlaceBlockActionClip extends BlockActionClip
 
         if (this.state.get().getBlock() == Blocks.AIR)
         {
-            player.getWorld().breakBlock(pos, this.drop.get());
+            player.level().destroyBlock(pos, this.drop.get());
         }
         else
         {
-            player.getWorld().setBlockState(pos, this.state.get());
-            this.placeOtherHalf(player.getWorld(), pos, this.state.get());
+            player.level().setBlockAndUpdate(pos, this.state.get());
+            this.placeOtherHalf(player.level(), pos, this.state.get());
 
             if (!this.blockEntityData.get().isEmpty())
             {
                 try
                 {
-                    BlockEntity entity = BlockEntity.createFromNbt(pos, this.state.get(), StringNbtReader.parse(this.blockEntityData.get()), player.getWorld().getRegistryManager());
+                    BlockEntity entity = BlockEntity.loadStatic(pos, this.state.get(), TagParser.parseTag(this.blockEntityData.get()), player.level().registryAccess());
 
                     if (entity != null)
                     {
-                        player.getWorld().addBlockEntity(entity);
-                        entity.markDirty();
+                        player.level().setBlockEntity(entity);
+                        entity.setChanged();
                     }
                 }
                 catch (CommandSyntaxException exception)
@@ -85,24 +85,24 @@ public class PlaceBlockActionClip extends BlockActionClip
      * A block of two halves (a door, a tall plant, a bed) is placed by the game in one go, with the second half put by the block itself when it is placed. The recording keeps the state of
      * the half that was placed (the lower one, the foot), so playing it back put only that one: the other half comes here.
      */
-    private void placeOtherHalf(World world, BlockPos pos, BlockState placed)
+    private void placeOtherHalf(Level world, BlockPos pos, BlockState placed)
     {
-        if (placed.contains(Properties.DOUBLE_BLOCK_HALF) && placed.get(Properties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER)
+        if (placed.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) && placed.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER)
         {
-            BlockPos upper = pos.up();
+            BlockPos upper = pos.above();
 
-            if (world.getBlockState(upper).isReplaceable() || world.getBlockState(upper).isAir())
+            if (world.getBlockState(upper).canBeReplaced() || world.getBlockState(upper).isAir())
             {
-                world.setBlockState(upper, placed.with(Properties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER), Block.NOTIFY_ALL);
+                world.setBlock(upper, placed.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
             }
         }
-        else if (placed.getBlock() instanceof BedBlock && placed.contains(BedBlock.PART) && placed.get(BedBlock.PART) == BedPart.FOOT)
+        else if (placed.getBlock() instanceof BedBlock && placed.hasProperty(BedBlock.PART) && placed.getValue(BedBlock.PART) == BedPart.FOOT)
         {
-            BlockPos head = pos.offset(placed.get(BedBlock.FACING));
+            BlockPos head = pos.relative(placed.getValue(BedBlock.FACING));
 
-            if (world.getBlockState(head).isReplaceable() || world.getBlockState(head).isAir())
+            if (world.getBlockState(head).canBeReplaced() || world.getBlockState(head).isAir())
             {
-                world.setBlockState(head, placed.with(BedBlock.PART, BedPart.HEAD), Block.NOTIFY_ALL);
+                world.setBlock(head, placed.setValue(BedBlock.PART, BedPart.HEAD), Block.UPDATE_ALL);
             }
         }
     }

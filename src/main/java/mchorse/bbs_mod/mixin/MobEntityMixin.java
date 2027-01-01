@@ -2,9 +2,9 @@ package mchorse.bbs_mod.mixin;
 
 import mchorse.bbs_mod.BBSMod;
 
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.server.world.ServerWorld;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 
 import org.spongepowered.asm.mixin.Mixin;
 
@@ -16,15 +16,15 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
  * zombie villager, hoglin to zoglin...), so the mob capture can hide the old replay and
  * continue the capture with the successor.
  */
-@Mixin(MobEntity.class)
+@Mixin(Mob.class)
 public class MobEntityMixin
 {
-    @WrapMethod(method = "convertTo(Lnet/minecraft/entity/EntityType;Z)Lnet/minecraft/entity/mob/MobEntity;")
-    private <T extends MobEntity> T bbs$convert(EntityType<T> entityType, boolean keepEquipment, Operation<T> original)
+    @WrapMethod(method = "convertTo(Lnet/minecraft/world/entity/EntityType;Z)Lnet/minecraft/world/entity/Mob;")
+    private <T extends Mob> T bbs$convert(EntityType<T> entityType, boolean keepEquipment, Operation<T> original)
     {
-        MobEntity self = (MobEntity) (Object) this;
+        Mob self = (Mob) (Object) this;
 
-        if (!(self.getWorld() instanceof ServerWorld serverWorld))
+        if (!(self.level() instanceof ServerLevel serverWorld))
         {
             return original.call(entityType, keepEquipment);
         }

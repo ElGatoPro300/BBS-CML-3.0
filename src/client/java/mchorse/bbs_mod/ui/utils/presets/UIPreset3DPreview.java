@@ -17,7 +17,7 @@ import mchorse.bbs_mod.utils.pose.Transform;
 import mchorse.bbs_mod.utils.presets.KeyframePresetPlayer;
 import mchorse.bbs_mod.utils.presets.PresetInspection;
 
-import net.minecraft.block.Blocks;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * Interactive 3D preview viewport for presets: renders looping keyframe/state
@@ -48,7 +48,7 @@ public final class UIPreset3DPreview extends UIFormRenderer
         {
             BlockForm block = new BlockForm();
 
-            block.blockState.set(Blocks.TARGET.getDefaultState());
+            block.blockState.set(Blocks.TARGET.defaultBlockState());
             clone = block;
         }
         else

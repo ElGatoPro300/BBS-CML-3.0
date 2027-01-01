@@ -2,27 +2,27 @@ package mchorse.bbs_mod.actions;
 
 import mchorse.bbs_mod.BBSSettings;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.Leashable;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.decoration.LeashKnotEntity;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.vehicle.VehicleEntity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtDouble;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtFloat;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.DoubleTag;
+import net.minecraft.nbt.FloatTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Leashable;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.decoration.LeashFenceKnotEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.VehicleEntity;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -35,17 +35,17 @@ public class DamageControl
 {
     private List<BlockCapture> blocks = new ArrayList<>();
     private List<Entity> entities = new ArrayList<>();
-    private final Map<UUID, NbtCompound> pickedItems = new HashMap<>();
-    private final Map<UUID, NbtCompound> changedEntities = new HashMap<>();
+    private final Map<UUID, CompoundTag> pickedItems = new HashMap<>();
+    private final Map<UUID, CompoundTag> changedEntities = new HashMap<>();
     /** Where the living entities and the vehicles were at the start, and on what: one is only saved when something happens to it, and by then it can be somewhere else. */
     private final Map<UUID, Place> places = new HashMap<>();
 
-    private ServerWorld world;
+    private ServerLevel world;
 
     public int nested;
     public boolean enable;
 
-    public DamageControl(ServerWorld world)
+    public DamageControl(ServerLevel world)
     {
         this.world = world;
         this.enable = BBSSettings.damageControl.get();
@@ -62,7 +62,7 @@ public class DamageControl
             return;
         }
 
-        for (Entity entity : this.world.iterateEntities())
+        for (Entity entity : this.world.getAllEntities())
         {
             if (entity instanceof LivingEntity || entity instanceof VehicleEntity)
             {
@@ -74,15 +74,15 @@ public class DamageControl
     /** A player has none: it is where the person who plays wants. */
     private void rememberPlace(Entity entity)
     {
-        if (!(entity instanceof PlayerEntity))
+        if (!(entity instanceof Player))
         {
-            UUID vehicle = entity.hasVehicle() ? entity.getVehicle().getUuid() : null;
+            UUID vehicle = entity.isPassenger() ? entity.getVehicle().getUUID() : null;
 
-            this.places.put(entity.getUuid(), new Place(entity.getPos(), entity.getYaw(), entity.getPitch(), vehicle, this.world.getTime()));
+            this.places.put(entity.getUUID(), new Place(entity.position(), entity.getYRot(), entity.getXRot(), vehicle, this.world.getGameTime()));
         }
     }
 
-    public void addBlock(BlockPos pos, BlockState state, NbtCompound blockEntity)
+    public void addBlock(BlockPos pos, BlockState state, CompoundTag blockEntity)
     {
         if (!this.enable)
         {
@@ -104,12 +104,12 @@ public class DamageControl
 
     public void addBlock(BlockPos pos, BlockState state, BlockEntity entity)
     {
-        this.addBlock(pos, state, entity == null ? null : entity.createNbtWithId(this.world.getRegistryManager()));
+        this.addBlock(pos, state, entity == null ? null : entity.saveWithId(this.world.registryAccess()));
     }
 
     public void addEntity(Entity entity)
     {
-        if (!this.enable || entity.getWorld() != this.world)
+        if (!this.enable || entity.level() != this.world)
         {
             return;
         }
@@ -119,26 +119,26 @@ public class DamageControl
 
     public void changedEntity(Entity entity)
     {
-        if (!this.enable || entity.getWorld() != this.world || this.entities.contains(entity)
-            || this.changedEntities.containsKey(entity.getUuid()))
+        if (!this.enable || entity.level() != this.world || this.entities.contains(entity)
+            || this.changedEntities.containsKey(entity.getUUID()))
         {
             return;
         }
 
-        NbtCompound data = entity.writeNbt(new NbtCompound());
-        data.putString("id", EntityType.getId(entity.getType()).toString());
+        CompoundTag data = entity.saveWithoutId(new CompoundTag());
+        data.putString("id", EntityType.getKey(entity.getType()).toString());
         /* Its riders are entities of their own: made again with it, they would be there twice */
         data.remove("Passengers");
 
-        Place place = this.places.get(entity.getUuid());
+        Place place = this.places.get(entity.getUUID());
 
         if (place != null)
         {
             place.write(data);
         }
 
-        ConversionTimes.rewind(entity, data, place == null ? 1 : (int) Math.max(1L, this.world.getTime() - place.time()));
-        this.changedEntities.put(entity.getUuid(), data);
+        ConversionTimes.rewind(entity, data, place == null ? 1 : (int) Math.max(1L, this.world.getGameTime() - place.time()));
+        this.changedEntities.put(entity.getUUID(), data);
     }
 
     public void restore()
@@ -151,13 +151,13 @@ public class DamageControl
         {
             BlockCapture block = this.blocks.get(i);
 
-            this.world.setBlockState(block.pos, block.lastState, Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
+            this.world.setBlock(block.pos, block.lastState, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
 
             if (block.blockEntity != null)
             {
-                BlockEntity blockEntity = BlockEntity.createFromNbt(block.pos, block.lastState, block.blockEntity, this.world.getRegistryManager());
+                BlockEntity blockEntity = BlockEntity.loadStatic(block.pos, block.lastState, block.blockEntity, this.world.registryAccess());
 
-                this.world.addBlockEntity(blockEntity);
+                this.world.setBlockEntity(blockEntity);
             }
         }
 
@@ -169,7 +169,7 @@ public class DamageControl
             if (!entity.isRemoved())
             {
                 /* A knot made in the meantime goes without its mobs dropping their leads */
-                if (entity instanceof LeashKnotEntity knot)
+                if (entity instanceof LeashFenceKnotEntity knot)
                 {
                     this.untie(knot);
                 }
@@ -178,21 +178,21 @@ public class DamageControl
             }
         }
 
-        for (Map.Entry<UUID, NbtCompound> entry : this.pickedItems.entrySet())
+        for (Map.Entry<UUID, CompoundTag> entry : this.pickedItems.entrySet())
         {
             Entity existing = this.world.getEntity(entry.getKey());
 
             if (existing != null && !existing.isRemoved())
             {
-                existing.readNbt(entry.getValue());
+                existing.load(entry.getValue());
             }
             else
             {
-                Entity restored = EntityType.loadEntityWithPassengers(entry.getValue(), this.world, entity -> entity);
+                Entity restored = EntityType.loadEntityRecursive(entry.getValue(), this.world, entity -> entity);
 
                 if (restored != null)
                 {
-                    this.world.spawnEntity(restored);
+                    this.world.addFreshEntity(restored);
                 }
             }
         }
@@ -206,19 +206,19 @@ public class DamageControl
     private void restoreChangedEntities()
     {
         /* Players last: whether a lead can be tied again depends on where its holder is now */
-        List<Map.Entry<UUID, NbtCompound>> entries = new ArrayList<>(this.changedEntities.entrySet());
+        List<Map.Entry<UUID, CompoundTag>> entries = new ArrayList<>(this.changedEntities.entrySet());
 
         entries.sort(Comparator.comparing((entry) -> entry.getValue().getString("id").equals("minecraft:player")));
 
         List<Entity> back = new ArrayList<>();
 
-        for (Map.Entry<UUID, NbtCompound> entry : entries)
+        for (Map.Entry<UUID, CompoundTag> entry : entries)
         {
             Entity existing = this.world.getEntity(entry.getKey());
             Place place = this.places.get(entry.getKey());
 
             /* The game never takes a death back: one that is dying would stay lying down, so it is made again */
-            if (existing instanceof LivingEntity living && living.isDead() && !(existing instanceof PlayerEntity))
+            if (existing instanceof LivingEntity living && living.isDeadOrDying() && !(existing instanceof Player))
             {
                 /* A slime splits when it goes while it is dead */
                 living.setHealth(1F);
@@ -236,14 +236,14 @@ public class DamageControl
                 /* Loading data changes a lead without telling the clients: it is taken off first, the saved one ties itself again */
                 if (existing instanceof Leashable leashable)
                 {
-                    leashable.detachLeash(true, false);
+                    leashable.dropLeash(true, false);
                     leashable.setLeashData(null);
                 }
 
-                existing.readNbt(this.withReachableLead(entry.getValue()));
+                existing.load(this.withReachableLead(entry.getValue()));
 
                 /* It would walk back to what it was after */
-                if (existing instanceof MobEntity mob)
+                if (existing instanceof Mob mob)
                 {
                     mob.setTarget(null);
                     mob.getNavigation().stop();
@@ -253,11 +253,11 @@ public class DamageControl
             }
             else if (!entry.getValue().getString("id").equals("minecraft:player"))
             {
-                Entity restored = EntityType.loadEntityWithPassengers(this.withReachableLead(entry.getValue()), this.world, entity -> entity);
+                Entity restored = EntityType.loadEntityRecursive(this.withReachableLead(entry.getValue()), this.world, entity -> entity);
 
                 if (restored != null)
                 {
-                    this.world.spawnEntity(restored);
+                    this.world.addFreshEntity(restored);
                     back.add(restored);
                 }
             }
@@ -271,7 +271,7 @@ public class DamageControl
     /** Puts an entity back on what it rode at the start, once all of them are back. */
     private void mount(Entity entity)
     {
-        Place place = this.places.get(entity.getUuid());
+        Place place = this.places.get(entity.getUUID());
         Entity vehicle = place == null || place.vehicle() == null ? null : this.world.getEntity(place.vehicle());
 
         if (vehicle != null && entity.getVehicle() != vehicle)
@@ -280,13 +280,13 @@ public class DamageControl
         }
     }
 
-    private void untie(LeashKnotEntity knot)
+    private void untie(LeashFenceKnotEntity knot)
     {
-        Box around = knot.getBoundingBox().expand(Leashable.MAX_LEASH_LENGTH + 2D);
+        AABB around = knot.getBoundingBox().inflate(Leashable.LEASH_TOO_FAR_DIST + 2D);
 
-        for (MobEntity mob : this.world.getEntitiesByClass(MobEntity.class, around, (mob) -> mob.getLeashHolder() == knot))
+        for (Mob mob : this.world.getEntitiesOfClass(Mob.class, around, (mob) -> mob.getLeashHolder() == knot))
         {
-            mob.detachLeash(true, false);
+            mob.dropLeash(true, false);
         }
     }
 
@@ -294,22 +294,22 @@ public class DamageControl
      * The data without its lead when the one who held it is gone or too far to hold it: the game would tie it again
      * and drop it on the ground. A lead tied to a fence is a place, and stays.
      */
-    private NbtCompound withReachableLead(NbtCompound data)
+    private CompoundTag withReachableLead(CompoundTag data)
     {
-        if (!data.contains("leash", NbtElement.COMPOUND_TYPE))
+        if (!data.contains("leash", Tag.TAG_COMPOUND))
         {
             return data;
         }
 
-        Entity holder = this.world.getEntity(data.getCompound("leash").getUuid("UUID"));
-        NbtList pos = data.getList("Pos", NbtElement.DOUBLE_TYPE);
+        Entity holder = this.world.getEntity(data.getCompound("leash").getUUID("UUID"));
+        ListTag pos = data.getList("Pos", Tag.TAG_DOUBLE);
 
-        if (holder != null && holder.getPos().distanceTo(new Vec3d(pos.getDouble(0), pos.getDouble(1), pos.getDouble(2))) <= Leashable.MAX_LEASH_LENGTH)
+        if (holder != null && holder.position().distanceTo(new Vec3(pos.getDouble(0), pos.getDouble(1), pos.getDouble(2))) <= Leashable.LEASH_TOO_FAR_DIST)
         {
             return data;
         }
 
-        NbtCompound copy = data.copy();
+        CompoundTag copy = data.copy();
 
         copy.remove("leash");
 
@@ -318,15 +318,15 @@ public class DamageControl
 
     public void pickedUpItem(ItemEntity item)
     {
-        if (!this.enable || this.entities.contains(item) || this.pickedItems.containsKey(item.getUuid()))
+        if (!this.enable || this.entities.contains(item) || this.pickedItems.containsKey(item.getUUID()))
         {
             return;
         }
 
-        NbtCompound data = item.writeNbt(new NbtCompound());
+        CompoundTag data = item.saveWithoutId(new CompoundTag());
 
-        data.putString("id", EntityType.getId(item.getType()).toString());
-        this.pickedItems.put(item.getUuid(), data);
+        data.putString("id", EntityType.getKey(item.getType()).toString());
+        this.pickedItems.put(item.getUUID(), data);
     }
 
     /**
@@ -335,24 +335,24 @@ public class DamageControl
      * @param vehicle what it rode, {@code null} for nothing
      * @param time    the time of the world then
      */
-    private record Place(Vec3d position, float yaw, float pitch, UUID vehicle, long time)
+    private record Place(Vec3 position, float yaw, float pitch, UUID vehicle, long time)
     {
         /** Puts an entity that was saved somewhere else here, standing still. */
-        private void write(NbtCompound data)
+        private void write(CompoundTag data)
         {
-            NbtList position = new NbtList();
-            NbtList rotation = new NbtList();
-            NbtList motion = new NbtList();
+            ListTag position = new ListTag();
+            ListTag rotation = new ListTag();
+            ListTag motion = new ListTag();
 
-            position.add(NbtDouble.of(this.position.x));
-            position.add(NbtDouble.of(this.position.y));
-            position.add(NbtDouble.of(this.position.z));
-            rotation.add(NbtFloat.of(this.yaw));
-            rotation.add(NbtFloat.of(this.pitch));
+            position.add(DoubleTag.valueOf(this.position.x));
+            position.add(DoubleTag.valueOf(this.position.y));
+            position.add(DoubleTag.valueOf(this.position.z));
+            rotation.add(FloatTag.valueOf(this.yaw));
+            rotation.add(FloatTag.valueOf(this.pitch));
 
             for (int i = 0; i < 3; i++)
             {
-                motion.add(NbtDouble.of(0D));
+                motion.add(DoubleTag.valueOf(0D));
             }
 
             data.put("Pos", position);
@@ -366,9 +366,9 @@ public class DamageControl
     {
         public BlockPos pos;
         public BlockState lastState;
-        public NbtCompound blockEntity;
+        public CompoundTag blockEntity;
 
-        public BlockCapture(BlockPos pos, BlockState lastState, NbtCompound blockEntity)
+        public BlockCapture(BlockPos pos, BlockState lastState, CompoundTag blockEntity)
         {
             this.pos = pos;
             this.lastState = lastState;

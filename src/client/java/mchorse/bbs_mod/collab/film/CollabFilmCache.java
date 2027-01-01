@@ -10,8 +10,8 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.utils.manager.BackupPolicy;
 import mchorse.bbs_mod.utils.manager.storage.CompressedDataStorage;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ServerInfo;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ServerData;
 
 import java.io.File;
 import java.text.SimpleDateFormat;
@@ -262,10 +262,10 @@ public final class CollabFilmCache
 
     public static void writePeriodicClientBackup(Film film)
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
         if (film == null || film.getId() == null || film.getId().isEmpty()
-            || !CollabFilmClientNetwork.isConnected() || mc.getServer() != null)
+            || !CollabFilmClientNetwork.isConnected() || mc.getSingleplayerServer() != null)
         {
             return;
         }
@@ -292,7 +292,7 @@ public final class CollabFilmCache
 
     public static List<BackupPolicy.BackupEntry> listLocalClientBackups(String filmId)
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
         if (mc == null || filmId == null || filmId.isEmpty())
         {
@@ -307,7 +307,7 @@ public final class CollabFilmCache
 
     public static MapType loadLocalClientBackup(String filmId, String fileName)
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
         if (mc == null || filmId == null || filmId.isEmpty() || fileName == null || fileName.isEmpty())
         {
@@ -347,9 +347,9 @@ public final class CollabFilmCache
         activeCachedLoadFilmId = "";
     }
 
-    private static File getBackupFolder(MinecraftClient mc, String filmId)
+    private static File getBackupFolder(Minecraft mc, String filmId)
     {
-        ServerInfo info = mc.getCurrentServerEntry();
+        ServerData info = mc.getCurrentServer();
         String serverName = info == null ? "" : info.name;
 
         if (serverName == null || serverName.isBlank())
@@ -357,7 +357,7 @@ public final class CollabFilmCache
             serverName = "collab_remote";
         }
 
-        File savesDir = new File(mc.runDirectory, "saves");
+        File savesDir = new File(mc.gameDirectory, "saves");
         File serverDir = new File(savesDir, sanitizePathPart(serverName));
 
         return new File(serverDir, "collab_film_backups/" + sanitizePathPart(filmId));

@@ -11,19 +11,19 @@ import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.utils.MathUtils;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.ItemStack;
-import net.minecraft.particle.BlockStateParticleEffect;
-import net.minecraft.particle.ItemStackParticleEffect;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.sound.BlockSoundGroup;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.util.UseAction;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -58,23 +58,23 @@ final class FilmReplayMotionFx
             return;
         }
 
-        World world = MinecraftClient.getInstance().world;
+        Level world = Minecraft.getInstance().level;
         PlayerAnimationState state = entity.getPlayerAnimationState();
 
-        if (paused || world == null || MinecraftClient.getInstance().player == null || !ReplayGroups.isEnabled(replay) || !state.has(PlayerAnimationState.USING_ITEM) || state.useTicks() < 7)
+        if (paused || world == null || Minecraft.getInstance().player == null || !ReplayGroups.isEnabled(replay) || !state.has(PlayerAnimationState.USING_ITEM) || state.useTicks() < 7)
         {
             return;
         }
 
-        UseAction action = PlayerAnimationAdapter.getUseAction(entity);
+        UseAnim action = PlayerAnimationAdapter.getUseAction(entity);
         ItemStack stack = entity.getEquipmentStack(state.has(PlayerAnimationState.USING_OFFHAND) ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND);
 
-        if (stack.isEmpty() || (action != UseAction.EAT && action != UseAction.DRINK))
+        if (stack.isEmpty() || (action != UseAnim.EAT && action != UseAnim.DRINK))
         {
             return;
         }
 
-        int remaining = stack.getMaxUseTime(MinecraftClient.getInstance().player) - state.useTicks();
+        int remaining = stack.getUseDuration(Minecraft.getInstance().player) - state.useTicks();
 
         if (remaining < 0 || remaining % 4 != 0)
         {
@@ -93,23 +93,23 @@ final class FilmReplayMotionFx
 
         double soundY = entity.getY() + entity.getEyeHeight();
 
-        if (action == UseAction.DRINK)
+        if (action == UseAnim.DRINK)
         {
-            world.playSound(entity.getX(), soundY, entity.getZ(), stack.getDrinkSound(), SoundCategory.NEUTRAL, 0.5F, world.random.nextFloat() * 0.1F + 0.9F, false);
+            world.playLocalSound(entity.getX(), soundY, entity.getZ(), stack.getDrinkingSound(), SoundSource.NEUTRAL, 0.5F, world.random.nextFloat() * 0.1F + 0.9F, false);
         }
         else
         {
-            world.playSound(entity.getX(), soundY, entity.getZ(), stack.getEatSound(), SoundCategory.NEUTRAL, 0.5F + 0.5F * world.random.nextInt(2), (world.random.nextFloat() - world.random.nextFloat()) * 0.2F + 1F, false);
+            world.playLocalSound(entity.getX(), soundY, entity.getZ(), stack.getEatingSound(), SoundSource.NEUTRAL, 0.5F + 0.5F * world.random.nextInt(2), (world.random.nextFloat() - world.random.nextFloat()) * 0.2F + 1F, false);
         }
 
-        ItemStackParticleEffect effect = new ItemStackParticleEffect(ParticleTypes.ITEM, stack.copy());
+        ItemParticleOption effect = new ItemParticleOption(ParticleTypes.ITEM, stack.copy());
 
         for (int i = 0; i < 5; i++)
         {
-            Vec3d velocity = new Vec3d(((double) world.random.nextFloat() - 0.5D) * 0.1D, world.random.nextDouble() * 0.1D + 0.1D, 0D)
-                .rotateX(-MathUtils.toRad(entity.getPitch())).rotateY(-MathUtils.toRad(entity.getYaw()));
-            Vec3d position = new Vec3d(((double) world.random.nextFloat() - 0.5D) * 0.3D, (double) (-world.random.nextFloat()) * 0.6D - 0.3D, 0.6D)
-                .rotateX(-MathUtils.toRad(entity.getPitch())).rotateY(-MathUtils.toRad(entity.getYaw()))
+            Vec3 velocity = new Vec3(((double) world.random.nextFloat() - 0.5D) * 0.1D, world.random.nextDouble() * 0.1D + 0.1D, 0D)
+                .xRot(-MathUtils.toRad(entity.getPitch())).yRot(-MathUtils.toRad(entity.getYaw()));
+            Vec3 position = new Vec3(((double) world.random.nextFloat() - 0.5D) * 0.3D, (double) (-world.random.nextFloat()) * 0.6D - 0.3D, 0.6D)
+                .xRot(-MathUtils.toRad(entity.getPitch())).yRot(-MathUtils.toRad(entity.getYaw()))
                 .add(entity.getX(), entity.getY() + entity.getEyeHeight(), entity.getZ());
 
             world.addParticle(effect, position.x, position.y, position.z, velocity.x, velocity.y + 0.05D, velocity.z);
@@ -124,7 +124,7 @@ final class FilmReplayMotionFx
     {
         boolean sprint = replay.actor.get() || BBSSettings.replaySprintParticles.get();
         boolean step = BBSSettings.replayStepSound.get();
-        World world = MinecraftClient.getInstance().world;
+        Level world = Minecraft.getInstance().level;
 
         if ((!sprint && !step) || paused || world == null || !ReplayGroups.isEnabled(replay))
         {
@@ -156,9 +156,9 @@ final class FilmReplayMotionFx
         double xPos = replay.keyframes.x.interpolate(ticks);
         double yPos = replay.keyframes.y.interpolate(ticks);
         double zPos = replay.keyframes.z.interpolate(ticks);
-        BlockPos pos = BlockPos.ofFloored(xPos, yPos - 0.2D, zPos);
+        BlockPos pos = BlockPos.containing(xPos, yPos - 0.2D, zPos);
 
-        if (world.isAir(pos))
+        if (world.isEmptyBlock(pos))
         {
             return;
         }
@@ -184,20 +184,20 @@ final class FilmReplayMotionFx
             double x = xPos + (world.random.nextDouble() - 0.5D) * width;
             double z = zPos + (world.random.nextDouble() - 0.5D) * width;
 
-            world.addParticle(new BlockStateParticleEffect(ParticleTypes.BLOCK, world.getBlockState(pos)), x, yPos + 0.1D, z, 0D, 0.1D, 0D);
+            world.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, world.getBlockState(pos)), x, yPos + 0.1D, z, 0D, 0.1D, 0D);
         }
     }
 
     /** A mob form steps like its mob, anything else like the block under it. */
-    private void playStep(World world, String id, Form form, double x, double y, double z, BlockPos pos)
+    private void playStep(Level world, String id, Form form, double x, double y, double z, BlockPos pos)
     {
         BlockState state = world.getBlockState(pos);
 
         if (!this.mobSteps.computeIfAbsent(id, (key) -> new MobStepSounds()).play(world, form, x, y, z, pos, state))
         {
-            BlockSoundGroup group = state.getSoundGroup();
+            SoundType group = state.getSoundType();
 
-            world.playSound(x, y, z, group.getStepSound(), SoundCategory.PLAYERS, group.getVolume() * 0.15F, group.getPitch(), false);
+            world.playLocalSound(x, y, z, group.getStepSound(), SoundSource.PLAYERS, group.getVolume() * 0.15F, group.getPitch(), false);
         }
     }
 }

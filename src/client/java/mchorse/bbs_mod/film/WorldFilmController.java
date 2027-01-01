@@ -81,7 +81,7 @@ public class WorldFilmController extends BaseFilmController
         }
 
         this.context.clipData.clear();
-        this.context.setup(tick, context.tickCounter().getTickDelta(false));
+        this.context.setup(tick, context.tickCounter().getGameTimeDeltaPartialTick(false));
 
         for (Clip clip : clips)
         {
@@ -105,7 +105,7 @@ public class WorldFilmController extends BaseFilmController
     {
         if (this.isCameraShown())
         {
-            CameraPreviewTimeline.render(this.context.clips, tick, context.tickCounter().getTickDelta(true), this.duration, this.position, context.camera(), context.matrixStack());
+            CameraPreviewTimeline.render(this.context.clips, tick, context.tickCounter().getGameTimeDeltaPartialTick(true), this.duration, this.position, context.camera(), context.matrixStack());
         }
     }
 

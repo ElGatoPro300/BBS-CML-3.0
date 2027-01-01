@@ -15,14 +15,15 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.Registries;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -62,18 +63,18 @@ public final class ControllerItemRuntime
             return false;
         }
 
-        String identifier = Registries.ITEM.getId(item.getItem()).toString();
+        String identifier = BuiltInRegistries.ITEM.getKey(item.getItem()).toString();
 
         return profile.heldItems.hangs(identifier) || view == ControllerView.FIRST_PERSON && profile.heldItems.stands(identifier);
     }
 
     /** Puts an item without a controller of its own in its place, from the bone that holds it. */
-    public void place(MatrixStack stack, ModelInstance model, IAnimator animator, EquipmentSlot slot, ItemStack item, ControllerView view, float partial)
+    public void place(PoseStack stack, ModelInstance model, IAnimator animator, EquipmentSlot slot, ItemStack item, ControllerView view, float partial)
     {
         ControllerProfile profile = model.getAnimationController();
         if (profile == null || !(animator instanceof Animator)) return;
         ControllerContext owner = ((Animator) animator).controllerContext(view);
-        String identifier = Registries.ITEM.getId(item.getItem()).toString();
+        String identifier = BuiltInRegistries.ITEM.getKey(item.getItem()).toString();
         if (owner == null || profile.attachments.containsKey(identifier)) return;
         boolean block = item.getItem() instanceof BlockItem;
         Matrix4f place = profile.heldItems.place(owner, identifier, block, slot == EquipmentSlot.MAINHAND ? "main_hand" : "off_hand", view == ControllerView.FIRST_PERSON, partial);
@@ -89,7 +90,7 @@ public final class ControllerItemRuntime
     {
         ControllerProfile profile = model.getAnimationController();
 
-        if (profile == null || !(item.getItem() instanceof BlockItem) || !profile.heldItems.hangs(Registries.ITEM.getId(item.getItem()).toString()))
+        if (profile == null || !(item.getItem() instanceof BlockItem) || !profile.heldItems.hangs(BuiltInRegistries.ITEM.getKey(item.getItem()).toString()))
         {
             return null;
         }
@@ -97,7 +98,7 @@ public final class ControllerItemRuntime
         return new Matrix4f().translation(hand.getTranslation(new Vector3f())).translate(0F, HANGING, 0F);
     }
 
-    public void apply(MatrixStack stack, ModelInstance model, IAnimator animator, IEntity entity,
+    public void apply(PoseStack stack, ModelInstance model, IAnimator animator, IEntity entity,
         EquipmentSlot slot, ItemStack item, ControllerView view, float partial)
     {
         ControllerProfile profile = model.getAnimationController();
@@ -109,7 +110,7 @@ public final class ControllerItemRuntime
             this.profile = profile;
             this.attachments.clear();
         }
-        String identifier = Registries.ITEM.getId(item.getItem()).toString();
+        String identifier = BuiltInRegistries.ITEM.getKey(item.getItem()).toString();
         MapType data = profile.attachments.get(identifier);
         if (data == null) return;
         String hand = slot == EquipmentSlot.MAINHAND ? "main_hand" : "off_hand";

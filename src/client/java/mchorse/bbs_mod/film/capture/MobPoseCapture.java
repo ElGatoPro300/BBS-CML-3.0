@@ -9,13 +9,13 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.model.ModelTransform;
-import net.minecraft.client.render.entity.LivingEntityRenderer;
-import net.minecraft.client.render.entity.model.EntityModel;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -94,21 +94,21 @@ final class MobPoseCapture
     {
         Pose pose = new Pose();
 
-        if (!(MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(entity) instanceof LivingEntityRenderer<?, ?> renderer))
+        if (!(Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity) instanceof LivingEntityRenderer<?, ?> renderer))
         {
             return pose;
         }
 
         EntityModel<LivingEntity> model = (EntityModel<LivingEntity>) renderer.getModel();
-        float limbAngle = entity.limbAnimator.getPos(DELTA) * (entity.isBaby() ? 3F : 1F);
-        float limbDistance = Math.min(entity.limbAnimator.getSpeed(DELTA), 1F);
-        float bodyYaw = MathHelper.lerpAngleDegrees(DELTA, entity.prevBodyYaw, entity.bodyYaw);
-        float headYaw = MathHelper.lerpAngleDegrees(DELTA, entity.prevHeadYaw, entity.headYaw);
-        float pitch = MathHelper.lerp(DELTA, entity.prevPitch, entity.getPitch());
+        float limbAngle = entity.walkAnimation.position(DELTA) * (entity.isBaby() ? 3F : 1F);
+        float limbDistance = Math.min(entity.walkAnimation.speed(DELTA), 1F);
+        float bodyYaw = Mth.rotLerp(DELTA, entity.yBodyRotO, entity.yBodyRot);
+        float headYaw = Mth.rotLerp(DELTA, entity.yHeadRotO, entity.yHeadRot);
+        float pitch = Mth.lerp(DELTA, entity.xRotO, entity.getXRot());
 
-        model.child = entity.isBaby();
-        model.animateModel(entity, limbAngle, limbDistance, DELTA);
-        model.setAngles(entity, limbAngle, limbDistance, entity.age + DELTA, MathHelper.wrapDegrees(headYaw - bodyYaw), pitch);
+        model.young = entity.isBaby();
+        model.prepareMobModel(entity, limbAngle, limbDistance, DELTA);
+        model.setupAnim(entity, limbAngle, limbDistance, entity.tickCount + DELTA, Mth.wrapDegrees(headYaw - bodyYaw), pitch);
 
         boolean forced = entity.isUsingItem() || entity.hurtTime > 0 || entity.deathTime > 0;
         MobSkeleton skeleton = SKELETONS.computeIfAbsent(model, MobSkeleton::new);
@@ -116,10 +116,10 @@ final class MobPoseCapture
         for (Map.Entry<String, ModelPart> entry : skeleton.getParts().entrySet())
         {
             ModelPart part = entry.getValue();
-            ModelTransform rest = part.getDefaultTransform();
+            PartPose rest = part.getInitialPose();
             PoseTransform transform = VanillaBonePose.fromAngles(
-                rest.pitch, rest.yaw, rest.roll, rest.pivotX, rest.pivotY, rest.pivotZ,
-                part.pitch, part.yaw, part.roll, part.pivotX, part.pivotY, part.pivotZ,
+                rest.xRot, rest.yRot, rest.zRot, rest.x, rest.y, rest.z,
+                part.xRot, part.yRot, part.zRot, part.x, part.y, part.z,
                 part.xScale, part.yScale, part.zScale
             );
 

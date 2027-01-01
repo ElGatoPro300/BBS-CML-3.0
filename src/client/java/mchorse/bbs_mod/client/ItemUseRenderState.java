@@ -4,11 +4,11 @@ import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.mixin.client.LivingEntityItemAccessor;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Hand;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Pushes the item use recorded in a first person replay onto the local player, so the
@@ -44,11 +44,11 @@ public final class ItemUseRenderState
     {
         drivingLocalPlayerUse = false;
 
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
 
         if (player != null)
         {
-            player.clearActiveItem();
+            player.stopUsingItem();
             ((LivingEntityItemAccessor) player).bbs$setLivingFlag(USING_ITEM_FLAG, false);
             ((LivingEntityItemAccessor) player).bbs$setLivingFlag(OFF_HAND_ACTIVE_FLAG, false);
         }
@@ -57,11 +57,11 @@ public final class ItemUseRenderState
     /**
      * Copy the recorded item use of the replay entity onto the local player
      */
-    public static void syncLocalPlayer(ClientPlayerEntity player, IEntity source)
+    public static void syncLocalPlayer(LocalPlayer player, IEntity source)
     {
         PlayerAnimationState state = source.getPlayerAnimationState();
-        Hand hand = state.has(PlayerAnimationState.USING_OFFHAND) ? Hand.OFF_HAND : Hand.MAIN_HAND;
-        ItemStack stack = source.getEquipmentStack(hand == Hand.OFF_HAND ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND);
+        InteractionHand hand = state.has(PlayerAnimationState.USING_OFFHAND) ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        ItemStack stack = source.getEquipmentStack(hand == InteractionHand.OFF_HAND ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND);
 
         if (!state.has(PlayerAnimationState.USING_ITEM) || stack.isEmpty())
         {
@@ -72,9 +72,9 @@ public final class ItemUseRenderState
 
         /* Never write into the real hotbar: a new copy every tick would also reset the
          * identity based equip pose of the held item renderer */
-        ItemStack active = player.getStackInHand(hand);
+        ItemStack active = player.getItemInHand(hand);
 
-        if (active.isEmpty() || !ItemStack.areItemsAndComponentsEqual(active, stack))
+        if (active.isEmpty() || !ItemStack.isSameItemSameComponents(active, stack))
         {
             active = stack.copy();
         }
@@ -82,8 +82,8 @@ public final class ItemUseRenderState
         LivingEntityItemAccessor accessor = (LivingEntityItemAccessor) player;
 
         accessor.setActiveItemStack(active);
-        accessor.setItemUseTimeLeft(Math.max(0, stack.getMaxUseTime(player) - state.useTicks()));
+        accessor.setItemUseTimeLeft(Math.max(0, stack.getUseDuration(player) - state.useTicks()));
         accessor.bbs$setLivingFlag(USING_ITEM_FLAG, true);
-        accessor.bbs$setLivingFlag(OFF_HAND_ACTIVE_FLAG, hand == Hand.OFF_HAND);
+        accessor.bbs$setLivingFlag(OFF_HAND_ACTIVE_FLAG, hand == InteractionHand.OFF_HAND);
     }
 }

@@ -27,8 +27,8 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.pose.Pose;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 
 import org.slf4j.LoggerFactory;
 
@@ -315,7 +315,7 @@ final class MineimatorFramesActions
             {
                 throw new IllegalArgumentException(exception.getMessage(), exception);
             }
-        }, Util.getIoWorkerExecutor()).whenComplete((frames, error) -> MinecraftClient.getInstance().execute(() ->
+        }, Util.ioPool()).whenComplete((frames, error) -> Minecraft.getInstance().execute(() ->
         {
             if (error == null)
             {

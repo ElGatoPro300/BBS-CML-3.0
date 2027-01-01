@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.collab.behaviors;
 
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
 
 import java.util.Iterator;
 import java.util.Map;
@@ -23,7 +23,7 @@ public final class ModelBlockTracker
             return;
         }
 
-        PENDING.put(pos.toImmutable(), new Pending(playerId, System.currentTimeMillis()));
+        PENDING.put(pos.immutable(), new Pending(playerId, System.currentTimeMillis()));
 
         if (PENDING.size() > 256)
         {

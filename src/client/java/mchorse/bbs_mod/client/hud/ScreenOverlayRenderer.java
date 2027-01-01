@@ -13,7 +13,7 @@ import mchorse.bbs_mod.ui.film.UISubtitleRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 
-import net.minecraft.client.util.math.MatrixStack;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -28,7 +28,7 @@ public final class ScreenOverlayRenderer
     private ScreenOverlayRenderer()
     {}
 
-    public static void render(MatrixStack stack, Batcher2D batcher, ClipContext context, Film film)
+    public static void render(PoseStack stack, Batcher2D batcher, ClipContext context, Film film)
     {
         PovPlaybackFrame pov = PovPlaybackFrame.fromContext(context, film);
 

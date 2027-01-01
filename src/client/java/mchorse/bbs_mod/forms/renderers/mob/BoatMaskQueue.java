@@ -1,11 +1,12 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.BufferAllocator;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /**
  * Holds the water masks of the boats of a film until every form of the frame is drawn. A boat draws a plane that only writes
@@ -17,9 +18,9 @@ public final class BoatMaskQueue
     private static final int SIZE = 4096;
 
     private static boolean active;
-    private static BufferAllocator allocator;
+    private static ByteBufferBuilder allocator;
     private static BufferBuilder builder;
-    private static RenderLayer layer;
+    private static RenderType layer;
 
     private BoatMaskQueue()
     {}
@@ -40,8 +41,8 @@ public final class BoatMaskQueue
             return;
         }
 
-        BuiltBuffer built = builder.endNullable();
-        RenderLayer held = layer;
+        MeshData built = builder.build();
+        RenderType held = layer;
 
         builder = null;
         layer = null;
@@ -56,7 +57,7 @@ public final class BoatMaskQueue
     }
 
     /** Where the mask of a boat goes: held when a film is drawing its forms, the buffer of the provider otherwise. */
-    public static VertexConsumer consumer(RenderLayer maskLayer, VertexConsumerProvider base)
+    public static VertexConsumer consumer(RenderType maskLayer, MultiBufferSource base)
     {
         if (!active)
         {
@@ -65,9 +66,9 @@ public final class BoatMaskQueue
 
         if (builder == null)
         {
-            allocator = new BufferAllocator(SIZE);
+            allocator = new ByteBufferBuilder(SIZE);
             layer = maskLayer;
-            builder = new BufferBuilder(allocator, maskLayer.getDrawMode(), maskLayer.getVertexFormat());
+            builder = new BufferBuilder(allocator, maskLayer.mode(), maskLayer.format());
         }
 
         return builder;

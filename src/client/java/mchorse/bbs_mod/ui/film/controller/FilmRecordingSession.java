@@ -33,9 +33,9 @@ import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.client.world.ClientWorld;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.multiplayer.ClientLevel;
 
 import org.joml.Vector2i;
 
@@ -106,8 +106,8 @@ public class FilmRecordingSession
         int index = clip.selector.get();
         Replay replay = film == null ? null : CollectionUtils.getSafe(film.replays.getList(), index);
         Films films = BBSModClient.getFilms();
-        MinecraftClient client = MinecraftClient.getInstance();
-        ClientWorld world = client.world;
+        Minecraft client = Minecraft.getInstance();
+        ClientLevel world = client.level;
 
         if (this.recording || films.getRecorder() != null || world == null || client.player == null
             || !films.canRecord(film, replay) || !(UIScreen.getCurrentMenu() instanceof UIDashboard dashboard))
@@ -128,14 +128,14 @@ public class FilmRecordingSession
         client.setScreen(null);
         Runnable restore = () ->
         {
-            if (client.world != world || client.player == null || panel.getData() != film)
+            if (client.level != world || client.player == null || panel.getData() != film)
             {
                 return;
             }
 
-            if (client.currentScreen instanceof HandledScreen<?> handled)
+            if (client.screen instanceof AbstractContainerScreen<?> handled)
             {
-                handled.close();
+                handled.onClose();
             }
 
             if (UIScreen.getCurrentMenu() != dashboard)
@@ -217,7 +217,7 @@ public class FilmRecordingSession
 
         if (groups != null && groups.contains("outside"))
         {
-            MinecraftClient.getInstance().setScreen(null);
+            Minecraft.getInstance().setScreen(null);
 
             int index = CollectionUtils.getIndex(film.replays.getList(), replay);
 
@@ -248,7 +248,7 @@ public class FilmRecordingSession
 
         this.recordingOld = this.host.getReplay().keyframes.toData();
         this.povCapture = new PovCapture(replay);
-        this.playerAgeOffset = MinecraftClient.getInstance().player == null ? 0 : MinecraftClient.getInstance().player.age - this.recordingTick;
+        this.playerAgeOffset = Minecraft.getInstance().player == null ? 0 : Minecraft.getInstance().player.tickCount - this.recordingTick;
         this.keyframesPrepared = false;
 
         FilmActorControl actorControl = this.host.actorControl();

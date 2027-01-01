@@ -13,8 +13,8 @@ import mchorse.bbs_mod.ui.framework.UIRenderingContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 
 /**
  * Compact HUD card for the replay currently selected in the film editor while in-game.
@@ -61,7 +61,7 @@ public final class ReplayHudRenderer
     private ReplayHudRenderer()
     {}
 
-    public static void render(DrawContext drawContext, Batcher2D batcher2D, int yOffset)
+    public static void render(GuiGraphics drawContext, Batcher2D batcher2D, int yOffset)
     {
         UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
         UIFilmPanel film = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
@@ -227,19 +227,19 @@ public final class ReplayHudRenderer
         return t < 0.5F ? 4F * t * t * t : 1F - (float) Math.pow(-2F * t + 2F, 3) / 2F;
     }
 
-    private static void drawScaledText(DrawContext drawContext, Batcher2D batcher2D, String text, int x, int y, float scale, int color)
+    private static void drawScaledText(GuiGraphics drawContext, Batcher2D batcher2D, String text, int x, int y, float scale, int color)
     {
-        drawContext.getMatrices().push();
-        drawContext.getMatrices().scale(scale, scale, 1F);
+        drawContext.pose().pushPose();
+        drawContext.pose().scale(scale, scale, 1F);
         batcher2D.textShadow(text, x / scale, y / scale, color);
-        drawContext.getMatrices().pop();
+        drawContext.pose().popPose();
     }
 
-    private static void renderForm(DrawContext drawContext, Form form, int x, int y, int size)
+    private static void renderForm(GuiGraphics drawContext, Form form, int x, int y, int size)
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
-        CONTEXT_MENU.resize(mc.getWindow().getScaledWidth(), mc.getWindow().getScaledHeight());
+        CONTEXT_MENU.resize(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
         CONTEXT_MENU.context.setup(new UIRenderingContext(drawContext));
 
         FormUtilsClient.renderUIPlain(form, CONTEXT_MENU.context, x, y, x + size, y + size);
@@ -266,14 +266,14 @@ public final class ReplayHudRenderer
 
     private static int getX(int position, int totalW)
     {
-        int screenW = MinecraftClient.getInstance().getWindow().getScaledWidth();
+        int screenW = Minecraft.getInstance().getWindow().getGuiScaledWidth();
 
         return position == TOP_RIGHT || position == BOTTOM_RIGHT ? screenW - MARGIN - totalW : MARGIN;
     }
 
     private static int getY(int position, int yOffset, int boxH)
     {
-        int screenH = MinecraftClient.getInstance().getWindow().getScaledHeight();
+        int screenH = Minecraft.getInstance().getWindow().getGuiScaledHeight();
 
         if (position == BOTTOM_LEFT || position == BOTTOM_RIGHT)
         {

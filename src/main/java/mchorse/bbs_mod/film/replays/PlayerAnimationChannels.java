@@ -10,10 +10,10 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.CrossbowItem;
-import net.minecraft.item.Items;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -64,16 +64,16 @@ public final class PlayerAnimationChannels
         this.insert(this.swing, tick, state.swingProgress(), changedOnly);
         this.insert(this.sleepYaw, tick, state.sleepYaw(), changedOnly);
 
-        if (entity instanceof MCEntity adapter && adapter.getMcEntity() instanceof PlayerEntity player)
+        if (entity instanceof MCEntity adapter && adapter.getMcEntity() instanceof Player player)
         {
-            this.insert(this.walkDistance, tick, player.horizontalSpeed, changedOnly);
-            this.insert(this.strideDistance, tick, player.strideDistance, changedOnly);
+            this.insert(this.walkDistance, tick, player.walkDist, changedOnly);
+            this.insert(this.strideDistance, tick, player.bob, changedOnly);
         }
         boolean hold = false;
 
         for (EquipmentSlot slot : List.of(EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND))
         {
-            hold |= entity.getEquipmentStack(slot).isOf(Items.CROSSBOW) && CrossbowItem.isCharged(entity.getEquipmentStack(slot));
+            hold |= entity.getEquipmentStack(slot).is(Items.CROSSBOW) && CrossbowItem.isCharged(entity.getEquipmentStack(slot));
         }
 
         this.actions.record(tick, state, PlayerAnimationAdapter.getUseAction(entity).name(), hold, changedOnly);

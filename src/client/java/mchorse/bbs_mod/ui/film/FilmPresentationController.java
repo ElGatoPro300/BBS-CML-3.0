@@ -9,8 +9,8 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 
 import com.mojang.logging.LogUtils;
 
@@ -94,7 +94,7 @@ final class FilmPresentationController
                     LOGGER.warn("Could not encode film thumbnail", exception);
                     return null;
                 }
-            }, Util.getIoWorkerExecutor()).thenAccept(encoded -> MinecraftClient.getInstance().execute(() ->
+            }, Util.ioPool()).thenAccept(encoded -> Minecraft.getInstance().execute(() ->
             {
                 this.encoding = false;
                 if (encoded != null && this.request == revision && this.panel.getData() == film)

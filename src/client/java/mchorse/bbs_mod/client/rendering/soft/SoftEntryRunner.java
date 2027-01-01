@@ -3,14 +3,14 @@ package mchorse.bbs_mod.client.rendering.soft;
 import mchorse.bbs_mod.api.client.events.SoftTransparencyEvents;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.systems.VertexSorter;
+import com.mojang.blaze3d.vertex.VertexSorting;
 
 import org.lwjgl.opengl.GL11;
 
@@ -47,7 +47,7 @@ public class SoftEntryRunner
 
         try
         {
-            RenderSystem.setProjectionMatrix(entry.projection(), VertexSorter.BY_Z);
+            RenderSystem.setProjectionMatrix(entry.projection(), VertexSorting.ORTHOGRAPHIC_Z);
 
             /* The light the form was lit with when it was submitted: what is set when the queue is flushed is the one of whatever drew last (the previews of the forms list), not the world's */
             RenderSystem.setShaderLights(entry.light0(), entry.light1());
@@ -107,16 +107,16 @@ public class SoftEntryRunner
         RenderSystem.depthMask(depthMask);
         fog.apply();
 
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
         /* A callback may leave the lightmap or overlay off, which darkens the next entry. */
         if (mc.gameRenderer != null)
         {
-            mc.gameRenderer.getLightmapTextureManager().enable();
-            mc.gameRenderer.getOverlayTexture().setupOverlayColor();
+            mc.gameRenderer.lightTexture().turnOnLightLayer();
+            mc.gameRenderer.overlayTexture().setupOverlayColor();
         }
 
-        RenderSystem.setProjectionMatrix(projection, VertexSorter.BY_Z);
+        RenderSystem.setProjectionMatrix(projection, VertexSorting.ORTHOGRAPHIC_Z);
         modelViewStack.set(modelView);
         RenderSystem.applyModelViewMatrix();
     }

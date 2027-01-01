@@ -9,8 +9,8 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.mcp.server.ClientThreadCall;
 import mchorse.bbs_mod.resources.Link;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 
 import com.google.gson.JsonObject;
 
@@ -89,9 +89,9 @@ public final class FormTools
         ClientMorphApi.requestLocalPlayerMorph(form);
     }
 
-    private static ClientPlayerEntity requirePlayer()
+    private static LocalPlayer requirePlayer()
     {
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
 
         if (player == null)
         {
