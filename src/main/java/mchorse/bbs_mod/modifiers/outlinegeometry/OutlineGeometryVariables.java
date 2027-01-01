@@ -101,7 +101,7 @@ public final class OutlineGeometryVariables
     private static List<ExposedVariable> all()
     {
         List<ExposedVariable> variables = new ArrayList<>(List.of(
-            COLOR, COLOR_R, COLOR_G, COLOR_B, COLOR_A, WIDTH, PER_CUBE, RAINBOW_SPEED, RAINBOW_SCALE, RAINBOW_GRADIENT, RAINBOW_PHASE, DETERMINISTIC, TEXTURE_MIX, GLOW, GLOW_RADIUS, ENABLED
+            COLOR, COLOR_R, COLOR_G, COLOR_B, COLOR_A, WIDTH, PER_CUBE, RAINBOW_SPEED, RAINBOW_SCALE, RAINBOW_GRADIENT, RAINBOW_PHASE, DETERMINISTIC, TEXTURE_MIX, GLOW, GLOW_RADIUS, ExposedVariable.envelope(), ENABLED
         ));
 
         variables.addAll(FACES);

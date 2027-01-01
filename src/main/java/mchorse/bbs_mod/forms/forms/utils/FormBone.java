@@ -23,6 +23,9 @@ import mchorse.bbs_mod.settings.values.numeric.ValueInt;
  */
 public class FormBone extends ValueGroup
 {
+    /** A mark with no color of its own: it has the common one of the overlay. */
+    public static final int NO_COLOR = -1;
+
     /* The IK chain this bone is the tip of. The addresses and modes are the chain's structure;
      * the animatable scalars (weight, softness, pole angle, enabled) live in ik. */
     public final ValueString ikTarget = new ValueString("ik_target", "");
@@ -41,6 +44,11 @@ public class FormBone extends ValueGroup
     public final ValueBoneNames ikPoints = new ValueBoneNames("ik_points");
     /** What the bone copies from other ones, its controls. */
     public final ValueBoneDrivers drivers = new ValueBoneDrivers("drivers");
+    /** The color of the mark of the target of the chain, to tell one from another. */
+    public final ValueInt ikTargetColor = new ValueInt("ik_target_color", NO_COLOR).color();
+    /** Whether the bone has a mark of its own to click, as the hip, though no chain goes after it. */
+    public final ValueBoolean boneController = new ValueBoolean("bone_controller", false);
+    public final ValueInt boneControllerColor = new ValueInt("bone_controller_color", NO_COLOR).color();
     public final ValueBoneIK ik = new ValueBoneIK("ik", new IKControl());
 
     /** The bone's joint freedom for any IK chain that solves through it (locks, limits, stiffness). */
@@ -79,6 +87,9 @@ public class FormBone extends ValueGroup
         this.ikLook.invisible();
         this.ikPoints.invisible();
         this.drivers.invisible();
+        this.ikTargetColor.invisible();
+        this.boneController.invisible();
+        this.boneControllerColor.invisible();
         this.ik.invisible();
         this.joint.invisible();
         this.constraints.invisible();
@@ -105,6 +116,9 @@ public class FormBone extends ValueGroup
         this.add(this.ikLook);
         this.add(this.ikPoints);
         this.add(this.drivers);
+        this.add(this.ikTargetColor);
+        this.add(this.boneController);
+        this.add(this.boneControllerColor);
         this.add(this.ik);
         this.add(this.joint);
         this.add(this.constraints);
@@ -156,6 +170,9 @@ public class FormBone extends ValueGroup
             && this.ikLook.isDefault()
             && this.ikPoints.get().isEmpty()
             && this.drivers.get().isEmpty()
+            && this.ikTargetColor.get() == NO_COLOR
+            && !this.boneController.get()
+            && this.boneControllerColor.get() == NO_COLOR
             && this.ik.get().isDefault()
             && this.joint.get().isFree()
             && this.constraints.getOriginalValue().isDefault()

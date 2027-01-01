@@ -175,7 +175,7 @@ public final class FilmReaches
             return point == null || !point.isFinite() ? null : point;
         }
 
-        /** Where a bone is with its own IK, which the attachments do not have. */
+        /** Where a bone is with its own IK, worked out once for each actor. */
         private Matrix4f getSolved(int index, String bone)
         {
             IEntity entity = this.entities.get(index);

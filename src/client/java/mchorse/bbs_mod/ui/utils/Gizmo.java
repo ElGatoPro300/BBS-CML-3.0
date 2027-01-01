@@ -325,10 +325,7 @@ public class Gizmo
                     gesture.enableScreenTranslate(drag);
                     break;
                 case TRACKBALL:
-                    if (Element.SPHERE.isVisible())
-                    {
-                        gesture.enableSphereRotate(drag);
-                    }
+                    gesture.enableSphereRotate(drag);
                     break;
                 case VIEW:
                     gesture.enableViewRotate(drag);
@@ -342,6 +339,12 @@ public class Gizmo
     public void trackGesture(TransformGesture gesture)
     {
         this.currentGesture = gesture;
+    }
+
+    /** Whether something is being moved, with the gizmo or with the keys. */
+    public boolean isMoving()
+    {
+        return this.currentGesture != null && this.currentGesture.isEditing();
     }
 
     public TransformGesture getTrackedGesture()

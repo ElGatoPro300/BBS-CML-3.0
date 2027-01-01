@@ -111,6 +111,8 @@ public final class FreeViewInteraction implements AutoCloseable
                 && picked != null && picked.a != null)
             {
                 this.picker.pickGizmoForm(context, picked.a, picked.b);
+                this.picker.grab(context, picked);
+                SecondarySceneRenderer.get().setEditing(this);
 
                 return true;
             }

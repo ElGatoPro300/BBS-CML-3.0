@@ -561,6 +561,8 @@ public class ActionManager
 
         if (!this.executions.isEmpty())
         {
+            ServerNetwork.sendFilmEntity(this.executions.peek().world(), entity.getId());
+
             return;
         }
 

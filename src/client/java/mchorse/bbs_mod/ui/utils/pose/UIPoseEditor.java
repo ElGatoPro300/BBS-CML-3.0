@@ -75,6 +75,7 @@ public class UIPoseEditor extends UIElement
     protected Map<String, String> flippedParts;
 
     private int suppressPoseSync;
+    private Consumer<String> bonePicked;
 
     /** The bone that was picked last, in any editor of poses, or an empty string. */
     public static String getLastBone()
@@ -220,6 +221,12 @@ public class UIPoseEditor extends UIElement
     /**
      * First selected bone name (for keyframe paths and legacy callers).
      */
+    /** Told the first of the bones that are selected, whenever they change. */
+    public void onBonePicked(Consumer<String> bonePicked)
+    {
+        this.bonePicked = bonePicked;
+    }
+
     public String getGroup()
     {
         return this.groups.getCurrentFirst();
@@ -547,6 +554,11 @@ public class UIPoseEditor extends UIElement
         this.armorOpacity.setValue(poseTransform.armorOpacity);
         this.transform.setTransform(poseTransform);
         this.texture.setValue(poseTransform);
+
+        if (this.bonePicked != null)
+        {
+            this.bonePicked.accept(primary);
+        }
     }
 
     private void syncPoseTransformToSelection()

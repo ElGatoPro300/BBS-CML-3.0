@@ -278,7 +278,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
      */
     public static void renderIntoShadowMap(ModelBlockEntity entity, MatrixStack shadowStack, float tickDelta, double camX, double camY, double camZ)
     {
-        if (entity == null || entity.isRemoved() || entity.getWorld() == null || shadowDrawnBefore.contains(entity))
+        if (entity == null || entity.isRemoved() || entity.getWorld() == null || shadowDrawnBefore.contains(entity) || BBSRendering.shouldHideChromaBlockEntity(entity))
         {
             return;
         }

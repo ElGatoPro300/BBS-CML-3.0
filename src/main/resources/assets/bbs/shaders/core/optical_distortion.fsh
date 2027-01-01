@@ -94,7 +94,7 @@ void main()
     float fisheyeMask = 0.0;
 
     /* 1. Fisheye / Lens Distortion */
-    if (abs(u_lensDistortion) > 0.001 && (u_lensRadiusX > 0.001 || u_lensRadiusY > 0.001))
+    if (abs(u_lensDistortion) > 0.0 && (u_lensRadiusX > 0.001 || u_lensRadiusY > 0.001))
     {
         vec2 uvOffset = v_uv - vec2(0.5);
         float k = u_lensDistortion;
@@ -145,7 +145,7 @@ void main()
     }
 
     /* 2. VHS Glitch horizontal jitter */
-    if (u_vhs > 0.001)
+    if (u_vhs > 0.0)
     {
         float glitchNoise = hash(vec2(floor(distortedUV.y * 80.0), floor(u_time * 12.0)));
         if (glitchNoise > 0.95 - (u_vhs * 0.05))
@@ -155,7 +155,7 @@ void main()
     }
 
     /* 3. Rain & Moisture Refraction */
-    if (u_rain > 0.001)
+    if (u_rain > 0.0)
     {
         vec2 rainUV = distortedUV * vec2(8.0, 4.5);
         rainUV.y += u_time * 1.2;
@@ -174,7 +174,7 @@ void main()
     }
 
     /* 4. Heat Wave Distortion */
-    if (u_heatStrength > 0.001)
+    if (u_heatStrength > 0.0)
     {
         float heatTime = u_time * u_heatSpeed;
         vec2 distortCoord = distortedUV * u_heatScale + vec2(0.0, heatTime * 0.1);
@@ -188,7 +188,7 @@ void main()
     vec4 baseSample = texture(u_sampler, distortedUV);
     vec3 rgb = baseSample.rgb;
 
-    if (u_aberration > 0.001)
+    if (u_aberration > 0.0)
     {
         vec2 delta = distortedUV - u_aberrationCenter;
         float dist = length(delta);
@@ -244,7 +244,7 @@ void main()
     }
 
     /* 6. Radial Blur (20-tap IGN-jittered linear-space radial streak) */
-    if (u_radialBlur > 0.001)
+    if (u_radialBlur > 0.0)
     {
         const int RADIAL_SAMPLES = 20;
         vec2 radialSpan = (distortedUV - vec2(0.5)) * clamp(u_radialBlur, 0.0, 1.0) * 0.24;
@@ -267,7 +267,7 @@ void main()
     }
 
     /* 7. Lens Sharpen: a radial center sharpen for a positive fisheye, whose center goes soft */
-    if (u_lensSharpen > 0.001 && u_lensDistortion > 0.001)
+    if (u_lensSharpen > 0.0 && u_lensDistortion > 0.0)
     {
         vec2 pixel = 1.0 / vec2(textureSize(u_sampler, 0));
         vec3 neighbors = (texture(u_sampler, distortedUV + vec2(pixel.x, 0.0)).rgb
@@ -276,13 +276,13 @@ void main()
             + texture(u_sampler, distortedUV - vec2(0.0, pixel.y)).rgb) * 0.25;
         vec3 sharp = rgb + (rgb - neighbors) * u_lensSharpen;
         float centerW = 1.0 - smoothstep(0.0, 0.85, length(v_uv - vec2(0.5)) / 0.70710678);
-        float sharpenW = clamp(u_lensSharpen, 0.0, 2.0) * centerW * max(fisheyeMask, 0.0);
+        float sharpenW = clamp(u_lensSharpen, 0.0, 2.0) * centerW * max(fisheyeMask, 0.0) * min(1.0, u_lensDistortion * 20.0);
 
         rgb = mix(rgb, sharp, clamp(sharpenW, 0.0, 1.0));
     }
 
     /* 8. VHS Scanlines */
-    if (u_vhs > 0.001)
+    if (u_vhs > 0.0)
     {
         float scanline = sin(distortedUV.y * 300.0 - u_time * 15.0) * 0.08 * u_vhs;
         rgb -= vec3(scanline);

@@ -113,6 +113,8 @@ public final class ModelIKApplier
 
             applyGroup(model, group, frames, jointDoF, controllerTargets, poleTargets, targetWeights, poleWeights, controls);
         }
+
+        StretchBones.carry(model, chains);
     }
 
     private static List<List<ModelIKCache.CompiledChain>> groupOverlapping(List<ModelIKCache.CompiledChain> ordered)
@@ -785,7 +787,7 @@ public final class ModelIKApplier
             return;
         }
 
-        int reach = lastGeometryIndex(model, workIds);
+        int reach = StretchBones.getLast(model, workIds);
         Vector3f[] solved = new Vector3f[workIds.size()];
 
         for (int i = 0; i < workIds.size(); i++)
@@ -835,6 +837,17 @@ public final class ModelIKApplier
 
             cumulative.add(share);
             writeStretchOffset(model, bone, frames.get(bone), parentFrame, share, cumulative);
+        }
+
+        /* The end of the chain goes along, though nothing of it is drawn: in a cubic model it does by itself */
+        for (int i = reach + 1; i < workIds.size(); i++)
+        {
+            RigBone bone = model.getBone(workIds.get(i));
+
+            if (bone != null && bone.usesWorldStretchOffset())
+            {
+                bone.setOffset(new Vector3f(cumulative));
+            }
         }
     }
 
@@ -892,24 +905,6 @@ public final class ModelIKApplier
         }
 
         return -1;
-    }
-
-    private static int lastGeometryIndex(IModel model, List<String> chainIds)
-    {
-        if (model instanceof Model cubic)
-        {
-            for (int i = chainIds.size() - 1; i >= 0; i--)
-            {
-                ModelGroup bone = cubic.getGroup(chainIds.get(i));
-
-                if (bone != null && (!bone.cubes.isEmpty() || !bone.meshes.isEmpty()))
-                {
-                    return i;
-                }
-            }
-        }
-
-        return chainIds.size() - 1;
     }
 
     static String autoTailId(IModel model, List<String> chainIds)

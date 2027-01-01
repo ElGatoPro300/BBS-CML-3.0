@@ -28,7 +28,10 @@ public final class ModifierScopeSplit
         /* A host with no keys (the form editor) reads the scope that is stored */
         if (env.maps() == null || env.keyContext() == ModifierKeyframeContext.FORM_DEFAULTS)
         {
-            visitor.visit(LimbReach.of(modifier, env, prefix), Float.NaN);
+            for (LimbReach.Part part : LimbReach.parts(modifier, env, prefix))
+            {
+                visitor.visit(part.reach(), part.weight() == 1F ? Float.NaN : part.weight());
+            }
 
             return;
         }
@@ -47,7 +50,10 @@ public final class ModifierScopeSplit
 
         if (limb > epsilon)
         {
-            visitor.visit(LimbReach.of(modifier, env, prefix, ModifierScope.LIMB), limb);
+            for (LimbReach.Part part : LimbReach.parts(modifier, env, prefix, ModifierScope.LIMB))
+            {
+                visitor.visit(part.reach(), limb * part.weight());
+            }
         }
     }
 }

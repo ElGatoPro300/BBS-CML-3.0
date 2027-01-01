@@ -136,9 +136,9 @@ final class GizmoGeometryPass
             });
         }
 
-        if (active == null)
+        if (active == null && layout.centre == null)
         {
-            float centreHalf = GizmoHandleLayout.idleCentreHalf(layout);
+            float centreHalf = layout.axisOffset;
 
             if (!building)
             {
@@ -160,6 +160,11 @@ final class GizmoGeometryPass
                 RenderSystem.setShader(GameRenderer::getPositionColorProgram);
                 BufferRenderer.drawWithGlobalProgram(built);
             }
+        }
+
+        if (layout.centre != null)
+        {
+            rings.drawCentre(stack, layout.centreRadius, GizmoHandleLayout.RING_THICKNESS_FACTOR * layout.scale * layout.thickness, BBSSettings.gizmoOpacity.get());
         }
     }
 
@@ -216,6 +221,12 @@ final class GizmoGeometryPass
                 RenderSystem.setShader(GameRenderer::getPositionColorProgram);
                 BufferRenderer.drawWithGlobalProgram(built);
             }
+        }
+
+        /* All of the inside of the circle grabs, and over the bars that end there */
+        if (layout.centre != null)
+        {
+            rings.drawSphere(stack.peek().getPositionMatrix(), RenderSystem.getProjectionMatrix(), layout.centre.index / 255F, 0F, 0F, 1F, layout.centreRadius / (GizmoRings.SPHERE_RADIUS * layout.scale));
         }
 
         RenderSystem.enableDepthTest();

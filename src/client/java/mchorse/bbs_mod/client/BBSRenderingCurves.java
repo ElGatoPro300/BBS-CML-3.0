@@ -8,6 +8,8 @@ import mchorse.bbs_mod.client.world.WorldControlHelper;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.WorldFilmController;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.ui.film.views.MatteBackdrop;
+import mchorse.bbs_mod.utils.VideoRecorder;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.iris.ShaderCurves;
 
@@ -69,8 +71,23 @@ final class BBSRenderingCurves
         return findCurveDouble(ShaderCurves.WEATHER);
     }
 
+    /** A transparent video puts its own colors behind the film, whatever the chroma sky is. */
+    private static MatteBackdrop getMatteBackdrop()
+    {
+        VideoRecorder recorder = BBSModClient.getVideoRecorder();
+
+        return recorder == null ? null : recorder.getMatte().getBackdrop();
+    }
+
     static boolean isChromaSkyEnabled()
     {
+        MatteBackdrop backdrop = getMatteBackdrop();
+
+        if (backdrop != null)
+        {
+            return true;
+        }
+
         Double value = getFiniteCurveValue(CurveClip.CHROMA_SKY_ENABLED);
 
         return value == null ? BBSSettings.chromaSkyEnabled.get() : value != 0D;
@@ -78,6 +95,13 @@ final class BBSRenderingCurves
 
     static boolean isChromaSkyTerrain()
     {
+        MatteBackdrop backdrop = getMatteBackdrop();
+
+        if (backdrop != null)
+        {
+            return backdrop.world().terrain();
+        }
+
         Double value = getFiniteCurveValue(CurveClip.CHROMA_SKY_TERRAIN);
 
         return value == null ? BBSSettings.chromaSkyTerrain.get() : value != 0D;
@@ -85,6 +109,13 @@ final class BBSRenderingCurves
 
     static boolean isChromaSkyClouds()
     {
+        MatteBackdrop backdrop = getMatteBackdrop();
+
+        if (backdrop != null)
+        {
+            return false;
+        }
+
         Double value = getFiniteCurveValue(CurveClip.CHROMA_SKY_CLOUDS);
 
         return value == null ? BBSSettings.chromaSkyClouds.get() : value != 0D;
@@ -92,6 +123,13 @@ final class BBSRenderingCurves
 
     static float getChromaSkyBillboard()
     {
+        MatteBackdrop backdrop = getMatteBackdrop();
+
+        if (backdrop != null)
+        {
+            return backdrop.billboard();
+        }
+
         Double value = getFiniteCurveValue(CurveClip.CHROMA_SKY_BILLBOARD);
 
         return value == null ? BBSSettings.chromaSkyBillboard.get() : (float) Math.max(0D, Math.min(value, 256D));
@@ -99,6 +137,13 @@ final class BBSRenderingCurves
 
     static Integer getChromaSkyColorArgb()
     {
+        MatteBackdrop backdrop = getMatteBackdrop();
+
+        if (backdrop != null)
+        {
+            return backdrop.color();
+        }
+
         return findCurveColor(CurveClip.CHROMA_SKY_COLOR);
     }
 

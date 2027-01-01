@@ -9,6 +9,7 @@ import mchorse.bbs_mod.film.FilmModifierPlayback;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
+import mchorse.bbs_mod.forms.EditedBones;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
@@ -465,6 +466,8 @@ public class FilmEditorController extends BaseFilmController
         boolean local = bone != null && bone.b.placesOnOwnFrame();
         String aBone2 = null;
         boolean local2 = false;
+
+        EditedBones.set(entity.getForm(), this.isCurrent(entity) ? this.controller.getEditedBone() : null);
 
         if (replay.axesPreview.get())
         {

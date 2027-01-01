@@ -15,6 +15,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [../plans/modifiers-implementation-phases.es.md](../plans/modifiers-implementation-phases.es.md) | Same plan — **Spanish** copy |
 | [../plans/shaders-and-photon-roadmap.md](../plans/shaders-and-photon-roadmap.md) | **Roadmap only**: order and dependencies of four lines of work: modifiers audit and refactor, material tracks in the Photon addon, the shader modifiers API (three deliveries, with a spike in game first), and a "Photon material" modifier |
 | [bbs-3.0-bootstrap-plan.md](bbs-3.0-bootstrap-plan.md) | Phases A–D, dependency order, DoD, anti-patterns |
+| [unified-master-plan.md](unified-master-plan.md) | **Planned, not started**: the nine version branches in `master`, with one build for every Minecraft version; decisions, entry conditions, phases U0–U8 and what to test |
 | [code-organization.md](code-organization.md) | Orchestrators, unified dock, processors, pass pipelines |
 | [ui-shell-alignment-plan.md](ui-shell-alignment-plan.md) | Align post-`9d8dabc` dashboard/UI shell with 3.0 rules (Waves 0–8 landed) |
 | [film-shell-alignment-plan.md](film-shell-alignment-plan.md) | Align `UIFilmPanel` orchestrator (F0–F6 + F7a–F7d done) |
@@ -71,6 +72,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [how-to-modifier-smear-frames.md](how-to-modifier-smear-frames.md) | Operator guide for Smear Frames: modes, when it smears, ragged ends, order in the stack, examples and limits |
 | [how-to-modifier-spring.md](how-to-modifier-spring.md) | Spring: how it adds up the past without keeping a state, its window, the limbs on their joints and the body parts |
 | [how-to-panorama-video.md](how-to-panorama-video.md) | 360° video: the six views, the joins, the mark in the file |
+| [how-to-transparent-video.md](how-to-transparent-video.md) | Video with no background: formats, what is left out, limits, and where a new effect goes |
 | [how-to-rounded-edges.md](how-to-rounded-edges.md) | Bevel (rounded edges): how each form does it, the sides that stay sharp, the outline, older files |
 | [how-to-modifier-wind.md](how-to-modifier-wind.md) | Wind: how it sways from the tick and the place in the world, what stays still, the limbs and the body parts |
 | [how-to-modifier-motion-lines.md](how-to-modifier-motion-lines.md) | Operator guide for Motion Lines: lines, colors, when there are, effects on them by render layer, order in the stack, examples and limits |
@@ -128,6 +130,8 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [mineimator-irl-lights-blueprint.md](mineimator-irl-lights-blueprint.md) | Mine-imator lights through the IRL CAL addon: API for imported lights, IRL CAL without mixins into BBS, fade and cone of Mine-imator, phases L1 to L5 |
 | [scene-tools-blueprint.md](scene-tools-blueprint.md) | Markers, paths that actors follow, links between actors and motion from sound (proposed): phases ST1 to ST6 and open questions |
 | [rig-controls-blueprint.md](rig-controls-blueprint.md) | Controls to pose a model with: bones that look at a target, that copy another one, and chains over a curve; their order, the bones made for them, limits and what is left to see in the game |
+| [transparent-video-blueprint.md](transparent-video-blueprint.md) | Exporting a film with no background: each frame drawn over black and over white, and the formats that hold transparency (TV0 to TV5, done) |
+| [smooth-fade-to-zero-blueprint.md](smooth-fade-to-zero-blueprint.md) | Fading to 0 without a jump: the opacity of every form with and without a shader pack, the clip of effects, the Intensity of the modifiers and the small values of the fields (FZ1 to FZ5, done); why Photon does not show see-through forms |
 | [film-project-completeness-blueprint.md](film-project-completeness-blueprint.md) | Completing the `.bbsproject` (written, not played): structures, fonts, models in keyframes and texture companions, and what still does not travel |
 
 ## Functional specs (live in BBS CML 2.2)
@@ -150,3 +154,4 @@ Until 3.0 reimplements and documents these locally, use the 2.2 repository as sp
 
 - [blockbench-models-blueprint.md](blockbench-models-blueprint.md) — read and write `.bbmodel` without the addon (BB series)
 - [`how-to-blockbench-models.md`](how-to-blockbench-models.md): using, converting and exporting Blockbench projects, and what to check in the game
+- [model-editor-tabs-blueprint.md](model-editor-tabs-blueprint.md) — the model editor of the forms with the tabs of the one of the dashboard (MT1 to MT2)

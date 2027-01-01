@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.film;
 
+import mchorse.bbs_mod.forms.particles.FilmParticleScope;
+
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.particle.ItemPickupParticle;
 import net.minecraft.client.world.ClientWorld;
@@ -41,6 +43,10 @@ public final class CollectedItemFlight
 
         world.playSound(item.getX(), item.getY(), item.getZ(), SoundEvents.ENTITY_ITEM_PICKUP, SoundCategory.PLAYERS, VOLUME,
             (random.nextFloat() - random.nextFloat()) * PITCH_SPREAD + PITCH, false);
-        client.particleManager.addParticle(new ItemPickupParticle(client.getEntityRenderDispatcher(), client.getBufferBuilders(), world, item, place));
+
+        try (FilmParticleScope scope = FilmParticleScope.open())
+        {
+            client.particleManager.addParticle(new ItemPickupParticle(client.getEntityRenderDispatcher(), client.getBufferBuilders(), world, item, place));
+        }
     }
 }

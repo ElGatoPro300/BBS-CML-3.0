@@ -33,6 +33,10 @@ public final class SecondarySceneView implements AutoCloseable
     int fps = 30;
     /** The distance that keeps its size in an orthographic view, or 0 for one with perspective. */
     float flat;
+    /** Whether it is drawn without the shader pack, if there is one. */
+    boolean plain;
+    /** What it is seen through, in place of its pose, or {@code null}. */
+    SceneViewLens lens;
     private Status status = Status.IDLE;
     private long frames;
     private long renderNanos;

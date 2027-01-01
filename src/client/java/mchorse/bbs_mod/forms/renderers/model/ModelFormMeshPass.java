@@ -11,7 +11,6 @@ import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintElementViews;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
-import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatShellRoutes;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBoneTextures;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGradientAnchor;
@@ -433,7 +432,7 @@ final class ModelFormMeshPass
 
         int hidden = ModelFormShellPass.bodySilhouette(model, newStack, overlay, shapeKeys, textures, originalMaterials);
         GlintElementViews onShells = GlintElementViews.of(glintTable, outlineTable);
-        Runnable onOutline = () -> onShells.eachShellGroup((view, layers, membership) -> GlintModelPass.render(view, FlatShellRoutes.shellGlint(elements.opacityOf(membership, shellAlpha)), GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
+        Runnable onOutline = () -> onShells.eachShellGroup((view, layers, membership) -> GlintModelPass.render(view, elements.opacityOf(membership, shellAlpha), GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
             OutlineGeometryRenderer.redraw(model, newStack, outlineTable, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PLAIN, layers, hidden)));
 
         if (hidden != 0 && !VanillaFormColorPass.usesPack())
@@ -503,7 +502,7 @@ final class ModelFormMeshPass
         GlintElementViews overShells = GlintElementViews.of(glintTable, shells);
         /* Under a pack the silhouette reaches the glint through the scope withBodyMask below, in a texture unit of its own. The redraw must not also set it as its argument: that puts it in the unit of the
          * mask by alpha of the glint (GlintAlphaMask), which then reads the silhouette in place of the texture of the model and discards the whole glint of the outline of a soft form */
-        Runnable glintOver = () -> GlintModelPass.beforeBody(() -> overShells.eachShellGroup((view, layers, membership) -> GlintModelPass.render(view, FlatShellRoutes.shellGlint(elements.opacityOf(membership, shellAlpha)), GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
+        Runnable glintOver = () -> GlintModelPass.beforeBody(() -> overShells.eachShellGroup((view, layers, membership) -> GlintModelPass.render(view, elements.opacityOf(membership, shellAlpha), GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
             OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PLAIN, GlintElementViews.both(liveLayers.get(), layers), VanillaFormColorPass.usesPack() ? 0 : shellMask[0] != 0 ? shellMask[0] : firstMask[0]))));
         Runnable glintShell = () ->
         {
@@ -626,7 +625,7 @@ final class ModelFormMeshPass
 
                 if (shellInGlint)
                 {
-                    views.eachShellGroup((view, layers, membership) -> GlintModelPass.render(view, FlatShellRoutes.shellGlint(elements.opacityOf(membership, shellAlpha)), GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
+                    views.eachShellGroup((view, layers, membership) -> GlintModelPass.render(view, elements.opacityOf(membership, shellAlpha), GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
                         geometry.apply(() -> OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PLAIN, layers)).run()));
                 }
             };

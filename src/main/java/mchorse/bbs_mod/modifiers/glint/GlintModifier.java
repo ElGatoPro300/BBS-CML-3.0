@@ -133,7 +133,7 @@ public class GlintModifier extends Modifier implements IGlintModifier
     @Override
     public void contributeGlint(GlintTarget target, ModifierEnv env)
     {
-        GlintStyle style = this.style(env.keyContext(), env.maps(), env.tick());
+        GlintStyle style = this.style(env.keyContext(), env.maps(), env.tick()).weighted(this.strengthAt(env));
 
         ModifierScopeSplit.forEach(this, env, target.prefix(), (reach, weight) ->
             this.contribute(target, Float.isNaN(weight) ? style : style.weighted(weight), reach));

@@ -498,6 +498,39 @@ public record OutlineGeometryStyle(
         return this.mode == OutlineGeometryColorMode.GRADIENT ? this.gradient.firstColor() : this.color;
     }
 
+    /**
+     * @return the alpha of the most see-through color it shows, never 0 for one that fades to nothing (a gradient): under 1 the shell lets what is
+     *         behind it be seen, whatever the opacity of the form
+     */
+    public float lowestAlpha()
+    {
+        int lowest = 255;
+
+        if (this.mode == OutlineGeometryColorMode.FACES)
+        {
+            for (OutlineFace face : OutlineFace.values())
+            {
+                int alpha = this.faces.get(face) >>> 24;
+
+                /* A face with no color is not drawn */
+                lowest = alpha == 0 ? lowest : Math.min(lowest, alpha);
+            }
+        }
+        else if (this.mode == OutlineGeometryColorMode.GRADIENT)
+        {
+            for (OutlineGradient.Stop stop : this.gradient.stops())
+            {
+                lowest = Math.min(lowest, stop.argb() >>> 24);
+            }
+        }
+        else
+        {
+            lowest = this.color >>> 24;
+        }
+
+        return Math.max(1, lowest) / 255F;
+    }
+
     /** Whether it draws anything: some visible color in its mode, and not zero wide. */
     public boolean isVisible()
     {

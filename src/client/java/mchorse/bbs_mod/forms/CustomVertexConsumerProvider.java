@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.rendering.holes.HoleBatch;
 import mchorse.bbs_mod.client.rendering.holes.HoleTarget;
 import mchorse.bbs_mod.client.rendering.holes.Holes;
 import mchorse.bbs_mod.client.rendering.holes.PlacedLayer;
+import mchorse.bbs_mod.client.rendering.soft.FadedPrograms;
 import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
 import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
@@ -61,6 +62,8 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         {
             runnable.accept(layer);
         }
+
+        FadedPrograms.replaceOfLayer();
 
         /* The texture the layer draws with now (the hook may have bound the one of the form): the outline of a mob reads it for the cuboids put in this layer */
         OutlineMobShells.noteTexture(layer, RenderSystem.getShaderTexture(0));

@@ -178,7 +178,7 @@ public class ModelVAO implements IModelVAO
         GL30.glDisableVertexAttribArray(IrisVertexAttributes.TANGENTS);
         GL30.glDisableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
 
-        /* VertexFormats.POSITION_TEXTURE_LIGHT_COLOR */
+        /* VertexFormats.POSITION_TEXTURE_LIGHT_COLOR, and the ones that have less than it */
         GL30.glBindVertexArray(this.vao2);
 
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, vertexBuffer);
@@ -685,9 +685,10 @@ public class ModelVAO implements IModelVAO
     private void draw(VertexFormat format, float r, float g, float b, float a, int light, int overlay, Runnable arrays)
     {
         boolean hasShaders = isShadersEnabled();
-        /* A program that takes position and texture only (the glint) has its own layout, with or without a shader pack */
-        boolean positionTexture = format == VertexFormats.POSITION_TEXTURE;
-        int vao = !positionTexture && (hasShaders || format == VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL) ? this.vao : this.vao2;
+        /* A program that takes no normal (the glint, an image with no light) has its own layout, with or without a shader pack */
+        boolean colored = format == VertexFormats.POSITION_TEXTURE_COLOR;
+        boolean flat = colored || format == VertexFormats.POSITION_TEXTURE || format == VertexFormats.POSITION_TEXTURE_LIGHT_COLOR;
+        int vao = !flat && (hasShaders || format == VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL) ? this.vao : this.vao2;
 
         GL30.glBindVertexArray(vao);
 
@@ -702,6 +703,11 @@ public class ModelVAO implements IModelVAO
             GL30.glVertexAttrib4f(Attributes.COLOR, r, g, b, a);
             GL30.glVertexAttribI2i(Attributes.OVERLAY_UV, overlay & '\uffff', overlay >> 16 & '\uffff');
             GL30.glVertexAttribI2i(Attributes.LIGHTMAP_UV, light & '\uffff', light >> 16 & '\uffff');
+        }
+        else if (colored)
+        {
+            /* With no light, the color takes its place */
+            GL30.glVertexAttrib4f(2, r, g, b, a);
         }
         else
         {

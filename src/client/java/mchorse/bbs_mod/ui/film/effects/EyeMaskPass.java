@@ -12,6 +12,9 @@ import java.util.Map;
 
 public class EyeMaskPass
 {
+    /** From this size on the eyelids are drawn whole. */
+    private static final float APPEARS = 0.1F;
+
     public void render(Batcher2D batcher, int screenW, int screenH, Map<String, Double> values, Map<String, Integer> colorValues)
     {
         if (values == null)
@@ -62,7 +65,8 @@ public class EyeMaskPass
             stack.translate(-screenW / 2F, -screenH / 2F, 0F);
         }
 
-        renderMask(batcher, screenW, screenH, open, widthFactor, smoothness, color);
+        /* The eyelids touch the corners of the picture from the first moment, so they come in with their opacity too */
+        renderMask(batcher, screenW, screenH, open, widthFactor, smoothness, Colors.mulA(color, Math.min(1F, eyeSize / APPEARS)));
 
         if (transformed)
         {

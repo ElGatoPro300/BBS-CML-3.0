@@ -14,7 +14,6 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIChoiceButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragEndEvent;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformGesture;
-import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformGestureHud;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformOp;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.utils.Gizmo;
@@ -62,6 +61,7 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
     private UIChoiceButton<TransformSpace> spacePicker;
     private UIElement spaceRow;
     private UIPropTransform spaceSource;
+    private UIElement stand;
 
     private UITrackpad qw;
     private UITrackpad qx;
@@ -409,6 +409,20 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
         return factor;
     }
 
+    /** @param stand the element whose window the gizmo edits this from while the panel with these fields is closed */
+    public void setStand(UIElement stand)
+    {
+        this.stand = stand;
+    }
+
+    @Override
+    public UIContext getContext()
+    {
+        UIContext context = super.getContext();
+
+        return context == null && this.stand != null ? this.stand.getContext() : context;
+    }
+
     public UIPropTransform enableHotkeys()
     {
         return this.enableHotkeys(() -> true);
@@ -446,7 +460,7 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
         this.keys().register(Keys.TRANSFORMATIONS_X, () -> this.gesture.setAxis(Axis.X)).active(active).category(category);
         this.keys().register(Keys.TRANSFORMATIONS_Y, () -> this.gesture.setAxis(Axis.Y)).active(active).category(category);
         this.keys().register(Keys.TRANSFORMATIONS_Z, () -> this.gesture.setAxis(Axis.Z)).active(active).category(category);
-        this.keys().register(Keys.TRANSFORMATIONS_SPACE_MENU, () -> (this.spaceSource != null ? this.spaceSource.spacePicker : this.spacePicker).open()).active(enabled).category(category);
+        this.keys().register(Keys.TRANSFORMATIONS_SPACE_MENU, () -> (this.spaceSource != null ? this.spaceSource.spacePicker : this.spacePicker).open(this.getContext())).active(enabled).category(category);
         this.keys().register(Keys.TRANSFORMATIONS_ROTATION_MODE, this::toggleRotationMode).active(enabled).category(category);
 
         return this;
@@ -733,8 +747,6 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
         this.gesture.pump(context);
 
         super.render(context);
-
-        TransformGestureHud.render(context, this.gesture, this.area);
     }
 
     private void syncSecondaryVisibility()

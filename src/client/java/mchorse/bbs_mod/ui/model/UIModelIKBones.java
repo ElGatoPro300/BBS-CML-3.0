@@ -8,8 +8,10 @@ import mchorse.bbs_mod.models.editor.ModelSettings;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.bones.UIBoneTreeList;
+import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -29,6 +31,7 @@ final class UIModelIKBones extends UIElement
     private final Model model;
     private final UIToggle toggle;
     private final UIBoneTreeList limbs;
+    private final UIText empty = new UIText(UIKeys.MODELS_BENDS_IK_BONES_EMPTY).color(Colors.LIGHTER_GRAY, true);
 
     UIModelIKBones(IModelSettingsHost panel, ModelSettings settings, Model model)
     {
@@ -46,7 +49,7 @@ final class UIModelIKBones extends UIElement
         this.limbs.h(HEIGHT);
 
         this.column(UIConstants.MARGIN).vertical().stretch();
-        this.add(this.toggle, this.limbs);
+        this.add(this.toggle, this.empty, this.limbs);
         this.fill();
     }
 
@@ -65,7 +68,8 @@ final class UIModelIKBones extends UIElement
 
         this.limbs.fillBones(this.model, hidden);
         this.limbs.setCurrent(new ArrayList<>(this.settings.ikBones.get()));
-        this.limbs.setVisible(this.toggle.getValue());
+        this.limbs.setVisible(this.toggle.getValue() && !this.limbs.getList().isEmpty());
+        this.empty.setVisible(this.toggle.getValue() && this.limbs.getList().isEmpty());
     }
 
     private boolean isLimb(ModelGroup group)
