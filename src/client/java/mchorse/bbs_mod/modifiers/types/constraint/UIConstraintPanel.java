@@ -98,6 +98,18 @@ public abstract class UIConstraintPanel <T extends UIConstraintTarget> extends U
             : stored.get();
     }
 
+    protected final void write(String param, float value, ValueFloat stored)
+    {
+        if (this.animatableSink != null)
+        {
+            this.animatableSink.writeFloat(param, value);
+        }
+        else
+        {
+            stored.set(value);
+        }
+    }
+
     protected final void write(String param, String text, ValueString stored)
     {
         if (this.animatableSink != null)

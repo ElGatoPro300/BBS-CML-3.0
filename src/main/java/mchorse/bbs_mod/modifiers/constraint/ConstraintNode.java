@@ -8,6 +8,7 @@ import mchorse.bbs_mod.modifiers.constraint.ConstraintTarget.Status;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * A constraint on a body part or a bone, with its place in the tree.
@@ -78,6 +79,12 @@ public record ConstraintNode(Form form, LimbConstraint constraint, String moved,
     public boolean needsPath()
     {
         return this.constraint.source() instanceof ConstraintModifier modifier && modifier.needsPath();
+    }
+
+    /** What its form says about a target, or {@code null} when the constraint does not ask for it. */
+    public ConstraintReading read(Supplier<ConstraintReading> reading)
+    {
+        return this.constraint.goal().readsSpace() ? reading.get() : null;
     }
 
     public ConstraintTargets.Key key()

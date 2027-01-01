@@ -1,5 +1,20 @@
 import mchorse.bbs_mod.BBSSettings;
 
+import mchorse.bbs_mod.modifiers.constraint.ConstraintFrame;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintGoal;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintReading;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintSpace;
+import mchorse.bbs_mod.modifiers.constraint.CopyAxes;
+import mchorse.bbs_mod.modifiers.constraint.CopyGoal;
+import mchorse.bbs_mod.modifiers.constraint.CopyKind;
+import mchorse.bbs_mod.modifiers.constraint.CopyLocationModifier;
+import mchorse.bbs_mod.modifiers.constraint.CopyMix;
+import mchorse.bbs_mod.modifiers.constraint.CopyModifier;
+import mchorse.bbs_mod.modifiers.constraint.CopyRotationModifier;
+import mchorse.bbs_mod.modifiers.constraint.CopyScaleModifier;
+import org.joml.Vector3d;
+import mchorse.bbs_mod.cubic.IModel;
+import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.modifiers.constraint.LookAtGoal;
 import mchorse.bbs_mod.modifiers.constraint.LookAtModifier;
 import mchorse.bbs_mod.modifiers.constraint.LookAtWay;
@@ -92,6 +107,8 @@ public final class ConstraintCheck
         private final ModifierStack context = new ModifierStack(ModifiersConstants.CONTEXT_STACK_ID, ModifierStackKind.REPLAY);
         private final ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
         private final List<Matrix4f> places = new ArrayList<>();
+        /** Where the camera is: the matrices are measured from it. */
+        private final Vector3d origin = new Vector3d();
         private float tick;
 
         private Scene()
@@ -172,6 +189,19 @@ public final class ConstraintCheck
         public AnchorResolver.Node node(int replay)
         {
             return replay < 0 || replay >= this.places.size() ? null : new AnchorResolver.Node(new Matrix4f(this.places.get(replay)), this.hold(replay));
+        }
+
+        @Override
+        public Vector3d origin()
+        {
+            return new Vector3d(this.origin);
+        }
+
+        /** Takes the camera somewhere else. */
+        private void look(double x, double y, double z)
+        {
+            this.origin.add(x, y, z);
+            this.places.forEach((place) -> place.translateLocal((float) -x, (float) -y, (float) -z));
         }
 
         @Override
@@ -547,6 +577,316 @@ public final class ConstraintCheck
 
             near(ahead.transform(new Vector3f(0F, 0F, 1F)), to, "the one above goes first, wherever it is in the list: " + bone);
         }
+    }
+
+    private static CopyModifier copy(CopyKind kind)
+    {
+        return switch (kind)
+        {
+            case LOCATION -> new CopyLocationModifier();
+            case ROTATION -> new CopyRotationModifier();
+            case SCALE -> new CopyScaleModifier();
+        };
+    }
+
+    private static void keep(CopyModifier copy, Vector3f offset, String name)
+    {
+        expect(offset != null, "there is something to keep: " + name);
+        copy.offsetX.set(offset.x);
+        copy.offsetY.set(offset.y);
+        copy.offsetZ.set(offset.z);
+    }
+
+    private static Matrix4f turn(Matrix4f matrix)
+    {
+        return new Matrix4f().rotation(matrix.getUnnormalizedRotation(new Quaternionf()));
+    }
+
+    /** From a replay to another: every way to mix them, and the numbers of the world wherever the camera is. */
+    private static void checkCopies()
+    {
+        Scene scene = new Scene();
+        CopyModifier copy = copy(CopyKind.LOCATION);
+        Matrix4f own = new Matrix4f(scene.places.get(1));
+
+        copy.targetReplay.set("replay-0");
+        scene.context.addModifier(copy);
+        near(scene.actor(), new Matrix4f(own).setTranslation(3F, 1F, -2F), "where the target is, turned as it was");
+        expect(scene.resolve(1).shadow() == 0F, "its shadow goes with it");
+        copy.y.set(false);
+        copy.offsetX.set(1F);
+        near(place(scene), new Vector3f(4F, 5F, -2F), "some of the axes and an offset");
+        copy.invertX.set(true);
+        scene.look(20D, 3D, -7D);
+        near(place(scene), new Vector3f(-2F, 5F, -2F).sub(20F, 3F, -7F), "the other side of the world, wherever the camera is");
+        copy.mix.set(CopyMix.ADD.id);
+        near(place(scene), new Vector3f(7F, 5F, 2F).sub(20F, 3F, -7F), "added to its own");
+        scene.look(-20D, -3D, 7D);
+
+        scene = new Scene();
+        copy = copy(CopyKind.ROTATION);
+        copy.targetReplay.set("replay-0");
+        scene.context.addModifier(copy);
+        scene.places.get(0).rotateX(0.3F);
+
+        Quaternionf mine = own.getUnnormalizedRotation(new Quaternionf());
+        Quaternionf target = scene.places.get(0).getUnnormalizedRotation(new Quaternionf());
+
+        near(scene.actor(), new Matrix4f(own).rotate(new Quaternionf(mine).conjugate().mul(target)), "turned as the target, where it was");
+        copy.mix.set(CopyMix.BEFORE.id);
+        near(turn(scene.actor()), new Matrix4f().rotation(new Quaternionf(target).mul(mine)), "as if the target carried it");
+        copy.mix.set(CopyMix.AFTER.id);
+        near(turn(scene.actor()), new Matrix4f().rotation(new Quaternionf(mine).mul(target)), "as if the target hung from it");
+        copy.mix.set(CopyMix.ADD.id);
+        near(turn(scene.actor()), new Matrix4f().rotationYXZ(0.7F - 0.4F, 0.3F, 0F), "each angle added");
+        copy.mix.set(CopyMix.REPLACE.id);
+        copy.x.set(false);
+        copy.invertY.set(true);
+        near(turn(scene.actor()), new Matrix4f().rotationYXZ(-0.7F, 0F, 0F), "only some axes, and the other way");
+
+        scene = new Scene();
+
+        CopyScaleModifier scale = new CopyScaleModifier();
+
+        scale.targetReplay.set("replay-0");
+        scene.context.addModifier(scale);
+        scene.places.get(0).scale(1F, 2F, 4F);
+        scene.places.get(1).scale(3F);
+        near(scene.actor().getScale(new Vector3f()), new Vector3f(1F, 2F, 4F), "as big as the target");
+        scale.even.set(true);
+        near(scene.actor().getScale(new Vector3f()), new Vector3f(2F), "as big on every axis");
+        scale.mix.set(CopyMix.MULTIPLY.id);
+        scale.invertX.set(true);
+        scale.offsetZ.set(1F);
+        near(scene.actor().getScale(new Vector3f()), new Vector3f(1.5F, 6F, 9F), "that many times its own");
+        expect(ModifierRegistry.INSTANCE.fromData(ModifierRegistry.INSTANCE.toData(scale).asMap()).toData().equals(scale.toData()), "it is saved and loaded");
+    }
+
+    /** What a replay is by itself is measured from its anchor, and the kept offset leaves everything where it was. */
+    private static void checkCopiedSpaces()
+    {
+        for (CopyKind kind : CopyKind.values())
+        {
+            for (CopyMix mix : kind.mixes)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    String name = kind + " " + mix + " " + i;
+                    Scene scene = new Scene();
+                    CopyModifier copy = copy(kind);
+                    Anchor anchor = new Anchor(0, "", false, false);
+
+                    anchor.offset.translation(1F, 2F, 3F).rotateYXZ(0.2F, 0.5F, 0.1F).scale(2F);
+                    scene.forms.get(2).anchor.set(anchor);
+                    scene.places.get(0).rotateX(0.3F);
+                    scene.places.get(1).rotateZ(0.4F).scale(1.5F);
+                    scene.look(4D, -2D, 9D);
+
+                    Matrix4f before = scene.actor();
+
+                    copy.targetReplay.set("replay-2");
+                    copy.mix.set(mix.id);
+                    copy.targetLocal.set(i % 2 == 1);
+                    copy.ownLocal.set(i > 1);
+                    copy.invertY.set(i == 3);
+                    scene.context.addModifier(copy);
+
+                    if (mix == CopyMix.REPLACE && i == 1)
+                    {
+                        /* The actor has no anchor, so what the other one does on its own goes to the world */
+                        ConstraintPose local = ConstraintPose.of(anchor.offset);
+                        ConstraintPose reached = ConstraintPose.of(scene.actor());
+
+                        switch (kind)
+                        {
+                            case LOCATION -> near(reached.place(), new Vector3f(local.place()).sub(4F, -2F, 9F), "the place on its anchor");
+                            case ROTATION -> near(new Matrix4f().rotation(reached.turn()), new Matrix4f().rotation(local.turn()), "the turn on its anchor");
+                            case SCALE -> near(reached.size(), local.size(), "the size on its anchor");
+                        }
+                    }
+
+                    keep(copy, ConstraintResolver.findKept(scene, scene.hold(1), scene.places.get(1), 1, copy.instanceId.get()), name);
+                    near(scene.actor(), before, "it stays where it is: " + name);
+                }
+            }
+        }
+    }
+
+    /** On body parts of the same form: what one does on what it hangs from. */
+    private static void checkCopiedParts()
+    {
+        LiveModifierClock.set(0F);
+
+        for (CopyKind kind : CopyKind.values())
+        {
+            Tree tree = new Tree();
+            CopyModifier copy = copy(kind);
+            Transform flag = Tree.partOf(tree.flag).transform.get();
+
+            flag.scale.set(3F);
+            copy.targetMember.set("0/0");
+            copy.targetLocal.set(true);
+            copy.ownLocal.set(true);
+            copy.targetFilter.scope.set(ModifierScope.LIMB.id);
+            copy.targetFilter.targets.set(Set.of(Tree.self(tree.wagon)));
+            tree.root.modifiers.addModifier(copy);
+
+            Matrix4f before = Tree.partOf(tree.wagon).transform.get().createMatrix();
+            ConstraintPose reached = ConstraintPose.of(FormUtilsClient.collectMatrices(tree.root, null, 0F).get("1").matrix());
+            ConstraintPose local = ConstraintPose.of(flag.createMatrix());
+
+            near(kind == CopyKind.LOCATION ? local.place() : new Vector3f(-2F, 0F, 0F), reached.place(), "its place on what it hangs from: " + kind);
+            near(new Matrix4f().rotation(kind == CopyKind.ROTATION ? local.turn() : ConstraintPose.of(before).turn()), new Matrix4f().rotation(reached.turn()), "its turn on it: " + kind);
+            near(kind == CopyKind.SCALE ? local.size() : new Vector3f(2F), reached.size(), "its size on it: " + kind);
+
+            keep(copy, tree.root.modifierPlayback.getConstraintTargets().findKept(copy.instanceId.get(), () -> FormUtilsClient.collectMatrices(tree.root, null, 0F)), "a part " + kind);
+            near(FormUtilsClient.collectMatrices(tree.root, null, 0F).get("1").matrix(), before, "a body part stays where it is: " + kind);
+        }
+
+        LiveModifierClock.clear();
+    }
+
+    /** What a bone says as a target is what the stage of the bones measures it with, and a copy of it does the same pose. */
+    private static void checkCopiedBones()
+    {
+        checkCopiedBones(createArms(), "left", "right");
+
+        BOBJArmature armature = new BOBJArmature("armature");
+
+        armature.addBone(new BOBJBone(0, "body", "", new Matrix4f().translation(0.3F, 1.2F, 0F).rotateZ(1.2F)));
+        armature.addBone(new BOBJBone(1, "left", "body", new Matrix4f().translation(0.8F, 0.9F, 0.1F).rotateXYZ(0.4F, 0.3F, 1.5F)));
+        armature.addBone(new BOBJBone(2, "right", "", new Matrix4f().translation(-0.8F, 0.9F, 0.1F).rotateXYZ(-0.2F, 2.3F, 0.5F)));
+        armature.initArmature();
+        armature.bones.get("body").transform.rotate.set(0.5F, 0.2F, -0.7F);
+        armature.bones.get("left").transform.translate.set(0.1F, 0.2F, 0.3F);
+        armature.bones.get("left").transform.rotate.set(0.3F, -0.4F, 0.6F);
+        armature.bones.get("left").transform.scale.set(1F, 2F, 3F);
+        armature.bones.get("right").transform.rotate.set(0.1F, 0.1F, 0.9F);
+        checkCopiedBones(new BOBJModel(armature, null, false), "left", "right");
+    }
+
+    private static Model createArms()
+    {
+        Model model = new Model(new MolangParser());
+        ModelGroup body = createBone("body", 0F, 12F, 0F);
+        ModelGroup left = createBone("left", 4F, 20F, 0F);
+        ModelGroup right = createBone("right", -4F, 20F, 2F);
+
+        body.initial.rotate.set(20F, 10F, 0F);
+        left.initial.rotate.set(10F, 0F, 35F);
+        right.initial.rotate.set(0F, 50F, -15F);
+        body.children.add(left);
+        model.topGroups.add(body);
+        model.topGroups.add(right);
+        model.initialize();
+        model.resetPose();
+        body.current.rotate.add(40F, 20F, -15F);
+        body.current.scale.set(1.5F);
+        left.current.rotate.add(25F, -30F, 12F);
+        left.current.translate.add(1F, -2F, 3F);
+        left.current.scale.set(1F, 2F, 3F);
+        right.current.rotate.add(5F, 5F, 50F);
+
+        return model;
+    }
+
+    private static ConstraintReading read(IModel model, String bone)
+    {
+        MatrixCache matrices = new MatrixCache();
+
+        new ModelInstance("check", model, null, null).captureMatrices(matrices);
+
+        return BoneConstraintApplier.read(model, model.getBone(bone), matrices.get(bone));
+    }
+
+    /** As it is captured and drawn by the walk of a form. */
+    private static Matrix4f capture(IModel model, Matrix4f placed, String bone)
+    {
+        MatrixCache matrices = new MatrixCache();
+
+        new ModelInstance("check", model, null, null).captureMatrices(matrices);
+
+        return new Matrix4f(placed).rotateY((float) Math.PI).mul(matrices.get(bone).matrix());
+    }
+
+    private static void near(ConstraintFrame frame, ConstraintFrame expected, String name)
+    {
+        near(new Vector3f((float) frame.place().x, (float) frame.place().y, (float) frame.place().z), new Vector3f((float) expected.place().x, (float) expected.place().y, (float) expected.place().z), "place: " + name);
+        near(new Matrix4f().rotation(frame.turn()), new Matrix4f().rotation(expected.turn()), "turn: " + name);
+        near(frame.size(), expected.size(), "size: " + name);
+    }
+
+    private static void checkCopiedBones(IModel model, String from, String to)
+    {
+        String name = model.getClass().getSimpleName() + " ";
+        Matrix4f placed = new Matrix4f().translation(2F, 1F, 5F).rotateY(0.6F).scale(0.5F);
+        CopyModifier[] copies = new CopyModifier[CopyKind.values().length];
+        List<LimbConstraint> constraints = new ArrayList<>();
+        Map<ConstraintTargets.Key, ConstraintTarget> own = new HashMap<>();
+        ConstraintTargets targets = new ConstraintTargets();
+        ConstraintFrame local = read(model, from).local();
+
+        for (int i = 0; i < copies.length; i++)
+        {
+            CopyModifier copy = copy(CopyKind.values()[i]);
+
+            copies[i] = copy;
+            constraints.add(new LimbConstraint(copy, to, "", from, 1F, new CopyGoal(
+                copy.getKind(), CopyMix.REPLACE, true, true, new CopyAxes(true, true, true), new CopyAxes(false, false, false), new Vector3f(), false
+            )));
+            own.put(new ConstraintTargets.Key(copy.instanceId.get(), ConstraintMember.moved("", to)), ConstraintTarget.found(capture(model, placed, from), null, read(model, from)));
+        }
+
+        /* What the stage measures of a bone and what it says as a target are the same numbers */
+        for (String bone : List.of(from, to))
+        {
+            Modifier source = new CopyLocationModifier();
+            ConstraintTargets probe = new ConstraintTargets();
+            ConstraintFrame[] measured = new ConstraintFrame[1];
+
+            probe.setOwn(Map.of(new ConstraintTargets.Key(source.instanceId.get(), ConstraintMember.moved("", bone)), ConstraintTarget.found(capture(model, placed, bone), null, read(model, bone))));
+            BoneConstraintApplier.apply(model, List.of(new LimbConstraint(source, bone, "", bone, 1F, new ConstraintGoal()
+            {
+                @Override
+                public boolean readsSpace()
+                {
+                    return true;
+                }
+
+                @Override
+                public ConstraintPose solve(ConstraintPose pose, Matrix4f target, PathForm path)
+                {
+                    return null;
+                }
+
+                @Override
+                public ConstraintPose solve(ConstraintPose pose, ConstraintSpace space)
+                {
+                    measured[0] = space.base().toLocal(pose);
+                    near(ConstraintFrame.of(pose), ConstraintFrame.of(space.seen()), name + "a bone is seen where it is " + bone);
+                    near(measured[0], space.local(), name + "as a target and as the one that is constrained " + bone);
+
+                    return null;
+                }
+            })), placed, "", probe);
+            expect(measured[0] != null, name + "it was asked for");
+        }
+
+        targets.setOwn(own);
+        BoneConstraintApplier.apply(model, constraints, placed, "", targets);
+        near(read(model, to).local(), local, name + "the other bone does the same pose");
+
+        /* In the scene: turned as the other, whatever axes each one has at rest */
+        LimbConstraint seen = new LimbConstraint(copies[1], to, "", from, 1F, new CopyGoal(
+            CopyKind.ROTATION, CopyMix.REPLACE, false, false, new CopyAxes(true, true, true), new CopyAxes(false, false, false), new Vector3f(), false
+        ));
+
+        BoneConstraintApplier.apply(model, List.of(seen), placed, "", targets);
+
+        Quaternionf a = capture(model, placed, from).getUnnormalizedRotation(new Quaternionf()).mul(read(model, from).front());
+        Quaternionf b = capture(model, placed, to).getUnnormalizedRotation(new Quaternionf()).mul(read(model, to).front());
+
+        near(new Matrix4f().rotation(b), new Matrix4f().rotation(a), name + "turned the same in the scene");
     }
 
     /** A form with two body parts, turned and scaled, and a path; the first part has another one on it. */
@@ -1229,6 +1569,10 @@ public final class ConstraintCheck
         checkLook();
         checkLookingReplays();
         checkLookingParts();
+        checkCopies();
+        checkCopiedSpaces();
+        checkCopiedParts();
+        checkCopiedBones();
         System.out.println("The constraints take the actors where they have to.");
     }
 }

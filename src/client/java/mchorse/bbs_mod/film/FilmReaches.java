@@ -11,6 +11,7 @@ import mchorse.bbs_mod.forms.forms.utils.ActorLink;
 import mchorse.bbs_mod.forms.forms.utils.FormBone;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintTargets;
 import mchorse.bbs_mod.modifiers.constraint.LimbConstraints;
 import mchorse.bbs_mod.utils.MathUtils;
 
@@ -49,7 +50,7 @@ public final class FilmReaches
                 continue;
             }
 
-            entity.getForm().modifierPlayback.getConstraintTargets().setActors(Map.of());
+            entity.getForm().modifierPlayback.getConstraintTargets().setActors(ConstraintTargets.Actors.NONE);
             needed |= LimbConstraints.hasAny(entity.getForm());
 
             if (entity.getForm() instanceof ModelForm form)

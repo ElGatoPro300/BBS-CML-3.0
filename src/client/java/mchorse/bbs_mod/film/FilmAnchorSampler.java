@@ -12,7 +12,9 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.forms.renderers.constraint.ConstraintReadings;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintReading;
 import mchorse.bbs_mod.modifiers.constraint.LimbConstraints;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -115,15 +117,25 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
     public Matrix4f attachment(int replay, String path)
     {
         Sample sample = this.sample(replay);
-        if (sample == null)
-        {
-            return null;
-        }
+
+        return sample == null ? null : this.getMatrices(replay, sample).get(path).attachment();
+    }
+
+    @Override
+    public ConstraintReading reading(int replay, String path)
+    {
+        Sample sample = this.sample(replay);
+
+        return sample == null ? ConstraintReading.plain() : ConstraintReadings.read(sample.entity().getForm(), this.getMatrices(replay, sample), path);
+    }
+
+    private MatrixCache getMatrices(int replay, Sample sample)
+    {
         MatrixCache known = this.attachments.get(replay);
 
         if (known != null)
         {
-            return known.get(path).attachment();
+            return known;
         }
 
         /* What its constraints look at can look at it: they see it without them, and that is not kept */
@@ -141,7 +153,7 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
             this.attachments.put(replay, matrices);
         }
 
-        return matrices.get(path).attachment();
+        return matrices;
     }
 
     private void constrain(int replay, Sample sample)

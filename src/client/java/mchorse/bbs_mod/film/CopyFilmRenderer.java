@@ -16,7 +16,6 @@ import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintRequest;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintTable;
-import mchorse.bbs_mod.modifiers.constraint.ConstraintTarget;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintTargets;
 import mchorse.bbs_mod.modifiers.effects.InstanceDrawState;
 import mchorse.bbs_mod.modifiers.effects.TimeTarget;
@@ -263,7 +262,7 @@ public final class CopyFilmRenderer
         /* The copies write their own angle offsets on the frame; the original's is put back afterwards, for its bake */
         EntityAngleOffsets originalOffsets = form.modifierPlayback.getReplayAngleOffsets();
         ConstraintTargets targets = form.modifierPlayback.getConstraintTargets();
-        Map<ConstraintTargets.Key, ConstraintTarget> originalTargets = targets.getActors();
+        ConstraintTargets.Actors originalTargets = targets.getActors();
 
         try
         {

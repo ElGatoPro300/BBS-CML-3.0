@@ -145,7 +145,7 @@ One phase, or one part of it, for each request. In-game checks are done by the a
 | CN2c | Follow Path on body parts and bones | ✅ written, not checked in game |
 | CN3 | Spline IK, with "Create curve" | ✅ written, not checked in game |
 | CN4 | Look At | ✅ written, not checked in game |
-| CN5 | Copy Location, Copy Rotation, Copy Scale | |
+| CN5 | Copy Location, Copy Rotation, Copy Scale | ✅ written, not checked in game |
 | CN6 | Limit Rotation, with the migration of the rotation limits | |
 | CN7 | Remove what was replaced, guide for users | |
 | CN8a | Bezier curves: handles of the points, in the form editor | |
@@ -373,6 +373,24 @@ One constraint in place of the two there are.
 - Copy Scale has **Even size**: one size for the three axes, with the same volume.
 - The maths are those of `LinkResolver`, one goal at a time and in the order of the list. The importer adds them in the order of Mine-imator: turn, place, look, size.
 - On body parts and bones too. Two of the same type mix by their influence.
+
+**As written:**
+
+- `CopyModifier` with three small types (`bbs:copy_location`, `bbs:copy_rotation`, `bbs:copy_scale`), one goal (`CopyGoal`), one type class and one panel (`UICopyModifierPanel`),
+  told apart by `CopyKind`. `CopyMix` has the ways to mix, and each kind says which ones it has.
+- **The space**: a goal that says `readsSpace` gets a `ConstraintSpace`: the axes of the world, what the constrained thing hangs from, where the target is and what the target is by itself. The
+  stages work it out only for those goals. `ConstraintFrame` turns a pose into numbers and back, and has its place in double, as the world can be very far from the camera.
+- **Local of a replay**: what it does on its anchor, without its groups. Without an anchor it is the same as World.
+- **Local of a body part**: what its transform (and the one of its form) does on the bone it is on.
+- **Local of a bone**: its pose, in the axes of the form at rest. Two bones whose rigs have other axes copy each other well. `ConstraintReading` carries it, with the turn at rest to take back;
+  `BoneConstraintApplier` has both sides and `ConstraintCheck` compares them. What a bone is moved and scaled by is captured with its matrix (`MatrixCacheEntry#move`).
+- **Local of a bone of a mob** is measured from the bone it hangs from, as vanilla does not tell its rest apart: a part that the game turns at rest (the body of a cow) has that turn in it.
+- **The numbers of the world** on a body part or a bone are the ones of the world in a film, and the ones of the form outside one.
+- **Turns by axis** go by yaw, pitch and roll (YXZ), as the links did. With the three axes and nothing inverted the turn is copied whole.
+- **Invert** on a size is one over it.
+- **The offset** is added to the target before mixing. The button asks the stages what it has to be (`getKept`), so it is right in every space and mix, and it takes the constraints that go before into
+  account. On several limbs it is the one of the first. It says so when the constraint does nothing.
+- `SeenForm` is the one that finds what is seen while a form is edited; **Create curve** uses it too.
 
 ## 11. CN6 — Limit Rotation
 

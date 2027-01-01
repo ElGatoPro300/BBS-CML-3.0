@@ -9,8 +9,9 @@ import org.joml.Matrix4f;
  *
  * @param place {@code null} when it cannot be followed
  * @param path  the target when it is a path, or {@code null}
+ * @param reading what its form says about it, for a constraint that asks for it; {@code null} for the others
  */
-public record ConstraintTarget(Status status, Matrix4f place, PathForm path)
+public record ConstraintTarget(Status status, Matrix4f place, PathForm path, ConstraintReading reading)
 {
     public enum Status
     {
@@ -35,11 +36,16 @@ public record ConstraintTarget(Status status, Matrix4f place, PathForm path)
 
     public static ConstraintTarget found(Matrix4f place, PathForm path)
     {
-        return place.isFinite() ? new ConstraintTarget(Status.FOUND, place, path) : failure(Status.CYCLE);
+        return found(place, path, null);
+    }
+
+    public static ConstraintTarget found(Matrix4f place, PathForm path, ConstraintReading reading)
+    {
+        return place.isFinite() ? new ConstraintTarget(Status.FOUND, place, path, reading) : failure(Status.CYCLE);
     }
 
     public static ConstraintTarget failure(Status status)
     {
-        return new ConstraintTarget(status, null, null);
+        return new ConstraintTarget(status, null, null, null);
     }
 }

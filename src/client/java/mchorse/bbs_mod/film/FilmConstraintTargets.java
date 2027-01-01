@@ -4,14 +4,17 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.Replays;
 import mchorse.bbs_mod.film.replays.runtime.ActorHold;
 import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
+import mchorse.bbs_mod.film.replays.runtime.ConstraintResolver;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.forms.utils.ActorLink;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.forms.renderers.constraint.OwnConstraintTargets;
 import mchorse.bbs_mod.modifiers.LiveModifierClock;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintFrame;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintMember;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintNode;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintPose;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintRequest;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintTable;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintTarget;
@@ -50,6 +53,7 @@ public final class FilmConstraintTargets
     {
         ConstraintTargets targets = form.modifierPlayback.getConstraintTargets();
         Map<ConstraintTargets.Key, ConstraintTarget> found = new HashMap<>();
+        ConstraintFrame world = null;
         ToIntFunction<String> actors = LimbConstraints.hasAny(form) ? ConstraintTable.actors(form) : null;
 
         if (actors != null && actor != null && Math.abs(actor.determinant()) > SINGULAR)
@@ -57,6 +61,8 @@ public final class FilmConstraintTargets
             Replay owner = form.modifierPlayback.getReplay();
             int index = ((Replays) owner.getParent()).getList().indexOf(owner);
             Matrix4f inverse = new Matrix4f(actor).invert();
+
+            world = ConstraintFrame.of(ConstraintPose.of(actor)).toLocal(ConstraintResolver.getWorld(source));
 
             for (ConstraintNode node : ConstraintNode.of(form, LiveModifierClock.now()))
             {
@@ -67,7 +73,7 @@ public final class FilmConstraintTargets
             }
         }
 
-        targets.setActors(found);
+        targets.setActors(new ConstraintTargets.Actors(Map.copyOf(found), world));
     }
 
     private static ConstraintTarget find(Form form, AnchorResolver.Source source, ConstraintNode node, int target, int owner, Matrix4f inverse)
@@ -94,7 +100,9 @@ public final class FilmConstraintTargets
             {
                 PathForm path = source.path(target, constraint.member());
 
-                yield path == null && node.needsPath() ? ConstraintTarget.failure(Status.NO_PATH) : ConstraintTarget.found(new Matrix4f(inverse).mul(place.matrix()), path);
+                yield path == null && node.needsPath() ? ConstraintTarget.failure(Status.NO_PATH) : ConstraintTarget.found(
+                    new Matrix4f(inverse).mul(place.matrix()), path, node.read(() -> ConstraintResolver.read(source, target, constraint.member()))
+                );
             }
             case MISSING_ACTOR -> ConstraintTarget.failure(Status.MISSING);
             case MISSING_ATTACHMENT -> ConstraintTarget.failure(node.needsPath() ? Status.NO_PATH : Status.NO_MEMBER);

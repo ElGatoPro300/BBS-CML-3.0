@@ -9,13 +9,10 @@ import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
-import mchorse.bbs_mod.modifiers.constraint.ConstraintMember;
-import mchorse.bbs_mod.modifiers.types.color.ReplayChoice;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.forms.editors.UIFormEditor;
-import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 
 import java.util.function.Consumer;
@@ -35,27 +32,12 @@ final class SplineCurve
      */
     static boolean create(UIElement panel, Form form, String bone, int length, Consumer<String> linked)
     {
-        UIContext context = panel.getContext();
-        UIFormEditor editor = panel.getParent(UIFormEditor.class);
-        UIFilmPanel film = editor == null ? ReplayChoice.panelOf(context) : null;
+        SeenForm seen = SeenForm.find(panel, form);
+        UIFilmPanel film = seen == null ? null : seen.film();
         Replay replay = film == null ? null : film.replayEditor.getReplay();
-        Form root = ConstraintMember.getRoot(form);
-        Form seen = root;
-        IEntity entity = null;
-
-        if (editor != null)
-        {
-            entity = editor.renderer.getTargetEntity();
-        }
-        else if (replay != null)
-        {
-            /* The form of a replay has nothing of what its tracks say: the one of its actor does */
-            entity = film.getController().getEntities().get(film.getData().replays.getList().indexOf(replay));
-            seen = entity == null ? null : entity.getForm();
-        }
-
+        UIFormEditor editor = panel.getParent(UIFormEditor.class);
         PathForm path = new PathForm();
-        SplineCurveMaker.Curve curve = seen == null ? null : measure(seen, FormUtils.getPath(form), entity, bone, length, path.detail.get());
+        SplineCurveMaker.Curve curve = seen == null ? null : measure(seen.root(), FormUtils.getPath(form), seen.entity(), bone, length, path.detail.get());
 
         if (curve == null)
         {

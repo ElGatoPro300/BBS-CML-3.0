@@ -24,9 +24,11 @@ import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.forms.renderers.constraint.ConstraintReadings;
 import mchorse.bbs_mod.forms.renderers.model.ArmBoneVisibilityScope;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintReading;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
@@ -721,8 +723,20 @@ public final class PovAnchorPlayback
                 return null;
             }
 
-            return this.attachments.computeIfAbsent(replay, key ->
-                FormUtilsClient.collectMatrices(form, entity, this.transition)).get(path).attachment();
+            return this.getMatrices(replay, entity).get(path).attachment();
+        }
+
+        private MatrixCache getMatrices(int replay, IEntity entity)
+        {
+            return this.attachments.computeIfAbsent(replay, key -> FormUtilsClient.collectMatrices(entity.getForm(), entity, this.transition));
+        }
+
+        @Override
+        public ConstraintReading reading(int replay, String path)
+        {
+            IEntity entity = replay == this.povIndex ? null : this.entities.get(replay);
+
+            return entity == null || entity.getForm() == null ? ConstraintReading.plain() : ConstraintReadings.read(entity.getForm(), this.getMatrices(replay, entity), path);
         }
     }
 }

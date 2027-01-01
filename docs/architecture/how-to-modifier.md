@@ -855,7 +855,9 @@ Almost all of this guide applies to both. This is what does not:
 4. Extend `ConstraintModifierType` and register it with the other types; the descriptor and the panel are the ones of any modifier.
 5. Say with `needsPath` whether the target has to be a path. The panel extends `UIConstraintPanel` with the picker that goes with it: `UIPathTarget`, or
    `UIMemberTarget` for a replay, a bone or a body part.
-6. Add its cases to `ConstraintCheck` (`bbs-tools check constraints`).
+6. If it reads what something does by itself, and not only where it is, say `readsSpace` in the goal and use the `ConstraintSpace` (World and Local). With an offset, `getKept` gives
+   the one that leaves everything in place, for the button.
+7. Add its cases to `ConstraintCheck` (`bbs-tools check constraints`).
 
 **What comes for free:** `Form#getHold` carries the requests, so the camera trackers, the shadow, the first person, the Trail, the Smear Frames, the Motion
 Lines and whatever is anchored to the actor see the constraint, at any tick. Do not add a second way to move an actor.
@@ -884,6 +886,12 @@ change rails, put a keyframe in the track of the path, or use two Follow Path an
 
 **Example, a head that follows somebody (Look At):** in Constraints add **Look At**, change the scope to **Limb** and pick the head. Choose the replay to look at and
 raise the *Offset* in Y about 1.6, so it looks at the eyes and not at the feet. A *Largest turn* of 70 keeps the neck in one piece.
+
+**Example, a second arm that does the same (Copy Rotation):** in Constraints add **Copy Rotation**, change the scope to **Limb** and pick the arm. Choose the other arm as the target, and set both
+*Target space* and *Own space* to **Local**: it repeats the pose of the other one. Invert Y and Z to have it as in a mirror.
+
+**Example, an object that goes with an actor from some moment (Copy Location):** add **Copy Location** to the object, pick the actor and press **Keep it where it is**: it does not jump, and it moves
+with the actor from there. Keyframes in the influence pick it up and leave it.
 
 **Example, a hand along a rope:** add a Path as a body part of the model and draw it. In Constraints add **Follow Path**, change the scope to **Limb**, pick the bone
 and choose the path. In a film, choosing the replay itself gives the paths of its own form. The path cannot hang from the hand, nor from a bone over it.

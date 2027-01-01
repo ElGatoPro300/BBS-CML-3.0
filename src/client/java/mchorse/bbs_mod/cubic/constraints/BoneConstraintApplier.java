@@ -8,10 +8,13 @@ import mchorse.bbs_mod.cubic.render.CubicRenderer.PivotFrame;
 import mchorse.bbs_mod.cubic.render.ModelPivotFrames;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.utils.BoneMove;
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.modifiers.LiveModifierClock;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintFrame;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintMember;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintPose;
-import mchorse.bbs_mod.modifiers.constraint.ConstraintTarget;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintReading;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintTargets;
 import mchorse.bbs_mod.modifiers.constraint.LimbConstraint;
 import mchorse.bbs_mod.modifiers.constraint.LimbConstraints;
@@ -21,6 +24,7 @@ import mchorse.bbs_mod.utils.MathUtils;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -79,11 +83,11 @@ public final class BoneConstraintApplier
             }
 
             RigBone bone = model.getBone(constraint.bone());
-            ConstraintTarget target = bone == null ? null : targets.find(constraint, ConstraintMember.moved(path, constraint.bone()));
+            String moved = ConstraintMember.moved(path, constraint.bone());
 
-            if (target != null)
+            if (bone != null && targets.find(constraint, moved) != null)
             {
-                apply(model, bone, constraint, target, space, facing);
+                apply(model, bone, constraint, moved, targets, space, facing);
             }
         }
     }
@@ -106,7 +110,7 @@ public final class BoneConstraintApplier
         return model.isFacingFlipped() ? new Quaternionf() : new Quaternionf().rotationY(MathUtils.PI);
     }
 
-    private static void apply(IModel model, RigBone bone, LimbConstraint constraint, ConstraintTarget target, Matrix4f space, Quaternionf facing)
+    private static void apply(IModel model, RigBone bone, LimbConstraint constraint, String target, ConstraintTargets targets, Matrix4f space, Quaternionf facing)
     {
         Map<String, PivotFrame> frames = new HashMap<>();
 
@@ -128,7 +132,7 @@ public final class BoneConstraintApplier
             new Quaternionf(turned).mul(frame.worldRotation()).mul(front),
             space.getScale(new Vector3f()).mul(frame.scale()).mul(bone.getBoneTransform().scale)
         );
-        ConstraintPose goal = constraint.goal().solve(own, target.place(), target.path());
+        ConstraintPose goal = targets.solve(constraint, target, own, () -> getBase(bone, frame, own, space, facing));
         ConstraintPose reached = goal == null ? null : own.towards(goal, constraint.influence());
 
         if (reached == null || !reached.isFinite())
@@ -148,6 +152,53 @@ public final class BoneConstraintApplier
 
             bone.setOrient(new Quaternionf(frame.parentRotation()).conjugate().mul(world).normalize());
         }
+    }
+
+    /** Where the ones above leave a bone: what its pose does is measured from there. */
+    private static ConstraintFrame getBase(RigBone bone, PivotFrame frame, ConstraintPose own, Matrix4f space, Quaternionf facing)
+    {
+        Vector3f moved = RestFrames.getMoved(bone);
+        Vector3f grown = RestFrames.getGrown(bone);
+        Matrix4f unscale = bone.createUnscaleMatrix();
+
+        if (unscale != null)
+        {
+            /* It is moved before the scale of the ones above is taken back, and the frame is measured after */
+            unscale.invert(new Matrix4f()).transformDirection(moved);
+        }
+
+        new Quaternionf(frame.parentRotation()).transform(moved.mul(frame.scale()));
+
+        return new ConstraintFrame(
+            new Vector3d(own.place()).sub(new Vector3d(space.transformDirection(moved))),
+            space.getUnnormalizedRotation(new Quaternionf()).mul(frame.parentRotation()).mul(getRestTurn(bone, facing)),
+            new Vector3f(divide(own.size().x, grown.x), divide(own.size().y, grown.y), divide(own.size().z, grown.z))
+        );
+    }
+
+    /** What takes back the turn of the ones above at rest from the axes a bone is moved in. */
+    private static Quaternionf getRestTurn(RigBone bone, Quaternionf facing)
+    {
+        return new Quaternionf(facing).mul(RestFrames.get(bone).getUnnormalizedRotation(new Quaternionf())).conjugate();
+    }
+
+    /**
+     * What a bone says as a target.
+     *
+     * @param captured where it is, as its model captures it
+     */
+    public static ConstraintReading read(IModel model, RigBone bone, MatrixCacheEntry captured)
+    {
+        Quaternionf facing = getFacing(model);
+        /* What is attached to a bone is turned around with it in the models that look back */
+        Quaternionf above = new Quaternionf(facing).mul(getRestTurn(bone, facing));
+        Quaternionf front = new Quaternionf(facing).mul(new Quaternionf(RestFrames.getRotation(bone)).conjugate()).mul(getRestTurn(bone, facing));
+        Quaternionf base = captured.origin().getUnnormalizedRotation(new Quaternionf()).mul(above);
+        Quaternionf turn = captured.matrix().getUnnormalizedRotation(new Quaternionf()).mul(front);
+        BoneMove move = captured.move();
+        Vector3d place = move == null ? new Vector3d() : new Quaternionf(above).conjugate().transform(new Vector3d(move.place()));
+
+        return new ConstraintReading(front, new ConstraintFrame(place, base.conjugate().mul(turn), move == null ? new Vector3f(1F) : move.size()));
     }
 
     /**

@@ -3,6 +3,9 @@ package mchorse.bbs_mod.film.replays.runtime;
 import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.forms.utils.ActorLink;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintFrame;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintPose;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintReading;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintRequest;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -41,6 +44,12 @@ public final class AnchorResolver
         default PathForm path(int replay, String attachment)
         {
             return null;
+        }
+
+        /** What the form of a replay says about a bone or a body part of it. */
+        default ConstraintReading reading(int replay, String attachment)
+        {
+            return ConstraintReading.plain();
         }
 
         /** What the groups of a replay put on it after its own anchor, or null for nothing. */
@@ -182,7 +191,7 @@ public final class AnchorResolver
 
         try
         {
-            return ConstraintResolver.apply(source, hold.constraints(), held, trace);
+            return ConstraintResolver.apply(source, hold, fallback, held, trace);
         }
         finally
         {
@@ -232,6 +241,43 @@ public final class AnchorResolver
     public static Result place(Source source, int actor, String attachment)
     {
         return place(source, actor, attachment, new Trace((ActorLinks) null));
+    }
+
+    /** What an actor hangs from, in the axes of the source: what its anchor gives before the offset of the actor. It is {@code null} for the world. */
+    static Matrix4f getBase(Source source, ActorHold hold, Matrix4f fallback, Trace trace)
+    {
+        Anchor anchor = hold.anchor().copy();
+
+        if (hold.anchor().previous != null)
+        {
+            anchor.previous = hold.anchor().previous.copy();
+            anchor.previous.offset.identity();
+            anchor.x = hold.anchor().x;
+        }
+
+        anchor.offset.identity();
+
+        Result base = anchor(source, new ActorHold(anchor, hold.progress()), fallback, trace);
+
+        return base.status == Status.RESOLVED ? base.matrix : null;
+    }
+
+    /** What an actor is by itself: from what its anchor gives, and without what its groups do to it. */
+    static ConstraintFrame getLocal(Source source, int actor, Trace trace)
+    {
+        Node node = source.node(actor);
+        Result place = node == null ? null : resolve(source, node.hold, node.matrix, trace, false);
+
+        if (place == null || !place.valid())
+        {
+            return null;
+        }
+
+        Matrix4f form = source.attachment(actor, "");
+        Matrix4f base = getBase(source, node.hold, node.matrix, trace);
+        ConstraintFrame axes = base == null ? ConstraintResolver.getWorld(source) : ConstraintFrame.of(ConstraintPose.of(base));
+
+        return axes.toLocal(ConstraintPose.of(form == null ? place.matrix : new Matrix4f(place.matrix).mul(form)));
     }
 
     private static Result anchor(Source source, ActorHold hold, Matrix4f fallback, Trace path)

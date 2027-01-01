@@ -837,7 +837,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
                 stack.pop();
             }
 
-            matrices.put(StringUtils.combinePaths(prefix, entry.getKey()), new MatrixCacheEntry(matrix, o, entry.getValue().evaluatedRotation(), attachment));
+            matrices.put(StringUtils.combinePaths(prefix, entry.getKey()), new MatrixCacheEntry(matrix, o, entry.getValue().evaluatedRotation(), attachment, entry.getValue().move()));
         }
 
         int i = 0;

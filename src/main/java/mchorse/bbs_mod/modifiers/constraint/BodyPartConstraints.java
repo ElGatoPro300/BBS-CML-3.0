@@ -39,9 +39,8 @@ public final class BodyPartConstraints
 
         for (LimbConstraint constraint : constraints)
         {
-            ConstraintTarget target = targets.find(constraint, moved);
             ConstraintPose pose = ConstraintPose.of(matrix);
-            ConstraintPose goal = target == null ? null : constraint.goal().solve(pose, target.place(), target.path());
+            ConstraintPose goal = targets.solve(constraint, moved, pose, () -> ConstraintFrame.of(ConstraintPose.of(parent)));
             Matrix4f placed = goal == null ? null : pose.move(matrix, goal, constraint.influence());
 
             if (placed != null && placed.isFinite())

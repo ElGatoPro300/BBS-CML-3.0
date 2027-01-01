@@ -44,6 +44,16 @@ final class ConstraintLabels
         return look("tip." + id);
     }
 
+    static IKey copy(String id)
+    {
+        return common("copy." + id);
+    }
+
+    static IKey copyTip(String id)
+    {
+        return copy("tip." + id);
+    }
+
     static IKey path(String id)
     {
         return common("follow_path." + id);

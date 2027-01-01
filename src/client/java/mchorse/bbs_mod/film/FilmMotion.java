@@ -9,7 +9,6 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.modifiers.ModifierProfiler;
-import mchorse.bbs_mod.modifiers.constraint.ConstraintTarget;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintTargets;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.motion.ActorPlace;
@@ -259,7 +258,7 @@ final class FilmMotion
         FilmEntityState saved = FilmEntityState.capture(entity);
         EntityAngleOffsets offsets = this.form.modifierPlayback.getReplayAngleOffsets();
         ConstraintTargets targets = this.form.modifierPlayback.getConstraintTargets();
-        Map<ConstraintTargets.Key, ConstraintTarget> present = targets.getActors();
+        ConstraintTargets.Actors present = targets.getActors();
         /* The animations go back from where they are now by as much as what they show does */
         float drawn = Float.isNaN(this.context.heldTransition) ? this.context.transition : this.context.heldTransition;
         float shown = FilmModifierPlayback.poseTime(replay, this.form, this.now);

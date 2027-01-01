@@ -9,7 +9,9 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
+import mchorse.bbs_mod.forms.renderers.constraint.ConstraintReadings;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintReading;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
@@ -118,7 +120,19 @@ public final class FilmAnchorResolver implements AnchorResolver.Source
         {
             return null;
         }
-        return this.attachments.computeIfAbsent(replay, key ->
-            FilmEntities.matrices(this.entities, replay, this.transition)).get(path).attachment();
+        return this.getMatrices(replay).get(path).attachment();
+    }
+
+    private MatrixCache getMatrices(int replay)
+    {
+        return this.attachments.computeIfAbsent(replay, key -> FilmEntities.matrices(this.entities, replay, this.transition));
+    }
+
+    @Override
+    public ConstraintReading reading(int replay, String path)
+    {
+        IEntity entity = this.entities.get(replay);
+
+        return entity == null || entity.getForm() == null ? ConstraintReading.plain() : ConstraintReadings.read(entity.getForm(), this.getMatrices(replay), path);
     }
 }
