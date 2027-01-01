@@ -238,7 +238,8 @@ public class FormEditorBodyPartActions
     {
         UIForms.FormEntry current = this.editor.formsList.getCurrentFirst();
 
-        current.getForm().parts.addBodyPart(part);
+        /* One that was cut has the tracks it had */
+        KeptTargets.keep(this.editor.form, () -> current.getForm().parts.addBodyPart(part));
         this.editor.refreshFormList();
     }
 

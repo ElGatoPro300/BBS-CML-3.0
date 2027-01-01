@@ -1,8 +1,10 @@
 package mchorse.bbs_mod.forms;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -12,7 +14,7 @@ import java.util.Set;
  */
 public record PartMoves(PartPlaces before, PartPlaces after)
 {
-    /** Goes before the id of a part that is gone, in a path that went to it. The part takes it again if it comes back. */
+    /** Goes before the id of a part that is gone, and of the ones inside of it, in a path that went to it. The part takes it again if it comes back. */
     public static final String GONE = "~";
 
     public boolean isNothing()
@@ -23,40 +25,56 @@ public record PartMoves(PartPlaces before, PartPlaces after)
     /** @return the path to the same thing, which is the same path when it goes to no body part */
     public String follow(String path)
     {
-        String[] segments = path.split(FormUtils.PATH_SEPARATOR, -1);
-        PartPlaces from = this.before;
-        PartPlaces to = this.after;
+        return this.follow(path, !path.contains(GONE));
+    }
 
-        for (int i = 0; i < segments.length; i++)
+    /** @param another whether a form that took the place of another gets what that one had */
+    private String follow(String path, boolean another)
+    {
+        List<String> segments = new ArrayList<>(List.of(path.split(FormUtils.PATH_SEPARATOR, -1)));
+        List<PartPlaces> parts = this.before.getChain(segments);
+        List<String> ids = new ArrayList<>(parts.stream().map(PartPlaces::uid).toList());
+
+        while (ids.size() < segments.size() && segments.get(ids.size()).startsWith(GONE))
         {
-            boolean gone = segments[i].startsWith(GONE);
-            PartPlaces part = gone ? null : from.find(segments[i]);
-
-            if (!gone && (part == null || !from.goesOnIn(to)))
-            {
-                break;
-            }
-
-            String uid = gone ? segments[i].substring(GONE.length()) : part.uid();
-            int index = to.indexOf(uid);
-
-            segments[i] = index < 0 ? GONE + uid : String.valueOf(index);
-
-            /* What is inside of one that is gone is kept as it was */
-            if (gone || index < 0)
-            {
-                break;
-            }
-
-            from = part;
-            to = to.parts().get(index);
+            ids.add(segments.get(ids.size()).substring(GONE.length()));
         }
 
-        return String.join(FormUtils.PATH_SEPARATOR, segments);
+        /* The last one that is somewhere takes what is inside of it there, also out of one that is gone */
+        List<Integer> way = List.of();
+        List<Integer> at = way;
+        int found = 0;
+
+        for (int i = 0; i < ids.size(); i++)
+        {
+            at = this.after.locate(at, ids.get(i));
+
+            if (at != null)
+            {
+                way = at;
+                found = i + 1;
+            }
+        }
+
+        if (found < parts.size() && (!another || (found == 0 ? this.before : parts.get(found - 1)).goesOnIn(this.after.get(way), this.before)))
+        {
+            /* What is inside of it can change places too before it comes back */
+            for (int i = found; i < ids.size(); i++)
+            {
+                segments.set(i, GONE + ids.get(i));
+            }
+        }
+
+        List<String> moved = new ArrayList<>(way.stream().map(String::valueOf).toList());
+
+        moved.addAll(segments.subList(found, segments.size()));
+
+        return String.join(FormUtils.PATH_SEPARATOR, moved);
     }
 
     /**
-     * The same for the ids of some tracks, where two cannot have the same one. One that goes to nothing and is in the way of another that comes is set aside.
+     * The same for the ids of some tracks, where two cannot have the same one. The ones of the parts that are there go first, and then the ones of the parts that
+     * went away. What goes to nothing is set aside when it is in the way.
      *
      * @return the new id of each one that changes
      */
@@ -65,45 +83,55 @@ public record PartMoves(PartPlaces before, PartPlaces after)
         Map<String, String> moved = new LinkedHashMap<>();
         Set<String> taken = new HashSet<>();
 
-        for (String id : ids)
+        for (Standing standing : Standing.values())
         {
-            String next = this.follow(id);
-
-            if (!id.startsWith(GONE) && !next.equals(id))
+            for (String id : ids)
             {
-                moved.put(id, next);
-                taken.add(next);
-            }
-        }
-
-        for (String id : ids)
-        {
-            String next = this.follow(id);
-            boolean free = !taken.contains(next) && (!ids.contains(next) || moved.containsKey(next));
-
-            if (id.startsWith(GONE) && !next.equals(id) && free)
-            {
-                moved.put(id, next);
-                taken.add(next);
-            }
-        }
-
-        for (String id : ids)
-        {
-            if (taken.contains(id) && !moved.containsKey(id))
-            {
-                String aside = GONE + id;
-
-                while (ids.contains(aside) || taken.contains(aside))
+                if (this.getStanding(id) != standing)
                 {
-                    aside = GONE + aside;
+                    continue;
                 }
 
-                moved.put(id, aside);
-                taken.add(aside);
+                String next = this.follow(id);
+
+                next = taken.contains(next) ? this.follow(id, false) : next;
+
+                while (taken.contains(next))
+                {
+                    next = GONE + (ids.contains(GONE + next) ? GONE : "") + next;
+                }
+
+                taken.add(next);
+
+                if (!next.equals(id))
+                {
+                    moved.put(id, next);
+                }
             }
         }
 
         return moved;
+    }
+
+    /** What a track goes to, the first one being the one that keeps its id. */
+    private enum Standing
+    {
+        THERE, GONE, NOWHERE
+    }
+
+    private Standing getStanding(String id)
+    {
+        List<String> segments = List.of(id.split(FormUtils.PATH_SEPARATOR, -1));
+        List<PartPlaces> parts = this.before.getChain(segments);
+
+        if (id.contains(GONE))
+        {
+            return Standing.GONE;
+        }
+
+        boolean lost = !parts.isEmpty() && this.after.getChain(List.of(this.follow(id).split(FormUtils.PATH_SEPARATOR, -1))).stream().noneMatch((part) -> part.uid().equals(parts.get(parts.size() - 1).uid()));
+        boolean further = parts.size() < segments.size() && !segments.get(parts.size()).isEmpty() && segments.get(parts.size()).chars().allMatch(Character::isDigit);
+
+        return lost || further ? Standing.NOWHERE : Standing.THERE;
     }
 }

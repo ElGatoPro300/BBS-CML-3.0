@@ -8,9 +8,11 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueForm;
 import mchorse.bbs_mod.utils.CollectionUtils;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -108,16 +110,26 @@ public final class ReplayParts
 
     private void followModifiers(Replay other)
     {
+        List<Runnable> edits = new ArrayList<>();
+        List<Runnable> inForm = new ArrayList<>();
+
         for (Modifier modifier : other.contextModifiers.getAllTyped())
         {
-            this.modifiers.followStored(modifier, other == this.replay);
-            this.modifiers.followTracks(modifier, other.modifierKeyframes, ModifierKeyframeContext.FILM_REPLAY, other == this.replay);
+            this.modifiers.followStored(modifier, other == this.replay, edits);
+            this.modifiers.followTracks(modifier, other.modifierKeyframes, ModifierKeyframeContext.FILM_REPLAY, other == this.replay, edits);
         }
 
-        this.followForm(other, other.form.get(), other.form.get());
+        this.followForm(other, other.form.get(), other.form.get(), edits, inForm);
+        edits.forEach(Runnable::run);
+
+        /* A form does not know which film it is in: the replay tells it */
+        if (!inForm.isEmpty())
+        {
+            BaseValue.edit(other.form, (form) -> inForm.forEach(Runnable::run));
+        }
     }
 
-    private void followForm(Replay other, Form root, Form form)
+    private void followForm(Replay other, Form root, Form form, List<Runnable> edits, List<Runnable> inForm)
     {
         if (form == null)
         {
@@ -127,34 +139,34 @@ public final class ReplayParts
         for (Modifier modifier : form.modifiers.getAllTyped())
         {
             /* What the form has in itself was followed where it was edited */
-            this.modifiers.followStored(modifier, false);
-            this.modifiers.followTracks(modifier, other.modifierKeyframes, ModifierKeyframeContext.FILM_REPLAY, other == this.replay);
-            this.followStates(root, modifier);
+            this.modifiers.followStored(modifier, false, inForm);
+            this.modifiers.followTracks(modifier, other.modifierKeyframes, ModifierKeyframeContext.FILM_REPLAY, other == this.replay, edits);
+            this.followStates(root, modifier, inForm);
         }
 
         for (AnimationState state : form.states.getAllTyped())
         {
             for (Modifier modifier : state.contextModifiers.getAllTyped())
             {
-                this.modifiers.followStored(modifier, false);
-                this.modifiers.followTracks(modifier, state.modifierKeyframes, ModifierKeyframeContext.ANIMATION_STATE, false);
+                this.modifiers.followStored(modifier, false, inForm);
+                this.modifiers.followTracks(modifier, state.modifierKeyframes, ModifierKeyframeContext.ANIMATION_STATE, false, inForm);
             }
         }
 
         for (BodyPart part : form.parts.getAllTyped())
         {
-            this.followForm(other, root, part.getForm());
+            this.followForm(other, root, part.getForm(), edits, inForm);
         }
     }
 
-    private void followStates(Form at, Modifier modifier)
+    private void followStates(Form at, Modifier modifier, List<Runnable> edits)
     {
         if (at == null)
         {
             return;
         }
 
-        at.states.getAllTyped().forEach((state) -> this.modifiers.followTracks(modifier, state.modifierKeyframes, ModifierKeyframeContext.ANIMATION_STATE, false));
-        at.parts.getAllTyped().forEach((part) -> this.followStates(part.getForm(), modifier));
+        at.states.getAllTyped().forEach((state) -> this.modifiers.followTracks(modifier, state.modifierKeyframes, ModifierKeyframeContext.ANIMATION_STATE, false, edits));
+        at.parts.getAllTyped().forEach((part) -> this.followStates(part.getForm(), modifier, edits));
     }
 }

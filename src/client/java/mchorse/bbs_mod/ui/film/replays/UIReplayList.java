@@ -34,7 +34,9 @@ import org.joml.Vector3d;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -710,6 +712,8 @@ public class UIReplayList extends UIList<ReplayListEntry>
             Replay only = this.currentReplay(onlyReplay, onlyIndex);
             List<Replay> targets = onlyReplay != null ? (only == null ? List.of() : List.of(only)) : this.getSelectedReplays();
 
+            Map<Replay, Form> before = new IdentityHashMap<>();
+
             for (Replay replay : targets)
             {
                 ValueForm value = targetForm.apply(replay);
@@ -723,10 +727,16 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
                 value.set(FormUtils.copy(f));
 
-                if (edited && current != null && this.panel.getData() != null)
+                if (edited && current != null)
                 {
-                    ReplayParts.follow(this.panel.getData(), replay, value, current);
+                    before.put(replay, current);
                 }
+            }
+
+            /* Once all of them have the form they stay with, as one can point to another */
+            if (this.panel.getData() != null)
+            {
+                before.forEach((replay, form) -> ReplayParts.follow(this.panel.getData(), replay, targetForm.apply(replay), form));
             }
 
             this.updateFilmEditor();

@@ -60,8 +60,11 @@ public final class ModifierParts
         }
     }
 
-    /** @param own whether what it has in its own form is of the form that was edited */
-    public void followStored(Modifier modifier, boolean own)
+    /**
+     * @param own   whether what it has in its own form is of the form that was edited
+     * @param edits gets what has to be done
+     */
+    public void followStored(Modifier modifier, boolean own, List<Runnable> edits)
     {
         for (Params params : PARAMS)
         {
@@ -71,14 +74,14 @@ public final class ModifierParts
 
                 if (!moved.equals(part.get()))
                 {
-                    part.set(moved);
+                    edits.add(() -> part.set(moved));
                 }
             }
         }
     }
 
     @SuppressWarnings("unchecked")
-    public void followTracks(Modifier modifier, ModifierKeyframeMaps maps, ModifierKeyframeContext context, boolean own)
+    public void followTracks(Modifier modifier, ModifierKeyframeMaps maps, ModifierKeyframeContext context, boolean own, List<Runnable> edits)
     {
         String id = modifier.instanceId.get();
 
@@ -101,7 +104,7 @@ public final class ModifierParts
 
                     if (!moved.equals(part))
                     {
-                        ((Keyframe<String>) keyframe).setValue(moved, true);
+                        edits.add(() -> ((Keyframe<String>) keyframe).setValue(moved, true));
                     }
                 }
             }

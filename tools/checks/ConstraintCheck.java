@@ -1,5 +1,7 @@
 import mchorse.bbs_mod.BBSSettings;
 
+import mchorse.bbs_mod.settings.values.core.ValueForm;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.film.replays.ModifierParts;
 import mchorse.bbs_mod.film.replays.ReplayReferences;
 import mchorse.bbs_mod.forms.PartMoves;
@@ -1970,7 +1972,7 @@ public final class ConstraintCheck
         PartMoves gone = new PartMoves(swapped, PartPlaces.of(root));
         String kept = gone.follow("0/1/color");
 
-        expect(gone.follow("1/color").equals("0/color") && kept.equals("~" + body.getUid() + "/1/color"), "the one that goes takes its own away: " + kept);
+        expect(gone.follow("1/color").equals("0/color") && kept.equals("~" + body.getUid() + "/~" + hand.getUid() + "/color"), "the one that goes takes its own away: " + kept);
 
         PartPlaces without = PartPlaces.of(root);
 
@@ -1980,6 +1982,18 @@ public final class ConstraintCheck
 
         expect(back.follow(kept).equals("1/1/color") && back.follow("0/color").equals("0/color"), "and has them again when it is back: " + back.follow(kept));
 
+        /* One that was cut and put in another part, which is found by its id */
+        PartPlaces apart = PartPlaces.of(root);
+
+        root.parts.removeBodyPart(body);
+        hat.getForm().parts.addBodyPart(body);
+
+        PartMoves inside = new PartMoves(apart, PartPlaces.of(root));
+
+        expect(inside.follow("1/1/color").equals("0/0/1/color") && inside.follow("1/color").equals("0/0/color") && inside.follow("0/color").equals("0/color"), "in another part: " + inside.follow("1/1/color"));
+        hat.getForm().parts.removeBodyPart(body);
+        root.parts.addBodyPart(body);
+
         /* Another form in the place of this one has its own parts */
         Form other = new LabelForm();
 
@@ -1987,7 +2001,6 @@ public final class ConstraintCheck
         expect(new PartMoves(PartPlaces.of(root), PartPlaces.of(other)).follow("1/color").equals("1/color"), "another form takes the tracks as they are");
         hat.setForm(other);
         expect(new PartMoves(without, PartPlaces.of(root)).follow("0/0/color").equals("0/0/color"), "in a part of it too");
-        expect(hand.getUid().length() > 0, "each one has an id");
     }
 
     /** The tracks go with their parts, and none of them is lost. */
@@ -2030,6 +2043,22 @@ public final class ConstraintCheck
         loaded.fromData(tracks.toData());
         expect(value(loaded, "~2/lighting") == 4F && value(loaded, "~" + b.getUid() + "/lighting") == 2F && value(loaded, "2/lighting") == 1F, "what is set aside is saved and loaded");
 
+        /* The only part of another one goes, and one that was there takes its place: each track keeps being of its own */
+        PartPlaces first = new PartPlaces("", List.of(new PartPlaces("a", List.of()), new PartPlaces("b", List.of(new PartPlaces("c", List.of(new PartPlaces("d", List.of()), new PartPlaces("e", List.of())))))));
+        PartPlaces second = new PartPlaces("", List.of(new PartPlaces("b", List.of(new PartPlaces("a", List.of())))));
+        PartPlaces third = new PartPlaces("", List.of(new PartPlaces("b", List.of(new PartPlaces("a", List.of()), new PartPlaces("c", List.of(new PartPlaces("e", List.of()), new PartPlaces("d", List.of())))))));
+        Map<String, String> went = new PartMoves(first, second).follow(List.of("0/x", "1/x", "1/0/x", "1/0/0/x", "1/0/1/x"));
+
+        expect(went.equals(Map.of("0/x", "0/0/x", "1/x", "0/x", "1/0/x", "0/~c/x", "1/0/0/x", "0/~c/~d/x", "1/0/1/x", "0/~c/~e/x")), "one in the place of another: " + went);
+        expect(new PartMoves(second, third).follow(List.of("0/~c/~d/x", "0/~c/x", "0/0/x")).equals(Map.of("0/~c/~d/x", "0/1/1/x", "0/~c/x", "0/1/x")), "what was inside is found, also when it changed places");
+        /* One is taken out of another before that one goes */
+        expect(new PartMoves(third, new PartPlaces("", List.of(new PartPlaces("e", List.of()), new PartPlaces("a", List.of())))).follow("0/1/0/x").equals("0/x"), "out of one that is gone");
+        /* One that comes back has its tracks before one that is of nothing */
+        expect(
+            new PartMoves(new PartPlaces("", List.of(new PartPlaces("a", List.of()))), new PartPlaces("", List.of(new PartPlaces("a", List.of()), new PartPlaces("b", List.of())))).follow(List.of("1/x", "~b/x"))
+                .equals(Map.of("~b/x", "1/x", "1/x", "~1/x")), "back to where something was left"
+        );
+
         /* The states of a form, while it is edited */
         AnimationState state = new AnimationState("0");
 
@@ -2038,11 +2067,22 @@ public final class ConstraintCheck
         addTrack(state.properties, "0/lighting", 6F);
         KeptTargets.keep(root, () -> root.parts.moveBodyPart(a, 0));
         expect(value(state.properties, "0/lighting") == 5F && value(state.properties, "1/lighting") == 6F, "the tracks of a state too");
+        KeptTargets.keep(root, () -> root.parts.removeBodyPart(a));
+        expect(value(state.properties, "0/lighting") == 6F && value(state.properties, "~" + a.getUid() + "/lighting") == 5F, "without the part");
+        KeptTargets.keep(root, () -> root.parts.addBodyPart(a));
+        expect(value(state.properties, "0/lighting") == 6F && value(state.properties, (root.parts.getAllTyped().size() - 1) + "/lighting") == 5F, "and with it again");
+        expect(PathForm.find(root, "~" + a.getUid()) == null && ConstraintMember.findForm(root, "~x/head") == root, "a path to a part that is gone goes to nothing");
     }
 
     private static float value(FormProperties tracks, String id)
     {
         return tracks.properties.get(id) == null ? Float.NaN : (Float) tracks.properties.get(id).interpolate(0F);
+    }
+
+    private static void run(List<Runnable> edits)
+    {
+        edits.forEach(Runnable::run);
+        edits.clear();
     }
 
     /** What a film points to in an actor whose form is edited. */
@@ -2076,36 +2116,43 @@ public final class ConstraintCheck
         root.parts.moveBodyPart(moving, 0);
 
         ModifierParts parts = new ModifierParts("actor", new PartMoves(PartPlaces.of(before), PartPlaces.of(root)), before, root);
+        List<Runnable> edits = new ArrayList<>();
         LookAtModifier look = new LookAtModifier();
         KeyframeChannel<String> who = (KeyframeChannel<String>) maps.getOrCreate(ModifierKeyframePaths.path(look.instanceId.get(), ConstraintModifier.TARGET_REPLAY), KeyframeFactories.STRING);
         KeyframeChannel<String> what = (KeyframeChannel<String>) maps.getOrCreate(ModifierKeyframePaths.path(look.instanceId.get(), ConstraintModifier.TARGET_MEMBER), KeyframeFactories.STRING);
 
         /* A constraint of the film on the same actor */
         look.targetMember.set("1/head");
-        parts.followStored(look, true);
+        parts.followStored(look, true, edits);
+        run(edits);
         expect(look.targetMember.get().equals("0/head"), "in the same form: " + look.targetMember.get());
         /* The same one on another actor, which looks at something of its own, and then at this one */
-        parts.followStored(look, false);
+        parts.followStored(look, false, edits);
+        run(edits);
         expect(look.targetMember.get().equals("0/head"), "another actor has its own parts");
         look.targetReplay.set("actor");
-        parts.followStored(look, false);
+        parts.followStored(look, false, edits);
+        run(edits);
         expect(look.targetMember.get().equals("1/head"), "or looks at this one");
 
         who.insert(0F, "actor");
         who.insert(10F, "other");
         what.insert(0F, "1/head");
         what.insert(10F, "1/head");
-        parts.followTracks(look, maps, ModifierKeyframeContext.FILM_REPLAY, false);
+        parts.followTracks(look, maps, ModifierKeyframeContext.FILM_REPLAY, false, edits);
+        run(edits);
         expect(what.get(0).getValue().equals("0/head") && what.get(1).getValue().equals("1/head"), "only the keyframes that are of this one: " + what.get(0).getValue() + " " + what.get(1).getValue());
 
-        parts.followTracks(inside, maps, ModifierKeyframeContext.FILM_REPLAY, true);
+        parts.followTracks(inside, maps, ModifierKeyframeContext.FILM_REPLAY, true, edits);
+        run(edits);
         expect(insideTrack.get(0).getValue().equals("../1/head"), "a constraint of a body part is measured from it: " + insideTrack.get(0).getValue());
 
         ArrayModifier array = new ArrayModifier();
 
         array.objectReplay.set("actor");
         array.objectMember.set("0");
-        parts.followStored(array, false);
+        parts.followStored(array, false, edits);
+        run(edits);
         expect(array.objectMember.get().equals("1"), "the object of an Array");
 
         /* What is tied to it, and the camera */
@@ -2121,9 +2168,31 @@ public final class ConstraintCheck
         reach.link.attachment = "0";
         model.ikReach.get().controls.put("hand", reach);
         ReplayReferences.follow(tied, 2, moves::follow);
-        expect(tied.anchor.get().attachment.equals("1/hand") && reach.link.attachment.equals("0"), "tied to another actor");
+        expect(tied.anchor.get().attachment.equals("1/hand") && model.ikReach.get().controls.get("hand").link.attachment.equals("0"), "tied to another actor");
         ReplayReferences.follow(tied, 3, moves::follow);
-        expect(tied.anchor.get().attachment.equals("0/hand") && reach.link.attachment.equals("1"), "tied to this one");
+        expect(tied.anchor.get().attachment.equals("0/hand") && model.ikReach.get().controls.get("hand").link.attachment.equals("1"), "tied to this one");
+
+        /* A film is told of what changes in the form of a replay, which does not know it */
+        ValueForm held = new ValueForm("form");
+        List<BaseValue> told = new ArrayList<>();
+
+        tied.anchor.set(new Anchor(3, "1/hand", true, false));
+        held.setDirect(tied);
+        held.preCallback((value, flag) -> told.add(value));
+        ReplayReferences.follow(held, 5, moves::follow);
+        expect(told.isEmpty(), "nothing changes in it");
+        ReplayReferences.follow(held, 3, moves::follow);
+        expect(told.size() == 1 && told.get(0) == held && tied.anchor.get().attachment.equals("0/hand"), "its anchor does");
+
+        /* Two keyframes can have the same anchor */
+        KeyframeChannel<Anchor> anchors = new KeyframeChannel<>("anchor", KeyframeFactories.ANCHOR);
+        Anchor shared = new Anchor(3, "1", true, false);
+
+        anchors.insert(0F, shared);
+        anchors.insert(10F, shared);
+        anchors.get(1).setValue(anchors.get(0).getValue());
+        ReplayReferences.follow(anchors, 3, moves::follow);
+        expect(anchors.get(0).getValue().attachment.equals("0") && anchors.get(1).getValue().attachment.equals("0"), "both are followed, and once");
 
         tracker.selector.set(3);
         tracker.group.set("1");

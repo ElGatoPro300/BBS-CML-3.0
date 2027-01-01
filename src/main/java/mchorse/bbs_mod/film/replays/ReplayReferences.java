@@ -3,6 +3,7 @@ package mchorse.bbs_mod.film.replays;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.camera.clips.modifiers.EntityClip;
 import mchorse.bbs_mod.camera.clips.modifiers.TrackerClip;
+import mchorse.bbs_mod.cubic.ik.IKReach;
 import mchorse.bbs_mod.cubic.ik.IKReaches;
 import mchorse.bbs_mod.forms.forms.utils.ActorLink;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
@@ -14,6 +15,7 @@ import mchorse.bbs_mod.settings.values.core.ValueForm;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -43,7 +45,38 @@ public final class ReplayReferences
      */
     public static void follow(BaseValue root, int replay, UnaryOperator<String> parts)
     {
-        visit(root, (value) -> followValue(value, replay, parts), Collections.newSetFromMap(new IdentityHashMap<>()));
+        List<Runnable> edits = new ArrayList<>();
+
+        collect(root, replay, parts, edits, Collections.newSetFromMap(new IdentityHashMap<>()));
+        edits.forEach(Runnable::run);
+    }
+
+    /** Finds what has to change. A form does not know which film it is in, so it changes as a whole for who has it. */
+    private static void collect(BaseValue root, int replay, UnaryOperator<String> parts, List<Runnable> edits, Set<BaseValue> values)
+    {
+        if (root == null || !values.add(root))
+        {
+            return;
+        }
+
+        followValue(root, replay, parts, edits);
+
+        if (root instanceof ValueForm property)
+        {
+            List<Runnable> inForm = new ArrayList<>();
+
+            collect(property.getOriginalValue(), replay, parts, inForm, values);
+
+            if (!inForm.isEmpty())
+            {
+                edits.add(() -> BaseValue.edit(property, (form) -> inForm.forEach(Runnable::run)));
+            }
+        }
+
+        if (root instanceof BaseValueGroup group)
+        {
+            group.getAll().forEach((child) -> collect(child, replay, parts, edits, values));
+        }
     }
 
     /** Goes through all that there is in a value, also in the forms. */
@@ -71,29 +104,41 @@ public final class ReplayReferences
         }
     }
 
-    private static void followValue(BaseValue value, int replay, UnaryOperator<String> parts)
+    private static void followValue(BaseValue value, int replay, UnaryOperator<String> parts, List<Runnable> edits)
     {
         if (value instanceof ValueAnchor property)
         {
-            follow(property, List.of(new Tie(property.getOriginalValue())), replay, parts);
+            Anchor moved = follow(property.getOriginalValue(), replay, parts);
+
+            if (moved != null)
+            {
+                edits.add(() -> property.set(moved));
+            }
         }
         else if (value instanceof ValueIKReaches property)
         {
-            follow(property, getTies(property.getOriginalValue()), replay, parts);
+            IKReaches moved = follow(property.getOriginalValue(), replay, parts);
+
+            if (moved != null)
+            {
+                edits.add(() -> property.set(moved));
+            }
         }
-        else if (value instanceof Keyframe<?> frame && frame.getValue() instanceof Anchor anchor)
+        else if (value instanceof Keyframe<?> frame)
         {
-            follow(frame, List.of(new Tie(anchor)), replay, parts);
-        }
-        else if (value instanceof Keyframe<?> frame && frame.getValue() instanceof IKReaches reaches)
-        {
-            follow(frame, getTies(reaches), replay, parts);
+            Object moved = frame.getValue() instanceof Anchor anchor ? follow(anchor, replay, parts)
+                : frame.getValue() instanceof IKReaches reaches ? follow(reaches, replay, parts) : null;
+
+            if (moved != null)
+            {
+                edits.add(() -> setValue(frame, moved));
+            }
         }
         else if (value instanceof TrackerClip clip)
         {
             if (clip.selector.get() == replay)
             {
-                follow(clip.group, parts);
+                follow(clip.group, parts, edits);
             }
 
             for (Keyframe<String> frame : clip.keyframeAttachment.getKeyframes())
@@ -102,56 +147,63 @@ public final class ReplayReferences
 
                 if (moved != null && !moved.equals(frame.getValue()))
                 {
-                    frame.setValue(moved, true);
+                    edits.add(() -> setValue(frame, moved));
                 }
             }
         }
         else if (value instanceof EffectsClip clip && clip.focusActor.get() == replay)
         {
-            follow(clip.focusBone, parts);
+            follow(clip.focusBone, parts, edits);
         }
     }
 
-    private static void follow(ValueString path, UnaryOperator<String> parts)
+    @SuppressWarnings("unchecked")
+    private static void setValue(Keyframe<?> frame, Object value)
+    {
+        ((Keyframe<Object>) frame).setValue(value, true);
+    }
+
+    private static void follow(ValueString path, UnaryOperator<String> parts, List<Runnable> edits)
     {
         String moved = parts.apply(path.get());
 
         if (!moved.equals(path.get()))
         {
-            path.set(moved);
+            edits.add(() -> path.set(moved));
         }
     }
 
-    /** What ties something to a part of an actor. */
-    private record Tie(int replay, String part, Consumer<String> write)
+    /** @return another one, as two keyframes can have the same, or {@code null} when it does not change */
+    private static Anchor follow(Anchor anchor, int replay, UnaryOperator<String> parts)
     {
-        private Tie(Anchor anchor)
+        String moved = anchor.replay == replay ? parts.apply(anchor.attachment) : anchor.attachment;
+
+        if (moved.equals(anchor.attachment))
         {
-            this(anchor.replay, anchor.attachment, (part) -> anchor.attachment = part);
+            return null;
         }
 
-        private Tie(ActorLink link)
-        {
-            this(link.actor, link.attachment, (part) -> link.attachment = part);
-        }
+        Anchor copy = anchor.copy();
+
+        copy.attachment = moved;
+
+        return copy;
     }
 
-    private static List<Tie> getTies(IKReaches reaches)
+    private static IKReaches follow(IKReaches reaches, int replay, UnaryOperator<String> parts)
     {
-        return reaches.controls.values().stream().map((reach) -> new Tie(reach.link)).toList();
-    }
+        IKReaches copy = reaches.copy();
+        boolean changed = false;
 
-    /** @param holder who is told of the change */
-    private static void follow(BaseValue holder, List<Tie> ties, int replay, UnaryOperator<String> parts)
-    {
-        List<Tie> moved = ties.stream().filter((tie) -> tie.replay() == replay && !parts.apply(tie.part()).equals(tie.part())).toList();
-
-        if (!moved.isEmpty())
+        for (IKReach reach : copy.controls.values())
         {
-            holder.preNotify();
-            moved.forEach((tie) -> tie.write().accept(parts.apply(tie.part())));
-            holder.postNotify();
+            String moved = reach.link.actor == replay ? parts.apply(reach.link.attachment) : reach.link.attachment;
+
+            changed |= !moved.equals(reach.link.attachment);
+            reach.link.attachment = moved;
         }
+
+        return changed ? copy : null;
     }
 
     private static void remap(BaseValue value, IntUnaryOperator indices, Set<Anchor> anchors)
