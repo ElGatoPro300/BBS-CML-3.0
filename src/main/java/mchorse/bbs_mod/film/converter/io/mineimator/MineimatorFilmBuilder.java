@@ -100,6 +100,7 @@ public final class MineimatorFilmBuilder
         for (MineimatorHost host : this.hosts.values())
         {
             host.follower = MineimatorFollower.create(host, this.hosts);
+            host.limbs = MineimatorLimb.create(host, this.hosts);
             host.beat = host.follower == null ? MineimatorBeat.create(host, sounds::getOnly) : null;
         }
 
@@ -116,7 +117,8 @@ public final class MineimatorFilmBuilder
         }
 
         this.hosts.values().forEach(MineimatorHost::choose);
-        MineimatorFollower.untangle(this.hosts.values());
+        this.hosts.values().forEach(MineimatorHost::chooseLimbs);
+        MineimatorTangle.remove(this.hosts.values());
         this.hosts.values().forEach(MineimatorHost::wrap);
 
         for (MineimatorHost host : this.hosts.values())
@@ -133,6 +135,8 @@ public final class MineimatorFilmBuilder
             {
                 host.follower.write(this.project, this.replays, this.origin);
             }
+
+            host.limbs.forEach((limb) -> limb.write(this.project, this.replays));
         }
 
         this.createGround();
@@ -543,7 +547,7 @@ public final class MineimatorFilmBuilder
             }
             else
             {
-                List<MineimatorRecording.Key> keys = bone.getRecording().getKeys();
+                List<MineimatorRecording.Key> keys = host.getRecording(bone).getKeys();
 
                 if (drawn.equals(bone.name))
                 {

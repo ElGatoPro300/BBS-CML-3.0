@@ -37,6 +37,12 @@ public final class MineimatorPlacement
         return new Matrix4d(matrix).setTranslation(position);
     }
 
+    /** From blocks to units. */
+    static Matrix4d toUnits(Matrix4d blocks)
+    {
+        return new Matrix4d(blocks).setTranslation(blocks.getTranslation(new Vector3d()).mul(BLOCK));
+    }
+
     /** The place, three angles in radians and a scale that a track saves, as a matrix. */
     static Matrix4d read(double[] value)
     {

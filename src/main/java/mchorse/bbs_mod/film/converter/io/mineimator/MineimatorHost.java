@@ -17,6 +17,7 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import org.joml.Matrix4d;
 import org.joml.Vector3d;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** An object of a project that is a form: the one of a replay, or a body part of another one. */
@@ -48,6 +49,8 @@ final class MineimatorHost
     MineimatorCurve curve;
     /** What it follows, or {@code null}. */
     MineimatorFollower follower;
+    /** The parts of its model that follow something. */
+    List<MineimatorLimb> limbs = List.of();
     /** What moves it with a sound, or {@code null}. */
     MineimatorBeat beat;
 
@@ -155,6 +158,18 @@ final class MineimatorHost
         this.beat = this.follower == null && this.beat != null && this.beat.isBetter() ? this.beat : null;
     }
 
+    /** Forgets the parts that say it better with their pose, once it is known what the actors follow. */
+    void chooseLimbs()
+    {
+        this.limbs = new ArrayList<>(this.limbs.stream().filter(MineimatorLimb::choose).toList());
+    }
+
+    /** The pose of a part of its model, before what it follows. */
+    MineimatorRecording getRecording(MineimatorSkeleton.Bone bone)
+    {
+        return this.limbs.stream().filter((limb) -> limb.getBone() == bone).map(MineimatorLimb::getRecording).findFirst().orElse(bone.getRecording());
+    }
+
     /** Puts the form of a skewed object inside of another one. A hole has to hang from what it opens. */
     void wrap()
     {
@@ -260,6 +275,7 @@ final class MineimatorHost
         if (this.skeleton != null)
         {
             this.skeleton.record();
+            this.limbs.forEach(MineimatorLimb::record);
         }
     }
 }

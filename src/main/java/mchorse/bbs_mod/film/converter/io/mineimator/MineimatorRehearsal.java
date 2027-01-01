@@ -4,6 +4,8 @@ import mchorse.bbs_mod.film.replays.runtime.ActorHold;
 import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
 import mchorse.bbs_mod.forms.forms.PathForm;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintGoal;
+import mchorse.bbs_mod.modifiers.constraint.ConstraintModifier;
 import mchorse.bbs_mod.modifiers.constraint.ConstraintRequest;
 import mchorse.bbs_mod.modifiers.constraint.FollowPathModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
@@ -13,7 +15,6 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import org.joml.Matrix4d;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
-import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -28,7 +29,7 @@ final class MineimatorRehearsal
 {
     private static final ModifierEnv NOW = new ModifierEnv(0F, ModifierKeyframeContext.FORM_DEFAULTS, null, InstanceContext.ROOT);
     /** How far from its place something can end, in blocks, and its axes in parts of their size. */
-    private static final double AWAY = 0.25D;
+    static final double AWAY = 0.25D;
     /** How much what it follows can be off, in blocks and in radians. */
     private static final float SHIFT = 0.05F;
     private static final int[] SIDES = {0, 1, -1};
@@ -48,6 +49,16 @@ final class MineimatorRehearsal
     MineimatorRehearsal(List<MineimatorLink> links)
     {
         this.links = links;
+    }
+
+    /** What a constraint does, with its settings of now. */
+    static ConstraintGoal getGoal(ConstraintModifier constraint)
+    {
+        ConstraintGoal[] found = new ConstraintGoal[1];
+
+        constraint.contributeConstraint((source, uid, member, influence, places, goal) -> found[0] = goal, NOW);
+
+        return found[0];
     }
 
     /**
@@ -82,6 +93,18 @@ final class MineimatorRehearsal
         }
 
         return new Matrix4d(this.resolve(frame, base, progress, 0));
+    }
+
+    /** Where the constraints would put it at the last frame if it was somewhere else without them. */
+    Matrix4f retry(Matrix4f base)
+    {
+        return this.resolve(this.frames.get(this.frames.size() - 1), base, 0F, 0);
+    }
+
+    /** Where what a constraint follows is at the last frame. */
+    Matrix4f getTarget(int link)
+    {
+        return this.frames.get(this.frames.size() - 1).targets[link];
     }
 
     /** @param side to which side what it follows is off, or 0 */
@@ -136,8 +159,9 @@ final class MineimatorRehearsal
      * @param base where the keyframes of the actor put it, or {@code null} when it has none
      * @param progress how far along its path it is
      * @param left where the form is from what the constraints do
+     * @param away how far it can end when what it follows is right where it has to be
      */
-    boolean isRight(IntFunction<Vector3d> base, IntFunction<Float> progress, IntFunction<Matrix4d> left)
+    boolean isRight(IntFunction<Matrix4f> base, IntFunction<Float> progress, IntFunction<Matrix4d> left, double away)
     {
         List<IntFunction<Float>> influences = this.links.stream().map(MineimatorLink::play).toList();
         double[] shown = null;
@@ -145,7 +169,7 @@ final class MineimatorRehearsal
         for (int i = 0; i < this.frames.size(); i++)
         {
             Frame frame = this.frames.get(i);
-            Matrix4f start = base == null ? frame.base : new Matrix4f().translation(base.apply(i).get(new Vector3f()));
+            Matrix4f start = base == null ? frame.base : base.apply(i);
             Matrix4d own = left.apply(i);
 
             for (int j = 0; j < influences.size(); j++)
@@ -161,7 +185,7 @@ final class MineimatorRehearsal
 
             for (int side : SIDES)
             {
-                if (!isLike(new Matrix4d(this.resolve(frame, start, progress.apply(i), side)).mul(own), frame.place))
+                if (!isLike(new Matrix4d(this.resolve(frame, start, progress.apply(i), side)).mul(own), frame.place, side == 0 ? away : AWAY))
                 {
                     return false;
                 }
@@ -171,9 +195,9 @@ final class MineimatorRehearsal
         return true;
     }
 
-    private static boolean isLike(Matrix4d matrix, Matrix4d place)
+    private static boolean isLike(Matrix4d matrix, Matrix4d place, double away)
     {
-        if (!(matrix.getTranslation(new Vector3d()).distance(place.getTranslation(new Vector3d())) < AWAY))
+        if (!(matrix.getTranslation(new Vector3d()).distance(place.getTranslation(new Vector3d())) < away))
         {
             return false;
         }
@@ -182,7 +206,7 @@ final class MineimatorRehearsal
         {
             Vector3d axis = place.getColumn(i, new Vector3d());
 
-            if (!(matrix.getColumn(i, new Vector3d()).distance(axis) < AWAY * Math.max(1D, axis.length())))
+            if (!(matrix.getColumn(i, new Vector3d()).distance(axis) < away * Math.max(1D, axis.length())))
             {
                 return false;
             }

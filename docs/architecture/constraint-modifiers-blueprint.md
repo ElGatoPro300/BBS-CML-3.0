@@ -740,5 +740,19 @@ passes right by it, or copies a turn of nearly 180 degrees, turns around with th
 
 Compared out of the game with 2800 random projects (560000 places): 0.25 blocks at worst.
 
-Left as keyframes: the constraints **of the parts of a model** (a head that looks at something), which have no transform after them for what is left; the IK; the axes of a copy that change; a body part of an actor that follows something itself; and the ones
-that follow each other in circles through a body part. Nothing is exported to Mine-imator but keyframes.
+Left as keyframes: the IK; the axes of a copy that change; a body part of an actor that follows something itself; and the ones that follow each other in circles through a body part. Nothing is exported to Mine-imator but keyframes.
+
+### 22.1. The parts of a model
+
+A head that looks at something, or a hand that copies the place of an object (`MineimatorLimb`), are constraints of the bone. Nothing goes after the constraints of a bone, so what is left has no transform to go to:
+
+- What never changes goes to the **settings**: the side that looks and the one that is up, the offset of a copy, and the one of the point it looks at (the form of an object may not start where the object is).
+- The **pose before the constraint** takes the rest. First the plain one of the project is tried; then, for an influence that is not whole, the one that makes the constraint end right (here a turn goes by the shortest way, and there each angle goes by itself).
+- It is played again as the objects. A bone can end 0.1 blocks away and no more, as all that hangs from it goes with it. If neither pose does, the part is baked.
+
+`MineimatorTangle` decides what is in a circle, for bones and for body parts. Between actors any circle counts, as an actor is asked for as a whole.
+
+Compared out of the game with the constraints on real models (`BoneConstraintApplier`), the one of the mod for people too: 0.1 blocks at worst in some 2000 models.
+
+A part is still baked when it copies the place of a block or an item that turns (its form does not turn around the place of the object), when it looks and it is turned at rest by something that is not a right angle, when it follows a path, and when it
+looks at something in an actor that follows something itself: what is up for a bone is the top of its actor.

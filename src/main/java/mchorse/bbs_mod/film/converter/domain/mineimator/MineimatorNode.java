@@ -65,6 +65,8 @@ public final class MineimatorNode
     final Matrix4d local = new Matrix4d();
     /** Its matrix before it reaches for its target. */
     final Matrix4d unsolved = new Matrix4d();
+    /** Its matrix before it copies anything or looks at something. */
+    final Matrix4d free = new Matrix4d();
     /** The turn that makes it reach for its target, or {@code null} before the first time. */
     Matrix4d joint;
     double jointBend;
@@ -255,6 +257,23 @@ public final class MineimatorNode
     public Matrix4d getDrawnFileMatrix()
     {
         return MineimatorPlacement.toFile(this.getDrawn());
+    }
+
+    /** The same without what it copies or looks at. */
+    public Matrix4d getFreeFileMatrix()
+    {
+        return this.toDrawnFile(this.free);
+    }
+
+    /** The same with one of its targets taken whole, and nothing that goes after it. */
+    public Matrix4d getCopiedFileMatrix(MineimatorValue target)
+    {
+        return this.toDrawnFile(MineimatorCopies.apply(this, new Matrix4d(this.free), target));
+    }
+
+    private Matrix4d toDrawnFile(Matrix4d matrix)
+    {
+        return MineimatorPlacement.toFile(matrix.translate(-this.pivot.x, -this.pivot.y, -this.pivot.z, new Matrix4d()));
     }
 
     /** The half that moves with its bend, in the axes of a model file and in units. Without a bend, it is where the part is drawn. */

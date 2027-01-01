@@ -27,8 +27,6 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -96,38 +94,9 @@ final class MineimatorFollower
         return follower.links.isEmpty() ? null : follower;
     }
 
-    /**
-     * Forgets what follows in circles through a body part: here none of them would know where the other one is. Two actors can follow each other, as in the project.
-     */
-    static void untangle(Collection<MineimatorHost> hosts)
+    List<MineimatorLink> getLinks()
     {
-        for (MineimatorHost host : hosts)
-        {
-            if (host.holder != null && host.follower != null && needs(host, host, new HashSet<>()))
-            {
-                host.follower = null;
-            }
-        }
-    }
-
-    /** Whether where a host is depends on another one that follows something. */
-    private static boolean needs(MineimatorHost host, MineimatorHost other, Set<MineimatorHost> seen)
-    {
-        for (MineimatorLink link : host.follower == null ? List.<MineimatorLink>of() : host.follower.links)
-        {
-            for (MineimatorTarget target : link.getTargets())
-            {
-                for (MineimatorHost at = target.host(); at != null; at = at.holder)
-                {
-                    if (at == other || seen.add(at) && needs(at, other, seen))
-                    {
-                        return true;
-                    }
-                }
-            }
-        }
-
-        return false;
+        return this.links;
     }
 
     private MineimatorFollower(MineimatorHost host)
@@ -184,12 +153,18 @@ final class MineimatorFollower
             return null;
         }
 
-        /* The height is Y here */
-        constraint.x.set(picked.x != 0D);
-        constraint.y.set(picked.z != 0D);
-        constraint.z.set(picked.y != 0D);
+        setAxes(constraint, picked);
 
         return this.follow(hosts, constraint, target, amount);
+    }
+
+    /** @param picked the ones of the project, over 0 for the ones that it takes */
+    static void setAxes(CopyModifier constraint, Vector3d picked)
+    {
+        /* The height is Y here */
+        constraint.x.set(picked.x > 0D);
+        constraint.y.set(picked.z > 0D);
+        constraint.z.set(picked.y > 0D);
     }
 
     private void moveLocation(Vector3f offset)
@@ -340,8 +315,8 @@ final class MineimatorFollower
         List<MineimatorRecording.Key> progress = this.progress == null ? List.of() : this.progress.getKeys();
 
         return this.rehearsal.isRight(
-            this.movesActor() ? (frame) -> new Vector3d(this.base[0].at(base.get(0), frame)[0], this.base[1].at(base.get(1), frame)[0], this.base[2].at(base.get(2), frame)[0]) : null,
-            (frame) -> progress.isEmpty() ? 0F : (float) this.progress.at(progress, frame)[0], this.left.play()
+            this.movesActor() ? (frame) -> new Matrix4f().translation((float) this.base[0].at(base.get(0), frame)[0], (float) this.base[1].at(base.get(1), frame)[0], (float) this.base[2].at(base.get(2), frame)[0]) : null,
+            (frame) -> progress.isEmpty() ? 0F : (float) this.progress.at(progress, frame)[0], this.left.play(), MineimatorRehearsal.AWAY
         );
     }
 

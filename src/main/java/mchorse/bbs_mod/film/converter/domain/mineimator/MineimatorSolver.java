@@ -213,6 +213,6 @@ final class MineimatorSolver
         }
 
         path.matrix.invert(new Matrix4d()).mul(holder).transformPosition(place);
-        MineimatorCopies.blendPosition(node, position, place);
+        MineimatorCopies.blendPosition(node, position, place, node.get(MineimatorValue.COPY_POS_BLEND));
     }
 }

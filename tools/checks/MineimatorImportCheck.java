@@ -146,6 +146,7 @@ public final class MineimatorImportCheck
         checkOwnScale();
         checkSkew(MineimatorProjectReader.read(PROJECT, "file"));
         checkPlayed();
+        checkLimbs();
         checkDaylight();
         checkLosses();
         checkFrames();
@@ -409,6 +410,52 @@ public final class MineimatorImportCheck
                 require(near(columns[i / 3].get(i % 3), Double.parseDouble(words[i + 2]), 0.001D), "Frame " + words[0] + " of " + words[1] + ": " + matrix);
             }
         }
+    }
+
+    /** Where a part is before it looks at something, where all of that would take it, and the pose that puts its bone somewhere. */
+    private static void checkLimbs()
+    {
+        MineimatorProject project = MineimatorProjectReader.read(PROJECT.substring(0, PROJECT.indexOf("{\"id\":\"folder\"")) + """
+            {"id":"goal","type":"cube","name":"","temp":"C","parent":"root","parent_tree_index":0,"default_values":{},"keyframes":{"0":{"POS_X":40,"POS_Y":-30,"POS_Z":12},"24":{"POS_X":-40,"POS_Z":50}}},
+            {"id":"model","type":"model","name":"","temp":"M","parent":"root","parent_tree_index":1,"parts":["body","arm","hand"],"default_values":{},"keyframes":{"0":{"POS_X":10,"ROT_Z":45}}},
+            {"id":"body","type":"bodypart","name":"","temp":"M","parent":"model","parent_tree_index":0,"part_of":"model","model_part_name":"body","default_values":{},"keyframes":{"0":{"ROT_X":15}}},
+            {"id":"arm","type":"bodypart","name":"","temp":"M","parent":"body","parent_tree_index":0,"part_of":"model","model_part_name":"arm","default_values":{},"keyframes":{
+                "0":{"ROT_X":-35,"LOOK_AT_TARGET":"goal","LOOK_AT_BLEND":0},"24":{"ROT_X":-35,"LOOK_AT_TARGET":"goal","LOOK_AT_BLEND":1}
+            }},
+            {"id":"hand","type":"bodypart","name":"","temp":"M","parent":"arm","parent_tree_index":0,"part_of":"model","model_part_name":"hand","default_values":{},"keyframes":{}}]}
+            """, "file");
+        MineimatorRig rig = MineimatorRig.read(MODEL);
+        MineimatorScene scene = new MineimatorScene(project, Map.of("M", rig), Map.of());
+        MineimatorNode owner = scene.get("model");
+        MineimatorNode arm = scene.get("arm");
+        MineimatorSkeleton skeleton = new MineimatorSkeleton(owner, rig, scene.getNodes().stream().filter((node) -> node.getOwner() == owner).toList(), null);
+        MineimatorSkeleton.Bone bone = skeleton.getBone(arm);
+
+        for (int frame = 0; frame <= project.getLastFrame(); frame++)
+        {
+            scene.update(frame);
+            skeleton.record();
+
+            Matrix4d drawn = arm.getDrawnFileMatrix();
+            Matrix4d free = arm.getFreeFileMatrix();
+            Matrix4d whole = arm.getCopiedFileMatrix(MineimatorValue.LOOK_AT_TARGET);
+
+            require(drawn.equals(free, 0.0001D) == (frame == 0), "It looks more and more: " + frame);
+            require(drawn.equals(whole, 0.0001D) == (frame == project.getLastFrame()), "And all of it at the end: " + frame);
+
+            double[] recorded = bone.getRecording().getLast();
+
+            for (Matrix4d place : List.of(drawn, free, whole))
+            {
+                Matrix4d world = bone.getWorld(place);
+
+                require(bone.getWorld(bone.createPose(world, recorded, null), bone.getSpace()).equals(world, 0.0001D), "A pose puts the bone there: " + frame);
+            }
+
+            require(bone.getWorld(recorded, bone.getSpace()).equals(bone.getWorld(drawn), 0.0001D), "And the recorded one is where it is: " + frame);
+        }
+
+        require(bone.isHeldBy(skeleton.getBone(scene.get("body"))) && !skeleton.getBone(scene.get("body")).isHeldBy(bone), "What a bone hangs from");
     }
 
     /** What keyframes say at each frame is what was recorded, also where it changes at once, and whom an object follows at any moment is known. */
